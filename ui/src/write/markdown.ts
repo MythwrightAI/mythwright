@@ -33,9 +33,12 @@ import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs';
 import { MarkdownParser, MarkdownSerializer, MarkdownSerializerState, defaultMarkdownParser, defaultMarkdownSerializer, schema as plain } from 'prosemirror-markdown';
 import { Schema } from 'prosemirror-model';
 import type { Node } from 'prosemirror-model';
+import { fenceFor } from '../laidframe.ts';
 import { tableAt } from '../tables.ts';
 import { CLOSES, OPENING, closingAt, inkOf, openOf } from '../inks.ts';
 import type { Ink, Side } from '../inks.ts';
+import { laidOut } from './laidread.ts';
+import { layoutWritten, parted } from './laidwrite.ts';
 
 /** The labels a footnote's marker may have: anything but a space or a bracket. */
 const LABEL = String.raw`[^\]\s]+`;
@@ -44,7 +47,7 @@ const SOURCE = new RegExp(String.raw`^\[\^(${LABEL})\]:[ \t]*`);
 
 type Named<T> = T extends Schema<infer N, infer M> ? [N, M] : never;
 /** The kinds of node and of mark there are: Markdown's, the two of a footnote, and a table kept as its text. */
-type Nodes = Named<typeof plain>[0] | 'footnote_ref' | 'footnote_def' | 'pipe_table' | 'link_mention';
+type Nodes = Named<typeof plain>[0] | 'footnote_ref' | 'footnote_def' | 'pipe_table' | 'link_mention' | 'layout_block' | 'layout_part';
 type Marks = Named<typeof plain>[1] | 'strike' | 'underline' | 'color' | 'bg';
 
 /** A colour of the palette, read from what was pasted or copied: anything else is no colour. */
@@ -57,7 +60,12 @@ const inkAt = (dom: HTMLElement | string, name: string) => {
 const TASK = /^\[([ xX])\](?:[ \t]+|$)/;
 
 export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
-  nodes: plain.spec.nodes.update('list_item', {
+  nodes: plain.spec.nodes
+    // A typed layout block stands at the top of a document or in a part of one, and in nothing else (`laidread.ts`).
+    .update('doc', { ...plain.spec.nodes.get('doc')!, content: '(block | laid)+' })
+    // A block of code keeps the marks it was fenced with, so that it is written back fenced so (`fenceFor`).
+    .update('code_block', { ...plain.spec.nodes.get('code_block')!, attrs: { params: { default: '' }, fence: { default: '```' } } })
+    .update('list_item', {
     ...plain.spec.nodes.get('list_item')!,
     attrs: { checked: { default: null } },
     toDOM: (node) => (node.attrs.checked === null ? ['li', 0] : ['li', { class: 'todo-item', 'data-checked': String(node.attrs.checked) }, 0]),
@@ -95,6 +103,29 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
       defining: true,
       toDOM: () => ['pre', { class: 'writer-table', 'data-table': '' }, ['code', 0]],
       parseDOM: [{ tag: 'pre[data-table]', preserveWhitespace: 'full', priority: 60 }],
+    },
+    // A section, columns or cards whose words are typed in place (card 1221): its fence, language and keys kept on it,
+    // its parts in it. Drawn by its own view in the editor (`laidview.ts`); this is what a copy of it carries.
+    layout_block: {
+      content: 'layout_part+',
+      group: 'laid',
+      isolating: true,
+      defining: true,
+      attrs: { params: { default: '' }, fence: { default: '```' }, keys: { default: '' } },
+      toDOM: (node) => ['div', { 'data-laid': node.attrs.params, 'data-fence': node.attrs.fence, 'data-keys': node.attrs.keys }, 0],
+      parseDOM: [
+        {
+          tag: 'div[data-laid]',
+          getAttrs: (dom) => ({ params: (dom as HTMLElement).getAttribute('data-laid') ?? '', fence: (dom as HTMLElement).getAttribute('data-fence') || '```', keys: (dom as HTMLElement).getAttribute('data-keys') ?? '' }),
+        },
+      ],
+    },
+    layout_part: {
+      content: '(block | laid)+',
+      isolating: true,
+      defining: true,
+      toDOM: () => ['div', { 'data-laid-part': '' }, 0],
+      parseDOM: [{ tag: 'div[data-laid-part]' }],
     },
   }),
   // Colours outermost, then as the library has them, struck and underlined before a link and code.
@@ -288,8 +319,12 @@ export function footnotes(md: MarkdownIt): void {
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
 export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
-export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks).use(blanks).use(mentioned), {
+// Typed layout blocks last, so that they are read first after the blocks, before the tasks and words in them.
+export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks).use(blanks).use(mentioned).use(laidOut), {
   ...defaultMarkdownParser.tokens,
+  fence: { block: 'code_block', getAttrs: (token) => ({ params: token.info || '', fence: token.markup || '```' }), noCloseToken: true },
+  layout_block: { block: 'layout_block', getAttrs: (token) => token.meta as Record<string, string> },
+  layout_part: { block: 'layout_part' },
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
   color: { mark: 'color', getAttrs: (token) => ({ ink: token.meta?.ink }) },
@@ -421,6 +456,20 @@ export const serializer = new Sparing(
       state.text(node.textContent, false);
       state.closeBlock(node);
     },
+    // Fenced as it was where what it holds cannot close that fence; else as long as it takes.
+    code_block(state, node) {
+      const fence = fenceFor(String(node.attrs.fence || '```'), node.textContent);
+      state.write(`${fence}${String(node.attrs.params || '')}\n`);
+      state.text(node.textContent, false);
+      state.write('\n');
+      state.write(fence);
+      state.closeBlock(node);
+    },
+    // A typed layout block written whole (no text it was read from to keep: `laidkept.ts` keeps one that has).
+    layout_block(state, node) {
+      state.text(layoutWritten(node, (part) => partWritten(part, parted(node))), false);
+      state.closeBlock(node);
+    },
     link_mention(state, node) {
       state.write(`@[${mentionWords(String(node.attrs.words))}](${String(node.attrs.href)})`);
     },
@@ -433,6 +482,47 @@ export const serializer = new Sparing(
     bg: { open: (_state, mark) => openOf('ground', mark.attrs.ink as Ink), close: CLOSES.ground, mixable: true, expelEnclosingWhitespace: true },
   },
 );
+
+/** A writer of a column or a card, in which a rule is written `***`: a line `---` there would end it. */
+let partWriter: Sparing | null = null;
+
+/** A part of a typed layout block written whole: its blocks but the empty lines at its end, a rule `***` where a line `---` parts them. */
+export function partWritten(part: Node, splits: boolean): string {
+  const blocks: Node[] = [];
+  part.forEach((block) => blocks.push(block));
+  // A part left with nothing but an empty line (its last block moved out of it, `laidmoves.ts`) keeps that line, as
+  // `&nbsp;` (`BLANK`): a part that says nothing would not read as its block's part.
+  const kept = untrailed(blocks);
+  return blocksWritten(kept.length > 0 ? kept : blocks.slice(0, 1), splits);
+}
+
+/** Blocks of a part of a typed layout block written as they are (`partWritten`). */
+export function blocksWritten(blocks: Node[], splits: boolean): string {
+  partWriter ??= new Sparing(
+    {
+      ...serializer.nodes,
+      horizontal_rule(state, node) {
+        state.write('***');
+        state.closeBlock(node);
+      },
+    },
+    serializer.marks,
+  );
+  // Written close, as a part is written by hand and as a design library offers one (`### One` and its words on the next
+  // line): a block that ends where its line does (a heading, a block of code, a rule) is followed on the next line, and
+  // anything else after an empty one, which keeps two paragraphs, or a list and what follows it, apart.
+  const writer = splits ? partWriter : serializer;
+  return blocks
+    .map((block, nth) => {
+      const one = writer.serialize(schema.node('doc', null, [block]));
+      if (nth === 0) return one;
+      return (CLOSED_BY_LINE.has(blocks[nth - 1]!.type.name) ? '\n' : '\n\n') + one;
+    })
+    .join('');
+}
+
+/** The blocks whose last line ends them, so that the next may begin on the line after: nothing of it is read into them. */
+const CLOSED_BY_LINE = new Set(['heading', 'code_block', 'horizontal_rule', 'layout_block']);
 
 /** A document read from its Markdown. */
 export const parsed = (markdown: string): Node => parser.parse(markdown) ?? schema.node('doc', null, [schema.node('paragraph')]);

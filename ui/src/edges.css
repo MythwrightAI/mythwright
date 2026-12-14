@@ -21,6 +21,9 @@
    no frame on the page (a view, a page of the site) takes the pointer from the edge as it is crossed. */
 .edge-held, .edge-held * { cursor: col-resize !important; user-select: none !important; }
 .edge-held iframe { pointer-events: none !important; }
+/* While a column's edge is held, the same by one element laid over the page (`holdingColumn` in `held.ts`): the pointer
+   is the edge's, held by it, and what is under the cover neither shows its own shape nor takes the pointer. */
+.edge-cover { position: fixed; inset: 0; z-index: 2147483647; cursor: col-resize; user-select: none; }
 /* While the side panel's edge is held, the panel is drawn over the page beside it, which stays where it is at the width it
    had until the edge is let go (`views/sideedge.tsx`, card 1055); where the panel is narrower than it was, the shell's
    ground shows between them. Nothing of the page is moved past the window. */

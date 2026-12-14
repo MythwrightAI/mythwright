@@ -41,7 +41,16 @@ h1 > .thing-was { margin-left: 10px; }
    ground under the pointer as a page's title has, and pressed a field as wide as what is written, the field and its
    words sharing one cell. */
 h1.table-title { display: inline-flex; min-width: 0; max-width: 100%; }
-button.table-title-name { display: block; min-width: 0; max-width: 100%; height: auto; margin: 0 0 0 -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; font: inherit; color: inherit; line-height: inherit; text-align: left; white-space: normal; cursor: text; }
+button.table-title-name { display: block; min-width: 0; max-width: calc(100% + 4px); height: auto; margin: 0 0 0 -4px; padding: 0 4px; border: 0; border-radius: calc(5px * var(--round)); background: transparent; font: inherit; color: inherit; line-height: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+/* A table's head (card 1291; the owner read Bugs found's name wrapped onto two lines with room beside it): the name's
+   button stands 4px out to the left so that its words line up with the page's, and the heading is as wide as the
+   button less those 4px, so a button held to 100% of it was 4px short of its words and broke the last of them onto a
+   line of its own; it may be as wide as the heading and those 4px. Its name is one line, whole where there is room and cut with an ellipsis where there is not, its whole name said where it is
+   pointed at; the head's title takes the room its line has, and what is said beside the name goes under it when the
+   two do not fit, each one line too. */
+.view-head > .table-head-title { flex: 1 1 auto; }
+.table-head-title > h1:not(.table-title) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table-head-title > .table-about, .table-head-title > .table-kept { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.table-title-name:hover { background: var(--bg2); }
 .table-title-sized { display: inline-grid; min-width: 0; max-width: 100%; margin-left: -4px; padding: 0 4px; border-radius: calc(5px * var(--round)); background: var(--bg2); }
 .table-title-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 3px; }

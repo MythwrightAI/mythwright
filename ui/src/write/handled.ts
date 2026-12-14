@@ -105,8 +105,8 @@ export function turning(to: Kind, lines: number): { kind: Kind; lines: number[] 
 
 /** What a block may be turned into: every block the `/` menu offers that holds words. A divider holds none, and is turned into nothing. */
 export function turnable(kind: Kind | null): Block[] {
-  // A divider holds no words; a picture is put in, not turned into, and so is a box or a question's choices, with what it says begun.
-  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && block.id !== 'bookmark' && block.id !== 'decide' && !isBox(block.id));
+  // A divider holds no words; a picture is put in, not turned into, and so is a box, a question's choices or tabs, with what it says begun.
+  return kind === 'divider' ? [] : BLOCKS.filter((block) => block.id !== 'divider' && block.id !== 'picture' && block.id !== 'bookmark' && block.id !== 'decide' && block.id !== 'tabs' && !isBox(block.id));
 }
 
 /** One line of the menu a block's handle opens, before it is drawn. */
@@ -125,14 +125,15 @@ export type Line =
  * action where one is known for it. A line that is only a link (`link`, what
  * it is shown as) may be turned into the other ways a link is shown.
  */
-export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean }; link?: LinkAs | null }): Line[] {
+export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean }; link?: LinkAs | null; up?: boolean; down?: boolean }): Line[] {
   const turns = turnable(block.kind);
   // A line that is only a link is turned into the other ways a link is shown first (card 1217), marked with its own.
   const links: Line[] = block.link ? [{ said: 'Turn link into' }, ...WAYS.map((way) => ({ link: way.as, label: way.label, chosen: way.as === block.link }))] : [];
   const lines: Line[] = [...links, ...(turns.length ? [{ said: 'Turn into' }, ...turns.map((one) => ({ turn: one.id, label: one.label, chosen: one.id === block.kind }))] : [])];
   const acts: Line[] = [{ act: 'duplicate', label: 'Duplicate' }];
-  if (block.at > 0) acts.push({ act: 'up', label: 'Move up' });
-  if (block.at < block.of - 1) acts.push({ act: 'down', label: 'Move down' });
+  // Where it may go is said where the block is in a section or a column (`laidmoves.ts`: into one and out of one), else by its place.
+  if (block.up ?? block.at > 0) acts.push({ act: 'up', label: 'Move up' });
+  if (block.down ?? block.at < block.of - 1) acts.push({ act: 'down', label: 'Move down' });
   if (block.comments) acts.push({ act: 'comment', label: 'Comment' });
   if (block.visuals && ['h1', 'h2', 'h3', 'code'].includes(block.kind ?? '')) {
     if (block.visuals.known) acts.push({ act: 'see', label: 'See it in action' });

@@ -133,7 +133,8 @@ try {
   await until(desk, () => [...document.querySelectorAll('.drawer [data-named="days:week"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, 'Monday and Tuesday on Week 49');
   const labels = await list.locator('dt').allInnerTexts();
   // In the order the library declares its fields, and a column added after them after them (card 1057).
-  expect(`Days among the properties, after Public and before the page's Template, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Public') + 1 && labels.indexOf('Template') === labels.indexOf('Days') + 1);
+  // The page's own group begins with its Web page switch, then its Template (card 1221).
+  expect(`Days among the properties, after Public and before the page's Web page and Template, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Public') + 1 && labels.indexOf('Web page') === labels.indexOf('Days') + 1 && labels.indexOf('Template') === labels.indexOf('Web page') + 1);
   const columns = await list.locator('dt').evaluateAll((all) => all.map((dt) => [dt.getBoundingClientRect().left, dt.nextElementSibling.getBoundingClientRect().left]));
   expect(`Days at the list's columns, ${JSON.stringify(columns)}`, columns.every(([left, value]) => Math.abs(left - columns[0][0]) <= 0.5 && Math.abs(value - columns[0][1]) <= 0.5));
   // A day moved to the week from the terminal comes in as it is.

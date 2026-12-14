@@ -125,7 +125,7 @@ try {
     });
     await step(page, 'Tab and Shift and Tab go on to the next cell and back, round to the next row', async () => {
       const start = await cell(page);
-      const cols = await page.locator('table.grid tbody tr[data-row]').first().locator(':scope > td:not(.grid-adds)').count();
+      const cols = await page.locator('table.grid tbody tr[data-row]').first().locator(':scope > td:not(.grid-adds, .grid-fill)').count();
       for (let n = 1; n < cols; n += 1) await page.keyboard.press('Tab');
       expect(`Tab to the last cell of the row, got ${JSON.stringify(await cell(page))}`, (await cell(page)).col === cols - 1);
       await page.keyboard.press('Tab');

@@ -41,7 +41,7 @@ outputs:
 /// A project that is a repository, with the branches `main`, `broken` and
 /// `wait`, and an environment `dev` loaded by `live`.
 async fn shop(rig: &Rig) {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "-b", "main", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

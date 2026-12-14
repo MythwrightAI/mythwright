@@ -150,21 +150,21 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     }
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
-        ("std/arrangement@22", 1),
-        ("std/board@24", 1),
+        ("std/arrangement@23", 1),
+        ("std/board@26", 1),
         ("std/cards@9", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
-        ("std/fleet@35", 1),
+        ("std/fleet@37", 1),
         ("std/lane-round@17", 2),
         ("std/pool@10", 2),
-        ("std/review@13", 1),
-        ("std/reviewing@20", 1),
+        ("std/review@14", 1),
+        ("std/reviewing@21", 1),
         ("std/role@7", 3),
         ("std/told@8", 1),
-        ("std/turn@10", 2),
+        ("std/turn@11", 2),
         ("std/work@13", 2),
-        ("std/working@22", 1),
+        ("std/working@23", 1),
     ]
     .into_iter()
     .map(|(name, count)| (name.to_string(), count))
@@ -200,6 +200,54 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         .map(|(key, _)| key)
         .collect();
     assert!(alive.is_empty(), "alive and running a text: {alive:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_of_a_factory_from_before_once_its_work_is_merged_is_given_another_id_and_goes_on_under_it()
+{
+    let mut rig = upgraded().await;
+    let board = all_done(&rig).await;
+    let before = census(&rig).await;
+    // Every card merged, and once what tidies after them is done, nothing at work: what a change of id waits for.
+    let mut ended = rig.follow("run.finished");
+    crate::soon("the project to be at rest for its id to change", async {
+        loop {
+            let body = Some(json!({ "id": "orchard" }));
+            let (status, asked) =
+                rig.call(reqwest::Method::PATCH, "/api/projects/shop", Some(&rig.token), body).await;
+            match status {
+                reqwest::StatusCode::OK => return,
+                reqwest::StatusCode::CONFLICT => {
+                    ended.next().await.unwrap();
+                }
+                _ => panic!("{asked}"),
+            }
+        }
+    })
+    .await;
+    rig.restart().await;
+    let changed = rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+    assert_eq!(changed.data["project"], "orchard");
+
+    // Its cards from before, each as it was, under the new id and the old; what was alive is alive under it.
+    assert_eq!(crate::observed::cards(&rig, "orchard").await, board);
+    assert_eq!(crate::observed::cards(&rig, "shop").await, board);
+    let all = rig.read("/api/processes?project=orchard&limit=0").await;
+    let alive = |listed: &Value| {
+        listed["instances"].as_array().unwrap().iter().filter(|one| one["status"] == "active").count()
+    };
+    let was_alive: usize =
+        before.iter().filter(|(key, _)| key.contains(" active ")).map(|(_, count)| count).sum();
+    assert_eq!(alive(&all), was_alive, "{all}");
+    for card in board.as_object().unwrap().keys() {
+        let history = rig.read(&format!("/api/records/{card}/history")).await.to_string();
+        assert!(history.contains("done"), "{card} keeps its history: {history}");
+    }
+    let failed = rig
+        .said(journal::EventQuery { topics: "run.failed".into(), limit: 1000, ..Default::default() })
+        .await;
+    let after: Vec<_> = failed.iter().filter(|event| event.seq > changed.seq).collect();
+    assert!(after.is_empty(), "{after:#?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -485,7 +533,7 @@ async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_
     let grace = rig.send("/api/auth/register", grace).await["account"]["id"].as_str().unwrap().to_string();
     let grace = format!("user:{grace}");
     rig.send("/api/workspaces", json!({ "name": "Lab" })).await;
-    rig.send("/api/projects", json!({ "name": "Bench", "workspace": "lab" })).await;
+    rig.send("/api/projects", json!({ "name": "Bench", "workspace": "lab", "set_up": false })).await;
     rig.send("/api/agents", json!({ "name": "builder", "project": "bench" })).await;
     let after = members(&rig).await;
     for workspace in workspaces.iter().chain([&"lab".to_string()]) {
@@ -649,4 +697,198 @@ async fn a_slot_from_before_hears_every_kind() {
         rig.call(reqwest::Method::PATCH, "/api/agents/outside", Some(&rig.token), hears).await;
     assert_eq!((status, &changed["hears"]), (reqwest::StatusCode::OK, &json!(["given"])), "{changed}");
     assert!(delivered(token).await.is_empty());
+}
+
+/// Each row of a table of the shop's: its council and its title.
+async fn of_councils(rig: &Rig, table: &str) -> Vec<(String, String)> {
+    let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
+    let rows = read["records"].as_array().cloned().unwrap_or_default();
+    let said = |row: &Value, key: &str| row["data"][key].as_str().unwrap_or_default().to_string();
+    rows.iter().map(|row| (said(row, "council"), said(row, "title"))).collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_session_each_keep_their_own_and_neither_reads_the_others()
+ {
+    // Card 1076, P2: a council left on `std/council` 6 (applied before 7, never applied again) goes on keeping its
+    // sessions in Review councils, open as they were, and its session under way as the daemon stops finishes there;
+    // a council applied under 7 keeps them in Council sessions and Ballots, kept private.
+    let mut at = None;
+    let rig = Rig::with("api-upgraded-councils", |config, dir| {
+        let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let (began, hold) = (file("began-ann"), file("hold-ann"));
+        let held = [
+            "read",
+            "tell",
+            &began,
+            "began",
+            "held",
+            &hold,
+            "ann",
+            "say",
+            "Fine.",
+            "say",
+            "DECISION: approve",
+        ];
+        config.adapters.push(("ann".into(), crate::standin::argv(&held)));
+        config
+            .adapters
+            .push(("bo".into(), crate::standin::argv(&["read", "say", "Good.", "say", "DECISION: approve"])));
+        at = Some(dir.to_path_buf());
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    let at = at.unwrap();
+    let hold = at.join("hold-ann");
+    crate::hold(&hold);
+    let mut began = crate::Listening::at(&at.join("began-ann"));
+    let (_, channel) = crate::sat::shop(&rig, &["ann", "bo"]).await;
+    for (name, seat) in [("design", "agent:ann"), ("review", "agent:bo")] {
+        let params = json!({ "channel": "shop", "name": name, "seats": [seat] });
+        let applied = json!({ "blueprint": "std/council", "key": format!("council-shop-{name}"), "params": params, "wait": true });
+        rig.send("/api/apply", applied).await;
+    }
+    // Stopped, `design` is made what the program before left: a council of 6 that keeps no ballots, whose tables are
+    // the project's from before (declared as it is next asked, as 6 did of a council that had none).
+    rig.stop().await;
+    let mut left = 0;
+    let data = rig.config.data_dir.clone();
+    for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let has: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        if has == 1 {
+            left += connection
+                .execute(
+                    "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots', '$.procedured'),
+                         behaviour = replace(behaviour, '@13', '@6'), source = replace(source, '@13', '@6')
+                     WHERE key = 'council-shop-design'",
+                    [],
+                )
+                .unwrap();
+        }
+    }
+    assert_eq!(left, 1, "the council `design` is left on 6");
+    rig.start().await;
+
+    // Asked, `design` is held mid-session as the daemon stops, and finishes after it; `review` is asked meanwhile.
+    let after = rig.mark();
+    say_in(&rig, &channel, "@design look at shop-12").await;
+    crate::soon("ann to be asked", async { began.next_line().await.unwrap() }).await;
+    rig.restart().await;
+    say_in(&rig, &channel, "@review look at shop-12").await;
+    crate::pass(&hold, 8);
+    for name in ["design", "review"] {
+        let key = format!("council-{name}-");
+        rig.event("instance.finished", move |event| {
+            event.seq > after && event.data["key"].as_str().is_some_and(|said| said.starts_with(&key))
+        })
+        .await;
+    }
+
+    // Each kept its own: `design` in the tables from before, `review` in those kept private, neither in the other's.
+    let two = |council: &str, title: &str| vec![(council.to_string(), title.to_string())];
+    assert_eq!(of_councils(&rig, "review-councils").await, two("design", "@design look at shop-12"));
+    assert_eq!(of_councils(&rig, "review-council-seats").await, two("design", "ann"));
+    assert_eq!(of_councils(&rig, "council-sessions").await, two("review", "@review look at shop-12"));
+    assert_eq!(of_councils(&rig, "council-ballots").await, two("review", "bo"));
+    let listed = rig.read("/api/collections?project=shop").await;
+    let reads = |table: &str| {
+        let found =
+            listed["collections"].as_array().unwrap().iter().find(|one| one["name"] == table).cloned();
+        found.unwrap_or_default()["reads"].clone()
+    };
+    assert_eq!(
+        (reads("review-councils"), reads("council-ballots")),
+        (Value::Null, json!("private:councils"))
+    );
+    // And `design` is on 6 still, until somebody applies it again.
+    let all = rig.read("/api/processes?limit=0").await;
+    let design =
+        all["instances"].as_array().unwrap().iter().find(|one| one["key"] == "council-shop-design").cloned();
+    assert!(
+        design.unwrap_or_default()["blueprint"].as_str().is_some_and(|said| said.ends_with("@6")),
+        "{all}"
+    );
+}
+
+async fn say_in(rig: &Rig, channel: &str, body: &str) {
+    rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
+}
+
+/// Rewrites what the instance called `key` keeps in the stopped factory's journals: `edit`, an SQL `SET` of the
+/// `instances` table. How many it changed.
+#[cfg(unix)]
+fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
+    let mut left = 0;
+    let data = rig.config.data_dir.clone();
+    for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let has: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        if has == 1 {
+            left +=
+                connection.execute(&format!("UPDATE instances SET {edit} WHERE key = ?1"), [key]).unwrap();
+        }
+    }
+    left
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where_walls_hold_until_it_is_applied_again()
+ {
+    // Card 1076, P3: walls held, `std/council` 8 left to its usual is blind; one applied under 7 and not since keeps no
+    // `blind`, and its sessions ask in its room as 7's did. Taken onto 8, it is blind.
+    let rig = Rig::with("api-upgraded-blind", |config, dir| {
+        config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+        let approves = ["read", "say", "Fine.", "say", "DECISION: approve"];
+        config.adapters.push(("ann".into(), crate::standin::argv(&approves)));
+    })
+    .await;
+    let mut rig = Rig::owned(rig).await;
+    let (_, channel) = crate::sat::shop(&rig, &["ann"]).await;
+    crate::sat::council(&rig, json!({ "seats": ["agent:ann"] })).await;
+    rig.stop().await;
+    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@13', '@7'), \
+                source = replace(source, '@13', '@7')";
+    assert_eq!(left_as(&rig, "council-shop-review", edit), 1, "the council is left on 7");
+    rig.start().await;
+
+    let asked = |body: &'static str| {
+        let (rig, channel) = (&rig, channel.clone());
+        async move {
+            let after = rig.mark();
+            let said = rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": body })).await;
+            let came = crate::sat::ended(rig, after).await;
+            assert_eq!(came["outputs"]["came"], "passed", "{came}");
+            crate::sat::thread(rig, &channel, said["id"].as_str().unwrap()).await
+        }
+    };
+    let said = asked("@review look at shop-12").await;
+    assert!(said.iter().any(|one| one.ends_with("Each answers in #shop-review-room.")), "{said:?}");
+    // Taken onto what ships now and applied again whole, as anything pinned is: taken alone, with nothing changed,
+    // its main is not run again, and it stays open.
+    let all = rig.read("/api/processes?limit=0").await;
+    let found =
+        all["instances"].as_array().unwrap().iter().find(|one| one["key"] == "council-shop-review").cloned();
+    let (id, was) = found.map(|one| (one["id"].clone(), one["blueprint"].clone())).unwrap_or_default();
+    assert_eq!(was, "std/council@7", "{all}");
+    rig.send(
+        &format!("/api/processes/{}/apply", id.as_str().unwrap()),
+        json!({ "take": true, "force": true, "wait": true }),
+    )
+    .await;
+    let said = asked("@review look at shop-12 again").await;
+    assert!(said.iter().any(|one| one.ends_with("Each answers in a channel of its own.")), "{said:?}");
 }

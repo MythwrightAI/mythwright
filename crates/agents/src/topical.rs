@@ -6,16 +6,16 @@
 //! never a channel's history (a person's reply to what an agent said
 //! asks it as naming it would, card 1169), and what it answers is said as a reply
 //! under the one that asked it. Where it may, it is told it can ask for a
-//! visual of the page (`topics::asked`), which comes back to that reply.
+//! visual of the page (`topics::asked`), which comes back to that reply. A
+//! library's document is a page as a topic is, and asks the same (cards 1244, 836).
 //!
 //! A turn of a topic is a turn as any message's is (`kind: message`), with
 //! no channel: its conversation is the chain it is asked in
 //! (`topic:<topic>:<the chain's top>`, remembered as one conversation for
 //! each chain), and what it answers is the reply it was asked by
 //! (`<topic>#<the number it was said at>`), which is what tells one asking
-//! from the next however often the reply is heard. Topics are open to
-//! whoever reads records for now: who may view one, and so who of
-//! those named is asked, is still to be built.
+//! from the next however often the reply is heard. Only one that may read
+//! the page, and whom whoever names it may ask, is asked (`not_asked_on`).
 
 use behaviour::Labels;
 use kernel::topics::TOPICS;
@@ -144,6 +144,8 @@ impl Agents {
         if targets.is_empty() {
             return;
         }
+        // On words of an article read beside the page, it is given that article and the thread, not the page (card 1272).
+        let on_article = self.on_article(event, &record);
         let about = keeper.about(&record).await;
         // What it may ask a visual of: the section the reply is on, made by an agent of the page's project, or of the
         // factory's where the page is of none.
@@ -178,7 +180,10 @@ impl Agents {
                 slot: slot.name.clone(),
                 kind: "message".into(),
                 thread: format!("topic:{id}:{top}"),
-                prompt: prompt(&about, &earlier, &newest, may),
+                prompt: match &on_article {
+                    Some(article) => topics::onarticle::prompt(article, &earlier, &newest),
+                    None => prompt(&about, &earlier, &newest, may),
+                },
                 channel: None,
                 reply_to: Some(reply_to.clone()),
                 options: Vec::new(),
@@ -214,9 +219,22 @@ impl Agents {
             None => (None, None),
         };
         let table = event.data.get("collection").and_then(Value::as_str).unwrap_or_default();
+        // On words of an article read beside the page (card 1272), it came from the article, whose address the page
+        // says (card 1289).
+        let part = event.data.get("anchor").and_then(|anchor| anchor["part"].as_str());
+        let article = part.filter(|part| kernel::onarticle::key_of_part(part).is_some()).map(|part| {
+            let says = ["body", "summary"]
+                .map(|field| record.data.get(field).and_then(Value::as_str).unwrap_or_default());
+            kernel::onarticle::linked_as(says, part).unwrap_or_default()
+        });
         crate::named::Named {
             by: author.to_string(),
-            from: if topic { "page" } else { "document" },
+            from: match (&article, topic) {
+                (Some(_), _) => "article",
+                (None, true) => "page",
+                (None, false) => "document",
+            },
+            article,
             place: if topic {
                 format!("page:{id}")
             } else {

@@ -7,6 +7,10 @@
 //   page_width         a dimension token of the library (`width.wide`), or `full`
 //   page_hero          band | title | none: how its cover is shown
 //   page_backgrounds   header=color.surface-raised; footer=color.accent
+//   page_web           true | false: drawn as a web page in the factory (card 1221's Web page switch)
+//   page_scheme        scheme.dark: a colour scheme of the library (card 1221's This page)
+//   page_typeface      font.family.serif: a typeface, a font family token of the library
+//   page_text          text.large: a text size of the library (a typography or a dimension)
 //
 // Nothing said is the template's own. What a name names is the design
 // library's; the site says what names nothing there.
@@ -16,6 +20,12 @@ export const TEMPLATE = 'page_template';
 export const WIDTH = 'page_width';
 export const HERO = 'page_hero';
 export const BACKGROUNDS = 'page_backgrounds';
+/** Whether the page is drawn as a web page where it is read in the factory, a flag (`kernel::topics::page::WEB`). */
+export const WEB = 'page_web';
+/** Its colour scheme, typeface and text size, each a token of the library (`kernel::topics::page::SCHEME`, …). */
+export const SCHEME = 'page_scheme';
+export const TYPEFACE = 'page_typeface';
+export const TEXT = 'page_text';
 
 /** The width that is the page's whole width. */
 export const FULL = 'full';
@@ -56,6 +66,9 @@ export function settingWrong(field: string, said: string): string | null {
     const read = backgroundsOf(value);
     return 'wrong' in read ? read.wrong : null;
   }
+  if (field === SCHEME && !isName(value)) return `\`${value}\` is no colour scheme: say a scheme of the design library, \`scheme.dark\`.`;
+  if (field === TYPEFACE && !isName(value)) return `\`${value}\` is no typeface: say a font family token of the design library, \`font.family.serif\`.`;
+  if (field === TEXT && !isName(value)) return `\`${value}\` is no text size: say a text size of the design library, \`text.large\`.`;
   return null;
 }
 
@@ -65,6 +78,12 @@ export interface PageSettings {
   width: string | null;
   hero: Hero | null;
   backgrounds: [string, string][];
+  /** Drawn as a web page in the factory (its Web page switch); a site draws it so whatever it says. */
+  web: boolean;
+  /** Its colour scheme, typeface and text size, each a token of the library, drawn here and on its site alike. */
+  scheme: string | null;
+  typeface: string | null;
+  text: string | null;
 }
 
 /** The settings a topic's row holds. */
@@ -75,7 +94,7 @@ export function settingsOf(data: Record<string, unknown>): PageSettings {
   };
   const backgrounds = said(BACKGROUNDS);
   const read = backgrounds === null ? [] : backgroundsOf(backgrounds);
-  return { template: said(TEMPLATE), width: said(WIDTH), hero: said(HERO) as Hero | null, backgrounds: 'wrong' in read ? [] : read };
+  return { template: said(TEMPLATE), width: said(WIDTH), hero: said(HERO) as Hero | null, backgrounds: 'wrong' in read ? [] : read, web: data[WEB] === true, scheme: said(SCHEME), typeface: said(TYPEFACE), text: said(TEXT) };
 }
 
 /** What a page's settings offer of its project's design library: the templates, the widths, the colours, a template's parts. */
@@ -86,6 +105,12 @@ export interface Offers {
   widths: { path: string; value: string }[];
   /** The colour tokens, by their paths. */
   colours: string[];
+  /** The colour schemes: each group under `scheme` of colour tokens saying a background and a text, by its path (`scheme.dark`). */
+  schemes: string[];
+  /** The typefaces: the font family tokens, by their paths. */
+  typefaces: string[];
+  /** The text sizes: the typography tokens under `text`, by their paths. */
+  texts: string[];
 }
 
 /** What the library's tokens offer a page's settings. */
@@ -95,6 +120,9 @@ export function offersOf(tokens: { tokens: ReadonlyMap<string, { path: string; t
     templates,
     widths: all.filter((token) => token.type === 'dimension' && token.path.startsWith('width.')).map((token) => ({ path: token.path, value: String(token.value) })),
     colours: all.filter((token) => token.type === 'color').map((token) => token.path),
+    schemes: [...new Set(all.filter((token) => token.type === 'color' && token.path.startsWith('scheme.') && token.path.endsWith('.background')).map((token) => token.path.slice(0, -'.background'.length)))].filter((group) => tokens?.tokens.get(`${group}.text`)?.type === 'color'),
+    typefaces: all.filter((token) => token.type === 'fontFamily').map((token) => token.path),
+    texts: all.filter((token) => token.type === 'typography' && token.path.startsWith('text.')).map((token) => token.path),
   };
 }
 

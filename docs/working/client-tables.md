@@ -5,7 +5,7 @@ sit beside another, tables not written by hand, column groups, scope-list cells,
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
 how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
-Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `rowschoose.tsx`, `chosenbar.tsx`,
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `windowing.tsx`, `colwidths.ts`, `rowschoose.tsx`, `chosenbar.tsx`,
 `headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`, `colourpart.tsx`,
 `drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
@@ -24,7 +24,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `views/sametab.tsx`, `Nephilim › Nephilim`), a short line at the top of the table's page, the Tools panel standing
   beside both from the top (`trail` of `RecordsView`; a table shown in another's place keeps the path the frame draws). Its tab keeps `project table`, but where
   the two are one word. Its rows are counted and added in its own words (`rowWords` in `sits.ts`), but a word that would
-  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New).
+  only repeat its project's id or name is none: such a table's rows are rows (`1 row`, `+ New row`, New). Its own
+  words are a plural its title or its name ends in (`A/B attempts`, `test-runs`); a word is never made plural, so a
+  title that ends in no noun is counted as rows (card 1291, the owner read Bugs found's `373 founds`). No table
+  declares a word for its rows of its own.
+- **Its name is one line** (card 1291, `head.css`): whole where its line has room, cut with an ellipsis where it has
+  not, its whole name said where it is pointed at; never broken word by word into a tall block. The name's button
+  stands 4px out to the left and may be as wide as the heading and those 4px (held to 100% it was 4px short of its
+  words and broke the last onto a line of its own, with room beside it).
+- **A table not written by hand names what keeps it** at its head (card 1291, `views/keptby.tsx`, `keptBy` and
+  `keptWhy` in `byhand.ts`; the owner read `written by what keeps it` as saying nothing): what it is for, where it
+  says so of its own (not the words the daemon gives a table a pipeline made, `ownAbout`), then `Kept by the pipeline
+  Bugs found` or `Kept by` a blueprint's process, each name a link opening that process in the table's place, found
+  as its Automations part finds it (`useFeeders` in `rowsource.tsx`). Pointed at, it says plainly that nobody adds,
+  changes or removes a row there by hand.
 - **Its name is renamed in place in its head** (`views/tabletitle.tsx`, card 1111), as a page's title is (card 848,
   `Title` in `pagewhere.tsx`): pressed, or Enter on it, it is a field holding the name chosen, as wide as what is
   written in it; Enter, or leaving it (a press anywhere else, which need not take the keyboard), keeps what is
@@ -309,25 +322,34 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
 - **A linked row opens in place** (card 1185; the owner, of a shop's products, whose listings were each a
-  name alone, wanting Product › Etsy › its title, description and tags without leaving the table). Every row listed
-  under the row it names has its own expand (`within-turn`, Enter on it as on any button); its name opens it in its
-  drawer over its table, as a relation's link does (`openNamed`), a document as its file. Opened, it shows its
+  name alone, wanting Product › Etsy › its title, description and tags without leaving the table; card 1186 the keys,
+  the hint, which fields, and "edit only in the details panel"). Every row listed under the row it names has its own expand (`within-turn`, Enter on it
+  as on any button); its name opens it in its drawer over its table, as a relation's link does (`openNamed`, *Open this
+  listing*), a document as its file. Closed, a line says its row's title after its name, faint and cut at the line's
+  end, where the line does not say it already (`hintOf` in `ui/src/linkedopen.ts`). Opened, it shows its
   properties as its drawer does, by the same component (`OpenedHere` in `views/linkedopen.tsx` over `DocProps` and
-  `PropLines`, under the table's groups), each changed there under the same rules (who may, `closedWhy`; a table only
-  what keeps it writes is read, `byhand.ts`; a refused change put back), and under them what names it in turn, so the
-  tree goes on. A long text shows its first three lines, cut where a line ends and never inside a word, with **Show
-  more** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Which
+  `PropLines`, under the table's groups), read only there (`opens` of `RowOf`), and under them what names it in turn,
+  so the tree goes on. A value is never changed in place: pressing it, or Enter on it, opens the row's details over
+  what is open (`openRow`) at that field, its editor open (`askField`), where it is changed as any row's; **Edit**
+  under the fields opens them too. What is changed there is drawn again in place. A long text shows its first four lines, cut where a line ends and never inside a word, with **Show
+  all** where there is more (`Words` of `docprops.tsx`, `fold`, measured as drawn and as its room changes). Fields that
+  say nothing fold behind **Show N empty**, shown in their places once it is pressed (`empties`); a required one stays.
+  Keys: Tab goes across the fields, Enter on one opens the details at it with the caret in its editor (a long text's
+  box too), and Escape among the fields closes the row, the caret back on its arrow (`onClose` of `OpenedHere`), but
+  while details are open, whose Escape it is. In any row's details, Enter or Escape in an editor puts the caret back
+  on the value, and Tab out of a long text keeps it. Which
   fields show, and in what order, is what a view of its table shows (`ui/src/linkedopen.ts`, with cases): the table's
   first view as the reader has it, their own changes to it among it, or the view the section's menu was set to
   (`SectionView`, the section's name over its rows while one is open, *Fields of listings shown*); the field by which
-  it names the row it is under is left out, a document's text and place too. No other list of fields is kept: a person
+  it names the row it is under is left out, as are what its line says it by (`knownFields` in `table.ts`), buttons,
+  words written as a page, what every row has, and a document's text and place. No other list of fields is kept: a person
   says which by changing that view. What is open (`client.within.opened`, by the row it is under, the section and
   itself, the newest 400) and the view each section shows (`client.within.view.<project>.<table>.<field>`) are the
-  reader's, kept in the browser. The same is open in a table, a table on a page (`pageblock.tsx`), the library's
+  reader's, kept in the browser. The same is open in a table, a table on a page (`pagetable.tsx`), the library's
   list, and among a row's properties where its table shows the relation on it (`NamedLines`, an expand beside each
   link, what is open drawn under the property with its name); under a table's line it is as wide as the table shows,
   not as it is (`--room`, the width of `.grid-scroll`), held at its left as the table is scrolled sideways. **+ New**
-  under a row is offered only to whoever may add a row to that table. `nested.mjs` checks it.
+  under a row is offered only to whoever may add a row to that table. `nested.mjs` and `rowfields.mjs` check it.
 - **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
   Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
   menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in
@@ -463,7 +485,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the table takes away what it no longer has), the sentence that says why under the fields.
   Comments, History and Attachments are as any row's: a table a pipeline fills, like one made from
   the side panel, keeps what is said on a row and what is attached to it (`typed::through::HISTORY`;
-  one made before is given it as the daemon starts, `setup::grown`). Its head says so (`keptSaid`).
+  one made before is given it as the daemon starts, `setup::grown`). Its head says so, naming what keeps it (`keptSaid`, `views/keptby.tsx`).
 - Who made and last edited such a row is the factory's bot for what wrote it where the factory
   wrote it for a pipeline or the blueprint that keeps the table (`system:Build times`, said
   `conductor · Build times` by `whoSaid` with the bot's name as it is now, `calling`; its history
@@ -565,6 +587,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   again on `board.item.*`, and **Mark released** (the day, today unless changed, and an optional git
   tag, written as one change). The row is followed on `record.updated`, since the form is of the
   row as it was opened. `cardreleases.mjs` checks it.
+- **A board of one card type** (card 1032; `ui/src/kindviews.ts`, with cases): Add a view lists, under its
+  layouts, a board for each of the board's types (`more` of `ViewTabs`). Picked, it is a private view laid out as a
+  board, filtered to that type and named in the plural (Tasks); a type whose hierarchy lets it be part of others is
+  gathered by Part of. Where a view is held to that type alone, the item opens it instead. `kindboards.mjs` checks it.
 - **By a text column** (card 1094, as Notion has it): every text but the one a record is called by
   is offered in Group whether or not rows are in hand (`groupable`; a table read a window at a time
   has none), each of its words a band in order of the words, and the rows that say nothing last under
@@ -623,9 +649,18 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   there are many; `me` first for somebody), or how far back (a time every row has), and Remove.
 - **Each condition in force is a chip** under the row (`Due: is on or before Today`, `Label: ui,
   ops`); pressed, it opens its editor under it; its × removes it; `Add filter` at the end adds
-  another. All of them hold at once (Notion's "and"). No "or" groups: a group of conditions any of
-  which holds would make the daemon's plan of a window (which reads by an index a column held to
-  some things) a different thing, for a case the chips do not yet need.
+  another. All of them hold at once (Notion's "and").
+- **Rules joined by "or" are a filter group** (card 1227), as Notion's advanced filter is: Filter's
+  list of columns ends with **Add a filter group**, which adds a group "any of" with one rule and
+  opens its builder (`GroupEditor` in `views/filtergroup.tsx`). A line a rule: the first says
+  Where, the second chooses And or Or for the whole group, each after it says that word. A rule is
+  `FilterEditor` with its column chosen in it (`onField`, `ViewRule` in `viewtune.tsx`) and no
+  Remove of its own; the line's × removes it. **Add a filter rule** adds a rule, **Add a filter
+  group** a group inside joined the other way, three deep at most (`MOST_DEPTH`). The group is one
+  chip, `Any of 2 rules` (`groupSaid`), its whole said where it is pointed at (`partSaid`); pressed,
+  it opens the builder. The Tools panel's Filter has the same lines and builder (`viewparts.tsx`).
+  A rule given nothing yet is left out of its group, so one empty rule never shows every row.
+  `viewgroups.mjs` checks it.
 - **Sort** drops down what the view is sorted by, one column after another (`SortEditor` in
   `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
   adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
@@ -637,8 +672,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
   across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
   `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
-  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
-  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  the row's tools. It says New, whatever a row is called (card 1313, the owner: `newSaid` in `sits.ts`), and is called
+  after the table's rows where it is read out or pointed at (`newNamed`: New build, New document, New mockup, New row
+  where a row is all a row is called; the drawer it may open keeps *New <row>* as its heading) and stands in every layout, at the same place: on
   a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
   a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
   gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint
@@ -660,7 +696,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   waits for the rows, not the chip. The words of the search are no part of a view and stay in the browser
   (`ui/src/viewtools.ts`), kept by the page's tab and the view (`<project>.<table>.<view>`).
 - **The filter is kept as conditions**, the view's `filter`: `[{ field, is, value }]`
-  (`typed::views::View`, `windowed::window::filter::Condition`). What each kind of column offers,
+  (`typed::views::View`, `windowed::window::filter::Condition`), every one to hold; a part may be
+  a group, `{ any: [...] }` or `{ all: [...] }` (`windowed::window::grouped::Clause`,
+  `ui/src/filtergroups.ts`), so a filter saved before groups were reads unchanged. The daemon
+  evaluates groups in the window's own statement (`Held::Group`, an `OR` in SQL); a group of one,
+  or joined as the parts around it, is spread among them, so an index may still gather by one.
+  The cases of groups are `ui/src/groupcases.json`, read by the windowed suite's `grouped.rs` (in
+  memory and as SQL) and by `filtergroups.test.ts`. `mw record filter` writes one as JSON. What each kind of column offers,
   in its order (the first is what a new filter starts with), and the words a day may be said by
   are one table, `ui/src/filtering.json`, which the daemon reads too: changing what is offered is
   a change of that table. What each condition means is code twice, `windowed::window::filter` and
@@ -782,7 +824,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
   Add a property opens `AddColumn` under it. Automations (`AutomationsPart`, card 158) is first how
   its rows get here (`views/rowsource.tsx`: "People write its rows" where they do, and each process
-  that feeds it by its name alone, opening its page in the table's place; what Source of Details opened; the blueprint, its last run and the Activity lines'
+  that feeds it by its name alone, opening its page in the table's place; each pipeline that keeps it to its last days by what it keeps,
+  and Keep its last days… to whoever may set pipelines, card 887; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
   *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
   opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations
@@ -790,7 +833,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   words' colour, not the accent), Edit, Duplicate and Delete, and when it last acted and on what
   (which opens that row), what is wrong with it in red; New automation opens the editor at
   `automations/new` (`automations/<id>` for one there is): a name, When, If (the view filter's
-  own `FilterEditor` and `ColumnPick`), Then (an inbox message, a bell, a channel, a property set
+  own `FilterEditor` and `ColumnPick`), Then (an inbox message, an inbox notice, a channel, a property set
   where people write the rows, an agent asked, each with its words and the properties to put in
   them), a limit an hour, the sentence of what it will do, and Try it on a row (the newest or one
   chosen, nothing sent). What is being made is kept while the page is (`drafts`), so Escape loses
@@ -1034,6 +1077,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   page was asked to show (`current`) is the one chosen. Flat only: 3D is the workspace graph's.
 - `pipelinetable.mjs` checks it on the Pipelines page.
 
+## A table on a page
+
+A table block on a page (card 905, B2; `views/pagetable.tsx`) is drawn as the table's own page draws the same view
+(card 1316, the owner: an inline database looks like the database, as Notion's does): the one `Laid` and
+`TableLayout`, with the view's columns in the table's order (`columns`), its widths, filter, sort and colours, its
+rows called what the table calls them (`2 tasks`, `rowWords`), each cell as the table's page draws it and changed in
+place where the table is written by hand, its column heads and their menu. Over it the table's title, a link that
+opens the table at that view; no frame but the table's own lines, and none of the page's own rules for a table
+written in it (`page.css` leaves out `.grid`). A block that says `view:` shows that view (`useViews`' `held`),
+whichever its reader looks at on the table's page; one that says only `layout:` shows the first of the table's views
+laid out so, and where the table has none, a view of its own kept in the browser (`listviews.ts`). Its text is the
+editor's Edit as text away, at its head's right end, shown as it is pointed at (always on a phone), never its head.
+What a page's table lacks of the table's page: the bar of the view's tabs, filter, sort and search over it (the view
+is changed on the table's page, or by the column heads here), rows chosen together, and reading a window at a time
+(it reads every row). `pagetable.mjs` holds it to the table's page by boxes at 1280 and 390.
+
 ## Lists that are no table
 
 - A list of things the daemon keeps no table of is laid out by the one table view all the same
@@ -1100,7 +1159,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
-  routes; `views/windowed.tsx` draws it and holds `TableLayout`).
+  routes; `views/windowed.tsx` draws it and holds `TableLayout`; the window of rows, its room and its
+  scrolling are `useWindowed` in `views/windowing.tsx`).
 - **A row is drawn again only where it changed** (`Kept` in `windowed.tsx`): every row is drawn from
   its own row and from what the table is drawn with (`shape`), and anything new among the latter
   draws every row again. So whoever draws a table keeps both steady: a board keeps each card's row
@@ -1213,7 +1273,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 ## The scrollbar beside the rows
 
 - A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
-  by the head's height, measured as it changes (`--grid-head`, `views/windowed.tsx`), through
+  by the head's height, measured as it changes (`--grid-head`, `views/windowing.tsx`), through
   `::-webkit-scrollbar-track`. That draws the table's scrollbars by those rules, so `.grid-scroll` says
   `scrollbar-width: auto` over the client's thin one, and draws them as thin. The head stays as the rows scroll, and
   comes sideways with them. `scrollbar.mjs` holds it.
@@ -1516,10 +1576,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   text and empty lists count as nothing; the mean of no numbers is no figure). `goes` in
   `ui/src/table.ts` carries order to table, list and gallery, and freezing, figures and widths
   to tables only.
-- **Frozen columns** use `position: sticky`, offset by the widths before them as the browser
-  reports them (`useStaying` in `views/frozen.ts`, a `ResizeObserver`, never a timer), measured
-  from the scroller's edge (`--side`, `--foot` on `.grid-scroll`). Only as many stay as leave
-  `ROOM_LEFT` for the rest (none at phone width). Where the frozen edge falls inside a group,
+- **Frozen columns** use `position: sticky`, offset by the widths before them as the stylesheet
+  adds them up (`left: calc(<sum>px * var(--size) - var(--side))`, `useColumns` in
+  `views/colwidths.ts`): every column's width is known (see *Column widths*), so nothing is
+  measured to place them, measured from the scroller's edge (`--side`, `--foot` on
+  `.grid-scroll`). Only as many stay as leave `ROOM_LEFT` for the rest (`staying`, against the
+  room's width, the one thing watched, by a `ResizeObserver`); none at phone width, where the
+  table is laid out by its content. Each cell that stays is marked `stay-<n>` by the column it
+  begins at. Where the frozen edge falls inside a group,
   its heading splits into two cells (`headings`). Freezing is by column name, so carrying a
   column across the edge joins or leaves the frozen set.
 - **Carrying a column** moves nothing until let go: the head is drawn fainter, a line shows
@@ -1538,18 +1602,60 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - **A width belongs to the view, for everybody, and is stored at the usual text size**: whole
   pixels the page draws times `--size` (`--cw` on the column's cells, `.sized` in
-  `ui/src/widths.css`). A column the view says nothing of fits its content; a group heading
-  spans its columns.
+  `ui/src/widths.css`). A group heading spans its columns.
+- **At a desk a table is laid out by its columns' widths** (`table-layout: fixed`, `.grid.fixed`
+  in `widths.css`, card 1315), as Notion's are: a `<colgroup>` has a `<col>` a column, each saying
+  its width (`--cw`), and an empty column after the table's own (`.grid-fill`, a cell in every row,
+  before the `+` and the buttons, which stay at the right edge; `wide` counts it) takes what is
+  left of the room: a narrow table's columns are never stretched to fill it. A column the view
+  says nothing of is as wide as it was first drawn by its content: laid out once as wide as what
+  is in it (`.grid.measuring`, `width: max-content`: as wide as the room allows, the room was
+  shared out among the columns) when rows are drawn or there are none to draw, measured at the
+  usual size and kept by the tab (`rows.natural`, `useColumns` in `views/colwidths.ts`), so it does
+  not narrow or widen as rows pass or are read in. A column the view says a width of and then
+  forgets (double press) is measured again. On a phone's layout none of this holds: the table is
+  laid out by its content, as before.
 - It is dragged by an edge at the right of the head (`WidthEdge` in `views/widths.tsx`,
   functions in `ui/src/widths.ts` with cases), shown only to whoever may save a view and only
   where there is a pointer (`hover: none` draws none). The edge is not part of the head's
-  button: a press on it never opens the menu or carries the column.
-- While held it behaves like any dragged edge (`held.ts`): nobody is told, and the width is
-  applied each frame by one CSS rule on the column's cells (`heldRule`, a `style` element and a
-  mark Preact does not own, so a redraw in between loses nothing). Released, it is saved once as
-  a `Change` and the rule stays until the save is answered. Releasing where it started, or
-  Escape, saves nothing; a double press clears the width; arrow keys on the edge change it by
-  `STEP`, each step saved.
+  button: a press on it never opens the menu or carries the column. It lies across the line
+  between two heads, seven pixels before it and three after (the line is the next head's left border), its middle more than a pixel inside its own head (on the line, or half a pixel from it, the hit test found the next head): the head before
+  the one pointed at is lifted a step within its kind (`:has(+ th:hover)` in `widths.css`), so the
+  half over the next head is caught from either side, and so is a head whose own edge is pointed
+  at (on the line itself hover and the hit test can differ by part of a pixel). The last head's
+  edge stays inside it, so nothing reaches past the table's end, and so does one before the `+` or
+  a button's column, which are drawn over every head (card 1314).
+- While held nobody is told (`held.ts`), and it is held lightly (`holdingColumn`, card 1314): one
+  element laid over the page (`.edge-cover`) keeps the pointer's shape and keeps frames from
+  taking the pointer, `selectstart` is refused, and tips are hushed. A column's width changes
+  nothing beside its table, so none of `holding`'s work for the panels' edges is done: no
+  `edge-held` on the document (whose `.edge-held *` restyled the whole page, tabs kept drawn while
+  away with it, in the frame the edge was taken), no lists kept in place, nothing left out of
+  being laid out. The width goes onto the column's `<col>` once a frame (one element restyled,
+  the table laid out by its columns again: card 1315); Preact sets the `<col>`'s `--cw` as a
+  property of its own, so a redraw in between leaves the width written. The cells that stay after
+  a column that stays are moved by one rule each (`stayingRules`: `left` said outright, over what
+  the cell says), put into one sheet kept on the page as the column is first moved, with a mark
+  Preact does not own, and changed in place at each frame after (`CSSStyleRule.style`): no sheet
+  made or read again a frame, and no row drawn again. A property the cells read instead (handed
+  down through the rows; or registered as not handed down, said by a rule or on each cell) had
+  every cell drawn, or all in the cells that stay, worked out again at each frame. While held the
+  table is held at least as wide as it was taken hold at (`min-width`), the empty column taking
+  what a column gives up, so a column made narrower with the table scrolled to its end stays
+  under the pointer (the room scrolled shrank under it, and every column moved with it, 58 px);
+  let go, the table is let be as wide as its columns where that moves nothing, and otherwise held
+  so until the reader scrolls back far enough for it to (`loosen`). Released, it is
+  saved once as a `Change` and what was written stays until the save is answered; a capture the system
+  takes lets it go where it was (`onLostPointerCapture`). Releasing where it started, or Escape,
+  saves nothing; a double press clears the width; arrow keys on the edge change it by `STEP`,
+  each step saved.
+- A column read a window at a time keeps its width as rows pass because every column's width is
+  known (above): the least width it was once kept at, and the pause of it while an edge was held, are gone.
+- `widthslow.mjs` holds the frames, slowed eight times: no row or table drawn again on any table,
+  frozen columns among them, a handful of elements restyled a frame, and the edge under the
+  pointer on a narrow table, on one scrolled to its end, and on one whose words wrap (the dearest
+  to lay out again; a line drawn over the table while held, the width put on once let go, is not
+  needed while it holds).
 - In the phone layout widths are not applied. `Heads.change` resolves when the save is answered
   (`laid.tsx`, `board.tsx`). `widths.mjs` (run by `headed.mjs`) checks it.
 
@@ -1793,7 +1899,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 ## Block handles
 
-- A top-level block of a document written as blocks has a handle (`ui/src/write/handle.ts`;
+- Each top-level block of a document written as blocks has a handle (`ui/src/write/handle.ts`;
   decisions in `write/handled.ts`, with cases: which block the pointer is at, where a carried
   block lands, what Turn into keeps, which menu lines, how a block comment begins).
 - Hovered, a block shows a `+` and a grip in the margin to its left. They float in the editor's
@@ -1825,6 +1931,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   there is no `+`.
 - A comment belongs to the document, not the block; naming the block in its words is the only
   tie. `handled.mjs` checks it.
+- A block of a section's, a column's or a card's words (a typed layout block, card 1221) has a handle
+  too, beside itself (between the columns, inside a section's padding): it is moved into and out of
+  sections and columns (`write/laidmoves.ts`, with cases: every place a block may go in the order they
+  are read, the step Move up and Move down take, the move as one change). Carried, the section or
+  column it would go into is outlined (`.block-drop-into`) with the line inside it; the margin left of
+  the page's words always points at a block of the page, unless the pointer is on its way from a block
+  of a section to that block's grip, so a whole section or columns is carried from the margin. Move up
+  and Move down step through the same places, into a section from beside it and out of it at either
+  end; the last block taken out of a part leaves an empty line there (`&nbsp;` in its text, as a
+  document keeps one). A page's article, in the flow of its page with no margin of its own, has its
+  handle in the page's margin (the grip alone where only it fits, touching the words); on a phone a
+  page that may be written keeps room at its left for the grip. Nothing is shown in what cannot be
+  written. `laidmoved.mjs` checks it.
 
 ## Comment counts
 

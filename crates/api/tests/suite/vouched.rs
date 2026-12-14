@@ -15,7 +15,7 @@ use crate::kept::{Person, key, person};
 async fn shop(more: Value) -> (Rig, String, String, Person) {
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let asked = json!({ "name": "helper", "project": "shop", "channel": "shop", "scopes": ["channels", "projects:read"] });
     let (status, made) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(asked)).await;

@@ -10,8 +10,8 @@
 
 import { asDrafted, isPrivate } from './drafts.ts';
 import { banded } from './groups.ts';
-import { columns, filled, leftOut, offered } from './table.ts';
-import type { Field, Group, View } from './table.ts';
+import { columns, filled, knownFields, leftOut, offered, said, titleField } from './table.ts';
+import type { Field, Group, Row, View } from './table.ts';
 
 /** What of a table is read to open one of its rows in place. */
 export interface Opening {
@@ -44,13 +44,31 @@ export function viewOf(table: Opening, chosen: string | null | undefined): View 
 
 /**
  * The fields a row opened in place shows, in the order `view` stands its columns: what it leaves out left out, what
- * its table keeps for itself, a document's text and place, and the field `by` it names the row it is under.
+ * its table keeps for itself, a document's text and place, and the field `by` it names the row it is under. What its
+ * line says it by is said there already (card 1186), and a button, words written as a page, and what every row has
+ * (when it was made, by whom) are its drawer's: none of them is shown in place.
  */
 export function fieldsOf(table: Opening, view: View, by?: string): Field[] {
   const all = filled(columns(table.fields, table.order_chosen));
   const out = new Set(leftOut(view, all));
   const shown = all.filter((field) => !out.has(field.name) && field.name !== by && !(table.store === 'documents' && OF_THE_FILE.includes(field.name)));
-  return banded(shown, table.groups, view.columns).flatMap((band) => band.fields);
+  // Put in their order with what the row is known by among them, as its table stands them, and only then left out.
+  const known = new Set(knownFields(table.fields));
+  return banded(shown, table.groups, view.columns)
+    .flatMap((band) => band.fields)
+    .filter((field) => !known.has(field.name) && field.kind !== 'button' && field.kind !== 'document' && !field.stamp);
+}
+
+/**
+ * What a closed line says of its row after what it is called (card 1186): its title, faint, where it has one that is
+ * not what the line says already; its first line alone. Nothing otherwise.
+ */
+export function hintOf(row: Row, fields: Field[], words: string): string {
+  const known = knownFields(fields);
+  const title = fields.find((field) => field.name === 'title' && field.kind === 'text') ?? titleField(fields);
+  if (!title || known.includes(title.name)) return '';
+  const hint = said(row.data[title.name]).split('\n')[0]!.trim();
+  return hint === '' || words.includes(hint) ? '' : hint;
 }
 
 /** Where what the reader has open in place is kept in their browser. */

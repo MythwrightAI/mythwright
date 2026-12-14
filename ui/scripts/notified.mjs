@@ -1,34 +1,58 @@
-// The notifications, as a check reaches them: a part of the inbox's panel
-// since card 1255 (the bell's log at the top right before), shown from the
-// inbox's place on the rail and the line at the head of the inbox, the
-// side panel brought back first where it is away (at a phone's width the
-// rail goes with it). `views/noticesside.tsx` draws them.
+// The inbox as a check reaches it, now that it is the one place anybody is
+// told anything (card 1307, the owner: "just ditch notifications, just make
+// the inbox be the primary notification center"): a notice, a message that
+// names one, a page one follows, each a line of the box (`views/inbox.tsx`),
+// counted in its one count and its grey dot. There is no notifications panel,
+// no Show notifications and no Alt, Shift and N (`noticesside.tsx` went), and
+// nothing on the rail is orange.
 
-/** The notifications' panel of `page`, where it shows. */
-export const notificationsOf = (page) => page.getByRole('navigation', { name: 'Notifications', exact: true });
+import { sideSettled } from './drawer.mjs';
 
-/** What the inbox's place on the rail is called: how many wait in the box, whether a notification waits, and what waits out of sight. */
+/** The inbox's panel of `page`, where it shows the box. */
+export const inboxOf = (page) => page.getByRole('navigation', { name: 'Inbox', exact: true });
+
+/** What the inbox's place on the rail is called: how many wait in the box, notices with the rest, and what waits out of sight. */
 export const inboxSaid = (page) => page.evaluate(() => document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? '');
 
-/** Waits for the inbox's place to say that a notification waits unread, or that none does. */
-export const ringing = (page, unread = true, timeout = 10000) =>
-  page.waitForFunction((unread) => /notifications unread/.test(document.querySelector('.rail .rail-inbox')?.getAttribute('aria-label') ?? '') === unread, unread, { timeout });
+/**
+ * Waits for a line to wait unread in the box of whoever `page` is signed in as, or for none to, as the daemon says it;
+ * with `kind`, a line of that kind (`notice`, `named`, `followed`). And holds that the inbox's place on the rail says it
+ * as one count, by its name, and never by a word of notifications or an orange dot (cards 1293, 1307).
+ */
+export async function waitsUnread(page, unread = true, kind = null, timeout = 10000) {
+  await page.waitForFunction(
+    async ([unread, kind]) => {
+      const said = await fetch('/api/inbox', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } }).then((answer) => answer.json(), () => null);
+      if (said === null) return false;
+      const waiting = kind ? (said.lines ?? []).filter((line) => line.kind === kind && line.read === null).length : said.unread;
+      return waiting > 0 === unread;
+    },
+    [unread, kind],
+    { timeout, polling: 100 },
+  );
+  const tray = await page.evaluate(() => {
+    const place = document.querySelector('.rail .rail-inbox');
+    return { name: place?.getAttribute('aria-label') ?? '', orange: place?.querySelectorAll('.inbox-dot.rings').length ?? 0 };
+  });
+  if (/notification/i.test(tray.name) || tray.orange > 0) throw new Error(`expected the inbox's place on the rail to say one count and nothing of notifications, got ${JSON.stringify(tray)}`);
+}
 
-/** Shows the notifications in the inbox's panel, pressed by `press` (`click`, or `tap` under a finger), and gives their panel. */
-export async function showNotifications(page, press = 'click') {
-  const there = notificationsOf(page);
+/**
+ * Shows the box in the side panel by its key (Alt and 4), the side panel brought with it where it is away, and gives its
+ * panel. A notice is a line of it as any other.
+ */
+export async function showInbox(page) {
+  const there = inboxOf(page);
   if (await there.isVisible().catch(() => false)) return there;
-  const rail = page.locator('.rail');
-  if ((await rail.count()) === 0 || !(await rail.isVisible())) await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first()[press]();
-  const box = page.getByRole('navigation', { name: 'Inbox', exact: true });
-  if (!(await box.isVisible().catch(() => false)) && !(await there.isVisible().catch(() => false))) await page.locator('.rail .rail-inbox')[press]();
-  if (!(await there.isVisible().catch(() => false))) await box.locator('.notices-entry')[press]();
+  await page.keyboard.press('Alt+4');
   await there.waitFor();
+  // Where the side panel was away (as it starts on a phone), it slides in with it: measured once at rest.
+  await sideSettled(page);
   return there;
 }
 
 /**
- * What the inbox's place is called while `unread` wait in the box, whatever it says besides of notifications and of
- * what waits out of sight: a name to find it by (`getByRole(.., { name })`).
+ * What the inbox's place is called while `unread` wait in the box, whatever it says besides of what waits out of sight:
+ * a name to find it by (`getByRole(.., { name })`).
  */
-export const boxCounted = (unread) => new RegExp(`^Inbox${unread ? `, ${unread} unread` : ''}(, notifications unread)?(, \\d+ unread in (a channel|channels) of another workspace)?$`);
+export const boxCounted = (unread) => new RegExp(`^Inbox${unread ? `, ${unread} unread` : ''}(, \\d+ unread in (a channel|channels) of another workspace)?$`);

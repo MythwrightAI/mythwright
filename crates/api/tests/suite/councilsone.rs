@@ -30,18 +30,10 @@ async fn add(rig: &Rig, table: &str, fields: Value) -> String {
     rig.send(&path, json!({ "fields": fields })).await["id"].as_str().unwrap().to_string()
 }
 
-/// The council `name` in `#shop`, a person its one seat.
-async fn council(rig: &Rig, name: &str) {
-    let params = json!({ "channel": "shop", "name": name, "seats": ["person:ada"] });
-    let applied = json!({ "blueprint": "std/council", "key": format!("council-shop-{name}"), "params": params, "wait": true });
-    let (status, answer) = rig.post("/api/apply", applied).await;
-    assert_eq!(status, StatusCode::OK, "{answer}");
-}
-
 #[tokio::test]
 async fn what_a_council_kept_in_tables_of_its_own_is_carried_into_its_projects_tables_of_councils_once() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.post("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     // Its tables of its own, as version 2 of `std/council` kept them, with two sessions and three seats' answers.
     decided(
@@ -73,8 +65,29 @@ async fn what_a_council_kept_in_tables_of_its_own_is_carried_into_its_projects_t
     for (who, session) in [("ann", &first), ("bo", &first), ("ann", &second)] {
         add(&rig, "shop-design-seats", json!({ "title": who, "session": session, "word": "approve" })).await;
     }
-    // A council of version 3 declares its project's tables of councils, with its view of each.
-    council(&rig, "review").await;
+    // Its project's tables of councils as a council of version 3 declared them (a council applied now keeps its
+    // sessions and ballots in tables kept private, card 1076), each with that council's view of it.
+    decided(
+        &rig,
+        "councils-tables",
+        "collection.ensure",
+        "{ name: review-councils, fields: { title: { type: text, required: true }, council: { type: text }, about: { type: text }, round: { type: number }, outcome: { type: text }, thread: { type: text } } }",
+    )
+    .await;
+    decided(
+        &rig,
+        "councils-seats",
+        "collection.ensure",
+        "{ name: review-council-seats, fields: { title: { type: text, required: true }, council: { type: text }, session: { type: record, of: review-councils }, word: { type: text } } }",
+    )
+    .await;
+    decided(
+        &rig,
+        "review-views",
+        "council.carried",
+        "{ project: shop, council: review, sessions: review-councils, seats: review-council-seats }",
+    )
+    .await;
     let after = rig.mark();
     let carried = decided(
         &rig,

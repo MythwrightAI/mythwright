@@ -147,8 +147,8 @@ async fn a_line_of_something_said_is_saved_as_its_message() {
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;
     let message = say(&rig, &nell.token, "orchard", json!({ "body": "@mira the medlars" })).await;
-    // Somebody named is told so on their bell, whose lines are lines of the box as any other is.
-    let (status, boxed) = rig.call(Method::GET, "/api/notices", Some(&mira.token), None).await;
+    // Somebody named is told so in their inbox.
+    let (status, boxed) = rig.call(Method::GET, "/api/inbox", Some(&mira.token), None).await;
     assert_eq!(status, StatusCode::OK, "{boxed}");
     let line = boxed["lines"].as_array().unwrap().iter().find(|one| one["about"] == json!(message));
     let line = line.unwrap_or_else(|| panic!("she is named: {boxed}"))["id"].as_str().unwrap().to_string();

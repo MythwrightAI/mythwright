@@ -7,7 +7,7 @@
 // Nell, on a page of her own. Nell opens a wiki, presses Follow in its
 // head and chooses This page and the pages under it: the button says
 // Following, lit. Ada changes a page under it from the terminal, and
-// Nell's inbox has one line of it, opening the page that changed. In
+// Nell's inbox has one line of it (counted on the rail), opening the page that changed. In
 // Settings, Following lists the wiki as a page with its pages, at once;
 // set to Daily it offers a time, and her terminal says daily at 09:00.
 // The project's board is followed from its head too, and listed. Unfollow
@@ -25,7 +25,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
-import { inboxSaid, ringing, showNotifications } from './notified.mjs';
+import { boxCounted, showInbox, waitsUnread } from './notified.mjs';
 import { saysWhere } from './where.ts';
 import { settingsAt } from './settingsat.mjs';
 
@@ -98,9 +98,9 @@ try {
     expect(`${what} in the window, got ${JSON.stringify(box)} of ${width}`, box && box.x >= -0.5 && box.x + box.width <= width + 0.5);
   };
 
-  // What she follows is among her notifications once she chooses it (card 760).
-  await nell('notices', 'on', 'followed');
-  await nell('notices', 'on', 'following');
+  // What she follows is told her in her inbox once she chooses it (card 760).
+  await nell('inbox', 'on', 'followed');
+  await nell('inbox', 'on', 'following');
 
   // ── Nell follows the wiki with its pages, from its head ────────────────
   const page = await signedIn('nell@example.com', { width: 1280, height: 860 });
@@ -121,17 +121,17 @@ try {
   expect('Following said once followed', (await bell.innerText()).includes('Following'));
   await page.screenshot({ path: `${out}/following-1-following${looked}.png` });
 
-  // ── A page under it changes: one line among her notifications, which is news, and nothing in her inbox ─────
+  // ── A page under it changes: one line of her inbox, counted on the rail (card 1307) ─────
   await cli('record', 'set', tree, 'body=They climb.');
-  await ringing(page);
-  expect('nothing of it in her inbox', (await inboxSaid(page)) === 'Inbox, notifications unread');
-  const line = (await showNotifications(page)).locator('.notice-line[data-line]');
+  await waitsUnread(page, true, 'followed');
+  await page.locator('.rail .rail-inbox').and(page.getByRole('button', { name: boxCounted(1) })).waitFor();
+  const line = (await showInbox(page)).locator('.inbox-line[data-line]');
   await line.first().waitFor();
   expect('one line of the wiki', (await line.count()) === 1);
   const says = (await line.innerText()).replace(/\s+/g, ' ');
   expect(`the line to say the page under it, got "${says}"`, says.includes('Tree frogs') && says.includes('Revised the page'));
   await page.screenshot({ path: `${out}/following-2-told${looked}.png` });
-  await line.click();
+  await line.locator('.inbox-open').click();
   await page.locator(`.topic-page[data-topic="${tree}"]`).waitFor();
 
   // ── The board from its head ─────────────────────────────────────────────

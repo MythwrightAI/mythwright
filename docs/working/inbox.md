@@ -1,11 +1,11 @@
 # Topics, the inbox and conversations
 
-This file covers the forum's topics and wikis, everybody's inbox and bell and
-their kinds of line (somebody named in a message, a conversation, a line a
+This file covers the forum's topics and wikis, everybody's inbox and
+its kinds of line (somebody named in a message, a conversation, a line a
 blueprint told, somebody named in a comment on a record, a page somebody
 follows, anything else somebody follows and a digest, a notice said from an
-event), which of them wait on their owner (the inbox) and which are news (the
-bell, which the client calls Notifications and shows at the inbox's head), the kinds of notice and who chooses them, conversations and
+event), all in one box since card 1307 (the bell that kept news apart is
+gone), the kinds of notice and who chooses them (What you are told), conversations and
 direct messages, the Members line of the side panel, and the parts a told
 line shows beside its words. Read it before changing `crates/topics`,
 `talk::inbox`, `talk::conversed`, `told`, or the client's inbox, topic and
@@ -429,11 +429,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   already (`said_back`). Made, it links to the page and says where on it
   ("The simulation of \"Load\" asked for here is ready in [Scaling
   out](topic:@-topics-1), beside that section and in the Visual tab of the
-  page's drawer."); not made, why (`came_out_line`). A comment on a library's
-  document asks no agent yet (`topical` hears the wikis' pages alone), and so
-  none of this. Checked by the API suite's `visualasked.rs`, the CLI suite's
-  `visualised.rs` (the real command run by the stand-in) and the topics
-  suite's `asked.rs`.
+  page's drawer."); not made, why (`came_out_line`). Checked by the API
+  suite's `visualasked.rs`, the CLI suite's `visualised.rs` (the real command
+  run by the stand-in) and the topics suite's `asked.rs`.
+- **A library's document is asked for a visual as a page is** (card 836).
+  A comment naming an agent on a document tells it the same words and command,
+  with the document's id. The visual is made by the project's tutor and kept
+  as a file of that project.
+- No `topic:` link names a document, since its id holds a `:`. So the line
+  under the comment names it by title instead ("is ready in this document,
+  \"Scaling out\", …"). Nor is the agent offered a link to the document itself
+  (`context::cite`). The API suite's `docvisual.rs` checks both, and that one
+  kept from the document cannot have an agent read it for them.
 
 ### Links and sources
 
@@ -530,7 +537,12 @@ member views. Channels themselves are in `docs/working/channels.md`.
   that title, then any page of that title. So an older `/page/<wiki>/<page>`,
   `/page/<title>`, `/topic/…` and `/page/<id>` still open, and the number wins
   over a title of before that is written as a page's words (`release-12` opens
-  page 12 where there is one). Several matches are listed as links. Once found,
+  page 12 where there is one). A library's page has no words and number: its
+  address is what it opens as (a document's is its file's, `/shop/docs/guides/install.md`),
+  or `/page/<id>` where the topics are not read yet, never its title, which named no page
+  read back (card 1383). Failing every page of a wiki, a library's page is found by its
+  id, and a document by its title, so an address of before that named one so still opens.
+  Several matches are listed as links. Once found,
   the bar says the address as it is now (`topicAsNamed`, `follow`, with
   `replaceState`, no step of the history), and so does Copy link. A project's
   published site places its pages by its own slugs (`design::topical`), apart
@@ -944,6 +956,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   check.
 - Whoever may only read has the article read, with link marks beside its
   headings. `liveedit.mjs` checks it all.
+- **Typed in place** (card 1221, P2): a `section`'s, a `columns` block's and a `cards` block's words are blocks of
+  the editor, not a drawing (`write/laidread.ts` reads one, at the top of the text or of a part of one, closed, read as
+  its layout and its id among the keys it hides, as a `layout_block` holding a `layout_part` a section, column or card;
+  `laidframe.ts` says which and what of each is its frame). Its fence, language and keys are kept on the block, and
+  `kept.ts` writes one nobody changed as the text it was read from, and one that changed with that text's frame (its
+  opening and closing lines, its keys, the lines `---` between parts) and each part kept as a document is, only its
+  changed blocks written again; blocks of a part written whole are written close (a heading's words on the next line),
+  a rule in a column `***`. A block of code keeps its fence (`fence`), longer only where what it holds needs it
+  (`fenceFor`). Drawn by `write/laidview.ts` with the page's classes (`.laid`, `.laid-column`), its id worn as
+  `data-block`; Edit as text there is a box of its text as the page holds it (`blockTextAt`), Done replacing the block
+  with what it says as one change. `laidkept.test.ts` takes every layout block of `blockidcases.json` and the guides
+  through byte for byte; `typedinplace.mjs` types in a section and a column, and two people in one column.
 - **Drawn as read while it is written**, as Notion and Obsidian's live
   preview do (`write/drawn.ts`): a table, a diagram (`mermaid`) and a box
   are drawn in the editor as the page read draws them (the table by `Prose`,
@@ -1075,6 +1099,40 @@ member views. Channels themselves are in `docs/working/channels.md`.
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `pagemoved.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
 
+
+### Words of an article read beside a page (card 1272)
+
+A link of a page opened beside it shows the article the factory read of it (`POST /api/articles`, `paging::articled`).
+The article is no record: it is a file of the factory's under `articles/`, by the key of its address, kept for
+whoever opens it from a page they may read. So what is said on its words is said **on the page whose link opened
+it**, as a comment on words of a part of the page that is not its text (`kernel::anchor`'s `part`): `article:` and
+the article's key (`kernel::onarticle::part_of`, which `POST /api/articles` answers as `part`). That keeps the
+comment with what already decides who reads it (the page: its place, its table, who may comment there), lists it
+in the page's Comments with the rest, and needs no new store, event or table; the page says its address, so the
+key leads back to it (`linked_as`), and a comment on an article the page says no link to is refused (`say_on`).
+An address that the page no longer says leaves the comment where it was, said of an article it no longer has.
+
+In the drawer (`views/articlewords.tsx`), words chosen in the article have the bar with Comment alone over them, as
+a page's References do (`pagewords.tsx`, whose finding of words it uses); what was said on them is marked by the
+browser's highlights (`commented-article`); a mark pressed, or a thread in *Comments on this article* after its
+words, opens its comments at the drawer's foot (`ThreadCard`, the article in sight over it). Among the page's own
+Comments it quotes its words as any comment on words does, and pressed opens the article beside again; the client
+finds the address by the same key (`articlepart.ts`), and says the words gone only once the page says the link no
+more. From a terminal:
+`mw record comment <page> --on <quote> --article <url> <words...>`.
+
+An agent named there is asked as on any of the page's words (`agents::topical`), held to the same: it must
+read the page, and whoever names it open all it opens, or it is not asked and the page says why, and the ask is a
+row of Agent requests from `article`, its address in the row's `article` (card 1289). What it is handed differs (`agents::onarticle`,
+`topics::onarticle::prompt`): the article as the factory keeps it (address, title, site, its words as
+`onarticle::words_of` reads its blocks, 48 KB at most), the words quoted, and the thread on them from the first,
+and nothing of the page's own words, its wiki or the pages under it: a comment on an article is about the
+article. It is offered no command, and answers under the comment that asked it. The daemon hands the agents the
+folder articles are kept in (`Agents::reads_articles`). What is kept of an article is read again, fetching nothing,
+by the page and the article's address, key or part (`GET /api/pages/{id}/articles/{key}`, held to whoever may read
+the page; from a terminal `mw api GET /api/pages/<page>/articles/<key>`). Checked by the API suite's `articleasked.rs`, the CLI
+suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked.mjs`.
+
 ## The inbox
 
 ### What a line is
@@ -1083,9 +1141,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   line is a row of `inbox`, the factory's own table (own migration list;
   `Told::Factory`; copied, moved with no project): an owner (`user:<account>`
   or `agent:<name>`, never a bot), a kind (`named`, `message`, `told`,
-  `commented`, `followed`, `following`, `notice`, `given`, `decided`), its subject, what opens it (`place`), who it is from, how
-  often it was told, when it was read and put away, and whether it is on the bell
-  (`bell`, *The bell and the inbox*, below).
+  `commented`, `followed`, `following`, `notice`, `given`, `decided`, `invited`), its subject, what opens it (`place`), who it is from, how
+  often it was told, and when it was read and put away. A notice is one of its lines with
+  the rest (*The inbox and what you are told*, below); the column `bell` is 0 for every line.
 - It stores no message text: words are read from the message as the box's owner may
   read it now (`Channels::inbox_of`).
 - One method fills it: `Inbox::tell`, or `Inbox::tell_in` inside the caller's
@@ -1159,12 +1217,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a dot while anything waits (no number; its name says how many,
-  `inboxCalled`), from events, hidden for somebody with no box: grey while
-  anything waits in the box or in a channel of another workspace, and orange
-  (`--unread`, `.inbox-dot.rings`) while a notification waits unread, the dot
-  the bell had (card 1255: the inbox's place takes the bell's role, and the
-  client's one orange of the kind). Pressed, the side panel is the box (`side`
+  with a grey dot while anything waits in the box or in a channel of another
+  workspace (no number; its name says how many, `inboxCalled`), from events,
+  hidden for somebody with no box. A notice waits and is counted as any line
+  (card 1307; card 1293 had taken the bell's orange dot and its count off the
+  place, and card 1255 put them there). Pressed, the side panel is the box (`side`
   is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view
@@ -1214,61 +1271,54 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- **Notifications** (`views/noticesside.tsx` over `ui/src/bell.ts`; the bell at the top right of the window from card
-  706 to card 1255, when the owner took it away with the bar it stood in: "lets remove the notification button"). What it
-  lists since card 741 is the bell's lines (*The bell and the inbox* below, read by `ui/src/noticed.ts`), for whoever
-  reads an inbox. A line at the head of the inbox, over Saved (`NoticesEntry`), leads to them, with the orange dot while
-  anything waits unread there (`ringing`, from `notices` of `inbox.*`), no number (card 760: "don't show the number just
-  put an orange dot on it"); the inbox's place on the rail has the same dot (above). Pressed, or `notifications.show`
-  (Alt, Shift and N; pressed again where they show, the panel is put away), the inbox's panel lists them in place of the
-  box as Saved is (`noticesOpen`; the panel left for any other, the inbox shown again is the box), its head leading back to
-  the box: how many wait and Mark all read (`POST
-  /api/notices/read`), a line per other workspace where something waits in a channel, which shows it, then the lines,
-  the latest first, a window at a time (`WINDOW`, 40; Show more reads the next, `moreOfNotices`): a notice as its own
-  words (`notice-said`, two lines at most), a line of something said or followed as who it is from and what happened
-  (`happened`), when, and its words; Choose what rings at its foot shows System at Notifications (`showSettings`
-  `notifications`: `/system/notifications`). The arrows, Home and End go between the lines (`stepTo`). A line pressed is
-  read and opens what it is of (`openNotice`: a notice by `opensNotice` in `ui/src/noticeof.ts`, a card on its board in
-  its drawer, a row in its form, a page, a run, a project, a project's environments, a channel, the notes of the
-  releases; any other line as the inbox's, `openLine`). The list holds still while pointed at (`heldStill`) and is read
-  once more as it is shown; a line told on the bell (`bell` of `inbox.told`) is read for, as the inbox reads for its own.
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`, `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
+- **A notice** (card 1307, the owner: "just ditch notifications, just make the inbox be the primary notification
+  center essentially") is a line of the box as any other, in the order told, read, put away and saved as any (`Row` in
+  `views/inbox.tsx`): headed Notice (`fromOf`), where it is said as the project it is of (`projectName`), its words its
+  own (`says`, which say who did what), and pressed it is read and opens what it is of (`openNotice` over `opensNotice`
+  in `ui/src/noticeof.ts`: a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
+  environments, a channel, the notes of the releases). There is no notifications panel (`noticesside.tsx` and
+  `bell.ts` went, with `notifications.show`, Show notifications in the palette and Alt, Shift and N; card 1255 had
+  put them in the inbox's panel and card 1293 had left them only to the keyboard).
+- **The head of the box** has, beside what writes a conversation, a gear (`inbox-told-settings`) that shows System at
+  What you are told (`showSettings('told')`, `/system/told`; Notifications before card 1307). At the head of its list,
+  a line for each other workspace where something waits unread in a channel (`elsewhere` of `chosen.ts`,
+  `elsewhereSays` in `ui/src/elsewhere.ts`, `inbox-elsewhere`), which shows it (`hold`): the rail's dot counts them, so
+  the box says where they are. They were the notifications' panel's before card 1307.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs` (the box with notices, keys and the head), `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
-## The bell and the inbox
+## The inbox and what you are told
 
-The owner's word (card 741): the bell is "simple messages like 'new card added to mythwright
-board'", which open what they are of; the inbox is "for more complex workflows (like approving an
-environment deployment)". Nothing is in both.
+The owner's word (card 741) split a box in two: the bell, "simple messages like 'new card added to
+mythwright board'", and the inbox, "for more complex workflows (like approving an environment
+deployment)". Card 1307 joined them again (the owner, 2026-12-11: "just ditch notifications, just
+make the inbox be the primary notification center essentially"; decision 0032): one box, one count.
 
-- **Which shelf.** A line is on the bell (`inbox.bell`, 1) or in the inbox (0), decided as it is
-  told (`notices::shelf_of`, in `Inbox::tell_in`): a notice (kind `notice`) is on the bell; so,
-  for a person, is a line of something said that names them (`named`), of a page they follow
-  (`followed`) and of anything else they follow (`following`, a digest too). Everything else is in
-  the inbox: a conversation (`message`), somebody named on a record (`commented`: a question put to
-  them on a card is told so), and every told line (an approval, a review asked, a card left for
-  them, what asks a choice). An agent has no bell: every line of an agent's is in its inbox, as it
-  always was, and `mw inbox --as <name>` reads what names it. A line raised is put where its
-  telling says. A line told before there was a bell is where it was, in the inbox: nothing of what
-  the bell listed before is lost or moved.
-- A telling may be a notice (`talk::telling::Telling::bell`, card 158): a person told is told on
-  their bell, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
-  not read it; an agent is told in its inbox. A table's automation that rings a bell tells so.
-- **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is the inbox alone;
-  with `heard=true` (what `inbox --follow` asks) only the lines delivered to whoever asks, which
-  of an external agent are the kinds its slot hears (`hears`, `docs/working/agents.md`), `unread`
-  still the whole inbox's;
-  `GET /api/notices` (`Inbox::notices`, `Channels::notices_of`, `mw notices`) is the bell, a window
-  at a time (`limit`, at most `bell::WINDOW`, 100; `before` a line; `all` with what was put away),
-  each line shown as the inbox's are (`shown_to`), with how many wait unread there and whether
-  there are `more`. A line of either is read, made unread and put away by its id
-  (`/api/inbox/<id>/…`). `POST /api/inbox/read` with no place reads the inbox alone, with a place
-  every line of it on either (a channel come into view reads its mentions on the bell);
-  `POST /api/notices/read` reads the bell (`Inbox::read_notices`). What is said of a box
-  (`inbox.told`, `.read`, `.unread`, `.away`) says both counts, `unread` the inbox's and `notices`
-  the bell's, and `inbox.told` whether the line is on the bell (`bell`); a change of one line is
-  answered with both too, and `mw` says the count of the shelf the line is on.
-- **Kinds.** What rings the bell from an event is a kind of notice, a row of `notice_kinds`
+- **One box.** Every line is in the inbox: a notice (kind `notice`), a line of something said that
+  names a person (`named`), of a page they follow (`followed`) and of anything else they follow
+  (`following`, a digest too), beside a conversation (`message`), somebody named on a record
+  (`commented`) and every told line. Whether a person is told news at all is asked as it is told
+  (`notices::told_of`, in `Inbox::tell_in`): a kind they, their project or the kind turned off is told
+  them nowhere. An agent is told no notice: every line of an agent's is what waits on it, and
+  `mw inbox --as <name>` reads what names it.
+- **Carried.** What the bell kept was carried into the inbox by the eighth step of the inbox's list
+  (`notices::INBOXED`, `contract/steps.txt` `inbox 8`): `bell` set to 0 for every line, read or
+  unread, put away or not as it was, and the index `inbox_bell` dropped. The column stays, 0, read
+  by nothing; a channel given back from the Trash that kept a line with 1 is read the same.
+- A telling may be a notice (`talk::telling::Telling::notice`, card 158): a person told is told a
+  notice, with what reading what it opens takes (`noticing::Noticed`), passed over once they may
+  not read it; an agent is told a told line. A table's automation that rings (`ring`, Send an inbox
+  notice) tells so.
+- **Read.** `GET /api/inbox` (and `Inbox::list`, `unread`, `mw inbox`) is every line, notices with
+  the rest; with `heard=true` (what `inbox --follow` asks) only the lines delivered to whoever asks,
+  which of an external agent are the kinds its slot hears (`hears`, `docs/working/agents.md`),
+  `unread` still the whole inbox's. A line is read, made unread and put away by its id
+  (`/api/inbox/<id>/…`); `POST /api/inbox/read` with no place reads every line, with a place every
+  line of it. What is said of a box (`inbox.told`, `.read`, `.unread`, `.away`) says one count,
+  `unread`, and a change of one line is answered with it. There is no `/api/notices`,
+  `POST /api/notices/read` nor `mw notices`: a route asked so is not found, and `mw` says no
+  command is called so.
+- **Kinds.** What is told from an event is a kind of notice, a row of `notice_kinds`
   (`talk::notices`): its event (`topic`), which of those it is of (`fits`, `field=value|value`, all
   of them), whom it is told (`whom`: `members`, whoever is in a channel of the event's project,
   people only; `followers`, whoever follows that project; `named`, whoever the event's `body` names;
@@ -1281,8 +1331,8 @@ environment deployment)". Nothing is in both.
   against what the event is described to carry (`notices::checked`, with the spec of
   `Engine::registry().own_events()`): a word, a field it fits on or opens by that the event does not
   carry is refused with what it does carry, and an event nobody describes is refused. So an event
-  is given a notice by a row alone (`PUT /api/notices/kinds/<kind>`, `mw notices kind`, `admin`).
-- **Shipped, and which ring** (card 760; the owner, after 26 overnight: "make notifications opt in
+  is given a notice by a row alone (`PUT /api/inbox/kinds/<kind>`, `mw inbox kind`, `admin`).
+- **Shipped, and which are told** (card 760; the owner, after 26 overnight: "make notifications opt in
   too but by default include system level ones like 'new upgrade available'"). On as they ship, the
   factory's own news, each to `everybody` (so to whoever may hear its event): `factory.upgraded`
   (`system.upgraded`, opening `releases:version`, the notes that came with the program),
@@ -1291,7 +1341,7 @@ environment deployment)". Nothing is in both.
   could not be used; `admin`), `package.broken` (`package.broken`; `agents:read`); and
   `deploy.failed` (`project.environment.failed`, `own`, opening the run or else the environments, to
   `members`), `named` and `replied` (Somebody replies to what you said, card 1169). Off as they ship (`told` 0), rung only for whoever turns them on (Choose
-  what rings, `mw notices on <kind>`), or a project's managers for everybody of it: the work's news,
+  What you are told, `mw inbox on <kind>`), or a project's managers for everybody of it: the work's news,
   `card.added` (`board.item.created`), `card.review` and `card.done` (`board.item.moved` with
   `to=review`, `to=done`), `deploy.ready` (`project.environment.ready`, `own`), `train.landed`
   (`own`; described in `behaviours::events`, open, as an outside tool says it too), each to
@@ -1321,9 +1371,9 @@ environment deployment)". Nothing is in both.
   empty for everywhere), or a project's for everybody of it (`who` empty), said by whoever manages
   it (`projects:write`). What stands is the person's for the project, else theirs, else the
   project's, else the kind's (`notices::chosen`, asked in the telling write). `PUT
-  /api/notices/chosen/<kind>` `{ told, project, whole }` (`told` null takes one back),
-  `GET /api/notices/kinds?project=` (each with `told_now`, `mine`, `project`), `mw notices
-  on|off|usual <kind> [--project P] [--everybody]`, System's Notifications. Every change of a kind
+  /api/inbox/chosen/<kind>` `{ told, project, whole }` (`told` null takes one back),
+  `GET /api/inbox/kinds?project=` (each with `told_now`, `mine`, `project`), `mw inbox
+  on|off|usual <kind> [--project P] [--everybody]`, System's What you are told. Every change of a kind
   or a choice is one write with `inbox.kind` or `inbox.chosen` (a person's own taking their box,
   `member:inbox:<owner>`).
 - **Telling.** `talk::noticing::tell`, started by the node for its life (`served::told::Told`,
@@ -1342,28 +1392,26 @@ environment deployment)". Nothing is in both.
   again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
   (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
   (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
-- **Stored.** One step at the end of the inbox's list (`notices::STEP`, `contract/steps.txt`
+- **Stored.** The fifth step of the inbox's list (`notices::STEP`, `contract/steps.txt`
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
   `inbox_bell`, and the tables `notice_kinds` and `notice_choices`, the factory's own (listed in
-  `folders::studio_copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
-- **Settings** (`views/noticespanel.tsx`, after Following): two lists, by whether a kind rings where
-  nobody chose (`told`): Rings unless you turn it off, then Choose what else rings ("Card moves,
-  merges, pages you follow: each is off until you turn it on."). Each kind, what it is said from, a
-  box that says whether it rings for whoever reads (Yours where they chose, As usual to take that
-  back), `In` a project or every project, and for whoever manages projects Everybody, the project's
-  own; re-read on `inbox.kind` and `inbox.chosen`. Notifications with nothing in them say what rings
-  as it ships and that the rest rings once chosen, over Choose what rings at its foot.
-- Checked by the API suite's `notices.rs` (a card added by somebody else rings the bell of a member
-  who turned it on once and nobody else's, across a restart; the work's news rings only once turned
-  on, for a person, a project and everybody; a factory whose kinds shipped on is carried to these,
-  what a person said staying; a new version running rings everybody's bell once, opening what is
-  new, from what was kept or else the last start; a private table's row rings nobody who cannot read it, and
-  is passed over once they may not; a kind turned off rings nothing until on again, for a person,
-  a project and everybody, and changing a kind takes `admin`; a kind checked against its event,
-  one that ships never taken away; the bell read a window at a time, one by one and all at once, a
-  line named on it and not in the inbox), `asked.rs` (an approval in the inbox, nothing of it on
-  the bell), `inbox.rs`, `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads both
-  shelves for what every line shares); the CLI suite's `noticed.rs`; `ui/scripts/notices.mjs`.
+  `folders::studio_copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten by it; the eighth step set `bell` to 0 (*Carried*, above).
+- **What you are told** (`views/noticespanel.tsx`, in System after Following, `/system/told`; Notifications before
+  card 1307; the Inbox's gear shows it): two lists, by whether a kind is told where nobody chose (`told`): Told unless
+  you turn it off, then Choose what else you are told ("Card moves, merges, pages you follow: each is off until you
+  turn it on."). Each kind, what it is said from, a box that says whether it is told whoever reads (Yours where they
+  chose, As usual to take that back), `In` a project or every project, and for whoever manages projects Everybody, the
+  project's own; re-read on `inbox.kind` and `inbox.chosen` (`kindsApi` in `ui/src/noticed.ts`).
+- Checked by the API suite's `notices.rs` (a card added by somebody else is told in the inbox of a member who turned
+  it on once and nobody else's, across a restart, counted in the one count; the work's news only once turned on, for a
+  person, a project and everybody; a kind turned off puts nothing in the inbox and turned on again does; a notice read,
+  made unread, saved and put away as any line, and `/api/notices` not found; what the bell kept carried into the inbox,
+  read, unread and put away as it was, from a factory of the old shape; a factory whose kinds shipped on carried to
+  these, what a person said staying; a new version running told in everybody's inbox once, opening what is new; a
+  private table's row told nobody who cannot read it, and passed over once they may not; a kind checked against its
+  event, one that ships never taken away), `asked.rs` (an approval is a told line, no notice), `inbox.rs`,
+  `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads the box whole); the CLI suite's `noticed.rs`
+  (`mw inbox kinds`, `on`, `off`, `usual`, `kind`, and no `mw notices`); `ui/scripts/notices.mjs`.
 
 ## Saved messages and lines (cards 707, 992)
 
@@ -1384,7 +1432,7 @@ environment deployment)". Nothing is in both.
   taking `member:own:<owner>`: heard by its owner alone. Saved again or unsaved where it is not, nothing is written.
 - Client (`ui/src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
   joined or left; pure parts in `marking.ts`): the bookmark on a message's actions (`views/marked.tsx`); a Saved line
-  at the head of the inbox (`SavedEntry`, under Notifications; one over the bell's foot until card 1255), showing the
+  at the head of the inbox (`SavedEntry`; under Notifications until card 1293, over the bell's foot until card 1255), showing the
   inbox's panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
   message where it was said, in its thread where it was said in one (`openMessage`), and its bookmark takes it off.
   Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
@@ -1616,8 +1664,9 @@ environment deployment)". Nothing is in both.
   (`Collections::who_replied` reads whose doing the comment answered was, a key's maker, the agent
   whose words a step said, nobody for the factory or its bot; `Comment::replied`,
   `Channels::tell_commented`). The client says `replied to you in #general, in a thread`, `replied
-  to you on <record>` (`happened` in `bell.ts`). A person turns it off as a kind of notice,
-  `replied` (Choose what rings, `mw notices off replied`): neither line is then told them.
+  to you on <record>` where it said what happened (the notifications' `happened`, gone with them in card 1307; the
+  inbox draws it as any line of something said). A person turns it off as a kind of notice,
+  `replied` (What you are told, `mw inbox off replied`): neither line is then told them.
 - **An agent the factory starts is asked**, as naming it would, where a person (a user or a key)
   replies to what it said; an agent's reply to another agent asks it nothing it would not be asked
   by being named, so agents answering one another go no further than names take them. The asking
@@ -1821,6 +1870,9 @@ environment deployment)". Nothing is in both.
 - Client: `wordsOf` says `did` for a change that is no reply; `opensRecord`
   opens the page at the reply, or at its head (`at` null). Checked by
   `ui/scripts/tagged.mjs`.
+- From a terminal, `follow page:<title>`, `unfollow` and `page follow
+  [--not]` are checked by the CLI suite's `topics.rs`: a reply of
+  another tells, one's own does not, and nothing after unfollowing.
 
 ## Following anything, and how often
 
@@ -1879,8 +1931,9 @@ environment deployment)". Nothing is in both.
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to four split by `|`, with `name:`, `asks:` and
-  `who:` (`people`, the usual; `agents`; `anyone`). Its id is its `name`, else its question (the text block
+  `ui/src/decidecases.json`) is a question's choices, two to sixteen split by `|` (card 1377), with `name:`, `asks:`,
+  `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
+  block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
   footnote's marker left out), written small (its first eight words of letters and digits joined by `-`), made
   unique by `-2`, `-3` in page order. So text written above or below moves no answer; the question's own words
@@ -1894,11 +1947,12 @@ environment deployment)". Nothing is in both.
   choice still among its choices; every row is its history. Nothing writes the Markdown: an answer is no edit,
   races no live writing, and makes no revision. A page forgotten from the Trash takes its rows
   (`Revised::forgotten`).
-- **Who answers**: whoever may read the page and say something on it (`records:write` and the table's
+- **Who answers** (`decide::refused` and `decide::asked`, shared with a message's questions): whoever may read the page and say something on it (`records:write` and the table's
   `may_change`, as a comment on its words). Asked first, after the block is found and before any scope: a block
-  for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody.
+  for `people` is never answered by an agent (`answerable`: an agent acts as itself, never as a person), one for `agents` by agents alone, `anyone` by both; a block written wrong (`wrong`) by nobody. A comment with no choice answers nothing (card 1290): a person or an agent may say one under any block (`answerable`'s `choosing` false), so an agent a block asks replies under it, kept in its history as the agent's (`by` `agent:<name>`, `choice` null); its choice there is refused in the same sentence.
 - **One write**: the row, `topic.decided` (`topics::events`, heard by `records:read` and the table's `reads`)
-  and a `decided` line in each told box. Told: whoever made the page (`created_by`) and each word of `asks`,
+  and a `decided` line in each told box. Told: whoever made the page (`created_by`), each word of `asks` and each
+  who said something on the block before (its rows' `by`, so whoever asked under it hears a reply),
   resolved before the write as a told line's words are (`Channels::whom`, one word at a time: a word naming
   nobody tells nobody and refuses nothing), never whoever answered; in the write, each only where what they hold
   then covers reading the page's table and `inbox:read` (`Inbox::held`). The line is `about`
@@ -1911,11 +1965,57 @@ environment deployment)". Nothing is in both.
   `commanded::topics`), `mw page decide` answers one. Routes `GET /api/pages/<page>/decided`,
   `POST /api/pages/<page>/decide` (`paging::decided`).
 - **Drawn** (`views/decideblock.tsx`, `decided.ts`, `decide.css`): a `.pills` radiogroup of its choices (no
-  orange), who chose and when in small faint words beside it, Comment opening a box, comments listed, History
+  orange), who chose and when in small faint words beside it, Comment opening a box (for an agent on a block for
+  people too: a reply, `mayReply`), comments listed, an agent's marked `agent` (`.decide-comment-agent`), History
   folded; read once a page shows a block and again on `topic.decided` and `topic.revised` of it. In the editor
-  the drawing's unseen Edit as text keeps clear of the choices. A block drawn from words alone (a message) is
-  its choices with nothing to press. The `/` menu's **Choices to decide** puts one in. Checked by the API
+  the drawing's unseen Edit as text keeps clear of the choices. Where the page is read and not written (`Prose`
+  with `pages`), each block is read in its page first (`readPlaced` in `decide.ts`: its `decide` and `tabs`
+  fences matched in order with the page's blocks of code, left as written where they cannot be), so whoever only
+  reads it sees its answers, comments and replies (card 1290). A block in a channel's message is pressed there too
+  (card 1372, *A question asked in a message* in `channels.md`); one drawn from words alone is its choices with
+  nothing to press. The `/` menu's **Choices to decide** puts one in. More than four choices (card 1377) are a
+  grid (`.decide-grid`, `gridOf` in `decide.ts`): two columns up to eight, three past that, two on a phone; the
+  first ten keyed 1 to 9 and 0 (`keyOf`, shown in a faint `kbd`), the arrows, Home and End moving among them as
+  they are laid out (`movedTo`, the columns read from the grid as drawn). Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
+
+## A page's tabs (card 1275)
+
+- **A `tabs` block** of a page's body (four marks round it where it holds blocks of code) is tabs, each `## `
+  heading one, holding what is under it to the next (`ui/src/tabsblock.ts`, `tabsIn`): words before the first,
+  or no such heading, is wrong, said under its code (`own.undrawn`).
+- **Its words are the page's.** Which lines of a page are code is read in one place on the daemon
+  (`paged::topics::tabs::seen`): a tabs block's lines are words, a block of code in it is code. So its headings
+  are found by `kernel::topics::visual::{headings, section}` (a section under a tab's heading ends with the block
+  at the latest), its links count in Linked from (`linked.rs`, a case in `ui/src/linkcases.json`), search says
+  the heading a passage stands under (`sought::heading_at`, which never minded blocks), and a library written out
+  as pages has every tab one after another (`pages::made`, `tabs::opened`). In the client `opened` makes its
+  blocks the page's for Contents (`headingsOf`) and sources (`notesOf`).
+- **Drawn** by `proseDrawn` (`tabbed`): each tab's heading counted among the article's (its slug on the tab,
+  `data-section`), what is under it drawn as the article's blocks; `Own.tabs` is `views/tabsblock.tsx`, a WAI-ARIA
+  tablist (arrows move, Enter or Space choose), every panel drawn and all but one `hidden`, each with its heading
+  `.tabs-printed`, shown only in print (`tabsblock.css`). Where no `tabs` is given (a page on a site,
+  `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
+  this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
+  names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
+  `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
+  (`revealTab`); the section being read is of what shows. In the editor, Contents (`sectionsIn`) reads each
+  tab's button followed by the headings of its panel (`[role=heading]`, not its printed heading), so an entry for
+  one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
+  beside the row (`.tabs-top`), its link the tab's slug, which `useSections` takes to the tab and chooses it.
+- **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
+  handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
+  in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.
+- **A question in a tab** (`decide`) is the page's: the daemon reads a page's lines for its blocks through
+  `tabs::seen`, the tabs' marks an edge no question is read across (`decide.rs`, `TABS_EDGE`); the client's
+  `decidesIn` walks a tabs block's text as a document, each block found `within` it at the block's position, in
+  the page's order, so ids agree (cases in `decidecases.json`); in the editor `tabsDrawnText` puts each block's
+  reading in place of its words, so it is drawn answerable (`drawnOf`, placed). Checked by the API suite's
+  `decided.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/tabsblock.mjs`.
+- **Tabs inside a tab are refused, alike on both sides**: `tabs::seen` reads a tabs block opened inside another as
+  code (no heading, link or question of the page), and `proseDrawn` shows it as its code with why
+  (`own.undrawn`, `NESTED`). Refused rather than drawn nested: nested tabs would need a stack in `seen`, the
+  tabs' Contents and choices kept per depth and `revealTab` through each level, for a layout no page asked for.
 
 ## Blueprints telling somebody: `inbox.tell`
 

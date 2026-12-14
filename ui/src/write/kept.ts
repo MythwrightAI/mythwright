@@ -27,7 +27,9 @@ import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import { MarkdownParser, defaultMarkdownSerializer } from 'prosemirror-markdown';
 import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import type { Node } from 'prosemirror-model';
-import { Reader, Sparing, footnotes, marked, parser, schema, serializer, untrailed, written as writtenDoc } from './markdown.ts';
+import { Reader, Sparing, blocksWritten, footnotes, marked, parser, partWritten, schema, serializer, untrailed, written as writtenDoc } from './markdown.ts';
+import { frameOf } from '../laidframe.ts';
+import { layoutWritten, parted } from './laidwrite.ts';
 
 /** A line ended inside a paragraph is a line's end in its text, not a space. */
 function lineEnds(md: MarkdownIt): void {
@@ -76,6 +78,7 @@ const BLOCK_OF: Record<string, string> = {
   blockquote_open: 'blockquote',
   code_block: 'code_block',
   fence: 'code_block',
+  layout_block_open: 'layout_block',
   hr: 'horizontal_rule',
   footnote_def_open: 'footnote_def',
   pipe_table: 'pipe_table',
@@ -224,13 +227,15 @@ function keeping(markdown: string, read: MarkdownParser, writeAll: (blocks: Node
         const run = blocks.slice(at, end);
         // In place of as many blocks of the text, of the same kinds in the same order: what stood round those keeps
         // these apart from what is beside them as it did (a list straight under the words it follows).
-        const replaced = pieces.blocks.slice(before === null ? 0 : before + 1, next ?? pieces.blocks.length);
+        const from = before === null ? 0 : before + 1;
+        const replaced = pieces.blocks.slice(from, next ?? pieces.blocks.length);
         const same = replaced.length === run.length && run.every((block, nth) => block.type === replaced[nth]!.node.type);
         if (same && any && before !== null) {
           used.add(before);
           out += pieces.gaps[before]!;
         } else out += gapAfter(before, null);
-        out += writeAll(run);
+        // Blocks of the same kinds are kept apart from one another by what stood between those they stand in place of.
+        out += runWritten(run, same ? replaced : laidPaired(run, replaced), writeAll, same ? pieces.gaps.slice(from, from + run.length - 1) : null);
         any = true;
         before = null;
         if (next !== null) {
@@ -250,4 +255,88 @@ function keeping(markdown: string, read: MarkdownParser, writeAll: (blocks: Node
     return out + pieces.tail;
   };
   return { doc, written };
+}
+
+/**
+ * The blocks of the text each typed layout block of `run` stands in place of, where it does: those of `was`, in the order
+ * they stand, where the two have as many.
+ */
+function laidPaired(run: Node[], was: Piece[]): (Piece | undefined)[] {
+  const laid = (node: Node) => node.type === schema.nodes.layout_block;
+  const olds = was.filter((piece) => laid(piece.node));
+  if (olds.length !== run.filter(laid).length) return [];
+  let nth = 0;
+  return run.map((node) => (laid(node) ? olds[nth++] : undefined));
+}
+
+/**
+ * Blocks changed or new written as text: a typed layout block that stands in place of one of the text (`olds`) with that
+ * one's frame and only its changed words written again (`laidKept`), and the rest as `writeAll` writes them.
+ */
+function runWritten(run: Node[], olds: (Piece | undefined)[], writeAll: (blocks: Node[]) => string, gaps: string[] | null): string {
+  if (gaps) return run.map((node, nth) => (nth > 0 ? gaps[nth - 1]! : '') + (laidAgain(node, olds[nth]) ?? writeAll([node]))).join('');
+  const out: string[] = [];
+  let plain: Node[] = [];
+  const flush = () => {
+    if (plain.length) out.push(writeAll(plain));
+    plain = [];
+  };
+  run.forEach((node, nth) => {
+    const again = laidAgain(node, olds[nth]);
+    if (again === null) plain.push(node);
+    else {
+      flush();
+      out.push(again);
+    }
+  });
+  flush();
+  return out.join('\n\n');
+}
+
+/** A typed layout block standing in place of one of the text, written with that one's frame (`laidKept`); nothing for any other. */
+const laidAgain = (node: Node, old: Piece | undefined): string | null => (old && node.type === schema.nodes.layout_block && old.node.type === schema.nodes.layout_block ? laidKept(node, old.text) : null);
+
+/** A typed layout block changed from the one written as `text`: written with that one's frame, each part kept as `keptPart` keeps it. */
+function laidKept(node: Node, text: string): string | null {
+  const frame = frameOf(text);
+  if (!frame) return null;
+  const splits = parted(node);
+  return layoutWritten(
+    node,
+    (part, nth) => {
+      const was = frame.parts[nth];
+      if (!was) return partWritten(part, splits);
+      const blocks: Node[] = [];
+      part.forEach((block) => blocks.push(block));
+      // A part left with an empty line alone keeps it (`partWritten`), where keeping its text would write nothing.
+      if (untrailed(blocks).length === 0) return partWritten(part, splits);
+      return keptPart(was.join('\n'), splits).written(schema.node('doc', null, blocks));
+    },
+    frame,
+  );
+}
+
+/** What keeps each part's text, by the text: made once for a part typed in key after key. */
+const parts = new Map<string, Kept>();
+
+/** A part of a typed layout block, kept as a document's text is: only its changed blocks written again (`blocksWritten`). */
+function keptPart(text: string, splits: boolean): Kept {
+  const key = `${splits ? 1 : 0}${text}`;
+  const had = parts.get(key);
+  if (had) return had;
+  if (parts.size > 200) parts.clear();
+  const writeAll = (blocks: Node[]) => blocksWritten(blocks, splits);
+  const made = keeping(text, parser, writeAll, writeAll, true);
+  parts.set(key, made);
+  return made;
+}
+
+/** The text of the `nth` block at the top of a document's text (`text`, as the editor writes it), as written there; nothing where it has none. */
+export function blockTextAt(text: string, nth: number): string | null {
+  const tops = parser.tokenizer.parse(text, {}).filter((token) => token.level === 0 && token.nesting !== -1 && token.map);
+  const map = tops[nth]?.map;
+  if (!map) return null;
+  const lines = text.split('\n').slice(map[0], map[1]);
+  while (lines.length > 1 && lines.at(-1)!.trim() === '') lines.pop();
+  return lines.join('\n');
 }

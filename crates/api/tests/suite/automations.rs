@@ -1,6 +1,6 @@
 //! Automations of a table (`automations`, `std/automations`), through the
 //! daemon: a row that comes to match told to somebody in their inbox once,
-//! and once more for the next; the bell, a channel and a field of the row;
+//! and once more for the next; a notice in the inbox, a channel and a field of the row;
 //! nothing for a row that does not match, with no run begun for it; one
 //! that may not do what it says refused as it is made, and held as it acts
 //! where whoever made it may no longer; a limit in an hour; a chain of them
@@ -17,7 +17,7 @@ const BASE: &str = "/api/projects/shop/automations";
 
 /// Shop, with a table of builds its rows of which a script writes.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     table(rig, "builds").await;
 }
@@ -158,7 +158,7 @@ async fn a_row_that_comes_to_match_is_told_once_and_one_that_does_not_begins_no_
 }
 
 #[tokio::test]
-async fn it_rings_a_bell_says_it_in_a_channel_and_sets_a_field_and_never_sets_itself_off() {
+async fn it_tells_a_notice_says_it_in_a_channel_and_sets_a_field_and_never_sets_itself_off() {
     let rig = Rig::new().await;
     shop(&rig).await;
     let me = me(&rig).await;
@@ -177,10 +177,10 @@ async fn it_rings_a_bell_says_it_in_a_channel_and_sets_a_field_and_never_sets_it
     assert_eq!(row["data"]["state"], "slow");
     let history = rig.read(&format!("/api/records/{gate}/history")).await;
     assert!(!history.to_string().is_empty(), "{history}");
-    // On the bell and not in the inbox.
-    assert_eq!(lines(&rig).await.len(), 0);
-    let bell = rig.read("/api/notices").await;
-    assert!(bell.to_string().contains("gate is slow"), "{bell}");
+    // A notice in the inbox, which opens the row.
+    let rung = lines(&rig).await;
+    assert_eq!(rung.len(), 1, "{rung:?}");
+    assert_eq!((&rung[0]["kind"], &rung[0]["says"]), (&json!("notice"), &json!("gate is slow")), "{rung:?}");
     // In the channel, as the factory's bot.
     let messages = rig.read("/api/channels/shop/messages").await;
     let messages = messages["messages"].as_array().unwrap_or_else(|| panic!("{messages}")).clone();
@@ -410,7 +410,7 @@ async fn a_daemon_stopped_as_it_is_due_tells_it_once() {
 #[tokio::test]
 async fn a_card_that_comes_to_a_column_is_told_and_given_a_label_and_moving_one_is_refused() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let me = me(&rig).await;
     let then = json!([

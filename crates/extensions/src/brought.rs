@@ -221,20 +221,37 @@ pub fn load_all_with(
     (found, problems)
 }
 
-/// A package's folder, or its manifest, read and checked here as installing it reads it, with no daemon asked and
-/// nothing installed (`mw package check`, the step the guide's *Making one, step by step* checks with): what it
-/// brings, in a sentence; or every problem, each where it is, and nothing else.
+/// Whether a path names a package's archive, by its name: what `package add` and `package check` send or
+/// read as one ([`crate::archived`]).
+pub fn is_archive(path: &std::path::Path) -> bool {
+    let name = path.file_name().map(|name| name.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    [".tar", ".tar.gz", ".tgz", ".zip"].iter().any(|ending| name.ends_with(ending))
+}
+
+/// A package's folder, its manifest, or its archive, read and checked here as installing it reads it, with no
+/// daemon asked and nothing installed (`mw package check`, the step the guide's *Making one, step by step* checks
+/// with): what it brings, its version and its SHA-256, in sentences; or every problem, each where it is, and
+/// nothing else.
 pub fn checked(given: &std::path::Path) -> Result<String, String> {
-    let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
-    let source = std::fs::read_to_string(&manifest).map_err(|err| {
-        format!(
-            "cannot read {}: {err}. A package is a folder with an `{}` in it.",
-            manifest.display(),
-            MANIFEST
-        )
-    })?;
-    let folder = manifest.parent().unwrap_or(std::path::Path::new("."));
-    let read = Extension::load_package(&source, &beside(folder))
+    let (source, beside, sha256) = if is_archive(given) {
+        let bytes = std::fs::read(given).map_err(|err| format!("cannot read {}: {err}", given.display()))?;
+        let unpacked = crate::archived::unpack(&bytes)?;
+        let sha = format!("{}, the archive's, as `sha256sum` says it", crate::origin::sha256(&bytes));
+        (unpacked.manifest, unpacked.beside, sha)
+    } else {
+        let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
+        let source = std::fs::read_to_string(&manifest).map_err(|err| {
+            format!(
+                "cannot read {}: {err}. A package is a folder with an `{}` in it, or an archive of one.",
+                manifest.display(),
+                MANIFEST
+            )
+        })?;
+        let beside = beside(manifest.parent().unwrap_or(std::path::Path::new(".")));
+        let sha = format!("{}, of its files hashed as one", crate::origin::files(&source, &beside));
+        (source, beside, sha)
+    };
+    let read = Extension::load_package(&source, &beside)
         .map_err(|problems| format!("the package does not check:\n  {}", problems.join("\n  ")))?;
     let mut brings = Vec::new();
     if read.agent {
@@ -248,8 +265,13 @@ pub fn checked(given: &std::path::Path) -> Result<String, String> {
         let named: Vec<&str> = read.behaviours.keys().map(String::as_str).collect();
         brings.push(format!("the blueprints {}", named.join(", ")));
     }
+    let version = match &read.versioned.version {
+        Some(version) => format!("Its version is {version}. "),
+        None => String::new(),
+    };
     Ok(format!(
-        "`{}` checks: it brings {}. Installing it takes `admin` (`{} package add {}`).",
+        "`{}` checks: it brings {}. Installing it takes `admin` (`{} package add {} --sha256 <hex>`).\n{version}Its \
+         SHA-256 is {sha256}.",
         read.name,
         brings.join("; "),
         brand::CLI,

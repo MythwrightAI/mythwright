@@ -24,7 +24,13 @@
 // first frame. Its animations are its own, and go as the screen goes; its sheet is taken away with the screen.
 // `scripts/ownbooting.mjs` holds it.
 
-import { still as lessMotion } from './tabheld.ts';
+// **What the screen says** (card 1310, `kernel::booting`): a line at a time under the mark, from `start/booting.txt` of the
+// application project (the lines that ship where there is none), put in the screen by the daemon as `#booting-lines`, a
+// `<span>` of text each, and shown in turn by the style it puts in the head (`#booting-lines-sheet`): nothing of the
+// client's runs for it, so it is there from the first frame. It goes with the screen, its sheet with the factory's own,
+// and stops changing as the screen fades (`booting.css`). `scripts/bootinglines.mjs` holds it.
+
+import { still as lessMotion } from './reduced.ts';
 
 /** How long loading goes on before the screen begins to come, in milliseconds: the style sheet's delay too. */
 export const BOOTING_WAITS = 400;
@@ -34,8 +40,19 @@ export const BOOTING_GOES = 300;
 export const BOOTING_GOES_STILL = 120;
 
 /**
- * Has `screen` go: faded out from where it stands, then `gone`; at once only where it was never seen. The start's screen
- * is taken off the page (`remove`); one a view draws is put away by the view, told by `gone`.
+ * How long a screen at `opacity` takes to go (card 1322): the part of the whole fade that is left of it, so one that had
+ * come a little way goes in as little of the time, and one that was whole in all of it.
+ */
+export function goesIn(opacity: number, still: boolean): number {
+  const whole = still ? BOOTING_GOES_STILL : BOOTING_GOES;
+  return Math.round(whole * Math.min(1, Math.max(0, opacity)));
+}
+
+/**
+ * Has `screen` go: faded out from where it stands, in as much of the fade's time as it had come (`goesIn`), then
+ * `gone`; at once only where it was never seen. It takes no press as it goes (`.booting-going`, card 1322): what is
+ * under it was drawn, and a press is the page's. The start's screen is taken off the page (`remove`); one a view draws
+ * is put away by the view, told by `gone`.
  */
 export function goes(screen: HTMLElement | null, gone?: () => void, remove = true): void {
   if (!screen?.isConnected) return gone?.();
@@ -45,7 +62,7 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
     gone?.();
   };
   if (now < 0.01) return off();
-  const duration = lessMotion() ? BOOTING_GOES_STILL : BOOTING_GOES;
+  const duration = goesIn(now, lessMotion());
   screen.style.animation = 'none';
   screen.style.opacity = String(now);
   screen.classList.add('booting-going');
@@ -73,7 +90,11 @@ export function goes(screen: HTMLElement | null, gone?: () => void, remove = tru
  * The sheet of the factory's own loading screen (`start/booting.css`), which the daemon puts in the page's head with its
  * picture (`shaped::booted`): worn while the screen shows, and taken away with it, so that it is worn by nothing else.
  */
-const ownSheet = (): void => document.getElementById('booting-own')?.remove();
+const ownSheet = (): void => {
+  document.getElementById('booting-own')?.remove();
+  // And the style that shows the screen's lines in turn (`kernel::booting::sheet`), worn by nothing else either.
+  document.getElementById('booting-lines-sheet')?.remove();
+};
 
 /** The first view is drawn whole, or the client could not start (`failed`): the start's screen goes. */
 export function booted(failed = false): void {
@@ -83,6 +104,8 @@ export function booted(failed = false): void {
     screen?.remove();
     return ownSheet();
   }
-  // Drawn, and then a frame painted with it: what was rendered is on the screen before the screen over it goes.
-  requestAnimationFrame(() => requestAnimationFrame(() => goes(screen, ownSheet)));
+  // At once (card 1322): what was rendered is in the page, and an animation begins with the first frame painted, which
+  // paints what was rendered under it, so nothing half drawn shows through; one never seen is taken away before that
+  // frame. Two frames waited first were some 30 ms of every start, and at a quarter of the speed some 120.
+  goes(screen, ownSheet);
 }

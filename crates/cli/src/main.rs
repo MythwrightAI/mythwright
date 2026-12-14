@@ -15,8 +15,8 @@ use manual::args;
 // ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
 // names they had.
 use commanded::{
-    behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions, external,
-    flagged, follows, granted, inbox, noted, noticed, profiled, ran, reacted, signins, topics, workspaces,
+    answered, behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions,
+    external, flagged, follows, granted, inbox, noted, profiled, ran, reacted, signins, topics, workspaces,
 };
 mod asked;
 mod attached;
@@ -37,10 +37,14 @@ mod files;
 mod folders;
 mod formed;
 mod gitseen;
+mod gone;
 mod grouped;
 mod histories;
+mod installed;
+mod issuers;
 mod keymapped;
 mod kinded;
+mod launched;
 mod measured;
 mod membered;
 mod members;
@@ -70,6 +74,7 @@ mod templated;
 mod trash;
 mod treed;
 mod typecmd;
+mod unboarded;
 mod work;
 
 use std::process::ExitCode;
@@ -103,11 +108,36 @@ fn main() -> ExitCode {
     };
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(workers).enable_all().build();
     match runtime {
-        Ok(runtime) => runtime.block_on(run(args)),
+        Ok(runtime) => {
+            let done = runtime.block_on(run(args));
+            wound_up(runtime);
+            done
+        }
         Err(err) => {
             eprintln!("error: this program could not start its threads: {err}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// How long work still under way off the runtime's threads is waited for
+/// as the program ends, once what it was asked has been done.
+const ENDING: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Ends the runtime, waiting for work still under way on its blocking
+/// threads for [`ENDING`] at most. Dropped, a runtime waits for that work
+/// however long it takes, and a daemon that had said it was stopping could
+/// go on as a process with its keeper waiting on it, answering nothing and
+/// saying nothing (card 1333): work that is still under way at the bound
+/// is cut off, as a stop of the whole machine would cut it, and said.
+fn wound_up(runtime: tokio::runtime::Runtime) {
+    let began = std::time::Instant::now();
+    runtime.shutdown_timeout(ENDING);
+    if began.elapsed() >= ENDING {
+        eprintln!(
+            "warning: work of this program's was still under way {} s after it was done, and was cut off as it ended",
+            ENDING.as_secs()
+        );
     }
 }
 
@@ -159,12 +189,12 @@ async fn act(args: &Args) -> ExitCode {
         // list the factories keep, not of a daemon.
         "profiles" | "env" | "environments" if !args.has("help") => return profiles::list(args).await,
         // A profile started over: asked of the list and of its folder, not of the daemon this would talk to.
-        "profile" if !args.has("help") => {
+        "profile" if !args.has("help") && !matches!(args.word(1), Some("set" | "unset")) => {
             return match args.word(1) {
                 Some("reset") => profiles::reset(args).await,
                 _ => {
                     eprintln!(
-                        "error: `{} profile` does: reset <name>. `{} profiles` lists them",
+                        "error: `{} profile` does: reset <name>, set <name> <value>, unset <name>. `{} profiles` lists them",
                         brand::CLI,
                         brand::CLI
                     );
@@ -172,8 +202,15 @@ async fn act(args: &Args) -> ExitCode {
                 }
             };
         }
+        // What an issuer does (a key made, a statement signed): of a file of this machine, asking no daemon.
+        "issuer" | "issuers" if !args.has("help") && matches!(args.word(1), Some("keypair" | "sign")) => {
+            return ended(args, issuers::local(args));
+        }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
+        // The window, started on its own, and the package for Windows put in place: done here, of no daemon.
+        "desktop" if !args.has("help") => return ended(args, launched::desktop(args)),
+        "install" if !args.has("help") => return ended(args, installed::install(args)),
         // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.
         "measure" if !args.has("help") => return measured::measure(args).await,
         "help" => {
@@ -187,6 +224,17 @@ async fn act(args: &Args) -> ExitCode {
                     println!("{}", manual::overview());
                     ExitCode::SUCCESS
                 }
+                // One topic as a value, as the API answers it (`GET /api/about/help/{name}`).
+                Some(topic) if args.has("json") => match manual::commands::topic_said(topic) {
+                    Some(said) => {
+                        println!("{said:#}");
+                        ExitCode::SUCCESS
+                    }
+                    None => usage(&format!(
+                        "there is no help on `{topic}`; `{} help` lists every command",
+                        brand::CLI
+                    )),
+                },
                 Some(topic) => match manual::topic(topic) {
                     Some(text) => {
                         println!("{text}");
@@ -240,6 +288,7 @@ async fn act(args: &Args) -> ExitCode {
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
+        "profile" => profiles::change(&client, args).await,
         "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
@@ -269,9 +318,9 @@ async fn act(args: &Args) -> ExitCode {
         "react" => reacted::react(&client, args, true).await,
         "unreact" => reacted::react(&client, args, false).await,
         "reactions" => reacted::reactions(&client, args).await,
+        "decide" => answered::decide(&client, args).await,
         "emoji" => emojied::emoji(&client, args).await,
         "note" => noted::note(&client, args).await,
-        "notices" | "notice" => noticed::notices(&client, args).await,
         "ask" => asked::ask(&client, args).await,
         "asked" => asked::asked(&client, args).await,
         "approve" => asked::decide(&client, args, true).await,
@@ -302,6 +351,7 @@ async fn act(args: &Args) -> ExitCode {
         "signin" | "signins" => signins::signin(&client, args).await,
         "secret" | "secrets" => signins::secret(&client, args).await,
         "caller" | "callers" => callers::caller(&client, args).await,
+        "issuer" | "issuers" => issuers::issuer(&client, args).await,
         "form" | "forms" => formed::form(&client, args).await,
         "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
@@ -341,6 +391,19 @@ async fn act(args: &Args) -> ExitCode {
             if !message.is_empty() {
                 eprintln!("error: {message}");
             }
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// How a command that asks no daemon ends: said once where it failed, and a
+/// flag refused left for `run` to say.
+fn ended(args: &Args, done: Result<(), String>) -> ExitCode {
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) if args.heed().refused().as_ref() == Some(&message) => ExitCode::FAILURE,
+        Err(message) => {
+            eprintln!("error: {message}");
             ExitCode::FAILURE
         }
     }

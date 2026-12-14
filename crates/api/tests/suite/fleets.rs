@@ -174,7 +174,7 @@ pub(crate) async fn shop(rig: &Rig, more: Value) -> PathBuf {
 
 /// The same, on a board with these columns.
 pub(crate) async fn shop_with(rig: &Rig, columns: &[&str], more: Value) -> PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);
@@ -286,7 +286,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -764,7 +764,7 @@ async fn a_stage_given_another_column_has_the_cards_that_arrive_there_from_then_
 async fn two_projects_with_fleets_each_have_agents_of_their_own() {
     let (rig, _at) = rig().await;
     shop(&rig, json!({})).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     rig.board("depot").await;
     let mut theirs = params(json!({}));
     theirs["project"] = json!("depot");

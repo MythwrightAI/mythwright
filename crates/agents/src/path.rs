@@ -5,13 +5,14 @@
 //! of the card's own review policy and where its worker's questions go is
 //! tried over what the card holds, so that what a change would do is seen
 //! before it is made; nothing is written. Read as it is each time it is
-//! asked, and nothing is kept for it. What `GET
+//! asked, and nothing is kept for it. Each stay says the agents' turns
+//! taken there, as the card's cost lays them out. What `GET
 //! /api/board/items/{id}/path`, `mw board path` and a card's Stages tab
 //! say.
 
 use std::collections::BTreeMap;
 
-use deciding::path::{Ahead, ahead, been, tried};
+use deciding::path::{Ahead, ahead, answered, been, tried};
 use deciding::spent::{self, Said, Turn};
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
@@ -70,12 +71,16 @@ impl Agents {
             assignee: assignee.clone(),
             sent: number("rounds"),
             given: card.card.given as i64,
+            kinds: crate::assign::kinds_of(self, &card.card.more).await,
         };
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let now = self.now_on(id, &turns, &lines, &assignee).await?;
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
-        let past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        // The turns agents took answering what was said on it, each with the stay it was asked in.
+        let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
+        answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({
             "card": id,
             "project": project,
@@ -121,6 +126,8 @@ impl Agents {
                     took_ms: took,
                     kept_from: turn.kept_from,
                     way,
+                    helpers: turn.helpers.len(),
+                    helper_tokens: turn.helpers.iter().filter_map(|helper| helper.tokens).sum(),
                 })
             })
             .collect()

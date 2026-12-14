@@ -436,6 +436,12 @@ fn resolve(
             wrong.push(format!(
                 "{id} is part of {within} already: leave it out of this, or take it out of that first."
             ));
+            continue;
+        }
+        // Nor what this is part of, by any road: it would be part of its own part (card 1355).
+        let up = |at: &str| by_id.get(at).map(|row| row.within.clone());
+        if let Some(circle) = crate::parted::circle(id, of, up) {
+            wrong.push(format!("{}: leave {id} out of this.", crate::parted::refused(&circle)));
         }
     }
     // Nothing waits on itself, by any road: through tickets, through rows

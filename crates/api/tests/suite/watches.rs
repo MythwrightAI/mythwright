@@ -55,7 +55,7 @@ async fn told(rig: &Rig, channel: &str, name: &'static str, lines: usize) -> Vec
 #[tokio::test]
 async fn a_watch_says_in_a_channel_what_happens_to_the_one_thing_it_watches_and_nothing_of_any_other() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let (cart, other) =
         (card(&rig, "shop", "Add a cart").await, card(&rig, "shop", "Write the policy").await);
@@ -76,8 +76,8 @@ async fn a_watch_says_in_a_channel_what_happens_to_the_one_thing_it_watches_and_
 async fn a_watch_of_a_kind_says_what_happens_to_every_one_of_them_in_its_project_and_stops_when_it_is_stopped()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     rig.board("shop").await;
     rig.board("depot").await;
 
@@ -154,8 +154,8 @@ async fn handed(rig: &Rig) -> Vec<(String, String, u64)> {
 #[tokio::test]
 async fn a_watch_is_woken_for_what_it_watches_and_for_nothing_else() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     rig.board("shop").await;
     rig.board("depot").await;
     let (cart, other) =
@@ -196,7 +196,7 @@ async fn a_watch_is_woken_for_what_it_watches_and_for_nothing_else() {
 #[tokio::test]
 async fn a_watch_of_one_thing_applied_in_a_project_passes_on_that_things_news_and_none_of_the_projects() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let (cart, other) =
         (card(&rig, "shop", "Add a cart").await, card(&rig, "shop", "Write the policy").await);

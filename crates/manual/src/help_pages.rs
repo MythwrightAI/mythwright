@@ -9,9 +9,12 @@ pub fn pages() -> String {
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page discussion <page> on | off
+{cli} page web <page> on | off
+{cli} page branch <page> [list] | make <name...> [--from <branch>] | choose <branch> [--trash-others]
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page decide <page> <block> [<choice>] [--comment TEXT]
+{cli} page blocks <page> [<id>]
 {cli} page move <page> --under <page> | --top [--before <page>]
 {cli} page move <page> --workspace W | --project P
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
@@ -82,9 +85,19 @@ under what asked it. One that may not read the page, or that whoever names
 it may not ask, is not asked, and the page says so under what named it;
 `GET /api/pages/<page>/agents` says beforehand which would not be, and why.
 
+Words of an article a page links to, read beside the page, are commented on
+as the page's words are, and kept on the page: their part is `article:` and
+the key the article is kept by (`POST /api/articles` says it as `part`;
+`{cli} record comment <page> --on <quote> --article <url> <words...>`). An
+agent named there is given that article as the factory keeps it, the words
+quoted and their comments, and nothing else of the page.
+
 A page links another as `[words](topic:<id>)`, or one of its replies as
 `topic:<id>#<reply>`; a new title or a move leaves it leading there, and
-the page linked to says it is linked from this one. A source is a
+the page linked to says it is linked from this one. A library's document
+is linked by its id the same way (`topic:shop-docs:guides:install`); a
+character of an id that is not a letter, a digit or one of `@_.:-` is
+written as its bytes (`%20` for a space). A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
@@ -163,16 +176,18 @@ told, and everything else that can be followed, is `{cli} help follow`.
 
 A page asks a question where it is written with a `decide` block under
 it: a fenced block whose language is `decide`, its choices on a line
-split by `|` (two to four), and, if wanted, `name: <id>`, `asks: @name`
-(told of each answer, beside the page's maker) and `who: people` (the
-usual), `agents` or `anyone`:
+split by `|`, or one a line (two to sixteen), and, if wanted, `name:
+<id>`, `asks: @name` (told of each answer, beside the page's maker), `who:
+people` (the usual), `agents` or `anyone`, and `many: yes` where one answer
+is several choices:
 
     ```decide
     Make the change | Restarting is fine
     asks: @scout
     ```
 
-The client draws it as buttons; `show` prints each with its id, the
+The client draws it as buttons, more than four as a grid whose first ten
+are chosen by the keys 1 to 9 and 0; `show` prints each with its id, the
 choice made, by whom and when, and what was commented. `decide` answers
 one: the block by its id, the choice by its words or its number, and
 `--comment` what you say with it (or alone). A block is known by its
@@ -180,7 +195,51 @@ one: the block by its id, the choice by its words or its number, and
 above or below it moves nothing; an answer changed keeps the ones before.
 Answers are kept beside the page, not in its words, and answering takes
 what saying something on the page takes. An agent never answers a block
-for people.
+for people: its choice there is refused. It replies under the question
+instead, with `--comment` and no choice, which is kept as the agent's
+and answers nothing; whoever made the page, whoever the block asks and
+whoever said something on it before are told, as of any answer.
+
+A page is laid out with layout blocks (columns, a section, cards, a
+button, a gallery, a component, a form), each a fenced block in its
+language. Any of them may say an id, a line `id: hero` among the
+`key: value` lines at its top: what the client's Design panel, a
+blueprint and an agent name that block by, as words inside it change,
+as it is moved, and as blocks are put before it. `blocks` lists a page's
+layout blocks in the order they stand, each with its id (`-` where it
+says none), its kind and its first words, a block inside another under
+it; `blocks <page> <id>` shows the one block. To name a block, write the
+line into it as any change of the page is written.
+
+A section, columns and cards say how they are drawn in keys at their top,
+each a token of the project's design library, never pixels: `background`
+(a colour), `spacing`, `align` (start, centre or end), `width` (a width,
+or full), `columns` (how many to a row), `text` (a text size, as
+text.large) and `scheme` (a colour scheme, as scheme.dark); each again at
+one of the library's widths, `at.phone.columns: 1`. `blocks` lists each
+key a block says under it, with what is wrong with one that does not
+read (it is drawn as if it were not there).
+
+`web <page> on` draws a page as a web page where it is read in the
+factory: in its template and its design library's tokens, its sections
+across it, its columns as cards (its Web page switch, first in the
+Design panel's This page and in its Details' Page group). `off` draws it
+as a plain document again. It is the page's own, for everyone who reads
+it, saved as it is switched, as `{cli} record set <page> page_web=true`
+would; a site draws the page as a web page whatever it says.
+
+`branch <page> make Calm` makes a branch of a page: a concept of it, a
+page beside it called by its name, a copy of the page's text and settings
+(its template, width, cover, colours and Web page switch), or of another
+of its branches with `--from <branch>`. A branch is written together, has
+its own history and goes to the Trash as any page does, and with its page;
+it is in no page's tree, on no site's route and in no search. `branch
+<page>` lists them, each by its id, which `show` and `record set` take as
+any page's. `branch <page> choose Calm` makes Calm's text and settings
+the page's, as one revision of the page that names Calm (its history says
+so); the other branches are kept, or sent to the Trash with
+`--trash-others`. Making and choosing one takes writing the page; an agent
+drafts a concept on a branch of its own as it writes any page.
 
 The first page is made by whoever manages the factory: it sets the
 pages up, applying `std/topics`, which takes `admin`."

@@ -1,5 +1,6 @@
 //! The factory's Agent requests (card 1245): every time an agent was asked, wherever from (a channel's message, a
-//! reply, a card, a page or a document, a council's seat, a blueprint's step), and every time a name of one was said
+//! reply, a card, a page or a document, an article's words read beside a page, a council's seat, a blueprint's step),
+//! and every time a name of one was said
 //! and asked nobody, with why. A table of the factory's own (`@/agent-requests`, `kernel::place::AGENT_REQUESTS`),
 //! declared as every node starts, so that a factory has it from its first start and one from before is given it as it
 //! starts again; its rows are written by the factory alone (`by_hand: false`), read by whoever may read the agents
@@ -49,7 +50,7 @@ const KEEP: &str = "keep";
 
 /// Which declaration of the table this program makes: one more each time what it declares changes, so that a factory
 /// declared by an earlier program is declared again as it starts.
-const DECLARED: u64 = 1;
+const DECLARED: u64 = 3;
 
 /// The cell a removal finds the rows of a comment by.
 pub use rows::SAID_AT;
@@ -88,6 +89,7 @@ fn declared() -> Map<String, Value> {
         "from": { "type": "choice", "of": rows::FROM, "description": "Where it was asked from" },
         "asked_by": { "type": "actor", "description": "Who asked it" },
         "where": { "type": "text", "description": "Where it was asked, to open" },
+        "article": { "type": "text", "description": "The address of the article whose words it was asked on" },
         "asked_at": { "type": "date", "description": "When it was asked" },
         "picked_at": { "type": "date", "description": "When the agent took it up" },
         "finished_at": { "type": "date", "description": "When it ended" },
@@ -95,6 +97,8 @@ fn declared() -> Map<String, Value> {
         "worked": { "type": "number", "description": "How long the agent worked on it, in seconds" },
         "answer": { "type": "text", "description": "Where it was answered, to open" },
         "why": { "type": "text", "description": "Why it was not asked, failed or was handed on" },
+        "helpers": { "type": "number", "description": "How many helpers its agent's program said it started" },
+        "helped": { "type": "text", "quiet": true, "description": "What each helper was given to do" },
         "turn": hidden, "said_at": hidden, "project": hidden, "workspace": hidden, "agent_project": hidden,
         "asked_ms": number, "picked_ms": number,
     });
@@ -105,6 +109,7 @@ fn declared() -> Map<String, Value> {
         "from",
         "asked_by",
         "where",
+        "article",
         "asked_at",
         "picked_at",
         "finished_at",
@@ -112,6 +117,8 @@ fn declared() -> Map<String, Value> {
         "worked",
         "answer",
         "why",
+        "helpers",
+        "helped",
     ]);
     let views = json!({
         "all": { "kind": "table", "sort": [{ "field": "asked_at", "desc": true }] },
@@ -384,7 +391,14 @@ impl Requested {
                 writing.say("agent.requests.expired", Source::actor(Principal::system().actor()), data)?;
                 Ok(())
             });
-            let expiring = studio::expired::Expiring { cut, most: (1000, 8 << 20), trash_days: 1, also };
+            let expiring = studio::expired::Expiring {
+                past: studio::expired::Past::Written(cut),
+                most: (1000, 8 << 20),
+                trash_days: Some(1),
+                also,
+                forever: false,
+                credit: None,
+            };
             match self.studio.collections.expire(&table, expiring, &Principal::system()).await {
                 Ok(expired) if expired.rows > 0 => continue,
                 _ => break,

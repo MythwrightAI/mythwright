@@ -5,7 +5,7 @@
 //
 // Shop's telemetry is switched on and two spans sent, one a failed checkout. At a desk's width, light: Spans' gear lists
 // Telemetry, `Spans · all · 7 days`, which opens its part: Fills from Spans, every service, every item, its columns,
-// 7 days and what it costs. A filter added (status is error) and saved holds from the next batch: of two spans sent
+// 7 days and what it costs. A filter added (status is error, a rule of the filter builder, card 1227) and saved holds from the next batch: of two spans sent
 // then, only the failed one is a row. At a phone's width, dark, the part laid out with nothing over anything else nor
 // sideways. New table from telemetry in the project's Telemetry makes Checkout errors (Spans; storefront; route starts
 // with /checkout; status is error; 30 days), which opens with its gear at Telemetry and is filled by the next span
@@ -13,6 +13,24 @@
 // more, and refuses a word for ms before it is made (card 1219); at the most tables a signal may have, New table from
 // telemetry says so and makes none.
 // With BEFORE=1 it pictures only Spans' gear as it is, for a picture of before (`tabletelemetry-*-<width>-<scheme>.png`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 1206, T2, T3, T7) Shop's telemetry on and two spans sent, one a failed checkout; Spans' gear listing
+// Telemetry, `Spans · all · 7 days`, whose part says it fills from Spans at `/api/otlp/shop`, every item, its columns
+// name first, 7 days and 86,400 rounds a day at most; a filter added (status is error) and saved holding from the
+// next batch (of two spans only the failed one a row) and the line then saying 1 filter; the part at 390 wide, dark;
+// New table from telemetry, from New table in the side panel, making Checkout errors (storefront, route starts with
+// /checkout, 30 days), opened at its gear's Telemetry, a second filter saved there, and of three spans only the
+// failed checkout a row of it; the attribute keys of the next batch offered, customer.tier and customer.email added
+// as columns, the email kept Hashed, and the next span's tier a column and its email a hash, no email anywhere in the
+// rows; Slow batches made the same way with ms is at least 20 (card 1219: the filter offering is at least and is at
+// most, a word for ms refused in a sentence with Create closed), of spans of 5, 19, 20 and 300 ms only the last two
+// rows; the project's Telemetry at 390 wide listing each table that fills from it with what it keeps (`Checkout
+// errors Spans · 3 filters · 30 days`), saying that what each table keeps is set in its gear, Tables a signal and
+// that the least severe any logs table asks is what comes in; at the most tables a signal may have (2), New table
+// from telemetry saying so with Create closed, and open again for Logs; each laid out with nothing over anything else
+// nor sideways. With `BEFORE=1` it pictures Spans' gear alone, with no Telemetry in it
+// (`tabletelemetry-<before|after>-*-<width>-<scheme>.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -151,11 +169,12 @@ try {
     await desk.screenshot({ path: named('2-part-1280-light') });
 
     // ── A filter set holds from the next batch ─────────────────────────
-    await telemetry.locator('.table-telemetry-filter').click();
+    // A rule of the filter builder (card 1227): Add a filter rule, its three boxes filled.
+    await telemetry.locator('.filter-group-add').click();
     await telemetry.locator('input[name="filter-field"]').fill('status');
     await telemetry.locator('input[name="filter-value"]').fill('error');
-    await telemetry.locator('.table-telemetry-filter-add').click();
-    await telemetry.locator('.table-telemetry-filters li', { hasText: 'status is error' }).waitFor();
+    await telemetry.locator('.filter-group-line[data-line="1"] .filter-group-join', { hasText: 'Where' }).waitFor();
+    expect('Save open once the rule is one', !(await telemetry.locator('.table-telemetry-save').isDisabled()));
     await laid(desk, 'a filter added at 1280 wide');
     await desk.screenshot({ path: named('3-filtered-1280-light') });
     await telemetry.locator('.table-telemetry-save').click();
@@ -190,6 +209,7 @@ try {
     await asked.waitFor();
     await asked.locator('input[name="table-name"]').fill('Checkout errors');
     await asked.locator('input[name="services"]').fill('storefront');
+    await asked.locator('.filter-group-add').click();
     await asked.locator('input[name="filter-field"]').fill('route');
     await asked.locator('select[name="filter-word"]').selectOption('starts');
     await asked.locator('input[name="filter-value"]').fill('/checkout');
@@ -201,12 +221,11 @@ try {
     // Opened with its gear at Telemetry, where a second filter is added.
     const made = toolsOfPart(desk);
     await made.locator('.table-telemetry .table-telemetry-costs').waitFor();
-    const madeSaid = (await made.innerText()).replace(/\s+/g, ' ');
-    expect(`Checkout errors keeping the storefront's spans whose route starts /checkout, 30 days, got ${madeSaid}`, madeSaid.includes('route starts with /checkout') && (await made.locator('.table-telemetry-keep').inputValue()) === '30' && (await made.locator('.table-telemetry-services').inputValue()) === 'storefront');
-    await made.locator('.table-telemetry-filter').click();
-    await made.locator('input[name="filter-field"]').fill('status');
-    await made.locator('input[name="filter-value"]').fill('error');
-    await made.locator('.table-telemetry-filter-add').click();
+    const rule = [await made.locator('input[name="filter-field"]').first().inputValue(), await made.locator('select[name="filter-word"]').first().inputValue(), await made.locator('input[name="filter-value"]').first().inputValue()];
+    expect(`Checkout errors keeping the storefront's spans whose route starts /checkout, 30 days, got ${rule}`, rule.join(' ') === 'route starts /checkout' && (await made.locator('.table-telemetry-keep').inputValue()) === '30' && (await made.locator('.table-telemetry-services').inputValue()) === 'storefront');
+    await made.locator('.filter-group-add').click();
+    await made.locator('input[name="filter-field"]').nth(1).fill('status');
+    await made.locator('input[name="filter-value"]').nth(1).fill('error');
     await made.locator('.table-telemetry-save').click();
     await made.locator('.table-telemetry-saved').waitFor();
     await send([
@@ -249,6 +268,7 @@ try {
     await modal.locator('.table-made-from-telemetry').click();
     await asked.waitFor();
     await asked.locator('input[name="table-name"]').fill('Slow batches');
+    await asked.locator('.filter-group-add').click();
     const how = asked.locator('select[name="filter-word"]');
     const words = (await how.locator('option').allInnerTexts()).map((one) => one.trim());
     expect(`the filter offering is at least and is at most, got ${words.join(' | ')}`, words.includes('is at least') && words.includes('is at most'));
@@ -264,7 +284,9 @@ try {
     await asked.getByRole('button', { name: 'Create', exact: true }).click();
     await modal.waitFor({ state: 'detached' });
     const slow = toolsOfPart(desk);
-    await slow.locator('.table-telemetry-filters li', { hasText: 'ms is at least 20' }).waitFor();
+    await slow.locator('.telemetry-rule').first().waitFor();
+    const slowRule = [await slow.locator('input[name="filter-field"]').first().inputValue(), await slow.locator('select[name="filter-word"]').first().inputValue(), await slow.locator('input[name="filter-value"]').first().inputValue()];
+    expect(`Slow batches keeping ms at least 20, got ${slowRule}`, slowRule.join(' ') === 'ms at_least 20');
     await send([
       ['2a', 'batch of 5 ms', '/batch', false, {}, 5],
       ['2b', 'batch of 19 ms', '/batch', false, {}, 19],

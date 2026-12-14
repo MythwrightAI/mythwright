@@ -389,11 +389,41 @@ test_run_s = 575
 # And to 549 on 2026-12-09 for card 1253: `emojis`, the factory's own emoji, a
 # crate of the workspace's own below `talk` (`talk` is 35 lines under its
 # ceiling, and reactions there ask it in their write); nothing new is fetched.
-packages = 549
+# And to 550 on 2026-12-11 for card 1304: `sifted`, search's engine, moved out
+# of `search` to stand on `kernel` alone, so that it is driven with seeded
+# entries in milliseconds and nothing of the factory, its suite built on
+# `kernel` alone rather than on `runner` and the rest under `search`; nothing
+# new is fetched.
+packages = 550
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
 remeasure_after_growth_percent = 10
+
+# What one crate may cost, held by the `budget` gate to the last run of
+# docs/crate-history.csv (`cargo xtask crate-costs`, card 1283). The ceiling
+# on a crate's lines was raised from 15,000 to 25,000 on 2026-12-10, and the
+# owner asked for measurements that say what a raise does; these two are the
+# tripwires of it, not a cap on growth: a crate that passes one is looked
+# into (what grew, how many crates are built on it), and the figure raised
+# with the reason where what it bought is worth it. The gate also fails once
+# the ceiling is changed until a run is measured under the new one.
+#
+# Set from the quiet-machine baseline, 2026-12-10 at 92853aa76 (load 0.01 on
+# 32 processors, 8 jobs): the "before" of the raise, every crate under the old
+# 15,000. A first run on a busy machine (load 12.96) read the same crates up to
+# 3 s slower to rebuild, which is why only quiet rows are compared.
+#
+# The program built again after a change to one crate's file, the worst of
+# the largest twelve it is built from: 14.5 s (`runs`, 45 crates built on it;
+# `kernel` 13.3 s, 55). The lower of two rounds is kept; the room is for the
+# spread between rounds, which reached 7 s on a busy machine.
+crate_rebuild_s = 20
+
+# The compiler's most memory for one crate's library, program or build
+# script in a build from nothing: 3,757 MB (`api`, the next 1,158 MB for
+# `channelled`). Its test program took 6,375 MB, which is not held here.
+crate_peak_mb = 4500
 
 # What one card costs the factory, by the journal's own counts: the test
 # `what_a_card_costs_the_factory_is_held_to_its_budget` (the API suite's
@@ -569,6 +599,13 @@ remeasure_after_growth_percent = 10
 # event, run or write moved. Each is five in a hundred over, rounded up, as
 # before: `plain_decided` 30820, `command_decided` 36600, `behaved_decided`
 # 30890; the council card stayed under its own.
+# 2026-12-11 (card 1076, P2): a step's row keeps the names of where it acted
+# (its channel, thread, table and project, `runs::received::ACTED_IN`) whole
+# beside what it was handed, so that who may read its run is judged by them
+# however little of the rest is kept. The council card came to 48159 decided
+# bytes, where it was under 47890; the others stayed under their own, and no
+# event, run or write moved. Five in a hundred over, rounded up:
+# `council_decided` 50570.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -602,7 +639,7 @@ council_done = 950
 council_writes = 311
 council_commits = 311
 council_frames = 1394
-council_decided = 47890
+council_decided = 50570
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so
@@ -700,6 +737,235 @@ other_pages_frames = 5
 # The most wakes a minute any of those pages' renderers takes (card 986; 268
 # to 304 measured, the start page the most).
 other_pages_wakes = 600
+
+# The client's first load over a link between two machines (card 1296): the
+# owner opened it over one and waited 5.8 s for 133 requests and 6.1 MB.
+# Held by `ui/scripts/firstload.mjs`: a factory of 25 projects across five
+# workspaces, the client opened cold in a browser whose network is made a
+# remote one (Chromium's own emulation: 50 ms to each answer, 5 Mbit/s down
+# and 1 up), at `/about` and at `/`, three times each, the middle of each
+# held. Until the client is drawn (its rail, the loading screen going): the
+# requests made, the kB that came over the network for them, as sent, and
+# the ms it took. Requests and kB are held always; the time only where the
+# machine was quiet (`machine.mjs`), and said otherwise.
+#
+# Measured on 2026-12-10 at 17705de5f, before card 1296: 154 requests,
+# 6,338 kB and 9,431 ms. Nothing was compressed (the style sheet alone
+# 583 kB, the client's script 3 MB); each project's files, tables, outline
+# and environments were four requests each, six at a time; and the page
+# waited for every process alive (571 kB, read again as each conductor
+# woke) and for how far search had indexed. After it: 40 requests, 1,330 kB
+# and 2,678 ms, gzipped (`served::squeezed`), each project's reads asked
+# together (`GET /api/together`), and what runs where read with two fields
+# of each and not waited for. Of the kB, 1,009 are the client's own script,
+# which is loaded whole before anything is drawn: splitting it is what
+# would bring this down next. Each ceiling is room for the client to grow
+# and no more: a ceiling met is a read made for each project again, or a
+# part of the client that is no longer split out, to be found by `LIST=1`.
+#
+# Card 1321 took what the client's first script held of the editor
+# (ProseMirror and markdown-it, which small names of the editor's modules
+# brought in) and of its thirty-seven views, each now a part fetched as its
+# tab is drawn, and has the page ask for the parts its first script imports
+# beside it (`modulepreload`): its first script 3,149 kB as built (before
+# compression) became 2,290 kB, and a first load at e189aaefb, 24 requests,
+# 1,295 kB and 2,355 ms, became 45 requests, 1,057 kB and 1,983 to 2,261
+# ms (both at a load of 17 to 27, so the times are not held). The requests
+# are more: what the parts share is split by the bundler into many small
+# files, asked for together. kB's ceiling is a third over the 1,057, as it
+# was over the 1,330; the requests' and the time's stay.
+[firstload]
+# Requests made before the client is drawn (45 measured).
+firstload_requests = 60
+# kB that came over the network for them (1,057 measured).
+firstload_kb = 1450
+# ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
+firstload_ms = 4000
+
+# Held by `ui/scripts/reload.mjs` (card 1318): the same 25 projects across
+# five workspaces (each with its fleet's two agents) and 20 idle agents
+# more, 70 in all, the client opened at `/` once so that its files are in
+# the browser's cache, then reloaded five times at each of two speeds of
+# the page's processor (Chromium's own slowing: 1x, and 4x, near what the
+# desktop window's engine gives), on the machine's own link, the middle of
+# each held. By the page's clock from its navigation: when the side
+# panel's rail was drawn, when the loading screen was gone from the page,
+# the requests made until it was, and when the first request of the API
+# was asked (the client's script read and run, from the cache). Requests
+# are held always; the times only where the machine was quiet
+# (`machine.mjs`), and said otherwise.
+#
+# Measured on 2026-12-11 at 4538cd5d2, the debug build, on a busy machine
+# (a load of 15 to 36 of 32 processors, so no run held its times): 36 to
+# 38 requests; at 1x the screen gone at 390 to 1,258 ms, at 4x at 855 to
+# 1,452 ms. `/api/agents` took 310 to 722 ms of it, and the page drew
+# nothing until it was in: the rest of the first reads were in within
+# 25 ms. After card 1319, which draws the page without waiting for the
+# agents and reads them with one question of each file that keeps turns
+# (50 to 91 ms), two runs at a load of 12 and 15: 36 and 37 requests; at
+# 1x the rail at 58 and 93 ms, the screen gone at 74 and 108 ms (never
+# shown: it comes at 400), the API first asked at 25 and 37 ms; at 4x the
+# rail at 341 and 301 ms, gone at 380 and 353 ms, the API at 168 and
+# 159 ms. Each ceiling is room for the client to grow and no more:
+# requests a fifth over what was measured, a time half again over the
+# quieter run's, rounded up to 100 ms. A ceiling met is a read the start
+# waits on again, or more of the client run before it asks anything, to
+# be found by `LIST=1`.
+#
+# Card 1320 asked `/api/me` beside `/api/meta`, read where the journals are
+# and the newest release with meta, followed the events from that place so that
+# the first connection reads nothing again (`/api/workspaces` and
+# `/api/processes` were read twice), gathered the reader's own settings
+# (ten reads as the stream came up) into one `GET /api/together`, and
+# reads the releases' notes where they are shown: 35 to 37 requests before
+# the screen was gone, 36 to 38 all told until the network was quiet
+# (`all_requests`, counted from here), became 24 and 25, both, at a load of
+# 17 to 22. The requests' ceilings are a fifth over that, rounded up; the
+# times stay as they were, no run having been quiet.
+#
+# Card 1321 made each of the client's views a part of its own, fetched as
+# its tab is drawn: its parts are many small files, each a request that the
+# browser answers from its own cache on a reload and that reaches nothing.
+# So the requests counted are those that reached the daemon (the page and
+# its reads), and those the cache answered are said beside them: at
+# 0767999e1's merge before the card (e189aaefb), 13 to 15 before the
+# screen was gone and 15 and 16 all told, with 9 answered by the cache; after
+# it, 14 and 15, 15 and 16, with 32 answered by the cache, at a load of 23.
+# The times did not move beyond the machine's spread (the API first asked at
+# 4x at 159 and 162 ms): on a reload the browser keeps the client's script
+# compiled, so a smaller one is a first load's gain (`[firstload]`). The
+# requests' ceilings are a fifth over 15 and 16, rounded up to 20.
+[reload]
+# Requests that reached the daemon before the loading screen was gone, at
+# 1x (14 measured).
+reload_1x_requests = 20
+# Requests that reached the daemon until the network was quiet, at 1x (15
+# measured).
+reload_1x_all_requests = 20
+# ms until the rail was drawn, at 1x (58 measured).
+reload_1x_rail_ms = 100
+# ms until the loading screen was gone, at 1x (74 measured).
+reload_1x_gone_ms = 200
+# ms until the API was first asked, at 1x (25 measured).
+reload_1x_first_api_ms = 100
+# The same at 4x (15 measured).
+reload_4x_requests = 20
+# (16 measured.)
+reload_4x_all_requests = 20
+# (341 measured.)
+reload_4x_rail_ms = 600
+# (380 measured.)
+reload_4x_gone_ms = 600
+# (168 measured.)
+reload_4x_first_api_ms = 300
+# What a keystroke of the search asks of the journals' databases (card
+# 1344), held by the API suite's `keystroked.rs` in every gate (but where
+# one journal keeps every project's rows): `GET /api/search` as the owner
+# types `a`, `se`, `search` and a project's name (`proj3`), on a factory of
+# eight projects of 25 processes each, 24 channels with their messages and
+# four agents, and again beside 300 runs more, which it is to cost the same.
+# Each is the least of five asks, by two figures counted and not timed: the
+# pieces of work the databases did (`Db::done`) and SQLite's own steps
+# (`progress_handler`). The search's own database is no journal's and is
+# not counted: the engine is held by `[search]` below. Before card 1344 a
+# keystroke read the 500 newest processes and the 200 newest runs whole,
+# each conductor one after the other, whatever was typed: `a` came to 25
+# pieces of work and 18,927 steps, and 21,292 beside 300 runs more. After,
+# only what each is called is read, every conductor at once, and runs only
+# where what was typed may begin a run's id: 16 and 5,017 (`proj3` 15 and
+# 3,968), the same beside 300 runs more. Each ceiling is five in a hundred
+# over what was measured, rounded up.
+[keystroke]
+a_done = 17
+a_steps = 5268
+se_done = 17
+se_steps = 5268
+search_done = 17
+search_steps = 5268
+name_done = 16
+name_steps = 4167
+
+# What a search takes (card 1299), held by the `budget` gate from the last
+# run of docs/search-history.csv (`cargo xtask search-costs`): the measuring
+# set of twenty queries in six groups, and two again by a reader who may
+# read less, on a seeded factory of 7,394 entries and 16 MB of text, asked
+# by the engine alone (no thread of the factory's, no route), once to warm
+# and five times timed, cold (a connection just opened to the seeded file)
+# and warm (in memory), in the profile an installed copy is built in. Each
+# group's p50 and p95 of all its queries' times, in ms. Held only where the
+# run was quiet as it began and as it ended (a load of at most 4 on 32);
+# what each query finds is held in every gate by the set's own test. A
+# ceiling met is a query that got slower: its own row says which.
+#
+# PROVISIONAL: set from the run of 2026-12-12 at 7f5742fb9 with card 1302
+# (parts of words asked only where the words find too few), which began at a
+# load of 14.62 on 32 processors (a train and other workers on the machine),
+# so the run is said busy and these are not yet held; a quiet run replaces
+# them. They follow cards 1300 (ranks first, then reads: every group's p95
+# from 109-415 ms to 2-23 ms warm), 1303 (a word's beginning read as one
+# word: `a` 22 to 4 ms) and 1302 (a word of three letters or more 2 to 3
+# times faster), and replace the figures of the first run of 2026-12-11 at
+# b32799850, which were ten to a hundred times these. Each ceiling is half
+# again what was measured, and at least 5 ms more, rounded up to 5 ms: the
+# spread between passes on a quiet machine was within 5%, and between a
+# quiet run and one at a load of 22 a third.
+[search]
+# short, cold, p50 (4.4 measured).
+search_cold_short_p50_ms = 10
+# short, cold, p95 (6.1 measured).
+search_cold_short_p95_ms = 15
+# words, cold, p50 (3.2 measured).
+search_cold_words_p50_ms = 10
+# words, cold, p95 (10.0 measured).
+search_cold_words_p95_ms = 15
+# parts, cold, p50 (2.5 measured).
+search_cold_parts_p50_ms = 10
+# parts, cold, p95 (10.1 measured).
+search_cold_parts_p95_ms = 20
+# kinds, cold, p50 (6.0 measured).
+search_cold_kinds_p50_ms = 15
+# kinds, cold, p95 (15.2 measured).
+search_cold_kinds_p95_ms = 25
+# named, cold, p50 (2.1 measured).
+search_cold_named_p50_ms = 10
+# named, cold, p95 (2.1 measured).
+search_cold_named_p95_ms = 10
+# typos, cold, p50 (1.2 measured).
+search_cold_typos_p50_ms = 10
+# typos, cold, p95 (3.9 measured).
+search_cold_typos_p95_ms = 10
+# restricted, cold, p50 (4.1 measured).
+search_cold_restricted_p50_ms = 10
+# restricted, cold, p95 (5.8 measured).
+search_cold_restricted_p95_ms = 15
+# short, warm, p50 (2.4 measured).
+search_warm_short_p50_ms = 10
+# short, warm, p95 (4.2 measured).
+search_warm_short_p95_ms = 10
+# words, warm, p50 (1.4 measured).
+search_warm_words_p50_ms = 10
+# words, warm, p95 (7.9 measured).
+search_warm_words_p95_ms = 15
+# parts, warm, p50 (1.0 measured).
+search_warm_parts_p50_ms = 10
+# parts, warm, p95 (8.2 measured).
+search_warm_parts_p95_ms = 15
+# kinds, warm, p50 (3.3 measured).
+search_warm_kinds_p50_ms = 10
+# kinds, warm, p95 (5.9 measured).
+search_warm_kinds_p95_ms = 15
+# named, warm, p50 (1.1 measured).
+search_warm_named_p50_ms = 10
+# named, warm, p95 (1.1 measured).
+search_warm_named_p95_ms = 10
+# typos, warm, p50 (1.2 measured).
+search_warm_typos_p50_ms = 10
+# typos, warm, p95 (2.1 measured).
+search_warm_typos_p95_ms = 10
+# restricted, warm, p50 (2.5 measured).
+search_warm_restricted_p50_ms = 10
+# restricted, warm, p95 (3.0 measured).
+search_warm_restricted_p95_ms = 10
 
 # A start of a factory of the size of one in use (card 862): the daemon
 # stopped and started again by `cargo xtask reinstall`, whose factory has

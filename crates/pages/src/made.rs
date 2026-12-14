@@ -4,12 +4,16 @@
 //! standing alone: its own style sheet inside it, nothing fetched from
 //! anywhere. It is what "Preview as page" shows in the client, and it is
 //! what publishing will write out, so the preview is not an approximation
-//! of the published page but the same thing.
+//! of the published page but the same thing. A tabs block (card 1275) is
+//! made into what it holds, every tab one after another under its heading,
+//! as a printed page has them: a page standing alone runs nothing to choose
+//! a tab with.
 //!
 //! The style sheet is the client's own file for how a document looks while
 //! it is being written. One file, used in both places, is what keeps what is
 //! typed and what is published from drifting apart.
 
+use kernel::topics::tabs::opened;
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd, html};
 
 /// How a document looks as a page; shared with the client's editor.
@@ -31,8 +35,9 @@ pub fn escape(text: &str) -> String {
 
 /// The blocks of a document, as HTML.
 pub fn body(markdown: &str) -> String {
+    let markdown = opened(markdown);
     let mut out = String::with_capacity(markdown.len() * 2);
-    html::push_html(&mut out, Parser::new_ext(markdown, options()));
+    html::push_html(&mut out, Parser::new_ext(&markdown, options()));
     out
 }
 
@@ -53,7 +58,8 @@ pub fn body_with(markdown: &str, leads: &mut dyn FnMut(bool, &str) -> Leads) -> 
     // How many links and pictures that lead nowhere are open: their ends
     // are left out with their beginnings, and what is between is kept.
     let mut dropped = Vec::new();
-    let events = Parser::new_ext(markdown, options()).filter_map(|event| match event {
+    let markdown = opened(markdown);
+    let events = Parser::new_ext(&markdown, options()).filter_map(|event| match event {
         Event::Start(Tag::Link { link_type, dest_url, title, id }) => match leads(false, &dest_url) {
             Leads::To(dest) => {
                 dropped.push(false);
@@ -90,7 +96,7 @@ pub fn body_with(markdown: &str, leads: &mut dyn FnMut(bool, &str) -> Leads) -> 
 /// links a document to others (`topics::graph`) is read from these.
 pub fn links(markdown: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for event in Parser::new_ext(markdown, options()) {
+    for event in Parser::new_ext(&opened(markdown), options()) {
         if let Event::Start(Tag::Link { dest_url, .. }) = event
             && !found.iter().any(|had| *had == *dest_url)
         {

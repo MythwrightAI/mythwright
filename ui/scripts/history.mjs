@@ -9,7 +9,9 @@
 // again, and saves itself, the head saying Saved. History, a tab of the drawer its head's
 // gear opens, reached by the keyboard, lists the two revisions newest
 // first, who made each and what it changed; the two chosen and compared
-// show the words added marked, said as added to whoever hears the page.
+// show the words added marked inline, the article being one line (one of
+// more is drawn line by line, `textdiffs.mjs`), said as added to whoever
+// hears the page.
 // The first revision opened shows what it said, and Restore this version,
 // asked once more, brings its words back as a third revision, which says
 // it restored the first. `#history` opens the history by an address, and
@@ -179,6 +181,8 @@ try {
   expect('nothing removed', (await page.locator('.topic-history-change .topic-diff-removed').count()) === 0);
   expect('the words added said as added to whoever hears the page', (await added.textContent()).startsWith('added: '));
   expect('only the article changed', (await page.locator('.topic-history-change').count()) === 1);
+  // An article of one line is a value: its words marked inline, never drawn line by line (card 1281, `textdiffs.mjs`).
+  expect('the one line marked inline, not drawn line by line', (await page.locator('.topic-history-change .line-diff').count()) === 0);
   const marks = await added.evaluate((one) => {
     const style = getComputedStyle(one);
     return { wash: style.backgroundColor, text: style.color, said: getComputedStyle(one.querySelector('.topic-diff-said')).clipPath };

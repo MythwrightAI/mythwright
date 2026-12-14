@@ -382,6 +382,16 @@ checks in `client-checks.md`.
   shows how many unread wait under it; the archived branch shows how many it holds. Collapse all
   folds every branch and channel; Expand all unfolds every listed branch and channel with its
   members (`channelsUnfolded`, of `channelsDrawn`).
+- **A blind council's seat channels hang under the council** (card 1334; follows Notion, which
+  nests a page under its parent): under a channel's Councils, each council's line is followed by a
+  `.tree.seat-channels` of the channels kept to the reader that are its seat channels
+  (`seatChannelsOf` in `ui/src/seatchannels.ts`: kept, of the channel's project, called
+  `@<council> in #<channel> · <agent>`, as `std/council-session` names them), each a row by its
+  agent with its lock, opening the channel as a tab (`SeatChannels` in `app.tsx`). They are left
+  out of the channels in no group (`seatChannelIds` in `channelsListed`, `views/grouped.tsx`), so
+  they are not drawn twice; one the reader pinned or put in a group of their own stays where they
+  put it. They fold with the Councils fold; they are not found by the panel's box. Nothing is
+  read for them: they are channels the page has. `councilseats.mjs` checks it.
 - A group just made is unfolded so a channel dropped in is visible; a missing group's fold is
   dropped once groups are read (`groupFoldsGone`), since group ids are reused. Folds are per window,
   not per account.
@@ -516,10 +526,11 @@ checks in `client-checks.md`.
   follow the same rule (`arrangedOf` in `ui/src/channelgroups.ts`); a group with all its channels
   hidden is not drawn.
 - Unread counts in channels the panel leaves out are not shown on the strip (the owner moved them,
-  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox's
-  Notifications have a line per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
-  `elsewhereOf` in `ui/src/bell.ts`, `views/noticesside.tsx`), the most first, which shows that
-  workspace; the bell at the top right said them before card 1255. Each workspace in
+  card 706): the inbox's place on the rail says them (its grey dot, and its name), and the inbox
+  has a line at its list's head per workspace where any wait (`elsewhere` in `ui/src/chosen.ts`,
+  `elsewhereOf` in `ui/src/elsewhere.ts`, `views/inbox.tsx`; the notifications' panel's until card
+  1307, the bell's at the top right before card 1255), the most first, which shows that
+  workspace. Each workspace in
   the menu shows its count too.
 - The foot's menu is `RowMenu` (`views/rowmenu.tsx`, from `views/grouped.tsx`, handed `up`, `wide`,
   `label`, `from`): floats, opens upward, takes the keyboard when opened from a focusable control
@@ -744,9 +755,10 @@ checks in `client-checks.md`.
   the system, the data folder, the extensions installed and whether each came with this version,
   what to say in a report), then What's new (the latest releases, View all releases) and the guides
   (the Setup Guide, each public guide opening the About page at it, and the support link where one
-  is written). The program's mark is at the top of the rail, over Channels, and opens the About
-  page, with its name as its tip (card 1255; at the top right, beside the bell, from card 1020);
-  the bell's notifications are the inbox's (`views/noticesside.tsx`). The palette's Open System at Version (`system.version`) opens it.
+  is written). The program's mark is the rail's last item, under System's gear, and opens the About
+  page, with its name as its tip (card 1295; at the rail's top over Channels from card 1255; at the top right, beside the
+  bell, from card 1020);
+  what the bell listed is lines of the inbox (card 1307, `inbox.md`). The palette's Open System at Version (`system.version`) opens it.
 - The support address is written by whoever builds the product in `brand.toml` (`support`, the one
   key that may be empty: `OPTIONAL` in the `brand` crate's build script, `brand::SUPPORT`, sent as
   `support` of `/api/meta`). Left empty, as in this repository, no such line is drawn and no address
@@ -936,7 +948,7 @@ checks in `client-checks.md`.
   the gear opens the panel beside the page (`TableWith`, `ViewsTools` handed `list`), whose list is no table's Details
   (`PipelinesDetails` in `views/pipelinetools.tsx`): the view's name and View settings as a table's (without
   Dependencies and Copy link to view, which are a daemon's table's), then Pipelines (New pipeline that fills a table,
-  Smart connect…), Project settings (Telemetry, On or Off, opening the project's Telemetry in the list's place: a part
+  Keep a table to its last days…, Smart connect…), Project settings (Telemetry, On or Off, opening the project's Telemetry in the list's place: a part
   of the page's own, `parts` of `TableTools`, card 1191; the project's page's gear has a line that opens it there), Pin,
   and Activity. What those open is in the drawer, which the panel gives way to (card 881).
   `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
@@ -1011,18 +1023,21 @@ checks in `client-checks.md`.
   with a tab each (`DrawerTabs`, the card drawer's tabs, a count after a name where it says one);
   the page says what it has to its drawer as it is drawn (`saidTo`), and which tab was last open
   is kept by the page's tab. While a drawer is open beside the page, the page narrows and its row
-  stays its own (card 1241, *The drawer* in `client.md`): its path at the left and Source, Aa, Copy
+  stays its own (card 1241, *The drawer* in `client.md`): its path at the left and Source, Design, Copy
   link, Pin and the gear at the page's right edge, the gear putting the drawer away; never drawn in
   the drawer. Where the drawer lies over the page, the row ends where the drawer begins
   (`--drawer-over`). A document peeked at in the drawer has its own row in the drawer's head
-  (`PageTop`'s `inHead`, `drawerband.ts`), its Aa the Text of what is read there alone
-  (`drawerread.ts`).
+  (`PageTop`'s `inHead`, `drawerband.ts`), with Design where its Aa stood (card 1218, spec 1246):
+  a tool panel floating under it (`views/peekdesign.tsx`, not a dropdown), For you the Text of what
+  is read there alone (`drawerread.ts`), This page its own rows (`PageRows`), and Design it whole,
+  which opens it in a tab with its whole Design panel (`askTopic(…, 'design')`). A phone peeks at
+  nothing beside: a document opens whole, its Design its own panel.
 - **A library's document** is a page (card 735): its file tab draws `DocumentPage` (in
   `views/topicpage.tsx`), the page view given its file (`views/pagefile.tsx`), once the project's
   tables are read (`FileView` in `views/file.tsx` says Opening until then). Its row is a page's
   (its library and folders as the path, Follow while its discussion is on), with what a file has
-  between the page's words and Aa: Pictures (n), Share, Preview while it is seen as published and
-  Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
+  between the page's words and Design (Aa's place, card 1221): Pictures (n), Share, Preview while it is seen as published and
+  Source (`DocumentTools`), and Copy link and Pin after Design (`DocumentPlace`), its file's. Source and
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
   its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
@@ -1093,8 +1108,10 @@ checks in `client-checks.md`.
 - A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
   wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), Write an article or Add
-  post where `partsOf` offers them, Close or Open again, Appearance, and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open.
+  post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
+  the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
+  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open, or goes
+  back to them from the Design panel.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in

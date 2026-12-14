@@ -51,10 +51,12 @@ export async function addresses({ page, context, browser, url, link, open, signI
   // One that names something that is not there shows that thing's own page, saying so; one that makes no sense opens nothing.
   await second.goto(`${url}/shop/nothing`);
   await second.getByText('There is no such table here').waitFor();
-  const tabs = await second.locator('.tabs .tab').count();
+  const named = async () => (await second.locator('.tabs .tab').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim()).join(' | ');
+  const tabs = await named();
   await second.goto(`${url}/settings/nonsense`);
   await second.waitForFunction(() => document.querySelectorAll('.tabs .tab').length > 0 && !location.pathname.startsWith('/settings'));
-  expect('an address that makes no sense to open nothing', (await second.locator('.tabs .tab').count()) === tabs);
+  const after = await named();
+  expect(`an address that makes no sense to open nothing: before ${tabs}; after ${after}`, after === tabs);
   // One written before addresses were paths opens what it always did, and the bar then says it the new way.
   await second.goto(`${url}/#/table/shop/tickets`);
   await second.getByRole('heading', { name: 'Tickets', level: 1 }).waitFor();

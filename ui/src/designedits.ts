@@ -24,6 +24,8 @@ const HEADINGS: Record<string, string> = {
   font: 'Fonts',
   type: 'Type styles',
   typography: 'Type styles',
+  text: 'Text sizes',
+  scheme: 'Colour schemes',
   shadow: 'Shadows',
   motion: 'Motion',
   breakpoint: 'Breakpoints',

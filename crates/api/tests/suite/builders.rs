@@ -16,7 +16,7 @@ use crate::{Rig, STANDIN};
 
 /// A project that is a repository: `main`, and `feature`, which has a file `main` has not.
 async fn shop(rig: &Rig) -> PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "-b", "main", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

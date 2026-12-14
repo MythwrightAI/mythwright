@@ -1,10 +1,12 @@
 // A topic's history: each revision of what it says (its title, its article
 // and its summary, whole each time, by whatever door it was changed), newest
 // first, with who made it, when, and what it changed; one revision shown as
-// it read then; two compared, part by part, with the words added and removed
-// marked; and one restored by whoever may change the topic, which sets all
-// three back through the door any record is changed by and so becomes a
-// revision of its own. A tab of the drawer of a topic's page, an
+// it read then; two compared, part by part, a part of more than one line as a
+// code review draws a change (`linediff.tsx`), one of one line with the words
+// added and removed marked, and the two whole side by side a press away; and
+// one restored by whoever may change the topic, which sets all three back
+// through the door any record is changed by and so becomes a revision of its
+// own. A tab of the drawer of a topic's page, an
 // article's or a thread's (`topicdrawer.tsx`).
 //
 // The drawer reads the revisions as it is drawn and again whenever the topic
@@ -15,13 +17,15 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { dateIn, worn } from '../clock.ts';
-import { changedSaid, choosing, compared, doorSaid, historyOf, pair, partName, restoring } from '../revisions.ts';
+import { linesDiff, linesSaid } from '../linediff.ts';
+import { changedSaid, chosenSaid, choosing, compared, doorSaid, historyOf, pair, partName, partOf, restoring } from '../revisions.ts';
 import type { HistoryLine, HistoryOf, Revision } from '../revisions.ts';
 import type { TopicWhole } from '../topicpage.ts';
 import { Modal, Prose } from '../ui.tsx';
 import { ago, classes, clock } from '../util.ts';
 import { counted } from '../worddiff.ts';
-import type { Piece } from '../worddiff.ts';
+import { byLines, DiffViewPills, LineDiff, Pieces, TextSides } from './linediff.tsx';
+import type { DiffView } from './linediff.tsx';
 import { useKept } from './returned.tsx';
 
 interface Props {
@@ -51,6 +55,7 @@ function When({ at }: { at: number }) {
 /** Who made a revision, when, and by which door where it was not a person's own hand. */
 function Made({ revision }: { revision: Revision }) {
   const door = doorSaid(revision);
+  const chosen = chosenSaid(revision);
   return (
     <>
       <span class="topic-history-who">{revision.commit === null ? 'Not committed yet' : revision.who}</span>
@@ -58,6 +63,8 @@ function Made({ revision }: { revision: Revision }) {
         {' · '}
         <When at={revision.at} />
         {door && <span title={revision.through ?? undefined}>{` · ${door}`}</span>}
+        {/* A branch chosen (card 1221, P7): the revision is its text and settings, and says whose. */}
+        {chosen && <span class="topic-history-chosen" data-branch={revision.branch?.id}>{` · ${chosen}`}</span>}
         {/* A document's revision is a commit of its file: its first line, and its id where it is pointed at. */}
         {revision.commit && (
           <span class="topic-history-commit" title={revision.commit.id}>
@@ -75,33 +82,11 @@ const exactly = (at: number) => `${dateIn(at, worn.value.zone)}, ${clock(at)}`;
 /** What a revision that says all an earlier one said is said to be. */
 const restoredSaid = (restored: Revision) => `Restored from revision ${restored.nth}, ${exactly(restored.at)}`;
 
-/** What changed, with what was added and removed marked, and said as such to whoever hears the page. */
-export function Pieces({ pieces }: { pieces: Piece[] }) {
-  return (
-    <div class="topic-diff">
-      {pieces.map((piece, at) =>
-        piece.kind === 'same' ? (
-          piece.text
-        ) : piece.kind === 'added' ? (
-          <ins key={at} class="topic-diff-added">
-            <span class="topic-diff-said">added: </span>
-            {piece.text}
-          </ins>
-        ) : (
-          <del key={at} class="topic-diff-removed">
-            <span class="topic-diff-said">removed: </span>
-            {piece.text}
-          </del>
-        ),
-      )}
-    </div>
-  );
-}
-
 export function History(props: Props) {
   const { topic, mayChange, shown, onShow, of, revisions, failed } = props;
   const [chosen, setChosen] = useKept<number[]>('history:chosen', []);
   const [comparing, setComparing] = useKept<[number, number] | null>('history:comparing', null);
+  const [view, setView] = useKept<DiffView>('history:view', 'changes');
   const [asked, setAsked] = useState<Revision | null>(null);
   const [busy, setBusy] = useState(false);
   const panel = (children: ComponentChildren) => (
@@ -188,17 +173,31 @@ export function History(props: Props) {
           <p class="faint">They say the same.</p>
         ) : (
           <>
-            <p class="faint topic-history-legend" aria-hidden="true">
-              <ins class="topic-diff-added">Added</ins> <del class="topic-diff-removed">Removed</del>
-            </p>
+            {/* The legend is for words marked inline; a change drawn line by line says itself by its − and +. */}
+            <DiffViewPills value={view} onChange={setView}>
+              {view === 'changes' && changes.some((change) => !byLines(partOf(older, change.part), partOf(newer, change.part))) && (
+                <p class="faint topic-history-legend grow" aria-hidden="true">
+                  <ins class="topic-diff-added">Added</ins> <del class="topic-diff-removed">Removed</del>
+                </p>
+              )}
+            </DiffViewPills>
             {changes.map((change) => {
+              const [was, now] = [partOf(older, change.part), partOf(newer, change.part)];
+              const long = byLines(was, now);
               const { added, removed } = counted(change.pieces);
+              const name = partName(change.part, of);
               return (
-                <section key={change.part} class="topic-history-change" aria-label={partName(change.part, of)} data-part={change.part}>
+                <section key={change.part} class="topic-history-change" aria-label={name} data-part={change.part}>
                   <h3 class="topic-part-label">
-                    {partName(change.part, of)} <span class="topic-history-counted">{`+${added} −${removed} words`}</span>
+                    {name} <span class="topic-history-counted">{long ? linesSaid(linesDiff(was, now)) : `+${added} −${removed} words`}</span>
                   </h3>
-                  <Pieces pieces={change.pieces} />
+                  {view === 'sides' ? (
+                    <TextSides older={was} newer={now} called={[`Revision ${older.nth}`, `Revision ${newer.nth}`]} />
+                  ) : long ? (
+                    <LineDiff older={was} newer={now} label={`What changed in the ${name.toLowerCase()} from revision ${older.nth} to revision ${newer.nth}`} />
+                  ) : (
+                    <Pieces pieces={change.pieces} />
+                  )}
                 </section>
               );
             })}

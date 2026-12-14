@@ -15,19 +15,25 @@ pub fn events() -> Vec<EventSpec> {
             .field("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it was brought up in")
-            .maybe("wall", Bool, "whether its program works behind a wall"),
+            .maybe("wall", Bool, "whether its program works behind a wall")
+            .maybe("program", String, "of an external agent, the program its invitation says it works with"),
         slot("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
             .maybe("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("model", String, "the model its program says it runs on")
-            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind"),
-        slot("agent.slot.stopped", "An agent was stopped taking work.").maybe("project", String, "the project its agent is in, where it is in one"),
+            .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
+            .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known")
+            .maybe("grace", Int, "of an external agent, how long it stays connected after its last stream closes, in milliseconds; null for the usual"),
+        slot("agent.slot.stopped", "An agent was stopped taking work.")
+            .maybe("project", String, "the project its agent is in, where it is in one")
+            .maybe("adapter", String, "what ran it"),
         slot("agent.slot.removed", "An agent was taken away for good, by a person: its slot, its credential and its place in every channel. What it said and did stays.")
             .field("turns", Int, "how many pieces of work it was asked, which stay as they are")
             .field("channels", List, "the channels it was in, by name")
-            .maybe("project", String, "the project it worked in, where it worked in one"),
+            .maybe("project", String, "the project it worked in, where it worked in one")
+            .maybe("adapter", String, "what ran it"),
         slot(
             "agent.slot.invited",
             "An invitation was made for an agent this factory does not start to join by. The invitation is in no event.",
@@ -46,12 +52,20 @@ pub fn events() -> Vec<EventSpec> {
         .field("since", Int, "when it connected, in milliseconds since 1970")
         .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
-            "agent.slot.away",
-            "An agent this factory does not start is away: the last event stream under its own credential closed, or \
-             the daemon stopped in order with one open.",
+            "agent.slot.closed",
+            "The last event stream under the credential of an agent this factory does not start closed, and it is \
+             said away unless one opens again within its grace. Kept nowhere; heard by whoever follows as it is said.",
         )
         .field("since", Int, "when it connected, in milliseconds since 1970")
-        .field("left", Int, "when it left, in milliseconds since 1970")
+        .field("closed", Int, "when its last stream closed, in milliseconds since 1970: when it left, if it is said away")
+        .field("until", Int, "when its grace runs out, in milliseconds since 1970"),
+        slot(
+            "agent.slot.away",
+            "An agent this factory does not start is away: the last event stream under its own credential closed and \
+             none opened again within its grace, or the daemon stopped in order with one open.",
+        )
+        .field("since", Int, "when it connected, in milliseconds since 1970")
+        .field("left", Int, "when it left, in milliseconds since 1970: when its last stream closed")
         .maybe("project", String, "the project the agent is listed with, where it is with one")
         .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open"),
         slot(
@@ -68,9 +82,10 @@ pub fn events() -> Vec<EventSpec> {
              agents and open where it was said; of a channel kept to its members, by its members alone.",
         )
         .field("by", String, "who said it, as an actor")
-        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document` or `row` (a comment on a row of another table, which asks nobody)")
+        .field("from", String, "where it was said: `channel`, `reply` (one that named nobody and asked the agent it replied to), `card`, `page`, `document`, `article` (a comment on words of an article read beside the page that links it, kept on that page) or `row` (a comment on a row of another table, which asks nobody)")
         .field("place", String, "what it was said on, as a resource's address (`record:shop/board/shop-3`)")
         .field("at", String, "the message or comment that said it: its id, or `<record>#<number>`")
+        .maybe("article", String, "the address of the article whose words it was said on, as the page links it, where it was said on one")
         .field("said", Int, "the event that said it, by its number: what was said is read from there, and carried by nothing said of it")
         .maybe("said_in", String, "the project whose journal keeps that event, where it is not the factory's")
         .field("asked", Bool, "whether the agent was asked")
@@ -110,7 +125,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("permission", String, "how much its program is let do unasked, as its slot says: `read`, `edit` or `full`")
             // Said again of a turn a daemon was started and found in hand.
             .maybe("again", Int, "how many times a daemon has now been started and found it in hand")
-            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again"),
+            .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again")
+            .maybe("external", Bool, "of a seat an external agent answered through the command line: nothing was started for it"),
         turn("agent.turn.finished", "An agent's turn ended.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
@@ -125,7 +141,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("input_tokens", Int, "what it read")
             .maybe("output_tokens", Int, "what it wrote")
             .maybe("decision", String, "what it chose, where it was given a choice")
-            .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells"),
+            .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells")
+            .maybe("helpers", List, "the helpers its program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where its program said, where its package says how it tells"),
         turn(
             "agent.turn.again",
             "An agent's program ended at once having met a file of its own as something else wrote it, as its \
@@ -178,7 +195,21 @@ pub fn events() -> Vec<EventSpec> {
             .field("package", String, "the package's name")
             .maybe("program", String, "the program it runs")
             .field("actions", List, "the actions it brings")
-            .maybe("blueprints", List, "the blueprints it brings, written as JavaScript"),
+            .maybe("blueprints", List, "the blueprints it brings, written as JavaScript")
+            .maybe("version", String, "its version, as its manifest says it")
+            .field("from", String, "where it came from: program, folder, file, archive or text")
+            .field("sha256", String, "its SHA-256: its archive's, or its files' hashed as one")
+            .maybe(
+                "together",
+                List,
+                "every package installed in the same step, itself among them, where it was installed with others: \
+                 all of them were put in place, or none",
+            )
+            .maybe(
+                "finished",
+                Bool,
+                "the step was cut off part-way after it was decided, and was finished as the daemon started",
+            ),
         EventSpec::new(
             "package.retired",
             "A package's manifest still says texts in the language of 0.1.0's blueprints, which are no longer \

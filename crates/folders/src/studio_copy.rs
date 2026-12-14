@@ -77,6 +77,10 @@ pub const TABLES: &[&str] = &[
     "sessions",
     "credentials",
     "invites",
+    // The issuers the owner named (decision 0038): a copy has an id of its own, so what was said for this
+    // factory is refused there.
+    "issuers",
+    "issued_nonces",
     "elevations",
     "elevated_did",
     "themes",
@@ -97,14 +101,18 @@ pub const TABLES: &[&str] = &[
     "workspace_reach",
     "member_defaults",
     "projects",
+    // The ids projects had, which their cards' ids still begin with (`projects::aliases`).
+    "project_aliases",
     "project_files",
     "attachments",
     "channels",
     "channel_members",
     "channel_docs",
     "channel_pins",
+    "channel_invites",
     "saved_messages",
     "message_reactions",
+    "message_decided",
     "discussing",
     "discussions",
     "messages",
@@ -159,6 +167,8 @@ pub const KEPT: &[&str] = &[
     runner::environs::NAMESPACE,
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
+    // How long an id a project had answers for it (`projects::aliases`), which is how the factory is kept.
+    projects::aliases::KEEPS,
     kernel::outline::NAMESPACE,
     // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,

@@ -117,8 +117,22 @@ fn a_card_goes_to_its_own_agent_else_its_conversations_else_as_the_rule_says() {
         ),
         (
             "by its kind, a line naming a role",
-            Choosing { kind: "bug".into(), ..choosing("labels") },
+            Choosing { kinds: vec!["bug".into(), "Bug".into()], ..choosing("labels") },
             role("fixer", "first"),
+        ),
+        (
+            "by its kind as the board calls it, whatever word it ships as",
+            Choosing {
+                kinds: vec!["task".into(), "Design".into()],
+                gives_to: vec!["kind:design=role:architect".into()],
+                ..choosing("labels")
+            },
+            role("architect", "first"),
+        ),
+        (
+            "where it says nothing of how, by its lines all the same",
+            Choosing { labels: vec!["ui".into()], ..choosing("") },
+            Chosen::Named("shop-worker-2".into()),
         ),
         ("by labels, where no line fits: the usual", choosing("labels"), role("worker", "first")),
         (
@@ -245,7 +259,7 @@ fn a_rule_says_who_moves_its_cards_whom_it_gives_them_to_and_that_it_is_paused()
         ),
         (
             json!({ "gives": "labels", "gives_to": ["ui=shop-worker-2", "kind:bug=role:fixer"] }),
-            "When a worker is free, conductor moves the next card to Doing and gives it to whom its labels say (ui to shop-worker-2, a bug to a fixer), else to a worker; on pass, to Review.",
+            "When a worker is free, conductor moves the next card to Doing and gives it to whom its labels and kind say (ui to shop-worker-2, a bug to a fixer), else to a worker; on pass, to Review.",
         ),
         (
             json!({ "gives": "members" }),

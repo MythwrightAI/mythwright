@@ -11,6 +11,7 @@ use axum::response::{Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::Error;
+use kernel::addressed::sent_on;
 use serde_json::{Value, json};
 use served::mockups::{mockup, way_into};
 use served::pages;
@@ -18,7 +19,7 @@ use served::sites;
 use served::ways::Kind;
 
 use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::state::{App, Auth, SHOWN};
 use crate::through::Opened;
 
 /// Follows the folders of the projects whose pages are open, for as long as the daemon runs.
@@ -40,16 +41,24 @@ pub fn routes() -> Router<App> {
         .route("/mockups/{id}", get(address))
         .route(
             "/mockups/in/{name}",
-            get(|Path(name): Path<String>| async move { to_way(Kind::Mockup, &name) }),
+            get(
+                |Path(name): Path<String>, RawQuery(query)| async move { to_way(Kind::Mockup, &name, query) },
+            ),
         )
         .route("/mockups/in/{name}/", get(|app, headers, name| page(app, headers, Kind::Mockup, name)))
         .route("/mockups/in/{name}/{*path}", get(|app, headers, at| file(app, headers, Kind::Mockup, at)))
         .route("/pages/{project}/{*path}", get(page_address))
-        .route("/pages/in/{name}", get(|Path(name): Path<String>| async move { to_way(Kind::Page, &name) }))
+        .route(
+            "/pages/in/{name}",
+            get(|Path(name): Path<String>, RawQuery(query)| async move { to_way(Kind::Page, &name, query) }),
+        )
         .route("/pages/in/{name}/", get(|app, headers, name| page(app, headers, Kind::Page, name)))
         .route("/pages/in/{name}/{*path}", get(|app, headers, at| file(app, headers, Kind::Page, at)))
         .route("/sites/{project}", get(site_address))
-        .route("/sites/in/{name}", get(|Path(name): Path<String>| async move { to_way(Kind::Site, &name) }))
+        .route(
+            "/sites/in/{name}",
+            get(|Path(name): Path<String>, RawQuery(query)| async move { to_way(Kind::Site, &name, query) }),
+        )
         .route(
             "/sites/in/{name}/",
             get(|app, headers, Path(name), query| site(app, headers, (name, String::new()), query)),
@@ -101,9 +110,10 @@ async fn site_address(
     State(app): State<App>,
     opened: Opened,
     Path(project): Path<String>,
+    RawQuery(query): RawQuery,
 ) -> ApiResult<Redirect> {
     let (name, _) = sites::open(&app.studio, &app.ways, &opened.who, &project, app.journal.now_ms()).await?;
-    Ok(Redirect::to(&Kind::Site.into(&name)))
+    Ok(Redirect::to(&sent_on(&Kind::Site.into(&name), query.as_deref(), SHOWN)))
 }
 
 async fn site(
@@ -184,28 +194,37 @@ async fn page_way(
 /// A mockup's own address: for whoever is signed in and may read it, the
 /// way in to it. Opened in a browser, it is asked as a library's pages are
 /// (`crate::through`).
-async fn address(State(app): State<App>, opened: Opened, Path(id): Path<String>) -> ApiResult<Redirect> {
+async fn address(
+    State(app): State<App>,
+    opened: Opened,
+    Path(id): Path<String>,
+    RawQuery(query): RawQuery,
+) -> ApiResult<Redirect> {
     let (collection, folder) = mockup(&app.studio, &opened.who, &id).await?;
     let (name, _) = app.ways.open(&collection.project, &folder, app.journal.now_ms());
-    Ok(Redirect::to(&way_into(&name)))
+    Ok(Redirect::to(&sent_on(&way_into(&name), query.as_deref(), SHOWN)))
 }
 
 /// A page's own address: for whoever is signed in and may read the
 /// project's files, the page under a way in, asked as a mockup's address is.
+/// What was asked after its `?` goes with it (card 1260): a page that reads
+/// its own address (an engine opened at a frame) is opened by it in a tab.
 async fn page_address(
     State(app): State<App>,
     opened: Opened,
     Path((project, path)): Path<(String, String)>,
+    RawQuery(query): RawQuery,
 ) -> ApiResult<Redirect> {
     let (name, _) =
         pages::open(&app.studio, &app.ways, &opened.who, (&project, &path), None, app.journal.now_ms())
             .await?;
-    Ok(Redirect::to(&pages::under(&name, &path)))
+    Ok(Redirect::to(&sent_on(&pages::under(&name, &path), query.as_deref(), SHOWN)))
 }
 
-/// A way in is a folder's address: what its page links to is beside it.
-fn to_way(kind: Kind, name: &str) -> Redirect {
-    Redirect::temporary(&kind.into(name))
+/// A way in is a folder's address: what its page links to is beside it, and
+/// what was asked after its `?` goes with it.
+fn to_way(kind: Kind, name: &str, query: Option<String>) -> Redirect {
+    Redirect::temporary(&sent_on(&kind.into(name), query.as_deref(), SHOWN))
 }
 
 async fn page(

@@ -5,6 +5,7 @@
 // carry from one way of laying a view out to another; what a condition does
 // is `filtering.ts`'s. Nothing here imports from the page.
 
+import type { Clause } from './filtergroups.ts';
 import type { Sort, View } from './table.ts';
 
 /** One condition of a view's filter, as the view keeps it: a column, what it is to be, and what it is given. */
@@ -13,6 +14,9 @@ export interface Condition {
   is: string;
   value?: unknown;
 }
+
+/** One part of a view's filter: a condition, or a group of them joined by and or by or (`filtergroups.ts`). */
+export type FilterPart = Clause<Condition>;
 
 /** How far back a time is held to, widest first, as a view from before said it (`stamps.ts` `REACHES`). */
 const WIDEST = ['quarter', 'month', 'week', 'day', 'hour'];

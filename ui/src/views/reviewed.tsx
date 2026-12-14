@@ -44,7 +44,7 @@ import { AskedPart } from './askedpart.tsx';
 import { GoAskedPart } from './gopart.tsx';
 import { TakeAskedPart } from './takepart.tsx';
 import { Assignee } from './assignee.tsx';
-import { showThread } from './channel.tsx';
+import { showThread } from './threadopen.ts';
 import { useKept } from './returned.tsx';
 import { openToldCard } from './toldcard.tsx';
 import { MeasuresView, RowsView, RunsView } from './toldread.tsx';

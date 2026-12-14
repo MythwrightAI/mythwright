@@ -295,4 +295,28 @@ pub const SCHEMA: &[&str] = &[
     -- whatever it hears.
     ALTER TABLE slots ADD COLUMN hears TEXT NOT NULL DEFAULT '[]';
 ",
+    "
+    -- The helpers a turn's program said it started (card 1324): each with
+    -- what it was given to do and what it took, as a list in JSON, where
+    -- its package says how its program tells it. Nothing for a turn that
+    -- started none, and for every turn from before: the column is added
+    -- and no row is written.
+    ALTER TABLE turns ADD COLUMN helpers TEXT;
+",
+    "
+    -- The program an external agent works with, as a word the person gave
+    -- on its invitation or it said itself as it joined (card 1346): empty
+    -- for a slot from before, as for one that said none, whose program is
+    -- not known; and for one the factory starts, whose program is what its
+    -- slot says runs it.
+    ALTER TABLE slots ADD COLUMN program TEXT NOT NULL DEFAULT '';
+",
+    "
+    -- How long an external agent stays connected after its last event
+    -- stream closes, in milliseconds, before it is said away (card 1373):
+    -- nothing for a slot from before, as for one nobody set it for, which
+    -- has the usual grace; and for one the factory starts, which is never
+    -- connected.
+    ALTER TABLE slots ADD COLUMN grace INTEGER;
+",
 ];

@@ -1,7 +1,8 @@
 // The side panel's Factory › Extensions (card 1080): the extensions the
 // workspace the panel is of uses, each by its title opening its page, then
 // how many more are installed and not used here; the line's name shows the
-// Extensions panel. And the board's Tools panel's Pipelines and their
+// Extensions panel; it is drawn as a plug there and on the rail (card
+// 1311), each extension under it as a package. And the board's Tools panel's Pipelines and their
 // triggers opens Pipelines in the board's place, under a path back to it
 // (card 1081).
 //
@@ -103,6 +104,10 @@ try {
     expect(`Extensions among the Factory's lines, after Members, got ${listed.join(' | ')}`, at > listed.indexOf('Members') && listed.indexOf('Members') >= 0);
     expect(`the extensions this workspace uses under it, then how many more are installed, got ${listed.slice(at, at + 4).join(' | ')}`, listed[at + 1] === agents.title && listed[at + 2] === '1 more installed, not used here' && !listed.includes(other.title));
     expect(`the first said to be used by Shop's agent, got "${await line(agents.title).getAttribute('title')}"`, (await line(agents.title).getAttribute('title')).includes('shop-helper'));
+    // Extensions is drawn as a plug, in the panel and on the rail (card 1311); each extension under it as a package.
+    expect('the Extensions line drawn as a plug', (await line('Extensions').locator('svg[data-sign="plug"]').count()) === 1);
+    expect('each extension under it drawn as a package', (await line(agents.title).locator('svg[data-sign="package"]').count()) === 1);
+    expect('the rail\'s Extensions drawn as a plug', (await page.locator('.rail').getByRole('button', { name: 'Extensions', exact: true }).locator('svg[data-sign="plug"]').count()) === 1);
     await line('Extensions').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/extensionsline-${width}-${scheme}.png` });
     await line(agents.title).click();

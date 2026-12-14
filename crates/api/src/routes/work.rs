@@ -87,12 +87,15 @@ async fn project_create(
     if let Some(workspace) = app.studio.workspaces.of_project(&project.id).await? {
         answer["workspace"] = json!(workspace);
     }
-    // What it is to start with, where anything was asked for: each
-    // applied as whoever added the project. What it was not given is
-    // said, and is no reason for the project not to have been added.
-    if let Some(asked) = asked {
-        answer["set_up"] = crate::usual::give(&app.engine, &project, &who, &asked).await;
-    }
+    // What it started with: each row applied as whoever added the
+    // project, said by its name with its instance. What it was not given
+    // is said (`left`), and is no reason for the project not to have been
+    // added; asked for nothing (`false`), it is said to have been given
+    // nothing, so that what was set up is always in the answer.
+    answer["set_up"] = match asked {
+        Some(asked) => crate::usual::give(&app.engine, &project, &who, &asked).await,
+        None => json!({}),
+    };
     // Where its fleet reports, where it was made to report elsewhere.
     if text(&body, "channel").is_some() {
         answer["reports"] = json!(app.settings.channel_said(&project.id).await);
@@ -124,7 +127,8 @@ async fn reporting_in(
             cli = brand::CLI
         )));
     };
-    who.require("blueprints:run")?;
+    // Handing the fleet a channel is applying it: asked by its name (decision 0033).
+    who.require_apply(deciding::setups::FLEET_SHIPS)?;
     let handed = app.settings.channel_for(&kernel::text::slug(name), Some(channel), who).await?;
     row.told.retain(|told| told != "channel");
     row.with.insert("channel".into(), json!(handed));
@@ -136,18 +140,66 @@ async fn project(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     Ok(Json(json!(app.studio.projects.get(&id).await?)))
 }
 
-/// Calls a project something else: `{ "name": ... }`. Its id is as it was.
+/// Calls a project something else: `{ "name": ... }`, what people read
+/// it as; and with `"id"`, gives it another id from the daemon's next
+/// start, which is asked at once where something keeps the daemon running
+/// (`folders::renamed`), its folder moved with it where `"move_folder"`
+/// says so. Either may be said alone.
 async fn project_rename(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let name = body
-        .get("name")
-        .and_then(Value::as_str)
-        .ok_or_else(|| Error::invalid("`name` is needed: what the project is to be called"))?;
-    Ok(Json(json!(app.studio.projects.rename(&id, name, &who).await?)))
+    let name = body.get("name").and_then(Value::as_str);
+    let new_id = body.get("id").and_then(Value::as_str);
+    if name.is_none() && new_id.is_none() {
+        return Err(Error::invalid(
+            "`name` is needed: what the project is to be called (or `id`, the id it is to have)",
+        )
+        .into());
+    }
+    if let Some(to) = new_id {
+        // Refused before its name is changed, so that a request refused changes nothing.
+        who.require("admin")?;
+        if let Some(why) = app.studio.projects.new_id_refused(&id, to) {
+            return Err(Error::invalid(why).into());
+        }
+    }
+    let mut answer = match name {
+        Some(name) => json!(app.studio.projects.rename(&id, name, &who).await?),
+        None => json!(app.studio.projects.get(&id).await?),
+    };
+    if let Some(to) = new_id {
+        let move_folder = body.get("move_folder").and_then(Value::as_bool).unwrap_or(false);
+        let movers = folders::project_folder::Movers {
+            studio: &app.studio,
+            agents: &app.agents,
+            hosting: &app.hosting,
+        };
+        let asked = folders::renamed::change_id(&movers, &id, to, move_folder, &who).await?;
+        if let Some(moved) = &asked.moved {
+            answer["path"] = json!(moved.path);
+        }
+        let restarts = app.restarting.ask();
+        let said = match restarts {
+            true => format!(
+                "`{id}` becomes `{to}` now: the factory starts again to carry it, and `{id}` answers for it as an \
+                 alias for {} days",
+                app.studio.projects.alias_days()
+            ),
+            false => format!(
+                "`{id}` becomes `{to}` as the factory next starts (nothing keeps this one running to start it \
+                 again now: `{cli} down`, then `{cli} up`), and `{id}` answers for it as an alias for {} days from then",
+                app.studio.projects.alias_days(),
+                cli = brand::CLI
+            ),
+        };
+        answer["id_change"] = json!({
+            "to": asked.to, "restarts": restarts, "moved": asked.moved, "folder": asked.folder, "said": said,
+        });
+    }
+    Ok(Json(answer))
 }
 
 /// Says whether a project's own files may stand in for the behaviours
@@ -200,6 +252,10 @@ async fn project_forget(
         bin.may_take_down(&id, &who).await?;
     }
     let trash = app.studio.projects.forget(&id, &who).await?;
+    // What the factory runs for it, its conductor and what keeps its runs, goes as it is forgotten and not once
+    // the factory's conductor hears it went: so what is listed once this is answered names neither, and one a
+    // run of its conductor applies from here is refused for the project gone (card 1378).
+    conducting::actions::let_go(&app.engine, &app.conducting, &id).await?;
     if trash.is_none() {
         // Deleted at once, as the factory keeps nothing that is deleted:
         // its environments and forks go with it now.
@@ -311,8 +367,9 @@ async fn project_starts(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    // Before anything is said of the project, or of what was named: this is applying.
-    who.require("blueprints:run")?;
+    // Before anything is said of the project, or of what was named: this is applying, of what was named, which
+    // is asked by name once it is read (`usual::give_later`).
+    who.require_applying()?;
     let asked = crate::usual::asked_later(&app.engine, &body).await?;
     let project = app.studio.projects.get(&id).await?;
     Ok(Json(crate::usual::give_later(&app.engine, &project, &who, &asked).await?))
@@ -341,8 +398,12 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
 /// the one an offer of a conductor's message is taken through
 /// ([`super::offered`]), so a person's apply is one thing however it is asked.
 pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) -> kernel::Result<Value> {
-    // Before anything is read or said: applying takes this.
-    who.require("blueprints:run")?;
+    // Before anything is read or said: applying takes applying any blueprint, or one by its name (`run:<name>`),
+    // which is asked as soon as the name is read, before anything is said of the project.
+    who.require_applying()?;
+    if let Some(name) = text(body, "blueprint") {
+        who.require_apply(name)?;
+    }
     let project = text(body, "project").map(str::to_string);
     // A project that is not there is said so now. Applied all the same,
     // the instance was started under a name nothing answers to: a
@@ -437,6 +498,9 @@ struct ProcessesQuery {
     supervisor: Option<String>,
     /// Only those with this label (`pipeline`, `conductor`).
     label: Option<String>,
+    /// Only these of each, by name and a comma between (`project,blueprint`): what the client's side panel reads of
+    /// every process alive to say what runs where, a twentieth of each whole (card 1296).
+    fields: Option<String>,
 }
 
 /// The projects a query names: `project` said once, as it always was, or
@@ -506,6 +570,17 @@ async fn processes(
     if let Some(label) = &query.label {
         shown.retain(|one| one.labels.contains(label));
     }
+    let Some(fields) = query.fields.as_deref() else {
+        return Ok(Json(json!({ "instances": shown, "more": more })));
+    };
+    let fields: Vec<&str> = fields.split(',').map(str::trim).filter(|one| !one.is_empty()).collect();
+    let only = |one: Value| match one {
+        Value::Object(all) => {
+            Value::Object(all.into_iter().filter(|(name, _)| fields.contains(&name.as_str())).collect())
+        }
+        other => other,
+    };
+    let shown: Vec<Value> = shown.iter().map(|one| only(json!(one))).collect();
     Ok(Json(json!({ "instances": shown, "more": more })))
 }
 

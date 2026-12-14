@@ -55,7 +55,7 @@ mod recorded;
 mod run_in;
 mod wrong;
 
-pub use fitted::{COUNCIL, NOT_HANDED, as_kind, coming, council, fitted};
+pub use fitted::{COUNCIL, NOT_HANDED, SEATED, as_kind, coming, council, fitted};
 use gave::WORDS_GIVEN;
 
 /// What a thing done with an item gives out of what was said for a person,

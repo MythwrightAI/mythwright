@@ -98,15 +98,53 @@ pub fn timed(step: &Step, scope: &Fields) -> std::result::Result<Vec<Option<u64>
 /// Why `shape`, run by `principal`, may not use `capability`, if it
 /// may not: the behaviour does not list it, or whoever runs it lacks it.
 pub fn permit(shape: &Shape, principal: &Principal, capability: &str) -> std::result::Result<(), String> {
-    if let Some(declared) = &shape.permissions
-        && !declared.iter().any(|granted| behaviour::grants(granted, capability))
-    {
-        return Err(format!("`{}` does not list `{capability}` under `permissions`", shape.name));
-    }
+    listed(shape, capability)?;
     if !principal.can(capability) {
         return Err(format!("{} may not use `{capability}`", principal.name));
     }
     Ok(())
+}
+
+/// Why `shape` may not use `capability`, if it does not list it under `permissions`.
+fn listed(shape: &Shape, capability: &str) -> std::result::Result<(), String> {
+    match &shape.permissions {
+        Some(declared) if !declared.iter().any(|granted| behaviour::grants(granted, capability)) => {
+            Err(format!("`{}` does not list `{capability}` under `permissions`", shape.name))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Why `shape`, run by `principal`, may not use the action `spec`, if it may not: as [`permit`] asks its capability,
+/// but that of one that applies blueprints by their names ([`behaviour::ActionSpec::by_name`]) asks only that
+/// `principal` may apply some, each being asked by its name as the action applies it.
+pub fn permit_action(
+    shape: &Shape,
+    principal: &Principal,
+    spec: &behaviour::ActionSpec,
+) -> std::result::Result<(), String> {
+    match &spec.capability {
+        Some(capability) => listed(shape, capability).and_then(|()| may_use(principal, spec)),
+        None => Ok(()),
+    }
+}
+
+/// Why `principal` may not use the action `spec`, if it may not: its capability, which for one that applies
+/// blueprints by their names is applying some ([`kernel::Principal::require_applying`]), in the words that says.
+pub fn may_use(principal: &Principal, spec: &behaviour::ActionSpec) -> std::result::Result<(), String> {
+    match &spec.capability {
+        None => Ok(()),
+        Some(_) if spec.by_name => principal.require_applying().map_err(|refused| refused.message),
+        Some(capability) if principal.can(capability) => Ok(()),
+        Some(capability) => Err(format!("{} may not use `{capability}`", principal.name)),
+    }
+}
+
+/// Why `shape`, run by `principal`, may not start or call the blueprint `name`, if it may not: the behaviour does
+/// not list applying, or whoever runs it may apply neither any blueprint nor that one by its name (`run:<name>`).
+pub fn permit_applying(shape: &Shape, principal: &Principal, name: &str) -> std::result::Result<(), String> {
+    listed(shape, kernel::principal::APPLIES)?;
+    principal.require_apply(name).map_err(|refused| refused.message)
 }
 
 /// Whether two bearers are the same one holding the same things. A name is
@@ -134,11 +172,13 @@ pub fn may_apply_over(existing: &ProcessInfo, shape: &Shape, by: &Principal) -> 
     if same_authority(&existing.principal, by) {
         return Ok(());
     }
+    // Applying is asked by the blueprint's name: whoever may apply this one need not apply every one.
+    let applies = |listed: &str| listed == kernel::principal::APPLIES && by.may_apply(&shape.name);
     let lacking: Vec<String> = shape
         .permissions
         .iter()
         .flatten()
-        .filter(|listed| !by.can(listed))
+        .filter(|listed| !by.can(listed) && !applies(listed))
         .map(|listed| format!("`{listed}`"))
         .collect();
     if lacking.is_empty() {

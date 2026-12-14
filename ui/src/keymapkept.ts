@@ -13,6 +13,7 @@
 
 import { computed, effect, signal } from '@preact/signals';
 import { call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { layered, ownBindings, ranLately } from './commands.ts';
 import type { Binding, Layered, Section } from './commands.ts';
 import { CLIENT_KEYS } from './commandspecs.ts';
@@ -27,7 +28,7 @@ export const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(na
 export type KeptKeymap = { keymap: Section[] | null; vim?: boolean; nth: number; changed?: number | null };
 
 export const keymapping = {
-  read: () => call<KeptKeymap>('GET', '/keymap'),
+  read: () => gathered<KeptKeymap>('/keymap', OWN),
   keep: (keymap: Section[]) => call<KeptKeymap>('PUT', '/keymap', keymap),
   vim: (on: boolean) => call<KeptKeymap>('PUT', '/keymap/vim', { vim: on }),
 };

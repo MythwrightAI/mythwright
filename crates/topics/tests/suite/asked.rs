@@ -101,4 +101,14 @@ fn what_is_said_under_the_reply_names_what_was_made_of_what_and_links_to_its_pag
         came_out_line(&one("simulation", "Load", "", "failed", "No tutor."), "@-topics-3", "Scaling out"),
         "The simulation of \"Load\" asked for here could not be made: No tutor."
     );
+    // A library's document is linked by its id, escaped where it holds what a link may not (card 1352).
+    let made = one("simulation", "Load", "", "made", "");
+    assert!(
+        came_out_line(&made, "shop-docs:guides:install", "Installing it")
+            .contains("[Installing it](topic:shop-docs:guides:install)")
+    );
+    assert!(
+        came_out_line(&made, "shop-docs:My notes", "My notes")
+            .contains("[My notes](topic:shop-docs:My%20notes)")
+    );
 }

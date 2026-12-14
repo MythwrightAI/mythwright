@@ -14,6 +14,11 @@
 //! It is the same done twice: what is alive in the project is there and
 //! is not applied again, so a step taken up again after a stop finds
 //! given what it had given.
+//!
+//! Applying is asked by name (decision 0033): whoever runs it may apply
+//! some blueprint, and each row that is on is asked of them by the name of
+//! what it applies (`run:<name>`, or `blueprints:run`) before anything is
+//! given, so a project is not set up by halves for want of one of them.
 
 use std::collections::BTreeMap;
 
@@ -42,7 +47,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         "what the project is set up with, a row for each thing, given in order: its `name`, the `blueprint` applied for it, whether it is `on`, what it `needs` and `why`, which params are `told` the project and what it is handed (`with`)",
     )
     .arg("later", T::Bool, "whether the project was there before: what it has then counts, and what is alive in it is not applied again")
-    .capability("blueprints:run")
+    .applying()
     .output("given", "each row given, by its name: the instance that is it, and those it had already")
     .output("there", "the rows the project had already, by name")
     .output("left", "what was left out, a sentence for each")
@@ -58,6 +63,7 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
         cx.project().ok_or_else(|| ActionError::new("a project is set up by applying this for it"))?;
     let rows = setups::rows(args.get("rows").unwrap_or(&Value::Null)).map_err(ActionError::new)?;
     let later = args.get("later").and_then(Value::as_bool).unwrap_or(false);
+    may_give(cx.principal(), &rows)?;
     let project = studio.projects.get(project).await?;
     Ok(give(cx.engine(), studio, &project, cx.principal(), &rows, later).await)
 }
@@ -126,6 +132,13 @@ pub async fn give(
     json!({ "given": given, "there": there, "left": left })
 }
 
+/// Refuses `who` giving a project `rows` unless they may apply what each that is on applies, by its name
+/// (`run:<name>`) or any (`blueprints:run`): the refusal is the one applying it would say, said before anything
+/// is given.
+pub fn may_give(who: &Principal, rows: &[Row]) -> kernel::Result<()> {
+    rows.iter().filter(|row| row.on).try_for_each(|row| who.require_apply(given_as(row)))
+}
+
 /// Whether `project` has what `row` gives: its board where that is the
 /// board, its environments where those, and otherwise something of its
 /// behaviour running for it.
@@ -143,7 +156,7 @@ pub(crate) async fn has(engine: &Engine, studio: &Studio, project: &str, row: &R
 /// What gives a project what `row` gives: what it names, but that a row
 /// of the project's own fleet text (a setup kept from before that text
 /// was no longer written) is the fleet that ships, applied for it.
-fn given_as(row: &Row) -> &str {
+pub(crate) fn given_as(row: &Row) -> &str {
     match row.behaviour.as_str() {
         FLEET => FLEET_SHIPS,
         named => named,
@@ -275,6 +288,8 @@ pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String
 /// list since everybody but an agent holds it.
 pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
     let holds = engine.behaviour_meta(FLEET_SHIPS).map(|meta| meta.holds).unwrap_or_default();
+    // Whole: a fleet starts many blueprints (its roles, each agent's slot, what each activates), so one name's
+    // scope would not start it (decision 0033, *Consequences*).
     let takes = std::iter::once("blueprints:run".to_string()).chain(holds).chain(["emit".to_string()]);
     takes.filter(|scope| !who.can(scope)).collect()
 }

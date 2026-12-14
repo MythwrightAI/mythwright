@@ -4,6 +4,7 @@
 // else is here, what is held only once you confirm it's you, what this machine keeps, and what this install is
 // (Version, `versionpanel.tsx`). The agents are a tab of the Members page (`members.tsx`).
 
+import { toClipboard } from '../clipboard.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -33,6 +34,7 @@ import { IconsPanel } from './iconspanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
+import { ProfileVariables } from './profilevars.tsx';
 import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { GrantsPanel } from './grants.tsx';
@@ -152,7 +154,8 @@ export function System() {
     { key: 'links', name: 'Links', sign: 'link', group: 'Account', draw: () => <IconsPanel /> },
     { key: 'time', name: 'Time', sign: 'clock', group: 'Account', draw: () => <ClockPanel /> },
     { key: 'following', name: 'Following', sign: 'eye', group: 'Account', draw: () => <FollowingPanel /> },
-    { key: 'notifications', name: 'Notifications', sign: 'bell', group: 'Account', draw: () => <NoticesPanel /> },
+    // Notifications until card 1307, when every notice became a line of the inbox: which news reaches it.
+    { key: 'told', name: 'What you are told', sign: 'bell', group: 'Account', draw: () => <NoticesPanel /> },
     { key: 'views', name: 'Views', sign: 'table', group: 'Account', draw: () => <ViewsPanel /> },
     ...(meta.value?.profile ? [{ key: 'profile', name: 'Profile', sign: 'environments' as const, group: 'Account', draw: () => <WherePanel /> }] : []),
     {
@@ -192,6 +195,7 @@ export function System() {
     ...(admin
       ? [
           { key: 'logs', name: 'Logs of runs', sign: 'run' as const, group: 'This machine', draw: () => <LogsPanel /> },
+          { key: 'variables', name: 'Profile variables', sign: 'environments' as const, group: 'This machine', draw: () => <ProfileVariables /> },
           { key: 'files', name: 'Files of this machine', sign: 'folder' as const, group: 'This machine', draw: () => <FoldersPanel /> },
           { key: 'trash', name: 'Trash', sign: 'bin' as const, group: 'This machine', draw: () => <TrashPanel /> },
         ]
@@ -417,7 +421,7 @@ function Devices({ admin }: { admin: boolean }) {
         )}
         {added && (
           <Field label={`Run this on ${added.name}. The invitation in it is shown once, and lets one device in, once: pass it on as a password is`}>
-            <code class="code-box" onClick={() => void navigator.clipboard?.writeText(added.join).then(() => toast('Copied.'))}>
+            <code class="code-box" onClick={() => void toClipboard(added.join).then(() => toast('Copied.'), () => toast('It could not be copied here: select it and copy it.', true))}>
               {added.join}
             </code>
             {added.note && <span class="faint">Note: {added.note}.</span>}

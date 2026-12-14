@@ -55,7 +55,7 @@ async fn poked(rig: &Rig, instance: &str) -> Value {
 async fn an_instance_applied_again_with_the_same_text_once_its_run_was_packed_is_unchanged_and_runs_nothing()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let asked = json!({ "source": COUNTER, "project": "shop", "key": "counted", "wait": true });
     let applied = rig.send("/api/apply", asked.clone()).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -76,7 +76,7 @@ async fn an_instance_applied_again_with_the_same_text_once_its_run_was_packed_is
 #[tokio::test]
 async fn a_call_that_changed_nothing_hands_back_what_its_child_gave_in_a_run_since_packed() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     inner(&rig).await;
     let parent = "blueprint: parent\npermissions: [blueprints]\nsteps:\n  ready: { do: noop }\non:\n  poke:\n    event: s.poke\n    steps:\n      child: { call: inner }\n";
     let applied = rig.send("/api/apply", json!({ "source": parent, "project": "shop", "wait": true })).await;
@@ -101,7 +101,7 @@ async fn a_call_that_changed_nothing_hands_back_what_its_child_gave_in_a_run_sin
 #[tokio::test]
 async fn a_wait_on_a_child_that_ended_reads_how_it_ended_and_what_it_gave_once_its_run_was_packed() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     inner(&rig).await;
     let parent = "blueprint: parent\npermissions: [blueprints]\nsteps:\n  kid: { do: start, with: { blueprint: inner, as: kid } }\non:\n  poke:\n    event: s.poke\n    steps:\n      all: { do: wait, with: { ended: [kid] } }\n";
     let applied = rig.send("/api/apply", json!({ "source": parent, "project": "shop", "wait": true })).await;
@@ -132,7 +132,7 @@ async fn a_wait_on_a_child_that_ended_reads_how_it_ended_and_what_it_gave_once_i
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_process_that_had_stood_and_whose_runs_were_packed_is_told_when_it_fails() {
     let (mut rig, data) = rig("api-packed-told").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let applied = rig.send("/api/apply", json!({ "source": COUNTER, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

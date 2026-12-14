@@ -93,6 +93,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_asked.rs",
         "help_elevated.rs",
         "help_granted.rs",
+        "help_issued.rs",
         "help_folders.rs",
         "help_pins.rs",
         "help_board.rs",
@@ -103,9 +104,13 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_limits.rs",
         "help_queue.rs",
         "help_templates.rs",
+        "help_trash.rs",
+        "help_channels.rs",
         "help_notices.rs",
         "help_measured.rs",
         "help_members.rs",
+        "help_desktop.rs",
+        "help_stopping.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -129,6 +134,21 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
             assert!(manual::topic(name).is_some(), "`help {name}` says nothing");
         }
     }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn help_json_and_a_topic_asked_as_json_are_the_values_the_api_serves() {
+    // The route (`GET /api/about/help`, and `/{name}`) answers these same values, held in the API suite's `helped.rs`.
+    let dir = scratch("documented-served");
+    assert_eq!(described(&dir).await, manual::commands::described());
+    for name in ["columns", "http", "views"] {
+        let said = run_in(&dir, NOWHERE, &[], &["help", name, "--json"]).await.ok();
+        let said: Value = serde_json::from_str(&said).expect("help <topic> --json prints JSON");
+        assert_eq!(Some(said), manual::commands::topic_said(name), "`help {name} --json`");
+    }
+    let refused = run_in(&dir, NOWHERE, &[], &["help", "nothing", "--json"]).await;
+    assert_ne!(refused.code, 0, "a topic there is not is refused as JSON too: {}", refused.out);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -303,11 +323,31 @@ fn takes_a_value(form: &str, flag: &str) -> bool {
     })
 }
 
+/// The flags of a command that name a file it writes as it is run, with
+/// nothing asked of a daemon first: run here they would write into the
+/// crate's folder. Each is read by a test of its own that gives it a place.
+const WRITES_WHAT_IT_IS_GIVEN: &[(&str, &str)] = &[
+    // A private key, written by `issuer keypair --out <file>` (`issuers.rs`).
+    ("issuer", "out"),
+];
+
 /// The commands that act where they are run, and are not run here to be
 /// asked what they read: they start a daemon, open a browser, or work on
 /// a factory's files.
-const ACT_HERE: &[&str] =
-    &["up", "serve", "open", "repack", "apart", "store", "site", "credential", "profiles", "docs"];
+const ACT_HERE: &[&str] = &[
+    "up",
+    "serve",
+    "open",
+    "desktop",
+    "install",
+    "repack",
+    "apart",
+    "store",
+    "site",
+    "credential",
+    "profiles",
+    "docs",
+];
 
 /// What `form` comes to typed with nothing it leaves to be said: its
 /// words, the first of each choice, `one` for each thing to be named, as
@@ -335,6 +375,9 @@ async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
         let forms: Vec<&str> =
             command["forms"].as_array().unwrap().iter().map(|form| form.as_str().unwrap()).collect();
         for flag in command["flags"].as_array().unwrap().iter().map(|flag| flag.as_str().unwrap()) {
+            if WRITES_WHAT_IT_IS_GIVEN.contains(&(name, flag)) {
+                continue;
+            }
             // Asked of each way of writing the command, those that write
             // the flag first, until one of them reads it: a flag is the
             // command's where one of its ways takes it.
@@ -405,6 +448,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("grant", "give"),
     ("board", "history"),
     ("channel", "docs"),
+    // A channel's invitations (`channel invite`, card 278), beside an invitation to register (`invite`).
+    ("channel", "invite"),
     ("channel", "open"),
     // A page's blocks of code run (`code page`), older than `page` the command.
     ("code", "page"),
@@ -418,6 +463,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A form read (`form read shop form_…`), as `read` is a channel's.
     ("form", "read"),
     ("inbox", "read"),
+    // An invitation to a channel declined from the inbox (card 278), as an ask is declined (`decline`).
+    ("inbox", "decline"),
     ("notices", "read"),
     ("part", "decline"),
     ("project", "git"),
@@ -431,6 +478,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("store", "serve"),
     ("texts", "follow"),
     ("page", "follow"),
+    // A page's question answered (`page decide`, card 1237), as a message's is (`decide`, card 1372).
+    ("page", "decide"),
 ];
 
 #[tokio::test]

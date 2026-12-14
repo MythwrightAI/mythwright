@@ -34,12 +34,12 @@ import { openNamed } from './relation.tsx';
 import { signs } from './signs.tsx';
 import { PAGED_SAID } from '../rowpage.ts';
 import { classes, many } from '../util.ts';
-import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
-import { markSaid, said as liveSaid } from '../rowslive.ts';
+import { keyOf, rowAt } from '../window.ts';
+import { markSaid } from '../rowslive.ts';
 import type { Mark } from '../rowslive.ts';
-import type { Odd, Segment } from '../window.ts';
 import { sizedStyle, widthOf } from '../widths.ts';
-import { useStaying } from './frozen.ts';
+import { useColumns } from './colwidths.ts';
+import { bandOf, useWindowed } from './windowing.tsx';
 import { keepGrid } from '../gridkeys.ts';
 import { ColumnHead } from './headmenu.tsx';
 import { sortsOf } from '../viewfilter.ts';
@@ -145,9 +145,6 @@ function useFolds(at: string, startsFolded: boolean): { shut: (band: string) => 
   };
 }
 
-/** How tall a row and a band's head are taken to be before one was drawn. */
-const FIRST = 34;
-
 /**
  * A row a record, a column a field. A cell is pressed to change it, and a
  * column's head for what can be done with the column (`headmenu.tsx`).
@@ -198,7 +195,9 @@ export function TableLayout(props: TableProps) {
   // A choice's options are given colours from a cell's dropdown by whoever may change the table's columns (`hues.ts`).
   const hues = huesBy(props.of);
   const adds = (useShaping(props.of) || buttonsOnly) && heads !== undefined && props.of !== undefined;
-  const wide = fields.length + (adds ? 1 : 0) + buttons.length;
+  // An empty column after the table's own takes what is left of the room at a desk (`colwidths.ts`): before the + and
+  // the buttons, which stay at the right edge.
+  const wide = fields.length + 1 + (adds ? 1 : 0) + buttons.length;
   // Each button column's cells, held to the right edge: the last at it, each before it as far in as those after it are
   // wide, each as wide as its buttons (`columnWidth`), and its heading not shown where the view says so (card 882).
   const unheaded = view?.unheaded ?? [];
@@ -209,20 +208,21 @@ export function TableLayout(props: TableProps) {
   // The + that adds a column, held to the right edge before the buttons (card 1088): in sight wherever it is scrolled.
   const addsStyle = `--right:${pinned_.length === 0 ? '0px' : `calc(${pinned_.map((one) => columnWidth(one.buttons, one.headed)).join(' + ')})`}`;
   // The columns that stay while the rest are scrolled sideways, each told where it begins.
-  const { table, stay, left } = useStaying(frozen(drawnColumns, view?.freezes), drawnColumns.join(' '));
   // How wide each column is where the view says (`widths.ts`): its cells say so, by the size of the reader's text.
   const widths = fields.map((field) => widthOf(view, field.name));
-  // Read a window at a time, a column the view says nothing of is as wide as the widest it has been drawn: the rows drawn change as it is scrolled.
-  const [least, setLeast] = useKept<Record<string, number>>('rows.widths', {});
-  const stays = (nth: number, more?: string | false) => classes(more, nth < stay && 'frozen', nth === stay - 1 && 'frozen-last');
-  const from = (nth: number) => (nth < stay ? `left:calc(${left[nth] ?? 0}px - var(--side, 0px))` : undefined);
+  // How wide each is drawn, those the view says nothing of as they were first drawn, and where each that stays begins.
+  // Measured once rows are drawn, or once there are none to draw.
+  const nothingToDraw = () => all.bands.every((band) => !band.open || band.count === 0) && (!reads || reads.reading.counted !== null);
+  const sizing = useColumns(drawnColumns, widths, frozen(drawnColumns, view?.freezes), () => nothingToDraw() || !!sizing.table.current?.querySelector(':scope > tbody > tr[data-row]'));
+  const { table, stay } = sizing;
+  // Each cell that stays is marked with the column it begins at: a column held before it moves it by that, and nothing
+  // else is worked out again (`views/widths.tsx`; a mark the stylesheet reads by its value had every cell that has one
+  // worked out again, and all in them).
+  const stays = (nth: number, more?: string | false, begins = nth) => classes(more, nth < stay && 'frozen', nth === stay - 1 && 'frozen-last', begins < stay && `stay-${begins}`);
+  const from = sizing.left;
   // A column's own cells: where it begins if it stays, and how wide it is; a heading over several is as wide as they are.
   const cell = (nth: number, more?: string | false) => classes(stays(nth, more), widths[nth] !== null && 'sized');
   const put = (nth: number) => [from(nth), sizedStyle(widths[nth] ?? null)].filter(Boolean).join(';') || undefined;
-  const headPut = (nth: number) => {
-    const most = widths[nth] === null ? least[fields[nth]!.name] : undefined;
-    return [put(nth), most ? `min-width:${most}px` : null].filter(Boolean).join(';') || undefined;
-  };
   // Whoever may save a view drags a column's edge to make it wider or narrower.
   const resizes = choosing !== null && heads !== undefined;
   // The rows under a line for each thing the field they are gathered by says, where the view says one.
@@ -253,7 +253,7 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth, !!picks];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, ...drawnColumns.map((_, nth) => from(nth)), stay, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth, !!picks];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -372,6 +372,7 @@ export function TableLayout(props: TableProps) {
               </td>
             );
           })}
+          <td class="grid-fill" aria-hidden="true" />
           {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
           {pressing &&
             pins((field, style) => (
@@ -408,7 +409,7 @@ export function TableLayout(props: TableProps) {
   // A page turned has its rows from the top, as a page of a book does.
   const page = size && !by ? pages.at(keyOf(null)) : 0;
   const place = { page, placed: placing, took: () => (reads ? reads.reading.took() : setCame(null)) };
-  const windowed = useWindowed(drawing, reads?.reading, place, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
+  const windowed = useWindowed(drawing, reads?.reading, place, props.wrap, wide, line);
   // A cell left by Enter or Escape has the keyboard back once it is drawn again (`gridkeys.ts`).
   useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
   // The row somebody asked to see is brought into view once it is drawn, each time it is asked.
@@ -429,15 +430,27 @@ export function TableLayout(props: TableProps) {
       data-scrolls-itself={windowed.paging ? '' : undefined}
     >
       {windowed.live}
-      <table ref={table} role="grid" class={classes('grid', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded', picks && 'grid-choosable', anyChosen && 'grid-choosing')} aria-multiselectable={picks ? true : undefined} data-windowed={reads ? '' : undefined}>
+      <table ref={table} role="grid" class={classes('grid', sizing.fixed && 'fixed', sizing.measuring && 'measuring', props.lines && 'lined', props.wrap && 'wrapped', headed(bands) && 'banded', picks && 'grid-choosable', anyChosen && 'grid-choosing')} aria-multiselectable={picks ? true : undefined} data-windowed={reads ? '' : undefined}>
+        {/* How wide each column is, at a desk: a drag writes its column's width here alone, once a frame (`views/widths.tsx`). */}
+        <colgroup>
+          {fields.map((field, nth) => (
+            <col key={field.name} style={sizing.col(nth)} />
+          ))}
+          <col class="grid-fill" />
+          {adds && <col style={{ '--cw': '40px' }} />}
+          {pinned_.map((one, nth) => (
+            <col key={buttons[nth]!.name} style={{ '--cw': columnWidth(one.buttons, one.headed) }} />
+          ))}
+        </colgroup>
         <thead>
           {headed(bands) && (
             <tr class="grid-bands">
               {headings(bands, stay).map((band) => (
-                <th key={`${band.name ?? ''} ${band.from}`} style={from(band.from)} class={stays(band.from + band.span - 1, classes('grid-band', band.begins && 'band-first'))} colSpan={band.span} scope="colgroup">
+                <th key={`${band.name ?? ''} ${band.from}`} style={from(band.from)} class={stays(band.from + band.span - 1, classes('grid-band', band.begins && 'band-first'), band.from)} colSpan={band.span} scope="colgroup">
                   {band.name && <span class="truncate">{band.name}</span>}
                 </th>
               ))}
+              <td class="grid-fill" aria-hidden="true" />
               {/* Over the place a column is added from: no heading, and no head. */}
               {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} aria-hidden="true" />)}
@@ -445,7 +458,7 @@ export function TableLayout(props: TableProps) {
           )}
           <tr>
             {fields.map((field, nth) => (
-              <th key={field.name} data-column={field.name} style={headPut(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
+              <th key={field.name} data-column={field.name} style={put(nth)} class={cell(nth, classes(picks && nth === 0 && 'grid-chooses', field === title && 'grid-title', begins.has(field.name) && 'band-first'))} aria-sort={sort[0]?.field === field.name ? (sort[0].down ? 'descending' : 'ascending') : 'none'}>
                 {picks && nth === 0 && picks.head()}
                 <ColumnHead
                   field={field}
@@ -457,9 +470,10 @@ export function TableLayout(props: TableProps) {
                   heads={heads}
                   among={(bands.find((band) => band.fields.includes(field))?.fields ?? []).filter((one) => one !== title).map((one) => one.name)}
                 />
-                {resizes && heads && <WidthEdge name={field.name} called={heading(field)} nth={nth} width={widths[nth] ?? null} change={heads.change} />}
+                {resizes && heads && <WidthEdge name={field.name} called={heading(field)} nth={nth} stays={sizing.lefts} width={widths[nth] ?? null} change={heads.change} />}
               </th>
             ))}
+            <td class="grid-fill" aria-hidden="true" />
             {adds && heads && props.of && (
               <th class="grid-adds" style={addsStyle}>
                 <AddHead of={props.of} fields={heads.fields} groups={heads.groups} chosen={heads.order_chosen} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
@@ -533,6 +547,7 @@ export function TableLayout(props: TableProps) {
                   </td>
                 );
               })}
+              <td class="grid-fill" aria-hidden="true" />
               {adds && <td class="grid-adds" style={addsStyle} aria-hidden="true" />}
               {pins((field, style) => <td key={field.name} class="grid-button" style={style} />)}
             </tr>
@@ -623,294 +638,6 @@ function placedIn(drawing: Drawing, id: string): Placed | null {
   return null;
 }
 
-/** Where the reader is: what scrolls, where the room's top stands among the rows, and how much is on the screen below the heads. */
-interface Place {
-  top: number;
-  base: number;
-  view: number;
-  /** Where the rows begin inside what scrolls: under the heads. */
-  head: number;
-}
-
-/**
- * The rows drawn a window at a time: the room above and below them, the
- * heads of the bands, the rows in hand and the room of each still to be
- * read, and what scrolling does to them. Where they are read as they are
- * wanted (`reading`), what is drawn is asked for, and what changed since
- * is marked and counted.
- */
-function useWindowed(
-  drawing: Drawing,
-  reading: Reading | undefined,
-  going: { page: number; placed: () => Placed | null; took: () => void },
-  props: TableProps,
-  wide: number,
-  line: (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => ComponentChildren,
-  widest: (most: Record<string, number>) => void,
-) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLTableSectionElement>(null);
-  // The scrollbar beside the rows alone, never over the head (card 977): its track begins where the head ends, as tall as
-  // it is measured, said as `--grid-head` (`table.css`), and again as the head changes height (a group's headings, a size).
-  useEffect(() => {
-    const box = scroller.current;
-    const head = box?.querySelector(':scope > table > thead');
-    if (!box || !head) return;
-    const said = () => box.style.setProperty('--grid-head', `${head.getBoundingClientRect().height}px`);
-    said();
-    const sized = new ResizeObserver(said);
-    sized.observe(head);
-    return () => sized.disconnect();
-  }, []);
-  const [place, setPlace] = useKept<Place>('rows.place', { top: 0, base: 0, view: 800, head: FIRST });
-  // How tall a row is (the first drawn, measured), a band's head, and the rows measured otherwise, by band.
-  const [sizes, setSizes] = useKept<{ each: number; head: number; odd: Record<string, Odd> }>('rows.sizes', { each: FIRST, head: FIRST, odd: {} });
-  const segments: Segment[] = drawing.bands.map((band) => ({ key: band.key, head: band.headed ? sizes.head : 0, count: band.count, open: band.open, odd: sizes.odd[band.key] ?? [] }));
-  const count = drawing.bands.reduce((all, band) => all + band.count, 0);
-  const total = totalOf(segments, sizes.each);
-  const room = roomFor(total);
-  const y0 = place.top + place.base;
-  const shown = drawn(segments, sizes.each, y0, y0 + place.view);
-  // Where the page puts what scrolls itself: what it set is no move of the reader's.
-  const putting = useRef<number | null>(null);
-  const was = useRef<{ segments: Segment[]; each: number } | null>(null);
-
-  // The rows of what is drawn, asked for as they are wanted.
-  useEffect(() => {
-    if (!reading) return;
-    for (const piece of shown.pieces) {
-      if (piece.head) continue;
-      // Of a page, its ranks are among every row of the band from where the page begins.
-      const span = drawing.span?.(piece.key) ?? null;
-      const from = span?.from ?? 0;
-      reading.want(bandOf(piece.key), piece.from + from, piece.to + from, span);
-    }
-  });
-
-  const read = () => {
-    const box = scroller.current;
-    const rows = body.current;
-    if (!box || !rows) return;
-    const top = box.scrollTop;
-    const head = rows.getBoundingClientRect().top - box.getBoundingClientRect().top + top;
-    // Where the page put what scrolls itself is where the reader was: what it set is no move of theirs.
-    const from = putting.current === null ? place : { top: putting.current, base: place.base };
-    putting.current = null;
-    const next = paged(from, top, total, Math.max(1, box.clientHeight - head));
-    if (next.put !== undefined) {
-      putting.current = next.put;
-      box.scrollTop = next.put;
-    }
-    const now = { top: next.put ?? top, base: next.base, view: box.clientHeight - head, head };
-    if (now.top !== place.top || now.base !== place.base || now.view !== place.view || now.head !== place.head) setPlace(now);
-  };
-
-  // Measured as it is drawn: what is on the screen, how tall rows are, and how wide each column has been.
-  useLayoutEffect(() => {
-    const box = scroller.current;
-    const rows = body.current;
-    if (!box || !rows) return;
-    let { each, head } = sizes;
-    const odd = { ...sizes.odd };
-    const lines = [...rows.querySelectorAll<HTMLTableRowElement>(':scope > tr[data-rank]')];
-    const tall = (row: HTMLTableRowElement) => {
-      const next = row.nextElementSibling;
-      return row.getBoundingClientRect().height + (next instanceof HTMLTableRowElement && next.classList.contains('grid-within') ? next.getBoundingClientRect().height : 0);
-    };
-    const plain = lines.find((row) => !(row.nextElementSibling instanceof HTMLTableRowElement && row.nextElementSibling.classList.contains('grid-within')));
-    if (plain && !props.wrap) each = Math.round(plain.getBoundingClientRect().height * 100) / 100;
-    const gatheredRow = rows.querySelector<HTMLElement>(':scope > tr.grid-gathered');
-    if (gatheredRow) head = Math.round(gatheredRow.getBoundingClientRect().height * 100) / 100;
-    for (const row of lines) {
-      const key = row.dataset.band ?? keyOf(null);
-      const rank = Number(row.dataset.rank);
-      odd[key] = measured(each, odd[key] ?? [], rank, tall(row), shown.pieces[0] && !shown.pieces[0].head ? shown.pieces[0].from : 0);
-    }
-    if (props.wrap && lines.length > 0 && Object.values(odd).every((list) => list.length === 0)) each = tall(lines[0]!);
-    if (each !== sizes.each || head !== sizes.head || JSON.stringify(odd) !== JSON.stringify(sizes.odd)) setSizes({ each, head, odd });
-    // Not every row is drawn: a column the view says nothing of is kept as wide as it has been, so that it does not narrow as rows pass.
-    // What is kept is what was measured rounded down: the head is measured with what was kept as its least width, and a
-    // column drawn a fraction wider than that (as the agents' table in the drawer was, while its rows were being read) was
-    // rounded up into a least a pixel wider, drawn a fraction wider again, and so on, a layout of the page each time, in
-    // one task: two thousand times over, the page answered nothing for twenty seconds on a busy machine.
-    if (lines.length < count) {
-      const most: Record<string, number> = {};
-      box.querySelectorAll<HTMLElement>('thead tr:last-child th[data-column]').forEach((th) => {
-        const name = th.dataset.column!;
-        if (!th.classList.contains('sized')) most[name] = Math.floor(th.getBoundingClientRect().width);
-      });
-      widest(most);
-    }
-  });
-
-  // What stands at the top of the screen stays there as what is above it is measured, read in or counted again.
-  useLayoutEffect(() => {
-    const box = scroller.current;
-    const now = { segments, each: sizes.each };
-    const before = was.current;
-    was.current = now;
-    if (!box || !before || before.segments.length === 0) return;
-    const y = place.top + place.base;
-    if (y <= 0) return;
-    const there = shifted(before, now, y);
-    if (Math.abs(there - y) < 0.5) return;
-    const top = Math.max(0, there - place.base);
-    putting.current = top;
-    box.scrollTop = top;
-    setPlace({ ...place, top });
-  });
-
-  const turnedTo = useRef(going.page);
-  useLayoutEffect(() => {
-    if (turnedTo.current === going.page) return;
-    turnedTo.current = going.page;
-    if (scroller.current) scroller.current.scrollTop = 0;
-  }, [going.page]);
-
-  // A row read about once the view was read again is kept where it was, and one gone to is brought into view.
-  useLayoutEffect(() => {
-    const placed = going.placed();
-    const box = scroller.current;
-    if (!placed || !box) return;
-    const segment = segments.find((one) => one.key === placed.key);
-    // Gone to in a band that is folded: the band is opened first, and the row placed once it is drawn.
-    if (segment && !segment.open && placed.from === null) return drawing.unfold(placed.key);
-    // Read a page at a time, it is placed among its page's rows, once that is the page drawn.
-    const span = drawing.span?.(placed.key) ?? null;
-    if (span && (placed.to < span.from || placed.to >= span.to)) return;
-    const to = yOf(segments, sizes.each, placed.key, placed.to - (span?.from ?? 0));
-    const from = placed.from === null || span ? null : yOf(segments, sizes.each, placed.key, placed.from);
-    // Not yet counted as far as it stands: placed once it is.
-    if (to === null || (placed.from !== null && !span && from === null)) return;
-    going.took();
-    if (from !== null) {
-      const top = Math.max(0, place.top + (to - from));
-      putting.current = top;
-      box.scrollTop = top;
-      return setPlace({ ...place, top });
-    }
-    // Brought into view a few rows from the top, as a reader dragging the scrollbar there would: a jump past the cap is a jump among all the rows.
-    const y = Math.max(0, to - 2 * sizes.each);
-    const most = room - place.view;
-    const near = y - place.base;
-    box.scrollTop = total <= room || (near >= 0 && near <= most && Math.abs(near - place.top) <= 2 * place.view) ? near : Math.round(Math.min(1, y / Math.max(1, total - place.view)) * most);
-  });
-
-  // The room on the screen changes with the window.
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box || typeof ResizeObserver === 'undefined') return;
-    read();
-    const seen = new ResizeObserver(() => read());
-    seen.observe(box);
-    return () => seen.disconnect();
-  }, []);
-
-  // Past the cap the page puts back where it was itself, since a place in the room is no place among the rows by itself.
-  useLayoutEffect(() => {
-    const box = scroller.current;
-    if (!box || total <= room || place.top === 0) return;
-    putting.current = place.top;
-    box.scrollTop = place.top;
-  }, []);
-
-  // Where the keyboard was in a row that is no longer drawn, what scrolls has it, so that the keys go on scrolling.
-  const had = useRef(false);
-  useLayoutEffect(() => {
-    if (had.current && scroller.current && (document.activeElement === document.body || document.activeElement === null)) scroller.current.focus({ preventScroll: true });
-    had.current = scroller.current?.contains(document.activeElement) ?? false;
-  });
-  const focused = () => (had.current = true);
-  // Given to something else outside it (the drawer, by its keys), the keyboard is not the table's to take back as it is
-  // drawn again: only where it went to nothing, as it does with the row it was in, is it kept here. Read as it leaves,
-  // since the table may not be drawn again before then (a row's drawer opened over it, card 976).
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box) return;
-    const left = (event: FocusEvent) => {
-      const to = event.relatedTarget;
-      if (to instanceof Node && !box.contains(to)) had.current = false;
-    };
-    box.addEventListener('focusout', left);
-    return () => box.removeEventListener('focusout', left);
-  }, []);
-
-  const pieces: ComponentChildren[] = [];
-  // Room as tall as nothing is not drawn: a table whose rows are all on the screen is its rows alone.
-  const empty = (key: string, height: number) =>
-    height > 0 && (
-      <tr key={key} class="grid-room" aria-hidden="true">
-        <td colSpan={wide} style={`height:${height}px`} />
-      </tr>
-    );
-  pieces.push(empty('room-before', Math.max(0, shown.top - place.base)));
-  for (const piece of shown.pieces) {
-    const band = bandOf(piece.key);
-    if (piece.head) {
-      pieces.push(
-        <tr key={`head ${piece.key}`} class="grid-gathered">
-          <td colSpan={wide}>{drawing.head(piece.key)}</td>
-        </tr>,
-      );
-      continue;
-    }
-    const odd = sizes.odd[piece.key] ?? [];
-    // Read again in part, a row may be held at two places for a moment: it is drawn at one.
-    const seen = new Set<string>();
-    let waiting = 0;
-    let waitFrom = piece.from;
-    const flush = (rank: number) => {
-      if (waiting > 0) pieces.push(empty(`wait ${piece.key} ${waitFrom}`, waiting));
-      waiting = 0;
-      waitFrom = rank;
-    };
-    for (let rank = piece.from; rank < piece.to; rank++) {
-      const row = drawing.rowAt(piece.key, rank);
-      if (!row || seen.has(row.id)) {
-        if (waiting === 0) waitFrom = rank;
-        waiting += odd.find(([at]) => at === rank)?.[1] ?? sizes.each;
-        continue;
-      }
-      flush(rank);
-      seen.add(row.id);
-      pieces.push(line(row, band ?? '', rank, piece.key, reading?.live.marks[row.id], reading?.marked === row.id));
-    }
-    flush(piece.to);
-  }
-  pieces.push(empty('room-after', Math.max(0, room - (shown.bottom - place.base))));
-  // What changed since the view was read, counted at the top of the table, with the one press that reads it again where the reader is.
-  const changed = reading && liveSaid(reading.live);
-  const showAgain = () => {
-    const at = anchorAt(segments, sizes.each, place.top + place.base);
-    const id = at && at.rank >= 0 ? drawing.rowAt(at.key, at.rank)?.id : undefined;
-    // Read a page at a time, the page is read again where it is: reading about the row at the top would read past it.
-    reading?.again(at && id && !drawing.span ? { key: at.key, id, rank: at.rank } : undefined);
-  };
-  // Shown as it comes (the owner, 2026-12-01: "can we just make it update in real time?"): a moment after the last
-  // change is heard, the view is read again where the reader is, so what stands at the top of the screen stays there.
-  const again = useRef(showAgain);
-  again.current = showAgain;
-  useEffect(() => {
-    if (!changed) return;
-    const soon = setTimeout(() => again.current(), SHOWN_AFTER_MS);
-    return () => clearTimeout(soon);
-  }, [changed]);
-  const live = changed && (
-    <div class="grid-live" style={`top:${place.head}px`}>
-      <div class="grid-live-line" role="status">
-        <span>{changed}</span>
-        <button type="button" onClick={showAgain}>
-          Show
-        </button>
-      </div>
-    </div>
-  );
-  return { scroller, body, onScroll: read, focused, drawn: pieces, paging: total > room, live };
-}
-
-/** How long after the last change heard the view is read again by itself: long enough for a burst to be read once. */
-const SHOWN_AFTER_MS = 500;
-
 /** What is drawn by `draw`, drawn again only where something of `same` is not what it was. */
 class Kept extends Component<{ same: unknown[]; draw: () => ComponentChildren }> {
   override shouldComponentUpdate(next: { same: unknown[] }): boolean {
@@ -919,11 +646,6 @@ class Kept extends Component<{ same: unknown[]; draw: () => ComponentChildren }>
   override render() {
     return this.props.draw();
   }
-}
-
-/** The band a key is of: `null` for the one band of a view gathered by no column. */
-function bandOf(key: string): string | null {
-  return key.startsWith('=') ? key.slice(1) : null;
 }
 
 /** Whether a field names records: one (`record`) or several (`records`). */

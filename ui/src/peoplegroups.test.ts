@@ -54,6 +54,9 @@ test('only whoever manages the factory changes a group, and puts nobody in one t
   assert.equal(holdsAll(['board:read'], 'board', AREAS), false);
   assert.equal(holdsAll(['board:read', 'board:write'], 'board', AREAS), true);
   assert.equal(holdsAll(['admin'], 'private', AREAS), false, 'an area that is one thing is held by itself alone');
+  const run: Area = { area: 'run', does: 'apply one blueprint', verbs: [], part_of: 'blueprints:run' };
+  assert.equal(holdsAll(['blueprints'], 'run:std/agent', [...AREAS, run]), true, 'what an area is a part of holds it');
+  assert.equal(holdsAll(['blueprints:read'], 'run', [...AREAS, run]), false);
 });
 
 test('a name is something, not too long, and no other group has it whatever its capitals', () => {

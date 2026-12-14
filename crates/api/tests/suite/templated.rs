@@ -88,7 +88,7 @@ async fn a_new_agent_told_nothing_holds_nothing_and_answers_in_a_channel_all_the
 #[tokio::test]
 async fn each_template_that_ships_gives_what_it_says_under_what_the_door_says() {
     let rig = new_factory("api-templated-shipped").await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let listed = rig.read("/api/agent/templates").await;
     let names: Vec<&str> =
         listed["templates"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
@@ -150,7 +150,7 @@ async fn a_template_giving_what_the_adder_does_not_hold_is_refused_and_nothing_i
 async fn the_channels_door_with_a_template_of_no_project_makes_an_agent_of_no_project_in_a_projects_channel()
 {
     let rig = new_factory("api-templated-channel").await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "talk", "project": "shop" })).await;
     let into = json!({ "name": "assistant", "template": "channel-assistant" });
     let made = rig.send("/api/channels/talk/agents", into).await;
@@ -367,7 +367,7 @@ async fn a_shipped_template_changed_here_and_in_the_new_version_waits_on_a_card_
         "{taken}"
     );
     assert_eq!(taken["template"]["says"], "Works the cards of one project's board, one at a time.");
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let made = rig.send("/api/agents", json!({ "name": "w", "template": "worker", "project": "shop" })).await;
     assert_eq!(made["rank"], 2, "{made}");
 }

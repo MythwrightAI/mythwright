@@ -98,6 +98,9 @@ pub struct Reply {
     /// What its program said it was refused as it went (a tool, a
     /// command), each by a word, where its package says how it tells.
     pub refused: Vec<String>,
+    /// The helpers its program said it started, each with what it was given to do and what it took, where its
+    /// package says how it tells ([`crate::helped`]).
+    pub helpers: Vec<crate::helped::Helper>,
 }
 
 /// Why a turn has no reply, and what its program had given by then: a
@@ -129,6 +132,13 @@ impl From<&str> for Failure {
 
 pub trait Adapter: Send + Sync + 'static {
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, Failure>>;
+
+    /// Whether a turn starts a program on this machine: every adapter's but
+    /// one that answers inside the daemon, as the built-in assistant does. A
+    /// factory that runs no programs itself starts none of the others.
+    fn starts_a_program(&self) -> bool {
+        true
+    }
 }
 
 /// Kills a process group when dropped. A turn that ends, however it ends,

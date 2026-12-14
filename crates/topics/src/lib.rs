@@ -29,6 +29,7 @@
 
 pub mod asked;
 mod attached;
+mod branched;
 mod carried;
 pub mod comments;
 pub mod context;
@@ -39,11 +40,13 @@ pub mod events;
 mod filed;
 mod followed;
 mod graph;
+mod laid;
 mod linked;
 pub mod live;
 mod made;
 pub mod named;
 mod narrowed;
+pub mod onarticle;
 mod parted;
 mod partrows;
 mod picked;
@@ -247,7 +250,8 @@ impl Topics {
             .await?
             .into_iter()
             // A part's row is called by its kind's word, as many are: it is found by its id alone (card 905, B3).
-            .filter(|record| kernel::topics::home_of(&record.data).is_none())
+            // So is a branch, called by its page's title (card 1221, P7).
+            .filter(|record| !kernel::topics::branch::apart(&record.data))
             .filter(|record| kernel::topics::title_key(&Topic::read(&record.data).title) == key)
             // Found by its place, as a page is read (decision 0012, D5).
             .filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data))
@@ -274,7 +278,8 @@ impl Topics {
             let records = self.studio.collections.records(&table).await?;
             // A part's row is drawn nowhere until its project's tree is (card 905, B3); and a page is listed by its
             // place (decision 0012, D5).
-            let records = records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none());
+            // Nor is a branch, which is reached from its page (card 1221, P7).
+            let records = records.iter().filter(|record| !kernel::topics::branch::apart(&record.data));
             let records = records.filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data));
             pages.extend(records.map(|record| {
                 let mut topic = shown(record);
@@ -297,7 +302,11 @@ impl Topics {
         let record = self.find(named, by).await?;
         let (path, under) = self.whereabouts(&record.id).await?;
         let replies = self.replies(&record.id).await?;
-        Ok(json!({ "page": shown(&record), "replies": replies, "path": path, "pages": under }))
+        let (branches, branched) = self.branches_beside(&record).await?;
+        Ok(json!({
+            "page": shown(&record), "replies": replies, "path": path, "pages": under,
+            "branches": branches, "branched": branched,
+        }))
     }
 
     /// What was said on a page, oldest first, each with what it answers: what it is read with.
@@ -750,14 +759,19 @@ impl Topics {
             .call(move |connection| {
                 connection
                     .prepare(
-                        "SELECT nth, title, body, summary, by, through, at FROM topic_revisions WHERE topic = ?1 ORDER BY nth",
+                        "SELECT nth, title, body, summary, by, through, at, branch, branch_name FROM topic_revisions \
+                         WHERE topic = ?1 ORDER BY nth",
                     )?
                     .query_map([&id], |row| {
+                        // The branch it was chosen from, where it was one (card 1221, P7), by its name as it was then.
+                        let branch = row.get::<_, Option<String>>(7)?.map(|branch| {
+                            json!({ "id": branch, "name": row.get::<_, Option<String>>(8).ok().flatten() })
+                        });
                         Ok(json!({
                             "nth": row.get::<_, i64>(0)?, "title": row.get::<_, String>(1)?,
                             "body": row.get::<_, String>(2)?, "summary": row.get::<_, String>(3)?,
                             "by": row.get::<_, Option<String>>(4)?, "through": row.get::<_, Option<String>>(5)?,
-                            "at": row.get::<_, i64>(6)?,
+                            "at": row.get::<_, i64>(6)?, "branch": branch,
                         }))
                     })?
                     .collect()

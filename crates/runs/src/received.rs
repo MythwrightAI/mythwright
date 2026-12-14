@@ -20,6 +20,13 @@
 //!
 //! Whoever its run is kept from is handed none of it
 //! ([`crate::asked::key_and_action`], in `crate::handed`).
+//!
+//! But for where it acted ([`ACTED_IN`]): the channel it said something or
+//! asked an agent in, the conversation it went on with, and the table and
+//! project of the rows it wrote or read, each a short name kept whole
+//! however little else is, since who may read its run is judged by them
+//! (`crate::handed::places`, card 1076). They are names, never what was
+//! said there or written.
 
 use serde_json::{Map, Value, json};
 
@@ -33,10 +40,32 @@ pub fn was_cut(value: &Value) -> bool {
     value.as_str().is_some_and(|text| text.starts_with("… cut: ") && text.ends_with(" bytes"))
 }
 
+/// Where a step's row keeps where it acted, once it has ended.
+pub const ACTED_IN: &str = "acted_in";
+
+/// What of what a step was handed says where it acted, as [`ACTED_IN`]
+/// keeps it.
+pub const PLACES: [&str; 4] = ["channel", "thread", "collection", "project"];
+
+/// The longest name of a place kept: any longer is no name of one, and is
+/// kept as it is cut with the rest.
+const PLACE_MOST: usize = 300;
+
 /// What is kept of `decided` once its step has ended, with what it was
-/// handed cut to `most` bytes. With nought, only its key and action.
+/// handed cut to `most` bytes. With nought, only its key and action, and
+/// where it acted.
 pub fn kept(decided: &Value, most: usize) -> Value {
     let mut kept = crate::asked::key_and_action(decided);
+    let acted: Map<String, Value> = PLACES
+        .iter()
+        .filter_map(|name| {
+            let said = decided.get("with")?.get(*name)?.as_str().filter(|said| !said.is_empty())?;
+            (said.len() <= PLACE_MOST).then(|| (name.to_string(), json!(said)))
+        })
+        .collect();
+    if !acted.is_empty() {
+        kept[ACTED_IN] = Value::Object(acted);
+    }
     if most == 0 {
         return kept;
     }

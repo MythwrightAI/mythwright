@@ -17,7 +17,7 @@
 //! test, which of the things it played, the scenario, its places and
 //! its plays), and a scenario that comes to something else fails its
 //! test, saying both. Where the plays themselves were changed, or the
-//! runner now keeps other things, `WRITE_PLAYED=1 cargo test -p conductor`
+//! runner now keeps other things, `WRITE_PLAYED=1 cargo test -p runner`
 //! writes what they come to now, and the file is committed with the
 //! change; a line of a test that is gone is taken out by hand.
 //!
@@ -78,7 +78,7 @@ pub fn held(scenario: &str, places: usize, plays: usize) {
     panic!(
         "{scenario}: it came to {}, and {} is what is kept of it ({KEPT}). Which plays are made follows from \
          the order its conductor keeps things in, so either what is played was changed, or the runner now \
-         keeps other things (then `WRITE_PLAYED=1 cargo test -p conductor` writes what every scenario \
+         keeps other things (then `WRITE_PLAYED=1 cargo test -p runner` writes what every scenario \
          comes to now, to be committed with the change); or an order of two things went by something \
          nobody wrote, which is a fault to be found: run the test again, alone and beside the others, and \
          see whether it comes to the same",

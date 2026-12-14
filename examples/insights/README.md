@@ -1,6 +1,6 @@
 # Insights: builds, deployments and merge trains as tables
 
-Five pipelines that fill four tables of a project, four from what is said
+Six pipelines that fill five tables of a project, five from what is said
 happened outside the factory and one from what its board says of a card as it is done:
 
 | Pipeline | Contract | Hears | Fills |
@@ -8,7 +8,8 @@ happened outside the factory and one from what its board says of a card as it is
 | Build times | `build-times.toml` | `build.ran` | **Build-times**: a row for each build |
 | Deployments | `deployments.toml` | `release.installed` | **Deployments**: a row for each install of a release |
 | Merge trains | `merge-trains.toml` | `train.landed` | **Merge-trains**: a row for each release commit, changed as it is said again |
-| Card measures | `card-measures.toml` | `cards.measured` | **Card-measures**: a row for each card as it is done: what its turns cost and took, its rounds, how often it was sent back and how often that was a verdict, and its time from added to done. The board says it itself (`std/cards`): nothing outside the factory does |
+| Card measures | `card-measures.toml` | `cards.measured` | **Card-measures**: a row for each card as it is done: what its turns cost and took, the helpers its agents' programs started and what they took, its rounds, how often it was sent back and how often that was a verdict, and its time from added to done. The board says it itself (`std/cards`): nothing outside the factory does |
+| Crate costs | `crate-costs.toml` | `crate.measured` | **Crate-costs**: a row for each crate each time `cargo xtask crate-costs --emit` measures it: its lines against the ceiling in force, its dependents and the levels of crates above and below it, what it takes of a build from nothing, the program built again after a change to it, the compiler's peak memory |
 | Train installs | `train-installs.toml` | `release.installed` | **Merge-trains**: the train of the commit installed is marked so; it makes no rows (`makes = false`), and an install of a train not kept writes nothing |
 
 Nothing writes these rows but the pipelines. A build wrapper, a CI job, a
@@ -35,6 +36,7 @@ mw pipeline set shop examples/insights/deployments.toml
 mw pipeline set shop examples/insights/merge-trains.toml
 mw pipeline set shop examples/insights/train-installs.toml
 mw pipeline set shop examples/insights/card-measures.toml
+mw pipeline set shop examples/insights/crate-costs.toml
 mw pipeline list shop
 ```
 
@@ -157,6 +159,50 @@ they did. Say the trains again with their times as dates (a train's row is
 found by its release, so it is changed and not added), and the installs,
 then set `merge-trains.toml` again: each column whose rows are all dates is
 made one, and said so.
+
+## What each crate costs
+
+The ceiling on a crate's lines is raised from time to time (15,000 to
+25,000 on 2026-12-10), and the Crate-costs table is what tells what each
+raise did (*What each crate costs* in
+[docs/build-times.md](../../docs/build-times.md)). In the checkout, with a
+key that may say `crate.measured` and nothing else:
+
+```sh
+mw key crate-costs --scope emit:crate.measured     # printed once: keep it in a file only you can read
+MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit
+MW_TOKEN=$(cat ~/.config/crate-costs.key) cargo xtask crate-costs --emit --last   # the last run said again
+cargo xtask crate-costs --last                                                     # the last run shown, said nowhere
+```
+
+Each run writes its rows to `docs/crate-history.csv` first and says them
+after, so a factory that was not there misses nothing: `--emit --last`
+says the last run again, and a row is known by its run and its crate
+(`measure`), so a run said twice is one row each. Where the rows go is the
+environment's (`MW_URL`, the key): the command never chooses an address.
+
+The contract declares three charts, each a line per crate (`colour =
+"crate"`) along `at`, when the run began:
+
+| View | Drawn |
+|---|---|
+| Lines and the ceiling | `src_lines` and `ceiling`: every row carries the ceiling it was measured under, so the ceiling is a line that steps up on the day it was raised, and each crate's lines climb toward it |
+| Rebuild after a change | `rebuild_seconds`: the program built again after a change to the crate, for the largest crates a run builds again for (`rebuild_top` says how many) |
+| Compiler's peak memory | `peak_mb` |
+
+To show one on a page, put the table's block in it with the view's name
+(`page:` is the table's own page row, which the side panel shows):
+
+````text
+```table
+page: @-topics-140
+view: Lines and the ceiling
+```
+````
+
+A row of a busy machine says so (`quiet` is `no`, and `load` the load
+average as the run began): filter the charts to `quiet` is `yes` to set
+like beside like.
 
 ## Say one
 

@@ -8,6 +8,15 @@
 // `attaching.mjs`, and who is in it and what it is for are `participants.mjs`
 // and `topic.mjs`, each of which this runs. The environment variables are
 // those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a channel with a person, agent and bot; who can be asked behind an @, nothing over the box counting
+// agents while none is at work (card 876), everybody listed at the Tools panel's Channel; messages,
+// threads, pastes; runs `sidefolds.mjs` (the side panel folded by its button and by Ctrl and backslash,
+// and the keys listed), `attaching.mjs` (what waits to go a small square each, in the box under what is
+// written and over nothing said, the list kept at its newest message (card 1128), a file by its kind and
+// its name said where it is pointed at; Send on the accent's ground; no edge or ground to the box on a
+// phone: card 896), `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -678,12 +687,8 @@ try {
     expect(`people, then agents, then bots in the one list, each saying what it is, got ${everybody.join(' | ')}`, kinds.join() === [...kinds].sort((a, b) => ['person', 'agent', 'bot'].indexOf(a) - ['person', 'agent', 'bot'].indexOf(b)).join() && kinds.includes('person') && kinds.includes('agent') && kinds.includes('bot') && !kinds.includes('?'));
     expect('no tab of agents or of people beside it', !(await tabs()).includes('Agents') && !(await tabs()).includes('People'));
     await page.screenshot({ path: `${out}/channel-17-tools-members.png` });
-    // A tab is taken away, and added again: the panel is as the reader left it, when it is opened again.
-    await panel.getByRole('button', { name: 'Remove the Channel tab' }).click();
-    expect(`the tab to be gone, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board');
-    await panel.getByRole('button', { name: 'Add a tab' }).click();
-    await panel.getByRole('dialog', { name: 'Add a tab' }).getByRole('option', { name: /^Channel(?! members)/ }).click();
-    expect(`the new tab to be there and showing, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
+    // The tabs every channel comes with are always there: none has a × (card 1178, `toolstabs.mjs`).
+    expect(`the tabs every channel comes with to have no ×, got ${await tabs()}`, (await panel.getByRole('button', { name: /^Remove the .* tab$/ }).count()) === 0 && (await tabs()).join() === 'Docs,Channel,Board');
     // Who is in the channel is a list of plain rows: nobody has a card shown
     // over the list while they are pointed at, which is for where they are
     // named in what was said. An agent there is pressed to be read about.
@@ -697,7 +702,7 @@ try {
     await named.click();
     await crumbs.getByText('reviewer', { exact: true }).waitFor();
     expect('an agent pressed in the list to be read about under Channel, which stays the tab', (await panel.locator('.context-facts').count()) === 1 && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
-    expect(`nobody read about to be a tab of their own, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`nobody read about to be a tab of their own, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     await page.screenshot({ path: `${out}/channel-17-tools-profile.png` });
     await backToEverybody.click();
     await panel.locator('.context-agent', { hasText: 'reviewer' }).waitFor();
@@ -711,7 +716,7 @@ try {
     await page.reload();
     await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
-    expect(`the panel to come back with the tabs it was left with, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`the panel to come back with the tabs it was left with, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     // Its left edge is dragged to make it wider or narrower, within what
     // can be read and what leaves the channel room; and it stays as left.
     const across = async () => Math.round((await panel.boundingBox()).width);
@@ -744,7 +749,7 @@ try {
     await panel.getByRole('tab', { name: 'Docs' }).click();
     await inChannel.filter({ has: page.locator('.who.agent', { hasText: 'reviewer' }) }).first().locator('.avatar').click();
     await where.getByText('reviewer', { exact: true }).waitFor();
-    expect(`the agent to be read about under Channel, in front, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
+    expect(`the agent to be read about under Channel, in front, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     const facts = (await panel.locator('.context-facts').innerText()).replace(/\s+/g, ' ');
     // What it holds, by area: said in words while it is not yet known whether the agent is one of a fleet's rows, and
     // a moment later as what is chosen in a box, since whoever may change an agent in no row changes it here. It is
@@ -775,13 +780,13 @@ try {
     expect('pressing somebody again to bring Channel to the front', (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     await where.getByRole('button', { name: 'Channel', exact: true }).click();
     await panel.locator('.context-agent', { hasText: 'reviewer' }).waitFor();
-    expect(`going back to leave the reader's tabs as they were, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`going back to leave the reader's tabs as they were, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     // A thread is read in the panel, as its first tab: opening one shows
     // it there, the reader's own tabs stay beside it, and closing it puts
     // the panel back as it was.
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread .message', { hasText: 'and once more, without your name' }).waitFor();
-    expect(`an open thread to be the first tab, and showing, got ${await tabs()}`, (await tabs()).join() === 'Thread,Docs,Board,Channel' && (await panel.getByRole('tab', { name: 'Thread' }).getAttribute('aria-selected')) === 'true');
+    expect(`an open thread to be the first tab, and showing, got ${await tabs()}`, (await tabs()).join() === 'Thread,Docs,Channel,Board' && (await panel.getByRole('tab', { name: 'Thread' }).getAttribute('aria-selected')) === 'true');
     expect('one panel at the right of the channel, not two', (await page.locator('.channel > aside').count()) === 1);
     await panel.getByRole('tab', { name: 'Docs' }).click();
     await panel.locator('.context-pictures img').first().waitFor();
@@ -789,7 +794,7 @@ try {
     await panel.getByLabel('Reply').waitFor();
     await page.screenshot({ path: `${out}/channel-19-thread-in-context.png` });
     await page.getByRole('button', { name: 'Close the thread' }).click();
-    expect(`closing the thread to leave the reader's tabs, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`closing the thread to leave the reader's tabs, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     // With the panel folded away, opening a thread opens it; closing the
     // thread closes the thread, and the panel stays with the reader's tabs.
     await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
@@ -797,7 +802,7 @@ try {
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread').waitFor();
     await page.getByRole('button', { name: 'Close the thread' }).click();
-    expect(`closing a thread to leave the panel open with the reader's tabs, got ${(await panel.count()) === 1 ? await tabs() : 'no panel'}`, (await panel.count()) === 1 && (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`closing a thread to leave the panel open with the reader's tabs, got ${(await panel.count()) === 1 ? await tabs() : 'no panel'}`, (await panel.count()) === 1 && (await tabs()).join() === 'Docs,Channel,Board');
     // Folding the panel away takes an open thread with it.
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread').waitFor();
@@ -805,7 +810,7 @@ try {
     expect('folding the panel away to close the thread in it', (await panel.count()) === 0 && (await page.locator('.thread').count()) === 0);
     await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
-    expect(`the panel to come back without the thread, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
+    expect(`the panel to come back without the thread, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     // The board tab says there is none where no project of the workspace has one.
     await panel.getByRole('tab', { name: 'Board' }).click();
     await panel.getByText('No project of this workspace has a board yet').waitFor();

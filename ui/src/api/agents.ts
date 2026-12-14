@@ -2,6 +2,7 @@
 // each may do unasked, the secrets the factory keeps, the packages installed and the models a program offers. Out of
 // `api.ts`, which offers each under the name it had.
 
+import type { Origin } from '../came.ts';
 import type { Seen } from '../sees.ts';
 import type { ActionSpec } from './running.ts';
 
@@ -11,6 +12,8 @@ export interface Slot {
   model: string | null;
   project: string | null;
   role?: string; // the role it is in within its project's team (`tutor`, `worker`), where it has one
+  /** Of an external agent, the program it works with as a word somebody gave (card 1346); empty for none known, and for one this factory starts. */
+  program?: string;
   instructions: string;
   scopes: string[];
   permission_mode: string;
@@ -93,6 +96,11 @@ export interface Extension {
   /** Installed, and not the one of its name that came with this version; `differs` says where (`came.ts`). */
   behind?: boolean;
   differs?: { words: string };
+  /** Its version, as its manifest says it, and what it needs of the program's and other packages'; none from a daemon from before. */
+  version?: string | null;
+  requires?: { version: string | null; packages: Record<string, string> } | null;
+  /** Where an installed one came from (`came.ts`); none for one installed before that was kept. */
+  origin?: Origin | null;
 }
 export interface Model {
   id: string;

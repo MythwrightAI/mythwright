@@ -68,7 +68,7 @@ fn decided(decided: &Value) -> String {
 
 /// A turn in a line of a table: who, what it did, how it stands, what it
 /// chose, what its program said it took, and how long it was at work.
-fn row(turn: &Value) -> Vec<String> {
+pub(crate) fn row(turn: &Value) -> Vec<String> {
     let figures = if turn["says"] == true {
         vec![
             format!("{} sent", grouped(number(turn, "sent"))),

@@ -140,6 +140,11 @@ pub fn fitted(
 /// What something that is begun is told of a restart, where it is told.
 const RESTARTING: &[&str] = &["after_restart", "restarts"];
 
+/// What a review's row says of who may sit beside who looks (cards 1336, 1337): whether a seat keeps out the program
+/// that worked the card, and how long an external agent's seat is waited for. Handed, like [`RESTARTING`], only to the
+/// review that ships, and only where the row says it.
+pub const SEATED: &[&str] = &["another_program", "seat_waits"];
+
 /// The cells a row may say of something that is begun and heard from.
 pub const COUNCIL: &[&str] = &["role", "picks", "seats", "needed"];
 
@@ -174,6 +179,11 @@ pub fn council(run: &Run, own: &Map<String, Value>) -> Result<Map<String, Value>
     if own.get("restarting") == Some(&Value::Bool(true)) {
         for word in RESTARTING {
             if let Some(said) = own.get(*word) {
+                with.insert(word.to_string(), said.clone());
+            }
+        }
+        for word in SEATED {
+            if let Some(said) = own.get(*word).filter(|said| !said.is_null()) {
                 with.insert(word.to_string(), said.clone());
             }
         }

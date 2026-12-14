@@ -20,8 +20,8 @@ before you install anything.
 
 ## What it is
 
-Mythwright is a software factory a person runs on their own machine: a
-daemon that keeps their projects, boards, channels and agents, a web
+Mythwright is a runtime for software factories, which a person runs on
+their own machine: a daemon that keeps their projects, boards, channels and agents, a web
 client (and a desktop window) to use it, and one command, `mw`, that does
 everything the client does. It sends nothing anywhere by itself. The
 agents it runs are command-line agents the person already has, run as
@@ -274,7 +274,7 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`, `emojis`,
+`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -292,6 +292,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing here but `work` and `paged`, whose modules it offers under their old names.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
+- `sifted`: search's engine, with nothing of the factory: the index's interface and SQLite's FTS5 as functions of a connection, the query, ranking, settings, passages, words typed wrong, finding a page at a time, what is found by its name; driven alone with seeded entries in milliseconds.
 - `runs`: the runner's tables, the definition an instance runs, what fills a hole, and the machinery that needs no engine (delivery, turns, held writes).
 - `people`: accounts, sessions, keys, invitations, groups, themes and arrangements kept per account, and the private notes kept on members.
 - `emojis`: the factory's own emoji, a name and a small picture each, kept for everybody in the factory's own database, removed into the Trash.
@@ -305,7 +306,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `pages`: a document or library made into pages; documents and mockups as files.
 - `design`: a project's design library as files: tokens, components, screens and the canvas they are laid out on, checked; how a design is played; a website made of its screens, drawn and written out; the library that ships and `design.init`.
 - `workspaces`: what groups projects and channels.
-- `search`: the search index, in its own database.
+- `search`: the factory's side of search: the sources fed from events, the index's database and its thread, who may read what is found, its settings kept, each search measured; the engine (`sifted`) offered under its old names.
 - `typed`: a table as plain values: what it is, its fields and whether a value fits, what giving one a value takes, its views, the models.
 - `stored`: records kept by a store service: the client of the protocol a store speaks; `studio` offers it under its old name.
 - `comparisons`: one behaviour started several ways and counted.
@@ -386,6 +387,8 @@ From the top of the repository:
   browser. Every other client check is
   `DAEMON=../target/debug/factory node scripts/<name>.mjs ../target/shots`;
   each is listed in [docs/working/client-checks.md](docs/working/client-checks.md).
+- `cargo xtask walks [--changed-since REV] [--only a,b]`: build what the client
+  checks need and walk them in groups, the verdict last (every check is about an hour).
 
 Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
@@ -455,18 +458,32 @@ When a gate fails it says why it exists.
   `crates/api/tests/suite/costed.rs`). A figure is raised only for
   something worth having, with the reason. See
   [docs/build-times.md](docs/build-times.md).
-- **The contract is written down**: the schema (`WRITE_SCHEMA=1 cargo
-  test -p api the_schema_kept`), the pages the program writes of
-  itself (`contract/docs.txt`, `WRITE_DOCS=1`), and what each version of
-  a package's blueprint comes to (its folder's `texts.txt`, `WRITE_TEXTS=1
-  cargo test -p api the_texts`): a factory keeps each version it was
-  brought as one text, so a changed text is given its next version.
+- **The contract is written down** under `contract/`, each file by a
+  test that fails when it is not what the program makes, and written
+  again by the command beside it:
+  - `docs.txt`: every page `docs export` writes, by its path, and the head
+    each says. A page added: `WRITE_DOCS=1 cargo test -p api the_docs`.
+    One taken away, which somebody may link to, only with a reason:
+    `BREAK_DOCS="why" cargo test -p api the_docs`, kept in `docs-broken.txt`.
+  - `texts.txt`, and `texts.txt` in a package's folder: what each version
+    of a blueprint that ships under a version comes to. A factory keeps
+    each version as one text, so a changed text gets its next version:
+    `WRITE_TEXTS=1 cargo test -p api the_texts`.
+  - `steps.txt` and `steps-changed.txt`: *Migration steps only grow at
+    the end*, below.
+  - Kept beside the tests the same way: the words agents are told
+    (`tests/suite/told/`, `WRITE_TOLD=1 cargo test -p agents`, and
+    `-p deciding`, `-p work`, `-p api`), and the plays each scenario makes
+    (`WRITE_PLAYED=1 cargo test -p runner`). xtask's `written.rs` holds
+    every such command here and in `docs/working/` to the suites.
 - **Every event is described where it is emitted**, in its crate's
   `events.rs`, with who may hear it. A test reads the source for every emit.
 - **Migration steps only grow at the end.** Each list of table steps
   (`Db::migrate`, `Journal::makes`) gets new steps after the last, never
   in between, and an existing step never changes. `contract/steps.txt`
-  holds them (`WRITE_STEPS=1 cargo test -p api the_steps`).
+  holds them (`WRITE_STEPS=1 cargo test -p api the_steps`). One changed
+  where it stands only with a reason, kept in `contract/steps-changed.txt`
+  and built into the program: `BREAK_STEPS="why" cargo test -p api the_steps`.
 - **Running factories keep working across an upgrade.** An instance of
   a text a program from before ran is carried, as the daemon starts, to
   the behaviour of its name, from what its rows hold
@@ -477,6 +494,10 @@ When a gate fails it says why it exists.
   changed.
 - **A device has no credential but the key it proves**: a Noise
   handshake and sealed frames (`link`, the `snow` crate); no cipher of our own.
+- **Guides read without walls** (`prose`). A paragraph or list item of
+  150 words or more in a public guide or `docs/README.md` fails, as a new
+  one. What each file had when the gate began is its room
+  (`PROSE_ROOM` in `xtask/src/gates.rs`), and the room only goes down.
 - **A decision is reversed in the open** (`decisions`). Every entry of
   `docs/decisions/` has the sections of its template and a status of
   `accepted`, `proposed` or `superseded by` a later entry that exists; the
@@ -534,6 +555,10 @@ The `ui` gate type-checks, tests and builds the client.
   `ports.rs`, never from the system and let go. See testing.md.
 - Client checks go by what the page shows and by element boxes, never
   by a longer wait. A check that fails now and then is a fault: crowd it.
+- Docs say what is true now, in plain sentences of 15 to 25 words,
+  paragraphs of four lines at most and table cells of two lines. History
+  (what changed, when, the card behind it) goes to `docs/archive/`, never
+  deleted: git keeps it too.
 
 ## Topic files
 

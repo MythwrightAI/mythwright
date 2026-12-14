@@ -78,7 +78,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 
 /// A page of the project `shop`, which has a library to take a cover from.
 async fn shop_page(rig: &Rig, title: &str) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/pages", json!({ "title": title, "project": "shop" })).await;
     made["id"].as_str().unwrap().to_string()
 }

@@ -29,7 +29,7 @@ use std::collections::BTreeMap;
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use kernel::{Error, Principal, Result};
-use runner::{ActionError, Apply, Engine, ProcessFilter, Registry};
+use runner::{ActionError, Apply, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Agents;
@@ -111,10 +111,15 @@ impl Agents {
     /// `blueprint` and its `instance`). Read from what runs and nothing else,
     /// as whose an agent is is (`bringing`).
     pub async fn activating(&self, engine: &Engine) -> Result<BTreeMap<String, Value>> {
-        let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-        let live = engine.processes(filter).await?;
+        Ok(Self::activating_of(&crate::removed::alive(engine).await?))
+    }
+
+    /// What each agent activates, as [`Agents::activating`] says, of the
+    /// instances `live` (`removed::alive`): for whoever reads them once
+    /// for several things (`GET /api/agents`, card 1319).
+    pub fn activating_of(live: &[ProcessInfo]) -> BTreeMap<String, Value> {
         let mut found = BTreeMap::new();
-        for one in &live {
+        for one in live {
             let held = one.holds.iter().filter_map(|hold| hold.strip_prefix("agent:"));
             for name in held.filter(|name| one.key == *name) {
                 let said = one.params.get("activates");
@@ -134,7 +139,7 @@ impl Agents {
                 );
             }
         }
-        Ok(found)
+        found
     }
 
     /// Gives the agent `slot`, brought up by the instance `under` (applied
@@ -156,10 +161,13 @@ impl Agents {
             limit: 1000,
             ..ProcessFilter::default()
         };
+        let mut there = BTreeMap::new();
         for child in engine.processes(filter).await? {
             let Some(named) = child.key.strip_prefix(&keyed) else { continue };
             if !wanted.iter().any(|one| one == named) {
                 engine.stop(&child.id).await?;
+            } else {
+                there.insert(named.to_string(), child);
             }
         }
         for name in wanted {
@@ -168,6 +176,13 @@ impl Agents {
             apply.parent = Some(under.to_string());
             apply.target = Some(under.to_string());
             apply.project = project.map(str::to_string);
+            // What a person told it (`apply --process`) is kept as the agent is brought up again, while it runs
+            // the version its name finds now; one carried to another starts from what that one says (card 1312).
+            let current = engine.source_named(&name, project).await;
+            if let Some(had) = there.get(&name).filter(|had| current.as_deref() == Some(had.source.as_str()))
+            {
+                apply.params.extend(had.params.iter().map(|(key, value)| (key.clone(), value.clone())));
+            }
             apply.params.insert("slot".into(), json!(slot));
             engine
                 .apply_within(apply, under)
@@ -179,7 +194,11 @@ impl Agents {
 
     /// Gives every agent something brings up, and whose activated
     /// blueprints are not all there, those it activates: an agent from
-    /// before agents activated any, as the daemon starts. One that cannot
+    /// before agents activated any, as the daemon starts. One there on
+    /// another version than its name finds now is applied again, which
+    /// carries it to that one with that one's settings (card 1312: an
+    /// agent's `std/agent-reactions` 2, which put 👍, carried to 3, which
+    /// puts none); one named with its version stays on it. One that cannot
     /// be given them is left as it is.
     pub async fn activate_owed(&self, engine: &Engine) {
         let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
@@ -193,10 +212,19 @@ impl Agents {
                 let said = one.params.get("activates");
                 let Ok(wanted) = activated(said) else { continue };
                 let keyed = format!("{KEYED}{name}:");
+                let mut current = BTreeMap::new();
+                for blueprint in &wanted {
+                    current.insert(
+                        blueprint.clone(),
+                        engine.source_named(blueprint, one.project.as_deref()).await,
+                    );
+                }
                 let there = |blueprint: &String| {
+                    let now = current.get(blueprint).cloned().flatten();
                     live.iter().any(|child| {
                         child.parent.as_deref() == Some(one.id.as_str())
                             && child.key.strip_prefix(&keyed) == Some(blueprint.as_str())
+                            && now.as_deref().is_none_or(|now| now == child.source)
                     })
                 };
                 if wanted.iter().all(there) {

@@ -14,16 +14,20 @@
 use serde_json::{Map, Value};
 
 pub mod address;
+pub mod branch;
 pub mod cover;
 pub mod decide;
 pub mod held;
+pub mod laid;
 pub mod linked;
 pub mod page;
+pub mod styled;
 pub mod tabled;
+pub mod tabs;
 pub mod tree;
 
 pub use cover::{COVER, COVER_POSITION, Cover, cover_of, cover_said};
-pub use linked::{LINKED, Link, Linking, link_of, linking_of, links_in, links_to};
+pub use linked::{LINKED, Link, Linking, PLAIN, address_of, link_of, linking_of, links_in, links_to};
 pub use tree::{Landing, Line, PARENT, Refused, Tree, between, landing};
 
 /// The table every topic is a row of, at the factory's own place.
@@ -126,6 +130,13 @@ pub const STEPS: &[&str] = &[
         at INTEGER NOT NULL,
         PRIMARY KEY (topic, block, nth)
     ) WITHOUT ROWID;
+",
+    "
+    -- The branch a revision of a page was chosen from (card 1221, P7:
+    -- `branch`): its id, and its name as it was then, so that the page's
+    -- history names it after the branch is gone.
+    ALTER TABLE topic_revisions ADD COLUMN branch TEXT;
+    ALTER TABLE topic_revisions ADD COLUMN branch_name TEXT;
 ",
 ];
 

@@ -6,7 +6,7 @@ members = ["crates/*", "xtask", "examples/kv-cache", "desktop"]
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -37,6 +37,7 @@ received = { path = "crates/received" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
 behaviour = { path = "crates/behaviour" }
+sifted = { path = "crates/sifted" }
 runs = { path = "crates/runs" }
 environments = { path = "crates/environments" }
 people = { path = "crates/people" }
@@ -228,6 +229,11 @@ opt-level = 3
 # suites goes through the same code. Unoptimised it was most of what a
 # run of every test took; lightly optimised, a rebuild takes what it
 # did (docs/build-times.md, 2026-11-20).
+# Gzipping what the daemon answers (`served::squeezed`): unoptimised, the
+# client's largest script (3 MB) took the first page that asked for it
+# most of a second to compress in a build made to be tested.
+[profile.dev.package.miniz_oxide]
+opt-level = 3
 [profile.dev.package.kernel]
 opt-level = 1
 [profile.dev.package.journal]

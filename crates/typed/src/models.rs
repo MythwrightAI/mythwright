@@ -27,6 +27,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 use crate::fields::Field;
+pub use crate::topicrow::Topic;
 
 /// One field as a model has it. What a choice can be is not the model's
 /// to say: a board's columns are its behaviour's.
@@ -229,14 +230,23 @@ pub const TOPIC: Model = Model {
         Has { name: kernel::topics::page::WIDTH, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::HERO, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
+        // Whether it is drawn as a web page in the factory: its Web page switch (card 1221).
+        Has { name: kernel::topics::page::WEB, kind: "flag", required: false, own: false },
+        // Its colour scheme, typeface and text size, tokens of its design library (card 1221, This page).
+        Has { name: kernel::topics::page::SCHEME, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TYPEFACE, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TEXT, kind: "text", required: false, own: false },
         // The moving pictures agents made of its passages and sections (`kernel::topics::visual`), written by its keeper alone.
         Has { name: kernel::topics::visual::VISUALS, kind: "list", required: false, own: true },
         // Whether it has a discussion: replies, an answer, a status, followers (`kernel::topics::discussion_of`).
         Has { name: kernel::topics::DISCUSSION, kind: "flag", required: false, own: false },
+        // The page it is a branch of, and its name (`kernel::topics::branch`, card 1221 P7): the keeper's alone.
+        Has { name: kernel::topics::branch::OF, kind: "text", required: false, own: true },
+        Has { name: kernel::topics::branch::NAME, kind: "text", required: false, own: true },
     ],
     home: None,
     doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
-            `page make --under`, `page move` and `page follow`; `page.make` in a blueprint)",
+            `page make --under`, `page move`, `page follow` and `page branch`; `page.make` in a blueprint)",
     // Its icon is drawn before its title and its cover over them, and neither is a column of the table's views
     // to begin with.
     aside: &[
@@ -247,9 +257,15 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::WIDTH,
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
+        kernel::topics::page::WEB,
+        kernel::topics::page::SCHEME,
+        kernel::topics::page::TYPEFACE,
+        kernel::topics::page::TEXT,
         kernel::topics::visual::VISUALS,
         kernel::topics::DISCUSSION,
         kernel::topics::UNPLACED,
+        kernel::topics::branch::OF,
+        kernel::topics::branch::NAME,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(crate::parts::fits),
@@ -748,7 +764,7 @@ fn some_text<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Option<S
 /// Reads one field of a record, taking what does not fit as nothing.
 /// Records kept as files are written by people as well, and a card with
 /// one odd value is still a card: reading must not fail on it.
-fn kept<'de, D, T>(from: D) -> std::result::Result<T, D::Error>
+pub(crate) fn kept<'de, D, T>(from: D) -> std::result::Result<T, D::Error>
 where
     D: Deserializer<'de>,
     T: Default + DeserializeOwned,
@@ -780,84 +796,6 @@ impl Card {
             data.extend(more);
         }
         data
-    }
-}
-
-/// A topic, as the keeper of topics reads it out of its row. Its fields
-/// are `TOPIC`'s, one for one; a test says so.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Topic {
-    #[serde(default, deserialize_with = "kept")]
-    pub title: String,
-    /// Its Markdown.
-    #[serde(default, deserialize_with = "kept")]
-    pub body: String,
-    /// What is known now, kept current: Markdown.
-    #[serde(default, deserialize_with = "kept")]
-    pub summary: String,
-    /// Where it stands; nothing for a topic that is not tracked as a question.
-    #[serde(default, deserialize_with = "kept")]
-    pub status: Option<String>,
-    /// The workspace it is the own of, where it is a workspace's.
-    #[serde(default, deserialize_with = "kept")]
-    pub workspace: Option<String>,
-    /// The project it is of, where it is a project's.
-    #[serde(default, deserialize_with = "kept")]
-    pub project: Option<String>,
-    /// Who follows it, each an actor.
-    #[serde(default, deserialize_with = "kept")]
-    pub followers: Vec<String>,
-    /// The reply that answered it, by its number.
-    #[serde(default, deserialize_with = "kept")]
-    pub answer: Option<String>,
-    /// The page it is under, by its id; nothing for a wiki.
-    #[serde(default, deserialize_with = "kept")]
-    pub parent: Option<String>,
-    /// The kind of part it is the row of, where it is one (card 905, B3): set by the keeper alone.
-    #[serde(default, deserialize_with = "kept")]
-    pub home: Option<String>,
-    /// That its block was taken out of the body of the page it is under, by whom (card 905, B1): the keeper's.
-    #[serde(default, deserialize_with = "kept")]
-    pub unplaced: Option<String>,
-    /// What stands before its title: an emoji, or the name of an icon of
-    /// the client's set; nothing for the plain page's.
-    #[serde(default, deserialize_with = "kept")]
-    pub icon: String,
-    /// The wide picture across the top of its page: `attachment:<id>`,
-    /// `library:<path>`, `gradient:<name>` or `colour:<name>`; nothing for none.
-    #[serde(default, deserialize_with = "kept")]
-    pub cover: String,
-    /// How far down its cover's picture the band shows, 0 to 100; nothing for the middle.
-    #[serde(default, deserialize_with = "kept")]
-    pub cover_position: Option<f64>,
-    /// How its page is drawn where a project's site shows it (`kernel::topics::page`), each nothing where it says nothing.
-    #[serde(default, deserialize_with = "kept")]
-    pub page_template: String,
-    #[serde(default, deserialize_with = "kept")]
-    pub page_width: String,
-    #[serde(default, deserialize_with = "kept")]
-    pub page_hero: String,
-    #[serde(default, deserialize_with = "kept")]
-    pub page_backgrounds: String,
-    /// The moving pictures agents made of its passages and sections, in the order they were asked for, each as JSON
-    /// (`kernel::topics::visual::visuals_of` reads them).
-    #[serde(default, deserialize_with = "kept")]
-    pub visuals: Vec<String>,
-    /// Whether it has a discussion; nothing, for a topic of a program from before, is that it has.
-    #[serde(default, deserialize_with = "kept")]
-    pub discussion: Option<bool>,
-}
-
-impl Topic {
-    /// The topic a record's `data` holds; what is beyond the model is
-    /// left where it is, since the keeper reads nothing of it.
-    pub fn read(data: &Map<String, Value>) -> Topic {
-        let own: Map<String, Value> = TOPIC
-            .fields
-            .iter()
-            .filter_map(|has| data.get(has.name).map(|value| (has.name.to_string(), value.clone())))
-            .collect();
-        serde_json::from_value(Value::Object(own)).unwrap_or_default()
     }
 }
 

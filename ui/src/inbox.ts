@@ -3,7 +3,9 @@
 //
 // A line is one thing that was addressed to them: a conversation they
 // are in, which each thing somebody else says there raises; a message
-// that names them; or something a blueprint told them. A line of
+// that names them; something a blueprint told them; or news of what
+// happened that they are told (a notice, which opens what it is of: card
+// 1307 made the inbox the one place anybody is told anything). A line of
 // something said keeps no words: what it says is the message as they
 // may read it when the box is read, so a line that is listed says
 // something, and one of a channel kept from them since is not listed at
@@ -79,9 +81,10 @@ export interface Line {
   id: string;
   owner: string;
   /** `following`: something else followed changed, said in words of its own, or a digest of what did (`why` `digest`). */
-  /** `notice`: news said from an event, in words of its own (`says`), on the bell (`noticed.ts`). */
+  /** `notice`: news said from an event, in words of its own (`says`), opening what it is about (`opensNotice`). */
   /** `given`: a card given to an external agent, in words of its own (`says`); only an agent's box has one. */
-  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided';
+  /** `invited`: added to a channel (`why` `added`, opening it), or invited to one that asks first (`why` `invited`, about the invitation, accepted or declined on its page), or an invitation one made declined or withdrawn by somebody else (`why` `declined`, `withdrawn`, about it, opening its page). */
+  kind: 'named' | 'message' | 'told' | 'commented' | 'followed' | 'following' | 'notice' | 'given' | 'decided' | 'invited';
   /** What it is about: for somebody named, the message. */
   about: string;
   /** What opens it: a channel's id, or for what a blueprint told the id it said. */
@@ -104,16 +107,15 @@ export interface Line {
   parts?: unknown[];
   /** Whose words a told line hands on, where they are an agent's, by its name, as it was when it was told. */
   agent?: string;
-  /** Whether it is news, on the bell, and not in the inbox; and of a notice, the project it is of. */
-  bell?: boolean;
+  /** Of a notice, the project it is of. */
   project?: string;
 }
 
 /** What is said of a box as it changes, as far as these go by it. */
 export interface Changed {
   topic: string;
-  /** `unread`: how many wait in the inbox; `notices`: on the bell; `bell`: whether a line told is on the bell. */
-  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number; notices?: number; bell?: boolean };
+  /** `unread`: how many wait in the inbox. */
+  data: { owner?: string; line?: string; lines?: string[]; place?: string; unread?: number };
 }
 
 /** The most a count is written as: more than that many is said to be more. */
@@ -125,11 +127,14 @@ export function counted(unread: number): string {
   return unread > MOST ? `${MOST}+` : String(unread);
 }
 
-/** What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, whether a notification waits unread (its orange dot), and how many in channels of another workspace. */
-export function inboxCalled(unread: number, notices = 0, elsewhere = 0): string {
+/**
+ * What the inbox's place on the rail is called, for whoever hears it read out: how many wait in the box, notices with
+ * the rest (card 1307: the inbox is the one place anybody is told anything), and how many in channels of another
+ * workspace.
+ */
+export function inboxCalled(unread: number, elsewhere = 0): string {
   const said = [
     ...(unread > 0 ? [`${unread} unread`] : []),
-    ...(notices > 0 ? ['notifications unread'] : []),
     ...(elsewhere > 0 ? [`${elsewhere} unread in ${elsewhere === 1 ? 'a channel' : 'channels'} of another workspace`] : []),
   ];
   return said.length ? `Inbox, ${said.join(', ')}` : 'Inbox';
@@ -151,9 +156,14 @@ export function whereOf(line: Line): string {
   return said.thread ? `${channel}, in a thread` : channel;
 }
 
-/** Who a line is from, by name where the message says one. */
+/** Who a line is from, by name where the message says one; a notice by what it is (its words say who did what). */
+/** How a line of a channel's invitations is headed, by why it was told (cards 278, 1349). */
+const INVITED_FROM: Record<string, string> = { invited: 'Invitation', declined: 'Declined', withdrawn: 'Withdrawn' };
+
 export function fromOf(line: Line): string {
   if (line.kind === 'following') return line.why === 'digest' ? 'Digest' : 'Following';
+  if (line.kind === 'notice') return 'Notice';
+  if (line.kind === 'invited') return INVITED_FROM[line.why] ?? 'Added';
   return line.said?.author_name ?? line.on_record?.who ?? line.from.slice(line.from.indexOf(':') + 1);
 }
 
@@ -244,7 +254,9 @@ export function opensRecord(line: Line): { project: string; table: string; recor
 export function opensItsPage(line: Line): boolean {
   // A line of something followed opens a page of its own too: what it is of, and the list of the changes it told of.
   // A card given to an agent is said in words of its own, as what a blueprint told is.
-  return line.kind === 'told' || line.kind === 'following' || line.kind === 'given';
+  // An invitation to a channel is answered on its page, where Accept and Decline are (card 278), and one declined or
+  // withdrawn is told to its maker there, with what came of it (card 1349).
+  return line.kind === 'told' || line.kind === 'following' || line.kind === 'given' || (line.kind === 'invited' && line.why !== 'added');
 }
 
 /** How many words a line's page is called by, and how many letters at most. */

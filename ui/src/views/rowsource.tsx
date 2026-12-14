@@ -6,7 +6,10 @@
 // when it last ran and what it wrote are read there. A table a pipeline
 // fills is fed by that pipeline's process, and nothing is said of the
 // blueprint that declared it, which may hear what fills other tables; any
-// other by the process of the blueprint that declared it.
+// other by the process of the blueprint that declared it. After them, each
+// pipeline that keeps it to its last days (card 887), by what it keeps and
+// its name, and, to whoever may set pipelines, Keep its last days… to make
+// one for this table.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -15,7 +18,10 @@ import { nameOf } from '../behaving.ts';
 import { byHand } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { useEvents } from '../ui.tsx';
-import { fedBy } from '../fills.ts';
+import { fedBy, keepsWords, keptBy } from '../fills.ts';
+import { covers } from '../holds.ts';
+import { me } from '../store.ts';
+import { editContract } from './fills.tsx';
 import type { Fill } from '../fills.ts';
 import type { Tab } from '../tab.ts';
 import { useFills } from './fills.tsx';
@@ -62,7 +68,11 @@ function Feeds({ name, process, mark, data }: { name: string; process: string | 
  * wrote are read on the process's page, which its line opens. A pipeline that fills the table is read from the
  * project's pipelines until processes say which tables they feed; any other table is fed by what declared it.
  */
-export function RowSourceLines({ table, what }: { table: Collection; what: string }) {
+/**
+ * What feeds a table, as its Automations part and its head (`keptby.tsx`) name it: the pipelines that fill it, or else
+ * the process of the blueprint that declared it, and whether that is still being read.
+ */
+export function useFeeders(table: Collection): { reading: boolean; fed: Fill[]; declares: InstanceDetail | null | undefined; declared: string | null } {
   const fills = useFills(table.project);
   const fed = fedBy(fills ?? [], table.name);
   // Until the pipelines are read, nothing is said of where the rows come from: the blueprint that declared the table
@@ -72,11 +82,21 @@ export function RowSourceLines({ table, what }: { table: Collection; what: strin
   const typed = typeOf(table.owner);
   const process = useTypeProcess(!read || fed.length > 0 || !typed ? null : table.project, typed);
   const declares = useDeclares(!read || fed.length > 0 ? null : typed ? process : table.owner);
+  const declared = declares ? declares.instance.process_name || nameOf(declares.instance.blueprint) : null;
+  const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
+  return { reading, fed, declares, declared };
+}
+
+export function RowSourceLines({ table, what }: { table: Collection; what: string }) {
+  const { reading, fed, declares, declared } = useFeeders(table);
+  const fills = useFills(table.project);
+  const kept = keptBy(fills ?? [], table.name);
+  // Only a table of the factory's own database, and none of a model it reads, is kept to its last days.
+  const keepable = table.store === 'local' && table.name !== 'board' && !(table as { model?: string | null }).model;
+  const applies = covers(me.value?.principal.scopes ?? [], 'blueprints:run');
   const line = blueprintLine(table);
   const people_write = byHand(table);
-  const declared = declares ? declares.instance.process_name || nameOf(declares.instance.blueprint) : null;
   // Until what feeds it is read, a line of the size one takes, held quietly (card 912): nothing moves as it comes.
-  const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
   return (
     <>
       {people_write && (
@@ -99,6 +119,19 @@ export function RowSourceLines({ table, what }: { table: Collection; what: strin
       ) : (
         <p class="faint tools-said">Declared by no blueprint that is running</p>
       )}
+      {/* Offered from the first, so nothing moves as what feeds it is read (card 912). */}
+      {kept.map((fill) => (
+        // A retention: what it keeps, and its name; its line opens its process on its rounds.
+        <Feeds key={fill.id} name={`${keepsWords(fill.contract!.retain!)}: ${fill.name}`} process={fill.instance} data={{ 'data-kept': fill.name }} />
+      ))}
+      {applies && keepable && (
+        <button type="button" class="ghost table-detail rows-source-keep" onClick={() => editContract(table.project, null, { kind: 'retain', table: table.name })}>
+          <span class="table-detail-mark" aria-hidden="true">
+            {signs.plus()}
+          </span>
+          <span class="truncate">Keep its last days…</span>
+        </button>
+      )}
     </>
   );
 }
@@ -113,6 +146,6 @@ export function HeldLine() {
 }
 
 /** The process of a pipeline's latest round, where it names none of its own: a file kept in sync, whose rounds are each one. */
-function roundOf(fill: Fill): string | null {
+export function roundOf(fill: Fill): string | null {
   return fill.rounds[0]?.instance ?? null;
 }

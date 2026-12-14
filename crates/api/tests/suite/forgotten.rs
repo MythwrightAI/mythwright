@@ -64,8 +64,7 @@ async fn running_for_shop(rig: &Rig) -> Vec<String> {
     };
     let live = rig.node().app.engine.processes(filter).await.unwrap();
     // But its conductor and what keeps its runs, which it applies as it first runs: they come as the project does,
-    // and go as its conductor is stopped by the factory's once the project is in the Trash (`conductor.stop`), each
-    // at a moment of its own.
+    // and go as it is forgotten (`conducting::actions::let_go`), at a moment of their own.
     let conductors = ["conductor", "runs-kept"];
     live.into_iter().map(|one| one.key).filter(|key| !conductors.contains(&key.as_str())).collect()
 }
@@ -77,7 +76,7 @@ async fn a_project_deleted_for_good_takes_its_tables_what_runs_for_it_and_its_ag
     // From the Trash, and where the factory keeps nothing that is deleted.
     for days in [json!(30), json!(0)] {
         rig.send("/api/system/trash", json!({ "days": days })).await;
-        rig.send("/api/projects", json!({ "name": "shop" })).await;
+        rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         // A board, a card said something on and one in the Trash, and a table of its own.
         rig.board("shop").await;
         let first = rig.send("/api/board/shop/items", json!({ "title": "Hang the gate" })).await;
@@ -130,7 +129,7 @@ async fn a_project_deleted_for_good_takes_its_tables_what_runs_for_it_and_its_ag
         std::fs::remove_dir_all(&files).unwrap();
 
         // A project added again under its name finds none of it.
-        rig.send("/api/projects", json!({ "name": "shop" })).await;
+        rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         let (status, missing) =
             rig.call(Method::GET, "/api/collections/shop/reading/records", Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
@@ -163,7 +162,7 @@ async fn whoever_deletes_a_project_for_good_holds_what_stopping_what_runs_for_it
     // From the Trash, and where the factory keeps nothing that is deleted.
     for days in [json!(30), json!(0)] {
         rig.send("/api/system/trash", json!({ "days": days })).await;
-        rig.send("/api/projects", json!({ "name": "shop" })).await;
+        rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         rig.board("shop").await;
         rig.send("/api/board/shop/items", json!({ "title": "Hang the gate" })).await;
         let role = json!({

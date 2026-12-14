@@ -4,6 +4,9 @@
 .talked-panel { display: grid; gap: 8px; min-width: 0; }
 /* The comment a line of somebody's inbox opened, marked as the one asked for. */
 .journey li.journey-spoken.journey-at { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+/* A line of a History asked for from a stage of a card's path, marked as the one asked for. */
+.journey li.journey-at:not(.journey-spoken) { margin: -3px -6px; padding: 3px 6px; border-radius: calc(5px * var(--round)); box-shadow: 0 0 0 1px var(--text); }
+.journey li.journey-at:not(.journey-spoken)::before { left: -10px; }
 .tagbox { position: relative; display: grid; min-width: 0; }
 .tagbox > textarea { resize: vertical; }
 /* An agent named that would not be asked where it is named, and why, over the box (card 1244), clear of the emoji's

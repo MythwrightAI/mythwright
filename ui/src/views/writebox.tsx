@@ -20,7 +20,8 @@ import { partMissing } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Box } from '../write/boxed.ts';
 import type { Picturing } from '../write/pictured.ts';
-import { BOX_TOOLS } from '../write/tooled.ts';
+import { BOX_TOOLS } from '../write/boxtools.ts';
+import { diffsDrawn } from './codeblock.tsx';
 import { Formatting, use, write } from './formatting.tsx';
 
 /** Whether whoever reads the form may not write in it: closed by the form itself (a `fieldset` closed round it). */
@@ -83,6 +84,8 @@ export function WriteBox({
         onChange: told,
         onLink: askLink,
         picturing: latest.current.picturing,
+        // A change written as a block in the language `diff` (a three-way merge's card) is drawn as one (card 1281).
+        drawing: diffsDrawn,
         editable: !closedIn(field.current),
       });
       editor.current = made;

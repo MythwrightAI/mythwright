@@ -2,10 +2,12 @@
 //!
 //! People's accounts and sessions, invitations to register, and the
 //! credentials given to keys, agents and devices ([`identity`],
-//! [`invited`]), invitations to enrol, for an agent the factory does
+//! [`invited`]), what an invitation to register brings and those that
+//! wait bringing something ([`arriving`], [`bringing`]), invitations to enrol, for an agent the factory does
 //! not start ([`enrolled`]), what a person is given beyond their role
 //! ([`given`]), somebody a service outside vouches
-//! for ([`outside`]), a service outside that proves each call by
+//! for ([`outside`]), the issuers its owner named by key to say so and the
+//! statements they sign ([`issuers`], [`stated`]), a service outside that proves each call by
 //! signing it ([`callers`]), what somebody is named by after an `@`
 //! ([`handle`]), the owner a factory makes as it first starts and the
 //! links that sign somebody in once ([`opened`]), the themes somebody makes for the client, which
@@ -32,6 +34,8 @@
 
 pub mod appearance;
 pub mod arranged;
+pub mod arriving;
+pub mod bringing;
 pub mod callers;
 pub mod clocked;
 pub mod drafted;
@@ -47,6 +51,7 @@ pub mod holders;
 pub mod identity;
 pub mod invited;
 pub mod issued;
+pub mod issuers;
 pub mod joined;
 pub mod keymap;
 pub mod keys;
@@ -54,10 +59,13 @@ pub mod membered;
 pub mod noted;
 pub mod opened;
 pub mod outside;
+pub mod stated;
 pub mod themes;
 
 pub use appearance::Appearance;
 pub use arranged::Arranged;
+pub use arriving::Arriving;
+pub use bringing::{Bringing, Rebrought};
 pub use clocked::Clocked;
 pub use drafted::Drafted;
 pub use granted::{Grant, Grants, Voucher};
@@ -65,6 +73,7 @@ pub use groups::{Group, Groups};
 pub use handle::{handle, held, named};
 pub use hashing::Hashing;
 pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
+pub use issuers::{Ended, Issuer, Named};
 pub use keymap::Keymaps;
 pub use keys::Withdrawing;
 pub use membered::{Kept, Membered, Reach};

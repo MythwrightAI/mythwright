@@ -177,6 +177,19 @@ impl Projects {
         held.held.get(project).into_iter().flat_map(|of| of.values()).map(|(what, _)| what.clone()).collect()
     }
 
+    /// What holds a use of `project`'s folder now that may go on for as
+    /// long as it likes: not what is over in a moment.
+    pub fn in_use_long(&self, project: &str) -> Vec<String> {
+        let held = self.uses.held.lock().expect("uses lock");
+        held.held
+            .get(project)
+            .into_iter()
+            .flat_map(|of| of.values())
+            .filter(|(_, brief)| !brief)
+            .map(|(what, _)| what.clone())
+            .collect()
+    }
+
     /// Whether `project`'s folder is being moved just now.
     pub fn is_moving(&self, project: &str) -> bool {
         self.uses.held.lock().expect("uses lock").moving.contains(project)

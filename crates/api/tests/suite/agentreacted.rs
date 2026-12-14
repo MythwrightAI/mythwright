@@ -1,11 +1,13 @@
 //! An agent's own reactions on what it was asked (card 1177, decision
 //! 0026): every agent the factory starts activates `std/agent-reactions`
-//! unless its slot says otherwise, which puts the agent's 👍 on a message or
-//! a card's comment as its turn for it is taken, its ⏳ while the turn is at
-//! work, and takes the ⏳ off however the turn ends: answered, called off,
-//! or begun again by a daemon started again and then answered. Each
-//! reaction is the agent's own, by its name. The stand-ins wait at a hold
-//! before they answer, so that the test sees the turn at work.
+//! unless its slot says otherwise, which puts the agent's ⏳ on a message or
+//! a card's comment while its turn for it is at work, and takes the ⏳ off
+//! however the turn ends: answered, called off, or begun again by a daemon
+//! started again and then answered. Since version 3 it puts nothing as the
+//! turn is taken unless it is told an emoji for that (card 1312), by the
+//! agent's instance or the factory's variables. Each reaction is the
+//! agent's own, by its name. The stand-ins wait at a hold before they
+//! answer, so that the test sees the turn at work.
 
 use std::path::PathBuf;
 
@@ -31,7 +33,7 @@ async fn rig(label: &str, params: Value) -> (Rig, PathBuf) {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
@@ -80,6 +82,11 @@ async fn on_message(rig: &Rig, message: &str) -> Vec<String> {
     counted(&listed["reactions"])
 }
 
+/// The factory's variables made `vars`, as its owner sets them (`std/profile`).
+async fn factory_says(rig: &Rig, vars: Value) {
+    assert_eq!(crate::variables::set(rig, vars).await["status"], "ok");
+}
+
 async fn bodies(rig: &Rig) -> Vec<String> {
     let messages = rig.read("/api/channels/shop/messages").await;
     let all = messages["messages"].as_array().unwrap().iter();
@@ -87,16 +94,15 @@ async fn bodies(rig: &Rig) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn an_agent_at_work_on_a_message_shows_its_hourglass_there_until_it_has_answered_and_its_thumb_after() {
+async fn an_agent_at_work_on_a_message_shows_only_its_hourglass_there_until_it_has_answered_and_nothing_after()
+ {
     let (rig, gate) = rig("api-agentreacted-message", json!({})).await;
     let (message, turn) = ask(&rig, "price the mugs").await;
     let put = reacted(&rig, "channel.reaction", ("id", &message), WORKING, "added").await;
     // The agent's own, credited to it.
     assert_eq!((&put["by"], &put["by_name"]), (&json!("agent:maker"), &json!("maker")), "{put}");
-    reacted(&rig, "channel.reaction", ("id", &message), TAKEN, "added").await;
-    let mut now = on_message(&rig, &message).await;
-    now.sort();
-    assert_eq!(now, [format!("{WORKING} maker"), format!("{TAKEN} maker")]);
+    // Taken, it puts no 👍 (card 1312): its turn was queued before it began, so one would be there by now.
+    assert_eq!(on_message(&rig, &message).await, [format!("{WORKING} maker")]);
     // What it marked as at work, listed by its name: this message.
     let marked = rig.read(&format!("/api/reactions?emoji={WORKING}&by=maker")).await;
     assert_eq!(marked["messages"][0]["message"], message.as_str(), "{marked}");
@@ -106,7 +112,7 @@ async fn an_agent_at_work_on_a_message_shows_its_hourglass_there_until_it_has_an
     crate::pass(&gate, 1);
     assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
     reacted(&rig, "channel.reaction", ("id", &message), WORKING, "removed").await;
-    assert_eq!(on_message(&rig, &message).await, [format!("{TAKEN} maker")]);
+    assert_eq!(on_message(&rig, &message).await, [] as [String; 0]);
     let marked = rig.read(&format!("/api/reactions?emoji={WORKING}&by=maker")).await;
     assert_eq!(marked["messages"], json!([]), "{marked}");
     assert!(bodies(&rig).await.contains(&"Here it is.".to_string()));
@@ -128,7 +134,6 @@ async fn an_agent_at_work_on_a_cards_comment_shows_its_hourglass_on_that_comment
         let mut all = history["history"].as_array().unwrap().iter();
         all.find(|line| line["seq"].as_u64() == Some(comment)).cloned().unwrap_or(Value::Null)
     };
-    reacted(&rig, "comment.reacted", ("record", &card), TAKEN, "added").await;
     let marked = rig.read(&format!("/api/reactions?emoji={WORKING}&by=agent:maker")).await;
     assert_eq!(
         marked["comments"],
@@ -140,7 +145,7 @@ async fn an_agent_at_work_on_a_cards_comment_shows_its_hourglass_on_that_comment
     assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
     reacted(&rig, "comment.reacted", ("record", &card), WORKING, "removed").await;
     let history = rig.read(&format!("/api/records/{card}/history")).await;
-    assert_eq!(counted(&line(&history)["data"]["reactions"]), [format!("{TAKEN} maker")], "{history}");
+    assert_eq!(counted(&line(&history)["data"]["reactions"]), [] as [String; 0], "{history}");
 }
 
 #[tokio::test]
@@ -165,7 +170,7 @@ async fn a_turn_called_off_or_begun_again_after_a_stop_has_its_hourglass_taken_o
     crate::pass(&gate, 1);
     assert_eq!(soon("the turn to end", rig.node().app.agents.wait(&turn)).await.unwrap().status, "done");
     reacted(&rig, "channel.reaction", ("id", &second), WORKING, "removed").await;
-    assert_eq!(on_message(&rig, &second).await, [format!("{TAKEN} maker")]);
+    assert_eq!(on_message(&rig, &second).await, [] as [String; 0]);
 }
 
 #[tokio::test]
@@ -255,6 +260,8 @@ async fn handed(rig: &Rig) -> (String, String, String) {
 async fn a_turn_handed_to_another_of_its_role_as_its_agent_is_stopped_carries_the_thumb_of_whoever_takes_it()
 {
     let (rig, gate) = rig("api-agentreacted-handed", json!({ "role": "worker", "on_stop": "hand_on" })).await;
+    // Told by the factory to put 👍 on what an agent takes, as every version before 3 did.
+    factory_says(&rig, json!({ "reactions_taken": TAKEN })).await;
     second(&rig, json!([])).await;
     let (waiting, turn, _) = handed(&rig).await;
     // The first's 👍 is taken off and the one's that takes it is put on, each its own.
@@ -279,6 +286,7 @@ async fn an_agent_on_the_first_version_of_its_reactions_moves_a_handed_turns_thu
     // As an agent from before: what it activates runs as version 1, answered by what ships now.
     let (rig, gate) =
         rig("api-agentreacted-handed-was", json!({ "role": "worker", "on_stop": "hand_on" })).await;
+    factory_says(&rig, json!({ "reactions_taken": TAKEN })).await;
     second(&rig, json!(["std/agent-reactions@1"])).await;
     let filter = runner::ProcessFilter { live_only: true, limit: 500, ..runner::ProcessFilter::default() };
     let live = rig.node().app.engine.processes(filter).await.unwrap();
@@ -297,6 +305,7 @@ async fn an_agent_on_the_first_version_of_its_reactions_moves_a_handed_turns_thu
 #[tokio::test]
 async fn an_agents_emoji_is_taken_off_for_another_only_where_a_turn_was_handed_from_it() {
     let (rig, gate) = rig("api-agentreacted-not-handed", json!({ "role": "worker" })).await;
+    factory_says(&rig, json!({ "reactions_taken": TAKEN })).await;
     second(&rig, json!(["none"])).await;
     let (message, turn) = ask(&rig, "one").await;
     reacted_by(&rig, &message, TAKEN, ("added", "maker")).await;
@@ -324,4 +333,130 @@ function next(view) {
     assert!(on_message(&rig, &message).await.contains(&format!("{TAKEN} maker")));
     crate::pass(&gate, 1);
     assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
+}
+
+#[tokio::test]
+async fn a_turn_handed_on_where_nobody_is_told_an_emoji_for_what_it_takes_moves_nothing_and_shows_only_an_hourglass()
+ {
+    let (rig, gate) =
+        rig("api-agentreacted-handed-bare", json!({ "role": "worker", "on_stop": "hand_on" })).await;
+    second(&rig, json!([])).await;
+    let (first, _) = ask(&rig, "one").await;
+    reacted(&rig, "channel.reaction", ("id", &first), WORKING, "added").await;
+    let (waiting, turn) = ask(&rig, "two").await;
+    let (status, stopped) = rig.call(Method::DELETE, "/api/agents/maker", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{stopped}");
+    assert_eq!(stopped["handed"][0]["to"], "second", "{stopped}");
+    reacted_by(&rig, &waiting, WORKING, ("added", "second")).await;
+    // Nothing was put as it was taken, by either, so nothing was moved: only the ⏳ of the one at work on it.
+    assert_eq!(on_message(&rig, &waiting).await, [format!("{WORKING} second")]);
+    crate::pass(&gate, 1);
+    let ended = soon("the handed turn to end", rig.node().app.agents.wait(&turn)).await.unwrap();
+    assert_eq!((ended.slot.as_str(), ended.status.as_str()), ("second", "done"), "{ended:?}");
+    reacted_by(&rig, &waiting, WORKING, ("removed", "second")).await;
+    assert_eq!(on_message(&rig, &waiting).await, [] as [String; 0]);
+}
+
+/// `maker` asked `words`, at work and then let answer: what is on the message once it has.
+async fn asked_through(
+    rig: &Rig,
+    gate: &std::path::Path,
+    words: &str,
+    working: &str,
+) -> (String, Vec<String>) {
+    let (message, turn) = ask(rig, words).await;
+    reacted(rig, "channel.reaction", ("id", &message), working, "added").await;
+    let mut during = on_message(rig, &message).await;
+    during.sort();
+    crate::pass(gate, 1);
+    assert_eq!(rig.node().app.agents.wait(&turn).await.unwrap().status, "done");
+    reacted(rig, "channel.reaction", ("id", &message), working, "removed").await;
+    let after = on_message(rig, &message).await;
+    (message, [during, vec!["then".to_string()], after].concat())
+}
+
+#[tokio::test]
+async fn the_emoji_an_agent_puts_are_chosen_for_the_factory_and_for_one_agent_while_the_daemon_runs() {
+    let (rig, gate) = rig("api-agentreacted-chosen", json!({})).await;
+    let started = rig.event("instance.started", |event| event.data["key"] == KEY).await;
+    let of = started.source.instance.clone();
+    rig.event("instance.active", move |event| event.source.instance == of).await;
+
+    // For the whole factory, by its variables: heard by the agent's next turn, the daemon running on.
+    factory_says(&rig, json!({ "reactions_taken": "👀", "reactions_working": "🔨" })).await;
+    let (_, seen) = asked_through(&rig, &gate, "one", "🔨").await;
+    assert_eq!(seen, ["👀 maker", "🔨 maker", "then", "👀 maker"]);
+
+    // For this agent alone, by what its instance is told, over the factory's: none taken, ⏳ working.
+    let id = activated(&rig).await.expect("what maker activates");
+    let told = json!({ "params": { "taken": "", "working": WORKING }, "wait": true });
+    let (status, applied) =
+        rig.call(Method::POST, &format!("/api/processes/{id}/apply"), Some(&rig.token), Some(told)).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    let (_, seen) = asked_through(&rig, &gate, "two", WORKING).await;
+    assert_eq!(seen, [format!("{WORKING} maker"), "then".to_string()]);
+
+    // Brought up again (said again with what it activates), it keeps what it was told.
+    let again = json!({
+        "name": "maker", "adapter": "waiter", "project": "shop", "channel": "shop",
+        "params": { "activates": ["usual"] },
+    });
+    let (status, made) = rig.call(Method::POST, "/api/agents", Some(&rig.token), Some(again)).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let kept = rig.node().app.engine.process(&activated(&rig).await.unwrap()).await.unwrap();
+    assert_eq!((&kept.params["taken"], &kept.params["working"]), (&json!(""), &json!(WORKING)), "{kept:?}");
+    let (_, seen) = asked_through(&rig, &gate, "three", WORKING).await;
+    assert_eq!(seen, [format!("{WORKING} maker"), "then".to_string()]);
+}
+
+#[tokio::test]
+async fn an_agent_whose_reactions_were_left_on_the_second_version_is_carried_to_the_third_as_the_daemon_starts_and_puts_no_thumb()
+ {
+    let (mut rig, gate) = rig("api-agentreacted-carried", json!({})).await;
+    let started = rig.event("instance.started", |event| event.data["key"] == KEY).await;
+    let of = started.source.instance.clone();
+    rig.event("instance.active", move |event| event.source.instance == of).await;
+    let id = activated(&rig).await.expect("what maker activates");
+    // Stopped, what maker activates is made what the program before left: version 2, which put 👍, with its
+    // settings filled as 2 filled them.
+    rig.stop().await;
+    let mut left = 0;
+    let data = rig.config.data_dir.clone();
+    for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let has: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'instances'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        if has == 1 {
+            left += connection
+                .execute(
+                    "UPDATE instances SET behaviour = 'std/agent-reactions@2',
+                         params = json_set(params, '$.taken', ?1, '$.working', ?2)
+                     WHERE id = ?3 AND behaviour = 'std/agent-reactions@3'",
+                    rusqlite::params![TAKEN, WORKING, id],
+                )
+                .unwrap();
+            // And the text it was given, which says the version it runs.
+            connection
+                .execute(
+                    "UPDATE instance_versions SET source = 'behaviour:std/agent-reactions@2'
+                     WHERE instance = ?1 AND source = 'behaviour:std/agent-reactions@3'",
+                    [&id],
+                )
+                .unwrap();
+        }
+    }
+    assert_eq!(left, 1, "what maker activates is left on 2");
+    rig.start().await;
+
+    // Started, it is on 3, told nothing of its own: so it puts no 👍, and its ⏳ as before.
+    let now = rig.node().app.engine.process(&activated(&rig).await.unwrap()).await.unwrap();
+    assert_eq!(now.source, "behaviour:std/agent-reactions@3", "{now:?}");
+    assert_eq!((&now.params["taken"], &now.params["working"]), (&Value::Null, &Value::Null), "{now:?}");
+    let (_, seen) = asked_through(&rig, &gate, "price the mugs", WORKING).await;
+    assert_eq!(seen, [format!("{WORKING} maker"), "then".to_string()]);
 }

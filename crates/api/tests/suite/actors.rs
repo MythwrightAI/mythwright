@@ -82,6 +82,12 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     (
+        "crates/folders/src/renamed.rs",
+        1,
+        "a project's own conductor (`conductor:<project>`) is named by the project's id, so a change of the id \
+         carries it, as an instance's principal, a member and an actor who applied; no other kind is read",
+    ),
+    (
         "crates/agents/src/askedby.rs",
         2,
         "a person or an agent asking is held to what it opens; the factory, a conductor and whatever asks for nobody in particular are not",
@@ -100,6 +106,12 @@ const READERS: &[(&str, usize, &str)] = &[
          the factory where it says something itself, and the conductor asking on its own leave where a \
          blueprint it applied says it), and named by the tail where nobody holds it; a person's reply \
          asks the agent whose comment it answers, a conductor's comment answered asks nobody",
+    ),
+    (
+        "crates/agents/src/chosen.rs",
+        2,
+        "whose work a seat looks at is an agent named, or a card's assignee where it names one (`agent:`); a \
+         conductor, a person or anybody else named there worked nothing a program did, so no program is kept out",
     ),
     (
         "crates/agents/src/discussing.rs",
@@ -184,6 +196,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/commanded/src/compare.rs", 1, NOT_AN_ACTOR),
     ("crates/commanded/src/followed.rs", 1, TAIL_AS_NAME),
     ("crates/commanded/src/follows.rs", 1, NOT_AN_ACTOR),
+    ("crates/commanded/src/topics.rs", 1, NO_AGENT),
     ("crates/cli/src/outlined.rs", 2, NOT_AN_ACTOR),
     ("crates/deciding/src/chain.rs", 2, NO_AGENT),
     ("crates/deciding/src/chosen.rs", 1, NOT_AN_ACTOR),
@@ -294,6 +307,12 @@ const READERS: &[(&str, usize, &str)] = &[
         "a person or an agent has a handle and an agent asks; anybody else has none, and what they \
          ask the factory's bot says",
     ),
+    (
+        "crates/talk/src/invited.rs",
+        2,
+        "only a person is invited to a channel or told they were added, in their box; a conductor, as a bot, is \
+         added as one always was, and an agent brought in by its own door",
+    ),
     ("crates/talk/src/actions.rs", 1, "the tail of a `bot:` or `council:` actor it has just made itself"),
     (
         "crates/talk/src/bots.rs",
@@ -395,9 +414,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
     (
         "ui/src/council.ts",
-        2,
-        "a council's seat as written (`person:`, `bot:`) by its kind and tail; a conductor is no seat",
+        5,
+        "a council's seat as written (`person:`, `bot:`) by its kind and tail, the agents among a channel's \
+         members that sit on its council, its captain as its `reporter` says it (`agent:<name>`), and whether a \
+         seat's agent is a member of the asking channel (card 1334); a conductor is no seat and no captain",
     ),
+    ("ui/src/decided.ts", 1, NO_AGENT),
     ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),
     ("ui/src/direct.ts", 3, CLIENT_NO_BOT_COUNTED),
     ("ui/src/elevate.ts", 1, NOT_AN_ACTOR),
@@ -462,6 +484,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/present.ts", 1, "people first: an agent, a bot and a conductor (`isBot`) after them"),
     ("ui/src/queried.ts", 1, NOT_AN_ACTOR),
     (
+        "ui/src/seatchannels.ts",
+        1,
+        "the councils among a channel's members (`council:<name>`), whose seat channels are drawn under them; a \
+         conductor is no council",
+    ),
+    (
         "ui/src/stamps.ts",
         2,
         "a conductor by its project's name and the bot's (`conductorName`), anybody else nobody names \
@@ -485,11 +513,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "who did something to a process by the name `actorNamed` knows (a conductor's `Shop conductor`), the tail \
          of the actor only where none is known",
     ),
-    (
-        "ui/src/views/addcouncil.tsx",
-        2,
-        "seats agents, and holds a name taken by anybody but a person, a conductor's tail too",
-    ),
+    ("ui/src/views/addcouncil.tsx", 1, "holds a name taken by anybody but a person, a conductor's tail too"),
     ("ui/src/views/anchored.tsx", 1, NO_PERSON),
     (
         "ui/src/views/botdone.tsx",

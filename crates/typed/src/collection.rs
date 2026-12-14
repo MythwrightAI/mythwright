@@ -165,6 +165,12 @@ pub struct Collection {
     pub shown: crate::shown::Shown,
     pub created: i64,
     pub updated: i64,
+    /// The ids its project had before its id was changed, which the ids of
+    /// its records given then begin with, and keep (`projects::aliases`):
+    /// filled by whoever reads it from what the projects know, and kept
+    /// nowhere.
+    #[serde(skip)]
+    pub formers: Vec<String>,
 }
 
 impl Collection {
@@ -197,6 +203,14 @@ impl Collection {
 impl Collection {
     /// Whether `id` is how one of this collection's records is known.
     pub fn owns(&self, id: &str) -> bool {
+        self.owns_as(&self.project, id) || self.formers.iter().any(|was| self.owns_as(was, id))
+    }
+
+    /// Whether `id` is one of its records', read as one given while its
+    /// project was called `project`: an id a project had before its id was
+    /// changed is how its rows given then are still known
+    /// (`projects::aliases`). A document's or a mockup's is its file's.
+    pub fn owns_as(&self, project: &str, id: &str) -> bool {
         if self.store == Store::Documents {
             return crate::documents::path_of(self, id).is_some();
         }
@@ -205,7 +219,7 @@ impl Collection {
         }
         id.rsplit_once('-')
             .and_then(|(_, number)| number.parse::<i64>().ok())
-            .is_some_and(|number| ::windowed::record_id(&self.project, &self.name, number) == id)
+            .is_some_and(|number| ::windowed::record_id(project, &self.name, number) == id)
     }
 
     /// The folder of its project its records are kept in as files, from

@@ -2,6 +2,20 @@
 
 # Blueprints and settings
 
+In short:
+
+- How work goes is said in **settings** (rows, each kind also a TOML file)
+  and **blueprints** (what decides what happens next).
+- A blueprint is one JavaScript function, `next(view)`, run in a sandbox and
+  loaded while the factory runs ([Writing your own](#writing-your-own)).
+- `mw processes`, `mw run <id>` and a project's **Blueprints** page show
+  what one did ([Seeing what one does](#seeing-what-one-does)).
+- Any blueprint that ships can be replaced in one project by your own
+  ([Making one that ships your own](#making-one-that-ships-your-own)), and
+  raced against it ([Racing two ways on real work](#racing-two-ways-on-real-work)).
+- A blueprint does only what it declares, as whoever started it
+  ([What a blueprint may do, and as whom](#what-a-blueprint-may-do-and-as-whom)).
+
 How work goes in a factory is said in two kinds of thing:
 
 - **Settings**: rows of a project's tables, for what exists and who does
@@ -13,55 +27,59 @@ How work goes in a factory is said in two kinds of thing:
 
 A setting names a blueprint where one is chosen (a stage's review, a step
 laid into a column), and a blueprint reads its settings. Neither is a
-program you build: a setting is a row, and a blueprint of your own is a
+program you build. A setting is a row, and a blueprint of your own is a
 JavaScript file the factory loads while it runs.
 
-A blueprint is JavaScript, run in a sandbox with nothing to build or
-install. Those that ship at the core everyone uses (the card's round,
-merging, reviews, the stages) are written in Rust to the same interface,
-and are read, listed, raced and stood in for as any other.
+Blueprints are JavaScript, run in a sandbox with nothing to build or
+install. Those at the core everyone uses (the card's round, merging,
+reviews, the stages) are written in Rust to the same interface. They are
+read, listed, raced and stood in for as any other.
 
 ## What a blueprint is
 
 A blueprint is one function, `next(view)`, and a little it says of
-itself (its *meta*). The factory asks it what is to be done next, does
-what it answers, records each thing it did, and asks again when anything
-it was waiting for has come back.
+itself (its *meta*). The factory asks it what is to be done next and does
+what it answers. It records each thing it did, and asks again when
+anything it was waiting for has come back.
 
-- **The view** is everything it is shown: the settings it was started
-  with (`about`), the event it was begun for, if any (`heard`), what its
-  instance keeps (`kept`), and every decision of this run so far with
-  how it went (`done`: each one's key, its action, and `in hand`,
-  `ended` with what it gave, or `failed` with why).
+- **The view** is everything it is shown:
+  - `about`: the settings it was started with;
+  - `heard`: the event it was begun for, if any;
+  - `kept`: what its instance keeps;
+  - `done`: every decision of this run so far, each with its key, its
+    action, and how it went (`in hand`, `ended` with what it gave, or
+    `failed` with why).
 - **The answer** is one of three: decisions (`{ do: [ … ] }`, each an
   action with its arguments under a key of its own), nothing new while
   something is in hand, or the end (`{ end: "on", said: { … } }`).
 - **It keeps nothing of its own and reaches nothing.** No clock, no
   random number, no file, no network. So the same view always gives the
-  same answer, and a factory stopped in the middle of a run simply asks
-  again when it starts: what was done is in the view, and is not done
-  twice.
+  same answer. A factory stopped mid-run simply asks again when it starts:
+  what was done is in the view, and is not done twice.
 
-The core that everyone uses ships as Rust, built into the program: a
-card's review (`std/review`), and a card's round with what it does in
-turn (`std/lane-round`, `std/work`, `std/turn`, `std/keep`, `std/send`,
-`std/run`). The rest ships as JavaScript (`behaviours/std/` in the
-repository, built into the program as text): the pipelines, flags,
-hosting, bots, discussions, watches, A/B tests and their judges, told
-lines, chains, plans, proposals and features, a project's tables and
-documents. A blueprint of your own is JavaScript, run in a sandbox held
-to its fuel, memory and time.
+What ships:
+
+- **In Rust, built into the program**: a card's review (`std/review`),
+  and a card's round with what it does in turn (`std/lane-round`,
+  `std/work`, `std/turn`, `std/keep`, `std/send`, `std/run`).
+- **In JavaScript, built into the program as text**: the pipelines, flags,
+  hosting, bots, discussions, watches, A/B tests and their judges, told
+  lines, chains, plans, proposals and features, a project's tables and
+  documents.
+
+A blueprint of your own is JavaScript, held to its fuel, memory and time
+([The sandbox](#the-sandbox)).
 
 Who is in a project's fleet, what is done with a card in each column and
-anything more done with one there are rows ([fleet.md](fleet.md)); what
-a project starts with, its board's columns, its pipelines and its flags
-are rows too ([settings.md](settings.md)).
+anything more done with it there are rows ([fleet.md](fleet.md)). What a
+project starts with, its board's columns, its pipelines and its flags are
+rows too ([settings.md](settings.md)).
 
 ## Seeing what one does
 
-What runs is listed as instances. An instance of a blueprint is named by
-the blueprint and its version (`std/review@12`); one started for a piece
-of work, as a card's review, is keyed by that card.
+What runs is listed as instances. An instance is named by its blueprint
+and version (`std/review@12`). One started for a piece of work, such as a
+card's review, is keyed by that card.
 
 ```sh
 mw processes                           # what runs, each by its blueprint
@@ -73,31 +91,30 @@ mw blueprint show std/review           # its versions, and what the current one 
 ```
 
 In the client, **Activity** under **Factory** lists the same. An instance
-of a blueprint opens on a page that says what the blueprint says of
-itself, what its newest run decided, and its runs, each of which opens
-with all its steps.
+opens on a page with what its blueprint says of itself, what its newest
+run decided, and its runs. Each run opens with all its steps.
 
-Under each project in which something runs, **Blueprints** lists what
-runs there: a row a blueprint, with its version, its settings as the
+Under each project where something runs, **Blueprints** lists what runs
+there. Each row is a blueprint, with its version, its settings as the
 project has them and its latest runs. Pressing a name opens it at the
-side, with what it is written in (Rust, JavaScript) and where it is from
-(the program, a package, the factory's own), what it says of itself,
-its instances and its runs, each opening its own page. There:
+side: what it is written in (Rust, JavaScript), where it is from (the
+program, a package, the factory's own), what it says of itself, its
+instances and its runs. There:
 
 - **Settings…** on an instance shows what it was started with, as a form
-  drawn from what the blueprint takes, and starts it again by its name
-  with what the form says: the same instance, told otherwise, as `mw
-  apply <name> --key <key> --param ...` does. A project's own tables
+  drawn from what the blueprint takes. It starts it again by its name
+  with what the form says: the same instance, told otherwise, as
+  `mw apply <name> --key <key> --param ...` does. A project's own tables
   (its team, its board's stages and steps) are changed where tables are
   changed, or in its settings files (below).
-- **Compare…** on a blueprint starts a comparison of it with another way
-  (another version, another blueprint that takes what it takes, or the
-  same with one setting changed), as `mw compare start` does (*Racing two
-  ways on real work*, below).
+- **Compare…** on a blueprint starts a comparison with another way, as
+  `mw compare start` does. The other way is another version, another
+  blueprint that takes what it takes, or the same with one setting
+  changed ([Racing two ways on real work](#racing-two-ways-on-real-work)).
 
-To ask one of your own what it would do without anything being done,
-write a view as JSON and try it: `mw blueprint try <name> --view
-view.json` prints its answer, or why the answer is refused.
+To ask one of your own what it would do with nothing done, write a view
+as JSON and try it. `mw blueprint try <name> --view view.json` prints its
+answer, or why the answer is refused.
 
 ## Writing your own
 
@@ -148,12 +165,12 @@ function next(view) {
 }
 ```
 
-Each answer names everything decided so far; only what is new is begun,
-and a decision already done is in the view with what it gave. That is
-what lets the factory stop at any moment and take up where it was.
+Each answer names everything decided so far. Only what is new is begun;
+a decision already done is in the view with what it gave. That is what
+lets the factory stop at any moment and take up where it was.
 
 A run decides at most 256 things, and has at most 16 in hand at once.
-What is done for each of a list, however long it is, is one decision:
+What is done for each of a list, however long, is one decision:
 
 ```js
 { key: "due", do: "emit", with: { topic: "shop.due" }, each: [{ card: "shop-1" }, { card: "shop-2" }] }
@@ -163,61 +180,104 @@ What is done for each of a list, however long it is, is one decision:
 ] }
 ```
 
-The first does `emit` once for each, one after another, with what each
-says said over `with`, and gives the list of what each gave. The second
-does each item's decisions one after another, a key the item leaves out
-passed over for it, and gives for each item what each of its decisions
-gave. Its items are recorded as they are done, so a factory stopped in
-the middle of the list goes on at the item it was at. What is done for
-an item is an action (or `emit`, `set`, `keep`, `drop`, `measure`,
-`log`), never `start`, `call`, `wait`, `stop` or `fail`; one decision
-does at most 100,000 things.
+- **The first** does `emit` once for each item, one after another, with
+  what each says laid over `with`. It gives the list of what each gave.
+- **The second** does each item's decisions one after another, passing
+  over a key the item leaves out. It gives, for each item, what each of
+  its decisions gave.
+- Items are recorded as they are done, so a factory stopped mid-list goes
+  on at the item it was at.
+- What is done for an item is an action, or `emit`, `set`, `keep`, `drop`,
+  `measure` or `log`. It is never `start`, `call`, `wait`, `stop` or
+  `fail`. One decision does at most 100,000 things.
 
-A `start` or a `call` is the run's own, and never one of a list. To start
-more than sixteen things, decide a new one only while fewer than sixteen
-of the run's decisions are in hand, and leave the rest undecided: the run
-is asked again as each in hand ends, and the next is decided then.
-`std/pipeline` begins what goes by the clock for each of its rows so.
+A `start` or a `call` is the run's own, never one of a list.
+
+To start more than sixteen things, decide a new one only while fewer than
+sixteen of the run's decisions are in hand, and leave the rest undecided.
+The run is asked again as each one in hand ends, and the next is decided
+then. `std/pipeline` begins what goes by the clock for each of its rows so.
 
 A `cases` list in the meta (views, and the answer each must give) is run
-every time the file is loaded, and a load whose cases do not hold is
-refused, saying which.
+every time the file is loaded. A load whose cases do not hold is refused,
+saying which.
 
 ### What a meta says
 
 | Field | What it says |
 |---|---|
-| `name` | What it is called, and named by: a word with no `/`, or the name of one that ships (`std/lane-round`), which it is then used in place of (*Making one that ships your own*). |
+| `name` | What it is called: a word with no `/`, or the name of one that ships (`std/lane-round`), which it then stands in for ([below](#making-one-that-ships-your-own)). |
 | `version` | Which meaning this is; the hash of its text where it says none. |
 | `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
-| `takes` | Its settings, each `{ name, kind, default, sentence }`: `kind` is `text`, `number`, `flag`, `list`, `table`, `any`, `int` or `duration`, and one with no `default` must be given (or says `optional: true`); `choices` lists the values it may be. What it was started with is `view.about`. |
-| `hears` | For one that stands and waits: what it is begun for, each `{ name, on, where }`, the event's topic and plain equalities on its fields (`where: { project: "shop" }`); or `at` a time of day, or a `poll`; with `scope` (`project`, `fleet`, `own`, `target`), `turn` and `outside` where it says them. The event is `view.heard`, and which of these it was `view.by`. |
-| `does` | The actions it may decide, by name (`mw actions` lists them). The runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`, `each`) need no listing. One written with a `?` after it (`"code.run?"`) it uses only where it is here (*An action it uses only where it is*, below). |
-| `holds` | What it needs whoever starts it to hold (`board`, `agents`, `shell`): it is refused to somebody who does not. |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below). |
+| `hears` | For one that stands and waits: the events, time of day or `poll` it is begun for (below). |
+| `does` | The actions it may decide, by name (`mw actions` lists them; below). |
+| `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |
+| `requires` | What whoever applies it must hold before anything starts (`requires: ["fleet:write"]`), by every way of applying; never a scope held only while elevated (below). |
 | `ends` | The words it may end with (`on`, `back`, `left`, `done`). |
-| `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`, as a log feed is attached to a service (`examples/kv-cache/logged-service.js`). |
-| `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
+| `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
+| `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
-| `carried` | `true`: applied again with other settings, it takes them where it stands, keeping what it keeps and its runs, and is not begun again. |
-| `labels` | What each of its processes is labelled, to be found by in Processes (`mw processes --label`): `pipeline` for a process that is one pipeline's, `keeper` for one that only keeps others going (a list of processes leaves those out unless asked), `conductor`. A person may add and take labels of one process. |
-| `process_name` | What each of its processes is called where a person sees it (its Name in Processes, `mw processes`), from what it was started with: `"${params.pipeline}"`, `"At ${params.at}"`. Read as the process is shown, so a process already running is called what its blueprint says now. None said, a process is called by its blueprint and its key. |
+| `carried` | `true`: applied again with other settings, it takes them where it stands, keeps what it keeps and its runs, and is not begun again. |
+| `labels` | What each of its processes is labelled, to be found by (`mw processes --label`; below). |
+| `process_name` | What each of its processes is called where a person sees it (below). |
 | `cases` | Views and the answer each must give, run as it is loaded. |
-| `words` | Words files it reads, by name (`["ask.md"]`): the `.md` files of `prompts/` beside its file, handed with it by `mw blueprint load` and kept with its version (a package's are in its `blueprints/prompts/`). Each is `view.words["ask.md"]`, and `text.put` fills one: `{ from: "ask.md", with: { item: … } }`. |
+| `words` | Words files it reads, by name (`["ask.md"]`; below). |
 
-A decision is `{ key, do, with }`, and may say besides: `must: true` (the
-run fails if it does; otherwise a failed one is in the next view with
-`why`), `timeout` (`2m`), `env`, `device` (another device of the
-factory's), `labels` (what everything measured under it says, as
-`{ variant: "a" }`, so that two ways are told apart in Measurements), and
-`each` (above). Its key is a word unique in the run. To start another
-blueprint and wait for what it ends with: `{ key: "ask", do: "call",
-with: { blueprint: "research-answer", with: { … } } }`; `start` begins
-one and does not wait.
+**`takes`.** `kind` is `text`, `number`, `flag`, `list`, `table`, `any`,
+`int` or `duration`. One with no `default` must be given, unless it says
+`optional: true`. `choices` lists the values it may be. What it was
+started with is `view.about`.
+
+**`hears`.** Each entry is `{ name, on, where }`: the event's topic, and
+plain equalities on its fields (`where: { project: "shop" }`). An entry
+may say `at` a time of day, or a `poll`, instead. It may also say `scope`
+(`project`, `fleet`, `own`, `target`), `turn` and `outside`. The event is
+`view.heard`, and which entry it was is `view.by`.
+
+**`does`.** The runner's own actions need no listing: `emit`, `set`,
+`keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`,
+`each`. One written with a `?` after it (`"code.run?"`) is used only
+where it is here ([An action it uses only where it is](#an-action-it-uses-only-where-it-is)).
+
+**`labels`.** `pipeline` is for a process that is one pipeline's.
+`keeper` is for one that only keeps others going: a list of processes
+leaves those out unless asked. The third is `conductor`. A person may add
+and take labels of one process.
+
+**`process_name`.** Its Name in Processes and in `mw processes`, made
+from what it was started with: `"${params.pipeline}"`, `"At ${params.at}"`.
+It is read as the process is shown, so a process already running is
+called what its blueprint says now. With none, a process is called by its
+blueprint and its key.
+
+**`words`.** The `.md` files of `prompts/` beside its file, handed with it
+by `mw blueprint load` and kept with its version. A package's are in its
+`blueprints/prompts/`. Each is `view.words["ask.md"]`, and `text.put`
+fills one: `{ from: "ask.md", with: { item: … } }`.
+
+### What a decision says
+
+A decision is `{ key, do, with }`. Its key is a word unique in the run.
+It may also say:
+
+- `must: true`: the run fails if it does. Otherwise a failed one is in
+  the next view with `why`.
+- `timeout`: how long it may take (`2m`).
+- `env`: what a program it runs is handed.
+- `device`: another device of the factory's, to do it there.
+- `labels`: what everything measured under it says (`{ variant: "a" }`),
+  so that two ways are told apart in Measurements.
+- `each`: a list to do it for (above).
+
+To start another blueprint and wait for what it ends with:
+`{ key: "ask", do: "call", with: { blueprint: "research-answer", with: { … } } }`.
+`start` begins one and does not wait.
 
 ### An action it uses only where it is
 
-An action another package brings, or a setting turns on (`code.run`, there
-while running blocks of code is on), is not there in every factory. A
+An action another package brings, or a setting turns on, is not there in
+every factory (`code.run` is there while running blocks of code is on). A
 blueprint whose `does` names one is refused wherever it is not, unless it
 names it with a `?` after it:
 
@@ -230,12 +290,13 @@ var meta = {
 };
 ```
 
-Then it loads and starts wherever it is, and deciding `code.run` where it
-is not here fails that decision (one that does not say `must: true`) with
-why, which begins `` `code.run` is not here, and this blueprint uses it
-only where it is: `` and says what would bring it. The blueprint answers it
-as any decision that failed, from `status` and `why` in its next view, and
-a case of its meta can hold it to that:
+Then it loads and starts wherever it is. Deciding `code.run` where it is
+not here fails that decision (one that does not say `must: true`). Its
+`why` begins `` `code.run` is not here, and this blueprint uses it only
+where it is: `` and says what would bring it.
+
+The blueprint answers it as any failed decision, from `status` and `why`
+in its next view. A case of its meta can hold it to that:
 
 ```js
 { name: "with no code run here, the challenge is kept unchecked",
@@ -245,17 +306,26 @@ a case of its meta can hold it to that:
 ```
 
 `mw blueprint show <name>` says which of these are here now (`may do only
-where it is here code.run (not here)`; `here` beside `optional` in its
-meta, over the API). Since one may come after whoever loaded the blueprint
-vouched for what it takes, what it takes is held by what the blueprint
-holds: where it is here as the blueprint is loaded or started, what it
-takes is to be among what the blueprint `holds` (`extensions` for a
-package's action) or what its other actions take, or it is refused saying
-so; one that comes later and takes more is refused as it is decided.
+where it is here code.run (not here)`). Over the API, the meta says
+`here` beside `optional`. What such an action takes is held by what the
+blueprint holds ([What it may decide](#what-it-may-decide)).
 
-A mark on the name, rather than a mapping (`{ action, optional: true }`),
-keeps `does` a list of names wherever it is read and written: the
+The mark is on the name, not a mapping (`{ action, optional: true }`), so
+that `does` stays a list of names wherever it is read and written: the
 interface `--source` writes, `mw process`, the API.
+
+### Who may start one
+
+Applying a blueprint takes `blueprints:run`, which is every blueprint's,
+or `run:<name>`, which is that one's alone (`run:std/agent`): a key, a
+person or an agent may be given the second without the first
+(`mw key deploy --scope run:deploy`). It is asked wherever a blueprint is
+applied: `mw apply`, applying a process again, a step that calls or
+starts one (as whoever applied the blueprint the step is of), what a
+fleet's rows and an agent's slot start, and what is started again after
+a restart. What the blueprint's steps take is held on top, step by step,
+and so is what its meta `requires`, before anything is started. One that
+calls another needs that one's too.
 
 ### Starting one by hand
 
@@ -276,20 +346,26 @@ each with its cases:
 
 | Example | What it does |
 |---|---|
-| `research/` | Questions put to an agent of a project, each answer kept as a document, with two ways of asking (`words`) to compare. Built into the program: `mw example add research` loads it, and `mw help example` walks through comparing the two ways. |
+| `research/` | Questions put to a project's agent, each answer kept as a document, with two ways of asking (`words`) to compare. |
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
-| `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
-| `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
-| `insights/` | Builds, deployments, merge trains and each card's cost and times, kept as tables nobody writes by hand: five pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
+| `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each version as a canary (`kv-cache.js`); a service with a log feed (`logged-service.js`). |
+| `period-notes/` | A person's notes by year, quarter, month, week and day: five tables, each naming the one it is in, the days kept private. |
+| `insights/` | Builds, deployments, merge trains and each card's cost and times, kept as tables nobody writes by hand (below). |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
+
+`research` is built into the program: `mw example add research` loads it,
+and `mw help example` walks through comparing the two ways. `insights` is
+five pipelines (contracts, and a shape blueprint) that fill its tables
+from what build wrappers, CI jobs, deploy scripts and pipelines say
+happened (`mw emit`). [recording.md](recording.md) says why.
 
 ### A table whose rows name pages
 
 A field that names records names rows of a table of its own project
 (`of: sprints`). One that says `of: '@pages'` names pages instead: a page
 of a wiki (`@-topics-12`) or a document of a project's library
-(`learn-docs:practice:rates`), wherever it is, as long as whoever writes
-the row may read it:
+(`learn-docs:practice:rates`). The page may be anywhere, as long as
+whoever writes the row may read it:
 
 ```js
 { key: "quiz", do: "collection.ensure", with: { name: "quiz", fields: {
@@ -299,30 +375,33 @@ the row may read it:
 } } }
 ```
 
-`@pages` is no table's name (a table's name is a slug, which holds no
-`@`), so a project's own table called `pages` is still named by `of:
-pages`. A row is written with a page's id, as `mw page list` prints it;
-one the writer may not read, or that is not there, is refused in the same
-sentence. The client shows each by its title and icon, as a link to it,
-and a page whoever looks may not read as a hidden page, never by its
-title. A wiki's pages are named anywhere, not only in the table's
-workspace: pages are the factory's own, and the page a row comes from (a
-quiz's question, a card's reading) is often in another workspace than the
-project the table is in.
+- `@pages` is no table's name: a table's name is a slug, which holds no
+  `@`. So a project's own table called `pages` is still named by
+  `of: pages`.
+- A row is written with a page's id, as `mw page list` prints it. One the
+  writer may not read, or that is not there, is refused in the same
+  sentence.
+- The client shows each by its title and icon, as a link. A page the
+  reader may not read is shown as a hidden page, never by its title.
+- A wiki's pages are named anywhere, not only in the table's workspace.
+  Pages are the factory's own, and the page a row comes from (a quiz's
+  question, a card's reading) is often in another workspace.
 
 ### Running a page's block, and its hidden tests
 
 While running blocks is on, `code.run` runs a page's block behind the
-wall (`page`: `topic:<id>` or `file:<project>:<path>`; `block`, counted
-from nought among those that name their language). Given `code`, it runs
-that in place of the block as the page keeps it, with the block's hidden
-tests: what checks that a challenge's solution passes and its starter
-fails without writing either into a page. A block's fence names its hidden
-tests (```` ```python tests=rate ````), and `code.tests` keeps them beside
-the page (`page`, `name`, `tests`; empty tests take them away), which takes
-being able to change the page. `code.run` then outputs `tests`: `passed`,
-`total` and what each that failed said ([Pages](pages.md), *Blocks of code
-and hidden tests*).
+wall. It takes `page` (`topic:<id>` or `file:<project>:<path>`) and
+`block`, counted from nought among the blocks that name their language.
+
+- **Given `code`**, it runs that in place of the block as the page keeps
+  it, with the block's hidden tests.
+- **Hidden tests** check that a challenge's solution passes and its
+  starter fails, without writing either into a page. A block's fence names
+  them (```` ```python tests=rate ````).
+- **`code.tests`** keeps them beside the page (`page`, `name`, `tests`;
+  empty tests take them away). It takes being able to change the page.
+- `code.run` then outputs `tests`: `passed`, `total` and what each that
+  failed said ([Pages](pages.md), *Blocks of code and hidden tests*).
 
 ```js
 { key: "tests", do: "code.tests", with: { page: "file:learn:docs/practice/rates.md", name: "rate", tests: tests } }
@@ -339,26 +418,27 @@ mw blueprint show second-look          # its versions, and what the current one 
 mw blueprint current second-look <version>   # another kept version, for what begins from now on
 ```
 
-Its version is what its meta says, or the hash of its text. Loading
-other text under a version that is kept is refused. What is already
-running keeps the version it began with; what begins after a load uses
-the new one. Nothing is restarted.
+Its version is what its meta says, or the hash of its text. Loading other
+text under a version that is kept is refused. What is already running
+keeps the version it began with; what begins after a load uses the new
+one. Nothing is restarted.
 
 **Saved in a project's folder.** Where a project's files are followed
 (`mw settings follow <project>`, as for its settings files), a blueprint
-saved as `mythwright/blueprints/<name>.js` in the project's folder is
-loaded as `mw blueprint load <name> <file> --project <project>` loads it,
-with no command: as whoever follows the files, and never with what a file
-heard changed is not applied with (`shell`, secrets, managing the
-factory). One under a name with a `/` is in a folder of that name
-(`mythwright/blueprints/std/lane-round.js`), and the words it reads are
-in `prompts/` beside it. Saved so that it does not load, nothing changes:
-what ran there runs still, and why is said in the project's channel, or
-in the inbox of whoever follows the files where the project has none
-(`blueprint.refused`). A file is loaded once for each text it is saved
-with, so a version made current by hand stays current until the file is
-saved again; a file taken away takes nothing away (`mw blueprint remove`
-does).
+saved there loads with no command:
+
+- A file saved as `mythwright/blueprints/<name>.js` is loaded as
+  `mw blueprint load <name> <file> --project <project>` loads it, as
+  whoever follows the files ([As whom it runs](#as-whom-it-runs)).
+- One under a name with a `/` is in a folder of that name
+  (`mythwright/blueprints/std/lane-round.js`). The words it reads are in
+  `prompts/` beside it.
+- A file saved so that it does not load changes nothing: what ran there
+  runs still. Why is said in the project's channel, or in the inbox of
+  whoever follows the files where the project has none (`blueprint.refused`).
+- A file is loaded once for each text it is saved with. So a version made
+  current by hand stays current until the file is saved again.
+- A file taken away takes nothing away; `mw blueprint remove` does.
 
 ### Naming it where it is used
 
@@ -369,20 +449,62 @@ the usual review, add a step to that column:
 mw record add shop segments title=Second stage=review order=10 does=second-look
 ```
 
-or write the same row in the board's file (`[[steps]]` in
+Or write the same row in the board's file (`[[steps]]` in
 `mythwright/boards/shop.toml`) and apply it. A row at another `order`
-lays it before or after what the column usually does
-([fleet.md](fleet.md), *Something more done with a card where it is*,
-has what each order means, and what a segment of your own is handed and
-ends with).
+lays it before or after what the column usually does. [fleet.md](fleet.md),
+*Something more done with a card where it is*, says what each order
+means, and what a segment of your own is handed and ends with.
+
+## What a blueprint may do, and as whom
+
+### The sandbox
+
+A blueprint of your own runs in a sandbox. It reaches no clock, random
+number, file or network, and keeps nothing of its own. Each run is held
+to its fuel, memory and time. A run decides at most 256 things, with at
+most 16 in hand at once, and one decision does at most 100,000 things.
+
+### What it may decide
+
+- It may decide only the actions its `does` lists, and the runner's own.
+  Each is checked as it is loaded.
+- `holds` says what whoever starts it must hold. It is refused to
+  somebody who does not.
+- An action it uses only where it is (`code.run?`) may come after whoever
+  loaded the blueprint vouched for what it takes. So what it takes is held
+  by what the blueprint holds.
+- Where such an action is here as the blueprint is loaded or started,
+  what it takes must be among the blueprint's `holds` (`extensions` for a
+  package's action) or what its other actions take. Otherwise it is
+  refused, saying so.
+- One that comes later and takes more is refused as it is decided.
+
+### As whom it runs
+
+- A blueprint runs as whoever started what it is used in: for a stage's
+  step, the person who applied the fleet. So loading one needs what it may
+  use, besides `blueprints:run`.
+- What it makes is made as whoever it runs as, with what the command
+  takes: `page.make` takes `records:write`, as `page make` does.
+- A file saved in a followed project folder loads as whoever follows the
+  files. It is never applied with what a file heard to change is not
+  applied with: `shell`, secrets, managing the factory.
+
+### What an agent may take
+
+An agent takes a new version at once only for what it applied itself.
+For what somebody else applied, the take is asked of them. Once approved,
+it takes the version and still runs as them ([approvals.md](approvals.md),
+*A take an agent asks for*).
 
 ## Making one that ships your own
 
 Any blueprint that ships can be replaced in one project by one of your
-own of the same name, while the factory runs: the card's round
-(`std/lane-round`), its review (`std/review`), a stage (`std/working`,
-`std/reviewing`, `std/planning`), the fleet and the board, and every one
-that ships as JavaScript. Other projects go on with what ships.
+own of the same name, while the factory runs. That covers the card's
+round (`std/lane-round`), its review (`std/review`), a stage
+(`std/working`, `std/reviewing`, `std/planning`), the fleet, the board,
+and every one that ships as JavaScript. Other projects go on with what
+ships.
 
 ```sh
 mw blueprint show std/lane-round --source > round.js   # what to begin from
@@ -392,58 +514,63 @@ mw blueprint take std/reviewing --project shop          # what stands takes it n
 mw blueprint remove std/lane-round --project shop       # what ships, again
 ```
 
-- **What to begin from.** For one that ships as JavaScript, `--source` is
-  its text: copy it, change it, and take its `version` line out (or say
-  another), since a version is one text. One that ships in Rust (the round
-  and what it calls, the review, the stages, the merges, the pool, the
-  fleet and the board) has no JavaScript to copy, and none ships: it is
-  replaced by writing a blueprint in JavaScript from its interface and its
-  cases, as `mw blueprint show <name>` says of it. `--source` gives its
-  interface, exactly as the program says it (what it takes, hears, may
-  decide and hold, and what it ends with), as the start of a file whose
-  `next` is yours to write; `mw blueprint cases <name>` says how to hold
-  yours to it. Written from it, yours is started, heard and called as the
-  one that ships is. For a model, read one that ships as JavaScript:
-  `std/told` stands and hears, as a stage does, and `std/proposal-round`
-  is started for a piece of work and asks an agent, as a round or a
-  review does (`mw blueprint show std/told --source`). Keep each decision's key and each agent's asking word as the
-  one that ships has them where work in hand must be found again after a
-  stop. `mw blueprint try std/lane-round --view view.json` asks the one
-  that ships with any view, and `--project shop` asks yours, so the two
-  can be set side by side; `mw run <id>` shows what a run of the one that
-  ships decided, step by step. A blueprint of yours may also do what ships
-  and something more: a round of your own that says something in the
-  channel and then calls `std/lane-round@17` (the one that ships, by the
-  version `mw blueprint show std/lane-round` says) with what it was given, and ends with what that said.
 - **What is in hand** as yours is loaded finishes on the version it began
   with: a card being worked, a review in session, a stop of the daemon in
-  the middle of either. **What begins after** runs yours: the next card's
-  round, the next review.
+  the middle of either.
+- **What begins after** runs yours: the next card's round, the next review.
 - **What stands** (a stage, a pool, the fleet) goes on with the version it
-  runs until it is applied again by hand: `mw blueprint take <name>
+  runs until it is applied again by hand. `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
-  another version, and `mw apply --process <id> --take` one. Nothing else
-  moves it, a change of the project's rows included. An agent takes at
-  once only what it applied itself: what somebody else applied is asked
-  of them, and once approved it takes the version and still runs as them
-  (*A take an agent asks for* in [approvals.md](approvals.md)).
+  another version; `mw apply --process <id> --take` applies one. Nothing
+  else moves it, not even a change of the project's rows. An agent's take
+  is limited ([What an agent may take](#what-an-agent-may-take)).
 - **Taken away** (`mw blueprint remove`), what begins in the project finds
-  what ships again; what stands keeps yours until it is taken.
-- Loaded with no `--project`, it is the factory's, for every project that
-  has none of its own of the name.
+  what ships again. What stands keeps yours until it is taken.
+- **Loaded with no `--project`**, it is the factory's, for every project
+  that has none of its own of the name.
 
-Loading one needs what it may use besides `blueprints:run`, since it runs
-as whoever started what it is used in (the person who applied the fleet).
-The project's **Blueprints** page says of each whether it is the project's
-own or as it ships, with its version, and what new work there runs.
+The project's **Blueprints** page says of each whether it is the
+project's own or as it ships, with its version, and what new work there
+runs. Loading one needs what it may use ([As whom it runs](#as-whom-it-runs)).
+
+### What to begin from
+
+- **One that ships as JavaScript**: `--source` is its text. Copy it,
+  change it, and take its `version` line out (or say another), since a
+  version is one text.
+- **One that ships in Rust** (the round and what it calls, the review,
+  the stages, the merges, the pool, the fleet and the board) has no
+  JavaScript to copy. You write one in JavaScript from its interface and
+  its cases, as `mw blueprint show <name>` says of it.
+- For those, `--source` gives the interface exactly as the program says
+  it: what it takes, hears, may decide and hold, and ends with. It is the
+  start of a file whose `next` is yours to write. `mw blueprint cases
+  <name>` says how to hold yours to it. Written so, yours is started,
+  heard and called as the one that ships is.
+- **For a model**, read one that ships as JavaScript. `std/told` stands
+  and hears, as a stage does. `std/proposal-round` is started for a piece
+  of work and asks an agent, as a round or a review does
+  (`mw blueprint show std/told --source`).
+- **Keep each decision's key and each agent's asking word** as the one
+  that ships has them, where work in hand must be found again after a stop.
+
+To set the two side by side, `mw blueprint try std/lane-round --view
+view.json` asks the one that ships with any view, and `--project shop`
+asks yours. `mw run <id>` shows what a run of the one that ships decided,
+step by step.
+
+A blueprint of yours may also do what ships and something more. A round
+of your own can say something in the channel, then call
+`std/lane-round@17` with what it was given, and end with what that said.
+The version is the one `mw blueprint show std/lane-round` says.
 
 ## Racing two ways on real work
 
 Whether a change does better is something to try on real work, not to
 argue. A comparison gives each card one of the ways and counts what each
-came to, side by side. Here two versions of the blueprint above, the one
-loaded first and one whose words were changed and loaded after it, each
-named by its version (`<v1>` and `<v2>`, as `mw blueprint show
+came to, side by side. Here are two versions of the blueprint above: the
+one loaded first, and one whose words were changed and loaded after it.
+Each is named by its version (`<v1>` and `<v2>`, as `mw blueprint show
 second-look` lists them):
 
 ```sh
@@ -456,12 +583,12 @@ mw compare end looks                   # or as the setting names it
 ```
 
 A blueprint of your own races one that ships the same way, where it can
-stand in for it: it takes what the shipped one takes and ends with what
-it ends with (`mw blueprint show std/review` says both). Then
+stand in for it. It must take what the shipped one takes and end with
+what it ends with (`mw blueprint show std/review` says both). Then
 `--of std/review --way usual --way mine=my-review` gives half the cards
-to each. Nothing is scored: which way is better is yours to say
-([first-run.md](first-run.md), *Two ways of working a card*, walks one
-through).
+to each. Nothing is scored: which way is better is yours to say.
+[first-run.md](first-run.md), *Two ways of working a card*, walks one
+through.
 
 ## The settings files
 
@@ -480,8 +607,8 @@ is checked as one is applied, and what following them may and may not do.
 ## Pages, and their visuals
 
 A blueprint makes a page as a person does (`page make`, New page), with
-`page.make`, as whoever it runs as, which takes what the command takes
-(`records:write`):
+`page.make`. It does so as whoever it runs as, and needs what the command
+needs (`records:write`):
 
 ```js
 { key: "page", do: "page.make", with: {
@@ -493,20 +620,23 @@ A blueprint makes a page as a person does (`page make`, New page), with
 } }
 ```
 
-It gives the page's `id`, its `title`, and for a document its `file`, with
-the page whole as `page`. Under a project's library (`learn-docs`), or a
-folder of one (`learn-docs:practice`), it is a document of the library: a
-Markdown file of the project, as `page make --under` makes one. Under
-nothing, it is a wiki of its own, of the `project` or `workspace` it says,
-or of the usual workspace. It is said as the person's is
-(`record.created`). `record.add` on `topics` refuses `parent`, which only a
-page's own doors write.
+- It gives the page's `id`, its `title`, and for a document its `file`,
+  with the page whole as `page`.
+- Under a project's library (`learn-docs`), or a folder of one
+  (`learn-docs:practice`), it is a document of the library: a Markdown
+  file of the project, as `page make --under` makes one.
+- Under nothing, it is a wiki of its own, of the `project` or `workspace`
+  it says, or of the usual workspace.
+- It is said as a person's page is (`record.created`).
+- `record.add` on `topics` refuses `parent`, which only a page's own
+  doors write.
 
 It asks for a visual of a page as Visualise and Simulate do, with
-`topic.visualise`: a moving picture of a passage, or with `simulation:
-true` a simulation of a section's ideas at work, made by the project's
-tutor (or the `agent` named) in one turn, through `std/visualise`, kept with
-the page and marked beside its words or its heading:
+`topic.visualise`. That is a moving picture of a passage or, with
+`simulation: true`, a simulation of a section's ideas at work. The
+project's tutor (or the `agent` named) makes it in one turn, through
+`std/visualise`. It is kept with the page and marked beside its words or
+its heading:
 
 ```js
 { key: "lab", do: "topic.visualise", with: {
@@ -517,13 +647,15 @@ the page and marked beside its words or its heading:
 } }
 ```
 
-Of words rather than a section, it says `passage` (the words as the page
-says them), or `on` (the words as a comment on words keeps them, where the
-same words are said twice); of a section, `heading`, whose words are what
-it is of where none are said. It gives the page's `visual`, being made
-(`status: making`, its `file`); the page says how it came out
-(`topic.visual`). Asked so, it is held to all a person's asking is held to:
-who may ask, one turn, the page's limits.
+- **Of words**, it says `passage` (the words as the page says them), or
+  `on` (the words as a comment on words keeps them, where the same words
+  are said twice).
+- **Of a section**, it says `heading`. Its words are what the visual is
+  of, where no words are said.
+- It gives the page's `visual`, being made (`status: making`, its `file`).
+  The page says how it came out (`topic.visual`).
+- Asked so, it is held to all a person's asking is held to: who may ask,
+  one turn, the page's limits.
 
 ## What an action reads of its arguments
 
@@ -532,31 +664,40 @@ who may ask, one turn, the page's limits.
 An argument is often a mapping with words of its own: the `fields` of a
 table, each by a name with its `type` and whether it is `quiet`; a
 service's `health`, which is `tcp`, `http` or `cmd`. The action reads
-those words. So an action says what it reads there: each key with a
-sentence, the few words a key may be, and what a key holds in turn. It is
-said once, where the action is declared, and everything that shows it is
-made from that: `mw actions <name>` lists it under the action's arguments,
-`/api/actions` hands it out, and this table is held to it by a test.
+those words, so it says what it reads there: each key with a sentence,
+the few words a key may be, and what a key holds in turn.
+
+It is said once, where the action is declared, and everything that shows
+it is made from that. `mw actions <name>` lists it under the action's
+arguments, `/api/actions` hands it out, and a test holds the tables below
+to it, a row at a time, as the action says it.
 
 It describes and never decides. A key that is not here is one its action
-says nothing of, and whether it is taken is the action's to say when the
+says nothing of. Whether it is taken is the action's to say when the
 decision is done.
 
-How to read the table:
+How to read the tables:
 
 - **Written** is a path from the argument down, its parts joined by
   dots: a key by its name, and `*` for a thing known by a name of your
   own choosing (a field, a view, a cell).
-- **Is** is the kind of value a key takes, or one of two words: `each`,
-  of a path that ends in `*`, whose sentence says what each such thing
-  is; and `word`, one of the few words the key before it may be
+- **Is** is the kind of value a key takes, or one of two words. `each`
+  is of a path that ends in `*`; its sentence says what each such thing
+  is. `word` is one of the few words the key before it may be
   (`fields.*.type.list`), or that each thing of the `*` before it is
   (`views.*.figures.*.sum`).
 - A list of mappings is described as one of its mappings is.
 
+#### `wait`
+
 | Action | Written | Is | What it is |
 |---|---|---|---|
 | `wait` | `say.topic` | string | where it is published; whatever else is written is what the event carries |
+
+#### `inbox.tell`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `inbox.tell` | `parts.kind` | string | what the part is |
 | `inbox.tell` | `parts.kind.links` | word | addresses, each shown as a link |
 | `inbox.tell` | `parts.kind.cards` | word | the cards of a board in one column as it is told, each listed where it is when it is read, or the cards holding one label; each to be passed or failed where it is read while it is where the part says |
@@ -586,12 +727,22 @@ How to read the table:
 | `inbox.tell` | `parts.pass_to` | string | of `cards`: the column a card that passes is moved to, once it is approved; or say `pass_press`, or neither, and it stays |
 | `inbox.tell` | `parts.pass_press` | string | of `cards`: what its column offers to be pressed that is pressed on a card that passes, once it is approved |
 | `inbox.tell` | `parts.reason` | bool | of `cards`: a card is failed only with why (default true) |
+
+#### `service.start`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `service.start` | `health.tcp` | bool | `true`: it is healthy while its port takes a connection |
 | `service.start` | `health.http` | string | a path, such as `/health`: it is healthy while asking for that on its port is answered well |
 | `service.start` | `health.cmd` | string | a command your shell reads: it is healthy while the command ends well |
 | `service.start` | `health.interval` | duration | how often it is asked (default 2s, and never more often than every 100ms) |
 | `service.start` | `health.timeout` | duration | how long an answer is waited for before the asking counts as failed (default 2s) |
 | `service.start` | `health.unhealthy_after` | int | how many askings in a row fail before a healthy service is said to be unhealthy (default 3) |
+
+#### `rows.read`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `rows.read` | `fill.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
 | `rows.read` | `fill.*.like` | string | another cell of the row: what that one says |
 | `rows.read` | `fill.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
@@ -606,6 +757,7 @@ How to read the table:
 | `rows.read` | `counting.*.by` | string | the cell in which those rows say what the row says: it is worked out over those that say the same there |
 | `rows.read` | `counting.*.sum` | string | the cell of those rows whose numbers are added up; how many of them there are, where it is not said |
 | `rows.read` | `counting.*.unless` | string | a cell of those rows: one in which it is so is left out |
+| `rows.read` | `counting.*.for` | string | a cell: one of those rows that says something in it is counted only for a row that says the same there |
 | `rows.read` | `giving.*` | each | a cell, with what it is given: a value, or a form that says how the value is come by |
 | `rows.read` | `giving.*.like` | string | another cell of the row: what that one says |
 | `rows.read` | `giving.*.else` | any | with `like`, what is given where that cell says nothing, or a number not above nothing: a value or a form |
@@ -623,6 +775,11 @@ How to read the table:
 | `rows.read` | `saying.*.in` | list | any one of these values |
 | `rows.read` | `saying.*.starts` | string | text that begins with this |
 | `rows.read` | `saying.*.said` | bool | `true` for something, `false` for nothing |
+
+#### `collection.ensure`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `collection.ensure` | `fields.*` | each | a field of the collection, by its name |
 | `collection.ensure` | `fields.*.type` | string | what it holds: `text` where it is not said |
 | `collection.ensure` | `fields.*.type.text` | word | words |
@@ -689,7 +846,7 @@ How to read the table:
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
 | `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
 | `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
-| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]` |
+| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most |
 | `collection.ensure` | `views.*.sorts` | list | what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true` |
 | `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
 | `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
@@ -722,6 +879,11 @@ How to read the table:
 | `collection.ensure` | `views.*.chart.y_to` | number | where its y axis is held to, so that it opens zoomed; left out, where its rows reach |
 | `collection.ensure` | `views.*.chart.x_from` | any | where its x axis is held from: a number, or along a time a day (`2026-11-22`) with the time of day or not (`2026-11-22T09:30`) |
 | `collection.ensure` | `views.*.chart.x_to` | any | where its x axis is held to: a number, or along a time a day with the time of day or not |
+
+#### `record.add`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `record.add` | `declaring.*` | each | a field of the collection, by its name |
 | `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
 | `record.add` | `declaring.*.type.text` | word | words |
@@ -771,6 +933,11 @@ How to read the table:
 | `record.add` | `declaring.*.button.icon` | string | the icon it is drawn with, by its name, as in `refresh-cw` |
 | `record.add` | `declaring.*.button.shows` | string | how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears it read out) or `both` |
 | `record.add` | `declaring.*.button.face` | object | its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same |
+
+#### `compare.start`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
 | `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
@@ -782,13 +949,23 @@ How to read the table:
 | `compare.start` | `counts.thing` | string | the field of the event that says which thing it is about; a dotted path reads within it |
 | `compare.start` | `counts.by` | list | the fields whose values say what it came to, each read as `thing` is; the last word of the topic where none |
 | `compare.start` | `counts.accepts` | list | what it came to that says the thing was accepted (the last of several fields where several say); a thing is counted as accepted once |
+
+#### `record.comment`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `record.comment` | `anchor.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
 | `record.comment` | `anchor.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
 | `record.comment` | `anchor.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `record.comment` | `anchor.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
-| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `record.comment` | `anchor.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which; `article:` and the key of an article the page links to, read beside it): left out, its text |
+
+#### `topic.visualise`
+
+| Action | Written | Is | What it is |
+|---|---|---|---|
 | `topic.visualise` | `on.quote` | string | the words commented on, as they read in the document: on one line within a block, or a passage over several blocks, a line for each |
 | `topic.visualise` | `on.before` | string | a few words just before them in the same block, so that the same words said twice are told apart |
 | `topic.visualise` | `on.after` | string | a few words just after them in the same block (of a passage, in its last) |
 | `topic.visualise` | `on.under` | list | the headings the block stands under, outermost first, so that words that moved are looked for there first |
-| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which): left out, its text |
+| `topic.visualise` | `on.part` | string | the part of a page the words are in where it is not its text (`references`, `summary`, `table`, `infobox`, `diagram`, with `:` and a few small words or numbers after it to say which; `article:` and the key of an article the page links to, read beside it): left out, its text |

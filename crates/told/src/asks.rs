@@ -197,6 +197,7 @@ pub fn needs(collection: &Collection, after: &Map<String, Value>, cells: &[Cell]
         let mut scopes: Vec<String> = field.takes.scopes().to_vec();
         let written = kernel::text::display(&cell.after);
         scopes.extend(field.takes_of.get(&written).map(|takes| takes.scopes().to_vec()).unwrap_or_default());
+        scopes.extend(field.takes_named.iter().flat_map(|named| named.scopes(&cell.after, &field.unsaid)));
         needs.push(Need { of: Of::Cell(cell.name.clone()), scopes });
     }
     // What a row gives that gives what it lists, as it would say it: what
@@ -215,8 +216,7 @@ pub fn needs(collection: &Collection, after: &Map<String, Value>, cells: &[Cell]
     // What a cell took, while the row as it would be still says it: asked
     // of whoever changes anything of the row.
     for field in collection.fields.iter().filter(|field| field.stands) {
-        let scopes: Vec<String> =
-            field.standing(after.get(&field.name)).into_iter().map(String::from).collect();
+        let scopes: Vec<String> = field.standing(after.get(&field.name));
         if !scopes.is_empty() {
             needs.push(Need { of: Of::Standing(field.name.clone()), scopes });
         }

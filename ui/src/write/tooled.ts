@@ -14,8 +14,8 @@ import { todoList, untodo } from './todo.ts';
 
 const { nodes, marks } = schema;
 
-/** The tools a box written as a document offers, in the composer's order. */
-export const BOX_TOOLS: Tool[] = ['bold', 'italic', 'link', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
+// Named apart from this, which is the editor's (card 1321).
+export { BOX_TOOLS } from './boxtools.ts';
 
 /** The nearest list or quote the selection is in, and how deep it stands. */
 function around(state: EditorState, types: NodeType[]): { type: NodeType; depth: number } | null {

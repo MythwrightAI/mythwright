@@ -36,7 +36,7 @@ async fn change(rig: &Rig, token: &str, body: Value) -> (StatusCode, Value) {
 
 /// Shop, with #design and a private Pricing linked in a folder, and a page of the factory's linked at its top.
 async fn linked(rig: &Rig) -> (String, String, String) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let design =
         rig.send("/api/channels", json!({ "name": "design" })).await["id"].as_str().unwrap().to_string();
     let pricing = rig.send("/api/channels", json!({ "name": "Pricing", "kept": true })).await;

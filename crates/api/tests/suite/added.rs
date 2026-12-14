@@ -65,7 +65,7 @@ fn names(table: &Value) -> Vec<String> {
 #[tokio::test]
 async fn a_tables_columns_are_changed_by_whoever_holds_what_each_change_takes_and_nobody_else() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, TABLES).await["finished"]["status"], "ok");
     let ask = |token: &str, method: Method, path: String, body: Option<Value>| {
         let token = token.to_string();
@@ -318,7 +318,7 @@ async fn a_fleet_applied_again_keeps_the_columns_somebody_added_to_its_tables_an
 #[tokio::test(flavor = "multi_thread")]
 async fn columns_added_side_by_side_with_a_view_saved_an_icon_chosen_and_the_table_declared_are_all_kept() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(applied(rig, TABLES).await["finished"]["status"], "ok");
     // Each is a part of the one row a table is kept as: written whole
     // from what was read a moment before, the last would take the others away.

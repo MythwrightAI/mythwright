@@ -43,7 +43,7 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
     // made: one made before is given its conductor by that look, and has no run of the factory's of its own.
     listened(&rig, "@").await;
     for name in ["Shop", "Yard", "Blog"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     let mut ended = rig.follow("run.finished");
     // Each applied under a label of its own, which what is measured of it carries.
@@ -203,7 +203,7 @@ async fn a_run_listed_for_several_projects_is_handed_to_whoever_asks_as_it_is_li
     let rig = Rig::new().await;
     let mut ended = rig.follow("run.finished");
     for (name, project) in [("Life", "life"), ("Work", "work")] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         let asked = json!({ "source": WATCH.replace("PROJECT", project), "project": project, "wait": true });
         let applied = rig.send("/api/apply", asked).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");

@@ -201,4 +201,8 @@ pub(crate) const SCHEMA: &[&str] = &[
 ",
     // Whom an agent said a message for, under which grant (decision 0029): `{ "for", "for_name", "grant" }`.
     "ALTER TABLE messages ADD COLUMN vouched TEXT;",
+    // How a channel's invitations go, and those that wait (card 278, `crate::invited`).
+    crate::invited::STEP,
+    // A question asked in a message, answered beside it (card 1372, `crate::decided`).
+    crate::decided::STEP,
 ];

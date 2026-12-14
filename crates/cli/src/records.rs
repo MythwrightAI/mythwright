@@ -377,6 +377,12 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
                 let under = args.values("under");
                 asked["anchor"] = json!({ "quote": quote, "before": before, "after": after, "under": under });
+                // Words of an article the page links to, read beside it (card 1272): the part of the page they are in.
+                if let Some(url) = args.value("article") {
+                    asked["anchor"]["part"] = json!(kernel::onarticle::part_of(url.trim()));
+                }
+            } else if args.value("article").is_some() {
+                return Err("`--article` says whose words `--on` quotes: give the words with `--on`".into());
             }
             let path = format!("/api/records/{}/comments", encode(id));
             let on = client.post(&path, asked).await?;
@@ -457,6 +463,51 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let found = client.get(&path).await?;
             show(client, &found, || views_said(&found));
         }
+        Some("filter") => {
+            // A view's filter said, or written whole as JSON: conditions all of which hold, groups of them joined by
+            // "and" or by "or" (`{"any": [...]}`, `{"all": [...]}`), or `--none`.
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let view = args.need(4, "the view")?;
+            let (none, given) = (args.has("none"), args.word(5));
+            let path = format!("/api/collections/{}/{}/views", encode(project), encode(collection));
+            let found = client.get(&path).await?;
+            let mut saved =
+                list(&found["views"]).iter().find(|one| one["name"] == view).cloned().ok_or_else(|| {
+                    format!("`{collection}` of `{project}` has no view called `{view}` that you see")
+                })?;
+            let filter = match (none, given) {
+                (true, _) => Value::Null,
+                (false, Some(said)) => {
+                    let filter: Value = serde_json::from_str(said).map_err(|error| {
+                        format!(
+                            "the filter is JSON, a list of conditions and groups, as `[{{\"field\": \"ms\", \"is\": \"ge\", \"value\": 20}}, {{\"any\": [...]}}]`: {error}"
+                        )
+                    })?;
+                    if !filter.is_array() {
+                        return Err(
+                            "the filter is a list of conditions and groups, `[...]`, or `--none` for none"
+                                .into(),
+                        );
+                    }
+                    filter
+                }
+                (false, None) => {
+                    let said = &saved["filter"];
+                    show(client, said, || match said {
+                        Value::Null => format!("`{view}` of `{collection}` is filtered by nothing"),
+                        filter => serde_json::to_string_pretty(filter).unwrap_or_default(),
+                    });
+                    return Ok(());
+                }
+            };
+            saved["filter"] = filter;
+            saved["only"] = Value::Null;
+            let kept = client.post(&path, saved).await?;
+            show(client, &kept, || match none {
+                true => format!("`{view}` of `{collection}` is filtered by nothing now"),
+                false => format!("`{view}` of `{collection}` is filtered as you said"),
+            });
+        }
         Some("share") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
             let view = args.need(4, "the view")?;
@@ -473,7 +524,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, share or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, filter, share or remove"
             ));
         }
         None => {

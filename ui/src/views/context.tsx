@@ -1,10 +1,12 @@
 // The tools panel: a second, smaller window beside a channel.
 //
-// A few tabs of what is worth having to hand while talking. Which of its
-// own tabs there are is the reader's (`context.ts`), kept with their
-// account (`toolspins.ts`): they are added with the + and taken away with
-// the cross on the one showing, and it comes back as it was left, in
-// whichever channel it is opened. After them come the tabs the channel
+// A few tabs of what is worth having to hand while talking. Those every
+// channel comes with are the factory's own (`channels/tools.toml` of its
+// application project, `toolstabskept.ts`), always there, with no cross
+// (card 1178). Any other of its own tabs is the reader's (`context.ts`),
+// kept with their account (`toolspins.ts`): added with the + and taken
+// away with its cross, or Delete on it, and it comes back as it was left,
+// in whichever channel it is opened. After them come the tabs the channel
 // pinned for everybody in it, then those the reader pinned there for
 // themselves, any page of the factory (`toolspinned.tsx`), each added from
 // the same + (`toolspicker.tsx`). The messages the channel pins are one
@@ -22,6 +24,7 @@ import { boardsShown, DEFAULT_WIDTH, firstOf, MEMBERS, PANELS, shown } from '../
 import { arrangement } from '../arrangedkept.ts';
 import { hiddenPins, panelTabs } from '../pinned.ts';
 import { pinsOf } from '../toolspins.ts';
+import { dropOwnTab, ownTabsNow } from '../toolspanel.ts';
 import { CouncilSeen } from './addcouncil.tsx';
 import { AddTab } from './toolspicker.tsx';
 import { PinnedBody, PinnedTab, pinTitle } from './toolspinned.tsx';
@@ -31,7 +34,7 @@ import { coalesce } from '../events.ts';
 import { kindOf, lacking, listed } from '../members.ts';
 import { phone } from '../phone.ts';
 import { Assignee } from './assignee.tsx';
-import { agents, collections, contextAt, contextCard, contextFront, contextMember, contextTab, contextTabs, hasBoard, me, openTab, projectName, projects, setContextTabs, setContextWidth, showContextTab, showMember, speaker, working } from '../store.ts';
+import { agents, collections, contextAt, contextCard, contextFront, contextMember, contextTab, hasBoard, me, openTab, projectName, projects, setContextWidth, showContextTab, showMember, speaker, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { actorKind, classes, initials, isBot } from '../util.ts';
 import { Docs } from './channeldocs.tsx';
@@ -80,7 +83,8 @@ interface ContextProps {
 }
 
 export function Context({ channel, messages, thread, onCloseThread, writing, onCloseWriting, onAway, onSay, coming = false }: ContextProps) {
-  const tabs = contextTabs.value;
+  // Those every channel comes with, then the reader's own (card 1178).
+  const own = ownTabsNow.value;
   // A thread that is opened, or a message written at length, is what is
   // shown, until another tab is pressed: each is a tab of its own while it
   // is there, before the reader's. The last of them to be asked for is in
@@ -95,7 +99,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
   const drafting = writing !== null && front === 'write';
   // Its own tabs, then the channel's pins the reader did not hide, then the reader's own there.
   const everyone = pinsOf(channel.id);
-  const entries = panelTabs(tabs, everyone, arrangement.value, channel.id);
+  const entries = panelTabs(own.map((one) => one.id), everyone, arrangement.value, channel.id);
   const ids = entries.map((one) => one.id);
   const tab = reading || drafting ? null : shown(ids, contextTab.value);
   const entry = entries.find((one) => one.id === tab) ?? null;
@@ -186,21 +190,40 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           )}
           {entries.map((one) =>
             one.kind === 'own' ? (
-              <button key={one.id} role="tab" class="view-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
-                {named(one.id)}
-                <span
-                  class="context-drop"
-                  role="button"
-                  aria-label={`Remove the ${named(one.id)} tab`}
-                  title="Remove this tab. It can be added again with the +."
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setContextTabs(tabs.filter((id) => id !== one.id));
+              own.find((each) => each.id === one.id)?.fixed ? (
+                // One every channel comes with: always there, so nothing closes it here (card 1178).
+                <button key={one.id} role="tab" class="view-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
+                  {named(one.id)}
+                </button>
+              ) : (
+                <button
+                  key={one.id}
+                  role="tab"
+                  class="view-tab"
+                  aria-selected={one.id === tab}
+                  aria-keyshortcuts="Delete"
+                  onClick={() => showing(one.id)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Delete') return;
+                    event.preventDefault();
+                    dropOwnTab(one.id);
                   }}
                 >
-                  ×
-                </span>
-              </button>
+                  {named(one.id)}
+                  <span
+                    class="context-drop"
+                    role="button"
+                    aria-label={`Remove the ${named(one.id)} tab`}
+                    title="Remove this tab (Delete). It can be added again with the +."
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      dropOwnTab(one.id);
+                    }}
+                  >
+                    ×
+                  </span>
+                </button>
+              )
             ) : one.kind === 'messages' ? (
               // The messages the channel pins: there while it pins any, and hidden by nobody.
               <button key={one.id} role="tab" class="view-tab pinned-messages-tab" aria-selected={one.id === tab} onClick={() => showing(one.id)}>
@@ -213,7 +236,7 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
           <SlideMark />
         </div>
         {/* Always there: the panel's own tabs not shown, a pin hidden, and any page of the factory are added from it. */}
-        <AddTab channel={channel} own={tabs} hidden={hiddenPins(everyone, arrangement.value, channel.id)} shown={ids} onShow={showing} />
+        <AddTab channel={channel} own={own.map((one) => one.id)} hidden={hiddenPins(everyone, arrangement.value, channel.id)} shown={ids} onShow={showing} />
       </div>
       <ToolsBack front={reading ? 'thread' : drafting ? 'write' : null} />
       {reading && (
@@ -469,7 +492,7 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
         {kind === 'agent' && <RemoveAgent channel={channel} slot={member.actor.slice('agent:'.length)} />}
         {kind === 'agent' && <AgentSeen slot={member.actor.slice('agent:'.length)} />}
         {isBot(kind) && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
-        {kind === 'council' && <CouncilSeen member={member} channel={channel.id} />}
+        {kind === 'council' && <CouncilSeen member={member} channel={channel} />}
         {kind === 'user' && <PersonSeen channel={channel} member={member} messages={messages} />}
       </div>
     );

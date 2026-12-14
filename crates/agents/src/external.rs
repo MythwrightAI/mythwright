@@ -53,7 +53,9 @@ use crate::{Agents, Slot, SlotSpec};
 /// (`extensions::EXTERNAL`, which a package is read against).
 pub use extensions::EXTERNAL;
 
-pub use slotted::external::{Invitation, Invite, Joined, Standing, ago, away_note, not_given, usual};
+pub use slotted::external::{
+    GRACE, Invitation, Invite, Joined, Standing, ago, away_note, grace_of, grace_said, not_given, usual,
+};
 pub(crate) use slotted::external::{may_give, started};
 
 impl Agents {
@@ -97,7 +99,12 @@ impl Agents {
             // Said of a program, and there is none: the least of each.
             permission_mode: "read".to_string(),
             signins: Vec::new(),
-            role: String::new(),
+            // A word a seat of that role is given it by, and nothing else: no work is given by role to one.
+            role: asked
+                .role
+                .map(|role| role.trim().to_string())
+                .or_else(|| existing.as_ref().map(|slot| slot.role.clone()))
+                .unwrap_or_default(),
             rank: 0,
             wall: false,
             reads: Vec::new(),
@@ -111,6 +118,14 @@ impl Agents {
             commands: Vec::new(),
             // Invited again, it hears what it heard: the row's alone, and no invitation says it.
             hears: existing.as_ref().map(|slot| slot.hears.clone()).unwrap_or_default(),
+            // The program it works with, as whoever invites it says (card 1346); unsaid, as it was.
+            program: asked
+                .program
+                .map(|program| program.trim().to_string())
+                .or_else(|| existing.as_ref().map(|slot| slot.program.clone()))
+                .unwrap_or_default(),
+            // Invited again, its grace is what it was: the row's alone, as `hears` is.
+            grace: existing.as_ref().and_then(|slot| slot.grace),
             on_stop: "fail".into(),
             order: "oldest".into(),
             active: true,
@@ -135,7 +150,10 @@ impl Agents {
         self.write_slot(slot.clone()).await?;
         identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         let topic = if existing.is_some() { "agent.slot.updated" } else { "agent.slot.created" };
-        let said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
+        let mut said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
+        if !slot.program.is_empty() {
+            said["program"] = json!(slot.program);
+        }
         let _ = self.inner.journal.emit(topic, Source::actor(by.actor()), said).await;
         let invited = self.of_slot(&name, json!({ "slot": name, "expires": expires })).await;
         let _ = self.inner.journal.emit("agent.slot.invited", Source::actor(by.actor()), invited).await;
@@ -154,14 +172,21 @@ impl Agents {
     /// so a stop between the two leaves an invitation that still works,
     /// and using it replaces a credential nobody was handed.
     pub async fn join(&self, invitation: &str) -> Result<Joined> {
+        self.join_saying(invitation, None).await
+    }
+
+    /// The same, the agent saying the program it works with (card 1346): kept on its slot where the invitation gave
+    /// none, and otherwise the word whoever invited it gave stands, since it is theirs to say what keeps a seat off a
+    /// program (`another_program`); what is kept is answered either way.
+    pub async fn join_saying(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
         let started = std::time::Instant::now();
-        let joined = self.let_in(invitation).await;
+        let joined = self.let_in(invitation, program.map(str::trim).filter(|said| !said.is_empty())).await;
         let took = started.elapsed().as_secs_f64() * 1000.0;
         self.inner.journal.measure("agent.join", &[], took, joined.is_ok());
         joined
     }
 
-    async fn let_in(&self, invitation: &str) -> Result<Joined> {
+    async fn let_in(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
         let refused = || {
             Error::denied(format!(
                 "that invitation lets no agent in: it is not one this factory made, it was used or withdrawn, \
@@ -180,10 +205,59 @@ impl Agents {
         let token =
             identity.issue(CredentialKind::Agent, &slot.name, &slot.name, Some(slot.scopes.clone())).await?;
         identity.enrolled(invitation).await?;
+        let slot = match program {
+            Some(program) if slot.program.is_empty() => self.works_with_said(slot, program, None).await?,
+            _ => slot,
+        };
         let said = self.of_slot(&slot.name, json!({ "slot": slot.name })).await;
         let _ =
             self.inner.journal.emit("agent.slot.joined", Source::actor(slot.principal().actor()), said).await;
-        Ok(Joined { agent: slot.name, token, scopes: slot.scopes, project: slot.project })
+        let program = Some(slot.program.clone()).filter(|program| !program.is_empty());
+        Ok(Joined { agent: slot.name, token, scopes: slot.scopes, project: slot.project, program })
+    }
+
+    /// Says the program the external agent `name` works with (card 1346), a word of the person's (a package's name,
+    /// or any other); empty for none known. By whoever may change agents and never the agent itself, which says it
+    /// only as it joins. What keeps a seat off the program that did the work reads it (`chosen::Apart`).
+    pub async fn works_with(&self, name: &str, program: &str, by: &Principal) -> Result<Slot> {
+        by.require("agents:write")?;
+        let name = kernel::text::slug(name);
+        crate::own::not_its_own(&name, by)?;
+        let _held = self.inner.choosing.lock().await;
+        let slot = self.slot(&name).await?;
+        if !slot.external() {
+            return Err(Error::conflict(format!(
+                "`{name}` is an agent this factory starts: its program is what runs it (`{}`), which its row of \
+                 `agents` or `{} agent set --adapter` says",
+                slot.adapter,
+                brand::CLI
+            )));
+        }
+        self.works_with_said(slot, program.trim(), Some(by)).await
+    }
+
+    /// Writes the program `slot` works with: the row and `agent.slot.updated` one write, said by `by`, or by the
+    /// agent itself as it joins.
+    async fn works_with_said(&self, slot: Slot, program: &str, by: Option<&Principal>) -> Result<Slot> {
+        let (name, program, updated) = (slot.name.clone(), program.to_string(), self.inner.journal.now_ms());
+        let mut said = json!({ "slot": name, "adapter": EXTERNAL, "program": program });
+        if let Some(project) = &slot.project {
+            said["project"] = json!(project);
+        }
+        let source = Source::actor(by.map_or_else(|| slot.principal().actor(), Principal::actor));
+        let word = program.clone();
+        self.inner
+            .journal
+            .write(move |writing| {
+                writing.transaction().execute(
+                    "UPDATE slots SET program = ?2, updated = ?3 WHERE name = ?1",
+                    rusqlite::params![name, word, updated],
+                )?;
+                writing.say("agent.slot.updated", source, said)?;
+                Ok(())
+            })
+            .await?;
+        Ok(Slot { program, updated, ..slot })
     }
 
     /// An external agent gives its own credential up: it is nobody's
@@ -356,30 +430,62 @@ impl Agents {
         within: &studio::Channel,
         heard: &kernel::Event,
     ) {
-        let (studio, channel) = (&self.inner.studio, within.id.as_str());
+        let channel = within.id.as_str();
         let message = heard.data["id"].as_str().unwrap_or_default();
         let author = heard.data["author"].as_str().unwrap_or_default();
         let told_of = |slot: &&Slot| mentioned.contains(&slot.name) || replied == Some(slot.name.as_str());
         for slot in outside.iter().filter(told_of) {
             let actor = format!("agent:{}", slot.name);
-            let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
-            // What it holds is what its slot says: its credential holds
-            // that from when it has one.
-            if actor == author
-                || told
-                || studio.channels.may_read(channel, &self.principal_of(slot)).await.is_err()
-            {
-                continue;
-            }
             // Named too, it is told as named, once.
             let tell = match mentioned.contains(&slot.name) {
                 true => studio::inbox::Tell::named(&actor, message, channel, author),
                 false => studio::inbox::Tell::replied(&actor, message, channel, author),
             };
-            let told = studio.channels.inbox.tell(tell).await;
-            if told.is_ok() {
-                self.note_away(slot, within, heard).await;
-            }
+            self.tell_outside(slot, tell, within, heard).await;
+        }
+    }
+
+    /// Puts a line in the box of the external agent `slot` for a message
+    /// that names nobody and is for it as it would be for an agent the
+    /// factory starts (card 1373): the channel's one listening agent, or
+    /// the one a person in a thread was already talking to
+    /// (`crate::heard`). Told as one named is, why [`HEARD`], so whatever
+    /// delivers a `named` line delivers it; with the same leave, once, and
+    /// the away note where it is away.
+    pub(crate) async fn tell_heard(&self, slot: &Slot, within: &studio::Channel, heard: &kernel::Event) {
+        let (message, author) = (
+            heard.data["id"].as_str().unwrap_or_default(),
+            heard.data["author"].as_str().unwrap_or_default(),
+        );
+        let named = studio::inbox::Tell::named(&format!("agent:{}", slot.name), message, &within.id, author);
+        self.tell_outside(slot, studio::inbox::Tell { why: HEARD.to_string(), ..named }, within, heard).await;
+    }
+
+    /// Tells the external agent `slot` of a message of `within` (`heard`), where it may read the channel: not the
+    /// agent that said it, and not one in the conversation it was said in, whose line of that conversation the
+    /// message raised as it was written. Where it was told and is away, whoever said it is told so in the thread.
+    async fn tell_outside(
+        &self,
+        slot: &Slot,
+        tell: studio::inbox::Tell,
+        within: &studio::Channel,
+        heard: &kernel::Event,
+    ) {
+        let actor = format!("agent:{}", slot.name);
+        let author = heard.data["author"].as_str().unwrap_or_default();
+        let told = within.conversation && within.members.iter().any(|member| member.actor == actor);
+        // What it holds is what its slot says: its credential holds
+        // that from when it has one.
+        let channels = &self.inner.studio.channels;
+        if actor == author || told || channels.may_read(&within.id, &self.principal_of(slot)).await.is_err() {
+            return;
+        }
+        if channels.inbox.tell(tell).await.is_ok() {
+            self.note_away(slot, within, heard).await;
         }
     }
 }
+
+/// Why a line is in an external agent's box for a message that names nobody: it is the one talked to there (card
+/// 1373), as the channel's one listening agent or the one a person in a thread was already talking to.
+pub const HEARD: &str = "heard";

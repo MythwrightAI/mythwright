@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, decidesIn, drawnOf, drawnText, slug } from './decide.ts';
+import { blockOf, drawnOf, gridOf, keyOf, movedTo, slug } from './decide.ts';
+import { decidesIn, drawnText, readPlaced, tabsDrawnText } from './decideplaced.ts';
 import { parsed } from './write/markdown.ts';
 
 interface Case {
   says: string;
   body: string;
-  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; wrong?: boolean }[];
+  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; many?: boolean; wrong?: boolean }[];
 }
 
 const CASES = JSON.parse(readFileSync(new URL('./decidecases.json', import.meta.url), 'utf8')) as { decides: Case[] };
@@ -37,4 +38,55 @@ test('a block drawn by the editor carries its question and id, and words alone a
   assert.equal(drawn.block.id, 'ship-it');
   const alone = drawnOf('Yes | No');
   assert.deepEqual([alone.placed, alone.block.id, alone.block.choices], [false, 'decide', ['Yes', 'No']]);
+});
+
+test('a question in a tab is drawn in the editor read in its page: its question in its tab and its id among the page’s', () => {
+  const doc = parsed('Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Vote\nShip it?\n\n```decide\nYes | No\n```\n## Other\n```text\n```decide\n```\n````\n');
+  let pos = -1;
+  doc.forEach((child, at) => {
+    if (child.attrs.params === 'tabs') pos = at;
+  });
+  const text = tabsDrawnText(doc, pos, doc.nodeAt(pos)!.textContent);
+  const lines = text.split('\n');
+  const drawn = drawnOf(lines.find((line) => line.startsWith('{"decide":')) ?? '');
+  assert.deepEqual([drawn.placed, drawn.block.id, drawn.block.question], [true, 'ship-it-2', 'Ship it?']);
+  assert.deepEqual(lines.slice(0, 4), ['## Vote', 'Ship it?', '', '```decide'], 'the rest of the tabs as written');
+  assert.ok(text.endsWith('## Other\n```text\n```decide\n```'), 'a block of code that only says decide is left as it is');
+  assert.equal(decidesIn(doc).length, 2);
+});
+
+test('a page read has each question block read in it, its id and question as the editor reads them (card 1290)', () => {
+  const body = ['1. Ship it?', '', '```decide', 'Yes | No', '```', '', 'Ship it?', '', '```decide', 'Yes | No', '```', ''].join('\n');
+  const read = readPlaced(body).split('\n').filter((line) => line.startsWith('{'));
+  assert.deepEqual(
+    read.map((line) => [drawnOf(line).placed, drawnOf(line).block.id, drawnOf(line).block.question]),
+    [
+      [true, 'ship-it', 'Ship it?'],
+      [true, 'ship-it-2', 'Ship it?'],
+    ],
+  );
+  // One that cannot be matched to its block (in a quotation) leaves the words as written.
+  const quoted = ['Ship it?', '', '> ```decide', '> Yes | No', '> ```', ''].join('\n');
+  assert.equal(readPlaced(quoted), quoted);
+  assert.equal(readPlaced('No questions here.'), 'No questions here.');
+});
+
+test('more than four choices are a grid of two columns up to eight and three past, the first ten keyed (card 1377)', () => {
+  assert.deepEqual([2, 4, 5, 8, 9, 16].map(gridOf), [null, null, 2, 2, 3, 3]);
+  assert.deepEqual([0, 8, 9, 10, 15].map(keyOf), ['1', '9', '0', null, null]);
+  // Twelve in three columns: four rows of three.
+  assert.equal(movedTo('ArrowRight', 0, 12, 3), 1);
+  assert.equal(movedTo('ArrowDown', 1, 12, 3), 4);
+  assert.equal(movedTo('ArrowUp', 1, 12, 3), 1, 'nothing above the first row');
+  assert.equal(movedTo('ArrowDown', 10, 12, 3), 10, 'nothing below the last row');
+  assert.equal(movedTo('ArrowLeft', 0, 12, 3), 0);
+  assert.equal(movedTo('ArrowRight', 11, 12, 3), 11);
+  assert.deepEqual([movedTo('Home', 7, 12, 3), movedTo('End', 2, 12, 3)], [0, 11]);
+  assert.equal(movedTo('Enter', 2, 12, 3), null);
+});
+
+test('a block of sixteen choices is answered as written, and one of seventeen is not', () => {
+  const letters = Array.from({ length: 17 }, (_, nth) => String.fromCharCode(65 + nth));
+  assert.equal(blockOf(letters.slice(0, 16).join(' | '), 'Which?').wrong, null);
+  assert.match(blockOf(letters.join(' | '), 'Which?').wrong ?? '', /offers 2 to 16 choices/);
 });

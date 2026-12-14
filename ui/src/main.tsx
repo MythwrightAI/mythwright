@@ -3,7 +3,8 @@ import './pixels.ts';
 import { render } from 'preact';
 import { App } from './app.tsx';
 import { framed } from './desktop.ts';
-import { boot } from './store.ts';
+import { boot, me, showing, tabKey, tabs } from './store.ts';
+import { RAIL_KINDS, viewsReady } from './views/tabview.tsx';
 import { booted } from './booting.ts';
 // What keeps the open tabs, a set for each workspace, says so to the store before anybody enters.
 import './tabsof.ts';
@@ -20,6 +21,7 @@ import './envsheld.ts';
 // What reads and follows the factory's own stylesheet, worn after every style of the client's.
 import './ownstylekept.ts';
 import './startscreenkept.ts';
+import './toolstabskept.ts';
 import './ownemoji.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
@@ -54,6 +56,7 @@ import './telemetry.css';
 import './branchpick.css';
 import './flags.css';
 import './gitpage.css';
+import './linediff.css';
 import './about.css';
 import './cardrows.css';
 import './trash.css';
@@ -101,6 +104,7 @@ import './posted.css';
 import './unattached.css';
 import './peek.css';
 import './layoutblocks.css';
+import './designpanel.css';
 import './kept.css';
 import './repomade.css';
 import './archived.css';
@@ -121,6 +125,7 @@ import './bookmarks.css';
 import './article.css';
 import './boxes.css';
 import './decide.css';
+import './tabsblock.css';
 import './prosetables.css';
 import './charts.css';
 import './mentioned.css';
@@ -205,10 +210,16 @@ const root = document.getElementById('app')!;
 // What the page says where it could not start, and tries once more by itself first (`index.html`).
 const couldNotStart = (window as { couldNotStart?: (said: string) => void }).couldNotStart;
 boot()
+  // The views of the tabs that show, fetched before the page is drawn, so that each is drawn whole in its first frame
+  // (card 1321: the views are parts of their own); none where nobody is signed in, whom the sign-in is drawn for.
+  .then(() => (me.value ? viewsReady(tabs.value.filter((tab) => showing.value.has(tabKey(tab))).map((tab) => tab.kind)) : undefined))
   .then(() => {
     render(<App />, root);
     // The first view drawn whole: the start's quiet screen goes (`booting.ts`).
     booted();
+    // And then those of every other open tab and of what the rail opens, so that a tab pressed is drawn in the frame it
+    // is pressed in (card 961, `tabswitch.mjs`). Signed in later, the sign-in's own tabs are fetched as they are drawn.
+    if (me.value) void viewsReady([...tabs.value.map((tab) => tab.kind), ...RAIL_KINDS]);
     // Started: a page that fails to open later is tried again by itself once more.
     try {
       sessionStorage.removeItem('client.started-again');

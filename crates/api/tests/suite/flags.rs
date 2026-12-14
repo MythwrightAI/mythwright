@@ -273,7 +273,19 @@ async fn a_percentage_flag_is_started_as_two_ways_given_its_part_and_the_rest_an
 
     let compare = "/api/projects/shop/flags/fast-path/compare";
     let asked = json!({ "environment": "dev", "blueprint": "checkout", "per": "order", "param": "flag" });
-    let (status, started) = rig.call(Method::POST, compare, Some(&rig.token), Some(asked.clone())).await;
+    // Started by one who may apply that blueprint by its name, and refused to one who may apply another, in the
+    // words applying it is refused in, before anything is started (card 1348).
+    let other = crate::behalfrun::applying_only(&rig, &["run:other"]).await;
+    let (status, refused) = rig.call(Method::POST, compare, Some(&other), Some(asked.clone())).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert_eq!(
+        said(&refused),
+        "narrow is not allowed to apply `checkout` (needs `run:checkout`, or `blueprints:run`, which is every \
+         blueprint's)"
+    );
+    assert_eq!(rig.read("/api/comparisons").await["comparisons"], json!([]));
+    let checkout = crate::behalfrun::applying_only(&rig, &["run:checkout"]).await;
+    let (status, started) = rig.call(Method::POST, compare, Some(&checkout), Some(asked.clone())).await;
     assert_eq!(status, StatusCode::OK, "{started}");
     let ways: Vec<(Value, Value)> = started["ways"]
         .as_array()

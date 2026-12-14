@@ -59,6 +59,8 @@ pub async fn once(
     if let Some(sentence) = action.refused(&scope).map_err(says)? {
         return Err(ActionError::new(sentence));
     }
+    let what = format!("the program of the package `{package}`");
+    hosting.may_start(&what, &hosting::elsewhere::sent()).map_err(ActionError::new)?;
     let argv = action.argv(&scope).map_err(says)?;
     (at.log)('s', &format!("{program} {}", argv.join(" ")));
 

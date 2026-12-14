@@ -1,6 +1,9 @@
-//! Commands about one's own bell: the notices of what happened, a window
-//! at a time, read; the kinds of notice and which of them ring, for one
-//! person or a project; and, for whoever manages the factory, a kind made.
+//! Commands about which news reaches one's own inbox: the kinds of notice
+//! and which of them one is told, for oneself or a project; and, for
+//! whoever manages the factory, a kind made (`inbox kinds`, `inbox on|off|usual`,
+//! `inbox kind`). The notices themselves are lines of the inbox, listed,
+//! read and put away as any line (`crate::inbox`; card 1307 took away the
+//! bell that listed them apart).
 
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -9,80 +12,28 @@ use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::shown::{list, show, text};
 
-/// One notice as it is printed: its id, whether it was read, its words and
-/// what it opens; a line of something said or followed as the inbox's.
-fn printed(line: &Value) -> String {
-    if line["kind"] != "notice" {
-        return told::printed::line(line);
-    }
-    let waits = if line["read"].is_null() { "unread" } else { "read  " };
-    let times = line["count"].as_u64().filter(|times| *times > 1).map(|times| format!(" ({times} times)"));
-    let (id, says, about) = (text(line, "id"), text(line, "says"), text(line, "about"));
-    format!("{id}  {waits}  {says}  ({about}){}", times.unwrap_or_default())
-}
-
-pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
+/// `inbox kinds`, `inbox on|off|usual <kind>` and `inbox kind <kind>`: the
+/// word after `inbox` says which.
+pub async fn kinds(client: &Client, args: &Args) -> Result<(), String> {
     // Every flag is read before anything is asked.
-    let (project, everybody, all, after) =
-        (args.value("project"), args.has("everybody"), args.has("all"), args.value("after"));
-    let (limit, remove, whom) = (args.value("limit"), args.has("remove"), args.value("whom"));
+    let (project, everybody, remove, whom) =
+        (args.value("project"), args.has("everybody"), args.has("remove"), args.value("whom"));
     let asked = ["label", "topic", "fits", "says", "opens"].map(|flag| (flag, args.value(flag)));
     let (own, not_own, on, off) = (args.has("own"), args.has("not-own"), args.has("on"), args.has("off"));
     let cli = brand::CLI;
     match args.word(1) {
-        None | Some("list") => {
-            let before = after.map(|after| format!("&before={}", encode(after))).unwrap_or_default();
-            let path = format!("/api/notices?limit={}&all={all}{before}", limit.unwrap_or("40"));
-            let found = client.get(&path).await?;
-            show(client, &found, || {
-                let lines = list(&found["lines"]);
-                let last = lines.last().filter(|_| found["more"] == true);
-                let more = last.map(|last| format!("\nmore: {cli} notices --after {}", text(last, "id")));
-                let printed: Vec<String> = lines.iter().map(printed).collect();
-                match lines.is_empty() {
-                    true => "nothing has rung your bell".to_string(),
-                    false => format!(
-                        "{}\n{} unread{}",
-                        printed.join("\n"),
-                        found["unread"],
-                        more.unwrap_or_default()
-                    ),
-                }
-            });
-        }
-        Some("read") => {
-            let path = match (args.word(2), all) {
-                (Some(line), false) => format!("/api/inbox/{}/read", encode(line)),
-                (None, true) => "/api/notices/read".to_string(),
-                _ => {
-                    return Err(format!(
-                        "say which notice was read, by its id as `{cli} notices` lists it, or --all"
-                    ));
-                }
-            };
-            let read = client.post(&path, json!({})).await?;
-            show(client, &read, || {
-                let left = read["notices"].as_u64().or(read["unread"].as_u64());
-                let left = left.map(|left| format!("; {left} unread")).unwrap_or_default();
-                match read["read"].as_u64() {
-                    Some(1) => format!("1 notice read{left}"),
-                    Some(lines) => format!("{lines} notices read{left}"),
-                    None => format!("read {}{left}", text(&read["line"], "id")),
-                }
-            });
-        }
         Some("kinds") => {
             let of = project.map(|project| format!("?project={}", encode(project))).unwrap_or_default();
-            let found = client.get(&format!("/api/notices/kinds{of}")).await?;
+            let found = client.get(&format!("/api/inbox/kinds{of}")).await?;
             show(client, &found, || {
                 list(&found["kinds"]).iter().map(told::printed::kind).collect::<Vec<_>>().join("\n")
             });
         }
         Some(choice @ ("on" | "off" | "usual")) => {
-            let kind = args.need(2, "the kind of notice, by its name as `notices kinds` lists it")?;
+            let kind = args.need(2, "the kind of notice, by its name as `inbox kinds` lists it")?;
             let told = if choice == "usual" { Value::Null } else { json!(choice == "on") };
             let body = json!({ "told": told, "project": project, "whole": everybody });
-            let path = format!("/api/notices/chosen/{}", encode(kind));
+            let path = format!("/api/inbox/chosen/{}", encode(kind));
             let chosen = client.call(Method::PUT, &path, Some(body)).await?;
             show(client, &chosen, || {
                 let whose = match (everybody, project) {
@@ -98,7 +49,7 @@ pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("kind") => {
             let kind = args.need(2, "the kind of notice, by its name")?;
-            let path = format!("/api/notices/kinds/{}", encode(kind));
+            let path = format!("/api/inbox/kinds/{}", encode(kind));
             if remove {
                 let gone = client.call(Method::DELETE, &path, None).await?;
                 show(client, &gone, || format!("took the kind {kind} away"));
@@ -117,14 +68,14 @@ pub async fn notices(client: &Client, args: &Args) -> Result<(), String> {
                 }
             }
             let made = client.call(Method::PUT, &path, Some(Value::Object(body))).await?;
-            // Said as `notices kinds` says it, with its words.
+            // Said as `inbox kinds` says it, with its words.
             show(client, &made, || {
                 format!("{}  says: {}", told::printed::kind(&made["kind"]), text(&made["kind"], "says"))
             });
         }
-        Some(other) => {
+        _ => {
             return Err(format!(
-                "`{other}` is not something done with notices; `{cli} help notices` says what is"
+                "say `kinds`, `on`, `off`, `usual` or `kind` after `inbox`; `{cli} help inbox` says what each does"
             ));
         }
     }

@@ -1,6 +1,6 @@
 //! The routes of channels and of what is said to somebody: a channel, what is said and attached there, who is in it,
 //! its documents and pins, kept to its members and opened again, renamed, archived and held to its limits;
-//! conversations; somebody's inbox and bell, and what waits for an external agent (`waiting`, beneath a route of
+//! conversations; somebody's inbox, and what waits for an external agent (`waiting`, beneath a route of
 //! `api`'s); what they follow; changes asked for and decided; and a blueprint's
 //! take. They came out of `api` when that crate was at its ceiling, and `api` merges them into its router as they
 //! are, every path as it was (`api::routes::channels`).
@@ -15,11 +15,13 @@ mod asked;
 mod channeldocs;
 pub mod channels;
 mod conversed;
+mod decided;
 mod emojied;
 mod extending;
 pub mod followers;
 pub mod follows;
 mod inbox;
+mod invitations;
 pub mod kept;
 mod limits;
 mod reacted;
@@ -77,6 +79,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .merge(channels::routes())
         .merge(unattached::routes())
+        .merge(decided::routes())
         .merge(reacted::routes())
         .merge(emojied::routes())
         .merge(channeldocs::routes())

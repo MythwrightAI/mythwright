@@ -13,7 +13,9 @@
 // form in the drawer; a document of the library, under its library and
 // folder, which opens its page at the line that matched; the channel, which opens it; and Nell, who
 // opens in the drawer. The arrows go through what was found and Enter
-// opens the one marked; narrowing to one kind finds only that kind. Both
+// opens the one marked; narrowing to one kind finds only that kind. A
+// channel drawn anew under the open search leaves the keyboard in its box,
+// what is typed going to the search and not its composer. Both
 // keys are in the list of keyboard shortcuts. At a phone's width the
 // search covers the page, its results and its kinds inside it, and
 // nothing of it scrolls sideways. Plain and with `LOOK="size=largest
@@ -233,6 +235,30 @@ try {
   expect('the caret still in the box', await box.evaluate((one) => document.activeElement === one));
   await desk.screenshot({ path: `${out}/searched-3-narrowed${looked}.png` });
   await desk.keyboard.press('Escape');
+
+  // A channel shown under the search while it is open leaves the keyboard in its box: its composer takes it only where
+  // nothing lies over the page. A channel opened from the search showed after the search had opened again, under load,
+  // and what was typed for the search went into the composer instead (train 190).
+  const channelAt = await desk.evaluate(() => location.pathname);
+  // Its tab closed, so that its composer is drawn anew as it shows.
+  await desk.locator('.tab', { hasText: 'quarry-talk' }).first().hover();
+  await desk.getByRole('button', { name: /^Close .*quarry-talk/ }).first().click();
+  await until((at) => location.pathname !== at, 'the channel to be closed', () => desk.evaluate(() => location.pathname), channelAt);
+  await open('Control+k');
+  await desk.evaluate((at) => {
+    // As an address opened in this tab of the browser is taken up while the search is open.
+    const was = location.href;
+    history.replaceState(history.state, '', at);
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: was, newURL: location.href }));
+  }, channelAt);
+  await until(tabSays, 'the channel to be shown under the search', shownTab, ['quarry-talk']);
+  // Its composer drawn, whose first effect is where it would take the keyboard.
+  await desk.locator('.view[data-focused="true"] textarea[aria-label="Message"]').waitFor({ state: 'attached' });
+  await desk.keyboard.type('n');
+  const kept = await box.evaluate((one) => ({ focused: document.activeElement === one, value: one.value, has: document.activeElement?.getAttribute('aria-label') }));
+  expect(`the keyboard to stay in the search with the channel shown under it, got ${JSON.stringify(kept)}`, kept.focused && kept.value === 'n');
+  await desk.keyboard.press('Escape');
+  await modal.waitFor({ state: 'detached' });
 
   // Both keys are in the list of shortcuts.
   await desk.keyboard.press('Control+Shift+?');

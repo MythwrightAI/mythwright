@@ -50,7 +50,7 @@ async fn kept(rig: &Rig) -> Vec<(String, String, String, usize)> {
 #[tokio::test]
 async fn a_pipelines_rounds_keep_what_they_decided_and_not_the_tables_they_read() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     rig.board("shop").await;
     insights(&rig, "shop").await;
     for nth in 0..TRAINS {

@@ -34,16 +34,11 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/named.rs",
-        "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
+        "let older = app.engine.run(whole).await.ok();",
         1,
-        "the latest runs, read for a search to find one by its id: only the id and what it is a run of are \
-         answered, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
-    ),
-    (
-        "crates/served/src/named.rs",
-        "runs.extend(app.engine.run(whole).await.ok());",
-        1,
-        "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
+        "the run a search names whole, older than the latest it reads by what they are called \
+         (`Engine::runs_called`, which reads nothing else of them): kept for its id and what it is a run of \
+         alone, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
     ),
     (
         "crates/api/src/routes/work.rs",
@@ -221,6 +216,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         "let Ok(run) = self.engine.run(run).await else { return \"writes\".into() };",
         1,
         "a failed round read for which of its steps failed, whose name `handed` says to anybody",
+    ),
+    (
+        "crates/settings/src/fills.rs",
+        "let is_round = |run: &runner::RunInfo| match &retained {",
+        1,
+        "which of the pipeline's runs read above are its rounds (a retention pipeline's, card 887): its flow and \
+         whether it said what it removed, read by the daemon; each is said as the rounds above decided",
     ),
     (
         "crates/settings/src/fills.rs",

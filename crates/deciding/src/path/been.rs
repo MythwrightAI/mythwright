@@ -4,8 +4,10 @@
 //! who held it there (the agents that worked it, looked it over, asked
 //! about it), how it left (passed, sent back, left for a person, asked,
 //! or simply moved), the line of its history that says so, and which
-//! round of its cost it was part of, as `crate::spent` lays rounds out.
-//! The last stay is where it is now, and has not ended.
+//! round of its cost it was part of, as `crate::spent` lays rounds out,
+//! with the turns of that round taken there, each as its cost lays one
+//! out, and those taken answering what was said on it while it was there
+//! ([`answered`]). The last stay is where it is now, and has not ended.
 //!
 //! A history that does not say the card was added begins at the first
 //! move it says, from where that move says it was; one that says nothing
@@ -15,7 +17,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::spent::{Does, Round, Said, decided};
+use crate::spent::{Does, Round, Said, Turn, decided, turn_json};
 
 /// One stay of a card in a column.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -53,6 +55,11 @@ pub struct Visit {
     pub round: usize,
     /// It is where the card is now.
     pub now: bool,
+    /// The agents' turns taken there, each as the card's cost lays a turn
+    /// out (`crate::spent::turn_json`): those of its round placed as their
+    /// agents are placed in `who`, then those answering what was said on
+    /// the card while it was there.
+    pub turns: Vec<Value>,
 }
 
 fn text(data: &Value, key: &str) -> String {
@@ -214,9 +221,23 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str, rou
                 Does::Looks | Does::Judges | Does::Answers => end,
             };
             stays[at].held(turn.agent.clone());
+            stays[at].turns.push(turn_json(turn));
         }
     }
     stays
+}
+
+/// The turns taken answering what was said on the card (`answering`, of
+/// no round), each put with the stay it was asked in: the last whose
+/// beginning is not after it, so one asked as the card moved is of where
+/// it came. One asked before any stay began is of the first.
+pub fn answered(stays: &mut [Visit], answering: &[Turn]) {
+    for turn in answering {
+        let at = stays.iter().rposition(|stay| stay.since <= turn.asked).unwrap_or(0);
+        if let Some(stay) = stays.get_mut(at) {
+            stay.turns.push(turn_json(turn));
+        }
+    }
 }
 
 /// The column where cards are in hand while they are worked.

@@ -44,7 +44,7 @@ fn screen(name: &str, root: Value) -> Value {
 /// post, and a contact form kept in another table.
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     let body = json!({ "path": "design/tokens.json", "content": TOKENS });
@@ -309,6 +309,24 @@ async fn a_form_of_the_live_site_is_kept_in_its_table_and_refused_in_its_sentenc
     assert!(page.contains(&format!("method=\"post\" action=\"{action}\"")), "{page}");
     let (status, page) = live(&rig, &way, "contact").await;
     assert_eq!(status, StatusCode::SEE_OTHER, "a page is a folder's: {page}");
+    // Sent there, what was asked after its `?` goes with it as it came; and a site's own address keeps it too.
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let sent = |path: String| {
+        let (plain, rig) = (&plain, &rig);
+        async move {
+            let answer =
+                plain.get(format!("{}{path}", rig.url)).bearer_auth(&rig.token).send().await.unwrap();
+            assert_eq!(answer.status(), StatusCode::SEE_OTHER, "{path}");
+            answer.headers()["location"].to_str().unwrap().to_string()
+        }
+    };
+    assert_eq!(sent(format!("{way}contact?step=3&say=a+b%26c")).await, "contact/?step=3&say=a+b%26c");
+    assert_eq!(sent(format!("{way}contact?")).await, "contact/");
+    assert_eq!(
+        sent("/sites/shop?step=3&say=a+b%26c&by=0123abcd".into()).await,
+        format!("{way}?step=3&say=a+b%26c")
+    );
+    assert_eq!(sent("/sites/shop".into()).await, way);
 
     let refused = post(&rig, &way, "_forms/contact/contact?back=%2Fcontact", "email=ada&agree=on").await;
     assert_eq!(refused.status(), StatusCode::BAD_REQUEST);
@@ -412,4 +430,37 @@ async fn a_border_said_on_one_side_is_kept_and_published_after_every_sides_and_o
         ),
         "{said}"
     );
+}
+
+#[tokio::test]
+async fn a_sites_own_address_opened_in_a_browser_goes_through_the_client_and_on_to_the_site_with_its_query() {
+    let rig = shop().await;
+    let client = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let at = |path: &str| format!("{}{path}", rig.url);
+    let login = json!({ "email": "ada@example.com", "password": "correct horse", "page": true });
+    let response = client.post(at("/api/auth/login")).json(&login).send().await.unwrap();
+    let session = response.headers()["set-cookie"].to_str().unwrap().split(';').next().unwrap().to_string();
+    let signed: Value = response.json().await.unwrap();
+    let shows = signed["shows"].as_str().unwrap().to_string();
+    let opened = |path: String, cookie: bool| {
+        let (client, session) = (&client, &session);
+        let mut asked = client.get(at(&path)).header("accept", "text/html");
+        if cookie {
+            asked = asked.header("cookie", session);
+        }
+        async move {
+            let answer = asked.send().await.unwrap();
+            assert_eq!(answer.status(), StatusCode::SEE_OTHER, "{path}");
+            answer.headers()["location"].to_str().unwrap().to_string()
+        }
+    };
+    // Signed out, or with the cookie alone: through the client's page, told where to go on to, its query kept.
+    for cookie in [false, true] {
+        assert_eq!(opened("/sites/shop?from=mail".into(), cookie).await, "/?to=/sites/shop%3Ffrom%3Dmail");
+    }
+    // Sent on from there with what the page shows beside the cookie: on to the site, as it was asked (card 1288).
+    let way = opened(format!("/sites/shop?from=mail&by={shows}"), true).await;
+    assert!(way.starts_with("/sites/in/") && way.ends_with("/?from=mail"), "{way}");
+    let site = client.get(at(&way)).send().await.unwrap();
+    assert_eq!(site.status(), StatusCode::OK, "a way in asks for no one");
 }

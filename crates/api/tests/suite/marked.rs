@@ -56,7 +56,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 /// The project, its tables, a sprint and a note.
 async fn planned() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": PLAN, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     for table in ["sprints", "notes"] {
@@ -375,7 +375,7 @@ on:
 async fn a_card_added_or_changed_with_a_key_is_said_to_be_the_keys_doing_and_whoever_asks_what_it_holds_is_answered_for_it()
  {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let applied = rig.send("/api/apply", json!({ "source": LINKS, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

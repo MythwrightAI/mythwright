@@ -91,7 +91,7 @@ pub(crate) async fn rig(label: &str, removes: bool) -> Said {
     let rig = Rig::owned(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

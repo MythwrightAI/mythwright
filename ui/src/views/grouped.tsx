@@ -53,6 +53,7 @@ import { channelItems, holds, ofChannels, shows } from '../panelsought.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { amongChannels } from '../conversed.ts';
 import { gathered } from '../workspaces.ts';
+import { seatChannelIds } from '../seatchannels.ts';
 
 /** The groups and pins of channels whoever is signed in made, as the page draws them: kept with their account (`arrangedkept.ts`). */
 export const grouping = computed<Grouping>(() => groupingFrom(arrangement.value));
@@ -444,7 +445,15 @@ function channelsListed() {
   const { pinned: top, loose, groups: grouped } = arrangedOf(channels.value, grouping.value, listedHere);
   // Those in no group by what they belong to: the workspace's own, then each project's; and no two headings that read
   // the same, a project's branch named as a group being that group (`headed`).
-  const gatheredHere = gathered(loose, workspaces.value, projects.value, now);
+  // A blind council's seat channels are drawn under their council in its channel (`ChannelTree`), not among those in
+  // no group; one somebody pinned or put in a group of their own stays where they put it (card 1334).
+  const seated = seatChannelIds(channels.value);
+  const gatheredHere = gathered(
+    loose.filter((channel) => !seated.has(channel.id)),
+    workspaces.value,
+    projects.value,
+    now,
+  );
   const { groups, projects: branches } = headed(grouped, gatheredHere.projects);
   return { top, loose: gatheredHere.loose, projects: branches, groups, archived: archivedOf() };
 }

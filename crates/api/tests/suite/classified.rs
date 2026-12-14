@@ -64,11 +64,25 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/devices", Factory(MANAGED)),
     ("/api/gateway", Factory(MANAGED)),
     ("/api/callers", Factory(MANAGED)),
+    // Issuers the owner named by key (decision 0038): the factory's, held to `admin`; and the door a statement is
+    // brought to, which signs whoever it names in as signing in with a password does, and names no project.
+    ("/api/issuers", Factory(MANAGED)),
+    ("/api/signin", Factory(OUTSIDE)),
     ("/api/secrets", Factory(MANAGED)),
     ("/api/signins", Factory(MANAGED)),
     ("/api/system", Factory(MANAGED)),
     ("/api/machine", Factory(MANAGED)),
     ("/api/profiles", Factory(MANAGED)),
+    (
+        "/api/profile/vars",
+        Factory("what is true of this factory's profile, of no project, read by whoever reads blueprints"),
+    ),
+    (
+        "/api/project-aliases",
+        Door(
+            "D1: the ids projects had, each listed only where whoever asks opens the project it is now; set by `admin`",
+        ),
+    ),
     ("/api/setups", Factory(MANAGED)),
     ("/api/parts", Factory(MANAGED)),
     ("/api/bots", Factory(MANAGED)),
@@ -113,6 +127,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/asked", Door("D2: an ask, by the record it changes")),
     ("/api/following", Door("D2 and D4: what is followed, by its project")),
     ("/api/channels", Door("D4: a channel by its project")),
+    ("/api/invitations", Door("D4: an invitation by its channel, and its invitee's (cards 278, 1349)")),
     ("/api/messages", Door("D4: a message by its channel")),
     ("/api/attachments", Door("D4: an attachment by its channel or record")),
     ("/api/saved", Door("D4: a saved message by its channel")),
@@ -123,11 +138,16 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
         ),
     ),
     ("/api/inbox", Door("D11: a line by what it is of")),
-    ("/api/notices", Door("D11: a notice by its event's project")),
     ("/api/pages", Door("D5: a page by its place")),
     ("/api/code", Door("D5: a page's code by its place")),
     ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),
     ("/api/search/settings", Factory(MANAGED)),
+    (
+        "/api/together",
+        Door(
+            "each read asked of its own route as whoever asked them all, through every layer and door it has alone",
+        ),
+    ),
     ("/api/search/reindex", Factory(MANAGED)),
     ("/api/search/status", Factory("how many things the index holds, held to `admin`")),
     ("/api/events", Door("D6: an event by its project, its process or its row's place")),

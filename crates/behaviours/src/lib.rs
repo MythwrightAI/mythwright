@@ -46,6 +46,7 @@ pub mod later;
 pub mod merge_each;
 pub mod merge_train;
 mod merging;
+mod passing;
 mod plan;
 pub mod planning;
 pub mod pool;
@@ -102,8 +103,29 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/design", include_str!("../../../behaviours/std/design.js")),
     ("std/discussion", include_str!("../../../behaviours/std/discussion.js")),
     ("std/bot", include_str!("../../../behaviours/std/bot.js")),
-    ("std/council", include_str!("../../../behaviours/std/council.js")),
-    ("std/council-session", include_str!("../../../behaviours/std/council-session.js")),
+    // Its cases and its text, each a file of its own and one text as it ships: the cases first, read by its meta.
+    (
+        "std/council",
+        concat!(
+            include_str!("../../../behaviours/std/cases/council.js"),
+            "\n",
+            include_str!("../../../behaviours/std/council.js")
+        ),
+    ),
+    // Its cases, its text and how it talks it over, each a file of its own and one text as it ships: the cases first,
+    // read by its meta.
+    (
+        "std/council-session",
+        concat!(
+            include_str!("../../../behaviours/std/cases/council-session.js"),
+            "\n",
+            include_str!("../../../behaviours/std/council-session.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-talk.js"),
+            "\n",
+            include_str!("../../../behaviours/std/parts/council-session-captain.js")
+        ),
+    ),
     ("std/watch", include_str!("../../../behaviours/std/watch.js")),
     ("std/timed", include_str!("../../../behaviours/std/timed.js")),
     ("std/timed-cards", include_str!("../../../behaviours/std/timed-cards.js")),
@@ -119,6 +141,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/fill", include_str!("../../../behaviours/std/fill.js")),
     ("std/connect", include_str!("../../../behaviours/std/connect.js")),
     ("std/synced", include_str!("../../../behaviours/std/synced.js")),
+    ("std/retain", include_str!("../../../behaviours/std/retain.js")),
     ("std/requests", include_str!("../../../behaviours/std/requests.js")),
     ("std/ab", include_str!("../../../behaviours/std/ab.js")),
     ("std/contest", include_str!("../../../behaviours/std/contest.js")),
@@ -149,6 +172,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
     ("std/plan", "5"),
+    ("std/plan", "6"),
     ("std/feature", "6"),
     ("std/told", "6"),
     ("std/told", "7"),
@@ -163,14 +187,32 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "2"),
     ("std/council", "3"),
     ("std/council", "4"),
+    ("std/council", "5"),
+    ("std/council", "6"),
+    ("std/council", "7"),
+    ("std/council", "8"),
+    ("std/council", "9"),
+    ("std/council", "10"),
+    ("std/council", "11"),
+    ("std/council", "12"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
+    ("std/council-session", "3"),
+    ("std/council-session", "4"),
+    ("std/council-session", "5"),
+    ("std/council-session", "6"),
+    ("std/council-session", "7"),
+    ("std/council-session", "8"),
+    ("std/council-session", "9"),
+    ("std/council-session", "10"),
+    ("std/council-session", "11"),
     ("std/fill", "1"),
     ("std/fill", "2"),
     ("std/fill", "3"),
     ("std/fill", "4"),
     ("std/fills", "1"),
     ("std/fills", "2"),
+    ("std/fills", "3"),
     ("std/connect", "2"),
     ("std/synced", "1"),
     ("std/synced", "2"),
@@ -178,18 +220,24 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/runs-kept", "1"),
     ("std/runs-kept", "2"),
     ("std/agent-reactions", "1"),
+    ("std/agent-reactions", "2"),
+    ("std/profile", "2"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.
 pub fn register(into: &mut Shipped) {
     into.add(Arc::new(review::Review::default()));
-    into.add(Arc::new(review::Review::was()));
+    for was in review::Review::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(round::behaviour()));
     into.add(Arc::new(round::was()));
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
-    into.add(Arc::new(turn::was()));
+    for was in turn::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(keep::behaviour()));
     into.add(Arc::new(send::behaviour()));
     into.add(Arc::new(run::behaviour()));
@@ -202,7 +250,11 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(seat::behaviour()));
+    into.add(Arc::new(seat::was()));
     into.add(Arc::new(planning::behaviour()));
+    for was in planning::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
     for (name, version, holds) in merge_each::STANDS_IN {
@@ -220,8 +272,11 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
+    into.add(Arc::new(arrangement::was()));
     into.add(Arc::new(fleet::behaviour()));
-    into.add(Arc::new(fleet::was()));
+    for was in fleet::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(board::behaviour()));
     for was in board::was() {
         into.add(Arc::new(was));

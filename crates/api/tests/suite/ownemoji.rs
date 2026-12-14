@@ -194,7 +194,7 @@ async fn an_emoji_is_written_and_reacted_with_by_name_and_one_removed_is_its_nam
     let (status, done) = react(on_message.clone(), ":shipit:", true).await;
     assert_eq!(status, StatusCode::OK, "{done}");
     assert_eq!(done["reactions"][0]["emoji"], ":shipit:", "{done}");
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Mugs", "body": "" })).await;
     let card = card["id"].as_str().unwrap().to_string();

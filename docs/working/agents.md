@@ -229,7 +229,7 @@ the stand-in program (`crates/hosting/standin`).
 - Every turn is queued through `enqueue_chosen`; something new that gives an
   agent work goes through it, and something new that chooses among agents
   leaves out those a channel holds alone (`alone_in`, below) and external
-  agents (`Slot::external`).
+  agents (`Slot::external`), but where it gives a seat (`seated.rs`).
 
 ### Answers and posts
 
@@ -278,7 +278,9 @@ the stand-in program (`crates/hosting/standin`).
 - An agent is in a channel to listen, or only to answer what it is asked
   there (`Member::listens`, `channel_members.listens`). Only a listening agent
   is the channel's one agent, to whom messages naming nobody go (`heard.rs`),
-  and only listening ones count in `agent.present`. Where several listen (the
+  and only listening ones count in `agent.present`. An external agent that
+  listens is that agent only where no agent the factory starts listens there
+  (*External agents*, below). Where several listen (the
   fleets of several projects share the channel), what names nobody goes to
   the one whose project it names alone, else to nobody (`kernel::shared`;
   `fleet.md`, *Where a fleet reports*), and an agent asked in a channel that
@@ -337,9 +339,11 @@ the stand-in program (`crates/hosting/standin`).
   `slots`: what an instance holds is the truth, as whose an agent is is (`bringing`). Played by the API suite's
   `activating.rs`, the CLI's `activated.rs` and `ui/scripts/agentactivates.mjs`.
 - The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
-  agent is queued for a message or a comment it puts the agent's 👍 there (`taken`), as the turn begins
-  its ⏳ (`working`), and as the turn ends, however it ends, it takes the ⏳ off; each a setting, none
-  where emptied. It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
+  agent begins on a message or a comment it puts the agent's ⏳ there (`working`), and as the turn ends,
+  however it ends, it takes the ⏳ off; as a turn is queued it puts the agent's `taken` emoji, none since
+  version 3 (card 1312; 👍 before). Each is a setting, none where emptied: the agent's own on its instance
+  (`mw apply --process`, kept as the agent is brought up again), else the factory's variables
+  `reactions_taken` and `reactions_working`, else none and ⏳ (`mw help activates`). It hears `agent.turn.queued`, `.started` and `.finished` of its agent (`scope: fleet`, an
   agent of no project working anywhere), one run at a time in the order they were said, and passes by a
   turn that answers nothing (a card's round). `agent.turn.finished` says `reply_to` for it. Version 2 (card
   1204) also hears `agent.turn.handed` of its agent: a turn waiting for an agent stopped with `hand_on`, given to
@@ -394,6 +398,34 @@ the stand-in program (`crates/hosting/standin`).
   `env`). Off, which it is unless somebody says so, nothing is added. Played
   by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
   `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
+
+### The helpers a turn started (card 1324)
+
+- A program that hands pieces of its work to other agents (what some call
+  subagents) says so on its lines, and its package's `helper` rules read it
+  (`extensions::helped`): a helper is started by a line naming it with what
+  it was given to do, and a line naming one already started says what it
+  took (`tokens`, its whole so far; `adds`, a part, counted once for each
+  value of `once`). A helper's whole, where the program says one, is its
+  tokens, never its parts added up as well. The core names no program; a
+  package that says no `helper` reports none.
+- Kept with the turn: `Reply::helpers`, the turn's row's `helpers` column
+  (JSON, the agents' table step after `hears`), `TurnInfo::helpers`, handed
+  out with the agent's turns (`GET /api/agents/{name}/turns`, the history
+  drawer shows them under each turn and how many at its head) and said on
+  `agent.turn.finished`, measured as `agent.helpers_count`. One handed
+  without its words keeps how many and what each took, and not what each
+  was given to do. The Agent requests table says `helpers` and `helped`;
+  a card's cost and measures add them up (`deciding::spent`, `helpers`,
+  `helper_tokens`), and the example Card measures contract keeps both.
+- A helper's tokens are beside its turn's own, never in them. The claude
+  package reads its result's `usage` (its own loop alone, as its
+  documentation says) for the turn, and its helpers apart; its
+  `total_cost_usd` counts its helpers, and it says no cost of a helper by
+  itself. Written from its documentation and not tried against it. Played
+  by the claude package's `a-helpers` example, the extensions suite's
+  `manifests.rs`, the requested suite's `rows.rs` and the API suite's
+  `helpers.rs`.
 
 ### What waits for an agent: stopping it, and the order it takes it in
 
@@ -530,6 +562,11 @@ the stand-in program (`crates/hosting/standin`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
   `sees` in `/api/agents` and the add answer, `mw agent list`, `ui/src/sees.ts`).
+- A factory started with `--runs nothing` starts no agent's program
+  (`hosting::elsewhere`): a turn on an adapter that starts one
+  (`Adapter::starts_a_program`, all but the built-in assistant) fails at
+  once with the sentence, as `agent try` does. External agents and the
+  built-in assistant work as anywhere. Turns on a linked device are card 1364.
 - Test rigs hold no walls (`Walls::Open`). A test of a wall says how it is
   held (a stand-in that records what it was told to show, or the system,
   saying so where unsupported). A client check whose stand-in reads or writes
@@ -779,13 +816,45 @@ the stand-in program (`crates/hosting/standin`).
 - What is reported is that the two differ and where (`Agents::behind_by`, over
   `agents::came::differs`): `mw package list`, `mw status`, the package's
   line and page in the client (`ui/src/came.ts`, `views/came.tsx`), and refusal
-  messages (`package_note`, `unparted`). Nothing can tell a changed copy from
-  an older shipped one, so nothing says newer or older.
+  messages (`package_note`, `unparted`). Without an `origin.json` (installed
+  before card 298) nothing tells a changed copy from an older shipped one, so
+  nothing says newer or older.
+- Each install keeps where it came from beside the copy (`origin.json`,
+  `extensions::origin::Origin`, written by `Agents::add_package_from`): the
+  program, a folder, a file, an archive or text, its path, version, SHA-256
+  and the manifest as it came. `changed` (the copy differs from that manifest)
+  tells an edited copy from an earlier program's; `mw package list` and the
+  client say which (`copy_words`, `ui/src/came.ts`).
+- An archive (`extensions::archived`: tar, gzipped tar, zip, read by hand with
+  `flate2`) is sent by `mw` in base64 and installed only with its SHA-256
+  (`api` `routes/packaged.rs`); a folder's hash is `origin::files`. Checked by
+  the API suite's `provenance.rs`, the CLI suite's `provenance.rs` and the
+  extensions suite's `archived.rs`.
+- `version` and `requires` (`extensions::versioned`, `kernel::versions`) are
+  checked in `add_package_from`, which refuses unmet needs with a conflict,
+  and one (new or in place of its name, `take_what_came` included) at a
+  version another installed package's `requires` does not take
+  (`Versioned::broken_by`); `remove_extension` refuses a package another
+  installed one needs.
 - Taking the one that came is explicit (`Agents::take_what_came`,
   `POST /api/extensions/<name>/update`, `mw package update <name>|--all`,
   Update in the client): installed through `add_extension` (`admin`, the old
   copy kept once as `extension.was.yaml`, `package.added`, `settle_kept`);
   an identical one writes nothing; one not installed is refused.
+- Every install is a step of one or more (`Agents::add_packages_from`;
+  `add_package_from` is a step of one). The set is checked by
+  `versioned::unmet_together`: each member against the others as if in place,
+  and each package left as it is by `broken_by`. All or none.
+- On disk a step is `extensions::staged`: new copies written whole under
+  `extensions/.staged/new`, decided by `decided.json` renamed into place, then
+  each old folder renamed aside and the new one in. `staged::finish` at the
+  daemon's start rolls a decided step forward and an undecided one back.
+- A step finished at a start says `package.added` with `finished`. The doors
+  are `POST /api/packages` with `packages`, `POST /api/packages/update`
+  (`take_all_that_came`), `mw package add <a> <b>` and `update --all`.
+- `installing`, a lock of `Agents`, holds a step from its check to its last
+  rename. The cut part-way is played by the API suite's `onestep.rs`
+  (`staged::Stop`), restarting the daemon at each place.
 
 ## Making a package: Create extension (card 1123)
 
@@ -858,6 +927,18 @@ external agent is in a kept channel as a person is.
   from `forget_channel`), with the agent, and after an in-hand turn ends
   (`left_behind`). New per-conversation agent state is forgotten in
   `forget_place`.
+- **A blueprint brings an agent in with `channel.bring`** (`seating.rs`, card
+  1076 P3): to answer there only (`Channels::bring_asked`), through
+  `Agents::seat_in`, which takes `agents:write` of whoever applied it as
+  `bring_in` does, writing the channel, and `may_be_in`, refusing where the
+  agent may not be in a kept channel (where `reports_in`, for a fleet's
+  agents, passes over it). The scope is asked in the door, not as the
+  action's capability, so a blueprint that may bring one in only some of the
+  time (an open council never does) is applied without it. `channel.may_bring`
+  says, changing nothing, which of some agents `kept_out` keeps out (`why`,
+  `rule`, `way`) and whether the applier holds `agents:write`: what a blind
+  council is refused or left open by (`docs/working/channels.md`, *Blind
+  seats*).
 - The three shipped packages declare `wall.signin` (`docs/extensions.md`
   says what is unverified). An older installed copy declares nothing until
   updated, and its agents are refused kept channels meanwhile. A fleet whose
@@ -882,7 +963,79 @@ external agent is in a kept channel as a person is.
   `work.worked`), `enqueue_chosen`, `dispatch` (a message naming it starts
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
-  left in hand for it.
+  left in hand for it. The one exception is a seat (below).
+- **What names nobody, where it is the one talked to** (`heard.rs`,
+  `Agents::tell_heard` in `external.rs`, card 1373): a person's message
+  naming nobody goes to its box where a started agent's would be a turn: in
+  a thread, where it spoke last (or the root names it, or it answered there;
+  `agent_in_thread` counts external members that are up); in the channel,
+  where it listens (brought in by a door: `channel add`, `bring_in`) and no
+  agent the factory starts listens there, so a fleet's architect is never
+  made one of two. Several external listeners are chosen among as started
+  ones are (`kernel::shared`). One brought in by being named listens not.
+  The line is `Tell::named` with why `heard` (`external::HEARD`), so `hears`
+  `named` delivers it, told once, only where it may read the channel and is
+  not in the conversation; the away note follows as for a name. Played by
+  the API suite's `listened.rs` and the CLI suite's `waited.rs`.
+- **A seat of a review or a council may be an external agent's**
+  (`crates/agents/src/seated.rs`, card 1336). Whoever asks for a seat says
+  so (`external` of `agent.task` and `agent.draw`; `std/review` 14,
+  `std/seat` 2 and `std/council-session` 11 do), and then it is chosen as
+  any agent is: by role (`Agents::could_sit`, its slot's `role`, given at
+  `invite` or by `PATCH /api/agents/<name>` with `role`, `Agents::sits_as`,
+  `mw agent role`, by whoever holds `agents:write` and never itself), from
+  a list, or by name. Its turn is queued with `Agents::enqueue_seat` and
+  has no worker (`wake` hands an external slot to `waits_outside`): it
+  stays `queued`, told by a `told` line in its box (`why: seat`, about the
+  turn, opening the card or the channel, said once by the turn,
+  `tell_seat`). It answers with `POST /api/agent/seats/<turn>` (`words`,
+  `choice`; `mw agent answer`), its own credential alone
+  (`answer_seat`): the turn is begun where it is still `queued` (one write
+  with `agent.turn.started`, `external: true`) and concluded as a
+  program's reply is, `DECISION: <choice>` written in and taken out as
+  `run` does. `GET /api/agent/seats` (`mw agent seats`) lists its seats
+  waiting. **Its time**: `until` is set for it whatever the step says,
+  the least of the step's limit, `within`, and `waits` (`seated::WAITS`, a
+  day, where unsaid; a review row's `seat_waits`, a council's `waits`). A
+  task on the journal's clock (`timed`, once per turn, in `Inner::timed`)
+  calls a seat still waiting off at its end (`call_off_unbegun`, "walls
+  did not answer within 2h, ..."), which a council counts as neither.
+  Started again, the daemon wakes each slot with turns waiting, an
+  external one re-arming its seats' times (a time that passed meanwhile
+  ends the seat at once), ending one found `answered` and putting one
+  found `running` (stopped as its answer was written) back to `queued`.
+  Everything else that ends a seat ends this one: the step let go of
+  (`StopOnDrop`), a card moved away, a council decided, the agent stopped
+  (`on_stop: fail`). Tests: the agents suite's `seats.rs`, the API suite's
+  `seatedout.rs`.
+- **A seat may be kept off the program that did the work**
+  (`program_apart` of `agent.task`, `chosen::Apart`, card 1337): the
+  worker by name (or `agent:<name>`, as a card's assignee says it), its
+  program its slot's `adapter`. Kept out: the worker, and any agent the
+  factory starts on that adapter, by role, by name, or as a conversation's
+  holder. An external agent's program is its slot's `program` (card
+  1346, a column of `slots`): a word given on the invitation (`Invite`'s
+  `program`, `invite --program`), or by `PATCH /api/agents/<name>` with
+  `program` (`Agents::works_with`, `mw agent program`, whoever holds
+  `agents:write`, never itself), or said by the agent as it joins where
+  neither did (`join_saying`, `POST /api/agent/join` `program`, `agent join
+  --program`; the person's word stands over it, and `Joined` answers what
+  is kept). The row and `agent.slot.updated` (`program`) are one write.
+  `Slot::program_of` is what `Apart` matches: an external agent's word or
+  a started agent's `adapter`, each as a name is written (`slug`), so
+  `Pen And Ink` meets `pen-and-ink`. Unsaid, it is on no program: as a
+  seat it is on none kept out; as the worker only it is kept out. Shown in
+  `agent list` (`works with …`) and the client's agent details (*Works
+  with*). Nobody left fails the seat with a sentence naming those kept out.
+  `std/review` and `std/seat` pass the card's assignee where the row says
+  `another_program` (handed down by `segments::SEATED`).
+- **Counted among who reviews** (card 1345): `agent.outside`
+  (`crates/agents/src/present.rs`) lists the external agents listed with a
+  project that sit in a role, as `could_sit` would offer them (active, not
+  leaving, not a kept channel's alone); `std/arrangement` counts each as
+  one of its role for a stage that reviews (`docs/working/fleet.md`).
+  `agent.slot.stopped` and `agent.slot.removed` say `adapter`, so that the
+  project's fleet hears an external agent's going by it.
 - Its credential is stored only as a hash. It joins with an invitation
   (`crates/people/src/enrolled.rs`, in `kv` by the secret's hash, not copied):
   `Agents::invite` by whoever may add agents and holds its scopes
@@ -900,7 +1053,9 @@ external agent is in a kept channel as a person is.
   name and factory address (`crates/commanded/src/joined.rs`); commands run as it by
   `--as` or `AGENT`; a credential flag, `TOKEN_FILE` and `TOKEN` take
   precedence. `agent join` also prints the lines a coding agent's instructions
-  file needs (`external::instructions`), which steer it to `mw --as`.
+  file needs (`external::instructions`), which steer it to `mw --as` and
+  to waiting with `agent connect --wait 110`, bounded so that a program that
+  asks and ends can wait (card 1374).
 - The MCP door (`crates/mcp/src/lib.rs`, `mw mcp --as <name>`) is only for an
   app that cannot run commands. Over stdio, no listener; JSON-RPC by hand on
   `serde_json`; both eras (per-request `_meta` version 2026-07-28, and
@@ -918,8 +1073,9 @@ external agent is in a kept channel as a person is.
   would cut off unanswered, is refused with what to ask instead (`stays`, card
   1157, E5 of `docs/design/external-agents.md`): any `--follow` (`events`
   names `events --limit 20`, `inbox` names `agent connect --waiting`, the rest
-  "ask it without `--follow`"), and `agent connect` without `--waiting`. So an
-  agent reached only through the door never opens a stream and reads as away.
+  "ask it without `--follow`"), and `agent connect` without `--waiting` or a
+  `--wait` of 110 seconds at most. So an
+  agent reached only through the door is connected only while it so waits.
   Played by the CLI suite's `mcp.rs`.
 - **Connected or away** (`crates/agents/src/connected.rs`, card 1153, E1 of
   `docs/design/external-agents.md`): connected while at least one
@@ -928,7 +1084,17 @@ external agent is in a kept channel as a person is.
   holds what `Agents::connected` answers for as long as the stream lives, so
   it goes however the stream ends: the agent's program closing or killed (found
   at once, by hyper reading the connection), its credential withdrawn (the
-  stream ends itself), the daemon stopping. A machine that goes silent without
+  stream ends itself), the daemon stopping. **Its grace** (card 1373): the
+  last closing is said away only once the slot's `grace` (`slots.grace`, ms,
+  agents step 31; null is `slotted::external::GRACE`, 10 s; at most an hour)
+  runs out with none opened again, waited on the journal's clock by a task
+  holding `Presence` weakly; `left` is when it closed. Meanwhile it reads
+  connected, and `agent.slot.closed` (ephemeral: `since`, `closed`, `until`)
+  says so. A stream opened within it says nothing. `0s` is away at once; a
+  stopped agent (`put_out`, `Presence::ends_grace`) has none. Set by `PATCH
+  /api/agents/<name>` `grace` (`Agents::grace`, `mw agent grace`), whoever
+  holds `agents:write`, never itself; row and `agent.slot.updated` one write.
+  A machine that goes silent without
   closing reads connected until its system gives the connection up; nothing
   is delivered by presence. The first stream opening and the last closing are
   each one write of the factory's journal through one ordered queue (a guard
@@ -938,7 +1104,8 @@ external agent is in a kept channel as a person is.
   order (`Agents::away_as_it_stops`, right after serving stops in
   `Node::stop_telling`) sends one write of every agent still counted through
   the same queue, after what was queued, with `stopping: true`, before
-  `system.stopped`; from then on nothing opens or closes. A crash leaves
+  `system.stopped`, one within its grace as having left when it closed; from
+  then on nothing opens or closes. A crash leaves
   `{ since }` with no `left`: read as away, connected until the factory
   stopped (`until_stopped`). `Standing` says `connected`, `last_connected`,
   `until_stopped`; `mw agent list` and the client's line say `joined,
@@ -966,9 +1133,9 @@ external agent is in a kept channel as a person is.
   while it is away is said in its thread with no note after it; and only for
   a message said while this daemon has been counting who is connected (its
   `ts` not before `Presence::began`): a message heard again after a stop gets
-  none. Nor where it is connected, or left after the message was said (the
-  listener may come to a message a moment after it was said): it was there
-  to be told. The note names it without `@`, so it tells nobody and asks nobody.
+  none. Nor where it is connected, or left after the message was said, or
+  was within its grace then (`Presence::there_at`; the listener may come to
+  a message a moment after it was said): it was there to be told. The note names it without `@`, so it tells nobody and asks nobody.
   The client says `away` under it in each `@` list (`under`'s `away`,
   `awayNow` in `views/who.tsx`), as at a conversation's head.
 - **A card given to it is told** (`crates/agents/src/given.rs`, card 1152, E0
@@ -1042,7 +1209,11 @@ external agent is in a kept channel as a person is.
   reads `waiting` whole once, prints it as connecting does, says on its error
   stream how many lines wait (or that nothing does) and ends; it opens no
   stream, so it never makes the agent connected. `--waiting` is read before
-  anything is sent (`Heed::check`). It is what the MCP door offers. A mention in a card's comment is printed as any line, live and
+  anything is sent (`Heed::check`). It is what the MCP door offers.
+  `agent connect --wait <seconds>` (`followed::wait`, card 1373) connects for
+  at most that long (1 to 86400): what waited, else the first line told, and
+  it ends (`Ended::Came`); nothing told, it says so on its error stream; exit
+  0 either way. The door runs it up to `offered::DOOR_WAITS_AT_MOST` (110 s). A mention in a card's comment is printed as any line, live and
   across a restart (`--json` gives a record's line `where` the record, `who`
   and `words` from its history, in `inbox --follow` too). Played by the API
   suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
@@ -1176,7 +1347,8 @@ external agent is in a kept channel as a person is.
   the crate `requested`), declared as every node starts (`Requested::open`, again where an earlier program declared
   it, `DECLARED`), so a new factory has it and one from before is given it as it starts: a channel's message, a reply
   that named nobody and asked the agent it answers, a card's comment, a page's or a document's reply or comment, a
-  council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
+  comment on words of an article read beside a page (`from: article`, the article's address in `article`, card
+  1289), a council's seat and a blueprint's step. Its rows are the factory's (`by_hand: false`, written as the system), read
   by whoever holds `agents:read` (`reads`), and each held to whoever opens both where it was asked (its `project` or
   `workspace`) and the agent's own project (`agent_project`; an agent of none is everybody's): `Opens::row_opened`
   and `Collection::placed`, as a page is held to its place (decision 0012, D5).

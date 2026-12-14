@@ -127,7 +127,11 @@ impl Form {
         }
         // C3: no field of the table is guarded, since every field of a row sent is asked of whoever sends.
         if let Some(field) = table.fields.iter().find(|field| {
-            !field.takes.is_empty() || !field.takes_of.is_empty() || field.takes_each || field.stands
+            !field.takes.is_empty()
+                || !field.takes_of.is_empty()
+                || field.takes_each
+                || field.takes_named.is_some()
+                || field.stands
         }) {
             return refused(format!(
                 "is not made: writing its field `{}` takes more than writing a row, and a form's sender holds only that",

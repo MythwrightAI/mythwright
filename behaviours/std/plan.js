@@ -6,7 +6,7 @@
 //   ```tickets
 //   [
 //     { "title": "Lay the floor", "body": "What is wanted, and how one would know it is done." },
-//     { "title": "Put the shelves up", "after": [1] }
+//     { "title": "Put the shelves up", "after": [1], "labels": ["carpentry"], "kind": "feature", "priority": "high" }
 //   ]
 //   ```
 //
@@ -16,8 +16,14 @@
 // block is replaced in the document by the list of the cards it came to,
 // so that asked for it again it adds nothing. The cards are added to the
 // board's first column, and with `ready` are made ready once each says
-// what it waits on, and not before. What a block says and what it comes to
-// are `tickets.read`'s and `tickets.filed`'s: nothing is worked out here.
+// what it waits on, and not before. A ticket's `labels`, `kind` (one of
+// the board's kinds, by what it is called) and `priority` (one of the
+// words its priority offers) are its card's, so that a stage that gives
+// cards by label (`gives = "labels"`, `gives_to`) routes them as any; a
+// label is taken as adding a card takes one, and a kind or priority the
+// board has not got adds no card at all, and is said with what it has.
+// What a block says and what it comes to are `tickets.read`'s,
+// `tickets.given`'s and `tickets.filed`'s: nothing is worked out here.
 //
 // What the blueprint of the same name did (`blueprints/std/plan.bp`,
 // version 4), as a blueprint: its steps decided one after another under
@@ -26,7 +32,7 @@
 
 var meta = {
   name: "std/plan",
-  version: 6,
+  version: 7,
   description: "Adds the tickets a plan ends with to the board as cards.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
@@ -38,8 +44,11 @@ var meta = {
     { name: "channel", kind: "text", default: "", sentence: "Where it is said that they were added; nowhere if empty." },
     { name: "wrote", kind: "text", default: "", sentence: "Who wrote the plan, where known: an agent (`agent:<name>`) is said in each card's history." },
   ],
-  does: ["fs.read", "tickets.read", "channel.post", "board.add", "tickets.filed", "board.update", "board.move", "fs.write"],
-  holds: ["board", "channels", "projects"],
+  does: [
+    "fs.read", "tickets.read", "board.list", "record.list", "tickets.given", "channel.post", "board.add", "tickets.filed",
+    "board.update", "board.move", "fs.write",
+  ],
+  holds: ["board", "records", "channels", "projects"],
   ends: ["on"],
   cases: [
     {
@@ -79,6 +88,47 @@ var meta = {
         { key: "linked", do: "board.update", with: {}, must: true, each: [{ id: "shop-2", fields: { after: ["shop-1"] } }] },
         { key: "readied", do: "board.move", with: {}, must: true, each: [{ id: "shop-1", to: "ready" }, { id: "shop-2", to: "ready" }] },
       ] },
+    },
+    {
+      name: "a ticket's labels, kind and priority are its card's, the kind read as the board calls it",
+      view: {
+        about: { project: "shop", path: "docs/plans/a.md", ready: false, channel: "", wrote: "" },
+        done: [
+          { key: "doc", do: "fs.read", status: "ended", output: { content: "…" } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "read", tickets: [{ title: "A", labels: ["ui"], kind: "Bug", priority: "high" }, { title: "B" }] } },
+          { key: "board", do: "board.list", status: "ended", output: { choices: { priority: ["urgent", "high", "normal", "low"] } } },
+          { key: "kinds", do: "record.list", status: "ended", output: { items: [{ id: "shop-kinds-1", data: { title: "Bug" } }] } },
+          { key: "given", do: "tickets.given", status: "ended", output: { came: "given", given: [{ labels: ["ui"], fields: { kind: "shop-kinds-1", priority: "high" } }, { labels: [], fields: {} }] } },
+        ],
+      },
+      answer: { do: [
+        { key: "doc", do: "fs.read", with: { path: "docs/plans/a.md", missing_ok: true }, must: true },
+        { key: "tickets", do: "tickets.read", with: { content: "…" }, must: true },
+        { key: "board", do: "board.list", with: { project: "shop", ids: [] }, must: true },
+        { key: "kinds", do: "record.list", with: { project: "shop", collection: "kinds" }, must: true },
+        { key: "given", do: "tickets.given", with: {
+          tickets: [{ title: "A", labels: ["ui"], kind: "Bug", priority: "high" }, { title: "B" }],
+          kinds: [{ id: "shop-kinds-1", data: { title: "Bug" } }], choices: { priority: ["urgent", "high", "normal", "low"] },
+        }, must: true },
+        { key: "added", do: "board.add", with: {}, each: [
+          { project: "shop", title: "A", body: "\n\nFrom the plan docs/plans/a.md.", fields: { after: [], kind: "shop-kinds-1", priority: "high" }, wrote: "", labels: ["ui"] },
+          { project: "shop", title: "B", body: "\n\nFrom the plan docs/plans/a.md.", fields: { after: [] }, wrote: "" },
+        ] },
+      ] },
+    },
+    {
+      name: "tickets that say what the board has not got add no card, and it is said why",
+      view: {
+        about: { project: "shop", path: "docs/plans/a.md", ready: false, channel: "shop", wrote: "" },
+        done: [
+          { key: "doc", do: "fs.read", status: "ended", output: { content: "…" } },
+          { key: "tickets", do: "tickets.read", status: "ended", output: { came: "read", tickets: [{ title: "A", labels: ["ui"] }, { title: "B", priority: "asap" }] } },
+          { key: "board", do: "board.list", status: "ended", output: { choices: { priority: ["high", "low"] } } },
+          { key: "given", do: "tickets.given", status: "ended", output: { came: "unfit", why: "the priority of ticket 2, `asap`, is none of the board's priorities (high, low)" } },
+          { key: "unfit", do: "channel.post", status: "ended", output: {} },
+        ],
+      },
+      answer: { end: "on", said: { cards: [] } },
     },
     {
       name: "a run begun where each card was a decision of its own goes on so",
@@ -179,19 +229,49 @@ function next(view) {
       return none;
     }
     var listed = tickets.tickets || [];
+    // What the tickets give their cards beyond a title, a body and their
+    // waiting, asked only of tickets that say any of it; the board's
+    // priorities and its kinds read only where a ticket names one.
+    var saying = function (key) {
+      return listed.some(function (item) { return item[key] !== undefined && item[key] !== null && item[key] !== ""; });
+    };
+    var gave = [];
+    if (saying("labels") || saying("kind") || saying("priority")) {
+      var board = saying("kind") || saying("priority") ? s.need("board", "board.list", { project: about.project, ids: [] }) : {};
+      var kinds = saying("kind") ? s.need("kinds", "record.list", { project: about.project, collection: "kinds" }) : {};
+      var given = s.need("given", "tickets.given", { tickets: listed, kinds: or(kinds.items, []), choices: or(board.choices, {}) });
+      if (given.came === "unfit") {
+        // Said, with why; nothing is added, and the plan keeps its block
+        // to be put right and saved again.
+        if (about.channel !== "") {
+          s.need("unfit", "channel.post", {
+            channel: about.channel,
+            body: about.path + ": no card was added from its tickets: " + or(given.why, "") +
+              ". Put them right in the plan and save it again: a ticket's `labels` are words, its `kind` one of the board's kinds by what it is called, and its `priority` one of the words the board's priority offers.",
+          });
+        }
+        return none;
+      }
+      gave = or(given.given, []);
+    }
     // A card for each ticket, where cards begin; none made ready yet, since
     // a card is not to be begun before it says what it waits on. One
     // decision over them; a run begun card by card goes on so.
-    var card = function (item) {
-      return {
+    var card = function (item, at) {
+      var made = {
         project: about.project, title: or(item.title, null),
         body: or(item.body, "") + "\n\nFrom the plan " + about.path + ".", fields: { after: [] }, wrote: about.wrote,
       };
+      var its = gave[at] || {};
+      if (its.labels && its.labels.length > 0) made.labels = its.labels;
+      var fields = its.fields || {};
+      for (var name in fields) made.fields[name] = fields[name];
+      return made;
     };
     var added = [];
     if (s.done["added-1"]) {
       for (var at = 0; at < listed.length; at++) {
-        var one = s.may("added-" + (at + 1), "board.add", card(listed[at]));
+        var one = s.may("added-" + (at + 1), "board.add", card(listed[at], at));
         if (one.status !== "ended") unadded(s, about, one, "added");
         added.push(one.output || {});
       }

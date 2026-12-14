@@ -17,6 +17,10 @@ test = false
 doctest = false
 
 [dependencies]
+brand = { workspace = true }
+# The check of a statement an issuer signed (`issuers`, `stated`): Ed25519, by the crate that holds the
+# installation's keys, with nothing of a signature written here.
+link = { workspace = true }
 behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }

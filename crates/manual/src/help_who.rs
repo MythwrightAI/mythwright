@@ -364,6 +364,7 @@ name, and no folder."
         "device" | "devices" => format!(
             "{cli} device list | invite <name> [--expires 3d] [--at http://host:port]... | remove <name>
 {cli} device join <invitation> [--allow shell,fleet] | leave
+{cli} device programs [<name> | --none]
 
 One device is the hub: it runs the blueprints. `{cli} device invite builder-1`
 on the hub prints an invitation and the command to run on the other device;
@@ -387,7 +388,13 @@ compare with what the other side shows. A member can limit what its hub may
 do on it with `--allow`.
 
 A lone decision leaves nothing behind. To host something on another device,
-start a blueprint there: a decision `instance.start` with `device`."
+start a blueprint there: a decision `instance.start` with `device`.
+
+A factory started with `--runs nothing` runs no program on its own machine
+(`{cli} help up`). `{cli} device programs builder-1` names the device a step's
+program goes to where its step names none, as `device: builder-1` would send
+it; `--none` names none, and such a step is refused, saying where to send it.
+With no name it says how things stand. Naming one takes `admin`."
         ),
         "key" | "keys" | "give" => format!(
             "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>
@@ -418,6 +425,19 @@ a script needs and it holds only those: `{cli} key ci --scope board:read
 --scope search`. One you do not hold yourself is refused by name. A key made
 with a key holds no more than that key.
 
+`run:<name>` lets a key, a person or an agent apply one blueprint, and
+apply it again, and no other: `{cli} key deploy --scope run:deploy`, or
+`{cli} give <email> run:std/agent`. `blueprints:run` is every blueprint's,
+and whoever holds it holds each `run:<name>` already. A blueprint is named
+whole, without its version and with no pattern. What the blueprint's steps
+take is held on top, and so is what it says whoever applies it holds
+(`requires` in its meta); a blueprint that calls another needs that one's
+too, and so does whatever applies one for you: adding or setting up a
+project asks `std/project` and each thing it is given, a setup each it
+names, an agent added by hand `std/agent` and what it activates, an offer
+what it begins, a comparison what it starts. Loading, removing and
+stopping blueprints take `blueprints:run`.
+
 Whoever holds a key is told only of the events its scopes let it read.
 A service sends it as `Authorization: Bearer <token>`; `{cli} help api` is
 the HTTP API it is used with, every route and the scope each takes.
@@ -431,197 +451,6 @@ Taken away, it goes from the keys they made too, which keep the rest of
 what they held.",
             prefix = brand::ENV_PREFIX
         ),
-        "channel" | "channels" | "speaker" | "post" | "read" | "thread" | "threads" => format!(
-            "{cli} channel list | channel create <name> [--project P | --workspace W] | channel remove <name> [--force]
-{cli} channel create <name> --kept [--alone] [--topic T] [--member WHO]...
-{cli} channel keep <channel> | channel open <channel> [--name NAME]
-{cli} channel archive <channel> | channel unarchive <channel>
-{cli} channel rename <channel> <name> | channel describe <channel> [words...]
-{cli} channel manager <channel> <who> [--not]
-{cli} channel docs <channel> [add|remove <document>]
-{cli} channel pins <channel> | channel pin <channel> <tab> [--everyone] | channel unpin <channel> <tab> [--everyone]
-{cli} channel end <channel> <message>
-{cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
-{cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
-{cli} channel belongs <name> --project P | --workspace W
-{cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
-{cli} channel speaker [name]
-{cli} read <channel> [--limit N] | read <channel> --thread <message>
-{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
-{cli} attachment remove <message> <id>
-
-`{cli} post` says something in a channel, with whatever is attached to it
-(`--attach`, once for each file). `--thread <message>` says it under that
-message, which is how a thread is begun and gone on with; `{cli} read`
-says which messages have something under them. An agent's own post, made
-while it is answering somebody in a thread of that channel, is said in
-that thread without being told so, as its answer is: `--top` says it in
-the channel itself. Anybody else, and an agent that is not answering
-there, posts in the channel unless a thread is said.
-An agent given a grant posts for whoever gave it with `--grant <id>`:
-words alone, addressed to the one member the grant names, and shown as
-theirs through the agent, as `{cli} read` prints it: `[Ada (through
-helper)]` (`{cli} help grant`).
-
-A file attached that is one of the channel's project's files, which you
-may read, is posted as that file and not as a copy: the message names
-it by its project and path, and whoever reads the message reads the file
-as it is then, as far as they may read that project's files. `--copy`
-posts a copy of it all the same; a file moved to the Trash since is said
-to be there, with Restore for whoever may give it back.
-`{cli} attachment remove <message> <id>` takes something off a message,
-for whoever said it or manages the channel, which says what was taken off
-and by whom; a file of a project stays, a copy goes to the Trash.
-
-`--mark` says what the message is, where the channel's agents talk things
-over (`std/discuss`): `plan`, a plan or proposal of an agent's, which the
-others discuss before anything is done; `discuss`, a person's asking the
-agents it names (two or more) to talk it over in a thread. Nothing reads
-either from what a message says. `channel end <channel> <message>` ends
-the discussion whose thread hangs from that message, going or waiting for
-you, for whoever may write in the channel: what its agent has in hand is
-called off, and it is said to have been ended by you.
-
-A channel belongs to a project or to a workspace (`{cli} help workspace`):
-one or the other, never both and never neither. It is said as the channel
-is made, and one made with neither said is the own of the usual workspace,
-the one that was made first; `channel belongs` changes it afterwards. It
-says where the channel is listed and whose the bot is there, and nothing of
-who may read it. `channel belongs <name> --nothing` is refused: a channel
-is put in another project or workspace, and never taken out of all. It is
-refused, too, for a project's own channel while that project's fleet is
-running and posts there: stop the fleet first. A project that is forgotten
-leaves its channels to the workspace it was in.
-
-A channel may be kept to its members (`--kept`; in the client, Private):
-read by whoever is in it and by nobody else, by any way of reading there
-is. To everybody else it is not there: not listed, not found, and asked
-for by its id it is answered as a channel that was never made. It is
-called what it was made as, which another may be called too, and is named
-by its id (`{cli} channel list` says it; these commands also take what it
-is called, where one channel you read is called so). `--member` puts
-somebody in it from the first, once for each: a person by name or as
-`user:<id>`, an agent as `agent:<name>` or by its name.
-  `channel keep`   keeps an open channel, by somebody who is in it. Its
-                   name is free from then, and what was said in it is its
-                   members' to read. Refused while an agent in it could be
-                   in no kept channel (`{cli} help wall`), or is being
-                   asked something there: the sentence says which.
-  `channel add`    adds a person or an agent, by somebody who is in it;
-                   nobody adds themselves. They read what was said so far.
-  `channel leave`  takes you out; `--agent NAME` takes an agent out, with
-                   what it kept of the channel. The last person in a kept
-                   channel does not leave it: add somebody, or have the
-                   owner open it or remove it.
-  `channel alone`  says its agents are asked nowhere else (`on`), for what
-                   is most closely held: an agent in it is given no work
-                   anywhere but there, and is in no other kept channel.
-  `channel open`   opens it again, which is the factory's owner's to do
-                   and nobody else's: anybody who may read channels then
-                   reads everything said in it. It takes a name among
-                   those channels share, `--name` where its own is taken.
-  `channel from`   opens a conversation (`{cli} help inbox`) as a channel,
-                   by somebody who is in it: kept to its members as it
-                   was, with everything said so far, and listed among
-                   their channels from then, called `--name` or what it
-                   was about. It is not undone.
-`{cli} read` and `{cli} post` take a kept channel, and a conversation, by
-its id.
-What is not held is in docs/status.md: whoever has this device reads its
-files, what was said while a channel was open was said to everybody, and
-a member can repeat what they read.
-
-`{cli} channel archive <channel>` archives a channel, by whoever may write
-in it (of a kept one, one of its members, or the owner): it is read and
-searched by whoever read it, as before, and nobody says anything there, a
-person, an agent, the bot and a blueprint's decision alike, each told that it
-is archived. No agent is asked anything there, and nothing that waits in
-it is counted as unread. It is refused while something that is running
-says it posts there, or an agent is being asked something there: stop
-that first, or wait for the agent. `channel unarchive` gives it back as
-it was, with everything it held.
-
-`{cli} channel rename <channel> <name>` calls a channel something else, by
-whoever manages it: an open one by its name, which is made of the
-words as any name is and is refused where another channel has it, and a
-kept one, or a conversation, by what it is called, its id staying as it
-was. What was said there, who is in it and where it is listed stay, and
-what was written as its name in a message stays as it was written. It is
-refused for an archived channel (give it back first), while something
-that is running finds it by what it is called (a fleet in its project's
-channel: stop that first, or it would make another of the old name), and
-while an agent is being asked something in an open one.
-
-`{cli} channel describe <channel> [words...]` says what a channel is for,
-on one line shown under its head; with no words it says nothing. It and
-a rename are its managers' to do: whoever made it, whoever a manager
-names one (`{cli} channel manager <channel> <who>`, and `--not` for no
-longer one, the last manager staying), every person in a conversation,
-and whoever manages the factory. A channel made before channels had
-managers has none until whoever manages the factory names one.
-
-`{cli} channel docs <channel>` lists the documents a channel keeps to
-hand, the same for everybody in it: a library's record by its id
-(`shop-docs:guides:install`), or a project's file as `<project>/<path>`
-(`shop/README.md`). `add` and `remove` change the list, by whoever may
-write in the channel, and somebody adds only what they may read. Each is
-listed as whoever looks may read it: by what it is called, or as gone, or
-as kept from them. An agent asked something in the channel is told those
-it may read, by what each is called and where it is, and reads them for
-itself. `{cli} help pins` says what pinning a tab to its Tools panel does.
-
-`{cli} channel remove <name>` takes a channel away into the Trash: its
-messages go with it, what was attached to them, and what the journal and
-the search index kept of them. `{cli} trash restore <id>` gives it back
-whole (`{cli} help trash`); where the factory keeps nothing that is
-deleted (`trash --keep 0`) it is gone at once, for good. It is the owner's
-to do. It is refused while something that is running says it posts there
-(a fleet in its project's channel, a bot), and says which: stop that
-first, or say `--force`, and what it says there next fails.
-
-A channel's members are people, agents and bots (`channel add`, `channel
-leave`; an agent is also brought in as it is added, `agent add --channel`).
-What this factory's
-blueprints say in one is said by one bot, `conductor` unless it has been
-called something else: a fleet reporting, a stage, a card's round. Which
-blueprint it was, and which run and step, is kept on each message:
-`{cli} read <channel> --json` has it as `said_by`, and in the client it is
-where the bot is read about, not in the channel. A blueprint whose `channel.post` says `as` speaks as the bot it names, and an
-agent in its own name.
-
-`{cli} channel speaker` says what the bot is called, and `{cli} channel
-speaker <name>` calls it something else, which is the owner's to do. What
-was said before keeps the name it was said under. The name is the bot's
-own: a new agent cannot be given it. An agent that had it before is kept,
-and the two are told apart by kind (an agent, a bot).
-
-The bot takes commands and nothing else: it has no model. A message that
-names it (`@conductor board`) is one of
-
-  status | processes | process <id> | stop <id> | apply <name> ...
-  board <project> | board columns | add | move | give | set | press | history | cost
-  record list | show | add | set | comment | remove
-  agent list | agent stop <name> [--idle] | agent move <name> <project>|--none
-  read <channel> | post <channel> <message...> | channel rename <channel> <name>
-  inbox [--all] | inbox read <line>|--all | inbox away <line>
-  project environment <project> [<env> run <branch>]
-  compare [list] | compare show | compare end | search <words...>
-  emit <topic> [k=v]... | help
-
-each as `{cli} help` writes it (`@conductor help` lists them whole), with or
-without `{cli}` before it, and in a project's channel with the project left
-out. Each is done as whoever said it, with what their key holds and never
-more than the bot may ask: nobody is let do by asking the bot what `{cli}`
-would refuse them. A command it cannot read is answered with what is wrong,
-words near one with that one, anything else once with this list; a name in
-code or a quotation (a line that begins with `>`) is shown, not said, and
-not answered. To be understood in ordinary words, ask an agent by its name.
-
-In a project's channel the bot is that project's. What is running and who
-is up are that project's there; another project's board is not read, its
-card not moved and its agent not stopped, and an event said there says
-whose it is. In a channel that is no project's it is the factory's."
-        ),
         "inbox" | "to" | "conversation" | "conversations" => format!(
             "{cli} inbox [--all]
 {cli} inbox --follow [--json]
@@ -631,11 +460,18 @@ whose it is. In a channel that is no project's it is the factory's."
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]
 {cli} inbox away <line>
+{cli} inbox accept <line> | inbox decline <line>
+{cli} inbox kinds [--project P]
+{cli} inbox on|off|usual <kind> [--project P] [--everybody]
 {cli} to <who>[,<who>...] [--subject S] <words...>
 
 Your inbox is the box of what was addressed to you: each conversation you
 are in, each message that names you with `@` in a channel you may read,
-and what a blueprint told you. `{cli} inbox` lists what waits there, the
+what a blueprint told you, and news of what happened that you are told
+(a notice: a card added, a deployment failed, a new version running),
+which kinds of it you choose with `inbox on|off` (`{cli} help told`).
+It is the one place you are told anything: there is no bell beside it.
+`{cli} inbox` lists what waits there, the
 latest first, each line with its id, whether you have read it, where it was
 said and by whom, and the words as you may read them now: a line of
 something said keeps no words of its own. One of a channel that has been
@@ -670,6 +506,12 @@ its project's `tells` (`{cli} record list <project> tells`).
 rest, and `inbox away <line>` puts one away: it is listed no longer and waits
 unread no longer, and is back if the same thing is told you again. A line
 goes with the channel it was said in when that is taken away.
+
+Being added to a channel puts a line in your inbox that opens it. A channel
+that asks first invites you instead: its line asks, and `{cli} inbox accept
+<line>` brings you into the channel, `inbox decline <line>` does not (each
+takes the invitation's id too). An invitation waits a week (`{cli} help
+channel`).
 
 What a blueprint told may show more beside its words, as its parts:
 addresses, and a board's cards in one column or with one label.
@@ -730,7 +572,8 @@ inbox hold neither until they are given it (`{cli} help key`,
             "{cli} project list | project tree <project> | project forget <project>
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
-{cli} project rename <project> <name>
+{cli} project rename <project> <name> [--id <new-id> [--move-folder]]
+{cli} project aliases [--days N]
 {cli} project move <project> <dir>
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
@@ -802,6 +645,26 @@ not. A project's own words (a role's prompt, what `text.put` names with
 everybody who reads it: what it is called, and not its id, which
 everything knows it by and which stays as it was. It is refused where
 another project is called the same. It takes writing the project's files.
+
+`--id <new-id>` gives it another id too (the name may then be left out):
+its address, what its tables, runs, outline, pipelines, environments,
+settings files and its own place are kept by, the channel named after it,
+and the scopes of keys that name it (`emit:otel.spans.<project>`, or a
+topic with the id as a word), which are the same keys after. It is carried
+as the factory starts, so the factory starts again at once where `{cli} up`
+or the desktop app keeps it running, and otherwise at its next start. The
+old id answers for it as an alias, in commands, the API and links, for as
+many days as `project aliases` says, and its channel says so. Cards and
+rows keep their ids and branches, and are found by them for good; what
+was said before is kept as it was said; its agents keep their names. An
+old id is never another project's. `--move-folder` moves its folder too,
+where the folder is named after its id. It is the factory owner's to do,
+and refused while anything works in the project (an agent's turn, a
+running service, a step's program), saying what.
+
+`project aliases` lists the ids projects had and until when each answers;
+`--days N` says how many days an old id answers from when it was changed,
+which the factory's owner says, and holds at once for every alias.
 
 `project move <project> <dir>` moves the project's folder to `<dir>`: the
 folder itself, which becomes `<dir>`, so `<dir>` is not there yet or is

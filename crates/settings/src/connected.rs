@@ -65,7 +65,8 @@ pub fn file_of(row: &Record) -> Option<String> {
 /// (`std/later`, begun by its `std/synced`) or the next time of day. None
 /// for a file synced as it changes, which nobody can say.
 pub async fn next_round(engine: &Engine, project: &str, id: &str, when: &str, on: bool) -> Option<i64> {
-    match typed::when::of_file(when).ok()? {
+    // A retention pipeline's `[retain] when` is `every` or `at`, as a file's may be.
+    match typed::when::of_file(when).or_else(|_| typed::when::of_retain(when)).ok()? {
         _ if !on => None,
         typed::when::When::At(at) => behaviour::at::read(&at).ok()?.next_after(engine.journal().now_ms()),
         typed::when::When::Every(ms) => {

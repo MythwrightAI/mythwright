@@ -37,7 +37,7 @@ import { NeedsKey, useUnset } from './needskey.tsx';
 import type { TurnsNow } from '../doing.ts';
 import { placed } from '../icons.ts';
 import { brieflyHeld } from '../scopes.ts';
-import { agents, channels, me, meta, projects } from '../store.ts';
+import { agents, agentsRead, channels, me, meta, projects } from '../store.ts';
 import { Empty, useEvents } from '../ui.tsx';
 import { classes, when } from '../util.ts';
 import { More } from './grouped.tsx';
@@ -116,7 +116,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
       {/* Narrowed to projects with none of their own, the factory's own are shown all the same (card 870), under what is said of them. */}
       {none && bands.length > 0 && bands.every((band) => band.project === null) && <p class="muted agents-none-here">{none}</p>}
       {bands.length === 0 ? (
-        <Empty title={none ? 'No agents here' : 'No agents yet'}>{none && <span>{none}</span>}</Empty>
+        // Not read yet (card 1319: the page is not held for them), an empty list is not said to be one.
+        agentsRead.value && <Empty title={none ? 'No agents here' : 'No agents yet'}>{none && <span>{none}</span>}</Empty>
       ) : (
         bands.map((band) => (
           <section key={band.project ?? ''} class="agents-of" data-of={band.project ?? ''} aria-label={`Agents of ${band.name}`}>

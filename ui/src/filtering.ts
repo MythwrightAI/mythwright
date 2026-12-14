@@ -13,14 +13,15 @@
 // before it could say more (`only`) reads as conditions (`fromOnly`).
 
 import DEFINED from './filtering.json' with { type: 'json' };
-import { idsOf, said } from './table.ts';
+import { heading, idsOf, said } from './table.ts';
 import type { Field, Row, View } from './table.ts';
 import { worn } from './clock.ts';
 import { REACHES, ME, reading, stampsOf, valueOf } from './stamps.ts';
 import { fromOnly } from './viewfilter.ts';
-import type { Condition } from './viewfilter.ts';
+import type { Condition, FilterPart } from './viewfilter.ts';
+import { holds, isGroup, joinOf, partsOf } from './filtergroups.ts';
 
-export type { Condition } from './viewfilter.ts';
+export type { Condition, FilterPart } from './viewfilter.ts';
 
 /** A condition a kind of column has: what it is called, how it reads, what it is given. */
 export interface Offered {
@@ -77,7 +78,7 @@ export function kindIn(fields: Field[], name: string): string | undefined {
 }
 
 /** What a view is filtered by: its filter, and what it was held to before (`only`) beside it. */
-export function filterOf(view: Pick<View, 'filter' | 'only'> | null | undefined, fields: Field[]): Condition[] {
+export function filterOf(view: Pick<View, 'filter' | 'only'> | null | undefined, fields: Field[]): FilterPart[] {
   return [...(view?.filter ?? []), ...fromOnly(view?.only, (name) => kindIn(fields, name))];
 }
 
@@ -311,16 +312,26 @@ export function passes(field: Pick<Field, 'kind'>, test: Test, value: unknown): 
   return (value === true) === test.ticked;
 }
 
-/** The rows that meet every condition, worked out for `reader`; a condition of a column the table has not holds nothing back. */
-export function filtered(rows: Row[], conditions: Condition[], fields: Field[], reader: Reader): Row[] {
+/** The rows that meet every part of the filter, a group as it is joined (`filtergroups.ts`), worked out for `reader`; a
+ * condition of a column the table has not, or given nothing to go by, is left out. */
+export function filtered(rows: Row[], parts: FilterPart[], fields: Field[], reader: Reader): Row[] {
+  if (parts.length === 0) return rows;
   const all = [...fields, ...stampsOf(fields)];
-  const tests = conditions.flatMap((condition) => {
-    const field = all.find((one) => one.name === condition.field);
-    const test = field ? testOf(field, condition, reader) : null;
-    return field && test ? [{ field, test }] : [];
-  });
-  if (tests.length === 0) return rows;
-  return rows.filter((row) => tests.every(({ field, test }) => passes(field, test, valueOf(row, field))));
+  const tests = new Map<Condition, { field: Field; test: Test } | null>();
+  const testFor = (condition: Condition) => {
+    if (!tests.has(condition)) {
+      const field = all.find((one) => one.name === condition.field);
+      const test = field ? testOf(field, condition, reader) : null;
+      tests.set(condition, field && test ? { field, test } : null);
+    }
+    return tests.get(condition) ?? null;
+  };
+  return rows.filter((row) =>
+    holds(parts, (condition) => {
+      const one = testFor(condition);
+      return one ? passes(one.field, one.test, valueOf(row, one.field)) : null;
+    }),
+  );
 }
 
 /** Whether a condition holds anything back as it is: one given nothing to go by does not. */
@@ -365,4 +376,12 @@ export function becomes(kind: string, condition: Condition, is: string): Conditi
   const was = conditionCalled(kind, condition.is)?.takes;
   const now = conditionCalled(kind, is)?.takes;
   return was && was === now && condition.value !== undefined ? { field: condition.field, is, value: condition.value } : { field: condition.field, is };
+}
+
+/** A part of a view's filter in words: a condition as its chip says it after its column's name, a group as `any of
+ * (Status: failed; Points: is greater than 6)`. */
+export function partSaid(fields: Field[], part: FilterPart, say: (field: string, thing: string) => string): string {
+  if (isGroup(part)) return `${joinOf(part) === 'any' ? 'any' : 'all'} of (${partsOf(part).map((one) => partSaid(fields, one, say)).join('; ')})`;
+  const field = fields.find((one) => one.name === part.field);
+  return `${heading(field ?? { name: part.field })}: ${conditionSaid(field?.kind ?? 'text', part, (thing) => say(part.field, thing))}`;
 }

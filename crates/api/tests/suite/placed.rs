@@ -43,7 +43,7 @@ function next(view) {
 
 /// The shop, with its articles declared by the shelf.
 async fn shelf(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let loaded = rig.send("/api/blueprints", json!({ "source": SHELF, "file": "shelf.js" })).await;
     assert_eq!(loaded["name"], "shelf", "{loaded}");
     applied(rig, "first", json!({})).await;

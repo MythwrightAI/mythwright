@@ -49,7 +49,7 @@ pub(crate) async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>
         *at = dir;
     }
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     write(&rig, CUSTOMERS);
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "proposer", "project": "shop" })).await;
     (rig, clock)
@@ -576,7 +576,7 @@ impl Scenario for Itself {
         })
         .await;
         let rig = Rig::owned(rig).await;
-        rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
         write(&rig, CUSTOMERS);
         rig.send("/api/agents", json!({ "name": "scout", "adapter": "proposer", "project": "shop" })).await;
         let mark = rig.mark();

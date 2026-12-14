@@ -28,7 +28,7 @@ use crate::stepped::{Did, Stands, Steps, answered, ended, number, shown, takes};
 pub const NAME: &str = "std/arrangement";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "Brings a project's fleet to what its settings say: its roles, its stages and what each does with a card.";
-pub const VERSION: &str = "22";
+pub const VERSION: &str = "23";
 
 /// What an agent that plans is told beside what its row says: how a plan
 /// is written so that its tickets become cards (`std/plan`).
@@ -41,7 +41,7 @@ pub const PLAN_TOLD: &str = "When you are asked for the plan of a change, write 
 ]
 ```
 
-Each ticket becomes a card on the board: they are added for you when the document is written, and you add none yourself. `after` lists the tickets, by their place in the list counted from 1, that have to be done before this one is begun. Tickets that wait on nothing of each other are worked side by side, each from the project as it is when its turn comes: name only what truly has to come first, and keep a ticket to what one agent can do in one sitting.
+Each ticket becomes a card on the board: they are added for you when the document is written, and you add none yourself. `after` lists the tickets, by their place in the list counted from 1, that have to be done before this one is begun. Where the project gives its cards by label or kind, a ticket may also say its card's `labels` (a list of words, such as `[\"ui\"]`), its `kind` (one of the board's kinds, by what it is called) and its `priority` (`urgent`, `high`, `normal` or `low`). Tickets that wait on nothing of each other are worked side by side, each from the project as it is when its turn comes: name only what truly has to come first, and keep a ticket to what one agent can do in one sitting.
 
 When the document is written, say in the channel where it is and what its tickets are, in a few lines.
 ";
@@ -81,7 +81,7 @@ pub fn behaviour() -> Stands {
         Some(json!(PLAN_TOLD)),
         "What an agent that plans is told beside what its row says.",
     ));
-    let does = ["rows.read", "channel.post"];
+    let does = ["rows.read", "agent.outside", "channel.post"];
     let holds = ["fleet", "channels", "board", "agents", "blueprints", "shell", "records", "projects"];
     let meta = Meta {
         name: NAME.into(),
@@ -95,6 +95,14 @@ pub fn behaviour() -> Stands {
         ..Meta::default()
     };
     Stands { meta, next }
+}
+
+/// The same under the version before it counted the external agents of a review's role among those who look (22):
+/// a fleet arranged under it goes on under what it is now, and counts them the next time it is arranged.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "22".into();
+    was
 }
 
 /// What is next for `view`.
@@ -143,9 +151,19 @@ fn agents_asked(steps: &Steps) -> Value {
     })
 }
 
+/// Who of the fleet's agents is counted for a stage of each role: each row of `agents`, and each external agent
+/// listed with the project that sits in a role (`agent.outside`), as one more of that role for a stage that reviews
+/// (version 23, card 1345): a seat of a review may be given one, and its work never.
+fn counted(agents: &Did, outside: &Did) -> Value {
+    let mut all = list(agents, "/rows");
+    let seated = list(outside, "/agents");
+    all.extend(seated.iter().map(|one| json!({ "role": one["role"], "count": 1, "does": "review" })));
+    json!(all)
+}
+
 /// What is done with a card, as the project's `stages` says now, each row
 /// with what it leaves unsaid filled in and how many agents its role has.
-fn stages_asked(steps: &Steps, agents: &Did, actions: &Did) -> Value {
+fn stages_asked(steps: &Steps, agents: &Value, actions: &Did) -> Value {
     let a = |name: &str| steps.about(name);
     json!({
         "project": a("project"),
@@ -165,10 +183,10 @@ fn stages_asked(steps: &Steps, agents: &Did, actions: &Did) -> Value {
             "hands": { "by": "merges", "std/merge": "std/pass-by-hand", "otherwise": { "like": "merges" } },
             "reports": "trouble", "after_restart": "again", "restarts": 3, "refused_means": "note",
             "moved_away": "stop", "next_after": "handed", "finish": [], "later": [], "lasts": "",
-            "driven": "bot", "paused": false, "gives": "role", "gives_to": [],
+            "driven": "bot", "paused": false, "gives": "role", "gives_to": [], "only": [], "skip": [],
             "actions": actions.at("/rows"),
         },
-        "counting": { "agents": { "of": agents.at("/rows"), "by": "role", "sum": "count", "unless": "again" } },
+        "counting": { "agents": { "of": agents, "by": "role", "sum": "count", "unless": "again", "for": "does" } },
         "giving": {
             "at_once": { "least": [
                 { "like": "at_once" },
@@ -226,7 +244,9 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     let agents = steps.must("agents", "rows.read", agents_asked(steps))?;
     let actions =
         steps.must("actions", "rows.read", json!({ "project": project, "collection": "actions" }))?;
-    let stages = steps.must("stages", "rows.read", stages_asked(steps, &agents, &actions))?;
+    let outside = steps.must("outside", "agent.outside", json!({ "project": project }))?;
+    let stages =
+        steps.must("stages", "rows.read", stages_asked(steps, &counted(&agents, &outside), &actions))?;
     let rows = list(&agents, "/rows");
     // Each row is so many agents of one role.
     steps.in_turn(rows.len(), |steps, nth| {

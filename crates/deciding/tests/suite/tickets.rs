@@ -2,7 +2,7 @@
 //! as `tickets.read` and `tickets.filed`): tables of what is handed and
 //! what it comes to, with no word of `read` left unreached.
 
-use deciding::tickets::{Came, Filed, filed, read};
+use deciding::tickets::{Came, Filed, Gave, filed, given, read};
 use serde_json::{Value, json};
 
 const PLAN: &str = "# A cart\n\nThe floor, then the shelves.\n\n```tickets\n[{\"title\": \"Lay the floor\"}, {\"title\": \"Put up shelves\", \"after\": [1]}]\n```\n";
@@ -159,5 +159,131 @@ fn tickets_and_what_they_came_to_that_do_not_fit_each_other_are_refused_in_a_sen
     for (tickets, came_to, why) in cases {
         let refused = filed("", &tickets, &came_to, "").unwrap_err();
         assert!(refused.starts_with(why), "{tickets:?} and {came_to:?}: {refused}");
+    }
+}
+
+/// The board's kinds as `record.list` lists them, and its choices as `board.list` says them.
+fn board() -> (Vec<Value>, serde_json::Map<String, Value>) {
+    let kinds = vec![
+        json!({ "id": "shop-kinds-1", "data": { "title": "Bug" } }),
+        json!({ "id": "shop-kinds-2", "data": { "title": "Feature" } }),
+    ];
+    let choices = json!({ "priority": ["urgent", "high", "normal", "low"], "status": ["draft", "ready"] });
+    (kinds, choices.as_object().unwrap().clone())
+}
+
+#[test]
+fn what_each_ticket_gives_its_card_is_its_labels_and_its_kind_and_priority_as_the_board_has_them() {
+    let (kinds, choices) = board();
+    // What one ticket says, and what its card is given: labels, then the fields.
+    let cases: [(Value, Value, Value); 12] = [
+        // Nothing said, or said as nothing.
+        (json!({ "title": "a" }), json!([]), json!({})),
+        (json!({ "title": "a", "labels": null, "kind": "", "priority": " " }), json!([]), json!({})),
+        (json!({ "title": "a", "labels": [] }), json!([]), json!({})),
+        // Labels as they are written, blank ones and the same twice left
+        // out; one word is one label.
+        (json!({ "title": "a", "labels": ["ui", "docs"] }), json!(["ui", "docs"]), json!({})),
+        (json!({ "title": "a", "labels": [" ui ", "", "ui", "UI"] }), json!(["ui", "UI"]), json!({})),
+        (json!({ "title": "a", "labels": "canvas" }), json!(["canvas"]), json!({})),
+        // A kind by what it is called, whatever its case, or by its id.
+        (json!({ "title": "a", "kind": "Bug" }), json!([]), json!({ "kind": "shop-kinds-1" })),
+        (json!({ "title": "a", "kind": " feature " }), json!([]), json!({ "kind": "shop-kinds-2" })),
+        (json!({ "title": "a", "kind": "shop-kinds-1" }), json!([]), json!({ "kind": "shop-kinds-1" })),
+        // A priority as the board words it.
+        (json!({ "title": "a", "priority": "high" }), json!([]), json!({ "priority": "high" })),
+        (json!({ "title": "a", "priority": "URGENT" }), json!([]), json!({ "priority": "urgent" })),
+        // All of it at once.
+        (
+            json!({ "title": "a", "labels": ["ui"], "kind": "bug", "priority": "low", "after": [1] }),
+            json!(["ui"]),
+            json!({ "kind": "shop-kinds-1", "priority": "low" }),
+        ),
+    ];
+    for (ticket, labels, fields) in cases {
+        let answer = given(std::slice::from_ref(&ticket), &kinds, &choices);
+        assert_eq!((answer.came, answer.why.as_str()), (Gave::Given, ""), "{ticket}");
+        assert_eq!(answer.given, [json!({ "labels": labels, "fields": fields })], "{ticket}");
+    }
+    // One for each ticket, in their order; none for none.
+    let two = [json!({ "title": "a", "labels": ["ui"] }), json!({ "title": "b" })];
+    let answer = given(&two, &kinds, &choices);
+    assert_eq!(
+        answer.given,
+        [json!({ "labels": ["ui"], "fields": {} }), json!({ "labels": [], "fields": {} })]
+    );
+    assert_eq!(given(&[], &kinds, &choices).given, Vec::<Value>::new());
+}
+
+#[test]
+fn tickets_that_say_what_the_board_has_not_got_give_nothing_and_every_way_is_said() {
+    let (kinds, choices) = board();
+    // The tickets; the board's kinds and choices; and why they do not fit.
+    type Case<'a> = (&'a [Value], &'a [Value], &'a serde_json::Map<String, Value>, &'a str);
+    let cases: [Case; 7] = [
+        (
+            &[json!({ "title": "a", "kind": "chore" })],
+            &kinds,
+            &choices,
+            "the kind of ticket 1, `chore`, is none of the board's kinds (Bug, Feature)",
+        ),
+        (
+            &[json!({ "title": "a" }), json!({ "title": "b", "priority": "asap" })],
+            &kinds,
+            &choices,
+            "the priority of ticket 2, `asap`, is none of the board's priorities (urgent, high, normal, low)",
+        ),
+        // A board with no kinds, and one whose priority is not a choice.
+        (
+            &[json!({ "title": "a", "kind": "Bug" })],
+            &[],
+            &choices,
+            "the kind of ticket 1, `Bug`, is none of the board's kinds (none)",
+        ),
+        (
+            &[json!({ "title": "a", "priority": "high" })],
+            &kinds,
+            &serde_json::Map::new(),
+            "the priority of ticket 1, `high`, is none of the board's priorities (none)",
+        ),
+        // Said in a way that is not read.
+        (
+            &[json!({ "title": "a", "labels": ["ui", 3] })],
+            &kinds,
+            &choices,
+            "the `labels` of ticket 1 are words ([\"ui\", \"docs\"]), and one is 3",
+        ),
+        (
+            &[json!({ "title": "a", "labels": { "ui": true }, "kind": 2, "priority": ["high"] })],
+            &kinds,
+            &choices,
+            "the `labels` of ticket 1 are words ([\"ui\", \"docs\"]); they are {\"ui\":true}; the kind of ticket 1 is \
+             what one of the board's kinds is called (\"bug\"); it is 2; the priority of ticket 1 is one of the \
+             board's priorities (\"high\"); it is [\"high\"]",
+        ),
+        // Every way of every ticket, in their order.
+        (
+            &[
+                json!({ "title": "a", "kind": "chore" }),
+                json!({ "title": "b", "priority": "asap", "labels": ["ok"] }),
+            ],
+            &kinds,
+            &choices,
+            "the kind of ticket 1, `chore`, is none of the board's kinds (Bug, Feature); the priority of ticket 2, \
+             `asap`, is none of the board's priorities (urgent, high, normal, low)",
+        ),
+    ];
+    let mut reached = vec![Gave::Given];
+    for (tickets, kinds, choices, why) in cases {
+        let answer = given(tickets, kinds, choices);
+        assert_eq!(
+            (answer.came, answer.why.as_str(), answer.given.len()),
+            (Gave::Unfit, why, 0),
+            "{tickets:?}"
+        );
+        reached.push(answer.came);
+    }
+    for word in Gave::ALL {
+        assert!(reached.contains(word), "no case reaches `{}`", word.word());
     }
 }

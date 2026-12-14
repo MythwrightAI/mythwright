@@ -26,8 +26,10 @@ pub const SAID_AT: &str = "said_at";
 pub const STATUSES: [&str; 7] =
     ["not-asked", "waiting", "working", "answered", "failed", "called-off", "handed"];
 
-/// Where it came from, as the table keeps it.
-pub const FROM: [&str; 8] = ["channel", "reply", "card", "page", "document", "row", "council", "blueprint"];
+/// Where it came from, as the table keeps it: `article` is a comment on words of an article read beside the page that
+/// links it, kept on that page (card 1289).
+pub const FROM: [&str; 9] =
+    ["channel", "reply", "card", "page", "document", "article", "row", "council", "blueprint"];
 
 /// What one event does to the table, of the row its key finds (none where it found none).
 #[derive(Clone, Debug, PartialEq)]
@@ -117,6 +119,10 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             cells.insert("from".into(), json!(said(event, "from")));
             cells.insert("asked_by".into(), json!(said(event, "by")));
             cells.insert("where".into(), json!(opened(said(event, "place"))));
+            // On an article's words, the article's address, as the page links it.
+            if !said(event, "article").is_empty() {
+                cells.insert("article".into(), json!(said(event, "article")));
+            }
             cells.insert("asked_at".into(), json!(at));
             cells.insert("asked_ms".into(), json!(event.ts));
             if !asked {
@@ -194,6 +200,14 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             };
             if let Some(error) = event.data.get("error").and_then(Value::as_str).filter(|_| !ok) {
                 cells.insert("why".into(), json!(error));
+            }
+            // The helpers its program started (card 1324): how many, and what each was given to do.
+            if let Some(helpers) =
+                event.data.get("helpers").and_then(Value::as_array).filter(|all| !all.is_empty())
+            {
+                let words: Vec<&str> = helpers.iter().filter_map(|one| one["words"].as_str()).collect();
+                cells.insert("helpers".into(), json!(helpers.len()));
+                cells.insert("helped".into(), json!(words.join("; ")));
             }
             // What it answered is said under what asked it, where that was.
             if let Some(place) = row.get("where").filter(|_| ok) {

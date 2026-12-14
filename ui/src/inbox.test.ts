@@ -33,11 +33,10 @@ test('the inbox on the rail says how many wait, in no more than two digits, and 
   assert.equal(inboxCalled(3), 'Inbox, 3 unread');
 });
 
-test('the inbox on the rail says too that a notification waits, with no number, and how many wait in channels out of sight', () => {
-  assert.equal(inboxCalled(0, 2), 'Inbox, notifications unread');
-  assert.equal(inboxCalled(3, 1), 'Inbox, 3 unread, notifications unread');
-  assert.equal(inboxCalled(0, 0, 1), 'Inbox, 1 unread in a channel of another workspace');
-  assert.equal(inboxCalled(2, 5, 4), 'Inbox, 2 unread, notifications unread, 4 unread in channels of another workspace');
+test('the inbox on the rail says how many wait in channels out of sight, and nothing of the notifications', () => {
+  assert.equal(inboxCalled(0, 1), 'Inbox, 1 unread in a channel of another workspace');
+  assert.equal(inboxCalled(2, 4), 'Inbox, 2 unread, 4 unread in channels of another workspace');
+  for (const [unread, elsewhere] of [[0, 0], [3, 0], [0, 2], [5, 5]] as const) assert.doesNotMatch(inboxCalled(unread, elsewhere), /notification/i);
 });
 
 test('a line says who it is from, where it was said and its words, a private channel by what it is called', () => {
@@ -333,4 +332,10 @@ test("a told line's page is headed by its first sentence whole, to its first ful
   assert.equal(sentenceOf({ ...told, says: 'The build\nis green. And more.' }), 'The build');
   assert.equal(sentenceOf({ ...told, says: '```\ncargo test\n```\nIt passed. All of it.' }), 'It passed.');
   assert.equal(sentenceOf({ ...told, says: '' }), 'Inbox message');
+});
+
+test('a line of a channel invitation is headed by why it was told, and one declined or withdrawn opens its page', () => {
+  const line = (why: string) => ({ ...told, kind: 'invited' as const, why, about: 'cinv_1', place: 'ch_general' });
+  assert.deepEqual(['added', 'invited', 'declined', 'withdrawn'].map((why) => fromOf(line(why))), ['Added', 'Invitation', 'Declined', 'Withdrawn']);
+  assert.deepEqual(['added', 'invited', 'declined', 'withdrawn'].map((why) => opensItsPage(line(why))), [false, true, true, true]);
 });

@@ -147,7 +147,7 @@ async fn export(rig: &Rig, token: &str, to: &str) -> (StatusCode, Value) {
 #[tokio::test]
 async fn docs_export_writes_the_pages_into_a_folder_of_the_project_and_replaces_only_what_it_wrote() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
 
     let (status, applied) = export(&rig, &rig.token, "docs/reference").await;

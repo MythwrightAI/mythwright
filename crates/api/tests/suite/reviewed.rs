@@ -254,7 +254,7 @@ fn where_each(part: &Value) -> Vec<(String, String)> {
 #[tokio::test]
 async fn a_told_line_keeps_the_cards_its_column_held_and_lists_each_where_it_is_now_or_gone() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let columns = json!({ "columns": ["ready", "staging", "done"] });
     let board = json!({ "blueprint": "std/board", "project": "shop", "params": columns, "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");

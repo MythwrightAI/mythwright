@@ -35,8 +35,6 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },
-  // The notifications, a part of the inbox's panel (`views/noticesside.tsx`; the bell's log before card 1255).
-  { id: 'notifications.show', name: 'Show notifications', context: 'anywhere' },
   { id: 'side.packages', name: 'Show Extensions in the side panel', context: 'anywhere' },
   { id: 'side.topics', name: 'Show Pages in the side panel', context: 'anywhere' },
   // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
@@ -67,6 +65,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.settings', name: 'Settings of this page', context: 'anywhere' },
   // A document's properties, at the top of Details in its tool window (`propsasked.ts`): opened there, or closed.
   { id: 'page.properties', name: 'Properties of this document, in its Details', context: 'anywhere' },
+  // The page in front's Design panel, in its drawer, opened or closed (card 1221, `pagedesign.ts`).
+  { id: 'page.design', name: 'Design this page: open or close its Design panel', context: 'anywhere' },
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
   { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
   { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
@@ -269,14 +269,14 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'shift+f6', 'pane.prev'),
   bind('anywhere', 'alt+shift+d', 'drawer.focus'),
   bind('anywhere', 'alt+shift+p', 'pane.page'),
-  bind('anywhere', 'alt+shift+n', 'notifications.show'),
   bind('anywhere', 'alt+shift+s', 'tab.split', { desktop: true }),
-  // Beside Alt, Shift and the drawer's, the page's and the notifications' keys; taken by no browser, no system the client
+  // Beside Alt, Shift and the drawer's and the page's keys; taken by no browser, no system the client
   // runs on, and no other context here (card 783). W for workspace, H for home: the Start page.
   bind('anywhere', 'alt+shift+w', 'workspace.choose'),
   bind('anywhere', 'alt+shift+h', 'start.open'),
   // R for what is at the page's right: no browser keeps it, and nothing here had it.
   bind('anywhere', 'alt+shift+r', 'page.properties'),
+  bind('anywhere', 'alt+shift+b', 'page.design'),
   bind('drawer', 'ctrl+pagedown', 'drawer.tab-next'),
   bind('drawer', 'ctrl+pageup', 'drawer.tab-prev'),
   // Where typing is not expected (a tree, a board, a table's cells) the letters are bound beside the arrows, as Vim's; never

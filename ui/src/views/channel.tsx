@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Member, Message } from '../api.ts';
-import { LEAST_WIDTH, threadsOf } from '../context.ts';
+import { LEAST_WIDTH } from '../context.ts';
 import { countDrawn } from '../drawn.ts';
 import { PANEL_WIDTH } from './edge.tsx';
 import { Offers } from './offers.tsx';
@@ -12,8 +12,9 @@ import { touched } from '../phone.ts';
 import { writing, writingIn } from '../peopletyping.ts';
 import { Typing } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
-import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, loadMessages, loadThread, messages, onChannelRemoved, openTab, projects, takeHint, threads } from '../store.ts';
+import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, loadMessages, loadThread, messages, openTab, projects, takeHint, threads } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
+import { CouncilSaid } from './councilsaid.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { actorKind, classes, initials, isBot, when } from '../util.ts';
 import { AddChannelMember, Participants } from './participants.tsx';
@@ -35,6 +36,7 @@ import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { useKeptAtFoot } from '../atfoot.ts';
 import { Receipts } from './receipt.tsx';
+import { AskedIn, placeAsked } from '../msgdecided.ts';
 import { DiscussionHead, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
 import { aboutShown, sameAbout } from '../fleetchannel.ts';
@@ -44,20 +46,9 @@ import { Composer } from './composer.tsx';
 import { MessageReactions } from './reactions.tsx';
 import { isSendingMessage, keyOfSending, readOfMessages, withMessagesComing } from '../messagesending.ts';
 import { messagesOnWay } from '../onway.ts';
-/** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
-const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
-effect(() => keepContext('threads', JSON.stringify(openThread.value)));
-// A channel that was taken away has no thread open in it any more.
-onChannelRemoved((id) => {
-  const { [id]: _was, ...rest } = openThread.value;
-  openThread.value = rest;
-});
-/** Opens the thread under `root` beside its channel: for what leads to a message that was said in one (`views/inbox.tsx`). */
-export function showThread(channel: string, root: string): void {
-  openThread.value = { ...openThread.value, [channel]: root };
-  contextFront.value = 'thread';
-  if (!contextOpen.value) foldContext();
-}
+// The thread open beside each channel is `threadopen.ts`'s, which what leads to a thread takes without this (card 1321).
+import { openThread, showThread } from './threadopen.ts';
+export { showThread };
 /**
  * The message a finger last touched, by its id. What can be done with a
  * message is shown while it is pointed at, and a finger points at nothing:
@@ -279,6 +270,9 @@ export function ChannelView({ id }: { id: string }) {
             inThread={under === message.id && contextFront.value === 'thread'}
           />
         ))}
+        {/* Who is typing here, as the next line of what is said (card 1176): scrolled with the list and in sight where it
+            is at its end. Its room is there whether or not anybody is typing, so nothing moves as they come and go. */}
+        {!channel.archived && <Typing names={writingIn(writing.value, id)} log />}
       </div>
       {/* Who can be asked here, over where they are asked: the agents and the bots. The people are in the head.
           Each says by its mark whether it is working, and nothing else on the page does. */}
@@ -366,10 +360,9 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
         {said?.map((message, index) => (
           <MessageRow key={message.id} message={message} follows={said[index - 1]} flash={false} far={index < said.length - NEAR} stop={index === said.length - 1} />
         ))}
+        {/* Who is writing in the thread, as the next line of it under its last reply, as in the channel. */}
+        {!archivedHere && <Typing names={writingIn(writing.value, channel, root.id)} log />}
       </div>
-      {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
-          what is written does, whose room is there whether or not anybody is. */}
-      {!archivedHere && <Typing names={writingIn(writing.value, channel, root.id)} edge />}
       {!archivedHere && (
         <TurnsUnder
           typingSays
@@ -507,7 +500,14 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             {/* A file named in it is of the channel's project, where it is one's. */}
             <WordsOf.Provider value={channelProject}>
               <SaidIn.Provider value={message.channel}>
-                <Prose text={message.body} />
+                {kind === 'council' ? (
+                  <CouncilSaid body={message.body} />
+                ) : (
+                  // Each question asked in it is drawn read in its place, its choices to press (card 1372, `msgdecided.ts`).
+                  <AskedIn.Provider value={message.decided?.length ? { message: message.id, channel: message.channel, blocks: message.decided } : null}>
+                    <Prose text={placeAsked(message.body, message.decided)} />
+                  </AskedIn.Provider>
+                )}
               </SaidIn.Provider>
             </WordsOf.Provider>
           </div>

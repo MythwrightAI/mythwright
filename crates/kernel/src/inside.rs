@@ -277,7 +277,7 @@ pub const VIEWS: &[Row] = &[
     (
         "*.filter",
         "list",
-        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`",
+        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most",
     ),
     (
         "*.sorts",
@@ -414,6 +414,11 @@ pub const COUNTING: &[Row] = &[
         "the cell of those rows whose numbers are added up; how many of them there are, where it is not said",
     ),
     ("*.unless", "string", "a cell of those rows: one in which it is so is left out"),
+    (
+        "*.for",
+        "string",
+        "a cell: one of those rows that says something in it is counted only for a row that says the same there",
+    ),
 ];
 
 /// What `gathering` holds where rows are read: lists of what a cell says.

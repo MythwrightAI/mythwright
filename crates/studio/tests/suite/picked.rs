@@ -218,8 +218,8 @@ fn at_least_and_at_most_are_written_back_and_a_number_column_is_held_to_a_number
         "{written}"
     );
     assert_eq!(read(&written).unwrap(), contract);
-    assert_eq!(contract.source.r#where[1].said(), "severity at most warn");
-    assert_eq!(contract.source.r#where[0].said(), "ms at least 20");
+    assert_eq!(contract::picked::said(&contract.source.r#where[1]), "severity at most warn");
+    assert_eq!(contract::picked::said(&contract.source.r#where[0]), "ms at least 20");
     // A field the contract reads into a number column is compared as a number: a log level for it is refused.
     let timed = |conditions: &str| {
         read(
@@ -314,4 +314,123 @@ fn a_column_kept_masked_or_hashed_holds_the_mask_or_the_keyed_hash_and_never_the
     ))
     .expect_err("a number hashed");
     assert!(wrong.iter().any(|one| one.contains("is kept masked or hashed, so it is a text")), "{wrong:?}");
+}
+
+#[test]
+fn conditions_joined_by_or_in_groups_pick_an_item_that_meets_any_and_are_written_back_and_read_the_same() {
+    let span = |service: &str, status: &str, ms: i64| {
+        item(json!({ "id": "a", "service": service, "status": status, "ms": ms, "route": "/checkout" }))
+    };
+    let cases: &[(&str, Value, bool)] = &[
+        // Any of: one is enough.
+        (
+            r#"{ any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("s", "error", 10)),
+            true,
+        ),
+        (
+            r#"{ any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("s", "ok", 2500)),
+            true,
+        ),
+        (
+            r#"{ any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("s", "ok", 10)),
+            false,
+        ),
+        // All of: every one, as conditions side by side.
+        (
+            r#"{ all = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("s", "error", 10)),
+            false,
+        ),
+        (
+            r#"{ all = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("s", "error", 2500)),
+            true,
+        ),
+        // A group beside a condition: both hold.
+        (
+            r#"{ field = "service", is = "storefront" }, { any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("payments", "error", 10)),
+            false,
+        ),
+        (
+            r#"{ field = "service", is = "storefront" }, { any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#,
+            json!(span("storefront", "error", 10)),
+            true,
+        ),
+        // Groups in groups.
+        (
+            r#"{ any = [{ all = [{ field = "service", is = "payments" }, { field = "ms", at_least = 100 }] }, { field = "status", is = "error" }] }"#,
+            json!(span("payments", "ok", 150)),
+            true,
+        ),
+        (
+            r#"{ any = [{ all = [{ field = "service", is = "payments" }, { field = "ms", at_least = 100 }] }, { field = "status", is = "error" }] }"#,
+            json!(span("payments", "ok", 50)),
+            false,
+        ),
+    ];
+    for (parts, one, holds) in cases {
+        let contract = with_where(parts).unwrap_or_else(|wrong| panic!("{parts}: {wrong:?}"));
+        assert_eq!(contract::picks(&contract.source, one.as_object().unwrap()), *holds, "{parts} of {one}");
+        // Written back a part a line, a group whole on its line, and read the same; and the same as JSON.
+        let written = render(&contract);
+        assert_eq!(read(&written).unwrap(), contract, "{written}");
+        let handed: contract::Contract =
+            serde_json::from_value(serde_json::to_value(&contract).unwrap()).unwrap();
+        assert_eq!(handed, contract);
+    }
+    let contract =
+        with_where(r#"{ field = "service", is = "storefront" }, { any = [{ field = "status", is = "error" }, { field = "ms", at_least = 2000 }] }"#)
+            .unwrap();
+    assert!(
+        render(&contract).contains(
+            "where = [\n  { field = \"service\", is = \"storefront\" },\n  { any = [{ field = \"status\", is = \"error\" }, \
+             { field = \"ms\", at_least = 2000 }] },\n]\n"
+        ),
+        "{}",
+        render(&contract)
+    );
+    assert_eq!(
+        serde_json::to_value(&contract.source.r#where[1]).unwrap(),
+        json!({ "any": [{ "field": "status", "is": "error" }, { "field": "ms", "at_least": 2000 }] })
+    );
+    assert_eq!(
+        contract::picked::said(&contract.source.r#where[1]),
+        "any of (status is error; ms at least 2000)"
+    );
+}
+
+#[test]
+fn a_group_that_cannot_be_is_refused_naming_where_it_stands() {
+    let cases: &[(&str, &str)] = &[
+        (r#"{ any = [] }"#, "condition 1 of `[source] where` is a group of no conditions"),
+        (r#"{ any = "status" }"#, "condition 1 of `[source] where`: `any` is a list of conditions"),
+        (r#"{ any = [{ field = "status" }] }"#, "condition 1.1 of `[source] where` says no word"),
+        (
+            r#"{ field = "ms", at_least = 1 }, { all = [{ field = "a", is = "b" }, { is = "c" }] }"#,
+            "condition 2.2 of `[source] where` names no field",
+        ),
+        (
+            r#"{ any = [{ field = "a", is = "b" }], field = "c" }"#,
+            "is a group, which says `any` and nothing else",
+        ),
+        (
+            r#"{ any = [{ all = [{ any = [{ all = [{ field = "a", is = "b" }] }] }] }] }"#,
+            "holds groups in groups at most 3 deep",
+        ),
+    ];
+    for (parts, says) in cases {
+        let wrong = with_where(parts).expect_err(parts);
+        assert!(wrong.iter().any(|one| one.contains(says)), "{parts}: {wrong:?}");
+    }
+    // The most conditions are counted in every group together.
+    let many = (0..=contract::MOST_CONDITIONS)
+        .map(|_| r#"{ field = "status", is = "error" }"#)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let wrong = with_where(&format!("{{ any = [{many}] }}")).expect_err("too many");
+    assert!(wrong.iter().any(|one| one.contains("at most 20 conditions")), "{wrong:?}");
 }

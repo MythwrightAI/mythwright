@@ -137,7 +137,7 @@ async fn a_form_is_read_by_its_id_among_its_projects_tables_by_whoever_it_lets_i
 async fn a_project_called_at_reads_and_sends_its_forms() {
     let rig = Rig::new().await;
     shop(&rig).await;
-    rig.send("/api/projects", json!({ "name": "At" })).await;
+    rig.send("/api/projects", json!({ "name": "At", "set_up": false })).await;
     let leads = r#"
 blueprint: leads-at
 steps:

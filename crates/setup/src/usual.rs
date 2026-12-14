@@ -20,8 +20,12 @@
 //! Whoever adds a project says what it starts with (`set_up`): `true`
 //! for the default's rows that are on, a list of their names (each with
 //! what its behaviour is handed where it says, or a row of its own), or a
-//! setup by its name. A request that says nothing of it adds the project
-//! alone, as it always did.
+//! setup by its name. A request that says nothing of it is set up as one
+//! that says `true`, as `project create` sets one up and the client does:
+//! two doors asked the same give the same, and what that is is the
+//! factory's default setup, which its owner changes, not a constant of
+//! the route. `false` is the project alone, with its first documents;
+//! `[]` is one whose every row was turned down.
 //!
 //! Each row says where a person is offered it (`offered`): as the project
 //! is added, or on the page of something the project then has. That is
@@ -178,19 +182,19 @@ pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
     json!({ "starts": rows.iter().map(one).collect::<Vec<_>>() })
 }
 
-/// What a request to add a project asks for it to start with. Nothing
-/// said (or `false`) is nothing asked, which is not the same as a list
-/// with nothing in it: the first is a project as it always was, the
-/// second one whose every row was turned down. Asked as `true`, the rows
-/// of the factory's default, given where they are on; as a list, those
+/// What a request to add a project asks for it to start with. `false`
+/// is nothing asked, which is not the same as a list with nothing in it:
+/// the first is the project alone, with its first documents, the second
+/// one whose every row was turned down. Nothing said is asked as `true`:
+/// the rows of the factory's default, given where they are on; as a list, those
 /// it names of them on and the rest off, and rows of its own; as
 /// `{ "setup": <name> }`, the rows of that setup, or with `rows` those it
 /// names of that setup. Every row is handed on, so that what one that is
 /// given needs is said by the row that gives it.
 pub async fn asked(engine: &Engine, body: &Value) -> Result<Option<Vec<Row>>> {
     match body.get("set_up") {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => Ok(None),
-        Some(Value::Bool(true)) => Ok(Some(the_usual(engine).await?)),
+        Some(Value::Bool(false)) => Ok(None),
+        None | Some(Value::Null) | Some(Value::Bool(true)) => Ok(Some(the_usual(engine).await?)),
         Some(Value::Array(asked)) => {
             Ok(Some(setups::chosen(&the_usual(engine).await?, "set_up", asked).map_err(Error::invalid)?))
         }
@@ -239,8 +243,8 @@ pub async fn asked_later(engine: &Engine, body: &Value) -> Result<Vec<Row>> {
 }
 
 /// Whether a project made for what was `asked` is given its first
-/// documents: where a library was asked for, and where nothing was said,
-/// which is a project as it always was.
+/// documents: where a library was asked for, and where nothing was asked
+/// (`false`), the project alone.
 pub fn documents(asked: Option<&[Row]>) -> bool {
     asked.is_none_or(|asked| asked.iter().any(|row| row.on && row.behaviour == "std/docs"))
 }
@@ -261,8 +265,18 @@ pub async fn give(engine: &Engine, project: &Project, who: &Principal, asked: &[
 pub async fn give_later(engine: &Engine, project: &Project, who: &Principal, asked: &[Row]) -> Result<Value> {
     // Asked as itself, this is applying: refused whole, in the words
     // every route says it in, where adding a project went on without.
-    who.require("blueprints:run")?;
+    let on: Vec<Row> = asked.iter().filter(|row| row.on).cloned().collect();
+    may_set_up(who, &on)?;
     Ok(set_up(engine, project, who, asked, true).await)
+}
+
+/// Refuses `who` setting a project up with `on`, the rows that are on, unless they may apply what does it
+/// (`std/project`) and what each of them applies, each by its name (`run:<name>`) or any (`blueprints:run`):
+/// adding or setting up a project is no way to have something applied that they could not apply themselves
+/// (decision 0033). One that may apply no blueprint is told so first.
+pub fn may_set_up(who: &Principal, on: &[Row]) -> Result<()> {
+    who.require_apply(PROJECT)?;
+    crate::given::may_give(who, on)
 }
 
 /// Applies `std/project` for `project` as `who` with `rows`, and says
@@ -277,8 +291,8 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     }
     // Applying is asked of whoever added it: adding a project is not a
     // way to have something applied that they could not apply themselves.
-    if !who.can("blueprints:run") {
-        return json!({ "left": [setups::refused(&on, &who.name, id, brand::CLI)] });
+    if let Err(refused) = may_set_up(who, &on) {
+        return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
     // Every row, those not asked for off: what one that is asked for needs is said by its row.
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();

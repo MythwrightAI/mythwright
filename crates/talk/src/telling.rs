@@ -81,11 +81,12 @@ pub struct Telling {
     /// Whose words it hands on, where they are an agent's, by its name:
     /// kept with the line (`Line::agent`). Nothing otherwise.
     pub agent: String,
-    /// What it is of, where it is told as a notice: on a person's bell and
-    /// not in their inbox, read back by whoever may read what it is about
-    /// (`crate::noticing::Noticed`). An agent has no bell, and is told in
-    /// its inbox. Nothing where it waits on whoever is told.
-    pub bell: Option<crate::noticing::Noticed>,
+    /// What it is of, where it is told a person as a notice: a line of
+    /// news in their inbox that opens what it is about, passed over once
+    /// they may not read that (`crate::noticing::Noticed`). An agent is
+    /// told no notice: it is told a line that waits on it. Nothing where it
+    /// waits on whoever is told.
+    pub notice: Option<crate::noticing::Noticed>,
 }
 
 /// What reads the cards a column of a project's board holds, by their ids
@@ -153,7 +154,7 @@ impl Channels {
                     came.passed.push(owner);
                     continue;
                 }
-                let rung = asked.bell.clone().filter(|_| kind_of(&owner) == "user");
+                let rung = asked.notice.clone().filter(|_| kind_of(&owner) == "user");
                 let tell = Tell {
                     owner: owner.clone(),
                     kind: if rung.is_some() { Kind::Notice } else { Kind::Told },

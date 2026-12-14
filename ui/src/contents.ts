@@ -8,6 +8,7 @@
 // so that their cases can read them (`contents.test.ts`).
 
 import type { Block, Span } from './prose.ts';
+import { opened } from './tabsblock.ts';
 
 /** How many headings an article has before it is given Contents: fewer, and it looks as it always did. */
 export const CONTENTS_FROM = 3;
@@ -67,9 +68,9 @@ export function slugsOf(titles: string[]): string[] {
 /** Whether what follows `#s/` in an address could be a heading's slug: what a slug is made into is itself. */
 export const isSlug = (text: string): boolean => text !== '' && slugOf(text) === text;
 
-/** The headings of the blocks an article is drawn as, in the order they stand, each with its slug. */
+/** The headings of the blocks an article is drawn as, in the order they stand, each with its slug: a tab's heading, and the headings in a tab, among them (`tabsblock.ts`). */
 export function headingsOf(blocks: Block[]): Heading[] {
-  const found = blocks.flatMap((block) => (block.is === 'heading' ? [{ level: block.level, title: plainOf(block.spans).trim() }] : []));
+  const found = opened(blocks).flatMap((block) => (block.is === 'heading' ? [{ level: block.level, title: plainOf(block.spans).trim() }] : []));
   const slugs = slugsOf(found.map((one) => one.title));
   return found.map((one, nth) => ({ ...one, slug: slugs[nth]! }));
 }

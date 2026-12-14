@@ -1,8 +1,10 @@
 //! Pages from a terminal (`page`, the code's topics): made, listed, replied
-//! to under one another, answered, moved and followed, each named by its
+//! to under one another, answered, moved and followed (a follower told of each reply but
+//! their own, by `follow` or `page follow`), each named by its
 //! title whatever its capitals, and each with its discussion or without.
 
-use crate::Rig;
+use crate::fleets::{event_after, now};
+use crate::{Rig, run_in, scratch};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_topic_is_made_replied_to_under_a_reply_answered_and_moved_from_a_terminal() {
@@ -318,4 +320,58 @@ async fn a_page_made_from_a_terminal_has_no_discussion_until_it_is_switched_on_a
     assert_ne!(gone.code, 0, "{}", gone.out);
     let help = rig.run(&["help", "page"]).await.ok();
     assert!(help.contains("page discussion <page> on | off") && help.contains("New discussion"), "{help}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_followed_from_a_terminal_tells_its_follower_of_each_reply_but_their_own_until_unfollowed() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["tier", "premium"]).await.ok();
+    rig.run(&["page", "make", "Deploying", "--discussion"]).await.ok();
+    let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
+    let home = scratch("nell-pagefollow");
+    let nell = async |args: &[&str]| run_in(&home, &rig.url, &[], args).await;
+    let registered =
+        ["register", "--email", "nell@example.com", "--name", "Nell", "--password", "correct horse"];
+    nell(&[&registered[..], &["--invite", &code]].concat()).await.ok();
+    // What she follows is told her once she chooses it (card 760).
+    nell(&["inbox", "on", "followed"]).await.ok();
+
+    // Followed by its title, as anything is followed, and listed with what else she follows.
+    let followed = nell(&["follow", "page:Deploying"]).await.ok();
+    assert!(
+        followed.starts_with("you follow page:") && followed.contains("Deploying  (at once)"),
+        "{followed}"
+    );
+    let listed = nell(&["following"]).await.ok();
+    assert!(listed.contains("Deploying  (at once)"), "{listed}");
+
+    // Her own reply tells her nothing; Ada's tells her, by the page's one line.
+    nell(&["page", "reply", "Deploying", "I", "will", "write", "it", "up."]).await.ok();
+    let before = now(&rig);
+    rig.run(&["page", "reply", "Deploying", "Which", "tag", "do", "we", "deploy?"]).await.ok();
+    let raised = event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "followed").await;
+    assert_eq!(raised.data["count"], 1, "raised once, by Ada's reply alone: {:?}", raised.data);
+    let told = nell(&["inbox"]).await.ok();
+    assert!(told.contains("Which tag do we deploy?") && !told.contains("write it up"), "{told}");
+    assert!(told.ends_with("1 unread\n"), "{told}");
+
+    // Unfollowed, a reply tells her nothing: named in the next, she is told as anybody named is, and that alone.
+    let unfollowed = nell(&["unfollow", "page:Deploying"]).await.ok();
+    assert!(unfollowed.contains("you follow Deploying no longer"), "{unfollowed}");
+    assert_eq!(nell(&["following"]).await.ok().trim(), "you follow nothing");
+    nell(&["inbox", "read", "--all"]).await.ok();
+    rig.run(&["page", "reply", "Deploying", "Tag,", "then", "push."]).await.ok();
+    let before = now(&rig);
+    rig.run(&["page", "reply", "Deploying", "@nell", "is", "this", "right?"]).await.ok();
+    event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "commented").await;
+    let told = nell(&["inbox"]).await.ok();
+    assert!(told.contains("@nell is this right?") && !told.contains("then push"), "{told}");
+    assert!(told.ends_with("1 unread\n"), "{told}");
+
+    // Followed again from the page's own command, and taken back the same way.
+    assert!(nell(&["page", "follow", "Deploying"]).await.ok().contains("you follow it"));
+    assert!(nell(&["following"]).await.ok().contains("Deploying"));
+    nell(&["page", "follow", "Deploying", "--not"]).await.ok();
+    assert_eq!(nell(&["following"]).await.ok().trim(), "you follow nothing");
 }

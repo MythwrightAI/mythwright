@@ -115,3 +115,29 @@ pub fn saying(dest: &str, said: &str) -> String {
     let part = part.map(|part| format!("#{part}")).unwrap_or_default();
     format!("{address}{joined}{said}{part}")
 }
+
+/// What was asked after an address's `?`, to go with it where the address
+/// sends a browser on: each part as it came, never decoded and written
+/// again (an encoded `&`, `#` or `+` stays as it was), but for any empty
+/// one and any named `left` (where that is not empty). A page that reads
+/// its own address (an engine opened at a frame, a simulation at a step)
+/// is then where it was asked to be. Nothing for nothing, so that what has
+/// none ends with no `?`.
+pub fn carried(query: &str, left: &str) -> String {
+    let named = |pair: &str| pair.split_once('=').map_or(pair, |(name, _)| name) == left;
+    query
+        .split('&')
+        .filter(|pair| !pair.is_empty() && (left.is_empty() || !named(pair)))
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
+/// `to`, an address of this host with no `?` of its own, with what was
+/// asked after the `?` of the address that sends a browser on to it
+/// ([`carried`]): nothing after it, and no `?`, where nothing goes.
+pub fn sent_on(to: &str, query: Option<&str>, left: &str) -> String {
+    match carried(query.unwrap_or_default(), left) {
+        kept if kept.is_empty() => to.to_string(),
+        kept => format!("{to}?{kept}"),
+    }
+}

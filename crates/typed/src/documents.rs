@@ -46,6 +46,12 @@ pub const PAGE: Model = Model {
         Has { name: kernel::topics::page::WIDTH, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::HERO, kind: "text", required: false, own: false },
         Has { name: kernel::topics::page::BACKGROUNDS, kind: "text", required: false, own: false },
+        // Whether it is drawn as a web page in the factory: its Web page switch (card 1221).
+        Has { name: kernel::topics::page::WEB, kind: "flag", required: false, own: false },
+        // Its colour scheme, typeface and text size, tokens of its design library (card 1221, This page).
+        Has { name: kernel::topics::page::SCHEME, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TYPEFACE, kind: "text", required: false, own: false },
+        Has { name: kernel::topics::page::TEXT, kind: "text", required: false, own: false },
     ],
     home: None,
     doors: "the page's own commands (Follow on its page, `page follow`, and Simulate on its words, `page visualise`)",
@@ -63,6 +69,10 @@ pub const PAGE: Model = Model {
         kernel::topics::page::WIDTH,
         kernel::topics::page::HERO,
         kernel::topics::page::BACKGROUNDS,
+        kernel::topics::page::WEB,
+        kernel::topics::page::SCHEME,
+        kernel::topics::page::TYPEFACE,
+        kernel::topics::page::TEXT,
     ],
     fits: Some(page_fits),
     holds: None,

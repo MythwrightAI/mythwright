@@ -13,6 +13,17 @@
 // order; a card's name opens it in the drawer. Nothing of either lies over anything else or scrolls the page
 // sideways, at a phone's width and in the light theme. The terminal says the same (`mw board activity --times`). The
 // environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// how long each card took with nothing turned on, on a board with no fleet: no Card times switch in the board's
+// Details; a card moved to Doing, Review, back and to Done says under its path when it was added and done, how long
+// in all, sent back once, worked by Ada and a line for each column it was in; one in Doing says how long so far with
+// Doing marked as where it is; the board's Analytics has Card times as one table (card 774), a row a card with a
+// column of lengths each column of the board but the last, sent back, rounds, who worked it and labels; filtered by
+// In all as a length is written (none longer than `1d`, every card at most `2h 30m`, the chip saying it) and by Done
+// not empty, the filter there after the page is read again; sorted by its column in the board's order both ways; a
+// card's name opening it in the drawer; `mw board activity --times` says the same; nothing over anything else nor
+// sideways at a phone's width, in the drawer and on Analytics, and in the light theme (`cardtimes-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -215,7 +226,7 @@ try {
   await phone.screenshot({ path: `${out}/cardtimes-5-phone-analytics.png`, fullPage: true });
   const light = await signedIn({ viewport: { width: 1280, height: 900 } }, 'light');
   const lit = await times(light, 'Sell the loaves');
-  const colours = await lit.locator('tr.here td').evaluate((one) => [getComputedStyle(one).color, getComputedStyle(one.closest('.drawer')).backgroundColor]);
+  const colours = await lit.locator('tr.here td.num').evaluate((one) => [getComputedStyle(one).color, getComputedStyle(one.closest('.drawer')).backgroundColor]);
   expect(`where it is marked apart from the drawer in the light theme, got ${colours}`, colours[0] !== colours[1]);
   await laid(light, '.drawer', 'in the light theme');
   await light.screenshot({ path: `${out}/cardtimes-6-light.png` });

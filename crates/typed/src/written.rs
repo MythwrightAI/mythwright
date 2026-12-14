@@ -71,6 +71,8 @@ pub fn field(one: &Field) -> Map<String, Value> {
     }
     let takes = if one.takes_each {
         Some(json!(crate::fields::EACH))
+    } else if let Some(named) = &one.takes_named {
+        Some(named.written())
     } else if !one.takes_of.is_empty() {
         Some(json!(
             one.takes_of

@@ -33,6 +33,7 @@ mod calledoff;
 pub mod carded;
 mod chosen;
 pub mod connected;
+mod passing;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -48,12 +49,14 @@ pub mod docs;
 pub mod doing;
 mod door;
 pub mod drained;
+mod drawing;
 mod ensured;
 pub mod events;
 pub mod external;
 mod filed;
 pub mod forgotten;
 mod given;
+mod grace;
 mod heard;
 pub mod holding;
 mod installed;
@@ -65,6 +68,7 @@ mod letgo;
 pub use slotted::moved;
 mod moving;
 mod named;
+mod onarticle;
 mod oncard;
 use slotted::own;
 mod path;
@@ -80,6 +84,8 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
+mod seated;
+mod seating;
 pub mod shown;
 pub mod signins;
 pub mod stopping;
@@ -117,7 +123,7 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
-pub use installed::Taken;
+pub use installed::{Asked, Taken};
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
 pub use signins::{NewSignIn, SignIn};
@@ -133,8 +139,8 @@ use slotted::{MODEL_REPORTED, MODELS_KEPT, SLOT, every_mode, read_slot};
 // needs the agents (`walled`, `shown`, `performed`) is here
 // beside what it offers.
 pub use extensions::{
-    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, brought,
-    declared, extension, handed, planned, program, running,
+    Adapter, EXTERNAL, Extension, Failure, MANIFEST, Model, PERMISSIONS, Reply, Turn, adapter, archived,
+    brought, declared, extension, handed, origin, planned, program, running, staged,
 };
 
 /// Where it keeps, for each package, what of its manifest it has said is
@@ -206,6 +212,9 @@ struct Inner {
     /// Held from choosing who work goes to until it is in their queue, so
     /// that two choices made together do not both find the same agent free.
     choosing: tokio::sync::Mutex<()>,
+    /// Held while packages are checked and put in place, so that what a step
+    /// checks is what is there when it puts its copies in place.
+    installing: tokio::sync::Mutex<()>,
     /// Cards a board's rule gave an agent that has no turn on them yet,
     /// each with whom and when (`assign`).
     promised: Mutex<HashMap<String, (String, i64)>>,
@@ -218,6 +227,11 @@ struct Inner {
     tasks: Mutex<Vec<AbortHandle>>,
     /// Which external agents are connected, and when each last was (`connected`).
     presence: Arc<connected::Presence>,
+    /// The seats waiting for an external agent's answer whose time is being kept, by turn (`seated`).
+    timed: Mutex<std::collections::HashSet<String>>,
+    /// Where the factory keeps the articles it read of links' pages, once handed in ([`Agents::reads_articles`]):
+    /// what an agent asked on an article's words is given of it (card 1272).
+    articles: OnceLock<PathBuf>,
 }
 
 impl Agents {
@@ -289,6 +303,19 @@ impl Agents {
         if let Some(program) = &config.program {
             hosting::placed::place(&config.bin, program);
         }
+        // A step of packages cut off part-way is finished, or undone, before any is read.
+        let finished = match staged::finish(&config.extensions) {
+            Ok(finished) => finished,
+            Err(err) => {
+                let problem = format!(
+                    "packages installed together were cut off part-way, and could not be put in place: {err}"
+                );
+                let _ = journal
+                    .emit("package.broken", Source::actor("system"), json!({ "problem": problem }))
+                    .await;
+                None
+            }
+        };
         let (extensions, problems) = extension::load_all(&config.extensions);
         for problem in problems {
             let data = json!({ "problem": problem });
@@ -323,10 +350,13 @@ impl Agents {
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                installing: tokio::sync::Mutex::default(),
                 promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
                 tasks: Mutex::default(),
                 presence,
+                timed: Mutex::default(),
+                articles: OnceLock::new(),
             }),
         };
         let fleet_up = agents.inner.fleet_up.clone();
@@ -334,6 +364,9 @@ impl Agents {
             "builtin",
             Arc::new(extensions::builtin::Builtin::new(studio, fleet_up, deciding::chosen::DECISION)),
         );
+        if let Some(decided) = &finished {
+            agents.said_finished(decided).await;
+        }
         for extension in extensions.values() {
             agents.say_retired(extension, Source::actor("system")).await;
         }
@@ -363,6 +396,12 @@ impl Agents {
     /// is kept.
     pub fn sets_up_fleets(&self, how: FleetUp) {
         let _ = self.inner.fleet_up.set(how);
+    }
+
+    /// Hands in the folder the factory keeps the articles of links' pages in, an article a file by its key, which an
+    /// agent asked on an article's words is given that article from. Only the first is kept.
+    pub fn reads_articles(&self, folder: PathBuf) {
+        let _ = self.inner.articles.set(folder);
     }
 
     /// Makes an adapter available to slots under `name`.
@@ -642,10 +681,13 @@ impl Agents {
         timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
+        passing::register(registry, self);
         letgo::register(registry, self);
         councilled::register(registry, self);
         lead::register(registry, self);
         reacting::register(registry, self);
+        seating::register(registry, self);
+        drawing::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));
         deciding::timed::register_reading(registry, &self.inner.studio);

@@ -4,6 +4,10 @@
 //
 // The document is a Markdown file before and after: what is checked at the
 // end is the file. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// writing a document as blocks, saved by itself and on Ctrl and S, and seeing it as published and as its source; a
+// table opened as blocks and kept as written, a document with raw HTML shown as its source.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

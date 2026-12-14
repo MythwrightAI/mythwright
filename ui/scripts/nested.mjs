@@ -10,6 +10,17 @@
 // the days private; a key that holds what an agent holds is then shown
 // that there are no days. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// notes by period, each table naming the one above; private days. A shop's
+// listings naming its products (card 1185): a product opened in its table, its
+// Etsy listing opened in place with its fields in the order of the listings'
+// first view (but its name, card 1186), its long description folded to four lines with Show all, read there, its title
+// changed in its details opened from it with Enter and seen saved, in its drawer and its History; what is open kept after a
+// reload; the view changed to leave out the tags, and the section set to another
+// view from its menu; at a phone's width within the window; the same open in the
+// product's drawer and on a page showing the products; a reader who may not
+// change the listings reads them.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -123,15 +134,16 @@ try {
   await turn('Week 46').click();
   await within.locator('.within-name', { hasText: 'Saturday' }).waitFor();
   expect(`every period down to the days, each under what it names, got ${await names()}`, (await names()).join() === '2026 Q3,2026 Q4,October 2026,November 2026,Week 46,Friday,Saturday');
-  // A day says the day it is of. Nothing names a day, so opened in place it is its own fields alone (card 1185): what it
-  // is called and its day, not the week it names, which it is under already, nor its text, which is its page.
+  // A day says the day it is of. Nothing names a day, so opened in place it is its own fields alone (card 1185): its day,
+  // not what it is called, which its line says (card 1186), the week it names, which it is under already, nor its text,
+  // which is its page.
   const saturday = within.locator('.within-row', { hasText: 'Saturday' }).last();
   expect('a day to say which day it is', (await saturday.innerText()).includes('2026-11-14'));
   await turn('Saturday').click();
   const sat = saturday.locator('.within-props');
   await sat.locator('[data-prop="day"]').waitFor();
   const satProps = await sat.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.dataset.prop));
-  expect(`a day opened in place to show its title and its day, got ${satProps}`, satProps.join() === 'title,day');
+  expect(`a day opened in place to show its day alone, got ${satProps}`, satProps.join() === 'day');
   expect('nothing under a day but its fields', (await saturday.locator('.within-table').count()) === 0);
   await page.getByRole('button', { name: 'Close what is in Saturday', exact: true }).click();
   await sat.waitFor({ state: 'detached' });
@@ -246,7 +258,7 @@ console.log(`pictures are in ${out}`);
 /**
  * A row opened in place under the row it names (card 1185): a shop's listings name its products, and a product opened
  * in its table lists its listings; one of them opened there shows its fields, as its drawer shows them, in the order of
- * the listings' first view, each changed where it is, a long description folded with Show more. What is open is kept
+ * the listings' first view, each changed where it is, a long description folded with Show all. What is open is kept
  * in the browser; a view of the listings changed changes what shows; a reader who may not change the listings reads them.
  */
 async function linkedInPlace(browser, problems, expect) {
@@ -330,25 +342,25 @@ async function linkedInPlace(browser, problems, expect) {
   await small.screenshot({ path: `${out}/nested-8-linked-phone.png` });
 
   // Etsy opened in place, there: its fields as its drawer has them, in the order the listings' first view stands its
-  // columns, but the product it names, which it is under.
+  // columns, but the product it names, which it is under, and its name, which its line says (card 1186).
   await turn(page, 'Etsy').click();
   const etsy = listing(page, 'Etsy').locator('.within-props');
   await etsy.locator('[data-prop="tags"]').waitFor();
   const shown = await etsy.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.dataset.prop));
-  expect(`Etsy's fields in the order of the listings' table, but its product, got ${shown}`, shown.join() === 'name,status,tags,description,title');
+  expect(`Etsy's fields in the order of the listings' table, but its product and its name, got ${shown}`, shown.join() === 'status,tags,description,title');
   expect('its tags as chips', (await etsy.locator('[data-prop="tags"] .tag').allInnerTexts()).map((one) => one.trim()).join() === 'pissarro,landscape,impressionism');
   // Shopify is not opened with it.
   expect('Shopify still closed', (await listing(page, 'Shopify').locator('.within-props').count()) === 0);
 
-  // The long description shows its first lines, cut at a line and never inside a word, with Show more.
+  // The long description shows its first four lines, cut at a line and never inside a word, with Show all (card 1186).
   const words = etsy.locator('[data-prop="description"] .doc-prop-words');
   const folded = await words.evaluate((one) => ({ height: one.clientHeight, whole: one.scrollHeight, line: parseFloat(getComputedStyle(one).lineHeight) }));
-  expect(`the description folded to three whole lines, got ${JSON.stringify(folded)}`, Math.abs(folded.height - 3 * folded.line) <= 1 && folded.whole > folded.height + folded.line);
+  expect(`the description folded to four whole lines, got ${JSON.stringify(folded)}`, Math.abs(folded.height - 4 * folded.line) <= 1 && folded.whole > folded.height + folded.line);
   await page.screenshot({ path: `${out}/nested-9-in-place.png` });
-  await etsy.getByRole('button', { name: 'Show more', exact: true }).click();
+  await etsy.getByRole('button', { name: 'Show all', exact: true }).click();
   await etsy.getByRole('button', { name: 'Show less', exact: true }).waitFor();
   const unfolded = await words.evaluate((one) => ({ height: one.clientHeight, whole: one.scrollHeight }));
-  expect(`the description whole once Show more is pressed, got ${JSON.stringify(unfolded)}`, unfolded.whole <= unfolded.height + 1);
+  expect(`the description whole once Show all is pressed, got ${JSON.stringify(unfolded)}`, unfolded.whole <= unfolded.height + 1);
 
   // At a phone's width, opened by a tap: the same, within the window.
   await turn(small, 'Etsy').tap();
@@ -361,14 +373,16 @@ async function linkedInPlace(browser, problems, expect) {
   expect(`its properties within the phone's width, to ${inSight}`, inSight <= 390);
   await phone.close();
 
-  // Its title changed there is saved, the drawer shows it, and its History says it.
-  await etsy.locator('[data-prop="title"] .doc-prop-value').click();
-  const box = etsy.locator('[data-prop="title"] input');
+  // Read in place, changed in its details (card 1186): Enter on its title opens them at it, its editor open, where the
+  // change is saved; the value in place says it, the drawer shows it, and its History says it.
+  await etsy.locator('[data-prop="title"] .doc-prop-value').focus();
+  await page.keyboard.press('Enter');
+  const drawer = page.locator('.drawer[data-rest]');
+  const box = drawer.locator('.row-props [data-prop="title"] input');
   await box.fill('A Creek in St. Thomas, a Pissarro print');
   await box.press('Enter');
+  expect('no editor in place', (await etsy.locator('.doc-prop-pick').count()) === 0);
   await etsy.locator('[data-prop="title"] .doc-prop-value', { hasText: 'a Pissarro print' }).waitFor();
-  await listing(page, 'Etsy').locator(':scope > .within-line .within-name').click();
-  const drawer = page.locator('.drawer[data-rest]');
   await drawer.locator('.row-props [data-prop="title"]', { hasText: 'a Pissarro print' }).waitFor();
   const saved = JSON.parse((await cli('record', 'show', 'shop-listings-1', '--json')).stdout).data.title;
   expect(`the title saved, got ${saved}`, saved === 'A Creek in St. Thomas, a Pissarro print');
@@ -393,7 +407,7 @@ async function linkedInPlace(browser, problems, expect) {
   await page.goto(`${url}/shop/listings`);
   await page.locator('thead th[data-column="tags"] .grid-head').waitFor();
   const columns = await page.locator('thead th[data-column]').evaluateAll((all) => all.map((one) => one.dataset.column));
-  expect(`the fields in place in the order the listings' table stands them, got ${shown} beside ${columns}`, shown.join() === columns.filter((one) => one !== 'product' && shown.includes(one)).join() && columns.filter((one) => ['name', 'title', 'description', 'tags', 'status'].includes(one)).length === shown.length);
+  expect(`the fields in place in the order the listings' table stands them, got ${shown} beside ${columns}`, shown.join() === columns.filter((one) => one !== 'product' && shown.includes(one)).join() && columns.filter((one) => ['title', 'description', 'tags', 'status'].includes(one)).length === shown.length);
   await page.locator('thead th[data-column="tags"] .grid-head').click();
   await page.getByRole('button', { name: 'Hide', exact: true }).or(page.getByRole('menuitem', { name: 'Hide', exact: true })).first().click();
   await page.locator('thead th[data-column="tags"]').waitFor({ state: 'detached' });
@@ -413,7 +427,7 @@ async function linkedInPlace(browser, problems, expect) {
   await product(page);
   await listing(page, 'Etsy').locator('.within-props [data-prop="status"]').waitFor();
   const short = await listing(page, 'Etsy').locator('.within-props [data-prop]').evaluateAll((all) => all.map((one) => one.dataset.prop));
-  expect(`the Short view's fields after a reload, got ${short}`, short.join() === 'name,status,title');
+  expect(`the Short view's fields after a reload, got ${short}`, short.join() === 'status,title');
   await section.getByRole('button', { name: 'Fields of listings shown', exact: true }).click();
   await page.getByRole('menuitemradio', { name: /^All/ }).click();
   await listing(page, 'Etsy').locator('.within-props [data-prop="description"]').waitFor();
@@ -428,7 +442,7 @@ async function linkedInPlace(browser, problems, expect) {
   const there = own.locator('[data-named-opened="listings:product"] .within-props');
   await there.locator('[data-prop="description"]').waitFor();
   const inDrawer = await there.locator('[data-prop]').evaluateAll((all) => all.map((one) => one.dataset.prop));
-  expect(`Etsy open in the drawer with the fields it shows in the table, got ${inDrawer}`, inDrawer.join() === 'name,status,description,title');
+  expect(`Etsy open in the drawer with the fields it shows in the table, got ${inDrawer}`, inDrawer.join() === 'status,description,title');
   await own.getByRole('button', { name: 'Open what is in Shopify', exact: true }).click();
   await own.locator('[data-named-opened="listings:product"] .within-props').nth(1).locator('[data-prop="status"]').waitFor();
   await page.screenshot({ path: `${out}/nested-12-drawer.png` });
@@ -453,18 +467,21 @@ async function linkedInPlace(browser, problems, expect) {
   await page.screenshot({ path: `${out}/nested-13-page.png` });
   await desk.close();
 
-  // A reader who may not change the listings reads them there, each value saying why it is not theirs to change.
+  // A reader who may not change the listings reads them there, each value saying why it is not theirs to change, and
+  // pressed opens the listing's details, where it is not theirs to change either.
   const reader = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const theirs = await signedIn(reader, ['projects:read', 'records:read', 'channels', 'search', 'inbox', 'themes']);
   await product(theirs);
   await turn(theirs, 'Etsy').click();
   const read = listing(theirs, 'Etsy').locator('.within-props');
   await read.locator('[data-prop="title"]').waitFor();
-  expect('the title not theirs to change', (await read.locator('[data-prop="title"] .doc-prop-value').getAttribute('aria-disabled')) === 'true');
   const why = await read.locator('[data-prop="title"] .doc-prop-value').getAttribute('title');
   expect(`it to say why, got ${why}`, /records:write/.test(why ?? ''));
-  await read.locator('[data-prop="title"] .doc-prop-value').click({ force: true });
-  expect('no box to change it in', (await read.locator('[data-prop="title"] input').count()) === 0);
+  await read.locator('[data-prop="title"] .doc-prop-value').click();
+  const details = theirs.locator('.drawer[data-rest] .row-props [data-prop="title"] .doc-prop-value');
+  await details.waitFor();
+  expect('the title not theirs to change in its details', (await details.getAttribute('aria-disabled')) === 'true');
+  expect('no box to change it in, there or in place', (await theirs.locator('[data-prop="title"] input').count()) === 0);
   await theirs.screenshot({ path: `${out}/nested-11-reader.png` });
   await reader.close();
 }

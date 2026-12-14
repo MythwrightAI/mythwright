@@ -1,6 +1,8 @@
 //! The fleet (this device, its services and routers), search, measurements
 //! and the administration of accounts.
 
+use std::time::Instant;
+
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -78,7 +80,9 @@ async fn stop(
             .into());
         }
         let within = crate::drain::within(text(&body, "within"))?;
-        return Ok(Json(crate::drain::begin(&app, within, source).await?));
+        let mut begun = crate::drain::begin(&app, within, source).await?;
+        begun["data"] = json!(app.place.data);
+        return Ok(Json(begun));
     }
     if let Some(step) = text(&body, "at").filter(|step| !step.is_empty()) {
         let of = text(&body, "of").filter(|of| !of.is_empty());
@@ -88,13 +92,16 @@ async fn stop(
         return Ok(Json(json!({ "stopping": false, "at": said["at"], "of": said["of"] })));
     }
     let _ = app.journal.emit("system.stopping", source, json!({})).await;
+    // Where its data is, which whoever asked from this machine waits on:
+    // the daemon has stopped when nothing has that folder any more.
+    let answer = json!({ "stopping": true, "data": app.place.data });
     tokio::spawn(async move {
         // After the answer has gone out, so that whoever asked hears "yes"
         // and not a connection closing.
         app.journal.clock().sleep(std::time::Duration::from_millis(100)).await;
         app.stop.notify_one();
     });
-    Ok(Json(json!({ "stopping": true })))
+    Ok(Json(answer))
 }
 
 /// How a drain stands (`crate::drain`): nothing where none was asked
@@ -194,6 +201,8 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "resources": resources,
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
+            // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
+            "runs": app.hosting.runs().word(),
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },
         },
         "instances": app.engine.shown(processes),
@@ -248,42 +257,70 @@ async fn search(
     Query(asked): Query<SearchQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("search")?;
+    let began = Instant::now();
+    let journal = &app.journal;
+    // Where a keystroke's time goes, part by part (card 1344): what is
+    // called so, what is written in things, the index's status, and the
+    // whole answer, measured as `search.answered` by `step` (a name the
+    // system's measurements say of themselves, which no label may take).
+    let took = |part: &str, since: Instant| {
+        journal.measure("search.answered", &[("step", part)], since.elapsed().as_secs_f64() * 1000.0, true);
+    };
     let limit = asked.limit.unwrap_or(30).clamp(1, 200);
     let query = studio::search::query::read(&asked.q);
     let mut kinds = query.kinds.clone();
     kinds.extend(asked.kind.as_deref().map(studio::search::query::kind));
     let mut projects = query.projects.clone();
     projects.extend(asked.project.clone());
-    // What is found by what it is called first, listed as its asker may
-    // read it, and no more of it than leaves room for what is written:
-    // none where the search is held to what a name says nothing of.
-    let names = query.words.join(" ");
-    let reading = served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
-    let named = match query.narrowed() || names.is_empty() {
-        true => Vec::new(),
-        false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
+    // How far the index has come is asked beside the rest, which it
+    // needs nothing of.
+    let status = async {
+        let began = Instant::now();
+        let index = app.studio.search.status_to(&who).await;
+        took("status", began);
+        index
     };
-    let mut found =
-        studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
-    // Then what is written in things, as its asker may read it.
-    let only_named = !kinds.is_empty() && kinds.iter().all(|kind| NAMED.contains(&kind.as_str()));
-    let mut instead = None;
-    if !only_named && found.len() < limit {
-        let seeking = studio::search::Seeking {
-            text: asked.q.clone(),
-            kinds: asked.kind.into_iter().collect(),
-            projects: asked.project.into_iter().collect(),
-            here: asked.here,
-            limit: limit - found.len(),
-            correct: found.is_empty(),
+    let answer = async {
+        // What is found by what it is called first, listed as its asker may
+        // read it, and no more of it than leaves room for what is written:
+        // none where the search is held to what a name says nothing of.
+        let names = query.words.join(" ");
+        let reading =
+            served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
+        let began = Instant::now();
+        let named = match query.narrowed() || names.is_empty() {
+            true => Vec::new(),
+            false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
         };
-        let finding = app.studio.search.find(seeking, Some(&who)).await?;
-        found.extend(finding.hits);
-        instead = finding.instead;
-    }
+        let mut found =
+            studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
+        took("named", began);
+        // Then what is written in things, as its asker may read it.
+        let only_named = !kinds.is_empty() && kinds.iter().all(|kind| NAMED.contains(&kind.as_str()));
+        let mut instead = None;
+        if !only_named && found.len() < limit {
+            let seeking = studio::search::Seeking {
+                text: asked.q.clone(),
+                kinds: asked.kind.clone().into_iter().collect(),
+                projects: asked.project.clone().into_iter().collect(),
+                here: asked.here.clone(),
+                limit: limit - found.len(),
+                correct: found.is_empty(),
+            };
+            let began = Instant::now();
+            let finding = app.studio.search.find(seeking, Some(&who)).await?;
+            took("written", began);
+            found.extend(finding.hits);
+            instead = finding.instead;
+        }
+        kernel::Result::Ok((found, instead))
+    };
+    let (answered, index) = tokio::join!(answer, status);
+    let (found, instead) = answered?;
+    took("whole", began);
     Ok(Json(json!({
         "hits": found,
-        "index": app.studio.search.status_to(&who).await,
+        "index": index,
         "instead": instead,
         "unread": query.unread,
     })))
@@ -510,10 +547,23 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
     if grant.is_some() || !ids.is_empty() {
         super::fleetheld::invited_held(&app, grant.as_ref(), &ids).await?;
     }
+    // The channels whoever registers with it is added to or asked to join (card 278), each one whoever invites may
+    // write in, asked before anything is made.
+    let (mut channels, mut called) = (Vec::new(), Vec::new());
+    for asked in super::collab::strings(&body, "channels").unwrap_or_default() {
+        let reader = app.studio.channels.may_write(&asked, &who).await?;
+        let channel = app.studio.channels.get(&reader, &asked).await?;
+        if !channels.contains(&channel.id) {
+            called.push(studio::door::called(&channel));
+            channels.push(channel.id);
+        }
+    }
+    let brings = talk::invited::brings(&who, &channels);
     let identity = &app.studio.identity;
-    let (code, expires) = identity.invite_into(&who, text(&body, "email"), lasts, grant, &ids).await?;
+    let email = text(&body, "email");
+    let (code, expires) = identity.invite_bringing(&who, email, lasts, (grant, &ids), brings).await?;
     let groups: Vec<&str> = found.iter().map(|group| group.name.as_str()).collect();
-    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups })))
+    Ok(Json(json!({ "code": code, "expires": expires, "groups": groups, "channels": called })))
 }
 
 async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
@@ -667,6 +717,15 @@ async fn credential_issue(
         .get("scopes")
         .and_then(Value::as_array)
         .map(|scopes| scopes.iter().filter_map(|scope| scope.as_str().map(str::to_string)).collect());
+    // One blueprint's is named whole: a pattern would be held as a name no blueprint has.
+    let applies_one = |scope: &&String| scope.starts_with("run:") && !kernel::principal::named(scope);
+    if let Some(wrong) = asked.iter().flatten().find(applies_one) {
+        return Err(Error::invalid(format!(
+            "`{wrong}` names no blueprint: `run:` is followed by one blueprint's name whole, such as \
+             `run:std/agent`, with no pattern"
+        ))
+        .into());
+    }
     if let Some(beyond) = asked.iter().flatten().find(|scope| !who.can(scope)) {
         return Err(Error::denied(format!(
             "a key holds no more than whoever makes it, and you do not hold `{beyond}`: leave it out, or have \

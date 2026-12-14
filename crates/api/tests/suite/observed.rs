@@ -275,8 +275,20 @@ pub async fn node_with_stand_ins(label: &str) -> (Rig, PathBuf) {
 /// The same, where the one that works does `does` in place of changing
 /// a file: asks, say.
 pub async fn node_whose_writer(label: &str, does: &[&str]) -> (Rig, PathBuf) {
+    node_whose_writer_walled(label, does, false).await
+}
+
+/// The same, its agents behind a wall (`walled`) nothing is kept behind, as one that may be in a channel kept to its
+/// members is (Unix's alone: the wall is a file of a Unix shell).
+pub async fn node_whose_writer_walled(label: &str, does: &[&str], walled: bool) -> (Rig, PathBuf) {
     let mut at = None;
     let rig = Rig::with(label, |config, dir| {
+        #[cfg(unix)]
+        if walled {
+            config.walls = Some(api::Walls::Held(crate::kept_agents::holder(dir)));
+        }
+        #[cfg(not(unix))]
+        let _ = walled;
         let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
         let (began, hold, ended) = (file("began"), file("hold"), file("ended"));
         // It reads what it is asked, says its program is there, waits to

@@ -43,6 +43,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { cut, flight, goesOn, leaves, moved, slidNow } from '../slid.ts';
 import type { Box } from '../slid.ts';
+import { still } from '../reduced.ts';
 import { stillOf } from '../still.ts';
 
 /** What a card that slides is called while it does, which the style sheet moves. */
@@ -66,7 +67,6 @@ if (typeof document !== 'undefined') {
   document.documentElement.addEventListener('pointerleave', () => (pointer = null));
 }
 
-const stillAsked = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const boxOf = (one: Element): Box => {
   const { left, top, width, height } = one.getBoundingClientRect();
   return { left, top, width, height };
@@ -174,7 +174,7 @@ function fly(root: HTMLElement, id: string, card: HTMLElement, from: Box, fromSi
     flying.delete(id);
     // The card as it is drawn now, which may be in another column since it set out.
     const now = root.isConnected ? cardsOf(root).get(id) : undefined;
-    const on = now && !stillAsked() ? goesOn(id, at, boxOf(now)) : null;
+    const on = now && !still() ? goesOn(id, at, boxOf(now)) : null;
     if (now && on) {
       now.classList.remove(LANDING);
       send(root, id, now, at, toSight, on.x, on.y);
@@ -197,7 +197,7 @@ export function useCardSlide(root: { current: HTMLElement | null }, arrangement:
   // A card let go by hand is where the pointer left it: the drawing that puts it there does not slide it.
   const left = useRef<string | null>(null);
   // What is on the page now is what was drawn last: its boxes are noted before this drawing reaches it.
-  if (last.current !== null && arrangement !== last.current && root.current && !quiet && !stillAsked()) {
+  if (last.current !== null && arrangement !== last.current && root.current && !quiet && !still()) {
     before.current = seen(root.current);
     left.current = byHand?.current ?? null;
     if (byHand) byHand.current = null;

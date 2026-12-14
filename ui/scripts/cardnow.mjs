@@ -7,7 +7,7 @@
 // the tests. While it waits, the card's Stages tab says on the stage it is in (Doing, one node: no second node
 // of what is to happen there) that the worker is working on it and for how long, the time going on by the page's
 // own clock, the last step it said, and a pulse while the turn is live. The next step said is on the node as it
-// comes, nothing read again. Pressed, the node opens the turn's log in the drawer: every step said so far, the
+// comes, nothing read again. Pressed, the node opens what is being done there, whose Its log opens the turn's log in the drawer: every step said so far, the
 // next one put under them as it comes, and the way back to the card. Another card, given to Ada, who said
 // something on it, says on its stage that she holds it and the last thing she said. At a phone's width and in
 // the light theme nothing of the drawing lies over anything else or leaves its width. The gates opened, the
@@ -149,7 +149,7 @@ try {
       said: one.querySelector('.path-said')?.textContent ?? '',
       live: one.classList.contains('live'),
       pulse: one.querySelector('.path-pulse') !== null,
-      opens: one.getAttribute('role') === 'button',
+      opens: one.getAttribute('role') === 'tab',
     }));
   const laid = async (on, what) => {
     const wrong = await on.evaluate(() => {
@@ -197,8 +197,9 @@ try {
   await open(1);
   await nowNode(drawer).locator('.path-said', { hasText: 'editing src/sim/engine.js' }).waitFor({ timeout: 20000 });
 
-  // ── Pressed, it opens the turn's log, which follows what is said ──
+  // ── Pressed, it opens what is being done there, whose log follows what is said ──
   await nowNode(drawer).click();
+  await drawer.locator('.stage-detail .stage-doing').getByRole('button', { name: 'Its log' }).click();
   const log = drawerAtRest(page).locator('.turn-log');
   await log.waitFor({ timeout: 10000 });
   const lines = () => log.locator('.log > div').allTextContents();

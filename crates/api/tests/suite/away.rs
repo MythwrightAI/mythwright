@@ -26,7 +26,7 @@ async fn rig() -> (Rig, PathBuf) {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     (rig, gate.unwrap())
 }
@@ -131,7 +131,10 @@ async fn an_agent_is_taken_away_by_a_person_who_manages_the_factory_and_is_gone_
         (StatusCode::OK, &json!(true), &json!(["shop"]))
     );
     let said = rig.event("agent.slot.removed", move |event| event.seq > before).await;
-    assert_eq!(said.data, json!({ "slot": "helper", "turns": 1, "channels": ["shop"], "project": "shop" }));
+    assert_eq!(
+        said.data,
+        json!({ "slot": "helper", "turns": 1, "channels": ["shop"], "project": "shop", "adapter": "builtin" })
+    );
     let left = rig.event("channel.left", move |event| event.seq > before).await;
     assert_eq!(left.data["member"], "agent:helper");
 

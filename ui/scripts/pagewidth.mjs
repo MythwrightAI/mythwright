@@ -1,5 +1,6 @@
 // Where a page's reading column stands: Left, Centred or Full width, chosen
-// from the Appearance menu at the head of a page that is read
+// from For you in the Design panel at the head of a page that is read (card
+// 1221; Aa's menu before)
 // (`views/appearance.tsx`, `page` in `appearance.ts`, `appearance.css`).
 //
 //   DAEMON=../target/debug/factory node scripts/pagewidth.mjs [out-dir]
@@ -106,13 +107,15 @@ try {
   const PAGE = '.topic-page';
   const MAIN = '.topic-article-main';
   const CONTENTS = '.topic-article-contents';
+  // Aa's Page is For you's in the Design panel (card 1221): chosen there, and the panel put away by its keys.
+  const FOR_YOU = '.design-part[data-part="For you"]';
   const choose = async (on, name, word) => {
-    const button = on.locator('.topic-top, .view-head').getByRole('button', { name: 'Appearance', exact: true }).first();
+    const button = on.locator('.topic-top, .view-head').getByRole('button', { name: 'Design', exact: true }).first();
     await button.click();
-    await on.getByRole('menuitemradio', { name, exact: true }).click();
+    await on.locator(FOR_YOU).getByRole('radio', { name, exact: true }).click();
     await on.waitForFunction((word) => (document.documentElement.dataset.readPage ?? 'left') === word, word);
-    await on.keyboard.press('Escape');
-    await on.locator('.appearance-menu').waitFor({ state: 'detached' });
+    await on.keyboard.press('Alt+Shift+B');
+    await on.locator('.design-pane').waitFor({ state: 'detached' });
   };
   const noSideways = async (on, what) => {
     const sideways = await on.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll('.topic-page, .doc-body, .view')].map((one) => one.scrollWidth - one.clientWidth)));
@@ -143,12 +146,13 @@ try {
   await sideSettled(page);
   await shown(page.locator(`${CONTENTS} nav.contents`), 'the Contents beside a long article');
   expect('nothing chosen to put nothing on the page', (await page.evaluate(() => document.documentElement.dataset.readPage)) === undefined);
-  // Nothing chosen: the menu says none of the three, and a library's document is in the middle of its page, as it was.
-  await page.locator('.topic-top').getByRole('button', { name: 'Appearance', exact: true }).click();
-  const offered = page.getByRole('group', { name: 'Page' }).getByRole('menuitemradio');
-  expect('the menu to offer Left, Centred and Full width', (await offered.allInnerTexts()).join('|') === 'Left|Centred|Full width');
-  expect('none of them chosen until one is', (await page.getByRole('group', { name: 'Page' }).locator('[aria-checked="true"]').count()) === 0);
-  await page.keyboard.press('Escape');
+  // Nothing chosen: For you says none of the three, and a library's document is in the middle of its page, as it was.
+  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
+  const offered = page.locator(FOR_YOU).getByRole('radiogroup', { name: 'Page' }).getByRole('radio');
+  expect('For you to offer Left, Centred and Full width', (await offered.allInnerTexts()).join('|') === 'Left|Centred|Full width');
+  expect('none of them chosen until one is', (await page.locator(FOR_YOU).getByRole('radiogroup', { name: 'Page' }).locator('[aria-checked="true"]').count()) === 0);
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
   {
     const other = await signedIn({ viewport: { width: 1920, height: 1000 } });
     await openDocument(other);

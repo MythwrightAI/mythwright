@@ -12,8 +12,8 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/discuss", "2"),
     ("std/discussion", "2"),
     ("std/bot", "4"),
-    ("std/council", "5"),
-    ("std/council-session", "3"),
+    ("std/council", "13"),
+    ("std/council-session", "12"),
     ("std/watch", "4"),
     ("std/timed", "3"),
     ("std/timed-cards", "1"),
@@ -27,7 +27,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/told", "8"),
     ("std/chain", "3"),
     ("std/chain-wait", "6"),
-    ("std/plan", "6"),
+    ("std/plan", "7"),
     ("std/features", "5"),
     ("std/feature", "7"),
     ("std/feature-round", "5"),
@@ -35,9 +35,10 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/proposal-round", "8"),
     ("std/connect", "3"),
     ("std/synced", "3"),
+    ("std/retain", "1"),
     ("std/tutorial", "1"),
     ("std/starter", "1"),
-    ("std/agent-reactions", "2"),
+    ("std/agent-reactions", "3"),
 ];
 
 #[test]

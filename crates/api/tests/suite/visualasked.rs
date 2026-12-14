@@ -47,7 +47,7 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
     .await;
     crate::hold(&rig.dir.join("hold"));
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let page =
         rig.send("/api/pages", json!({ "title": "Scaling out", "body": BODY, "project": "learn" })).await;
     let page = page["id"].as_str().unwrap().to_string();

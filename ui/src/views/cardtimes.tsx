@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import { isOurs } from '../analytics.ts';
 import { called } from '../cardpath.ts';
-import { inColumns, summary, took } from '../cardtimes.ts';
+import { barsOf, inColumn, inColumns, summary } from '../cardtimes.ts';
 import { CARD_TIMES_LIST, CARD_WIDTHS, cardFields, cardRows } from '../cardrows.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import type { CardTimes, Times } from '../cardtimes.ts';
@@ -21,11 +21,12 @@ import { Laid, ViewsHead, useViews } from './laid.tsx';
 /** A day as the reader's clock says it. */
 const day = (ms: number) => dateIn(ms, worn.value.zone);
 
-/** A card's times, under its path: what they come to in words, and how long in each column. */
+/** A card's times, under its path: what they come to in words, and how long in each column, each with a bar as long as that against the longest. */
 export function CardTimesPart({ times, columns, status }: { times: Times | null | undefined; columns: string[]; status: string }) {
   if (!times) return null;
   const now = Date.now();
   const rows = times.came === 'unread' ? [] : inColumns(times, columns, status, now);
+  const bars = barsOf(rows);
   return (
     <section class="card-times" aria-label="Times">
       <h3>Times</h3>
@@ -37,11 +38,16 @@ export function CardTimesPart({ times, columns, status }: { times: Times | null 
       {rows.length > 0 && (
         <table class="card-times-columns">
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, at) => (
               <tr key={row.column} data-column={row.column} class={row.here ? 'here' : undefined}>
                 <th scope="row">{called(row.column)}</th>
+                <td class="card-times-cell" aria-hidden="true">
+                  <span class="card-times-track">
+                    <span class="card-times-bar" style={{ width: `${(bars[at] ?? 0) * 100}%` }} />
+                  </span>
+                </td>
                 <td class="num">
-                  {took(row.ms)}
+                  {inColumn(row.ms)}
                   {row.here && <span class="faint"> so far</span>}
                 </td>
               </tr>

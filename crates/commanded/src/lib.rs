@@ -4,7 +4,7 @@
 //! external agents and devices (`extensions`, `signins`, `external`,
 //! `devices`), a project's environments and flags (`environs`,
 //! `flagged`), blueprints, runs and comparisons (`behaved`, `ran`,
-//! `compare`), pages and the design library (`topics`, `designed`), and
+//! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), and
 //! elevating (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -19,7 +19,9 @@
 // How the command line reads its words (`manual::args`), under the name every family here says it by.
 use manual::args;
 
+pub mod answered;
 pub mod behaved;
+pub mod branched;
 pub mod channels;
 pub mod client;
 pub mod compare;
@@ -35,6 +37,7 @@ pub mod followed;
 pub mod follows;
 pub mod granted;
 pub mod inbox;
+pub mod invited;
 pub mod joined;
 pub mod noted;
 pub mod noticed;

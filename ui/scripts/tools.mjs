@@ -15,6 +15,14 @@
 // A project with a long name, so that its agents have long names, with
 // its board and its fleet as they are first made. The environment
 // variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the Tools panel beside a channel, its edge dragged fast, the frames it moves in held (the frame it is taken hold
+// in, where the page puts itself in its held state, said and not held: it measures the machine's load), and dragged
+// slowed eight times (`SLOWED=<n>`), the panel's edge at the pointer at every frame; runs `toolsslid.mjs`,
+// `toolscard.mjs`. The drag's pace is held where the machine was quiet (`machine.mjs`) and on a busy machine said
+// with why; the channel not drawn again and the panel following the edge are held always (card 986).
+// `TRACE=<file>` keeps the browser's trace of the edge drag.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -253,9 +261,9 @@ try {
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
   // With the fleet idle nothing over the box says agents are at work (card 876: the words come only while one is, and
-  // what their list says then is `planbar.mjs`'s), and nothing stands there in their place: over the box only the line
-  // of who is typing, saying nothing.
-  const composerHead = page.locator('.channel > .split .composer-status');
+  // what their list says then is `planbar.mjs`'s), and nothing stands there in their place: over the box only the strip
+  // where what waits to go would be, holding nothing (card 1176).
+  const composerHead = page.locator('.channel > .split .composer-strip');
   expect(`nothing over the box while the fleet is idle, got ${await page.locator('.channel > .split .agents-pill').count()} agents at work and "${await composerHead.innerText()}"`, (await page.locator('.channel > .split .agents-pill').count()) === 0 && (await composerHead.innerText()).trim() === '');
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
 

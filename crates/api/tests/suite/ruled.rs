@@ -305,3 +305,93 @@ async fn the_order_a_whole_board_shows_and_the_days_it_is_held_to_are_kept_with_
     assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "{said}");
     assert!(said.to_string().contains("sorts its records by `loudest`"), "{said}");
 }
+
+/// Writes a plan into the project, as an agent that plans writes it.
+async fn write_plan(rig: &Rig, path: &str, tickets: Value) {
+    let content = format!("What there is to do.\n\n```tickets\n{tickets}\n```\n");
+    let (status, answer) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/file",
+            Some(&rig.token),
+            Some(json!({ "path": path, "content": content })),
+        )
+        .await;
+    assert_eq!(status, axum::http::StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn a_plans_tickets_carry_their_labels_kind_and_priority_and_a_rule_gives_its_cards_by_their_labels() {
+    let (rig, _) = rig().await;
+    shop(&rig, two(json!({ "gives": "labels", "gives_to": ["ui=shop-worker-2"] }))).await;
+    let from = rig.mark();
+    write_plan(
+        &rig,
+        "docs/plans/till.md",
+        json!([
+            { "title": "Fix the till's screen", "labels": ["ui", "till"], "kind": "bug", "priority": "High" },
+            { "title": "Count the till", "after": [1] },
+        ]),
+    )
+    .await;
+    let added = rig
+        .event("board.item.created", move |event| event.seq > from && event.data["title"] == "Count the till")
+        .await;
+    let counted = added.data["id"].as_str().unwrap().to_string();
+    // What it waits on is written after every card is added (the plan's `linked`), so it is waited for too.
+    let linked = counted.clone();
+    rig.event("board.item.updated", move |event| event.seq > from && event.data["id"] == linked.as_str())
+        .await;
+    let board = rig.read("/api/board/shop").await;
+    let screen =
+        board["items"].as_array().unwrap().iter().find(|one| one["title"] == "Fix the till's screen");
+    let screen = screen.unwrap_or_else(|| panic!("{board}"))["id"].as_str().unwrap().to_string();
+
+    // The kind as the board calls it, by its row; the priority as the board words it.
+    let bug = crate::fleets::row(&rig, "kinds", "Bug").await;
+    let fixed = card(&rig, &screen).await;
+    assert_eq!(fixed["labels"], json!(["ui", "till"]), "{fixed}");
+    assert_eq!(
+        (&fixed["more"]["kind"], &fixed["more"]["priority"]),
+        (&json!(bug), &json!("high")),
+        "{fixed}"
+    );
+    // A ticket that says none of them gives its card none, and waits as it said.
+    let count = card(&rig, &counted).await;
+    assert_eq!(count["labels"], json!([]), "{count}");
+    assert_eq!(count["more"]["after"], json!([screen]), "{count}");
+
+    // The rule that gives by labels gives the card to whom its label names.
+    move_card(&rig, &screen, "ready", None).await;
+    moved(&rig, &screen, "review", 0).await;
+    assert_eq!(card(&rig, &screen).await["assignee"], "agent:shop-worker-2");
+
+    // A plan whose ticket names a kind the board has not got adds no card,
+    // and the channel is told why, with the kinds it has; the plan keeps its tickets.
+    let from = rig.mark();
+    write_plan(
+        &rig,
+        "docs/plans/door.md",
+        json!([{ "title": "Paint the door", "kind": "chore-ish", "labels": "ui" }]),
+    )
+    .await;
+    let told = rig
+        .event("channel.message", move |event| {
+            event.seq > from && event.data["body"].as_str().unwrap_or_default().contains("no card was added")
+        })
+        .await;
+    let body = told.data["body"].as_str().unwrap();
+    assert!(
+        body.contains(
+            "the kind of ticket 1, `chore-ish`, is none of the board's kinds (Feature, Task, Bug, Issue)"
+        ),
+        "{body}"
+    );
+    let board = rig.read("/api/board/shop").await;
+    assert!(
+        !board["items"].as_array().unwrap().iter().any(|one| one["title"] == "Paint the door"),
+        "{board}"
+    );
+    let plan = rig.read("/api/projects/shop/file?path=docs/plans/door.md").await;
+    assert!(plan.to_string().contains("```tickets"), "{plan}");
+}

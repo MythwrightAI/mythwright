@@ -187,7 +187,11 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 - `channel.ensure` takes `kept` (and `alone`) and is idempotent: an open
   channel is found by name, a kept one as the first kept channel of the same
   project with that title that has whoever applied the blueprint in it
-  (`Channels::ensure_as`). It changes nothing of an existing channel, and
+  (`Channels::ensure_as`), looked for and made under a turn of its own
+  (`Memory::ensuring`, taken before the membership turn) so that steps
+  asking at once for one kept channel are handed one (card 1334: a kept
+  channel's name is its id, so nothing unique in the table stops a second;
+  `door.rs` of the talk suite). It changes nothing of an existing channel, and
   asking for a kept one where an open one has the name is refused. A name
   that is a channel's id, or its letters as a name is written (`ch_1…`
   said `ch-1…`), is that channel or none (`by_id`): a kept one is found for
@@ -276,9 +280,16 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 ## Tabs pinned to the Tools panel
 
-- The Tools panel's tabs are, in order: its own (Docs, Channel, Board, as the reader keeps
-  them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
-  themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
+- The Tools panel's tabs are, in order: its own, the tabs the channel pinned for everybody in it,
+  then those the reader pinned there for themselves (`panelTabs` in `ui/src/pinned.ts`).
+- **Its own tabs begin with those every channel comes with** (card 1178): the list in
+  `channels/tools.toml` of the application project (`shaped::tooled`, `GET /api/parts/tools`,
+  `part.tools`, `mw part tools`), Docs, Channel and Board as it ships. These have no × and no key
+  closes them. A person who wants other tabs on every channel changes that file, for everybody,
+  and every open window takes it up at once (`toolstabskept.ts`). One that cannot be read is
+  passed over for the tabs as they ship, and says why. After them come the panel's own tabs the
+  reader added with the +, which close by their × or Delete (`ownTabs` in `ui/src/context.ts`);
+  a tab taken out of the file is such a tab. Checked by `toolstabs.mjs` and the API suite's `toolstabs.rs`. A tab shows any page of the factory a workbench tab
   shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
   a project's page, board, tables and their views, libraries, Analytics, files and pages, pipelines,
   environments, blueprints, a wiki's page, a run), known by one line, its key (`board:shop`,
@@ -302,7 +313,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   managers, For everyone in #x. A pin's tab (`views/toolspinned.tsx`) draws its page as the
   workbench's tab does (`views/drawtab.ts`), a board in the Board tab's compact form; a design and a
   repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
-  everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
+  everyone in #x by Ada"; their × (or Delete on the tab) hides them for the reader alone, brought back from the +; a
   manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
   table's, a library's or a board's Settings offer Pin to #channel (`views/pinto.tsx`), the channel the reader was last
   in by name, and Pin to another channel…, a picker over the page (`views/pinpicker.tsx`, over `pinpick.ts`; card 1107,
@@ -358,8 +369,8 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   its pills. A message holds 20 emoji at most; one of an archived channel takes none. It goes into the Trash with
   its channel, and its events are forgotten with the channel's messages. `mw react <message> <emoji>`, `unreact`,
   `reactions`, and `mw read` shows them after each message.
-- An agent shows on what it was asked that it took it (👍) and is at work on it (⏳, taken off when it is done) by
-  reactions of its own, put by the blueprint its slot activates (`std/agent-reactions`, card 1177, *What an agent
+- An agent shows on what it was asked that it is at work on it (⏳, taken off when it is done), and that it took it
+  only where it is told an emoji for that (none since card 1312), by reactions of its own, put by the blueprint its slot activates (`std/agent-reactions`, card 1177, *What an agent
   does beyond the hard rules* in `agents.md`); nothing is said under the message of an agent at work on it.
   `mw reactions --mine <emoji>` (`GET /api/reactions`) lists what somebody marked with an emoji and has not taken
   back, messages and comments together.
@@ -394,6 +405,33 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   Add), and Remove in the foot while the keys are at one the reader may remove (Moved to Trash, with Undo). The
   arrows move among rows that need not be whole (`movedAmong`). Tests: the API suite's `ownemoji.rs`, the command
   line's `ownemoji.rs`, `ui/src/ownemoji.test.ts`, `ui/scripts/ownemoji.mjs`.
+
+## A question asked in a message (card 1372)
+
+- A `decide` block in a message's words is a question, read as a page's is (`kernel::topics::decide`: its
+  choices, `asks:`, `who:`, `many:`, its question and id), in any channel. It is no conductor's offer: anybody's
+  message may ask one, and pressing a choice starts nothing.
+- **Kept beside the message, never in it** (`talk::decided`): rows of `message_decided` (the channels' last
+  step), one an answer numbered by block: a choice (several where it says `many`), words of the answerer's own, or
+  both, with who and when. The last choice is the answer; every row is its history, so a changed answer keeps the
+  ones before. The rows go into the Trash with the channel and back, and go for good with it.
+- **Who answers**: whoever may read the message and holds `channels:write`, of a channel not archived, held first to
+  `who:` as a page's question is (`decide::refused`): an agent never answers a block for people, and words with no
+  choice answer nothing, so an agent may reply under any question.
+- **One write**: the row, `channel.decided` (heard as the message is, forgotten with the channel's messages) and a
+  `decided` line, `why` `message`, about `<message>#<block>`, placed in the channel. Told: its author, whoever
+  `asks` names and whoever answered before, never whoever answered, each that may read the channel then. Passed
+  over as a line of the channel is once its owner may not read it (`inbox::passed_over`). An external agent hears it.
+- **Read** with the message (`Message::decided`, the same shape as a page's blocks) and by `GET
+  /api/messages/<message>/decided`; answered by `POST /api/messages/<message>/decide` (`channelled::decided`).
+  `mw read` prints each under its message, and `mw decide <message> [<block> <choice>...] [--comment W]` lists and
+  answers them (`commanded::answered`).
+- **Drawn** as a page's are (`views/decideblock.tsx`): `views/channel.tsx` hands the message's words with each block
+  read in its place (`placeAsked`, one in a tab of a tabs block too) and the message through `AskedIn`
+  (`ui/src/msgdecided.ts`). A block of `many`
+  is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
+  read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
+  `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.
 
 ## The Channel tab of the Tools panel
 
@@ -565,7 +603,7 @@ value said as `null` (`usual`) is said no more.
   one from before, through `conductor.say` with `once`. The mark
   (`conductor/once:<word>`) is written in the write that posts
   (`talk::Place::once`, `talk::said`), so a start, a changed settings file
-  or a new version says neither again. No inbox line, no bell. Its words
+  or a new version says neither again. No inbox line, no notice. Its words
   are `prompts/conductor/greeting.md` and `note.md`, with `{owner}`,
   `{product}` and `{projects}` filled as it is said.
 - **Offers.** A message may carry `offers` (`messages.offers`, `channels
@@ -716,6 +754,200 @@ value said as `null` (`usual`) is said no more.
   the council in the thread, and told to whoever asked (`inbox.tell`,
   why `council`, a `message` part). The words seats are asked in are
   `behaviours/std/prompts/council.md` and `council/*.md`.
+- **Its room** (card 1076, P1 of `docs/design/councils.md`, decision
+  0031). `std/council` 6 makes sure, as it is applied, of an open channel
+  of its channel's project (or of none) named `<channel>-<name>-room`
+  (`channel.ensure`, kept as `kept.room`, handed to each session as
+  `room` and `room_name`), so that the council is the one member of it in
+  the asking channel. `std/council-session` 4, handed a room, says in the
+  asking thread only who it asks (saying the room) and what they came to;
+  each agent or person seat is handed a ballot (`ballot-<n>`, a
+  `channel.post` with no `as`, so the channel's bot says it: a project's
+  conductor), naming the seat and quoting what was asked with every `@`
+  made to name nobody (`@` and a zero-width space: what the bot says
+  naming a member of the room would ask it), and the seat is asked in its
+  thread (`channel` the room, `thread:<ballot>`), answering there as
+  itself and brought into the room to answer only (`joined.rs`). A
+  person's seat is told in their inbox with the ballot as its part and
+  waited for in its thread. In `discuss` the agents talk it over in a
+  thread of the room the bot opens (`talk`) and answer in it, with no
+  ballots of their own; an agent asked alone in its ballot is told so
+  (`council/ballot.md`). Handed no room (a session begun under 3, or one
+  of a council of 5 or before not applied again since, both answered by
+  these texts: `behaviours::WAS`), it asks in the asking thread as 3 did.
+  The client folds what the council came to (`foldOf`,
+  `views/councilsaid.tsx`: each seat's line under a button), says on the
+  council's card where its seats answer (`roomOf`) and lists its seats
+  that are members of the channel from before, each with Remove
+  (`seatsIn`, `RemoveAgent`). Checked by `sat.rs`, the simulation's
+  `roomed.rs` and `ui/scripts/council.mjs`.
+- **Its ballots, kept private** (card 1076, P2 of `docs/design/councils.md`).
+  `std/council` 7, applied for a channel of a project, declares
+  `council-sessions` (Council sessions) and `council-ballots` (Ballots),
+  each `reads: private:councils` and `by_hand: false` from its first
+  declaration, gives itself its views of them (`council.carried` with no
+  table to carry from), keeps them in `kept.tables` and `kept.ballots`, and
+  hands its sessions `ballots: true`. Declaring a table kept private takes
+  its scope, so applying it takes `private:councils`: refused, it fails
+  saying so (`privately` in `council.js`), and a council applied before goes
+  on as it was (a failed apply keeps the version before). A council of 6
+  or before not applied again since hands no `ballots` and its tables of
+  before (`review-councils`), and its sessions do as 4 did.
+  `std/council-session` 5, handed `ballots`, reads each seat's word the
+  round before as it begins (`before`), writes each seat's ballot as a row
+  before it is asked (`ballot-row-<n>`, `record.add`: the session, seat,
+  question, format, what was handed, `within`, `word_before`, `status:
+  handed`), asks an agent whose answer fits no option once more in the same
+  thread (`seat-<n>-again-asks`, words `council/again.md`; `seat-<n>-again`,
+  `agent.task` asked by `<root>:seat-<n>:again`; a second miss is no answer,
+  "twice it did not end with …"), writes each ballot what its seat came to
+  as it ends (`ballot-answered-<n>`, `record.update`: word, reason, status,
+  `asked_again`, `program` and `model` from `agent.task`'s outputs of the
+  slot, cost, seconds), and ends with `came`, `says` and `figures` only.
+  What withholds the session's runs from a reader of blueprints who does
+  not hold `private:councils` is general: `api::handed` (`security.md`,
+  *A run, by where its steps acted*). The client offers a council's tables
+  on its card only where the reader's list of the project's tables holds
+  them (`tablesOffered`), the seats' as Ballots. Checked by
+  `balloted.rs` (the tables kept private, read by nobody without the
+  scope, a ballot written before its seat is asked, a miss asked again
+  once, the run withheld, applying refused, raced against 4), `sat.rs`, the
+  simulation's `balloted.rs` (stopped at each of 88 places: nothing
+  written, handed or asked twice) and `upgraded.rs` (two councils of one
+  project, one left on 6 mid-session).
+- **Blind seats** (card 1076, P3 of `docs/design/councils.md`). `std/council`
+  8 takes `blind`: `yes`, `no`, or empty for its usual. Applied, it reads
+  what may keep it from being blind (`apart` in `council.js`): a person's
+  seat, `discuss`, a channel of no project, no agent's seat; then
+  `channel.may_bring` of its agent seats, which says each `kept_out`
+  (no wall, a factory with none, a sign-in not told apart) and whether the
+  applier holds `agents:write`. Set `yes`, any of those fails it, in a
+  sentence naming the seat and ending "or make the council open (`blind` =
+  `no`)"; left to its usual it is blind where none does (`kept.blind`), and
+  open otherwise, keeping why where blind was in reach (`kept.open_because`,
+  shown on its card); `no` is open, as 7 was. A council of 7 not applied
+  again since keeps no `blind` and is open. `std/council-session` 6, handed
+  `blind`, makes each agent seat's **seat channel** as its ballot is
+  handed (`seat-channel-<n>`, `channel.ensure` with `kept`, named `@review
+  in #shop · ann`, found again by that name among the project's kept
+  channels its applier is in; two sessions at once make one, since a step
+  making sure of a kept channel holds `Memory::ensuring` from the look to
+  the making, card 1334), brings the agent in to answer there
+  (`seat-in-<n>`, `channel.bring`), has the project's conductor say the
+  ballot there (`ballot-<n>`; the conductor joins the channel as it says
+  it) and asks the agent in that ballot's thread, so the turn, its answer,
+  a miss asked again and what is emitted of them are the channel's
+  (`Agents::kept_of`): read by its members, its applier, its agent and the
+  conductor. The asking thread says "Each answers in a channel of its own";
+  the room holds nothing of the session; a seat channel is no conversation
+  and raises no inbox line. Bot seats run as before; person seats are
+  refused as it is applied. Checked by `blind.rs` (a seat at work reads
+  nothing of another by its own credential; the spike's open council, which
+  does; the refusals; the miss asked again in its channel; a person who is
+  not the owner making a seat channel; `channel.bring` taking
+  `agents:write`), the simulation's `balloted.rs` played blind, and
+  `upgraded.rs` (a council left on 7 asks in its room until taken onto 8).
+- **Its procedure and formats** (card 1076, P4). `std/council` 9 takes
+  `procedure` (the blueprint its sessions `start`; `std/council-session`),
+  `memory` (`own`, `fresh`, `all`), and a score's `pass` and `least`, and keeps
+  `kept.procedured`, from which it starts its procedure and hands its
+  sessions `memory`, and `pass` and `least` where set; a council kept with
+  none starts `std/council-session` and hands none. A start that fails says
+  so in the asking thread as the council (`unstarted`). `std/council-session`
+  7 asks its `questions` in turn (one in the session's format where none is
+  said): each question's steps are the first's keys behind `q<n>-`
+  (`q2-asks`, `q2-ballot-row-1`, `q2-seat-1`, `q2-tally`), a seat's channel is
+  one step for every question (`Steps.decide` decides a key once an
+  answer), each ballot row says its `question` and the format it was handed
+  with, and `leads[came]` names the next question; the asking thread is told
+  each question's count ("Question 1: …"), the session's row and end are the
+  last's, and `said.questions` holds each. A seat's memory is
+  `seat-<n>-remembers` (`own`, words `council/before-own.md`) or `remembers`
+  (`all`, `council/before-all.md`, the reasons in the order of their words),
+  of the first question's ballots of the round before (`wordsBefore`), put
+  after what every seat is asked. From `std/council-session` 12 (card 1334)
+  it is of each question's own ballots of the round before, read by question
+  (`beforeOf`; a whether-question's rows, kept with the format `verdict: talk
+  or alone`, apart), a question after the first under its own keys
+  (`q2-seat-<n>-remembers`, `q2-remembers`), and each ballot's `word_before`
+  is its own question's (`procedured.rs`, the session's cases). A score's bar is `blocks::council::Bar`
+  (`counted_by`, `council.tally`'s `pass` and `least`). Checked by
+  `procedured.rs` (a procedure loaded live runs the next session and one
+  under way finishes as it began; a ballot keeps its format; the pass mark;
+  memory own, all, fresh), the cases of `deciding`'s `council.rs`, and the
+  simulation's `balloted.rs` played with the example of two questions.
+- **Talking it over** (card 1076, P5). `std/council` 10 takes `discussion`
+  (`none`, `asked`, `always`; empty, as `mode` says) and hands it to its
+  sessions where said; asked or always, `council.seated` holds it to two
+  agents at least as `discuss`. Blind with a discussion is no longer
+  refused. `std/council-session` 8 reads each question's discussion (its
+  own, else the session's, else `mode`): `asked` hands each seat a ballot
+  of `talk` or `alone` first (`whether`, keys `whether-…` and
+  `q2-whether-…`, words `council/whether.md`, rows of Ballots with format
+  `verdict: talk or alone`), and where it passes, or where it is `always`,
+  its agents talk it over in a thread of the room (`discussed`, keys
+  `talk`, `first`, `talk-<n>`, `turn-<n>`, `next-<n>`, behind `q<n>-` for a
+  question after the first, its turns asked by `<root>:q<n>-turn-<n>`).
+  Open, each votes in that thread; blind, each votes in its own channel, its
+  ballot carrying what each turn said there ("What the seats said in #… before
+  this vote"). From `std/council-session` 12 (card 1334) that is the room's
+  thread as it stood once the talk ended, read whole by `channel.thread`
+  (`talk`, `talk-read`: each message after the one it hangs from, as
+  `<name>: <body>`), so what a person said in the talk is carried too; 11
+  carried the turns' replies alone, the session having no action that read a
+  channel. `channel.thread` (talk, `channels:read`, read as whoever applied
+  the council) reads any thread its reader may read. The asking thread is told what they chose above each count.
+  Checked by `talkedover.rs` (asked: both choose to talk, a split is no
+  talk; blind: the talk in the room, each vote's ballot in its own channel
+  carrying it; a procedure's second question talked over under its own
+  keys), the session's cases, and the simulation's `balloted.rs` played
+  talking it over first.
+- **A captain** (card 1076, P6). `std/council` 11 takes `reporter` (`bot`, or
+  `agent:<name>`), `captain_sees` (`named`, `numbered`) and `report`
+  (`reasons`, `count`), each refused in a sentence where it is none of
+  these, and hands each to its sessions where it is not its usual; blind,
+  its captain is asked of `channel.may_bring` with its seats. `std/council-
+  session` 9 (`parts/council-session-captain.js`) asks the captain once
+  the last question has closed: the channel's bot posts its ballot
+  (`captain-ballot`) in the room or, blind, in its seat channel
+  (`seat-channel-captain`, `seat-in-captain`), its words are
+  `council/captain.md` handed every ballot of the session (`captain-asks`,
+  by name or `Seat <n>`, each question's count and the whether-question's),
+  and it is asked in that thread (`captain`, by `<root>:captain`, held to
+  `within`). Its words are said in the asking thread under the count ("From
+  the captain, cleo (its own words; the count above is the council's)"); a
+  failure, a cut or nothing said leaves the count with "The captain, cleo,
+  wrote nothing: …". `report = count` leaves each seat's reasons out of the
+  asking thread. The session ends saying `captain: wrote` or `wrote
+  nothing`, never what. Checked by `captained.rs`, the cases, and the
+  simulation's `balloted.rs` played with a captain. From `std/council` 13
+  (card 1334) the Council sessions it declares have `captain` and
+  `captain_said` (group Captain) and its kept tables say `captains`, so its
+  sessions are handed `captain_kept` where it has a captain, and
+  `std/council-session` 12 writes the captain's words, or "wrote nothing: …",
+  on the session's row (`captain-row`, `record.update`) before the count is
+  said; a council of 12 not applied again since hands none, its table lacking
+  the fields (`captained.rs`).
+- **Seats that rotate** (card 1076, P7). `council.seated` reads `role:<word>`
+  and `among:<name> …` beside named agents, counts them as agents for
+  `discuss`, and refuses a named agent twice. `std/council` 12 takes `pick`
+  (`random`, `first`, `turn`, `least`, `rank`), handed to its sessions where a
+  seat is of a role or a list; blind, it asks `channel.may_bring` of its named
+  agents only. `std/council-session` 10 draws as it begins, before it says
+  anything (`draw`, `agent.draw`, a step, so a stop after it draws nothing
+  again, and one inside it draws again, changing nothing), with its captain as
+  `not` and `blind`; every question, the talk and the captain's view are of
+  the agents drawn. `agent.draw` (`agents`, `drawing.rs`) reads who could take
+  work for each seat (`could_take`, in the order `pick` names; `random` by
+  `kernel::id::random_below`), passes over, blind, any `kept_out`, under the
+  choosing lock, and leaves `deciding::drawn` to draw (never an agent of
+  another seat nor one passed over; nobody, and why, where nobody is left); it
+  queues nothing. A seat with nobody has not answered, at once, and is handed
+  no ballot. Checked by `rotated.rs` (never twice in a session, never the
+  captain, too few never waits, named twice refused, blind passing over an
+  agent with no wall, two sessions at once both ending), `deciding`'s
+  `drawn.rs`, the cases, and the simulation's `balloted.rs` played with drawn
+  seats.
 - A person's seat is told in their inbox (`inbox.tell`, why `seat`, a
   `message` part opening the thread) and is what they next say in the
   thread, a `wait` for their `channel.message` there held to `waits`; a
@@ -728,7 +960,10 @@ value said as `null` (`usual`) is said no more.
 - In the client a council is a member of its own kind (`actorKind`
   `council`, `ui/src/council.ts`): offered as A council by Add or invite
   channel member (`views/addcouncil.tsx`, which applies `std/council`
-  with the channel's agents as seats), grouped as Councils under the
+  with the agents that can work where the channel is as seats: its
+  project's, and those of no project that work where they are asked, none
+  from outside, `seatableOf`; a new one from a template offered in its
+  place, `AddAgent`), grouped as Councils under the
   channel, offered after `@`, its messages marked council, and read about
   in the Tools panel with its settings in plain words (`CouncilSeen`,
   from `GET /api/bots`). Checked by `ui/scripts/council.mjs`.
@@ -738,19 +973,28 @@ value said as `null` (`usual`) is said no more.
   takes it up as any instance's steps (a seat's turn found again by its
   word). Checked by the API suite's `sat.rs` and `shippedjs.rs`, the
   deciding suite's `council.rs`.
-- **Its sessions and seats are tables** (card 780; `docs/councils.md`).
-  `std/council` 2 declares two in its channel's project (`channel.ensure`
-  says a channel's `project`; else the instance's; none for a channel that
-  is nobody's) as it is applied, named `<channel>-<council>-sessions` and
-  `-seats`, `by_hand: false`, the seats' `session` a record of the
-  sessions, kept in `kept.tables` and handed to each session as `project`,
-  `sessions`, `seats_table`. A council applied under 1 (found still in
-  `behaviours::WAS` and answered by 2) declares them the next time it is
-  asked where the message says a project. `std/council-session` 2 writes
-  its row as it begins (`record.add`, after `council.about`, which reads
+- **Its sessions and seats are tables** (cards 780 and 962;
+  `docs/councils.md`). `std/council` 3 declares two in its channel's
+  project (`channel.ensure` says a channel's `project`; else the
+  instance's; none for a channel that is nobody's) as it is applied, which
+  every council of the project shares: `review-councils` (Review councils)
+  and `review-council-seats` (Review council seats), `by_hand: false`, the
+  seats' `session` a record of the sessions, each row saying its
+  `council`, each table a shared view of each council's rows (`@<name>`,
+  saved by `council.carried`), kept in `kept.tables` and handed to each
+  session as `project`, `sessions`, `seats_table`. A council applied under
+  1 (found still in `behaviours::WAS` and answered by what ships now)
+  declares them the next time it is asked where the message says a
+  project. One of 2, which kept `<channel>-<council>-sessions` and `-seats`
+  of its own, has their rows carried into the shared two once
+  (`council.carried`, `agents::councilled`), as the daemon starts or as it
+  is next asked, and the emptied tables put in the Trash; while one of its
+  sessions is under way it keeps writing where that one began
+  (`behaviours.md`, *Every council's sessions in one table*).
+  `std/council-session` 3 writes its row as it begins (`record.add`, after `council.about`, which reads
   the branch, commit or card named: `talk::councilled`, with its cases),
   counts its round once its row is there (`rows.read` of the sessions
-  saying the same `about`, its place among them in the order made, so two
+  saying the same `about` and, in the shared tables, its `council`, its place among them in the order made, so two
   asked at once are two rounds), and as it ends a row a seat
   (`record.add`) and the session's outcome, sentence, cost and what changed
   since the round before (`record.update`; the round before read as it is
@@ -986,11 +1230,10 @@ value said as `null` (`usual`) is said no more.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (`ui/src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.
-- The Docs tab is a default Tools tab (`DEFAULT_TABS`), the first since it took in
-  what was the Media tab (card 850): a tab list kept with `media` has Docs there,
-  once (`tabNow`), and a tab last shown as Media is shown as Docs (`shown`). A newly
-  default tab is given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
-  `tabsOf`). Checked by `docsed.mjs`, `channel.mjs`.
+- The Docs tab is the first of the tabs every channel comes with (`DEFAULT_TABS`, and the
+  factory's `channels/tools.toml`). It took in what was the Media tab (card 850): a kept
+  tab named `media` is Docs (`tabNow`), and a tab last shown as Media is shown as Docs
+  (`shown`). Checked by `docsed.mjs`, `channel.mjs`.
 - Docs is in groups (`DOC_GROUPS` in `ui/src/context.ts`), each a head pressed to fold
   or open it, kept by the browser for every channel (`client.docs-folds`, `foldsOf`):
   Documents, those kept to hand with Add a document at its head, always there; then what
@@ -1069,6 +1312,119 @@ value said as `null` (`usual`) is said no more.
   (`ui/src/membersettings.ts`, `views/membersettings.tsx`): an agent's scopes
   by area, a person's extra scopes, nothing for a bot. New settings are entries
   there.
-- An invitation to register names no channel (`invitedSaid`); a person joining
-  a channel by themselves after registering is not built. Checked by
-  `ui/scripts/addmember.mjs` and `ui/scripts/pickfill.mjs`.
+- An invitation to register made there names the channel (`api.invite` with
+  `channels`; `invitedSaid`): registering adds them to it, or asks them, as
+  it says then (*Invitations*, below). The person's button says Add, or
+  Invite where the channel asks first (`addCalled` in `ui/src/invited.ts`).
+  Checked by `ui/scripts/addmember.mjs`, `ui/scripts/pickfill.mjs` and
+  `ui/scripts/invited.mjs`.
+
+## Invitations: added straight away, or asked first (card 278)
+
+- The owner, 2026-11-22: somebody added or invited to a channel gets a line in
+  their inbox that opens it, and each channel says how its invitations go.
+  `talk::invited`; routes in `crates/channelled/src/invitations.rs`; `mw
+  channel invite`, `invitations`, `uninvite`, `mw inbox accept|decline` in
+  `crates/commanded/src/invited.rs`; decision 0035.
+- **The setting** is the channel's (`channels.asks_first`, a step at the end
+  of the channels' list; `asks_first` said on a `Channel` only where true):
+  Added straight away, as every channel was and is unless said, or Asked
+  first. Its managers set it (`managed::may_manage`, `Channels::ask_first`,
+  `PATCH /api/channels/{id}` with `asks_first`; row and `channel.invitations`
+  one write, under the membership turn).
+- **Added** (`POST /api/channels/{id}/members`, `Channels::invite`): the
+  member's row, `channel.joined` and a line of their box (kind `invited`, why
+  `added`, about and opening the channel, from whoever added them) are one
+  write. Nobody is told who added themselves, nor a bot.
+- **Asked first**: a row of `channel_invites` (`waiting`, made, expires a week
+  on, `invited::INVITED_FOR`), `channel.invited` and a line (why `invited`,
+  about the invitation, place the channel) are one write; the route answers
+  the channel with `invitation` beside it. Somebody waiting on one already is
+  answered it. Accepted (`POST /api/invitations/{id}/accept`, the invitee
+  alone, `channels:write`): the row `accepted`, the member's row,
+  `channel.joined`, `channel.invitation` and the line read are one write, the
+  memory told after it. Declined (`…/decline`) likewise without joining;
+  withdrawn (`DELETE /api/invitations/{id}`) by whoever manages the channel,
+  or whoever made it while they may still write there (`Channels::may_withdraw`).
+  Each is decided once (a conflict that says what it came to); one
+  run out (read from the clock as it is answered, nothing looks for it) is
+  `expired` and accepted by nobody.
+- **Whoever made it is told** (card 1349) where it is declined, or withdrawn by
+  somebody else (not where they withdraw it themselves): a line of their box
+  (kind `invited`, why `declined` or `withdrawn`, about the invitation, place
+  the channel, from whoever decided it, told once by `said_by`), in the write
+  that decides it (`invited::tell_maker`). It is quiet: told to them alone,
+  nothing said in the channel, asking nothing, headed Declined or Withdrawn
+  and opening its page, where what came of it is said; it waits unread as any
+  line does. An agent that made one has it in its box; a bot has none.
+- **An invitation is the channel's once made** (card 1349). Whoever made it
+  has no standing over it beyond what the channel gives them: they read it
+  while they read the channel, withdraw it while they may still write there
+  (as they could when they made it), and their line of it declined or
+  withdrawn is passed over while they cannot read the channel. So one whose
+  maker left a channel kept to its members stands, waits, may be accepted,
+  and is its managers' to withdraw; in an open channel its maker still writes
+  and still withdraws it. Philosophy 0001 (the channel's managers change what
+  is the channel's) and the channel's door as the one question
+  (`crate::kept`) decide it; no decision of its own. Checked by
+  `uninvited.rs` (API suite).
+- **Who reads one**: `GET /api/invitations/{id}` its invitee and whoever
+  reads the channel; anybody else is answered as nothing there.
+  `GET /api/channels/{id}/invitations` (through the channel's door) lists
+  those that wait. Events of one take `member:<channel>;<invitee>`, so an
+  invitee hears of an invitation to a kept channel they are not in. A line
+  that asks is never passed over (the invitee reads no channel yet); one of
+  being added is passed over while its owner cannot read the channel, as a
+  line of something said there is (`inbox::passed_over`).
+- **Agents** are brought in straight away whatever the channel says: an
+  agent the factory starts has no inbox, and nothing an agent does anywhere is
+  accepting something; the route brings agents in by their own door
+  (`Agents::bring_in`).
+- **Registering**: an invitation to register keeps what it brings
+  (`invites.brings`, a step at the end of `identity`'s list; written by
+  `talk::invited::brings`, opaque to `people`). `people::Arriving`, installed
+  by `studio` (`arrivals.rs`), reads it in the write that makes the account
+  (`Channels::arrive_in`), holding the membership turn from before it; the
+  memory follows after (`Channels::arrived`). A channel gone by then is passed
+  over. `POST /api/invites` takes `channels` (each one the maker may write
+  in) and answers what each is called; `mw invite --channel C`, `mw channel
+  invite <channel> [--email E]`.
+- **Invitations to register that name a channel** (card 1349,
+  `talk::registering`, `people::bringing`, joined in `studio::arrivals`) are
+  listed with its waiting ones (`registering` of `GET
+  /api/channels/{id}/invitations`): each that nobody has used and that has not
+  run out, known by an id made from a digest of its code (`rinv_…`,
+  `bringing::id_of`), never the code; the email it is for shown only to
+  whoever holds `admin`, who reads people's emails (`for_email` says there is
+  one), to anybody else who reads the channel. Remove (`DELETE
+  /api/channels/{id}/registering/{invitation}`, `mw channel uninvite <id>
+  <channel>`), by whoever may withdraw the channel's invitations
+  (`Channels::may_unbring`), takes the channel from what it brings and nothing
+  else: one naming other channels, a workspace, projects or groups still lets
+  its holder register and brings the rest. One that named this channel alone
+  (`alone`) was made for it, and is withdrawn whole: its `expires` is that
+  write's time, so it stops working as one run out does (no table step).
+  `channel.registering` says it (`made` in the write that makes the
+  invitation, through `people::Arriving::invited`; `taken`; `withdrawn`), heard
+  as anything of the channel is, with neither email nor code; the invitation
+  and its event are one write (`Identity::rebring`, which hands the write to
+  `registering::unbring_in`). Making an invitation to register is now a
+  journal write (`Identity::invite_bringing`), so that it can say so.
+- **Kept with the channel**: `channel_invites` is a line of `HELD` (into the
+  Trash and back), deleted where the channel goes for good, and in a copy
+  (`studio_copy::TABLES`, `windowed::apart`).
+- **Client**: Invitations under a channel's Details in the Channel tab
+  (`views/invitations.tsx`: a choice for its managers, words for anybody
+  else, each waiting invitation with Remove for its maker and the managers),
+  re-read on `channel.invited`, `channel.invitation`, `channel.registering` and
+  `channel.joined`; the channels on `channel.invitations`. Under them, Invited
+  to register (`.channel-registering`): each by its email, or "Somebody invited
+  by email" where none is shown, or "Whoever registers with its code", with
+  Remove for its maker and the managers (`mayUnbring`), whose title says
+  whether it takes the channel or withdraws the invitation. In the inbox a line that asks is headed Invitation
+  and opens its own page, Accept and Decline under its words
+  (`InvitationActs`); one of being added is headed Added and opens the
+  channel. What each says is `ui/src/invited.ts`. Checked by
+  `invitations.rs` and `uninvited.rs` (API suite), `invitations.rs` (CLI
+  suite), `ui/scripts/invited.mjs` and `ui/scripts/uninvited.mjs` (Decline
+  told to the maker, Remove of both kinds, the section at a narrow width).

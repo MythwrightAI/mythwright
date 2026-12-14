@@ -61,20 +61,39 @@ fn words_of(extension: &Extension) -> BTreeMap<String, String> {
     agents::brought::words_of(&extension.files)
 }
 
-/// Installs a package from its manifest and the files beside it: its
-/// behaviours are loaded and kept first, so that one that does not load
-/// refuses the package before anything is installed.
+/// Installs a package from its manifest and the files beside it, keeping
+/// where it came from (`given`): its behaviours are loaded and kept first,
+/// so that one that does not load refuses the package before anything is
+/// installed.
 pub async fn install(
     agents: &Agents,
     brought: &modules::Brought,
     source: &str,
     beside: &BTreeMap<String, String>,
+    given: &agents::origin::Given,
     by: &Principal,
 ) -> Result<Arc<Extension>> {
     by.require("admin")?;
     let read = Agents::read_package(source, beside)?;
     brought.keep(&behaviours_of(&read), &words_of(&read), Some(by)).await?;
-    agents.add_package(source, beside, by).await
+    agents.add_package_from(source, beside, given, by).await
+}
+
+/// Installs several packages as one step (`Agents::add_packages_from`):
+/// the behaviours of each are loaded and kept first, so that one that does
+/// not load refuses them all before anything is installed.
+pub async fn install_all(
+    agents: &Agents,
+    brought: &modules::Brought,
+    asked: &[agents::Asked],
+    by: &Principal,
+) -> Result<Vec<Arc<Extension>>> {
+    by.require("admin")?;
+    for one in asked {
+        let read = Agents::read_package(&one.source, &one.beside)?;
+        brought.keep(&behaviours_of(&read), &words_of(&read), Some(by)).await?;
+    }
+    agents.add_packages_from(asked, by, None).await
 }
 
 /// Keeps what a package installed some other way brings (one that came

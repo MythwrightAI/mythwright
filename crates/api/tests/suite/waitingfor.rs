@@ -16,7 +16,7 @@ const HOLDS: &[&str] = &["inbox", "channels", "board"];
 
 /// A `shop` project with a board.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
 }
 
@@ -129,15 +129,20 @@ async fn what_waits_for_an_external_agent_is_grouped_by_place_oldest_first_with_
     let card = given(&rig, "Oil the latch", "walls").await;
     let latch = named(&rig, &yard, "@walls the latch sticks", "agent:walls").await;
     let paint = named(&rig, &general, "@walls and paint it", "agent:walls").await;
-    // Said under the first since: by Ada, then by Mira.
-    say(&rig, &rig.token, &general, json!({ "body": "the hinges are in the shed", "thread": gate })).await;
-    say(&rig, &mira.token, &general, json!({ "body": "I can bring a ladder", "thread": gate })).await;
+    // Said under the first since: by Ada, then by Mira. Naming nobody in a thread whose message named it, each is
+    // its too, as the one talked to there (card 1373).
+    let hinges = json!({ "body": "the hinges are in the shed", "thread": gate });
+    let hinges = say(&rig, &rig.token, &general, hinges).await;
+    let mark_ladder = rig.mark();
+    let ladder =
+        say(&rig, &mira.token, &general, json!({ "body": "I can bring a ladder", "thread": gate })).await;
+    told(&rig, mark_ladder, "agent:walls", &ladder).await;
 
     let found = waiting(&rig, &walls).await;
     assert_eq!(
         places(&found),
         [
-            ("#general".to_string(), vec![gate.clone(), paint.clone()]),
+            ("#general".to_string(), vec![gate.clone(), paint.clone(), hinges.clone(), ladder.clone()]),
             (format!("{card} · Oil the latch"), vec![card.clone()]),
             ("#yard".to_string(), vec![latch.clone()]),
         ],
@@ -176,7 +181,10 @@ async fn what_waits_for_an_external_agent_is_grouped_by_place_oldest_first_with_
     let found = waiting(&rig, &walls).await;
     assert_eq!(
         places(&found),
-        [(format!("{card} · Oil the latch"), vec![card]), ("#general".to_string(), vec![paint])],
+        [
+            (format!("{card} · Oil the latch"), vec![card]),
+            ("#general".to_string(), vec![paint, hinges, ladder])
+        ],
         "{found}"
     );
 }

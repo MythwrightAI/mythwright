@@ -16,7 +16,7 @@ use windowed::acts::{self, Act};
 use crate::events::ACTED;
 use crate::{Automations, scope};
 
-/// Why a line is in somebody's inbox or on their bell. Two automations
+/// Why a line is in somebody's inbox. Two automations
 /// that tell somebody of one row are two lines: each says which it is.
 pub const WHY: &str = "automation";
 
@@ -101,14 +101,14 @@ impl Automations {
         Ok(json!({}))
     }
 
-    async fn tell(&self, due: &Due, step: usize, to: &[String], says: String, bell: bool) -> Result<()> {
+    async fn tell(&self, due: &Due, step: usize, to: &[String], says: String, notice: bool) -> Result<()> {
         let rung = Noticed {
             project: Some(due.table.project.clone()),
             takes: due.table.reads.clone(),
             hears: Some(scope(&due.table, "read")),
         };
-        // A bell's line says what kind of thing it opens; an inbox's is the thing itself.
-        let about = match (bell, due.table.name == BOARD) {
+        // A notice says what kind of thing it opens; a told line is the thing itself.
+        let about = match (notice, due.table.name == BOARD) {
             (false, _) => due.row.id.clone(),
             (true, true) => format!("card:{}", due.row.id),
             (true, false) => format!("record:{}", due.row.id),
@@ -122,7 +122,7 @@ impl Automations {
             said_by: format!("once {} {step}", due.act.act),
             parts: Vec::new(),
             agent: String::new(),
-            bell: bell.then_some(rung),
+            notice: notice.then_some(rung),
         };
         self.studio.channels.tell(&due.maker, telling).await.map(|_| ())
     }

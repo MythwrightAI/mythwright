@@ -90,7 +90,7 @@ impl When {
 pub enum Step {
     /// Tells somebody, in their inbox.
     Tell { to: Vec<String>, says: String },
-    /// Rings somebody's bell.
+    /// Tells somebody in their inbox as a notice, which opens the row (`ring`, the word it is kept by).
     Ring { to: Vec<String>, says: String },
     /// Says something in a channel, as the factory's bot.
     Say { channel: String, says: String },

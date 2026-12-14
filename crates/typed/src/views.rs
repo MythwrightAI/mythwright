@@ -15,7 +15,8 @@ use crate::charted::Chart;
 use crate::coloured::Colouring;
 use crate::fields::Field;
 use crate::{LAYOUTS, STAMPS};
-pub use windowed::window::filter::Condition;
+pub use windowed::window::filter::{Clause, Condition, Group};
+use windowed::window::grouped;
 
 /// The kinds of field a view's records can be gathered by, and held to:
 /// one that names something, alone or among several. A record that
@@ -62,11 +63,12 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only: Option<BTreeMap<String, Vec<String>>>,
     /// Its filter (`filter`): the conditions a record is to meet to be
-    /// shown, all of them (`windowed::window::filter`). What it was held to
+    /// shown, all of them, each a condition or a group of them joined by
+    /// "and" or by "or" (`windowed::window::grouped`). What it was held to
     /// before a filter could say more (`only`) is read as conditions beside
-    /// them ([`View::conditions`]); a view saved now says its filter here.
+    /// them ([`View::filtered_by`]); a view saved now says its filter here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filter: Option<Vec<Condition>>,
+    pub filter: Option<Vec<Clause>>,
     /// What its records are sorted by (`sorts`), one column after another:
     /// rows alike in the first by the second, and so on. Nothing said is
     /// as they were added, or for a board as its `sort` says.
@@ -410,7 +412,11 @@ impl View {
                 )));
             }
         }
-        for condition in self.filter.iter().flatten() {
+        if let Some(filter) = &self.filter {
+            grouped::shape(filter)
+                .map_err(|why| Error::invalid(format!("the view `{name}` is filtered so that {why}")))?;
+        }
+        for condition in self.filter.iter().flat_map(|filter| grouped::leaves(filter)) {
             let Some(kind) = kind_of(fields, &condition.field) else {
                 return Err(Error::invalid(format!(
                     "the view `{name}` is filtered by `{}`, which is no column of the collection",
@@ -434,24 +440,27 @@ impl View {
     /// What it is filtered by: its filter, and what it was held to before
     /// a filter could say more, as conditions beside it. A condition of a
     /// column the collection no longer has holds nothing back.
-    pub fn conditions(&self, fields: &[Field]) -> Vec<Condition> {
+    pub fn filtered_by(&self, fields: &[Field]) -> Vec<Clause> {
         let mut all = self.filter.clone().unwrap_or_default();
         if let Some(only) = &self.only {
-            all.extend(windowed::window::filter::from_only(only, |name| {
-                kind_of(fields, name).map(str::to_string)
-            }));
+            all.extend(
+                windowed::window::filter::from_only(only, |name| kind_of(fields, name).map(str::to_string))
+                    .into_iter()
+                    .map(Clause::from),
+            );
         }
         all
     }
 
-    /// A filter as a page sends it (`filter: [{ field, is, value }]`):
+    /// A filter as a page sends it (`filter: [{ field, is, value }]`, a
+    /// group of conditions as `{ any: [...] }` or `{ all: [...] }`):
     /// nothing where nothing is said or the list is empty.
-    pub fn filter_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Condition>>> {
-        let filter: Vec<Condition> = match said {
+    pub fn filter_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Clause>>> {
+        let filter: Vec<Clause> = match said {
             None | Some(Value::Null) => return Ok(None),
             Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
                 Error::invalid(format!(
-                    "the view `{name}` says `filter`, which is a list of conditions, each a column, what it is to be and what it is given, as in `filter: [{{ field: due, is: on_or_before, value: today }}]`"
+                    "the view `{name}` says `filter`, which is a list of conditions, each a column, what it is to be and what it is given, as in `filter: [{{ field: due, is: on_or_before, value: today }}]`, or groups of them any one of which holds (`{{ any: [...] }}`) or all of them (`{{ all: [...] }}`)"
                 ))
             })?,
         };
@@ -516,7 +525,7 @@ impl View {
         }
         self.only.take_if(|only| only.is_empty());
         if let Some(filter) = &mut self.filter {
-            filter.retain(|condition| condition.field != name);
+            grouped::retain(filter, &|condition: &Condition| condition.field != name);
         }
         self.filter.take_if(|filter| filter.is_empty());
         if let Some(sorts) = &mut self.sorts {
@@ -551,15 +560,21 @@ impl View {
             only.get_mut(field).into_iter().for_each(&mut each);
             only.retain(|_, held| !held.is_empty());
         }
-        let held = self.filter.iter_mut().flatten().map(|condition| (&condition.field, &mut condition.value));
-        let coloured = self.colours.iter_mut().flatten().map(|rule| (&rule.field, &mut rule.value));
-        for (_, value) in held.chain(coloured).filter(|(named, _)| *named == field) {
-            if let Some(Value::Array(things)) = value {
+        let mut things_of = |named: &str, value: &mut Option<Value>| {
+            if named == field
+                && let Some(Value::Array(things)) = value
+            {
                 let mut all: Vec<String> =
                     things.iter().filter_map(Value::as_str).map(str::to_string).collect();
                 each(&mut all);
                 *things = all.into_iter().map(Value::String).collect();
             }
+        };
+        if let Some(filter) = &mut self.filter {
+            grouped::each_mut(filter, &mut |condition| things_of(&condition.field, &mut condition.value));
+        }
+        for rule in self.colours.iter_mut().flatten() {
+            things_of(&rule.field, &mut rule.value);
         }
         changed
     }

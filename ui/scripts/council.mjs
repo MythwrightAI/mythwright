@@ -8,18 +8,40 @@
 // agent, a person and a bot; chosen, it asks a name (review), who sits on
 // it (the channel's agents, ann and bo, checked) and how they answer and
 // what it comes to, Add council staying unpressable until somebody is
-// seated. Added, review is among who is in the channel as a council, and
+// seated, and New agent from a template… offered, which shows the form of a
+// new agent in its place and comes back to the council's as it was (card
+// 1076). Added, review is among who is in the channel as a council, and
 // under #shop in the side panel, in a group of its own, Councils. She writes "@review look
 // at the branch shop-12": the council says in the thread under it who it
-// asks, marked council, and in time what they came to. Its face pressed
+// asks, marked council, and where they answer (#shop-review-room), and in
+// time what they came to, each seat's answer folded under it until asked
+// for; nothing else is said in that thread. In #shop-review-room each seat
+// has a ballot the bot handed it. Its face pressed
 // reads about it in the Tools panel: a council, how it is asked, and its
-// settings in plain words, and its Sessions open the project's table of every
-// council's sessions, Review councils, at its view, a row each time it was asked
+// settings in plain words, where its seats answer, and ann and bo, in #shop
+// from before, each with Remove, which takes ann out; and its Sessions open the project's table of every
+// council's sessions, Council sessions, at its view, a row each time it was asked
 // (what, about the branch, its first round, what it came to), with no new row
-// offered; its seats' answers are a table too, a row each, naming the session;
+// offered; its seats' ballots are a table too, Ballots, a row each, naming the session (both kept
+// to whoever holds private:councils, card 1076, P2);
 // both are among the project's tables in the side panel (card 962). Nothing of the dialog or the panel lies over
 // anything else at the desk's width or a phone's. The environment
 // variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a council added to a channel from Add or invite channel member (A council beside an agent, a person and a bot;
+// a name, the project's agents as seats, how they answer and what it comes to; Add council unpressable with
+// nobody seated; New agent from a template… shows a new agent's form in its place and comes back to the
+// council's as it was, card 1076), then a member of its own kind, under the channel in a Councils group; asked
+// there, its opening line in the thread marked council and saying its room, then what they came to with each
+// seat's answer folded until asked for, and nobody else saying anything in that thread; its face pressed reads
+// about it in the Tools panel with its settings in plain words, where its seats answer (`#shop-review-room`),
+// and ann and bo, in `#shop` from before, each with Remove, which takes ann out; its room from the side panel
+// holds a ballot for ann and one for bo; its Sessions there open the table of its sessions (card 780), the one
+// asked a row about the branch, round 1, with what it came to and no new row offered, and its Ballots
+// (`council-ballots`, kept to whoever holds `private:councils`, which the owner does; card 1076, P2) have ann
+// and bo each naming that session; Council sessions among the project's tables in the side panel; at a desk and
+// a phone.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -110,8 +132,20 @@ try {
   expect('Add council not to be pressed with nobody seated', await add.isDisabled());
   expect(`its foot to say why, got "${await form.locator('.modal-foot .faint').innerText()}"`, (await form.locator('.modal-foot .faint').innerText()) === 'Choose who sits on it.');
   const offered = await form.locator('.council-seats label span:not(.faint)').allInnerTexts();
-  expect(`the channel's two agents offered as seats, got ${offered}`, offered.join() === 'ann,bo');
+  expect(`the project's two agents offered as seats, got ${offered}`, offered.join() === 'ann,bo');
+  // A new agent from a template is offered, never needed: its form in the council's place, and back as it was.
+  await form.locator('.council-seats label', { hasText: 'ann' }).getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'New agent from a template…', exact: true }).click();
+  const making = dialog.locator('.add-council-agent');
+  await making.locator('.add-agent').waitFor();
+  await making.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await form.waitFor();
+  expect('ann still seated after the way back', await form.locator('.council-seats label', { hasText: 'ann' }).getByRole('checkbox').isChecked());
+  await form.locator('.council-seats label', { hasText: 'ann' }).getByRole('checkbox').uncheck();
   for (const name of ['ann', 'bo']) await form.locator('.council-seats label', { hasText: name }).getByRole('checkbox').check();
+  // This walk follows an open council, whose seats answer in its room (councils P3 asks apart where walls allow it,
+  // which blind.rs and the blind simulation hold): said so in the dialog.
+  await form.locator('label', { hasText: 'Where each answers' }).locator('select').selectOption('no');
   await apart(page, '.modal', 'in the dialog at the desk');
   await page.screenshot({ path: `${out}/council-1-adding.png` });
   await add.click();
@@ -139,9 +173,21 @@ try {
   await asked.waitFor();
   // The thread under it opens from what is said of its replies.
   await asked.locator('.thread-replies, .replies, button', { hasText: /repl/ }).first().click();
-  const opening = page.locator('.thread .message, .thread-view .message', { hasText: 'Asking 2 seats: ann and bo, each for itself, for a verdict.' }).first();
+  const inThread = page.locator('.thread .message, .thread-view .message');
+  const opening = inThread.filter({ hasText: 'Asking 2 seats: ann and bo, each for itself, for a verdict. Each answers in #shop-review-room.' }).first();
   await opening.waitFor({ timeout: 60_000 });
   expect('the council marked as one', (await opening.locator('.when', { hasText: /^council$/ }).count()) === 1);
+  // What they came to, each seat's answer folded under it until asked for.
+  const answer = inThread.filter({ has: page.locator('button.council-folded') }).first();
+  await answer.waitFor({ timeout: 60_000 });
+  const fold = answer.locator('button.council-folded');
+  expect(`the seats folded, got "${await fold.innerText()}"`, (await fold.innerText()) === 'Each seat’s answer (2)' && (await answer.locator('.council-seats-said').count()) === 0);
+  await fold.click();
+  const seatsSaid = await answer.locator('.council-seats-said').innerText();
+  expect(`each seat's word under it, got "${seatsSaid}"`, seatsSaid.includes('ann:') && seatsSaid.includes('bo:'));
+  // Nobody but the council said anything in the thread: no seat answered there.
+  const authors = await inThread.locator('.who').allInnerTexts();
+  expect(`only Ada and the council in the asking thread, got ${authors}`, authors.every((one) => one === 'Ada' || one === 'review'));
   await page.screenshot({ path: `${out}/council-2-thread.png` });
 
   // ── Read about from its face ────────────────────────────────────────────────
@@ -151,9 +197,17 @@ try {
   await about.waitFor();
   await about.locator('.council-settings li').first().waitFor();
   const lines = await about.locator('.council-settings li').allInnerTexts();
-  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | A verdict: approved when more than half choose approve, not when one says reject.');
+  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when more than half choose approve, not when one says reject.');
+  expect('where its seats answer', (await about.locator('.council-room-open').innerText()) === '#shop-review-room');
+  // Ann and bo were brought into #shop as they were added, from before the council: each listed with Remove.
+  const before = about.locator('.council-before li');
+  await before.first().waitFor();
+  expect(`ann and bo in #shop from before, got ${await before.allInnerTexts()}`, (await before.count()) === 2);
   await apart(page, '.council-seen', 'in the panel at the desk');
   await page.screenshot({ path: `${out}/council-3-about.png` });
+  await before.filter({ has: page.getByText('ann', { exact: true }) }).getByRole('button', { name: 'Remove from channel' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.council-seen .council-before li').length === 1, null, { timeout: 10_000 });
+
 
   // ── Its sessions and its seats' answers, each a table of the project's, written by nobody by hand ─────
   /** What a table's grid shows: each row by its id, each cell by its column. */
@@ -178,7 +232,7 @@ try {
   expect(`what was asked, as its title, got ${JSON.stringify(sessions)}`, sessions[0].title.startsWith('@review look at the branch shop-12'));
   expect('no new row offered: its rows are written by its sessions', (await page.locator('.view:not([hidden])').getByRole('button', { name: /^New/ }).count()) === 0);
   await page.screenshot({ path: `${out}/council-5-sessions.png` });
-  await page.evaluate(() => (location.hash = '#/table/shop/review-council-seats'));
+  await page.evaluate(() => (location.hash = '#/table/shop/council-ballots'));
   // A seat's title cell has Open beside its words.
   const seats = await until('a row each seat answered, naming its session by what was asked', grid, (cells) => cells.length === 2 && cells.every((one) => one.session.includes('@review look at the branch shop-12')));
   expect(`ann and bo, each in the first round, got ${JSON.stringify(seats)}`, seats.map((one) => one.title.replace(/Open$/, '')).sort().join() === 'ann,bo' && seats.every((one) => one.round === '1'));
@@ -187,7 +241,7 @@ try {
   await unfoldAll(page);
   const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
-  await resourcesOf(page).getByText('Review councils', { exact: true }).first().waitFor();
+  await resourcesOf(page).getByText('Council sessions', { exact: true }).first().waitFor();
   await page.screenshot({ path: `${out}/council-7-side-panel.png` });
 
   // Beside its line of the Members page's Bots, the same two.
@@ -198,6 +252,22 @@ try {
   await page.screenshot({ path: `${out}/council-8-bots.png` });
   await line.locator('button.council-seats').click();
   await until('the seats opened from the Bots', grid, (cells) => cells.length === 2);
+
+  // ── Its room: a ballot for each seat, each answered in its thread ───────────
+  // Among the channels in the side panel, as a person finds it.
+  const rail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
+  if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
+  await unfoldChannels(page);
+  await page.locator('.nav').getByText('shop-review-room', { exact: true }).first().click();
+  await page.locator('.channel .view-head h1', { hasText: 'shop-review-room' }).waitFor();
+  const ballots = page.locator('.channel .message', { hasText: /Ballot \d of 2, for / });
+  await ballots.nth(1).waitFor();
+  expect(`two ballots, got ${await ballots.count()}`, (await ballots.count()) === 2);
+  await page.screenshot({ path: `${out}/council-3b-room.png` });
+  // One for each seat, handed by the bot. (On the built-in assistant a seat cannot do the work, and its turn says so
+  // only to the council, which counts it as no answer: what a seat says in its ballot's thread is the API suite's.)
+  const handed = (await ballots.allInnerTexts()).join(' | ');
+  expect(`a ballot for ann and one for bo, got ${handed}`, handed.includes('Ballot 1 of 2, for ann') && handed.includes('Ballot 2 of 2, for bo'));
 
   // ── A phone's width, by touch ───────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

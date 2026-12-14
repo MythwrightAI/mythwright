@@ -28,12 +28,17 @@ pub async fn setting_of(engine: &runner::Engine, project: &str) -> Result<Settin
 }
 
 /// The least severe log a logs table asks for (`where = [{ field = "severity", at_least = "info" }]`), where it asks
-/// one (card 1206, T5).
+/// one (card 1206, T5): a condition every item is held to, never one inside a group, which other items may pass
+/// beside.
 pub fn level_of(contract: &Contract) -> Option<i64> {
     contract
         .source
         .r#where
         .iter()
+        .filter_map(|part| match part {
+            typed::contract::Picked::One(condition) => Some(condition),
+            typed::contract::Picked::Group(_) => None,
+        })
         .filter(|condition| condition.field == "severity")
         .find_map(|condition| condition.at_least.as_ref()?.as_str().and_then(received::severity_of_text))
 }

@@ -49,7 +49,7 @@ pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
 /// `origin` beside it, a board, and the fleet that ships ([`fleet`]) started
 /// with `params`. Where the project is, and where the remote is.
 pub(crate) async fn shop(rig: &Rig, params: Value) -> (PathBuf, PathBuf) {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     let remote = rig.dir.join("remote.git");
     git(&rig.dir, &["init", "--quiet", "--bare", remote.to_str().unwrap()]);
@@ -424,7 +424,7 @@ async fn a_lane_in_a_repository_with_no_history_to_branch_from_works_in_the_proj
     let rig = rig().await;
     // A repository, and nothing committed in it yet: there is nothing for
     // a lane's branch to start from.
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     rig.board("shop").await;

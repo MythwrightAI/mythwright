@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour` → `runs`, `people`, `emojis`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -41,7 +41,8 @@ ceilings, one test binary per crate) are at the end.
   `brand::SUPPORT`, the names a blueprint's file had). Only `brand.toml` and Markdown
   may spell the product's name.
 - **`link`**: what a link between installations is made of (the
-  installation's secret, its keys, the Noise handshake, sealed frames).
+  installation's secret, its keys, the Noise handshake, sealed frames),
+  and the check of an Ed25519 signature somebody outside made (`signed`).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
   re-export it.
 - **`work`**: how a factory's work is given out and taken up, as plain
@@ -104,6 +105,49 @@ ceilings, one test binary per crate) are at the end.
   build made to be tested, that an event of a project's slot or channel
   says its project (`whose`). Names no piece of
   work (`general`). See [behaviours.md](behaviours.md). Nothing of WebAssembly: that is `modules`, above every crate that would otherwise link it.
+- **`sifted`**: search's engine, with nothing of the factory in it
+  (card 1304): it depends on `kernel` (durations, how far two words are,
+  where a heading is) and on `rusqlite`, and on no other crate here, so
+  that it is driven alone with seeded entries in milliseconds (its suite's
+  `sifting.rs`, the seed of the search's measuring) and another engine can
+  be raced behind the same interface. `search` offers every part under
+  the name it always had (`search::query`, `search::fts::passage`, ...).
+  - *The index* (`index.rs`): the trait `Index` (put, take out, find with
+    filters, a limit and an offset, its words from a letter, how it
+    splits what it holds, clear) and what crosses it (`Entry`, `Asking`,
+    `Found`, `Gone`). SQLite's FTS5 (`fts.rs`): its tables (`SCHEMA`: an
+    `entries` table, an index of words and one of every three letters
+    kept from it by triggers, `fts5vocab` over the words) and each thing
+    asked of it as a function of a connection, each write one savepoint.
+    The factory runs them on its database's thread (`search::fts::Fts`);
+    `held::Held` runs them on a connection of its own, its tables made
+    by the same steps.
+  - *What is asked* (`query.rs`): `query::read`, a pure function with its
+    table of cases: words (the last a beginning unless a space follows
+    it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
+    `before:`, `after:` and any `field:value` (a `*` at its end for a
+    beginning). The client's chips read the same pieces
+    (`ui/src/queried.ts`).
+  - *Finding* (`finding.rs`): `finding::find`, the index asked a page at a
+    time, each page ranked (`ranked.rs`: the index's score times the
+    kind's weight, the project looked at, how lately it changed) and held
+    to the reader, asked back of whoever asks (`Reader`), until the limit
+    is full or `most_read` is read, so somebody who may read little still
+    gets as many as there are. Where nothing at all was found, each word
+    that finds nothing alone is tried as the index's word nearest it
+    (`near.rs`), and the answer says what was searched instead.
+  - *Settings* (`tuning.rs`): every weight and choice with its default
+    and checks; the defaults were chosen against the cases in its suite's
+    `ranked.rs`. Where they are kept is the factory's (`search`).
+  - *What is found by its name* (`named.rs`): projects, channels, people,
+    agents and runs are not indexed, being few or (runs) said too often;
+    whoever lists them (`served::named`, as its asker may read them: each
+    kind at once beside the others, of the runner only what each is
+    called, and runs only where what was typed may begin a run's id,
+    card 1344) hands them to `named::found`, which ranks them against
+    what was typed.
+  Something new of how entries are kept, asked, ranked or corrected goes
+  here, a pure function where it can be, with its cases in the suite.
 - **`runs`**: what the runner keeps on disk (its tables, the shapes read
   from them, each write with its events) and the runner machinery that
   needs no engine once handed a way to start a task (`runs::Hands`,
@@ -118,7 +162,9 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). Since card 1134 also the runner's plain
+  kept beside the rows (`beside`), and what a search reads of the rows to
+  find instances and runs by what they are called and nothing more
+  (`called`, card 1344). Since card 1134 also the runner's plain
   values it names in its own modules: why an action did not succeed and
   what it answers (`acted`), what an apply asks and answers (`applying`),
   what a behaviour decided each step as (`decided`), how a step came out
@@ -136,7 +182,8 @@ ceilings, one test binary per crate) are at the end.
   (`refused_in`). Knows no channel, project or account but by their names as text.
 - **`people`**: accounts and sessions, invitations to register,
   credentials of keys, agents and devices, groups, given scopes, callers
-  that sign what they send (`people::callers`), and what a person keeps
+  that sign what they send (`people::callers`), issuers named by key and
+  the statements they sign (`people::issuers`, `people::stated`), and what a person keeps
   with their account for the client (themes, side-panel arrangement,
   clock, what they changed of a view and keep to themselves until saved:
   `drafted`), and the private notes a person or an agent keeps on
@@ -210,10 +257,10 @@ ceilings, one test binary per crate) are at the end.
   commands (`talk::bidden`, `asking`, `commanded`), and telling whoever
   follows something what changed and each digest as it is due
   (`talk::followers`, asking the factory what things are called through
-  `followers::Named`), and each person's bell: the kinds of notice and
-  the choices of them (`talk::notices`), what tells them from events
-  (`talk::noticing`, asking the factory through `noticing::Factory`) and
-  the bell read a window at a time (`talk::bell`), and the messages each
+  `followers::Named`), and each person's notices, lines of their inbox:
+  the kinds of notice and the choices of them (`talk::notices`), and what
+  tells them from events (`talk::noticing`, asking the factory through
+  `noticing::Factory`; the bell that listed them apart went in card 1307), and the messages each
   person saved (`talk::saved`, card 707). What both ask of the
   node is `served::told`. Knows no project
   table or file. Its actions are added from `acting::register`; its
@@ -248,20 +295,20 @@ ceilings, one test binary per crate) are at the end.
   each (`Workspaces`, `place_new`, `forget_project`, `place_channel`).
   Offered as `studio::workspaces`. Something new of a workspace's goes
   here.
-- **`search`**: search, on this machine, in a database of its own
-  (`Search`), made of parts that can be swapped and added to.
-  - *The index* is a trait, `search::Index` (`index.rs`): put, take out,
-    find with filters, a limit and an offset, its words from a letter (for
-    a word typed wrong), how it splits what it holds (`analyse`), clear.
-    SQLite's FTS5 is the one that ships (`fts.rs`: an `entries` table, an
-    index of words and one of every three letters kept from it by
-    triggers, `fts5vocab` over the words), chosen by the setting `index`
-    among those offered (`Search::offer_index`). The search's own suite
-    runs one set of cases against FTS5 and against an index kept in
-    memory (`tests/suite/memory.rs`, which the studio's suite takes in
-    too). A second index (Tantivy, or vectors for search by meaning)
-    meets the same trait; one by meaning would be kept beside the words
-    one and blended where the found are ranked (`ranked.rs`).
+- **`search`**: search as the factory does it, on this machine, in a
+  database of its own (`Search`); what keeps entries and finds them is
+  the engine below it (`sifted`), offered here under the names it always
+  had. What is here is what needs the factory:
+  - *The index's database and its thread*: `fts.rs` asks the engine's
+    FTS5 functions on the search database's own thread (`journal::Db`),
+    a few entries a write, its steps migrated as `search`. The index is
+    chosen by the setting `index` among those offered
+    (`Search::offer_index`, `index::Making`). The search's suite runs one
+    set of cases against FTS5 and against an index kept in memory
+    (`tests/suite/memory.rs`, which the studio's suite takes in too). A
+    second index (Tantivy, or vectors for search by meaning) meets the
+    engine's trait; one by meaning would be kept beside the words one
+    and blended where the found are ranked (`sifted`'s `ranked.rs`).
   - *Sources* (`sources.rs`): each kind indexed is a `search::Source`,
     saying what events it hears, everything it holds for a full pass,
     what an event changes, and who may read what is found of it (by its
@@ -274,34 +321,21 @@ ceilings, one test binary per crate) are at the end.
     is kept as a row of the small durable state of the journal that keeps
     its project's records, in the write that says `search.put`, so it is
     read into any index made again. Another source is
-    `Search::add_source`.
-  - *What is asked* is `search::query::read`, a pure function with its
-    table of cases: words (the last a beginning unless a space follows
-    it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
-    `before:`, `after:` and any `field:value` (a `*` at its end for a
-    beginning). The client's chips read the same pieces
-    (`ui/src/queried.ts`).
-  - *Finding* (`finding.rs`): the index is asked a page at a time, each
-    page ranked (`ranked.rs`: the index's score times the kind's weight,
-    the project looked at, how lately it changed) and held to the reader
-    by each hit's source, until the limit is full or `most_read` is read,
-    so somebody who may read little still gets as many as there are.
-    Where nothing at all was found, each word that finds nothing alone is
-    tried as the index's word nearest it (`near.rs`), and the answer says
-    what was searched instead. Each search is said (`search.searched`,
-    passed on, not kept) and measured (`search.searched`, by whether near
-    words were tried).
-  - *Settings* (`tuning.rs`): every weight and choice with its default
-    and checks, kept as one row of the factory's journal (`search`,
-    `settings`) written with `search.tuned`; the defaults were chosen
-    against the cases in the suite's `ranked.rs`. They live here, not in
+    `Search::add_source`. A full pass and the events heard are
+    `indexing.rs`.
+  - *Finding* (`finding.rs`): `Search::find` asks the engine's
+    `finding::find` with the reader's permission answered by
+    `Search::readable` (each hit asked of its source, and of the projects
+    its asker opens); each search is said (`search.searched`, passed on,
+    not kept) and measured (`search.searched`, by whether near words were
+    tried).
+  - *Settings*: kept as one row of the factory's journal (`search`,
+    `settings`) written with `search.tuned` (`Search::tune`); what each
+    is and its checks are the engine's. They live here, not in
     `settings`, which stands above the search and keeps a project's rows.
-  Projects, channels, people, agents and runs are not indexed: they are
-  few, or (runs) said too often, and are found by what they are called
-  as a search is answered (`search::named`, listed by `served::named`
-  as its asker may read them). Something new the index reads of the
-  studio is a method of `Indexed`; of tables, of `Rows`; a new kind of
-  thing found, a `Source`; something found by its name, a `Named`.
+  Something new the index reads of the studio is a method of `Indexed`;
+  of tables, of `Rows`; a new kind of thing found, a `Source`; something
+  found by its name, a `Named`.
 - **`typed`**: a table as plain values, asking nothing of a database, a
   journal or a project's files: what a collection is and where its
   records are kept (`Collection`, `Store`, `LAYOUTS`, `STAMPS`, `BOARD`),
@@ -611,7 +645,7 @@ ceilings, one test binary per crate) are at the end.
   `automation.held` past its limit in an hour or at the end of a chain of
   three. `std/automations` hears that and decides `automation.due` (what
   is to be done, or why nothing), `automation.do` (one thing: a told line,
-  a bell's notice by `talk::telling::Telling::bell`, a message as the
+  a notice by `talk::telling::Telling::notice`, a message as the
   factory's bot, a field set with the chain said in its event so that it
   never sets itself off; or what `agent.task` is to ask) and
   `automation.done` (`automation.acted`). Each is done as the writer of
@@ -635,7 +669,7 @@ ceilings, one test binary per crate) are at the end.
   conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
   `conductor.say` (its project's channel, never why) and `conductor.tell`
   (the applier's inbox, with why), the policy being
-  `behaviours::conducts::policy`; `answer::follow` rings the owner's bell
+  `behaviours::conducts::policy`; `answer::follow` tells the owner a notice
   once as the factory's conductor fails. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
   (C8): the factory's conductor's own channel, `#conductor`, made by
@@ -658,7 +692,8 @@ ceilings, one test binary per crate) are at the end.
   `agents/<name>.toml` read and held to what one may give (`templates`),
   and who vouched for what each says, offered at the doors that add an
   agent (`templated`). Its start screen (`started`, `start/screen.toml`),
-  its loading screen (`booted`, `start/booting.svg`), the factory's own
+  its loading screen (`booted`, `start/booting.svg`), the tabs every
+  channel's Tools panel comes with (`tooled`, `channels/tools.toml`), the factory's own
   stylesheet (`styled`, `sheet`, `cleaned`), and the contracts of its
   telemetry tables and insights (`telemetry`, `insights`). Below
   `resources`, since it uses `modules` and `setup`; the routes are `api`'s `routes/parts.rs`.
@@ -708,7 +743,7 @@ ceilings, one test binary per crate) are at the end.
   (`frames`, said as `frames.measured`).
 - **`channelled`** (card 954): the routes of channels (what is said and
   attached there, who is in each, documents and pins, kept, renamed,
-  archived, limits), conversations, the inbox and bell, follows and asks
+  archived, limits), conversations, the inbox and the kinds of notice, follows and asks
   (`asked`), out of `api` when it was at its ceiling. `api` merges its
   router whole (`routes::channels`), behind the layer that puts who is
   asking on the request for `resources` (`resources::Caller`); a refusal
@@ -797,6 +832,12 @@ ceilings, one test binary per crate) are at the end.
   empty now. When a crate nears its ceiling, move out what is a function
   of plain values (to `kernel`, `behaviour` or `runs`) or a
   part that needs nothing of the rest, into a crate below it.
+  What each crate costs (its dependents, its part of a build from
+  nothing, the program built again after a change to it, the compiler's
+  peak memory) is measured by `cargo xtask crate-costs` and kept a row a
+  crate a run in `docs/crate-history.csv`, so that what a raise of the
+  ceiling did can be read: *What each crate costs* in
+  [build-times.md](../build-times.md).
 - **Every dependency is declared once**, in the root `Cargo.toml`, with
   its features. Member crates say `{ workspace = true }` and nothing
   more. After adding, updating or removing a dependency (a client

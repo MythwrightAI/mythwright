@@ -86,14 +86,23 @@ export function sizedStyle(width: number | null): string | null {
   return width === null ? null : `--cw:calc(${width}px * var(--size))`;
 }
 
+/** A width held, as it is written: in pixels, to a hundredth. */
+export function heldWidth(width: number): string {
+  return `${Math.round(width * 100) / 100}px`;
+}
+
+/** Where a cell that stays begins (`at`, as the stylesheet sums it: `views/colwidths.ts`) once a column before it has been dragged `by` pixels. */
+export function stayingLeft(at: string, by: number): string {
+  return `calc(${at} + ${heldWidth(by)})`;
+}
+
 /**
- * The rule that has the `nth` column (from 1) of the table marked `held`
- * drawn `width` pixels wide while its edge is held: its head, every row's
- * cell and the figure at its foot, and nothing that spans several columns.
+ * The rules that move the cells that stay after the `nth` column (from 0) of the table marked `held`, while its edge is
+ * held and it has been dragged `by` pixels, where those that stay begin at `stays`: a rule for each column after it
+ * that stays, over its cells alone, saying where it begins outright (and over what the cell says of itself). None where
+ * none stays after it. They are put in once, as the edge is first moved, and each frame after changes where each
+ * begins in place (`views/widths.tsx`): the column's own width is its `<col>`'s, written there.
  */
-export function heldRule(held: string, nth: number, width: number): string {
-  const at = `.grid[data-width-held="${held}"]`;
-  const cells = [`thead tr:last-child > :nth-child(${nth})`, `tbody tr[data-row] > :nth-child(${nth})`, `tfoot tr.grid-figures > :nth-child(${nth})`];
-  const px = `${Math.round(width * 100) / 100}px`;
-  return `${cells.map((one) => `${at} ${one}`).join(', ')} { width: ${px}; min-width: ${px}; max-width: ${px}; }`;
+export function stayingRules(held: string, nth: number, stays: string[], by: number): string[] {
+  return stays.slice(nth + 1).map((at, k) => `.grid[data-width-held="${held}"] .stay-${nth + 1 + k} { left: ${stayingLeft(at, by)} !important; }`);
 }

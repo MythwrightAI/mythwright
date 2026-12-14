@@ -20,6 +20,7 @@ import { namesPages } from '../pagerelation.ts';
 import type { Collection } from '../api.ts';
 import type { Field, Named, Row } from '../table.ts';
 import { RELEASE } from '../releasing.ts';
+import { parentsOf } from '../kinds.ts';
 import { useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
@@ -92,6 +93,8 @@ export interface About {
   actions: Action[];
   /** The labels there are to pick: those its table declared, then those already on its cards (`inUse`). */
   labels: string[];
+  /** What each card of the board is part of, by id, of those in hand and those it left out (`parentsOf`): a circle of parts is said. */
+  parents?: Record<string, string>;
 }
 
 /** What a card's form is told of the board it is on. */
@@ -106,6 +109,7 @@ export function aboutOf(board: Board, fields: Field[], others: Named, stages: Ro
     people: agents.value.map((slot) => ({ value: `agent:${slot.name}`, name: slot.name })),
     others: { ...others, board: { fields, rows } },
     labels: inUse(fields, 'labels', rows),
+    parents: parentsOf(board.items, board.rest),
   };
 }
 
@@ -283,7 +287,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
 
   // How it is worked, in a tab of its own (`STAGES`): its path, its review policy and asks, what it cost (`cardprocess.tsx`).
   const process = (
-    <CardProcess item={item} about={about} changes={changes} filled={{ title, body, labels, status, assignee, due, more }} onFill={fill} kept={(name) => item.more?.[name] ?? ownCell(item, name)} review={review} onSave={save} />
+    <CardProcess item={item} about={about} changes={changes} filled={{ title, body, labels, status, assignee, due, more }} onFill={fill} kept={(name) => item.more?.[name] ?? ownCell(item, name)} review={review} onSave={save} lines={lines} />
   );
 
   return (
@@ -370,7 +374,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       {/* Everyone on it, under what it holds, and not in its fieldset: who may bring somebody onto a card is not who may change it. */}
       <CardMembersField card={item.id} />
       <AcrossBlocking across={across} />
-      <CardParts card={item.id} rows={about.others.board?.rows ?? []} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
+      <CardParts card={item.id} rows={about.others.board?.rows ?? []} parents={about.parents} finished={columns.at(-1)} onOpen={(id) => openNamed(item.project, 'board', id)} />
       <p class="faint">
         {/* By whoever its history says added it: the factory's bot where a blueprint did, the blueprint after it, and never whoever applied it. */}
         In {item.status} · added {ago(item.created)} by {added?.who ?? item.created_by.split(':')[0]}

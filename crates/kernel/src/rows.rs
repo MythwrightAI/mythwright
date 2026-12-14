@@ -444,11 +444,18 @@ pub fn read(
             ));
         };
         let unless = of.get("unless").and_then(Value::as_str);
+        // One of those rows that says something in the cell `for` names is counted only for a row that says the same
+        // there: a figure some rows have more of than others whose cell `by` says the same.
+        let only = of.get("for").and_then(Value::as_str);
         for row in &mut rows {
+            let ours = |other: &&Map<String, Value>| {
+                only.is_none_or(|cell| !something(other.get(cell)) || other.get(cell) == row.get(cell))
+            };
             let same: Vec<&Map<String, Value>> = others
                 .iter()
                 .filter_map(Value::as_object)
                 .filter(|other| other.get(by).is_some() && other.get(by) == row.get(by))
+                .filter(ours)
                 .collect();
             let counts = |other: &&&Map<String, Value>| unless.is_none_or(|cell| !so(other, cell));
             let comes_to: i64 = match sum {

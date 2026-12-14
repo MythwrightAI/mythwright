@@ -12,6 +12,10 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
         ("settings/std/board.toml", Some(Kind::Setting)),
         ("start/screen.toml", Some(Kind::Start)),
         ("start/other.toml", None),
+        ("start/booting.txt", Some(Kind::Start)),
+        ("start/booting.svg", None),
+        ("channels/tools.toml", Some(Kind::Tools)),
+        ("channels/other.toml", None),
         ("agents/worker.toml", Some(Kind::Template)),
         ("agents/my-own.toml", Some(Kind::Template)),
         ("agents/Big.toml", None),
@@ -29,6 +33,12 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
     for (path, kind) in cases {
         assert_eq!(catalog::kind_of(path), kind, "{path}");
     }
+}
+
+#[test]
+fn what_the_loading_screen_says_ships_as_a_part_of_the_start_folder() {
+    let part = catalog::shipped_at(None, "start/booting.txt").expect("the loading screen's lines ship");
+    assert_eq!((part.kind, part.text.as_str()), (Kind::Start, kernel::booting::SHIPPED));
 }
 
 #[test]

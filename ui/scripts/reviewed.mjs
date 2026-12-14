@@ -48,6 +48,14 @@
 // density=compact"` the same at that look, stacked at 1100. Its parts say no tab, so no row of tabs is drawn over
 // them; a told line's page in tabs, with rows of a table, runs and measurements, is `toldtabs.mjs`, which it runs
 // last. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a told line's parts: cards with Pass, Fail and Discuss; a card opened from the drawer's head in a tab of its own,
+// on its board, and put away by the drawer's arrow; beside the drawer at 1600, 1520, 1480, 1440, 1360 and 1280 wide
+// (card 991), the cards a table only where it has the room its cells ask for (a name in Assigned to whole, to a
+// fraction of a pixel) and a card under its title elsewhere, nothing past the frame, the page meeting the drawer on
+// its own ground with nothing of another between, and its scroll bar thin, its track the page's
+// (`reviewed-1-drawer-at-*.png`); runs `toldtabs.mjs`.
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { chmod, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -51,6 +51,7 @@ use rolled::RolledOut;
 
 mod applied;
 pub(crate) mod argued;
+mod balloted;
 mod flagged;
 mod made;
 mod mergedheld;
@@ -58,6 +59,7 @@ mod policied;
 mod replaced;
 mod rerouted;
 mod rolled;
+mod roomed;
 mod trained;
 
 /// What stands in "what the channel was told" for its being told that a
@@ -114,7 +116,7 @@ pub(crate) async fn shop(workers: u64, reviewers: u64, own: &[(&str, String)], r
 /// A project `shop` that is a repository and has a board, and no fleet:
 /// its folder.
 pub(crate) async fn shop_with_a_board(rig: &Rig, own: &[(&str, String)]) -> PathBuf {
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     for (name, text) in own {
         let path = format!("@blueprints/{}", brand::text_file(name));
@@ -541,7 +543,7 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@35").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@37").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
                     json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
@@ -563,7 +565,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet@35"
+                    && event.data["blueprint"] == "std/fleet@37"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

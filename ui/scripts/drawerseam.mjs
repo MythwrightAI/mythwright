@@ -22,6 +22,19 @@
 //   DAEMON=../target/debug/factory node scripts/drawerseam.mjs [out-dir]
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (cards 1218, 1215, 1241) a library's document, long enough to scroll, in its own tab with its Details open at 1280:
+// the drawer at the workbench's top, on a ground other than the page's, the » first in its head and nothing of the
+// page's there; the page's Source, Design (Aa's place, card 1221), Copy link, Pin and gear in its own row at its
+// right edge, clear of the drawer, each pressed where it is drawn; Source showing the page's Markdown and back,
+// Design opening the panel whose For you is Aa's whole menu, the page's (its Text read larger, then usual), the gear
+// going back to the drawer's tabs and then putting the drawer away; at rest neither scroll bar drawing a thumb in the
+// seam and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the
+// same, the », Open in new tab and its path (its title whole), its own Source, Design (card 1218, Aa's place), Copy
+// link, Pin and gear at the right, the library's row in the library, clear of the drawer; its Design's For you
+// offering Text alone, which chosen larger reads larger in the drawer and not in the library, nothing put on the
+// page's root; its gear opening it in a tab (`drawerseam-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -91,7 +104,7 @@ try {
       const box = (one) => (one ? one.getBoundingClientRect().toJSON() : null);
       const drawn = document.querySelector('.main > .drawer');
       const view = [...document.querySelectorAll('.panes .view:not([data-away])')].sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0];
-      const NAMES = [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^Appearance$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]];
+      const NAMES = [['away', /^Close$/], ['out', /^Open in new tab$/], ['source', /^Source$/], ['aa', /^(Appearance|Design)$/], ['link', /^Copy link$/], ['pin', /^(Pin|Unpin)$/], ['gear', /details/i]];
       /** Each button of `within` by what it is, its box, and whether it is pressed where it is drawn: what is under its middle is it. */
       const each = (within) =>
         Object.fromEntries(
@@ -173,25 +186,25 @@ try {
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor();
   await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor({ state: 'detached' });
-  // Aa, in the page's row, is the page's: its Text read larger there.
+  // Design, in the page's row where Aa was (card 1221), opens the page's Design panel in the drawer: its For you is the
+  // whole of Aa's, the page's, its Text read larger there.
   const before = await sizeIn('.view:not([data-away]) .topic-page .ProseMirror p');
-  await row.getByRole('button', { name: 'Appearance' }).click();
-  const menu = page.getByRole('menu', { name: 'Appearance' });
-  expect('the whole of Appearance offered for the page', (await menu.getByRole('group', { name: 'Width' }).count()) === 1);
+  await row.getByRole('button', { name: 'Design', exact: true }).click();
+  const menu = page.locator('.design-part[data-part="For you"]');
+  await menu.waitFor();
+  expect('the whole of Aa offered for the page', (await menu.getByRole('radiogroup', { name: 'Width' }).count()) === 1);
   await menu.locator('[data-appearance^="text="]').last().click();
-  await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) > was, before);
-  await menu.waitFor({ state: 'detached' });
-  await row.getByRole('button', { name: 'Appearance' }).click();
   await menu.locator('[data-appearance="text=usual"]').click();
-  await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) === was, before);
-  // The gear, in the page's row, puts the drawer away.
+  // The gear, in the page's row, goes back to the drawer's tabs from the panel, and then puts the drawer away.
+  await row.locator('.topic-drawer-open').click();
+  await menu.waitFor({ state: 'detached' });
   expect('the drawer still open beside the page', (await page.locator('.main > .drawer').count()) === 1);
   await row.locator('.topic-drawer-open').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
 
-  // ---- a document peeked at beside its library: risen, its own buttons in its head, its Aa its own -----------------
+  // ---- a document peeked at beside its library: risen, its own buttons in its head, its Design its own --------------
   await page.goto(`${url}/days/docs`);
   await page.locator('.library-line', { hasText: 'Price list' }).locator('.rows-line').click();
   await drawer.locator('.drawer-head .topic-path-title', { hasText: 'Price list' }).waitFor();
@@ -212,9 +225,12 @@ try {
   const library = await page.evaluate(() => document.querySelectorAll('.view:not([data-away]) .view-head .head-acts button').length);
   expect(`the library keeping its own row in sight (${library} buttons)`, library > 0);
   const [peeked, beside] = [await sizeIn('.drawer .doc-peek .ProseMirror p'), await sizeIn('.view:not([data-away]) .library-line')];
-  await head.getByRole('button', { name: 'Appearance' }).click();
-  expect("the drawer's Aa offering its Text alone", (await menu.getByRole('group').count()) === 1 && (await menu.getByRole('group', { name: 'Text' }).count()) === 1);
-  await menu.locator('[data-appearance^="text="]').last().click();
+  // Design, where the peek's Aa stood (card 1218, spec 1246): its For you is the Text of what is read in the drawer alone.
+  await head.getByRole('button', { name: 'Design', exact: true }).click();
+  const tools = page.getByRole('dialog', { name: 'Design' }).locator('.design-part[data-part="For you"]');
+  await tools.waitFor();
+  expect("the drawer's Design offering its Text alone for you", (await tools.getByRole('radiogroup').count()) === 1 && (await tools.getByRole('radiogroup', { name: 'Text' }).count()) === 1);
+  await tools.locator('[data-appearance^="text="]').last().click();
   await page.keyboard.press('Escape');
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.drawer .doc-peek .ProseMirror p')).fontSize) > was, peeked);
   const after = { peeked: await sizeIn('.drawer .doc-peek .ProseMirror p'), beside: await sizeIn('.view:not([data-away]) .library-line'), root: await page.evaluate(() => document.documentElement.dataset.readText ?? null) };
@@ -224,7 +240,7 @@ try {
   await head.locator('.topic-drawer-open').click();
   await page.locator('.view:not([data-away]) .topic-page:not([data-peek]) .topic-path-title', { hasText: 'Price list' }).waitFor();
   if (problems.length) throw new Error(`the page said: ${problems.join(' | ')}`);
-  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear kept in its own row at its right edge and acting on it, the peeked page's own row in the drawer's head and its Aa its own, and no scroll bar in the seam at rest, at 1280");
+  console.log("drawerseam: a page's Details and a document peeked at each rise to the workbench's top on a ground of their own, the » first, the page's Source, Aa, link, pin and gear kept in its own row at its right edge and acting on it, the peeked page's own row in the drawer's head and its Design's text size its own, and no scroll bar in the seam at rest, at 1280");
 } catch (err) {
   failed = err;
 } finally {

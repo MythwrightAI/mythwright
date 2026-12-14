@@ -19,6 +19,19 @@
 // before a change (`UI=<folder>` serves that build); `THROTTLE=<n>` has the
 // browser go n times slower; `TRACE=<file>` keeps the browser's trace. The
 // other environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the board's table with three thousand cards, drawn a window at a time: the
+// wheel down and up, jumps along the scrollbar and the pointer down a hundred
+// rows, each frame to a budget, no frame with a band of the table bare, the
+// table not drawn again and nothing laid out as the pointer moves, the row
+// under it lit the next frame; at rest anywhere, at the end, after End and Home
+// from a cell, sorted, in bands (folded and opened), a cell changed in place
+// and a card opened by its row's Open; and the same cards as a list and as a
+// gallery, to the same budget. Its frames, longest tasks and times laid out are
+// held where the machine was quiet (`machine.mjs`) and on a busy machine said
+// with why; bare bands, the table drawn again, layouts and the row lit the
+// frame after are held always (card 986).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

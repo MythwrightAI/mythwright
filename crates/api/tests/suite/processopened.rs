@@ -64,7 +64,7 @@ async fn a_process_whose_applier_is_taken_off_its_project_acts_there_as_one_who_
     let (status, said) = rig
         .call(
             Method::PUT,
-            "/api/notices/chosen/process.unopened",
+            "/api/inbox/chosen/process.unopened",
             Some(&rig.token),
             Some(json!({ "told": true })),
         )
@@ -80,10 +80,10 @@ async fn a_process_whose_applier_is_taken_off_its_project_acts_there_as_one_who_
     assert_eq!(told["applier"], me.as_str(), "{told}");
     rig.event("step.failed", |_| true).await;
     assert_eq!(titles(&rig).await, ["one"], "nothing written as somebody who no longer opens `a`");
-    // On the owner's bell, and on nobody's who does not manage the factory.
-    let bell = crate::soon("the notice on the owner's bell", async {
+    // In the owner's inbox, and in nobody's who does not manage the factory.
+    let bell = crate::soon("the notice in the owner's inbox", async {
         loop {
-            let found = rig.read("/api/notices").await;
+            let found = rig.read("/api/inbox").await;
             if found.to_string().contains("acts there no more") {
                 return found;
             }
@@ -92,7 +92,7 @@ async fn a_process_whose_applier_is_taken_off_its_project_acts_there_as_one_who_
     })
     .await;
     assert!(bell.to_string().contains(&me), "{bell}");
-    let (_, hers) = rig.call(Method::GET, "/api/notices", Some(&grace), None).await;
+    let (_, hers) = rig.call(Method::GET, "/api/inbox", Some(&grace), None).await;
     assert!(!hers.to_string().contains("acts there no more"), "{hers}");
     // Said once, however often it steps.
     poke("three").await;

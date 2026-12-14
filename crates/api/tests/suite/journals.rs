@@ -59,7 +59,7 @@ async fn a_project_that_is_added_has_a_journal_of_its_own_and_has_it_when_the_da
     assert!(files(&data).is_empty());
 
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     assert_eq!(called(&rig), ["factory", "project:shop", "project:yard"]);
     assert_eq!(files(&data), ["shop.db", "yard.db"]);
@@ -126,7 +126,7 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
         return;
     }
     let (mut rig, data) = rig("journals-before").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     // As a factory an earlier program made holds a project: a row of
     // its projects, and no journal but the factory's.
@@ -145,7 +145,7 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     let of_shop = card(&rig, "shop").await;
     // Nothing gives it one by the daemon having started; a project
     // added now has its own, beside it.
-    rig.send("/api/projects", json!({ "name": "Yard" })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
     assert_eq!(called(&rig), ["factory", "project:yard"]);
     assert_eq!(files(&data), ["yard.db"]);
     rig.board("yard").await;
@@ -206,7 +206,7 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     let (status, gone) =
         rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{gone}");
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     assert_eq!(called(&rig), ["factory", "project:shop", "project:yard"]);
     let journal = rig.node().app.journal.clone();
     assert_eq!(journal.keeps_of("shop"), journal::keeps::RUNS);
@@ -226,7 +226,7 @@ async fn a_snapshot_that_lists_a_journal_it_does_not_hold_is_not_started_from() 
     }
     let shared = Shared::new();
     let prod = shared.factory("prod").await;
-    prod.send("/api/projects", json!({ "name": "Shop" })).await;
+    prod.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let to = shared.snapshot("prod-copy");
     taken(&prod, &to).await;
     std::fs::remove_file(to.join("journals").join("shop.db")).unwrap();
@@ -241,7 +241,7 @@ async fn what_a_repack_left_beside_a_projects_journal_is_taken_away_as_the_daemo
         return;
     }
     let (mut rig, data) = rig("journals-repack").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     let left = journal::rewrite::beside(&data.join("journals").join("shop.db"));
     std::fs::write(&left, vec![7u8; 3000]).unwrap();
@@ -262,7 +262,7 @@ async fn what_a_projects_journal_says_is_read_and_followed_with_the_factorys_fro
         return;
     }
     let (rig, _data) = rig("journals-read").await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let journal = rig.node().app.journal.clone();
     let shop = journal.of_project("shop").unwrap();
     let say = |journal: &Journal, n: u64| {
@@ -290,7 +290,10 @@ async fn what_a_projects_journal_says_is_read_and_followed_with_the_factorys_fro
     assert_eq!(sorted(said(&recent)), [1, 2], "{recent}");
     let cursor = recent["cursor"].as_str().unwrap().to_string();
     assert!(cursor.parse::<u64>().is_err() && cursor.contains("project:shop"), "{cursor}");
-    assert_eq!(recent["last_seq"].as_u64(), first.iter().copied().max());
+    // The highest number any journal has given: what was said here or after it, since the factory itself may say
+    // something of its own in between (a busy machine's conductors and indexing do).
+    let last_seq = recent["last_seq"].as_u64().unwrap();
+    assert!(last_seq >= *first.iter().max().unwrap(), "{recent}");
 
     // Read again from that place there is nothing; and what each says
     // next is what there is after it, whichever journal keeps it.

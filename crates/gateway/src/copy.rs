@@ -12,7 +12,8 @@
 //!   and it is another installation, with a secret and so a key of its own
 //!   (`crate::own`), which no member of the first takes for its hub.
 //! - When each member was last seen (`gateway.seen`) is removed here: it
-//!   is said of devices the new factory does not have.
+//!   is said of devices the new factory does not have. So is the device
+//!   steps' programs are sent to (`gateway.programs`).
 //! - A device's record of the hub it joined is a file beside the database.
 //!   It is not in the database, and is not copied: a factory started from
 //!   a copy of a member joins no hub.
@@ -41,5 +42,6 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<usize> {
     let members = forget(connection, crate::door::DEVICES)?;
     let invited = forget(connection, crate::door::INVITATIONS)?;
     forget(connection, SEEN)?;
+    forget(connection, crate::programs::PROGRAMS)?;
     Ok(members + invited)
 }

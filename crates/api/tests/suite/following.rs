@@ -39,7 +39,7 @@ steps:
 /// A shop with a table anybody reads and one kept private.
 async fn shop(rig: &Rig) {
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -63,9 +63,9 @@ async fn follows(rig: &Rig, who: &Person, kind: &str, thing: &str, more: Value) 
     follow
 }
 
-/// The lines of `token`'s bell, every one, of `kind`: what somebody follows is news.
+/// The lines of `token`'s inbox, every one, of `kind`.
 async fn lines(rig: &Rig, token: &str, kind: &str) -> Vec<Value> {
-    let (status, found) = rig.call(Method::GET, "/api/notices?all=true", Some(token), None).await;
+    let (status, found) = rig.call(Method::GET, "/api/inbox?all=true", Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{found}");
     found["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == kind).cloned().collect()
 }

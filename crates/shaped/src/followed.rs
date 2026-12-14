@@ -63,6 +63,7 @@ impl Shaped {
             catalog::SETTINGS,
             crate::styled::FOLDER,
             crate::started::FOLDER,
+            crate::tooled::FOLDER,
             crate::templates::FOLDER,
         ]
         .iter()
@@ -86,6 +87,7 @@ impl Shaped {
     pub async fn look(&self) {
         self.restyled().await;
         self.restarted().await;
+        self.retooled().await;
         let Some(top) = self.folder() else { return };
         let Some((_, owner)) = self.owner().await else { return };
         let by = owner.within(&settings::allowed());
@@ -121,7 +123,10 @@ impl Shaped {
                 Some(Kind::Theme) => {
                     catalog::theme_of(&path).and_then(|id| crate::themes::read(id, &text).err())
                 }
+                // The loading screen's lines are any text: what cannot be said is left out, and said by `part booting`.
+                Some(Kind::Start) if path == crate::booted::LINES => None,
                 Some(Kind::Start) => crate::started::read(&text).err(),
+                Some(Kind::Tools) => crate::tooled::read(&text).err(),
                 Some(Kind::Template) => crate::templates::name_of(&path)
                     .and_then(|name| crate::templates::read(name, &text).err()),
                 Some(Kind::Package) => package_said(&text),
@@ -218,7 +223,7 @@ impl Shaped {
             said_by: format!("once part {path} {}", modules::hash(text.as_bytes())),
             parts: Vec::new(),
             agent: String::new(),
-            bell: None,
+            notice: None,
         };
         let _ = self.studio().channels.tell(&Principal::system(), telling).await;
     }

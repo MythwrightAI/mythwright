@@ -99,7 +99,7 @@ async fn shop(label: &str, agent: bool) -> Rig {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     std::fs::create_dir_all(dir.join("data")).unwrap();
     std::fs::write(dir.join("data").join("customers.csv"), CUSTOMERS).unwrap();
@@ -349,7 +349,7 @@ async fn an_agent_that_cannot_answer_leaves_the_factorys_own_guess_offered_and_s
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     std::fs::write(dir.join("customers.csv"), CUSTOMERS).unwrap();
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "signed-out", "project": "shop" })).await;
@@ -474,7 +474,7 @@ impl Scenario for Connected {
         })
         .await;
         let rig = Rig::owned(rig).await;
-        rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
         let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
         std::fs::create_dir_all(dir.join("data")).unwrap();
         let file = if self.many { many() } else { CUSTOMERS.to_string() };

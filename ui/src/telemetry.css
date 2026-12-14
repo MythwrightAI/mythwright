@@ -44,18 +44,16 @@
 .table-telemetry { gap: 14px; min-width: 0; }
 .table-telemetry p { margin: 0; }
 .table-telemetry code { padding: 1px 5px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; font-size: calc(12.5px * var(--size)); }
-.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
-.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
-.table-telemetry :is(.table-telemetry-filters, .table-telemetry-columns) li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.table-telemetry .table-telemetry-columns { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.table-telemetry .table-telemetry-columns li { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
+.table-telemetry .table-telemetry-columns li > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .table-telemetry-masking { flex: 0 0 auto; width: auto; max-width: 130px; }
 .table-telemetry :is(.table-telemetry-services, .table-telemetry-attribute input) { max-width: 320px; }
 .table-telemetry-keep { max-width: 120px; }
 .table-telemetry-level { max-width: 260px; }
-.table-telemetry-adding { gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
-.table-telemetry-adding :is(input, select) { max-width: 320px; }
 .table-telemetry-attribute { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .table-telemetry-attribute input { flex: 1 1 160px; min-width: 0; }
-.table-telemetry-filter, .table-telemetry-save, .table-telemetry-project { align-self: flex-start; }
+.table-telemetry-save, .table-telemetry-project { align-self: flex-start; }
 .table-telemetry-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 /* The tables that fill from a project's telemetry (card 1206, T7): a line each, opened at its gear's Telemetry. */
 .telemetry-tables-part .telemetry-tables { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
@@ -64,4 +62,11 @@
 .telemetry-table-new { align-self: flex-start; }
 .telemetry-new fieldset { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); min-width: 0; }
 .telemetry-new fieldset legend { padding: 0 4px; color: var(--faint); }
-.telemetry-new-filter :is(input, select) { flex: 1 1 110px; min-width: 0; }
+.telemetry-new-filter > .telemetry-filter { flex: 1 1 100%; min-width: 0; }
+/* A rule of what a table filled from telemetry keeps (card 1227, `views/telemetryfilter.tsx`): its three boxes, wrapped
+   where the line is narrow, as in a table's gear. */
+.telemetry-rule { display: grid; gap: 4px; min-width: 0; }
+.telemetry-rule-boxes { display: flex; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.telemetry-rule-boxes :is(input, select) { flex: 1 1 96px; min-width: 0; }
+.telemetry-rule-wrong { margin: 0; font-size: calc(12px * var(--size)); }
+.telemetry-rule-said { display: flex; align-items: center; min-height: calc(28px * var(--tall)); overflow-wrap: anywhere; }

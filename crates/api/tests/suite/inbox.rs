@@ -19,17 +19,9 @@ use crate::Rig;
 use crate::kept::{Told, asked, key, person, reads_none, say, signed_in};
 use crate::snapshots::{Shared, taken};
 
-/// What `token`'s bell holds, where a person named in a channel is told: its
+/// What `token`'s inbox holds, every line of theirs (card 1307: what names them is no shelf of its own): its
 /// lines, and how many wait unread.
 async fn inbox(rig: &Rig, token: &str, all: bool) -> (Vec<Value>, u64) {
-    let path = if all { "/api/notices?all=true" } else { "/api/notices" };
-    let (status, found) = rig.call(Method::GET, path, Some(token), None).await;
-    assert_eq!(status, StatusCode::OK, "{found}");
-    (found["lines"].as_array().unwrap().clone(), found["unread"].as_u64().unwrap())
-}
-
-/// What `token`'s inbox holds, where what waits on them is: its lines, and how many wait unread.
-async fn boxed(rig: &Rig, token: &str, all: bool) -> (Vec<Value>, u64) {
     let path = if all { "/api/inbox?all=true" } else { "/api/inbox" };
     let (status, found) = rig.call(Method::GET, path, Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{found}");
@@ -62,7 +54,7 @@ async fn since(rig: &Rig, mark: u64) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_reads_hears_or_counts() {
+async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_reads_hears_or_counts() {
     let shared = Shared::new();
     let registry = shared.registry();
     let rig = Rig::with("api-inbox", move |config, _| {
@@ -199,14 +191,11 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     // again changes nothing and says nothing.
     let mark = rig.mark();
     let read = does(rig, &nell.token, &format!("/api/inbox/{id}/read"), json!({})).await;
-    assert!(read["line"]["read"].is_i64() && read["unread"] == 0 && read["notices"] == 0, "{read}");
+    assert!(read["line"]["read"].is_i64() && read["unread"] == 0 && read.get("notices").is_none(), "{read}");
     assert_eq!(does(rig, &nell.token, &format!("/api/inbox/{id}/read"), json!({})).await, read);
     assert_eq!(since(rig, mark).await, ["inbox.read"]);
     let event = rig.event("inbox.read", |event| event.seq > mark).await;
-    assert_eq!(
-        event.data,
-        json!({ "owner": nell.actor, "lines": [id], "place": general, "unread": 0, "notices": 0 })
-    );
+    assert_eq!(event.data, json!({ "owner": nell.actor, "lines": [id], "place": general, "unread": 0 }));
 
     // 6: by its place. Two more in the one channel, one of them in a
     // thread, and one in another; every line of the first channel is
@@ -224,17 +213,13 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
         (3, &json!(first), &json!("ops"))
     );
     let read = does(rig, &nell.token, "/api/inbox/read", json!({ "place": general })).await;
-    assert_eq!(read, json!({ "read": 2, "unread": 0, "notices": 1 }));
+    assert_eq!(read, json!({ "read": 2, "unread": 1 }));
     assert_eq!(does(rig, &nell.token, "/api/inbox/read", json!({ "place": general })).await["read"], 0);
     let (status, refused) =
         asked(rig, &nell.token, Method::POST, "/api/inbox/read", Some(json!({ "place": 4 }))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    // Read all at once, the inbox reads nothing of the bell, which is read all at once of its own.
-    assert_eq!(does(rig, &nell.token, "/api/inbox/read", json!({})).await["read"], 0);
-    assert_eq!(
-        does(rig, &nell.token, "/api/notices/read", json!({})).await,
-        json!({ "read": 1, "unread": 0 })
-    );
+    // Read all at once, every line there is is read, what names her as any other.
+    assert_eq!(does(rig, &nell.token, "/api/inbox/read", json!({})).await, json!({ "read": 1, "unread": 0 }));
 
     // 7: put away, it is listed only with everything; and raised again
     // by something else telling the same thing, it is back, unread and
@@ -261,24 +246,18 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let told = keeper.tell(build("run_1/tell")).await.unwrap().unwrap();
     assert_eq!(keeper.tell(build("run_1/tell")).await.unwrap(), None, "the same telling done twice");
     does(rig, &nell.token, &format!("/api/inbox/{}/away", told.id), json!({})).await;
-    assert_eq!(boxed(rig, &nell.token, false).await.1, 0);
+    assert_eq!(inbox(rig, &nell.token, false).await.1, 0);
     let mark = rig.mark();
     keeper.tell(build("run_2/tell")).await.unwrap().unwrap();
     // What a blueprint told waits on her, in her inbox.
-    let (lines, unread) = boxed(rig, &nell.token, false).await;
+    let (lines, unread) = inbox(rig, &nell.token, false).await;
     assert_eq!((unread, &lines[0]["id"], &lines[0]["count"]), (1, &json!(told.id), &json!(2)));
     assert_eq!(
         (&lines[0]["says"], &lines[0]["read"]),
         (&json!("the build is green (run_2/tell)"), &Value::Null)
     );
-    assert_eq!(
-        (
-            lines.len(),
-            boxed(rig, &nell.token, true).await.0.len(),
-            inbox(rig, &nell.token, true).await.0.len()
-        ),
-        (1, 1, 4)
-    );
+    // Beside what names her, read: one box.
+    assert_eq!((lines.len(), inbox(rig, &nell.token, true).await.0.len()), (4, 5));
     assert_eq!(since(rig, mark).await, ["inbox.told"]);
     does(rig, &nell.token, "/api/inbox/read", json!({})).await;
 
@@ -292,8 +271,13 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let mark = rig.mark();
     say(rig, &mira.token, &review, json!({ "body": "@nell bullace" })).await;
     assert_eq!(since(rig, mark).await, ["channel.message"]);
+    // Added, she is told so in her box (card 278): put away, that line is no part of what is held here.
     let add = async |to: &str| {
-        does(rig, &mira.token, &format!("/api/channels/{to}/members"), json!({ "actor": nell.actor })).await
+        does(rig, &mira.token, &format!("/api/channels/{to}/members"), json!({ "actor": nell.actor })).await;
+        for line in inbox(rig, &nell.token, false).await.0.iter().filter(|line| line["kind"] == "invited") {
+            does(rig, &nell.token, &format!("/api/inbox/{}/away", line["id"].as_str().unwrap()), json!({}))
+                .await;
+        }
     };
     add(&review).await;
     say(rig, &mira.token, &review, json!({ "body": "@nell mirabelle" })).await;
@@ -320,7 +304,7 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let mark = rig.mark();
     assert_eq!(not_there(&of_review, ["mirabelle", "Medlar"], "in her box, of a channel she left").await, 0);
     assert_eq!(does(rig, &nell.token, "/api/inbox/read", json!({ "place": review })).await["read"], 0);
-    let read = does(rig, &nell.token, "/api/notices/read", json!({})).await;
+    let read = does(rig, &nell.token, "/api/inbox/read", json!({})).await;
     assert_eq!((&read["read"], &read["unread"]), (&json!(0), &json!(0)));
     let said: Vec<String> =
         since(rig, mark).await.into_iter().filter(|topic| topic.starts_with("inbox.")).collect();
@@ -349,7 +333,7 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let mark = rig.mark();
     say(rig, &mira.token, &general, json!({ "body": "@nell the rowan is in" })).await;
     let told = rig.event("inbox.told", |event| event.seq > mark).await;
-    assert_eq!((&told.data["owner"], &told.data["notices"]), (&json!(nell.actor), &json!(2)));
+    assert_eq!((&told.data["owner"], &told.data["unread"]), (&json!(nell.actor), &json!(2)));
     add(&plans).await;
     let (lines, unread) = inbox(rig, &nell.token, false).await;
     assert_eq!(unread, 3, "{lines:?}");
@@ -384,8 +368,8 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
         event.data["owner"] == "agent:scout" && event.data["about"] == json!(gate)
     })
     .await;
-    // An agent has no bell: what names it waits on it, in its inbox.
-    let (lines, unread) = boxed(rig, &scout, false).await;
+    // What names an agent waits on it, in its inbox, as a person's does.
+    let (lines, unread) = inbox(rig, &scout, false).await;
     assert_eq!((words(&lines), unread), (vec!["@scout hang the gate"], 1), "{lines:?}");
     assert_eq!((&lines[0]["owner"], &lines[0]["from"]), (&json!("agent:scout"), &json!(mira.actor)));
     let read =
@@ -393,7 +377,7 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     assert_eq!(read["unread"], 0);
     // Whoever invited it reads nothing of its box, nor does anybody.
     for token in [&rig.token, &mira.token, &nell.token] {
-        let (lines, _) = boxed(rig, token, true).await;
+        let (lines, _) = inbox(rig, token, true).await;
         assert!(lines.iter().all(|line| line["owner"] != "agent:scout"), "{lines:?}");
     }
 
@@ -403,7 +387,6 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let copy = shared.copy("dev1", &to).await;
     let nell_there = signed_in(&copy, "Nell").await;
     assert_eq!(inbox(&copy, &nell_there, true).await, inbox(rig, &nell.token, true).await);
-    assert_eq!(boxed(&copy, &nell_there, true).await, boxed(rig, &nell.token, true).await);
     assert_eq!(inbox(&copy, &copy.token, true).await, (Vec::new(), 0));
 
     // 12: a line goes with the channel it opens, its owner told which
@@ -415,7 +398,7 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     assert_eq!(status, StatusCode::OK, "{gone}");
     let event = rig.event("inbox.away", |event| event.seq > mark).await;
     assert_eq!(
-        (&event.data["owner"], &event.data["place"], &event.data["notices"]),
+        (&event.data["owner"], &event.data["place"], &event.data["unread"]),
         (&json!(nell.actor), &json!(plans), &json!(1))
     );
     let (lines, unread) = inbox(rig, &nell.token, true).await;
@@ -428,7 +411,7 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     let (_, joined) = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": again["invitation"] })))
         .await;
-    assert_eq!(boxed(rig, joined["token"].as_str().unwrap(), true).await, (Vec::new(), 0));
+    assert_eq!(inbox(rig, joined["token"].as_str().unwrap(), true).await, (Vec::new(), 0));
     // The owner heard none of it, from first to last.
     say(rig, &mira.token, &general, json!({ "body": "marker-three" })).await;
     to_owner.until("marker-three").await;
@@ -550,7 +533,7 @@ async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one
         assert!(refused.contains("needs `inbox:write`"), "{path}: {refused}");
     }
     assert_eq!(box_said(mark).await, Vec::<String>::new());
-    let (lines, unread) = boxed(&rig, &nell.token, true).await;
+    let (lines, unread) = inbox(&rig, &nell.token, true).await;
     assert!(
         unread == 2 && lines.iter().all(|line| line["read"].is_null() && line["away"].is_null()),
         "{lines:?}"
@@ -571,14 +554,14 @@ async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one
     };
     let mark = rig.mark();
     answered(&does(&rig, &changes, &changed[0], json!({})).await, true, false);
-    assert_eq!(boxed(&rig, &nell.token, false).await.1, 1, "it was read");
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 1, "it was read");
     answered(&does(&rig, &changes, &changed[1], json!({})).await, false, false);
-    assert_eq!(boxed(&rig, &nell.token, false).await.1, 2, "it waits unread again");
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 2, "it waits unread again");
     answered(&does(&rig, &changes, &changed[2], json!({})).await, false, true);
-    let (lines, unread) = boxed(&rig, &nell.token, false).await;
+    let (lines, unread) = inbox(&rig, &nell.token, false).await;
     assert_eq!((unread, lines.len(), &lines[0]["id"]), (1, 1, &json!(sorb)), "it was put away");
     assert_eq!(does(&rig, &changes, "/api/inbox/read", json!({})).await, json!({ "read": 2 }));
-    assert_eq!(boxed(&rig, &nell.token, false).await.1, 0, "every line was read");
+    assert_eq!(inbox(&rig, &nell.token, false).await.1, 0, "every line was read");
     assert_eq!(box_said(mark).await, ["inbox.read", "inbox.unread", "inbox.away", "inbox.read"]);
 
     // Holding both, a key is answered as a person is: the line and what waits.

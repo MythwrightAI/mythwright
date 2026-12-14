@@ -64,6 +64,19 @@ test('a stream come back after it was lost has whatever says how read again once
   assert.deepEqual(read, []);
 });
 
+test('whoever hears the stream is up is told whether it came back after it was lost, and its first opening is not', () => {
+  const stream = new Stream();
+  const told: string[] = [];
+  stream.onStatus((up, back) => told.push(`${up ? 'up' : 'down'}${back ? ' back' : ''}`));
+  stream.heard('opened');
+  stream.heard('failed');
+  stream.heard('opened');
+  // Closed on purpose and opened again (signed in again) is a first opening, not a return (card 1320).
+  stream.heard('closed');
+  stream.heard('opened');
+  assert.deepEqual(told, ['up', 'down', 'up back', 'down', 'up']);
+});
+
 test('what the daemon says first of what came before a stream that came back is not read a second time', () => {
   const stream = new Stream();
   const read: string[] = [];

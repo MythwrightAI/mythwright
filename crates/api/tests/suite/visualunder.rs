@@ -41,7 +41,7 @@ async fn rig(label: &str, projects: &[(&str, &[&str])]) -> (Rig, Vec<String>) {
     let rig = Rig::owned(rig).await;
     let mut pages = Vec::new();
     for (project, environments) in projects {
-        rig.send("/api/projects", json!({ "name": project })).await;
+        rig.send("/api/projects", json!({ "name": project, "set_up": false })).await;
         for (name, role) in [("tutor", "tutor"), ("writer", "writer")] {
             let agent = json!({
                 "name": format!("{project}-{name}"), "adapter": "visualiser", "project": project, "role": role,

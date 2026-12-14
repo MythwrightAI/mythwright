@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -33,6 +33,12 @@ it listens at http://127.0.0.1:7700, on this machine only.
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
   --walls off                 no wall around agents' programs (`{cli} help wall`)
+  --runs nothing              start no program on this machine: a step's
+                              command, a service, a page's block, an agent's
+                              program. Each is refused, saying where it should
+                              go; a step's goes to a linked device where one
+                              is named (`{cli} device programs <name>`). Kept
+                              for later starts until `--runs here`
   --workspace off             a new factory is not given its workspace of the
                               parts it runs, nor one from before offered it
                               (`{cli} help part`), nor its conductor's channel
@@ -114,16 +120,27 @@ nobody has registered at has no account to log in to: there it is
 
 Signing in is to one factory. What is kept is which daemon this terminal is
 signed in to, and that is where its commands go until it is told another
-(`--url`, or `--profile NAME` for a factory with a profile)."
+(`--url`, or `--profile NAME` for a factory with a profile).
+
+A factory with a profile keeps its session under the profile's name. Said
+by its address instead (`--url`), it is signed in to all the same, where
+this terminal is signed in to the profile that last listened there: what
+answers is asked first whether it is that factory, and where it is another,
+the session is not sent."
         ),
-        "invite" | "join" | "leave" | "external" | "hears" => format!(
+        "invite" | "join" | "leave" | "external" | "hears" | "seat" | "grace" => format!(
             "\
-{cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h]
-{cli} agent join [<invitation>] --url ADDRESS
+{cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R] [--program P]
+{cli} agent join [<invitation>] --url ADDRESS [--program P]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
-{cli} --as <name> [--url ADDRESS] agent connect [--waiting] [--json]
+{cli} --as <name> [--url ADDRESS] agent connect [--waiting | --wait SECONDS] [--json]
+{cli} agent grace <name> [<duration>|usual]
+{cli} agent role <name> [<role>|none]
+{cli} agent program <name> [<program>|none]
+{cli} --as <name> [--url ADDRESS] agent seats
+{cli} --as <name> [--url ADDRESS] agent answer <turn> [<choice>] [<words>...]
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
@@ -131,7 +148,7 @@ command. It has a slot like any agent: a name, listed with the others, a
 project, what it may ask. So what it does says `agent:<name>` did it, and a
 card can be given to it. The factory starts nothing for it and gives it no
 work: nothing is asked of it by a blueprint, a role or a message that names
-it. What names it, a conversation written to it, and a card given to it
+it, but a seat of a review or a council (below). What names it, a conversation written to it, and a card given to it
 are put in its inbox (`{cli} help inbox`); a card given is shown there only
 while it may read the board, so give one that is to be given cards
 `board:read`. In a channel kept to its members it is as a person is: it
@@ -140,6 +157,13 @@ reads what it is in. It takes work up itself:
   {cli} --as walls board give shop-4 walls     the card is its own
   {cli} --as walls board move shop-4 doing     and in hand, saying who moved it
   {cli} --as walls record comment shop-4 ...   and what it says is said by it
+
+What a person says naming nobody is put in its inbox too where it is the
+one talked to: in a thread, where it spoke last; in a channel somebody
+brought it into (`{cli} channel add <channel> <name>`), where it is the
+one listening and no agent this factory starts listens there. An agent
+named in a channel is brought in only to answer, and does not listen.
+These are `named` lines, why `heard`.
 
 `agent invite` makes the agent, or invites one that is there again, and
 prints an invitation once. Whoever invites may add agents (`agents:write`)
@@ -156,7 +180,11 @@ it is in no shell's history. The credential is kept under this user's
 settings, in a file for that agent and that address that only this user
 can read (on Windows, in the user's profile, with nothing more set on it),
 apart from the session of whoever signs in on the machine: a person's
-commands and the agent's never use each other's.
+commands and the agent's never use each other's. It then prints the lines a
+coding agent's own instructions need (its `AGENTS.md`, or its program's own
+file of them): where the factory is, who the agent is there, how it asks,
+and how it waits for what it is told, `agent connect --wait 110`, which a
+program that asks and ends can run again and again.
 
 A command is asked as the agent with `--as <name>`, or with `{prefix}_AGENT`
 in the environment. With no address said it goes to the one factory that
@@ -174,9 +202,11 @@ forgets it here. `{cli} agent remove <name>` takes it away for good.
 
 It is connected while an event stream is open under its own credential
 (`{cli} --as <name> agent connect`, `inbox --follow`, or any `--follow` asked as it), and
-away when the last one closes: `{cli} agent list` says which, and when it
-was last connected. Connected says that a stream is open and no more: a
-program that ends, or is killed, is away at once, but a machine that goes
+away when the last one closes and none opens again within its grace, 10s
+unless `agent grace` says (`0s` for at once, an hour at most): `{cli} agent
+list` says which, and when it was last connected, as when that last stream
+closed. Connected says that a stream is open and no more: a program that
+ends, or is killed, is away once its grace runs out, but a machine that goes
 silent without closing its stream (asleep, off the network) reads as
 connected until its system gives the connection up, a quarter of an hour
 or so. A factory that stops says every connected agent away first; one
@@ -210,6 +240,12 @@ ends: for a program that asks now and then and cannot stay, as an app
 through `{cli} mcp` (`{cli} help mcp`). It opens no stream, so the agent
 is not connected by it and reads as away, and it marks nothing read.
 
+`agent connect --wait 110` connects as `agent connect` does for at most
+that many seconds: it prints what waited, or else the first line told,
+and ends; with nothing told in time it says so on its error stream and
+ends, well either way. A program that waits, thinks and waits again stays
+connected between its waits, for the grace its slot says.
+
 `agent hears <name> named,given` says which kinds of line of its inbox it
 is delivered: `named`, `message`, `commented`, `told`, `given`, `decided`,
 `followed`, `following`, or `every` (as it is unless said). It is said by
@@ -218,6 +254,33 @@ next line told: `inbox --follow` and `agent connect` asked as it print
 only those kinds, and what waited is only those kinds. Its inbox keeps
 every line, and `inbox` lists every one. With no kinds, it says what the
 agent is delivered now; `agent list` says it where it is not every kind.
+
+A seat of a review or a council may be given to it as to any agent: by its
+role (`agent role walls reviewer`, or `--role` as it is invited), among
+those a council lists, or by name (a card's reviewers, a council's
+`agent:walls`). Nothing is started for it: the seat waits in its queue, and
+a `told` line in its inbox says so. `agent seats`, asked as it, prints each
+seat waiting for it, the oldest first: its turn, what it is asked whole,
+what it may choose and by when. `agent answer <turn> approve The total is
+right` answers one: the choice, where the seat offers one (a review's
+`approve` or `send_back`, a council's verdict or score), then why, read
+from standard input where no words are given. It goes on from there as an
+agent's answer does: said where it was asked, counted with the other
+seats. A seat is waited for a day unless its row (`seat_waits`) or council
+(`waits`) says otherwise; not answered by then, it is called off, saying
+so, and counts as neither for nor against. The card moved on, the council
+decided without it, or the agent stopped, ends it as it ends anybody's.
+`agent role` is said by whoever may change agents, never by the agent.
+A review's row that says `another_program = true` gives no seat to an
+agent on the program that worked the card, nor to that agent. An external
+agent's program is the word it is given: `--program` as it is invited (a
+package's name, as `agent list` shows what runs an agent, or any other
+words), or `agent program walls <program>` later, by whoever may change
+agents; or, where neither said one, what it says itself as it joins
+(`agent join --program`). Words are matched as names are written, so
+`Pen And Ink` is `pen-and-ink`. With one, it is kept off what that program
+worked, and anything on it off what it worked; with none, it may sit on
+any program's work, and where it did the work only it is kept out.
 
 The credential is a bearer token in a file: whoever reads the file is that
 agent. (`{cli} invite [email]` is another thing: an invitation for a
@@ -264,8 +327,9 @@ later is not offered until it is listed.
 A command that stays and prints as things happen would be cut off
 unanswered, so it is refused with what to ask instead: any `--follow`,
 and `agent connect`, which is asked as `agent connect --waiting` here,
-once and again later. So an agent reached only through this door is
-never connected, and reads as away: what names it waits in its inbox
+once and again later, or as `agent connect --wait` of 110 seconds at most.
+So an agent reached only through this door is connected only while it
+waits so, and otherwise reads as away: what names it waits in its inbox
 until it asks."
         ),
         "file" | "files" => format!(
@@ -291,7 +355,9 @@ where anything is there under its name already.
 
 Each is done as whoever is signed in, or as an agent with `--as <name>`:
 writing, making a folder and removing take what writing a project's files takes
-(`projects:write`), reading what reading them takes, and a file a table
+(`projects:write`, or `files:write`, which writes them and nothing else of
+the project, and never the folder of its settings files), reading what
+reading them takes, and a file a table
 keeps private is refused to whoever may not read that table, in the same
 words for each. `{cli} project tree <project>` lists what there is."
         ),
@@ -377,6 +443,6 @@ what that comes to is named a version too, so that nothing is lost. The
 canvas's Versions panel opens a version to look at, compares it with now
 and restores it."
         ),
-        _ => return None,
+        _ => return crate::help_desktop::topic(name),
     })
 }

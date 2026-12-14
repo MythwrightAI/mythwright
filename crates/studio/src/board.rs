@@ -17,10 +17,9 @@
 
 use journal::Journal;
 use kernel::{Error, Principal, Result, Source};
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::collections::{Collection, Collections, Field, Record, Say, Spec, Store};
-use crate::models::Card;
+use crate::collections::{Collection, Collections, Field, Record, Spec, Store};
 
 // What a board does is in a file for each: a card added, changed and
 // moved, and what boards were before they were collections. What is
@@ -33,17 +32,24 @@ mod hued;
 mod legacy;
 mod membered;
 mod moving;
+mod nested;
 mod parts;
+mod removed;
 
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
 pub use freed::FREED_BY;
+pub(crate) use freed::{DONE as FREED_DONE, TRASHED as FREED_TRASHED};
 pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use moving::Moving;
+pub(crate) use nested::refused as nested_refused;
+pub use nested::{KIND, PARENTS};
 pub use parts::{Named, PART_OF, Parts};
+pub(crate) use parts::{closes, unparted};
+pub use removed::Removed;
 
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
@@ -183,6 +189,24 @@ impl Board {
         Ok(columns_of(&self.of(project).await?))
     }
 
+    /// A board's columns, left to right, and what each of its choices
+    /// offers now, by the field's name, in the order they stand (its
+    /// priorities, and any other its blueprint or a person gave it), read
+    /// together.
+    pub async fn columns_and_choices(
+        &self,
+        project: &str,
+    ) -> Result<(Vec<String>, serde_json::Map<String, Value>)> {
+        let board = self.of(project).await?;
+        let choices = board
+            .fields
+            .iter()
+            .filter(|field| field.kind == "choice")
+            .map(|field| (field.name.clone(), json!(field.of)))
+            .collect();
+        Ok((columns_of(&board), choices))
+    }
+
     /// Changes a board's columns. One that still has cards in it stays.
     pub async fn set_columns(
         &self,
@@ -258,28 +282,5 @@ impl Board {
             _ => err,
         })?;
         if collection.name == BOARD { Ok((collection, record)) } else { Err(missing()) }
-    }
-
-    /// Deletes a card, into the Trash: what it is there, where it is kept.
-    pub async fn remove(&self, id: &str, by: &Principal) -> Result<Option<String>> {
-        by.require("board:write")?;
-        let (board, record) = self.card(id).await?;
-        let card = Card::read(record.data.clone());
-        may_act(&card, by, None, id)?;
-        let data = json!({ "id": record.id, "project": record.project, "status": card.status });
-        let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
-        // What it waited on is no card's once it is gone: let go of under the turn a ring is looked for under, and
-        // each card of another board that waited on it is told to look again (card 1079).
-        let across = self.collections.holding_across().await?;
-        let trash = self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash;
-        self.collections.across.kept(&record.id, &record.project, Vec::new());
-        drop(across);
-        let board = self.clone();
-        tokio::spawn(async move {
-            if let Ok(waiting) = board.collections.waiting_on(&record.id).await {
-                board.tell_elsewhere(&item(record), &waiting).await;
-            }
-        });
-        Ok(trash)
     }
 }

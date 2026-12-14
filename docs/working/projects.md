@@ -217,6 +217,97 @@ environment holds.
   the old place is begun again (`agents::remembered`, `at` beside what is
   kept of it).
 
+## A project's id changed (card 1326)
+
+- `mw project rename <project> [<name>] --id <new-id> [--move-folder]`,
+  `PATCH /api/projects/{id}` with `id` (and `move_folder`), *Change id…*
+  beside *Rename…* in the project's gear and row (`projectRename` in
+  `ui/src/views/outline.tsx`, shown to whoever holds `admin`). The
+  factory owner's (`admin`): every run stops with the daemon to carry it,
+  and every key and script that says the id comes to say the new one.
+  Refused before anything is done where the id is not what a name comes to
+  (`kernel::text::slug`), is the factory's own (`kernel::paths`), another
+  project's, an id another project had (for good: below), a project's in
+  the Trash, while another change waits, and while anything works in the
+  project (what holds a use of its folder, its services, its turns in
+  hand), naming each (`Projects::new_id_refused`, `note_new_id`,
+  `folders::renamed::change_id`).
+- **Carried as the daemon starts, never under one at work.** What a
+  running daemon holds in memory is held by the id (a project's journal,
+  its conductor, its instances, its folders), so the route writes a note
+  (`projects::newid::RENAMING` in the factory's `kv`, with
+  `project.id.changing`) and asks the daemon to start again at once
+  where something keeps it running (`Restarting::ask`: `mw up`, the
+  desktop app); otherwise the answer says it is carried at the next start.
+  `folders::renamed::carry` runs before `Journal::open`, as `repack`'s
+  leftovers are cleared, on the files as files: the project's own journal,
+  `search.db`, the files beside them, and the factory's database last, in
+  the write that marks the note carried. Then `renamed::take_up` (first in
+  `api::take_up`, beside the folders' moves) makes the old id an alias,
+  takes the note away and says `project.id.changed`, one write
+  (`Projects::finish_new_ids`), and the channel is told
+  (`projects::newid::OWED`). Each step finds what it did when it is done
+  again; the API suite's `reidentified.rs` plays a stop after the note,
+  after the project's journal, after every file but the factory's, and
+  before the alias (`renamed::Stop`).
+- **What is carried.** Every column called `project` of every table but
+  `events` (so a new table is carried without a word here: name the
+  column `project`); `projects.id`; the project's row in the Trash; `kv`
+  keys that are the id or begin with it and `/` or a line break (not the
+  note's own namespace); the channel named after it where no channel has
+  the new name; `emit:` scopes of keys, people, grants and slots whose
+  topic has the id as a word, and the names of the keys the factory made
+  for it (`otel-<id>`, `measure-<id>`); a pipeline's contract's `topic`
+  and `std/fill`'s, by the same rule; what instances were applied with
+  and hold, and what a step or run under way was handed: a `project` that
+  is the id, `projects` lists (what a principal opens), its conductor
+  (`conductor:<id>`), a `topic` with the id as a word, a `channel` that
+  was renamed; the conductor as a member of channels, projects and
+  workspaces; what follows, an inbox line or a message is about. The
+  guards that keep a row's project from changing (`runs::schema`'s
+  `BEFORE UPDATE` triggers) are let go of in that write and made again
+  word for word before it is kept. Beside the databases: the factory's
+  place for its own files (`projects::own::kept_at`), its environments'
+  secrets and telemetry key, sealed again under the names that say the
+  new id (`Secrets::carry_project`), its measuring key for agents, and its
+  settings files (`<brand>/<kind>/<id>.toml`).
+- **What is not, and why.** Events are kept as they were said. Cards and
+  rows keep their ids, which begin with the old id, with their branches
+  and worktrees: every reference to them (relations, histories, instance
+  keys such as `role-shop-agents-1`, comments, links) would otherwise have
+  to change with them. So an id a project had is known for good
+  (`project_aliases`, the last step of the projects' list): a record's id
+  is found through it (`Projects::former`, `Collections::rows`,
+  `Collection::formers`, filled where tables are read), and no other
+  project is ever given it. New records are numbered on under the new id.
+  Agents keep their names, pools and instance keys theirs, and the
+  project's journal its name and file (`journals.name`, never shown), so
+  that every handler's place stays where it was. So a journal's name says
+  the id its project had when it was made, and whose it is, is what its
+  row says (`Journal::project_named`, which `Engine::whose_heard` asks):
+  read from the name (`journal::project_of`), what was said in the
+  project's journal was nobody's to its own instances, and its fleet took
+  no change of its team (card 1356; `reidentified.rs` plays a team
+  applied after the change and a card worked, stopped anywhere). The next
+  arrangement names the agents it brings up for the new id
+  (`<new-id>-<row>-1`), and those of the old leave as they finish, as for
+  a row called something else. A key's secret is hashed,
+  but its scopes are not: the key is the same key and needs no making
+  again. The folder moves only with `--move-folder`, by the move a folder
+  always moves by, before the note.
+- **The old id answers for a while** (`projects::aliases`): in commands,
+  the API and links, for as many days as the factory keeps an alias
+  (`DAYS`, 30, unless the owner says: `mw project aliases --days N`,
+  `PUT /api/project-aliases`, kept in `kv` as `projects.aliases`, and
+  worked out from when the id was changed each time, so it holds at once).
+  The doors ask it before any route is matched (`api::aliased`, wrapped
+  around the router: a layer of the router runs after matching): the part
+  after `/api/<family>/` that is a `{project}`, `?project=`, a JSON body's
+  `project`, a topic a script says (`/api/emit/…`, `/in/<key>/…`); a link
+  of the client's, a library's, page's or site's is sent on (308). While
+  no alias answers nothing of a request is read. Past it the old id is
+  refused, saying the new (`Projects::missing`).
+
 ## What a project starts with: `std/project`
 
 - What a new project may start with is settings: rows, never a text.
@@ -282,14 +373,22 @@ environment holds.
 
 ## Asking for a setup
 
-- A project is given anything only where whoever adds it asks (`set_up`).
+- A project starts with what whoever adds it asks (`set_up`), and with the
+  default setup's rows that are on where the request says nothing (card 1358).
   `set_up` is `true` (every row that is on), a list of the default's rows by
   name, each optionally with what it is handed
   (`{ "name": "board", "with": { "columns": [...] } }`), rows of the
   request's own (a row that says its `blueprint`), or
   `{ "setup": "<name>", "rows": [...] }`. `mw project create --setup <name>`.
-- A request that says nothing adds the project alone. That is not the same as
-  an empty list: an empty list also gives no documents.
+- A request that says nothing is set up as `true`: the API, the command line
+  and the client give the same project for the same ask, and what that is is
+  the factory's default setup, which its owner changes (philosophy 0001).
+- `false` adds the project alone, with its first two documents. An empty list
+  also adds it alone, and gives no documents.
+- The answer always says what was set up (`set_up`): each row given, by its
+  name, with its instance; `left` and `there` where any; `{}` for nothing.
+- A test of the API suite that only needs a project to be there says
+  `"set_up": false`, so that no fleet is started for it.
 - The command line and the client's dialog ask for the usual rows unless told
   not to (`--bare`, a switch). A test, a check or a package's example that adds
   a project through the command line says `--bare` unless what the project
@@ -380,8 +479,10 @@ environment holds.
   client shows it. A fleet that is up before its board works the board once
   it is there. The built-in assistant offers the board before the fleet, and
   says the same where it is asked for a fleet first.
-- Forgetting a project stops nothing and is not refused for what runs (a
-  project can be let go of and taken up again with its fleet). The answer
+- Forgetting a project stops nothing of what was applied for it and is not
+  refused for what runs (a project can be let go of and taken up again with
+  its fleet). Only the factory's own go with it, as it is forgotten: its
+  conductor and the process that keeps its runs (card 1378). The answer
   lists what is alive that was applied for it, its agents that are up and its
   channels (`still_running` in `crates/api/src/routes/work.rs`), each kind
   only to whoever may read it, and the command line prints the command that
@@ -569,6 +670,12 @@ environment holds.
   field the contract reads into a number column is refused anything but a
   number, in a sentence), every one to hold
   (`typed::contract::picked`, its cases the studio suite's `picked.rs`).
+  Conditions join in groups as a view's filter does (card 1227,
+  `windowed::window::grouped::Clause` of a contract's `Condition`):
+  `{ any = [...] }` or `{ all = [...] }`, three deep and twenty conditions
+  at most, a group written whole on its line; a flat list reads as before.
+  A log level a group says is no floor for the project's logs
+  (`level_of` reads only conditions every item is held to).
   `fill.items` passes over an item that does not pass before shaping it,
   counting it in `filtered`, which is worked out again from the event
   wherever the step is asked and so said by no event; an event none of
@@ -681,7 +788,7 @@ environment holds.
   not filled from telemetry (§9 of the design: rows an application sends beside rows people
   write want a design of their own). `GET /api/projects/<id>/telemetry` lists every table that
   fills from it (`tables`: the three it is switched on with, set or not, `shipped`, then any
-  other), each with `keeps` (each condition of its `where` in words) and `days`, and
+  other), each with `keeps` (each part of its `where` in words, a group whole) and `days`, and
   `tables_per_signal`. `PUT /api/fills/<project>` takes the contract as its pipeline is shown
   (an object) as well as its TOML, and writes it as TOML (`typed::contract::render`), which
   is what a table's gear sends. The API suite's `telemetried/tabled.rs`.
@@ -721,8 +828,9 @@ environment holds.
   a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
   (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
-  signal), Services, Keeps only (each condition with its ×, + Filter of a field, a word and a
-  value; the words is, is not, starts with, is one of, is at least and is at most, the last two
+  signal), Services, Keeps only (the client's filter builder, `views/telemetryfilter.tsx`, card
+  1227: rules joined by And or Or, in groups, each a field, a word and a value; a rule not yet
+  one holds Save back; the words is, is not, starts with, is one of, is at least and is at most, the last two
   given a number, or a log level, a number field of the signal such as `ms` only a number and
   `severity` only a level, refused in a sentence otherwise, card 1219), Log levels for a logs table, Columns (each with what it is read from, kept As it
   comes, Masked or Hashed, a column no longer written by its ×, + Attribute adding
@@ -730,13 +838,14 @@ environment holds.
   `events_per_minute` × 1,440 a day, and its rounds, rows added and changed today, read from its
   pipeline). Save sends the contract whole, which holds from the next batch. The project's
   Telemetry lists Tables that fill from it, each opening its table at that part, and New table
-  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, one filter, the log
+  from telemetry (`views/telemetrynew.tsx`): a name, the signal, services, rules as in its gear, the log
   level of a logs table, its columns and days, made by setting its pipeline, then opened at its
   Telemetry; at the most a signal may have it says so and makes none. New table in the side
   panel offers it too where the project's telemetry is on. The project's section is who may
   send (T7): its head says so, its setting part says the floor logs come in at and Tables a
   signal beside the rates, and the project's own level only where it says one, with Let each
-  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs`.
+  table say; saving the rates no longer sets a level. The client's `tabletelemetry.mjs` and
+  `viewgroups.mjs`.
 - **Telemetry's rounds are bounded in number** (card 951, O3): each event
   a signal says is a run of its `std/fill`, kept until the runs kept
   delete it (`docs/design/runs-kept.md` §2: a run of the one long-lived
@@ -825,9 +934,16 @@ environment holds.
   1099, `fillruns.ts`, `views/fillruns.tsx`), its Actions Sync now, Pause or Resume and a gear for its
   details, its settings a line each and its contract as kept (card 1100,
   `views/pipelinedetails.tsx`); a table's Automations name the process that fills it,
-  by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
-  and `outside.rs` (the insights example as four contracts), client check
-  `filled.mjs`.
+  by its name alone, opening its page (`views/rowsource.tsx`, card 904). Its Edit, and New
+  pipeline that fills a table, open its contract as a Form beside its Text (card 1292,
+  `views/contractform.tsx`): the Form reads the text (`contracttoml.ts`, the TOML contracts are
+  written in, no library) into the parts a person sets (`contractform.ts`) and writes back only the
+  lines whose values changed, every comment and every part it does not show kept and counted;
+  it is saved as the text by the one route, and each sentence the daemon refuses with is put at
+  the part it names. Its words for a field's kinds and `[sync]` are the daemon's, held to
+  `typed::contract` by its unit test. API suite `filled.rs`
+  and `outside.rs` (the insights example as four contracts), client checks
+  `filled.mjs` and `contractform.mjs`.
 
 ### Smart connect: a file made a table once (card 808)
 
@@ -1038,6 +1154,28 @@ environment holds.
   each place of a round at its time of day and of one as the file
   changes), studio suite `contracts.rs` (`typed::when`), client
   `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.
+
+### A table kept to its last days (card 887)
+
+- **The contract** says `name` and `[retain]` alone (`typed::contract::retained`): `table`, `days` (1 to
+  3,650), `field` (a date field; left out, a row is aged by when it was made), `when` (`every <while>` or
+  `at <time of day with its zone>`, `typed::when::of_retain`) and `deletes` (`trash` or `forever`).
+  Anything a filling contract says beside them is refused, naming it.
+- **Set** through `Fills::set` like any contract, so `mw pipeline set`, Edit and the client's New all take it.
+  A fill and a retention of one name are refused as one becoming the other. Over a table that is there,
+  the setter must be able to change its rows (`may_change`); the board, a table of a model and one kept
+  outside the database are refused (`settings::retained::refused`).
+- **Run** by `std/retain`, kept going by `std/fills` 4 as `retain-<row>`, labelled `pipeline` and called
+  by the pipeline's name. It waits on `std/later` or `std/pipeline-at`, as `std/synced` does, and each
+  round is one run of it (`on.waited`, `on.due`) that asks `retain.round`.
+- **A round** finds a window of rows past the days (by `created`, or by the first ten letters of the date
+  field before the day so many days ago), holds their turns, and in one write deletes them, puts one Trash
+  entry and says `project.fill.retained` (`studio::expired`). Rows mended by hand stay.
+- **Credited** to the factory for the pipeline: each entry's `by` is `system:<name>` and each event says
+  `credit`. Each window is measured (`records.expired`, `records.expired_rows`), and the round
+  (`pipeline.retained`).
+- **Seen** on the Pipelines page as any pipeline: Source is its timer, Reads its rounds, Writes `−N removed`,
+  each round's diff its windows with Restore. API suite `retained.rs`; client check `retention.mjs`.
 
 ### Triggers and environments
 

@@ -73,7 +73,7 @@ async fn a_projects_triggers_say_each_field_in_words_and_show_each_only_where_ho
 #[tokio::test]
 async fn a_field_shown_only_where_another_says_a_value_is_said_so_or_refused_in_a_sentence() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let table = |shown: Value| {
         format!(
             "blueprint: shown\npermissions: [projects, records]\nsteps:\n  t:\n    do: collection.ensure\n    with:\n      name: shown\n      fields:\n        how: {{ type: choice, of: [a, b] }}\n        only: {{ type: text, label: Only, shown_if: {shown} }}\n"

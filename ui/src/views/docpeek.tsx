@@ -20,14 +20,8 @@ import type { Row } from '../table.ts';
 import { Part } from './returned.tsx';
 import { DocumentPage } from './topicpage.tsx';
 import { useAwayRef } from '../away.ts';
-
-/** The drawers that are a document peeked at, by the library and row each is of. */
-const peeks = new WeakMap<Drawer, { project: string; library: string; record: string }>();
-
-/** The document the drawer `now` peeks at, where it is one. */
-export function peekOf(now: Drawer | null): { project: string; library: string; record: string } | null {
-  return now ? (peeks.get(now) ?? null) : null;
-}
+import { peekOf, peeks } from './peeked.ts';
+export { peekOf };
 
 /** Opens a library's row: peeked at in the drawer, or in a tab of its own where that is asked (`apart`). */
 export function openDocument(project: string, library: Kept, row: Row, apart = false): void {

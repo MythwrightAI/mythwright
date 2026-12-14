@@ -23,9 +23,15 @@ pub fn routes() -> Router<App> {
         .route("/agents/{name}/turns", get(agent_turns))
         .route("/agents/{name}/try", post(agent_try))
         .route("/providers/{name}/models", get(provider_models).post(provider_models_again))
-        .route("/packages", get(extensions).post(extension_add))
+        .route(
+            "/packages",
+            get(extensions)
+                .post(extension_add)
+                .layer(axum::extract::DefaultBodyLimit::max(super::packaged::MOST_BODY)),
+        )
         .route("/packages/{name}", delete(extension_remove))
         .route("/packages/{name}/update", post(extension_update))
+        .route("/packages/update", post(extensions_update))
 }
 
 /// An agent as a request to add or change one says it: what it leaves unsaid is as it was, or as a new one's is.
@@ -62,13 +68,20 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     who.require("agents:read")?;
     // Each with what its model is called, as far as is known without asking.
     let mut slots: Vec<Value> = Vec::new();
+    // Every instance alive, read once for both of what is read from it (card 1319: it was read twice).
+    let live = agents::removed::alive(&app.engine).await?;
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
-    let brought = app.agents.bringing(&app.engine).await?;
+    let brought = agents::Agents::bringing_of(&live);
     // What each activates beyond the hard rules, as its slot says and as runs now (decision 0026, card 1204).
-    let activating = app.agents.activating(&app.engine).await?;
+    let activating = agents::Agents::activating_of(&live);
     // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
-    for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
+    let shown: Vec<agents::Slot> =
+        app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)).collect();
+    // What each is at and what waits for it, for a page that opened after it began: each file that keeps turns asked
+    // once for all of them, not once for each (card 1319).
+    let mut hands = app.agents.at_hand_of_each(&shown.iter().collect::<Vec<_>>(), &who).await?;
+    for slot in shown {
         let mut described = json!(slot);
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
@@ -93,8 +106,7 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         if slot.external() {
             described["external"] = json!(app.agents.standing(&slot).await?);
         }
-        // What it is at and what waits for it, for a page that opened after it began.
-        let hand = app.agents.at_hand(&slot.name, &who).await?;
+        let hand = hands.remove(&slot.name).unwrap_or_default();
         if let Some(at) = hand.working {
             described["working"] = json!(at);
         }
@@ -167,7 +179,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         .extensions()
         .iter()
         .map(|extension| {
-            let mut info = extension.listed();
+            let mut info = super::packaged::listed(&app, extension);
             let differs = behind.get(&extension.name);
             info["behind"] = json!(differs.is_some());
             if let Some(differs) = differs {
@@ -182,28 +194,29 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
 }
 
 /// Installs a package: one that came with the product, by `{ "name": ... }`,
-/// or any other from its manifest, `{ "source": "<the file's text>" }`.
+/// or any other from its manifest, `{ "source": "<the file's text>" }`, or
+/// its archive, `{ "archive": "<base64>", "sha256": "<hex>" }`
+/// (`packaged::given`), keeping where it came from.
 async fn extension_add(
     State(app): State<App>,
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    if let Some(several) = body.get("packages") {
+        return Ok(Json(extensions_add(&app, &who, several).await?));
+    }
     let extension = match text(&body, "name") {
         Some(name) => {
             shaped::packaged::kept(&app.brought, app.agents.add_offered(name, &who).await?, &who).await?
         }
         None => {
-            // The files of the package's folder beside its manifest, by
-            // where each is in it: what its manifest names is kept.
-            let beside: std::collections::BTreeMap<String, String> =
-                serde_json::from_value(body.get("files").cloned().unwrap_or_else(|| json!({}))).map_err(
-                    |_| kernel::Error::invalid("`files` is each file's place in the package and its text"),
-                )?;
-            shaped::packaged::install(&app.agents, &app.brought, required(&body, "source")?, &beside, &who)
-                .await?
+            // Who may not install hears so before anything of what was sent is read.
+            who.require("admin")?;
+            let (source, beside, given) = super::packaged::given(&body)?;
+            shaped::packaged::install(&app.agents, &app.brought, &source, &beside, &given, &who).await?
         }
     };
-    Ok(Json(extension.listed()))
+    Ok(Json(super::packaged::listed(&app, &extension)))
 }
 
 /// Takes the package that came with this installation in place of the
@@ -217,12 +230,69 @@ async fn extension_update(
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
     shaped::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
-    let mut info = taken.extension.listed();
+    let mut info = super::packaged::listed(&app, &taken.extension);
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {
         info["differs"] = differs.to_json();
     }
     Ok(Json(info))
+}
+
+/// Installs several packages as one step, all or none: `{ "packages": [...] }`, each as one is asked alone
+/// (one that came with the product by `name`, or its `source` or `archive`), their `requires` asked of each other
+/// as if all were in place.
+async fn extensions_add(app: &App, who: &kernel::Principal, several: &Value) -> Result<Value, Error> {
+    who.require("admin")?;
+    let Some(several) = several.as_array().filter(|several| !several.is_empty()) else {
+        return Err(Error::invalid(
+            "`packages` is a list of the packages to install together, each as one is given alone",
+        ));
+    };
+    let mut asked = Vec::new();
+    for one in several {
+        asked.push(match text(one, "name") {
+            Some(name) => app.agents.asked_of_what_came(name)?,
+            None => {
+                let (source, beside, given) = super::packaged::given(one)?;
+                agents::Asked { source, beside, given }
+            }
+        });
+    }
+    let added = shaped::packaged::install_all(&app.agents, &app.brought, &asked, who).await?;
+    let listed: Vec<Value> = added.iter().map(|extension| super::packaged::listed(app, extension)).collect();
+    Ok(json!({ "packages": listed }))
+}
+
+/// Takes the packages that came with this installation in place of the installed copies of `names` as one step,
+/// or of every one that is not the one that came where none is named: all or none, so two that each need the
+/// other's new version are taken together. Each is answered as one taken alone is, and `together` names those
+/// replaced.
+async fn extensions_update(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let names: Vec<String> = match body.get("names") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(names) => serde_json::from_value(names.clone())
+            .map_err(|_| Error::invalid("`names` is a list of the installed packages' names to update"))?,
+    };
+    let taken = app.agents.take_all_that_came(&names, &who, None).await?;
+    let mut answered = Vec::new();
+    let mut together = Vec::new();
+    for one in &taken {
+        if one.differs.is_some() {
+            shaped::packaged::kept(&app.brought, one.extension.clone(), &who).await?;
+            together.push(one.extension.name.clone());
+        }
+        let mut info = super::packaged::listed(&app, &one.extension);
+        info["updated"] = json!(one.differs.is_some());
+        if let Some(differs) = &one.differs {
+            info["differs"] = differs.to_json();
+        }
+        answered.push(info);
+    }
+    Ok(Json(json!({ "packages": answered, "together": together })))
 }
 
 async fn extension_remove(
@@ -300,16 +370,64 @@ async fn agent_give(
             .into());
         }
     };
-    let beside = body
-        .as_object()
-        .is_some_and(|said| said.keys().any(|key| !["scopes", "project", "hears"].contains(&key.as_str())));
-    if (scopes.is_none() && project.is_none() && hears.is_none()) || beside {
+    // The role an external agent sits in (card 1336).
+    let role = match body.get("role") {
+        None => None,
+        Some(Value::String(role)) => Some(role.clone()),
+        Some(_) => return Err(Error::invalid("`role` is the word a seat of that role is given it by").into()),
+    };
+    // The program an external agent works with (card 1346).
+    let program = match body.get("program") {
+        None => None,
+        Some(Value::String(program)) => Some(program.clone()),
+        Some(_) => {
+            return Err(
+                Error::invalid("`program` is a word for the program it works with, empty for none").into()
+            );
+        }
+    };
+    // How long an external agent stays connected after its last stream closes (card 1373): a duration, or `null`
+    // for the usual.
+    let grace = match body.get("grace") {
+        None => None,
+        Some(Value::Null) => Some("usual".to_string()),
+        Some(Value::String(grace)) => Some(grace.clone()),
+        Some(_) => {
+            return Err(Error::invalid(
+                "`grace` is how long an external agent stays connected after its last stream closes, as `30s` \
+                 (`0s` for away at once), or `null` for the usual",
+            )
+            .into());
+        }
+    };
+    // `role` and `program` are said of an external agent alone; of one the factory starts, its row of `agents`
+    // says them.
+    let outside = before.as_ref().is_some_and(|slot| slot.external());
+    let beside = body.as_object().is_some_and(|said| {
+        said.keys().any(|key| match key.as_str() {
+            "scopes" | "project" | "hears" | "grace" => false,
+            "role" | "program" => !outside,
+            _ => true,
+        })
+    });
+    let none = [scopes.is_none(), project.is_none(), hears.is_none(), role.is_none(), program.is_none()];
+    if (none.iter().all(|none| *none) && grace.is_none()) || beside {
         return Err(Error::invalid(
             "an agent is changed here by `scopes`, what it is to hold, all of it, as a list; by `project`, the \
              project it is to work in, or `null` for none; or by both; and an external agent by `hears` too, the \
-             kinds of line of its inbox it is delivered; nothing else of it is changed",
+             kinds of line of its inbox it is delivered, by `role`, the role a seat of a review or a council \
+             is given it by, by `program`, the program it works with, and by `grace`, how long it stays \
+             connected after its last stream closes; nothing else of it is changed",
         )
         .into());
+    }
+    // Its grace, asked before anything is changed, as `hears` is.
+    if let Some(grace) = &grace {
+        who.require("agents:write")?;
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        agents::external::grace_said(grace)?;
     }
     // Which kinds it hears, asked before anything is changed: a kind that is none, or an agent the factory
     // starts, is refused with nothing given or moved.
@@ -344,7 +462,22 @@ async fn agent_give(
     if let Some(hears) = hears {
         slot = Some(app.agents.hear(&name, &hears, &who).await?);
     }
-    let slot = slot.expect("one of the three was said");
+    if let Some(role) = role {
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        slot = Some(app.agents.sits_as(&name, &role, &who).await?);
+    }
+    if let Some(program) = program {
+        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
+            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+        }
+        slot = Some(app.agents.works_with(&name, &program, &who).await?);
+    }
+    if let Some(grace) = grace {
+        slot = Some(app.agents.grace(&name, &grace, &who).await?);
+    }
+    let slot = slot.expect("one of the six was said");
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))
 }
 

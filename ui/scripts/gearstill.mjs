@@ -1,4 +1,4 @@
-// A page's gear and Aa keep their line and their place at the page's right edge as its Details drawer opens and closes
+// A page's gear and Design (in Aa's place since card 1221) keep their line and their place at the page's right edge as its Details drawer opens and closes
 // (card 1166; the owner, 2026-12-08: with the drawer open both sat a few pixels left of and a little above where they
 // were). Since card 1241 (the owner, 2026-12-09: "i think id like to see these right hand action buttons (Settings, pin,
 // etc) just get resized with the page its on rather than duplicated onto the sideview like that") they stay in the
@@ -55,7 +55,7 @@ const boxes = (page) =>
       const r = el.getBoundingClientRect();
       return { left: r.left, top: r.top, width: r.width, height: r.height, end: edge - r.right };
     };
-    return { gear: at(view.querySelector('.page-top .topic-drawer-open')), aa: at(view.querySelector('.page-top .appearance-button')) };
+    return { gear: at(view.querySelector('.page-top .topic-drawer-open')), aa: at(view.querySelector('.page-top .design-button')) };
   });
 
 /** The boxes once they have come to rest: the same two frames running, the drawer's slide done. */
@@ -133,7 +133,7 @@ try {
       }
       const name = `${width}-${title.toLowerCase()}`;
       const closed = await settled(page);
-      expect(`the gear and Aa on ${title} at ${width}, got ${JSON.stringify(closed)}`, closed.gear && closed.aa);
+      expect(`the gear and Design (Aa's place) on ${title} at ${width}, got ${JSON.stringify(closed)}`, closed.gear && closed.aa);
       await page.screenshot({ path: `${out}/gearstill-${name}-closed.png` });
       // Pressed where it is, as a person would, and pressed again where it is then to put the drawer away.
       const middle = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
@@ -144,13 +144,13 @@ try {
       const said = `on ${title} at ${width}, closed ${JSON.stringify(closed)}, open ${JSON.stringify(open)}`;
       const sides = phone ? undefined : BESIDE;
       if (!open.gear || moved(open.gear, closed.gear, sides) > 0.5) missed.push(`the gear on its line and as far from the page's edge, within 0.5 px, with the drawer open, ${said}`);
-      if (!open.aa || moved(open.aa, closed.aa, sides) > 0.5) missed.push(`Aa on its line and as far from the page's edge, within 0.5 px, with the drawer open, ${said}`);
+      if (!open.aa || moved(open.aa, closed.aa, sides) > 0.5) missed.push(`Design on its line and as far from the page's edge, within 0.5 px, with the drawer open, ${said}`);
       // The drawer lies over the page on a phone: put away by Escape there, as a person does, and by the gear on a wide window.
       if (phone) await page.keyboard.press('Escape');
       else if (open.gear) await page.mouse.click(middle(open.gear).x, middle(open.gear).y);
       await page.locator('aside.drawer').waitFor({ state: 'detached' });
       const again = await settled(page);
-      if (moved(again.gear, closed.gear) > 0.5 || moved(again.aa, closed.aa) > 0.5) missed.push(`the gear and Aa back where they were once the drawer is put away, on ${title} at ${width}, got ${JSON.stringify(again)}`);
+      if (moved(again.gear, closed.gear) > 0.5 || moved(again.aa, closed.aa) > 0.5) missed.push(`the gear and Design back where they were once the drawer is put away, on ${title} at ${width}, got ${JSON.stringify(again)}`);
     }
     expect(`no errors on the page, got ${problems.join(' | ')}`, problems.length === 0);
     await context.close();

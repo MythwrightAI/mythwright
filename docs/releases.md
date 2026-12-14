@@ -9,8 +9,275 @@ from those headings.
 
 ## Unreleased
 
-What is on the line since 0.5.0 and in no release yet. It becomes the
+What is on the line since 0.5.1 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.5.1: one inbox, councils apart, and pages designed in place
+
+A patch release of the fifth version, and still a preview, with what
+landed since 0.5.0. The Inbox is the one place you are told anything, a
+council's seats may answer apart, and a page is designed where it is
+written. Agents that run elsewhere can sit in reviews and councils.
+
+**The Inbox.**
+
+- The Inbox is the one place you are told anything (decision 0032). A
+  card added, a failed deployment, a new version, a page you follow
+  changed or a message naming you is a line of it.
+- Each notice is read, put away and saved as any line, and counted in
+  the Inbox's one unread count and its dot. What the notifications kept
+  is carried into the Inbox as it was, read or unread.
+- The notifications panel, Show notifications, Alt, Shift and N, and the
+  Inbox panel's Notifications line are gone. Which news reaches you is
+  System › What you are told, also the gear at the Inbox's head.
+- `mw notices` is gone: `mw inbox` lists notices with the rest, and
+  `mw inbox kinds`, `mw inbox on|off|usual <kind>` and `mw inbox kind
+  <kind>` choose and make the kinds.
+- `/api/notices` is gone, and the kinds are `/api/inbox/kinds` and
+  `/api/inbox/chosen/<kind>`. A blueprint's or an automation's ring is a
+  notice in the Inbox (Send an inbox notice).
+
+**Channels.**
+
+- A decide block in a channel's message is a question pressed on the
+  message by whoever it asks. With `many` it takes several choices, and
+  `mw decide` answers it from the command line.
+- A decide block takes up to sixteen choices, on a page or in a message.
+  Past four they are drawn as a grid, the first ten pressed by the keys 1
+  to 9 and 0.
+- A channel says whether somebody added joins straight away, as every
+  channel did, or is asked first (decision 0035). An invitation is told
+  in their inbox, and whoever made it hears when it is declined.
+- An invitation to register can bring the channels it names
+  (`mw invite --channel`), and `mw channel invite` invites somebody to
+  one channel.
+- What waits to be sent sits just over the composer, and who is typing is
+  the line under the last message, so nothing moves as somebody begins or
+  stops.
+- The tabs every channel's Tools panel comes with have no ×. Which they
+  are is `channels/tools.toml` of the application project, changed for
+  everybody and taken up by every open window at once.
+- A key typed in the composer lays the page out once, so typing in a long
+  channel stays quick.
+
+**Agents.**
+
+- An agent no longer puts a 👍 on every message it is asked: its ⏳ while
+  it works is enough. Which emoji it puts, or none, is chosen for the
+  whole factory or for one agent while the daemon runs (`mw help
+  activates`). A factory upgraded is carried to it as it starts.
+- An agent that runs elsewhere and connects may be the one talked to in a
+  channel (decision 0039). What a person says naming nobody reaches it in
+  a thread where it spoke last, or where it alone listens.
+- Such an agent stays connected for a grace after its stream closes, ten
+  seconds unless `mw agent grace` says otherwise. `mw agent connect
+  --wait` waits a bounded while for what it is told.
+- An agent that runs elsewhere may take a seat of a review or a council,
+  by role, from a list or by name. It answers with `mw agent seats` and
+  `mw agent answer`, and one alone in a reviewing role opens a review.
+- An agent that runs elsewhere says the program it works with
+  (`mw agent program`). A review may keep its seats off the program that
+  worked the card (`another_program`, off by default).
+- The helpers an agent's turn starts, which some programs call subagents,
+  are counted with their tokens where its package reports them. They are
+  shown on the agent's history, in Agent requests and in a card's measures.
+- Agent requests say when an ask came from words of an article opened
+  beside a page.
+
+**Councils.**
+
+- A council is the one member of it in its channel, and its seats answer
+  ballots in its room, an open channel of their own (decision 0031).
+- A blind council asks each agent seat in a channel of its own, where it
+  reads no other seat's words. Those channels hang under the council in
+  the Channels panel.
+- A council's sessions and ballots are kept in private tables, and each
+  ballot is written before its seat is asked.
+- A council's procedure is a blueprint loaded live, so a changed one runs
+  at its next session. A score may have a pass mark, and a seat may be
+  handed what was said the round before (`memory`).
+- A council talks a question over never, when its seats ask to, or always
+  (`discussion`). A blind council's vote carries the room's talk as it
+  stood, a person's words with it.
+- A captain may word a council's report: it coordinates and does not vote,
+  and its words come under the count (`reporter`).
+- Seats of a role or a list are drawn once a session, never the same agent
+  twice and never the captain. The dialog that adds a council seats it by
+  role or from a list.
+
+**The board and its cards.**
+
+- A board may have a hierarchy of card kinds, tasks part of features for
+  one (`mw board hierarchy`, or its card types). A board that says nothing
+  is held to no rule, as before.
+- Who works a card may go by its kind: a team's `gives_to` names a worker
+  for bugs, say, by any word the kind is known by.
+- A stage may be only for some kinds or labels, or skip them. A card it is
+  not for passes through to the next column, with the reason in its
+  history.
+- A card cannot be made part of its own parts: the circle is named, and
+  nothing is written.
+- `mw board remove` puts a card in the Trash, refused while an agent works
+  it. The cards that waited on it wait no more, and wait again if it is
+  given back.
+- Each of a card's Stages opens what happened there: when it came and
+  left, who held it, the turns taken with their cost, and its comments.
+- A plan's tickets carry their labels, kind and priority onto the cards
+  they become.
+
+**Tables and pipelines.**
+
+- A view's filter takes rules joined by and or by or, in groups up to
+  three deep. A table's Telemetry filter and New table from telemetry
+  take the same.
+- A row named by another opens in place under it, read there. Pressing one
+  of its values opens the row's details, where it is changed.
+- A table is laid out by its columns' widths. A column's edge follows the
+  pointer as it is dragged, and a column given no width keeps the one its
+  content first gave it.
+- A table's head keeps its name on one line, counts its rows plainly and
+  names what keeps them. A table's button says New.
+- A table placed on a page is drawn as the table's own page draws it, with
+  its view.
+- A pipeline that fills a table is set through a Form beside its Text.
+  The Form says its name, the table, where its rows come from and its
+  fields, each added, removed and put in order.
+- A pipeline can keep a table to the rows of its last days (`[retain]` in
+  its contract), sending older rows to the Trash a window at a time.
+- Every comparison of a long text is drawn as a code review draws a
+  change: a record's earlier text, a page's History and an ask of a text.
+
+**Pages and libraries.**
+
+- A page has a Design panel where its Aa stood, opened by Design, by Alt,
+  Shift and B, or by *Design this page*. Its Web page switch draws the
+  page as a web page or as a plain document.
+- A section's, a column's and a card's words are typed in place, and the
+  page's text is saved exactly as it was written.
+- A page's blocks are styled from its project's design library, each style
+  again at the library's widths. A page has its own colour scheme,
+  typeface and text size, drawn the same on its site.
+- Blocks move into and out of sections and columns by their grip, with the
+  pointer or the keyboard. The grip stands clear of the block's words.
+- A page may have branches, concepts kept beside it with their own
+  history, and one may be chosen to become the page. They are in the
+  Design panel's Branches, and `mw page branch` keeps them.
+- Where a page's project has no design library yet, the Design panel offers
+  Make one. A page peeked at in the drawer has Design in its head.
+- A tabs block draws each of its second-level headings as a tab, and opens
+  on the one a reader chose last.
+- An article opened from a link has its words commented on beside the page,
+  and an agent named there checks them.
+- An agent named in a comment on a library's document may be asked for a
+  visual there, as on a page. A `topic:` link can name a library's
+  document.
+- A link opens a library's document by its file's path, never by its title,
+  and an address that named its title still opens it.
+- An agent asked under a page's question may reply there, and still never
+  chooses for a person.
+- A page's address keeps its query as it sends the browser on, and a
+  site's address opened by somebody not signed in goes on to the site.
+
+**Search.**
+
+- Search ranks first and reads passages only for the results it keeps, and
+  finds a word by its first letters from the index: the same results,
+  much sooner.
+- The search box stops a request gone stale, shows the projects, channels
+  and pages it holds at once, and puts the daemon's answer under them
+  without moving.
+- A keystroke in Ctrl+K reads only what processes and runs are called, so it
+  stays quick in a factory with many of them.
+- A document found by a word of a heading opens at that heading whole.
+
+**Projects, permissions and signing in.**
+
+- A project's id can be renamed (`mw project rename <project> --id <new>`,
+  or Change id in its gear). Its old id answers as an alias for as many
+  days as `mw project aliases` says.
+- `mw profile set` and `mw profile unset` change one profile variable and
+  leave the rest as they are, as Settings' Profile variables do.
+- `run:<name>` lets a key, a person or an agent apply that one blueprint
+  and no other (decision 0033). A blueprint may say what whoever applies
+  it must hold (`requires` in its meta).
+- Applying on somebody's behalf asks each blueprint's own permission, the
+  ones an agent's `activates` names among them (decision 0034).
+- `files:write` writes a project's files and nothing else of it (decision
+  0040). `projects:write` holds it, so whoever wrote files before writes
+  them still.
+- A project added through the API with nothing said of `set_up` is set up
+  as `mw project create` sets one up (decision 0036).
+- A factory started with `--runs nothing` starts no program on its own
+  machine, and sends a step's command to the device `mw device programs`
+  names (decision 0037).
+- Somebody vouched for by an issuer the owner named signs in with a short
+  statement checked by the issuer's key (`mw issuer add`, decision 0038).
+  The factory never asks the issuer anything.
+- A command given `--url` is signed in to the factory with a profile that
+  listens there, with no need to sign in again.
+- The command line's help is also served over HTTP (`/api/about/help`), the
+  same text `mw help` prints.
+
+**Packages.**
+
+- A package may say its version and what it requires, and one whose needs
+  are not met is refused with a sentence for each need.
+- A package installs from a .tar, .tar.gz or .zip, refused unless its
+  SHA-256 is the one given (`mw package add <archive> --sha256 <hex>`).
+  Each install keeps where it came from.
+- Packages that each need the other's new version are installed together,
+  all or none. A replacement that breaks another package's need is
+  refused.
+
+**The desktop window and Windows.**
+
+- `mw desktop` opens the window. On Windows, where no factory is set up
+  there, it opens onto the factory in WSL.
+- `mw install` puts the Windows package in place, and `mw` on the user's
+  Path.
+- The loading screen says a line at a time, from `start/booting.txt` of
+  the application project, yours to change. The window shows itself first,
+  and the screen leaves as the page is drawn.
+
+**The client.**
+
+- Mythwright's mark is the rail's last item, under System's gear, and
+  still opens the page about the program. Extensions is drawn as a plug.
+- The client's first load is smaller and sooner: each view is fetched as
+  its tab needs it, and the page is drawn without waiting for the agents.
+- The client works on a phone that opens the factory over plain http, and
+  a Copy button says when copying failed.
+- Everything that moves follows the system's setting for reduced motion,
+  heard at once when it is changed while the page is open.
+- The About page reads as wide as its room, and System's list marks the
+  chosen section most strongly.
+
+**Measuring.**
+
+- Every Measurements page has a System resources table on Linux:
+  processor time, memory, disk and wakes, by what spends them. Elsewhere
+  it says the system gives no such figures.
+
+**What Mythwright is.**
+
+- Mythwright is a runtime for software factories (decision 0041), and the
+  README, AGENTS.md and *What is Mythwright* say so.
+- The guides were made shorter and plainer, with an index, and their
+  history is kept whole in the archive.
+
+**Fixed.**
+
+- `mw down` waits until the daemon has stopped and let go of its data,
+  and says what it waits for, so a start after it finds the folder free.
+- A card moved, or taken to the Trash, has what waited on it moved before
+  it is answered.
+- A project forgotten keeps no process: its conductor and keeper go with
+  it.
+- A project given another id has its fleet hear its own work again.
+- Whoever may apply any blueprint is shown holding each one's permission
+  in every table of what people hold.
+- A version's packages are built from an empty folder, so a release
+  carries only its own files.
 
 ## 0.5.0: telemetry, agents that are let in, and pages that ask
 

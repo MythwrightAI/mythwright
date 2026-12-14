@@ -22,7 +22,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Collection } from '../api.ts';
 import type { Paged } from '../drawerpage.ts';
-import { closedWhy, keptSaid, offered } from '../byhand.ts';
+import { closedWhy, offered } from '../byhand.ts';
+import { KeptBy } from './keptby.tsx';
 import { coalesce } from '../events.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, me, openTab, projectName } from '../store.ts';
@@ -385,7 +386,6 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
   const where = keptIn(table);
   // A table whose rows are written only by what keeps it is read here: nothing adds a row or changes one (`byhand.ts`).
   const hand = offered(table);
-  const kept = keptSaid(table);
   const change = async (row: Row, field: Field, value: unknown) => {
     // The reader's own change is drawn where the row is as the daemon says it, and is counted as nothing that changed under them.
     // And drawn as it was changed until what is read of the row has caught up with it (`rowsheld.ts`).
@@ -474,7 +474,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
     {trail && !aside && <Trail tab={{ kind: 'table', project, name }} />}
     <div class={aside ? 'split sits-table' : 'split'} ref={shown} onKeyDown={aside ? firstHere : undefined}>
       <div class="view-head">
-        <Titled>
+        <Titled class="table-head-title">
           {/* In the drawer its name is the drawer's own head. */}
           {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
@@ -492,11 +492,8 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
               {where.words}
             </span>
           )}
-          {kept && (
-            <span class="faint table-kept" title={kept.more}>
-              {kept.words}
-            </span>
-          )}
+          {/* What keeps it, by name, where its rows are not written by hand (card 1291). */}
+          <KeptBy table={table} />
           {!aside && <TypeBehind table={table} />}
         </Titled>
         <span class="grow" />

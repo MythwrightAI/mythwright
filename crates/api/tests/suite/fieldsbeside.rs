@@ -28,7 +28,7 @@ fn on_disk(dir: &Path, path: &str) -> String {
 /// A project `shop` whose `docs` folder holds what the test puts in it,
 /// made a library with its fields kept where `kept` says.
 async fn shop(rig: &Rig, kept: &str) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
     write(&dir, "docs/about.md", GUIDE);

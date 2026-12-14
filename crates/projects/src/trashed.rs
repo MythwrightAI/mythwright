@@ -182,7 +182,7 @@ impl Projects {
     /// then its row is kept: stopped between any two, a start finds what
     /// was begun and finishes it ([`Trash::settle`]).
     pub async fn trash_path(&self, id: &str, path: &str, by: &Principal) -> Result<Option<Trashed>> {
-        by.require("projects:write")?;
+        self.may_write_file(id, path, by)?;
         let _use = self.briefly(id, format!("a file of it put in the Trash ({path})")).await;
         self.may_read_path(id, path, by).await?;
         if let Some(inside) = self.kept_from(id, by).iter().find(|kept| crate::closed::holds(path, kept)) {
@@ -454,6 +454,28 @@ pub async fn rows(journal: &Journal, id: Option<String>) -> Result<Vec<Trashed>>
                 "SELECT {columns} FROM trash WHERE ?1 IS NULL OR id = ?1 ORDER BY at DESC"
             ))?;
             let rows = statement.query_map([&id], read_trashed)?;
+            rows.collect()
+        })
+        .await
+}
+
+/// The rows of `project`'s table `table` put in the Trash of `journal` at `since` or after, by their ids, each
+/// with when: what a start looks at again of what was deleted as the daemon stopped (a card's waiters, card 1342).
+pub async fn records_since(
+    journal: &Journal,
+    project: &str,
+    table: &str,
+    since: i64,
+) -> Result<Vec<(String, i64)>> {
+    let (project, table) = (project.to_string(), table.to_string());
+    let asked =
+        "SELECT thing, at FROM trash WHERE kind = 'record' AND project = ?1 AND of_table = ?2 AND at >= ?3";
+    journal
+        .db()
+        .call(move |connection| {
+            let mut statement = connection.prepare(asked)?;
+            let rows =
+                statement.query_map(params![project, table, since], |row| Ok((row.get(0)?, row.get(1)?)))?;
             rows.collect()
         })
         .await

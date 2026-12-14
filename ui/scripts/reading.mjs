@@ -30,6 +30,23 @@
 // own boxes and the page never sideways. Nothing of the page lies over
 // anything else, and nothing is fetched from anywhere but the daemon. The
 // environment variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a long article read as a paper, at 1440 and a phone's width: a table
+// (headings, rules, right-aligned figures, a pipe and bold in cells, a footnote
+// marker, its link to a page followed), five diagrams (a wide flowchart, a
+// state diagram laid sideways, a gantt of eight weeks, a pie, a mind map of
+// seven branches) each inside its column with its words at 10.5px or more, the
+// gantt scrolling in its box with the edge that has more marked and opened
+// whole by Open and by pressing it, the pie's slices told apart and from the
+// page, the mind map's box fitted to it; Contents in view after 3000px, the
+// section marked; Linked from with the three pages of a series gathered into
+// one folded line that unfolds; Edit and Save after a letter typed and taken
+// back keeping the post byte for byte, the table in the editor as its text;
+// Aa's Typeface (For you in the Design panel, card 1221) Serif on the article's
+// words and headings, kept after a reload and on the phone, Sans again; nothing
+// over anything else, nothing fetched elsewhere. Run it with `LOOK` and
+// `SCHEME=light` too.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -375,13 +392,15 @@ try {
   const face = () => read.locator('.topic-post .prose-text').first().evaluate((one) => getComputedStyle(one).fontFamily);
   const headingFace = () => read.locator('.topic-post .prose-heading').first().evaluate((one) => getComputedStyle(one).fontFamily);
   expect('sans letters before anything is chosen', !/Iowan|Georgia|serif$/.test(await face()));
-  await page.getByRole('button', { name: 'Appearance' }).click();
+  // Aa's Typeface is For you's in the Design panel (card 1221).
+  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
   await page.locator('[data-appearance="typeface=serif"]').click();
   await page.waitForFunction(() => /Iowan Old Style/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected the article in serif once Serif is chosen');
   });
   expect('its headings in the same face', /Iowan Old Style/.test(await headingFace()));
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+Shift+B');
+  await page.locator('.design-pane').waitFor({ state: 'detached' });
   await page.screenshot({ path: shot('11-serif') });
   await page.reload();
   await shown(table, 'the article read again');
@@ -409,7 +428,7 @@ try {
   await phone.screenshot({ path: shot('14-phone-mindmap') });
 
   // Sans again, for whoever reads next.
-  await page.getByRole('button', { name: 'Appearance' }).click();
+  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
   await page.locator('[data-appearance="typeface=sans"]').click();
   await page.waitForFunction(() => !/Iowan/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected sans again once Sans is chosen');

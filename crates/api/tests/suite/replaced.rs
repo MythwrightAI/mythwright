@@ -167,7 +167,7 @@ async fn a_projects_own_round_loaded_while_a_card_is_worked_is_what_the_next_car
  {
     let (rig, hold) = held_worker().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     let first = add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &first, "ready", None).await;
     rig.event("agent.turn.started", |event| event.data["slot"] == "shop-worker-1").await;
@@ -273,7 +273,7 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
  {
     let (rig, at) = crate::fleets::rig().await;
     shop(&rig, json!({ "reviewers": 1 })).await;
-    rig.send("/api/projects", json!({ "name": "Till" })).await;
+    rig.send("/api/projects", json!({ "name": "Till", "set_up": false })).await;
     let hold = crate::fleets::hold(&at);
     let first = add(&rig, "Add a cart", &[]).await;
     move_card(&rig, &first, "ready", None).await;
@@ -281,9 +281,9 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
 
     let own = written_from(&rig, "std/review", REVIEW).await;
     let loaded = load_for(&rig, "shop", &own).await;
-    assert_eq!(loaded["replaces"], "13", "{loaded}");
+    assert_eq!(loaded["replaces"], "14", "{loaded}");
     let version = loaded["version"].as_str().unwrap().to_string();
-    assert_eq!(finds(&rig, "till", "std/review").await, ("13".into(), "program".into()));
+    assert_eq!(finds(&rig, "till", "std/review").await, ("14".into(), "program".into()));
     let second = add(&rig, "Add a till", &[]).await;
     move_card(&rig, &second, "ready", None).await;
     crate::fleets::let_go(&hold).await;
@@ -300,7 +300,7 @@ async fn a_projects_own_review_loaded_while_a_review_is_in_session_reviews_the_n
         let at = format!("review-{card}-");
         all.iter().filter(|(key, _)| key.starts_with(&at)).map(|(_, what)| what.clone()).collect()
     };
-    assert_eq!(review_of(&first), ["std/review@13"]);
+    assert_eq!(review_of(&first), ["std/review@14"]);
     assert_eq!(review_of(&second), [format!("std/review@{version}")]);
 
     remove_for(&rig, "shop", "std/review").await;
@@ -328,13 +328,13 @@ async fn a_stage_goes_on_as_it_ships_until_it_is_applied_again_and_then_runs_the
     // card's review ends and the card is merged as it would have been.
     let own = written_from(&rig, "std/reviewing", STAGE).await;
     let version = load_for(&rig, "shop", &own).await["version"].as_str().unwrap().to_string();
-    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@20"]);
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@21"]);
     crate::fleets::let_go(&hold).await;
     moved(&rig, &first, "done", 0).await;
     // Its row changed, the stage is started again by what is above it: it
     // is held to what it runs.
     crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
-    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@20"]);
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@21"]);
 
     // Applied again by hand, it takes the project's own.
     let took = take(&rig, "shop", "std/reviewing").await;
@@ -355,7 +355,7 @@ async fn a_stage_goes_on_as_it_ships_until_it_is_applied_again_and_then_runs_the
     remove_for(&rig, "shop", "std/reviewing").await;
     assert_eq!(runs_under(&rig, "shop", &key).await, [format!("std/reviewing@{version}")]);
     take(&rig, "shop", "std/reviewing").await;
-    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@20"]);
+    assert_eq!(runs_under(&rig, "shop", &key).await, ["std/reviewing@21"]);
     let third = add(&rig, "Add a shelf", &[]).await;
     move_card(&rig, &third, "ready", None).await;
     crate::fleets::let_go(&hold).await;

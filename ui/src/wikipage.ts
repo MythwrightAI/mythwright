@@ -47,7 +47,8 @@ const ofThese = (these: TopicLine[]): Found => (these.length === 1 ? { found: th
  * (`release-notes-12`, `12`) are the page of that number, whatever its
  * title now, where there is one. Failing those, the page of that wiki called
  * so, whatever its capitals; failing that, the one page of any wiki called
- * so; where several are, which they are. So the number wins over a title
+ * so; where several are, which they are; failing that, a library's page by
+ * its id, or its one document called so. So the number wins over a title
  * that ends in one: an address of before that named a page `release-12` by
  * its title opens page 12 where there is a page 12, and that page where not.
  */
@@ -68,7 +69,13 @@ export function namedIn(every: readonly TopicLine[], wiki: string | null, name: 
     const there = ofThese(pages.filter((page) => called(page, key)));
     if (there) return there;
   }
-  return ofThese(lines.filter((line) => called(line, key)));
+  const anywhere = ofThese(lines.filter((line) => called(line, key)));
+  if (anywhere) return anywhere;
+  // A library's page by its id, and, where no page of a wiki is called so, a library's document by its title: the
+  // address a document opened as a page was once given (`/page/12-13-2026`, card 1383), still in a browser's history,
+  // its Recents and its bookmarks, opens it, and two called so are said as several are.
+  const shelved = ofThese(every.filter((line) => line.kind !== undefined && line.id === name));
+  return shelved ?? ofThese(every.filter((line) => line.kind === 'document' && called(line, key)));
 }
 
 /** A page's path in words, its wiki first: what the inbox says it by, and what says which of several a page is. */

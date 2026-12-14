@@ -10,6 +10,7 @@
 //! `/api/events`. Nothing in the API is meant to be asked repeatedly; a
 //! client reads a thing once and then follows the stream.
 
+mod aliased;
 pub mod commands;
 pub mod documented;
 mod documents;
@@ -48,8 +49,8 @@ use tokio::task::AbortHandle;
 // What works on the data folder as files is `folders`', offered here
 // under the names it always had.
 pub use folders::{
-    across, arrival, folder, moved, place, profile, project_folder, registry, repack, restarting, snapshot,
-    startover,
+    across, arrival, folder, moved, place, profile, project_folder, registry, renamed, repack, restarting,
+    snapshot, startover,
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
@@ -216,6 +217,9 @@ impl Node {
         // cut off before or after it was decided: a file that no
         // project's journal is kept in.
         let unnamed = moved::clear(data);
+        // And each change of a project's id that was asked is carried, before anything holds the id in
+        // memory (`folders::renamed`): a stop in the middle of one carries the rest now.
+        renamed::carry(data, None)?;
         // Opened waiting for the disk or not, as was said: the journals
         // of its projects are then opened as this one was.
         let open = |file: &std::path::Path| match config.disk {
@@ -281,6 +285,7 @@ impl Node {
         hosting.keeps_secrets_in(data.join(snapshot::SECRETS), own.at_rest());
         hosting.in_profile(name.clone().unwrap_or_default());
         hosting.holds_walls(config.walls.clone().unwrap_or_else(hosting::Walls::system));
+        hosting.runs_on(hosting::elsewhere::settle(&journal, config.runs).await?);
         // What anybody but the owner has run is run behind a wall (`hosting::fenced`).
         setup::fenced::wall_commands(&hosting, &studio, data, config.user_home.as_deref());
         if config.stands_between {
@@ -358,7 +363,7 @@ impl Node {
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
-        settings::register(&mut registry, &studio);
+        settings::register(&mut registry, &studio, journal.now_ms());
         forms::register(&mut registry);
         sources::register(&mut registry, &studio, (&hosting, journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());
@@ -453,6 +458,8 @@ impl Node {
         // The built-in assistant asked to set up a fleet gives the project
         // the one that ships, as `fleet init` does.
         agents.sets_up_fleets(setup::given::fleet_up(&engine, &studio));
+        // What an agent asked on an article's words is given of it: the articles links' pages were read as (card 1272).
+        agents.reads_articles(place.data.join(paging::articled::KIND));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
         // What the program has of its own to ask in place of a text's steps (Rust, then
@@ -519,7 +526,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped, ran, conducting.clone(), analytics),
+            (behaviours, brought, shaped, ran, conducting.clone(), analytics, restarting.clone()),
         );
         app.ways.lasting(config.way_lasts_ms);
         app.resuming.keeps(phases.clone());
@@ -730,16 +737,24 @@ impl Node {
     /// Like [`Node::stop`], waiting only so long for the databases' files
     /// to be free: for whoever has to be told at once what holds one.
     pub async fn stop_within(self, patience: Duration) -> Vec<String> {
-        self.stop_telling(patience, |_| {}).await
+        self.stop_telling(patience, |_| {}, &served::started::Phases::begin()).await
     }
 
     /// Like [`Node::stop`], telling `told` what the stop waits for that
-    /// is not its own: a daemon says it where it is run.
-    pub async fn stop_saying(self, told: impl Fn(&str)) -> Vec<String> {
-        self.stop_telling(PUT_AWAY, told).await
+    /// is not its own: a daemon says it where it is run. It gives besides
+    /// where the stop's time went, in a sentence (`served::started::stopped`).
+    pub async fn stop_saying(self, told: impl Fn(&str)) -> (Vec<String>, String) {
+        let phases = served::started::Phases::begin();
+        let left = self.stop_telling(PUT_AWAY, told, &phases).await;
+        (left, served::started::stopped(&phases))
     }
 
-    async fn stop_telling(mut self, patience: Duration, told: impl Fn(&str)) -> Vec<String> {
+    async fn stop_telling(
+        mut self,
+        patience: Duration,
+        told: impl Fn(&str),
+        phases: &served::started::Phases,
+    ) -> Vec<String> {
         for task in &self.tasks {
             task.abort();
         }
@@ -752,18 +767,22 @@ impl Node {
             serving.abort();
             let _ = serving.await;
         }
+        phases.mark("serving ended");
         // Every external agent still connected is said away, once, before
         // anything else of the stop: what serving dropped as it stopped is
         // written first, and a stream that ends after writes nothing.
         self.app.agents.away_as_it_stops().await;
+        phases.mark("agents said away");
         // What git is in the middle of is let come to its end first, and
         // nothing more is asked of it: stopped half way it leaves a
         // worktree half made or a lock that the next daemon meets.
         self.app.agents.settle(GIT_PATIENCE).await;
+        phases.mark("git settled");
         self.app.engine.halt();
         self.app.gateway.halt();
         self.app.agents.halt();
         self.app.hosting.halt();
+        phases.mark("halted");
         // A journal that shut at a place it was told keeps one thing more,
         // that the daemon stopped, and nothing else: not what was measured
         // since, which a daemon that went at that place would not have
@@ -773,6 +792,7 @@ impl Node {
         // it shut, and then asked, waited for ever.
         let _ = self.app.journal.unless_shut(self.app.journal.flush_metrics()).await;
         let _ = self.app.journal.emit_last("system.stopped", Source::actor("system"), json!({})).await;
+        phases.mark("last written");
         // Nothing of this node asks its databases anything again. Their
         // threads and files are given back now, and not when the last thing
         // that still holds the node lets go of it, which may be never.
@@ -796,10 +816,12 @@ impl Node {
             Ok(()) => Vec::new(),
             Err(_) => opened.iter().filter(|db| !db.is_closed()).map(Db::standing).collect(),
         };
+        phases.mark("databases put away");
         // And stopped is when its address is free, with the folder still
         // its own meanwhile (`had` goes with this): whoever comes to it
         // then waits, as a starting node waits for the lock.
         let_go_of(self.addr, &told).await;
+        phases.mark("address let go of");
         left
     }
 
@@ -833,6 +855,8 @@ async fn take_up(app: &App) -> Result<usize> {
     // A project's folder a stop cut off in the middle of moving is where
     // it is going before anything that works in it is begun.
     folders::project_folder::take_up(&app.studio).await;
+    // And a project's id that was carried as it started answers by its old id too, said in its channel.
+    renamed::take_up(&app.studio).await;
     app.resuming.mark("project folders");
     // What was running is found before anything is resumed, so resumed
     // steps find their services where they left them.

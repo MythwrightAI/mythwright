@@ -71,7 +71,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
     // It runs as the behaviour that ships, told the project and its channel.
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@35").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@37").await;
     let ran = rig.read("/api/projects/riverside-shop/blueprints").await;
     let fleet = ran["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
     let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
@@ -144,7 +144,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert_eq!((status, moved["status"].as_str()), (StatusCode::OK, Some("ready")));
     rig.event("board.item.moved", |event| event.data["to"] == "review").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go"
     })
     .await;
 
@@ -155,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/processes?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"std/fleet@35"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@37"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -193,7 +193,7 @@ async fn from_signing_up_to_a_running_fleet() {
     .await;
     rig.event("card.finished", |event| event.data["stage"] == "done").await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.tidied"
     })
     .await;
 
@@ -249,7 +249,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     rig.send("/api/channels/general/agents", json!({ "name": "helper" , "template": "helper" })).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
     rig.count("agent.turn.finished", 1).await;
     let said = transcript(&rig, "general").await;
@@ -263,7 +263,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     );
     let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
-        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@35");
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@37");
     assert_eq!(fleets.count(), 0, "{live}");
 }
 
@@ -385,7 +385,7 @@ async fn a_bot_given_no_command_says_back_what_was_said_and_runs_nothing() {
 #[tokio::test]
 async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let client = crate::client();
     let open = |last: Option<String>| {
         let mut request =
@@ -447,7 +447,7 @@ async fn the_event_stream_delivers_what_happens_and_resumes_where_it_left_off() 
 #[tokio::test]
 async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // The fleet set up by hand is the one that ships, up once this answers.
     let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
     assert!(applied["instance"].is_string(), "{applied}");
@@ -484,7 +484,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     // for it then went on without failing in its turn, so nothing was said
     // twice, and nothing was asked for again.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go"
     })
     .await;
     let rounds = rig.read("/api/processes?project=shop").await;
@@ -501,7 +501,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
 #[tokio::test]
 async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for_it() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     // A project has no board until a behaviour makes one, and says so.
     let (status, none) = rig.get("/api/board/shop").await;
@@ -542,7 +542,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@24", "std/cards@9"],
+        ["std/board@26", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -582,7 +582,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at blocking body closed_as \
                     decides due duplicate_of fixes given kind labels members moved needed part_of picks plan pressed priority question release rounds \
-                    rung seating seats sent status taken title waiting";
+                    rung seating seats sent skips status taken through title waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
     // six, and a change to it alone is no line of the card's history.
@@ -740,13 +740,13 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@24"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@26"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Kept as files instead: one file a card, in the project.
-    rig.send("/api/projects", json!({ "name": "Blog" })).await;
+    rig.send("/api/projects", json!({ "name": "Blog", "set_up": false })).await;
     let body =
         json!({ "blueprint": "std/board", "project": "blog", "params": { "store": "files" }, "wait": true });
     let applied = rig.send("/api/apply", body).await;
@@ -760,7 +760,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
 #[tokio::test]
 async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // The fleet set up by hand is the one that ships, up once this answers.
     let applied = rig.send("/api/projects/shop/fleet", json!({})).await;
     assert!(applied["instance"].is_string(), "{applied}");
@@ -771,7 +771,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet@35")
+        .find(|one| one["blueprint"] == "std/fleet@37")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();

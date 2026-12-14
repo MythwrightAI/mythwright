@@ -8,7 +8,8 @@
 // panel shows says type. Over the list are the lines that offer what ships (`offers` in `kinds.ts`): a type this
 // version adds, or one the board was given and took away, taken with one press, or not offered again.
 //
-// Its menu and its form are drawn in place, inside the panel, and never in the frame's one menu.
+// Its menu and its form are drawn in place, inside the panel, and never in the frame's one menu. What each type may be
+// part of, the board's hierarchy of card types, is a field of the form and a line of its row (`cardtree.tsx`).
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -18,6 +19,8 @@ import { kindAdded, kindsDeclined, kindsOf, kindsTaken } from '../kindsapi.ts';
 import type { Kinds } from '../kindsapi.ts';
 import type { Row } from '../table.ts';
 import { useMenuKeys } from './menukeys.ts';
+import { HierarchyOffered, PartOfField, partOfSaid } from './cardtree.tsx';
+import { parentsOfKind } from '../kindviews.ts';
 import { signs } from './signs.tsx';
 
 /**
@@ -52,14 +55,17 @@ interface Asked {
   title: string;
   description: string;
   colour: string;
+  /** The types, by id, a card of it may be part of: none, anything. */
+  parents: string[];
 }
 
 /** The form for a new type, or for one being changed (`row`). */
-function TypeForm({ row, onDone, onCancel }: { row?: Row; onDone: (asked: Asked) => Promise<boolean>; onCancel: () => void }) {
+function TypeForm({ row, kinds, onDone, onCancel }: { row?: Row; kinds: Row[]; onDone: (asked: Asked) => Promise<boolean>; onCancel: () => void }) {
   const [title, setTitle] = useState(row ? kindOf(row).title : '');
   const [description, setDescription] = useState(row ? describedAs(row) : '');
   // One that says no colour of its own is drawn in the one its name comes to, which is what it is shown with here.
   const [colour, setColour] = useState(row ? (KIND_COLOURS[kindOf(row).tag] ?? 'grey') : 'grey');
+  const [parents, setParents] = useState<string[]>(row ? parentsOfKind(row) : []);
   const [busy, setBusy] = useState(false);
   const shown = KIND_COLOURS.indexOf(colour as (typeof KIND_COLOURS)[number]);
   return (
@@ -70,7 +76,7 @@ function TypeForm({ row, onDone, onCancel }: { row?: Row; onDone: (asked: Asked)
         event.preventDefault();
         if (!title.trim() || busy) return;
         setBusy(true);
-        const done = await onDone({ title: title.trim(), description: description.trim(), colour });
+        const done = await onDone({ title: title.trim(), description: description.trim(), colour, parents });
         if (!done) setBusy(false);
       }}
     >
@@ -108,6 +114,7 @@ function TypeForm({ row, onDone, onCancel }: { row?: Row; onDone: (asked: Asked)
           ))}
         </span>
       </div>
+      <PartOfField kinds={kinds} chosen={parents} onChange={setParents} />
       <div class="row type-form-acts">
         <span class="grow" />
         <button type="button" class="ghost" onClick={onCancel}>
@@ -173,7 +180,7 @@ export function CardTypes({ project, read, took }: { project: string; read: Kind
       return false;
     }
   };
-  const created = async ({ title, description, colour }: Asked) => {
+  const created = async ({ title, description, colour, parents }: Asked) => {
     const done = await doing(async () => {
       const made = await kindAdded(project, title, colour, description || undefined);
       // A name that ships is taken as it ships: what was asked over it is said after.
@@ -182,13 +189,14 @@ export function CardTypes({ project, read, took }: { project: string; read: Kind
       const changed: Record<string, unknown> = {};
       if (description && describedAs(row) !== description) changed.description = description;
       if (row.data.colour !== colour) changed.colour = colour;
+      if (parents.length > 0) changed.parents = parents;
       if (Object.keys(changed).length > 0) await api.setRecord(row.id, changed);
     });
     if (done) setWriting(null);
     return done;
   };
-  const changed = async (row: Row, { title, description, colour }: Asked) => {
-    const done = await doing(() => api.setRecord(row.id, { title, description: description || null, colour }));
+  const changed = async (row: Row, { title, description, colour, parents }: Asked) => {
+    const done = await doing(() => api.setRecord(row.id, { title, description: description || null, colour, parents }));
     if (done) setWriting(null);
     return done;
   };
@@ -219,7 +227,8 @@ export function CardTypes({ project, read, took }: { project: string; read: Kind
           </button>
         </div>
       ))}
-      {writing === 'new' && <TypeForm onDone={created} onCancel={() => setWriting(null)} />}
+      <HierarchyOffered project={project} read={read} doing={doing} />
+      {writing === 'new' && <TypeForm kinds={kinds ?? []} onDone={created} onCancel={() => setWriting(null)} />}
       {kinds === null ? (
         <p class="faint">Reading the types</p>
       ) : (
@@ -228,9 +237,10 @@ export function CardTypes({ project, read, took }: { project: string; read: Kind
           {kinds.map((row) => {
             const kind = kindOf(row);
             const described = describedAs(row);
+            const partOf = partOfSaid(row, kinds);
             return writing === row.id ? (
               <li key={row.id} data-type={row.id} class="type-writing">
-                <TypeForm row={row} onDone={(asked) => changed(row, asked)} onCancel={() => setWriting(null)} />
+                <TypeForm row={row} kinds={kinds} onDone={(asked) => changed(row, asked)} onCancel={() => setWriting(null)} />
               </li>
             ) : (
               <li key={row.id} data-type={row.id} class="type-row">
@@ -238,6 +248,7 @@ export function CardTypes({ project, read, took }: { project: string; read: Kind
                 <span class="type-said">
                   <strong class="type-name truncate">{kind.title}</strong>
                   {described && <span class="faint type-description">{described}</span>}
+                  {partOf && <span class="faint type-part-of">{partOf}</span>}
                 </span>
                 <TypeMenu title={kind.title} onEdit={() => setWriting(row.id)} onDelete={() => void doing(() => api.removeRecord(row.id))} />
               </li>

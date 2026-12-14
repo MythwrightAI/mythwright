@@ -43,7 +43,10 @@ static TICKETS: AtomicU64 = AtomicU64::new(1);
 
 struct Asked {
     ticket: u64,
-    sitting: String,
+    /// The sitting it is part of; nothing for a branch chosen, which is a revision of its own.
+    sitting: Option<String>,
+    /// The branch it makes the page's, by its id and name, where it is a choice of one (card 1221, P7).
+    chosen: Option<(String, String)>,
     /// What the write says of what a revision keeps: its title, body and summary, as far as it says them.
     says: Map<String, Value>,
 }
@@ -61,14 +64,39 @@ pub(crate) fn asking(
     sitting: Option<String>,
     fields: &Map<String, Value>,
 ) -> Asking {
+    asked_of(factory, topic, (sitting, None), fields)
+}
+
+/// Says that the write of the page `topic` about to be made, saying `fields`, makes the branch `chosen` (its id and
+/// name) the page's (card 1221, P7): a revision of its own, which names the branch, until what is handed back is let go.
+pub(crate) fn choosing(
+    factory: usize,
+    topic: &str,
+    chosen: (String, String),
+    fields: &Map<String, Value>,
+) -> Asking {
+    asked_of(factory, topic, (None, Some(chosen)), fields)
+}
+
+fn asked_of(
+    factory: usize,
+    topic: &str,
+    (sitting, chosen): (Option<String>, Option<(String, String)>),
+    fields: &Map<String, Value>,
+) -> Asking {
     let ticket = TICKETS.fetch_add(1, Ordering::Relaxed);
-    if let Some(sitting) = sitting {
+    if sitting.is_some() || chosen.is_some() {
         let says = fields
             .iter()
             .filter(|(name, _)| REVISED.contains(&name.as_str()))
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect();
-        asked().entry((factory, topic.to_string())).or_default().push(Asked { ticket, sitting, says });
+        asked().entry((factory, topic.to_string())).or_default().push(Asked {
+            ticket,
+            sitting,
+            chosen,
+            says,
+        });
     }
     Asking { topic: (factory, topic.to_string()), ticket }
 }
@@ -91,13 +119,18 @@ impl Drop for Asking {
     }
 }
 
-/// The sitting the write of `topic` saying `data` was asked to be part of, where one was.
-fn taken(factory: usize, topic: &str, data: &Map<String, Value>) -> Option<String> {
+/// The sitting the write of `topic` saying `data` was asked to be part of, and the branch it chose, where either was.
+fn taken(
+    factory: usize,
+    topic: &str,
+    data: &Map<String, Value>,
+) -> (Option<String>, Option<(String, String)>) {
     let all = asked();
-    let some = all.get(&(factory, topic.to_string()))?;
+    let Some(some) = all.get(&(factory, topic.to_string())) else { return (None, None) };
     some.iter()
         .find(|one| one.says.iter().all(|(name, value)| data.get(name) == Some(value)))
-        .map(|one| one.sitting.clone())
+        .map(|one| (one.sitting.clone(), one.chosen.clone()))
+        .unwrap_or_default()
 }
 
 /// The topic's latest revision, where it has one.
@@ -167,13 +200,16 @@ impl studio::factory::Written for Revised {
         if kernel::topics::home_of(data).is_some() {
             return Ok(());
         }
-        let sitting = taken(writing.factory(), &record.id, data);
+        let (sitting, chosen) = taken(writing.factory(), &record.id, data);
         // What it leaves for the keeper of its sub-pages' places (card 905, B1); the keeper's own write makes no revision.
         let placing =
             crate::placed::marked(writing, collection, before, record, (by.as_deref(), sitting.as_deref()))?;
-        if !placing && kernel::topics::revised(before, data) {
+        // A branch chosen is one revision of its own that names it, whatever of the page's it changed (card 1221, P7).
+        if !placing && (chosen.is_some() || kernel::topics::revised(before, data)) {
             let last = latest(writing, &record.id)?;
-            if kernel::topics::folds(last.as_ref(), sitting.as_deref(), by.as_deref(), record.updated) {
+            if chosen.is_none()
+                && kernel::topics::folds(last.as_ref(), sitting.as_deref(), by.as_deref(), record.updated)
+            {
                 // Saved again in the same sitting: what the revision says is now this, and nothing more is said of it
                 // than of the row (`record.updated`), which says it was changed.
                 writing.transaction().execute(
@@ -195,8 +231,8 @@ impl studio::factory::Written for Revised {
                 |row| row.get(0),
             )?;
             writing.transaction().execute(
-                "INSERT INTO topic_revisions (topic, nth, title, body, summary, by, through, at, sitting)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                "INSERT INTO topic_revisions (topic, nth, title, body, summary, by, through, at, sitting, branch, branch_name)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 params![
                     record.id,
                     nth,
@@ -206,7 +242,9 @@ impl studio::factory::Written for Revised {
                     by,
                     source.instance,
                     record.updated,
-                    sitting
+                    sitting,
+                    chosen.as_ref().map(|(id, _)| id),
+                    chosen.as_ref().map(|(_, name)| name)
                 ],
             )?;
             let mut said = about(&record.id, data);
@@ -214,7 +252,13 @@ impl studio::factory::Written for Revised {
             if let Some(by) = &by {
                 said["by"] = json!(by);
             }
-            writing.say_here("topic.revised", source.clone(), said)?;
+            if let Some((id, name)) = &chosen {
+                said["branch"] = json!({ "id": id, "name": name });
+            }
+            writing.say_here("topic.revised", source.clone(), said.clone())?;
+            if chosen.is_some() {
+                writing.say_here("topic.chosen", source.clone(), said)?;
+            }
         }
         self.status(writing, before, record, &by, source)
     }
@@ -233,7 +277,22 @@ impl studio::factory::Written for Revised {
     ) -> rusqlite::Result<Vec<String>> {
         let lines = lines(connection, collection)?;
         let tree = Tree::read(&lines);
-        Ok(tree.subtree(&record.id).into_iter().skip(1).map(str::to_string).collect())
+        let under: Vec<String> = tree.subtree(&record.id).into_iter().skip(1).map(str::to_string).collect();
+        // The branches of it and of every page under it go with them, and come back with them (card 1221, P7).
+        let mut asked = connection.prepare(
+            "SELECT id, json_extract(data, '$.branch_of') FROM records WHERE project = ?1 AND collection = ?2 \
+             AND coalesce(json_extract(data, '$.branch_of'), '') != '' ORDER BY position",
+        )?;
+        let branches: Vec<(String, String)> = asked
+            .query_map(params![collection.project, collection.name], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut going = under.clone();
+        for (branch, of) in branches {
+            if of == record.id || under.contains(&of) {
+                going.push(branch);
+            }
+        }
+        Ok(going)
     }
 
     /// The first back under the page it was under, where that is there and
@@ -246,6 +305,20 @@ impl studio::factory::Written for Revised {
         collection: &Collection,
         records: &mut [Record],
     ) -> rusqlite::Result<Option<String>> {
+        // A branch whose page is not there comes back a page of its own (card 1221, P7).
+        for at in 0..records.len() {
+            let Some(page) = kernel::topics::branch::of(&records[at].data).map(str::to_string) else {
+                continue;
+            };
+            let there = records.iter().any(|one| one.id == page)
+                || journal::optional(writing.transaction().query_row(
+                    "SELECT 1 FROM records WHERE id = ?1 AND project = ?2 AND collection = ?3",
+                    params![page, collection.project, collection.name],
+                    |_| Ok(()),
+                ))?
+                .is_some();
+            crate::branched::orphaned(&mut records[at], there);
+        }
         let said = self.back_under(writing.transaction(), collection, records)?;
         // Under its page again, it is left for the keeper of places to give it its block (card 905, B1).
         crate::placed::given_back(writing, records)?;
@@ -314,16 +387,17 @@ impl Revised {
 /// work on the database that keeps it.
 fn lines(connection: &rusqlite::Connection, collection: &Collection) -> rusqlite::Result<Vec<Line>> {
     let mut asked = connection.prepare(
-        "SELECT id, json_extract(data, '$.parent'), position, json_extract(data, '$.home') FROM records WHERE project = ?1 AND \
-         collection = ?2",
+        "SELECT id, json_extract(data, '$.parent'), position, json_extract(data, '$.home'), \
+         json_extract(data, '$.branch_of') FROM records WHERE project = ?1 AND collection = ?2",
     )?;
     let read = asked.query_map(params![collection.project, collection.name], |row| {
+        let branch_of: Option<String> = row.get(4)?;
         Ok(Line {
             id: row.get(0)?,
             parent: row.get(1)?,
             position: row.get(2)?,
             owner: None,
-            home: row.get(3)?,
+            home: kernel::topics::branch::line_home(row.get(3)?, branch_of.as_deref()),
         })
     })?;
     read.collect()

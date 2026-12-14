@@ -19,12 +19,18 @@ import type { Command, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { STARTERS } from '../boxes.ts';
 import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
+// What the editor's drawings read a page with, fetched with it and handed to them from here (`writer.tsx`, card 1321).
+export { drawnText, tabsDrawnText } from '../decideplaced.ts';
+export { pageNotesOf, tableNotesSign } from './noted.ts';
+import { STARTER as TABS_STARTER, TABS } from '../tabsblock.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';
 import { pageLinks } from './linked.ts';
 import { blocksRun } from './ran.ts';
 import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
+import { blocksById } from './blockmarked.ts';
+import { laidBlockView, laidPartView } from './laidview.ts';
 import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
@@ -34,7 +40,7 @@ import { subPagesHeld } from './subpaged.ts';
 import type { PagesIn } from './livened.ts';
 import type { Linking } from './linked.ts';
 import { baseOf, heldApart, parsed, schema } from './markdown.ts';
-import { keptDoc } from './kept.ts';
+import { blockTextAt, keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
 import { linksClicked } from './clicked.ts';
 import { bookmarkFeeds } from './bookmarked.ts';
@@ -105,6 +111,15 @@ function turnInto(block: Block['id']): Command {
         const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: DECIDE }, schema.text(DECIDE_STARTER)));
         const start = $from.before() + 1;
         dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + DECIDE_STARTER.length)).scrollIntoView());
+        return true;
+      };
+    case 'tabs':
+      // Three tabs to be named, the first chosen to be written over; the block is drawn as its row of tabs once the caret leaves it.
+      return (state, dispatch) => {
+        const { $from } = state.selection;
+        const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: TABS }, schema.text(TABS_STARTER)));
+        const start = $from.before() + 1 + '## '.length;
+        dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + 'Notes'.length)).scrollIntoView());
         return true;
       };
     case 'divider':
@@ -391,6 +406,11 @@ export function createWriter(options: {
   // the blocks somebody changed written again (`kept.ts`): made again whenever it is given a text whole.
   let keeping: Kept = keptDoc(body);
   const writtenNow = (): string => head + keeping.written(view.state.doc);
+  // A typed block at the top of the document as the page's text says it now (Edit as text shows it so, `laidview.ts`).
+  const laidWritten = (pos: number): string | null => {
+    const $pos = view.state.doc.resolve(pos);
+    return $pos.depth === 0 ? blockTextAt(keeping.written(view.state.doc), $pos.index(0)) : null;
+  };
   const view = new EditorView(options.parent, {
     editable: () => !options.readOnly,
     state: EditorState.create({
@@ -419,6 +439,8 @@ export function createWriter(options: {
         // After the bar, so that Escape puts the bar away before it draws again a block being written.
         ...(options.drawing ? [drawnAsRead(options.drawing)] : []),
         ...(options.drawing ? [bookmarkFeeds()] : []),
+        // Each layout block's id worn where its text is, and the one chosen marked (card 1221, `blockmarked.ts`).
+        ...(options.drawing ? [blocksById(options.linking?.page ?? null)] : []),
         // Vim mode, where the person turned it on: its keys are heard before the editor's (`keyed.ts`).
         vimmed(),
         typed,
@@ -458,7 +480,8 @@ export function createWriter(options: {
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.
     // An item of a list that is a thing to do is drawn with its box (`todo.ts`).
     // A mention of a page outside is a chip of its site and headline (card 1217), drawn by the page.
-    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView, link_mention: mentionView(options.mentioning) },
+    // A section's, a column's and a card's words are typed in place, the block drawn as the page draws it (`laidview.ts`).
+    nodeViews: { image: pictureView(options.picturing?.record ?? null, options.picturing?.files ?? null), list_item: itemView, link_mention: mentionView(options.mentioning), layout_block: (node, editor, getPos) => laidBlockView(node, editor, getPos, laidWritten, options.linking?.page ?? null), layout_part: laidPartView },
     // The cursor is kept clear of what stays in sight over the page as it scrolls (a page's top row, and its tools while it is written).
     scrollMargin: {
       get top() {

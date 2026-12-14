@@ -8,6 +8,7 @@ mod allowed;
 mod allowedrun;
 mod analysed;
 mod archived;
+mod articlecomment;
 mod asked;
 mod away;
 mod begun;
@@ -20,6 +21,7 @@ mod called;
 mod calledoff;
 mod captured;
 mod cardtalk;
+mod circled;
 mod closedas;
 mod columned;
 mod committed;
@@ -51,12 +53,15 @@ mod hearing;
 mod histories;
 mod inbox;
 mod inhand;
+mod invitations;
+mod issuers;
 mod kept;
 mod kept_logs;
 mod keptrows;
 mod keyed;
 mod keys;
 mod kinds;
+mod launched;
 mod library;
 mod livelisted;
 mod mcp;
@@ -64,7 +69,9 @@ mod measured;
 mod measuring;
 mod membered;
 mod mirrored;
+mod nested;
 mod noticed;
+mod onestep;
 mod opened;
 mod outlined;
 mod outliving;
@@ -80,17 +87,21 @@ mod presence;
 mod pressed;
 mod privatenotes;
 mod profiles;
+mod provenance;
 mod queried;
 mod queued;
 mod reacted;
 mod records;
+mod reidentified;
 mod renamed;
 mod reporting;
 mod researched;
 mod resource;
 mod restarted;
 mod ruled;
+mod runnamed;
 mod savedpinned;
+mod seated;
 mod session_kept;
 mod shifted;
 mod signins;
@@ -99,6 +110,7 @@ mod sought;
 mod spaces;
 mod standin;
 mod startedover;
+mod stopping;
 mod stores;
 mod studied;
 mod styled;
@@ -111,6 +123,7 @@ mod topics;
 mod trashed;
 mod tree;
 mod typecmd;
+mod unboarded;
 mod unredacted;
 mod unsaid;
 mod updated;
@@ -118,6 +131,7 @@ mod usage;
 mod variables;
 mod visualised;
 mod visualunder;
+mod waited;
 mod wrapped;
 mod written;
 
@@ -441,8 +455,24 @@ impl Rig {
     pub async fn new() -> Rig {
         let dir = scratch("node");
         let order = std::sync::Arc::new(journal::Order::default());
-        let config = Config {
-            listen: "127.0.0.1:0".parse().unwrap(),
+        let node = Node::start(Rig::config(&dir, &order, "127.0.0.1:0")).await.unwrap();
+        Rig { url: node.url(), node: Some(node), dir, order }
+    }
+
+    /// Stops the node and starts another on its data, where it listened, so that a terminal signed in to it is
+    /// still: for what is done only as a daemon starts.
+    pub async fn restart(&mut self) {
+        let node = self.node.take().expect("the node is running");
+        let listen = node.url().trim_start_matches("http://").to_string();
+        let _ = node.stop().await;
+        let node = Node::start(Rig::config(&self.dir, &self.order, &listen)).await.unwrap();
+        self.url = node.url();
+        self.node = Some(node);
+    }
+
+    fn config(dir: &std::path::Path, order: &std::sync::Arc<journal::Order>, listen: &str) -> Config {
+        Config {
+            listen: listen.parse().unwrap(),
             device: Some("test-device".into()),
             default_adapter: Some("builtin".into()),
             walls: Some(api::Walls::Open),
@@ -452,9 +482,7 @@ impl Rig {
             disk: journal::Disk::Unwaited,
             order: Some(order.clone()),
             ..Config::new(dir.join("data"))
-        };
-        let node = Node::start(config).await.unwrap();
-        Rig { url: node.url(), node: Some(node), dir, order }
+        }
     }
 
     /// A node whose owner, Ada, has signed in from this rig's home.

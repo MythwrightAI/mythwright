@@ -86,7 +86,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
     let moves = rig.said(query).await.iter().filter(here).count();
     let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.data["blueprint"] == "std/reviewing@20"
+        event.data["blueprint"] == "std/reviewing@21"
             && event.data["flow"] == "on.came"
             && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })
@@ -143,7 +143,7 @@ async fn a_card_with_no_branch_of_its_own_passed_by_a_person_is_done_with_nothin
     let (rig, _at) = rig().await;
     // A repository with no history yet: the card is worked in the
     // project's own folder, and has no branch.
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     git(&dir, &["init", "--quiet", "."]);
     git(&dir, &["config", "user.name", "Ada"]);

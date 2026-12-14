@@ -17,7 +17,8 @@ import type { Linking } from './linked.ts';
 import type { WrittenIn } from '../livepage.ts';
 import { PageAmong } from '../views/livepage.tsx';
 import { CodeBox, RENDERERS } from '../views/codeblock.tsx';
-import { DECIDE, drawnText } from '../decide.ts';
+import { DECIDE } from '../decide.ts';
+import { sameBefore, TABS, tabsPlaced } from '../tabsblock.ts';
 import { Diagram } from '../views/diagram.tsx';
 import { HeldApart } from '../views/heldapart.tsx';
 import { drawRun } from '../views/ranblock.tsx';
@@ -29,7 +30,6 @@ import type { Bookmark } from '../bookmarks.ts';
 import { drawBookmark } from '../views/bookmark.tsx';
 import { drawMention } from '../views/mention.tsx';
 import { askFor } from '../bookmarkskept.ts';
-import { pageNotesOf, tableNotesSign } from './noted.ts';
 import type { Node as Doc } from 'prosemirror-model';
 import { read } from '../prose.ts';
 import { boxedOf, isBoxLanguage } from '../boxes.ts';
@@ -258,6 +258,12 @@ let editorCode: typeof import('./prosemirror.ts') | null = null;
 /** Whether an editor put on the page now is made at once, its code fetched already. */
 export const editorHere = (): boolean => editorCode !== null;
 
+/**
+ * The editor's code where a drawing of it asks: what reads a page's blocks in place and its sources comes with it, never
+ * in the client's first script (card 1321), and a drawing is asked for only by an editor, made once it was fetched.
+ */
+const editor = (): typeof import('./prosemirror.ts') => editorCode!;
+
 /** What draws each block's Run under it, of `page`. */
 function runningOn(page: string): Running {
   return { page, draw: (host, at) => drawRun(host, { page, ...at }) };
@@ -303,8 +309,14 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
     // A bookmark is drawn from its link, which its words alone do not say.
-    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`).
-    textOf: (node, kind, doc, pos) => (kind === 'bookmark' ? JSON.stringify(bookmarkOfNode(node)) : kind === DECIDE ? drawnText(doc, pos, node.textContent) : node.textContent),
+    // A question's block is drawn from its words read in the page round it: its question and its id (`decide.ts`); so is
+    // each in a tabs block, which is drawn knowing how many of the same tabs stand before it, as a page read is.
+    textOf: (node, kind, doc, pos) => {
+      if (kind === 'bookmark') return JSON.stringify(bookmarkOfNode(node));
+      if (kind === DECIDE) return editor().drawnText(doc, pos, node.textContent);
+      if (kind === TABS) return tabsPlaced(editor().tabsDrawnText(doc, pos, node.textContent), sameBefore(doc, pos, node.textContent));
+      return node.textContent;
+    },
     draw: (host, kind, text, written, page) => {
       const mark = kind === 'bookmark' ? (JSON.parse(text) as Bookmark | null) : null;
       if (mark) return drawBookmark(host, mark, onPage);
@@ -318,7 +330,7 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
       );
       return () => render(null, host);
     },
-    around: (page, kind, text) => (kind === 'table' ? tableNotesSign(pageNotesOf(page), text) : ''),
+    around: (page, kind, text) => (kind === 'table' ? editor().tableNotesSign(editor().pageNotesOf(page), text) : ''),
     under: (kind) => kind === 'mermaid',
   };
 }
@@ -333,7 +345,7 @@ const TABLE_BLOCK = 'table-block';
 
 function drawnAs(kind: string, text: string, code: ComponentChildren, record: string | null, apart: boolean, page: Doc): ComponentChildren {
   if (kind === TABLE_BLOCK) return RENDERERS.table?.(text, code, record) ?? null;
-  if (kind === 'table') return <Prose text={text} attached={record ?? undefined} notes="apart" noted={pageNotesOf(page)} />;
+  if (kind === 'table') return <Prose text={text} attached={record ?? undefined} notes="apart" noted={editor().pageNotesOf(page)} />;
   if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) return <p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>;
   // Until a diagram is drawn it is nothing here, not its code: code shown meanwhile would read as a diagram that was
   // not drawn. Its text is shown where it cannot be, and by Code.

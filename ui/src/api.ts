@@ -2,6 +2,7 @@
 // shapes of what comes back. Nothing here keeps state.
 
 import type { Holding } from './holding.ts';
+import type { Decided } from './decided.ts';
 import type { BoardRules } from './rules.ts';
 import type { Profile } from './profiles.ts';
 import type { Carried, Field, Guarded, Row, Saved, Sits, View } from './table.ts';
@@ -22,6 +23,7 @@ import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
 export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
 import { ApiError, sentOnce } from './sent.ts';
+import { gathered, OWN } from './gathered.ts';
 export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
@@ -54,6 +56,10 @@ export type Fields = Record<string, Json>;
 
 export interface Meta {
   name: string;
+  /** Where the journals were as it was answered, for the events to be followed from (card 1320); nothing where nobody is signed in or the daemon is from before. */
+  at?: string | null;
+  /** The newest release whose notes came with the program (card 1320); nothing where nobody is signed in. */
+  latest_release?: { title: string; at: string } | null;
   /** The largest file put in a project as it is, pasted or dropped; a daemon from before says nothing. */
   most_file_bytes?: number;
   /** The largest file attached to a message or a record, and how many one message carries; a daemon from before says neither. */
@@ -165,6 +171,8 @@ export interface Channel {
   conversation?: boolean;
   /** When it was archived and by whom (`archived.ts`): read as before, and nothing said there. */
   archived?: { at: number; by: string; name: string };
+  /** Whether a person added to it is asked first, and joins once they accept (`invited.ts`). */
+  asks_first?: boolean;
 }
 /** Something attached to a message: a picture, a document, anything. */
 export interface Attachment {
@@ -194,6 +202,8 @@ export interface Message {
   removed?: { id: string; name: string; by: string; by_name: string; at: number }[];
   /** The emoji put on it, each with who put it there (`reactions.ts`). */
   reactions?: Reaction[];
+  /** Each question asked in its words (a `decide` block), with its answer and history (`msgdecided.ts`): none where it asks none. */
+  decided?: Decided[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
   said_by?: { blueprint: string; instance: string; run: string; step: string; detail?: string; about_run?: string } | null;
   /** What its author marked it as: a plan, or something for agents to discuss (`kernel::discussed::MARKS`). */
@@ -368,8 +378,11 @@ export function shown(address: string): string {
 /** Where a project's file is fetched as it is, by the page or its browser: a picture drawn, a video played. */
 export const projectFileUrl = (project: string, path: string) => shown(`/api/projects/${encodeURIComponent(project)}/raw?path=${encodeURIComponent(path)}`);
 
-/** `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be kept as it goes. */
-export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+/**
+ * `keepalive`: sent so that the browser finishes sending it after the page is gone (closed, reloaded), for what is to be
+ * kept as it goes. `stop`: what stops it, where its answer is no longer wanted; stopped, it fails with an `AbortError`.
+ */
+export async function call<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean; stop?: AbortSignal } = {}): Promise<T> {
   return asked<T>(method, path, body, how).catch(async (err) => {
     // Refused for want of elevated access: asked once more, once the person confirmed it's them (`elevate.ts`).
     if (err instanceof ApiError && err.kind === 'elevate' && (await elevating.confirm(err.message, `${method} /api${path.split('?')[0]}`))) return asked<T>(method, path, body, how);
@@ -377,11 +390,12 @@ export async function call<T>(method: string, path: string, body?: unknown, how:
   });
 }
 
-async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
+async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean; stop?: AbortSignal } = {}): Promise<T> {
   const send = () =>
     fetch(`/api${path}`, {
       method,
       keepalive: how.keepalive,
+      signal: how.stop,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
@@ -540,6 +554,12 @@ export const api = {
       keepPageKey(signed.page, signed.shows);
       return signed;
     }),
+  /** A statement an issuer signed (`#issued=`), traded for this page's session (decision 0038). */
+  issued: (statement: string) =>
+    call<{ account: Account; page?: string; shows?: string }>('POST', '/signin/issued', { statement, page: true }).then((signed) => {
+      keepPageKey(signed.page, signed.shows);
+      return signed;
+    }),
   /** For a page that signed in before it was given what it shows with its key: asks for it, once. */
   learnShows: async (): Promise<void> => {
     const key = pageKey()['x-page-key'];
@@ -559,7 +579,8 @@ export const api = {
   /** `channel`: a channel there is for its fleet to report in, in the place of one of its own. */
   createProject: (name: string, setUp: unknown[] | { setup: string; rows: unknown[] } | boolean, workspace?: string, path?: string, channel?: string) =>
     call<Project & { set_up?: { left?: string[] } & Record<string, string | string[] | undefined> }>('POST', '/projects', { name, set_up: setUp, workspace, path, channel }),
-  tree: (project: string) => call<{ entries: Entry[] }>('GET', `/projects/${id(project)}/tree`).then((r) => r.entries),
+  // Asked with whatever else is asked in the moment (`gathered.ts`): each project's, as the page starts.
+  tree: (project: string) => gathered<{ entries: Entry[] }>(`/projects/${id(project)}/tree`).then((r) => r.entries),
   /** Has the daemon look at a project's folder for what was changed outside it. */
   scanProject: (project: string) => call<{ changes: unknown[] }>('POST', `/projects/${id(project)}/scan`, {}),
   readFile: (project: string, path: string) =>
@@ -581,7 +602,7 @@ export const api = {
 
   apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
-  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string } = {}) =>
+  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string; fields?: string } = {}) =>
     call<{ instances: Instance[] }>('GET', `/processes${query(params)}`).then((r) => r.instances),
   /** Adds labels to a process and takes others from it: its labels now. */
   labelProcess: (instance: string, change: { add?: string[]; remove?: string[] }) =>
@@ -635,9 +656,10 @@ export const api = {
   /** Where the file of an attachment is fetched from. */
   attachmentUrl: (attachment: string) => shown(`/api/attachments/${id(attachment)}`),
   /** The people with an account on this installation. */
-  people: () => call<{ people: Member[] }>('GET', '/people').then((answer) => answer.people),
+  people: () => gathered<{ people: Member[] }>('/people', OWN).then((answer) => answer.people),
   /** Adds a person who has an account here to a channel. */
-  addPerson: (channel: string, actor: string) => call<Channel>('POST', `/channels/${id(channel)}/members`, { actor }),
+  addPerson: (channel: string, actor: string) =>
+    call<Channel & { invitation?: import('./invited.ts').Invitation }>('POST', `/channels/${id(channel)}/members`, { actor }),
   bringIn: (channel: string, body: { name: string; adapter?: string; model?: string; instructions?: string; permission_mode?: string; scopes?: string[]; template?: string; groups?: string[]; project?: string }) =>
     call<{ agent: Slot; channel: Channel }>('POST', `/channels/${id(channel)}/agents`, body),
 
@@ -666,7 +688,7 @@ export const api = {
   },
   /** The tables declared for a project. */
   collections: (project: string) =>
-    call<{ collections: Collection[] }>('GET', `/collections${query({ project })}`).then((answer) => answer.collections),
+    gathered<{ collections: Collection[] }>(`/collections${query({ project })}`).then((answer) => answer.collections),
   /** The records of one collection, in the order they were made: what a field that names one is chosen from. */
   records: (project: string, collection: string) =>
     call<{ records: Row[] }>('GET', `/collections/${id(project)}/${id(collection)}/records`).then((answer) => answer.records),
@@ -756,8 +778,9 @@ export const api = {
 
   /** What matches some words: everywhere, or with `project` only in that project. */
   /** What is found for `q` (filters and all); `here` is the project being looked at, whose things count for more. */
-  search: (q: string, project?: string, kind?: Hit['kind'], here?: string) =>
-    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`),
+  /** `stop`: what stops it once a later search makes its answer stale (card 1301). */
+  search: (q: string, project?: string, kind?: Hit['kind'], here?: string, stop?: AbortSignal) =>
+    call<Searched>('GET', `/search${query({ q, kind, project, here, limit: SEARCH_LIMIT })}`, undefined, { stop }),
   searchStatus: () => call<Progress>('GET', '/search/status'),
   reindex: () => call<unknown>('POST', '/search/reindex', {}),
   metrics: (params: { name: string; since?: string; by?: string; step?: string; labels?: string }) =>
@@ -776,7 +799,8 @@ export const api = {
   leaveFleet: () => call<unknown>('POST', '/gateway/leave', {}),
 
   accounts: () => call<{ accounts: Account[]; tier: string }>('GET', '/accounts'),
-  invite: (email?: string) => call<{ code: string }>('POST', '/invites', { email }),
+  /** An invitation to register; `channels` are those whoever registers with it is added to, or asked to join (card 278). */
+  invite: (email?: string, channels?: string[]) => call<{ code: string; channels?: string[] }>('POST', '/invites', { email, channels }),
   setTier: (tier: string) => call<{ tier: string }>('POST', '/tier', { tier }),
   credentials: () => call<{ credentials: Credential[] }>('GET', '/credentials').then((r) => r.credentials),
   /** A key that holds what whoever asks does: no scopes are named, so none is left out. */

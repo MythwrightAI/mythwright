@@ -26,6 +26,14 @@ pub fn routes() -> Router<App> {
         .route("/profiles", get(profiles))
         .route("/environments", get(profiles))
         .route("/profiles/{name}/reset", post(reset))
+        .route("/profile/vars", get(vars))
+}
+
+/// The variables of this factory's profile, as they are now, for whoever may read blueprints, whom they are shown
+/// to: changed through `std/profile` (`POST /api/apply`, `mw profile set`).
+async fn vars(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require("blueprints:read")?;
+    Ok(Json(json!({ "profile": app.engine.profile(), "vars": app.engine.variables() })))
 }
 
 /// Another profile on this device started over (`folders::startover`):

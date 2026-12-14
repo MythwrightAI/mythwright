@@ -212,7 +212,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     let mut with_the_round = before.clone();
     with_the_round.push(("std/lane-round@17".to_string(), format!("round-{first}")));
     with_the_round.push(("std/work@13".to_string(), format!("segment-{first}-1")));
-    with_the_round.push(("std/turn@10".to_string(), format!("turn-{first}")));
+    with_the_round.push(("std/turn@11".to_string(), format!("turn-{first}")));
     with_the_round.sort();
     assert_eq!(alive(&rig).await, with_the_round);
     for id in rest {
@@ -240,7 +240,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     let_go(&at, &first).await;
     moved(&rig, &first, "review", now).await;
     rig.event("run.finished", move |event| {
-        event.seq > now && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
+        event.seq > now && event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(alive(&rig).await, before, "its round is over, and nothing is running for any card");
@@ -283,7 +283,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
 #[tokio::test]
 async fn where_the_board_keeps_nothing_of_whose_a_card_is_no_card_is_begun_and_the_fleet_says_what_to_do() {
     let (rig, _at) = rig().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // A board of the project's own, written before a stage kept anything on a card.
     let board = "blueprint: cards
 permissions: [projects, board]
@@ -345,7 +345,7 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
     rig.send(&format!("/api/processes/{}/stop", of("std/cards@9")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/processes/{}/apply", of("std/board@24")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@26")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
@@ -445,7 +445,7 @@ async fn where_git_has_no_name_to_commit_as_the_card_is_left_for_a_person_at_onc
         "{body}"
     );
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(stands(&rig, &id).await.0, "doing");
@@ -501,7 +501,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     let_go(&at, &id).await;
     moved(&rig, &id, "review", 0).await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go"
     })
     .await;
     assert!(dir.join(".lanes").join(&id).exists());
@@ -520,7 +520,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     // late, and the stage that worked the card hears that it is finished
     // and tidies its place away.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -676,7 +676,7 @@ async fn looked_at_each_time(rig: &Rig, id: &str) -> usize {
     let mut over = rig.follow_after(rig.mark(), "run.finished");
     soon("the card to have been looked at each time it was said to be due", async {
         loop {
-            let looked = runs_over(rig, "std/working@22", "on.begun").await;
+            let looked = runs_over(rig, "std/working@23", "on.begun").await;
             let due = said_of(rig, "stage.due", "card", id).await;
             if due >= 2 && looked == due {
                 return due;
@@ -715,7 +715,7 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let due = event.seq > before
-            && event.data["blueprint"] == "std/reviewing@20"
+            && event.data["blueprint"] == "std/reviewing@21"
             && event.data["flow"] == "on.due";
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
@@ -749,7 +749,7 @@ async fn a_card_taken_out_of_review_while_it_is_looked_at_and_put_straight_back_
     move_card(&rig, &id, "review", None).await;
     let back = moved(&rig, &id, "review", thread).await;
     rig.event("run.finished", move |event| {
-        event.seq > back && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
+        event.seq > back && event.data["blueprint"] == "std/reviewing@21" && event.data["flow"] == "on.due"
     })
     .await;
     let begun = crate::lanes::reviews_standing(&rig, &id, back).await;
@@ -813,7 +813,7 @@ async fn a_review_that_could_not_be_begun_is_not_kept_as_under_way_and_the_card_
     move_card(&rig, &id, "review", None).await;
     let failed = rig
         .event("run.failed", |event| {
-            event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
+            event.data["blueprint"] == "std/reviewing@21" && event.data["flow"] == "on.due"
         })
         .await;
     assert!(failed.data["reason"].as_str().unwrap_or_default().contains("looked-over"), "{}", failed.data);
@@ -860,7 +860,7 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
     // review under way, and is given no other.
     rig.event("run.finished", move |event| {
         event.seq > stopped
-            && event.data["blueprint"] == "std/reviewing@20"
+            && event.data["blueprint"] == "std/reviewing@21"
             && event.data["flow"] == "on.ended"
     })
     .await;
@@ -874,7 +874,7 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
     let said = rig.send("/api/apply", json!({ "project": "shop", "source": once, "wait": true })).await;
     assert_eq!(said["finished"]["status"], "ok", "{said}");
     rig.event("run.finished", move |event| {
-        event.seq > stopped && event.data["blueprint"] == "std/reviewing@20" && event.data["flow"] == "on.due"
+        event.seq > stopped && event.data["blueprint"] == "std/reviewing@21" && event.data["flow"] == "on.due"
     })
     .await;
     let begun = crate::lanes::reviews_standing(&rig, &id, stopped).await;
@@ -905,7 +905,7 @@ async fn a_card_sent_back_as_often_as_is_allowed_and_said_to_be_due_twice_is_sai
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let due = event.seq > before
-            && event.data["blueprint"] == "std/reviewing@20"
+            && event.data["blueprint"] == "std/reviewing@21"
             && event.data["flow"] == "on.due";
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
@@ -982,7 +982,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_anything_has_heard_of_it_
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.go";
         go && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;

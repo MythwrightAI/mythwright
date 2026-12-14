@@ -12,6 +12,8 @@
 // frame and moves the page beside it without laying it out
 // (`views/sideedge.tsx`).
 
+import { hushTips } from './tips.ts';
+
 export interface Holding {
   /** The pointer is at `x` now. */
   move(x: number): void;
@@ -109,6 +111,35 @@ export function holding(on: boolean): void {
     });
   }
   document.documentElement.classList.toggle('edge-held', on);
+  hushTips(on);
   keepPlace();
   if (!on) keeping = [];
 }
+
+/** What lies over the page while a column's edge is held: made once, put on the page as one is taken hold of. */
+let cover: HTMLElement | null = null;
+let columnHolding = false;
+const unselected = (event: Event) => event.preventDefault();
+
+/**
+ * A column's edge held: what `holding` does for the panels' edges, at the cost of one element. A column's width
+ * changes nothing beside its table, so nothing is kept in place and nothing out of sight is left out of being laid
+ * out; and the pointer's shape over everything, and no frame taking the pointer, are one element laid over the page
+ * (`.edge-cover`, `edges.css`), never a rule over every element of it: toggled on the document, `.edge-held *` had
+ * the style of the whole page worked out again in the frame the edge was taken hold in, every tab kept drawn while
+ * away with it (card 1314). Nothing is selected on the way, and nothing is said.
+ */
+export function holdingColumn(on: boolean): void {
+  if (on === columnHolding) return;
+  columnHolding = on;
+  hushTips(on);
+  if (on) {
+    cover ??= Object.assign(document.createElement('div'), { className: 'edge-cover' });
+    document.body.append(cover);
+    document.addEventListener('selectstart', unselected, true);
+  } else {
+    cover?.remove();
+    document.removeEventListener('selectstart', unselected, true);
+  }
+}
+

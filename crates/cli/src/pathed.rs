@@ -1,7 +1,9 @@
 //! `board path <card> [field=value...]`: where a card has been and where
 //! it is expected to go, as the daemon lays it out
 //! (`GET /api/board/items/{id}/path`), written down: each stay a line,
-//! then what is expected from where it is as a tree, each step under the
+//! with the whole of what it was sent back, passed or left with where
+//! that is more than a line, and the agents' turns taken there under it
+//! as `board cost` writes a turn; then what is expected from where it is as a tree, each step under the
 //! one it follows with the condition of its edge. A field given of its
 //! review policy or where its worker's questions go is tried over the
 //! card, and nothing is changed. Under where it is now, what is being
@@ -14,7 +16,7 @@
 use serde_json::Value;
 
 use crate::args::Args;
-use crate::client::{Client, encode, now_ms, took};
+use crate::client::{Client, encode, now_ms, table, took};
 use crate::work::{list, show, text};
 
 /// A column as a line names it: its first letter a capital.
@@ -96,6 +98,9 @@ fn went(stay: &Value) -> String {
     }
 }
 
+/// How far in what is said under a stay's line stands, under what it says after its column.
+const STAY_IN: &str = "             ";
+
 fn written(id: &str, laid: &Value, now: i64) -> String {
     let mut lines = vec![format!("{id} has been:")];
     for stay in list(&laid["past"]) {
@@ -131,6 +136,15 @@ fn written(id: &str, laid: &Value, now: i64) -> String {
                 .trim_end()
                 .into(),
         );
+        // The rest of what it left with, where the line above said only its first.
+        let words = text(stay, "words");
+        if words.trim().lines().count() > 1 {
+            lines.extend(words.trim().lines().map(|line| format!("{STAY_IN}{line}").trim_end().to_string()));
+        }
+        let turns: Vec<Vec<String>> = list(&stay["turns"]).iter().map(crate::spent::row).collect();
+        if !turns.is_empty() {
+            lines.extend(table(&turns).lines().map(|line| format!("{STAY_IN}{line}").trim_end().to_string()));
+        }
     }
     if let Some(doing) = doing(&laid["now"], now) {
         lines.push(format!("  now: {doing}"));

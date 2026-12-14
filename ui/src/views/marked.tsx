@@ -13,7 +13,7 @@
 // A channel's pinned messages are pins of the same list as its pinned tabs
 // (`talk::pins`, kind `message`; `toolspins.ts`), read once and again as
 // the daemon says they changed. They are listed as its Pinned: at its head
-// (`PinnedHead`, a log dropped down as the bell's is) and in one tab of its
+// (`PinnedHead`, a list dropped down under its button, `elsewhere.ts`) and in one tab of its
 // Tools panel (`PinnedList`), each opening the message where it was said,
 // in its thread where it was said in one, and unpinned there by a manager.
 // A member sees them and cannot unpin. A pinned message says so over its
@@ -23,7 +23,7 @@ import type { RefObject } from 'preact';
 import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Channel, Message } from '../api.ts';
-import { placed, stepTo } from '../bell.ts';
+import { placed, stepTo } from '../elsewhere.ts';
 import { hashed } from '../kept.ts';
 import { lineOf, pinnedCalled } from '../marking.ts';
 import { isMessagePin, messageKey, messageTab } from '../pinned.ts';
@@ -33,7 +33,7 @@ import { channels, openTab, toast } from '../store.ts';
 import { managesPins, pinForEveryone, pinsOf, unpinForEveryone } from '../toolspins.ts';
 import { tabRound } from '../ui.tsx';
 import { classes, when } from '../util.ts';
-import { showThread } from './channel.tsx';
+import { showThread } from './threadopen.ts';
 import { signs } from './signs.tsx';
 import { TakeOffMenu } from './unattached.tsx';
 import { EmojiButton, toggleOnMessage } from './reactions.tsx';

@@ -13,8 +13,10 @@
 //! A board whose dependency says a card freed goes to Ready (`freed`,
 //! `typed::depends::Freed`) has the factory's bot move a card of its
 //! Backlog to Ready once the last card it waits on comes to its own
-//! board's last column, as whoever chose that, asked again each time:
-//! where they may no longer, the card stays and its history says why.
+//! board's last column, or goes to the Trash (card 1342: one there is
+//! waited on by nobody, as the fleet and a blocked start read it), as
+//! whoever chose that, asked again each time: where they may no longer,
+//! the card stays and its history says why.
 
 use kernel::{ErrorKind, Principal, Result, Source};
 use serde_json::{Value, json};
@@ -27,6 +29,11 @@ use crate::collections::{Collection, Record};
 /// What the bot's move of a card a board freed is said to be done by.
 pub const FREED_BY: &str = "the board's Waits on";
 
+/// Why it was moved, where the last card it waited on came to its board's last column.
+pub(crate) const DONE: &str = "what it waited on is done";
+/// Why it was moved, where the last card it waited on went to the Trash (card 1342).
+pub(crate) const TRASHED: &str = "nothing it waited on is left: the last went to the Trash";
+
 impl Board {
     /// After `card` was moved from `from`: each card of another board
     /// that waits on it is told to look again, and where it came to its
@@ -37,19 +44,39 @@ impl Board {
             return Ok(());
         }
         let waiting = self.collections.waiting_on(&card.id).await?;
-        self.tell_elsewhere(card, &waiting).await;
+        self.tell_elsewhere(&card.project, &waiting).await;
         if self.columns(&card.project).await?.last() == Some(&card.status) {
-            for (_, id) in &waiting {
-                self.free(id, None).await?;
-            }
+            self.frees(&waiting, DONE).await;
         }
         Ok(())
     }
 
+    /// Frees each card of `waiting` where its board frees one, one after
+    /// another, as a card done or taken to the Trash does: one whose move
+    /// fails stays where it is, and says so in its history with why
+    /// (`board.item.stays`), and the rest are freed all the same. A move
+    /// done and a card taken away go about it the same way, and neither is
+    /// failed by one of them.
+    pub(crate) async fn frees(&self, waiting: &[(String, String)], note: &'static str) {
+        for (_, id) in waiting {
+            if let Err(failed) = self.free(id, None, note).await {
+                self.unfreed(id, &failed.message).await;
+            }
+        }
+    }
+
+    /// Says in the history of the card `id` that the bot could not move it
+    /// where its board frees it, and why, where the card can be read to say
+    /// it of; where it cannot, nothing is there to say it in.
+    async fn unfreed(&self, id: &str, why: &str) {
+        let Ok((_, record)) = self.card(id).await else { return };
+        let _ = self.stays(&item(record), &format!("it could not be moved: {why}")).await;
+    }
+
     /// Says `after.again` of each card of `waiting` on another board than
-    /// `card`'s, in that card's project's journal.
-    pub(crate) async fn tell_elsewhere(&self, card: &Item, waiting: &[(String, String)]) {
-        for (project, id) in waiting.iter().filter(|(project, _)| *project != card.project) {
+    /// `of`'s, in that card's project's journal.
+    pub(crate) async fn tell_elsewhere(&self, of: &str, waiting: &[(String, String)]) {
+        for (project, id) in waiting.iter().filter(|(project, _)| project != of) {
             // Not which card it was: whoever hears this may not read that board (card 1119).
             let data = json!({ "card": id, "project": project });
             let _ = self.journal.emit("after.again", Source::actor("system"), data).await;
@@ -81,7 +108,7 @@ impl Board {
     /// and says why. One written since `before`, where that is said, was
     /// put where it is since what is looked at again was written, and is
     /// left there.
-    pub(crate) async fn free(&self, id: &str, before: Option<i64>) -> Result<()> {
+    pub(crate) async fn free(&self, id: &str, before: Option<i64>, note: &'static str) -> Result<()> {
         let (board, record) = match self.card(id).await {
             Ok(found) => found,
             Err(gone) if gone.kind == ErrorKind::NotFound => return Ok(()),
@@ -124,7 +151,7 @@ impl Board {
             ..Default::default()
         };
         // Which of what it waited on was done last is not said: two done at once each look, and either may be first.
-        let moving = super::Moving { note: Some("what it waited on is done"), ..super::Moving::default() };
+        let moving = super::Moving { note: Some(note), ..super::Moving::default() };
         match self.moved_here(id, FREED_TO, moving, &chooser, Some(&through), (None, None)).await {
             Ok(_) => Ok(()),
             Err(refused) if refused.kind != ErrorKind::Internal && refused.kind != ErrorKind::Unavailable => {
@@ -179,7 +206,7 @@ impl Board {
 
     /// A card as [`Board::across`] says one `by` may read; nothing for one
     /// they may not, or that is gone.
-    async fn seen(&self, id: &str, by: &Principal) -> Result<Option<Value>> {
+    pub(crate) async fn seen(&self, id: &str, by: &Principal) -> Result<Option<Value>> {
         let (board, record) = match self.card(id).await {
             Ok(found) => found,
             Err(gone) if gone.kind == ErrorKind::NotFound => return Ok(None),

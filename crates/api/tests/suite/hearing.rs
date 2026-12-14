@@ -12,7 +12,7 @@ use crate::held::{key, said};
 
 /// A `shop` project with a board, and an open channel `yard`: its id.
 async fn shop(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/channels", json!({ "name": "yard" })).await["id"].as_str().unwrap().to_string()
 }

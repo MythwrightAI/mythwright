@@ -50,7 +50,7 @@ impl Scenario for Overtaken {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-looked").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let applied =
             rig.send("/api/apply", json!({ "source": NUDGED, "project": "shop", "wait": true })).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");

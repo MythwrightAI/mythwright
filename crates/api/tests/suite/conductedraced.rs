@@ -41,7 +41,7 @@ async fn played(label: &str, version: Option<&str>) -> Value {
     rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
     let first = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
     rig.event("instance.active", |event| event.source.instance.as_deref() == Some(first.as_str())).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let shops = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     crate::projectbots::said_by_a_step(&rig, "shop", Some("shop"), "The shop is open.").await;

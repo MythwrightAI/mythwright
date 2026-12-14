@@ -23,6 +23,8 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // The id a project is to have (`project rename --id`).
+    "id",
     // How long a grant lasts and how many uses it holds (`grant give`), and the grant a post is made under (`post --grant`).
     "days",
     "uses",
@@ -45,7 +47,7 @@ const TAKES_VALUE: &[&str] = &[
     // What an option of a choice means and its longer name (`table column --describe c=... --option-label c=...`).
     "describe",
     "option-label",
-    // A kind of notice: of which events, to whom, in what words, opening what (`notices kind`).
+    // A kind of notice: of which events, to whom, in what words, opening what (`inbox kind`).
     "fits",
     "opens",
     "says",
@@ -54,9 +56,13 @@ const TAKES_VALUE: &[&str] = &[
     "colour",
     "description",
     "icon",
+    // A board's hierarchy of card types, as one of those offered (`board hierarchy --preset`).
+    "preset",
     // A page's cover from a picture of its project's library, and how far down it the band shows (`page cover`).
     "library",
     "position",
+    // The article a page links to whose words a comment quotes (`record comment --on <quote> --article <url>`).
+    "article",
     // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`page visualise`); not `asked`, which `compare` takes as a switch.
     "heading",
     "again",
@@ -90,6 +96,8 @@ const TAKES_VALUE: &[&str] = &[
     "adapter",
     "view",
     "version",
+    // The SHA-256 a package's folder or archive is to have (`package add --sha256`).
+    "sha256",
     "path",
     "without",
     "project",
@@ -102,6 +110,10 @@ const TAKES_VALUE: &[&str] = &[
     "context",
     "param",
     "key",
+    // Whom an issuer may vouch for, how long a session it opens lasts, and whom a statement it signs is of (`issuer`).
+    "vouch",
+    "session",
+    "subject",
     "body",
     "status",
     "field",
@@ -143,6 +155,8 @@ const TAKES_VALUE: &[&str] = &[
     "git",
     "changes",
     "walls",
+    // Whether a factory runs programs on its own machine (`up --runs nothing`).
+    "runs",
     "for",
     "file",
     "folder",
@@ -160,6 +174,10 @@ const TAKES_VALUE: &[&str] = &[
     "time-prefix",
     "within",
     "role",
+    // The program an external agent works with (`agent invite`, `agent join`; card 1346).
+    "program",
+    // How many seconds `agent connect` waits for something told (card 1373).
+    "wait",
     "of",
     "way",
     "share",

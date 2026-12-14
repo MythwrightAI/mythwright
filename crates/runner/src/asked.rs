@@ -207,6 +207,10 @@ impl Engine {
         }
         // What it holds beyond its actions, for what it calls or starts.
         needs.extend(meta.holds.iter().cloned());
+        // What it requires of whoever applies it is asked of them as it is applied, and so must be askable.
+        if let Some(wrong) = meta.requires.iter().find(|scope| !behaviour::requires_well(scope)) {
+            return Err(format!("`{name}` {}", behaviour::requires_wrong(wrong)));
+        }
         // One it uses only where it is may come after whoever loaded it vouched for what it takes, so what it takes
         // is what the rest of it holds, and never more: said here where it is here, and refused as it runs where not.
         for does in &meta.optional {
@@ -235,6 +239,24 @@ impl Engine {
         needs.dedup();
         Ok(needs)
     }
+}
+
+/// Refuses `by` applying `shape` where it does not hold what the blueprint `requires` of whoever applies it,
+/// naming each, before anything is started or changed: a person, a key, a step or what another instance starts alike.
+pub(crate) fn required(shape: &runs::Shape, by: &kernel::Principal) -> kernel::Result<()> {
+    let lacking: Vec<String> =
+        shape.requires.iter().filter(|scope| !by.can(scope)).map(|scope| format!("`{scope}`")).collect();
+    if lacking.is_empty() {
+        return Ok(());
+    }
+    Err(kernel::Error::denied(format!(
+        "{} is not allowed to apply `{}`: it requires {} of whoever applies it, which {} does not hold, and \
+         nothing was started or changed",
+        by.name,
+        kernel::text::unversioned(&shape.name),
+        lacking.join(", "),
+        by.name
+    )))
 }
 
 /// What an instance of `shape`, read from `source`, is keyed by where
@@ -266,8 +288,14 @@ impl Engine {
         let Ok(behaviour) = self.behaviour(&asked.name, Some(&asked.version)) else { return false };
         let meta = live.meta();
         let process = self.shown_to_its_behaviour(live);
-        let mut view = runs::asked::view(&meta.params, Map::new(), event, &meta.state, &[], process);
+        let words = self.words_for(behaviour.meta());
+        let mut view = runs::asked::view(&meta.params, words, event, &meta.state, &[], process);
         view.by = handler.to_string();
+        // Shown what its run would be shown: one that reads the profile's variables is passed by on what they say
+        // (card 1312: an agent's reactions told by the factory which emoji it puts as it takes a turn).
+        let mut scope = self.base_scope(live);
+        view.profile = scope.remove("profile").unwrap_or_default();
+        view.environment = scope.remove("environment").unwrap_or_default();
         let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&view.to_value())));
         let Ok(Ok(answer)) = answered else { return false };
         matches!(behaviour::read(behaviour.meta(), &view, &answer), Ok(Answer::End { .. }))
@@ -275,6 +303,18 @@ impl Engine {
 }
 
 impl Engine {
+    /// The words files `meta` names, each as it is found: those that ship, else those handed with it.
+    fn words_for(&self, meta: &Meta) -> Map<String, Value> {
+        let mut words = Map::new();
+        for word in &meta.words {
+            let name = crate::words::linked_as(&meta.name, word);
+            if let Some(text) = self.shipped_words(&name).or_else(|| self.words_beside(&meta.named(), word)) {
+                words.insert(word.clone(), Value::String(text));
+            }
+        }
+        words
+    }
+
     /// What a behaviour is shown of the instance it runs as: its id, key,
     /// name and parent, its project, what it is attached to (a text's
     /// `target.id`), and the device it runs on.
@@ -526,15 +566,7 @@ fn in_hand(cx: &RunCx, decision: &Decision) -> StepInfo {
 /// keeps, and every decision of the run so far.
 async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
     let live = cx.live.meta();
-    let mut words = Map::new();
-    for word in &meta.words {
-        let name = crate::words::linked_as(&meta.name, word);
-        if let Some(text) =
-            cx.engine.shipped_words(&name).or_else(|| cx.engine.words_beside(&meta.named(), word))
-        {
-            words.insert(word.clone(), Value::String(text));
-        }
-    }
+    let words = cx.engine.words_for(meta);
     let process = cx.engine.shown_to_its_behaviour(&cx.live);
     let mut view = runs::asked::view(&live.params, words, &cx.event, &live.state, rows, process);
     view.by = cx.flow_id.strip_prefix("on.").unwrap_or_default().to_string();

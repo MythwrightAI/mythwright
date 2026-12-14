@@ -233,7 +233,8 @@ pub(crate) fn message_of(line: &Line) -> Option<&str> {
         | Kind::Following
         | Kind::Notice
         | Kind::Given
-        | Kind::Decided => None,
+        | Kind::Decided
+        | Kind::Invited => None,
     }
 }
 

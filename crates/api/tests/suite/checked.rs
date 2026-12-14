@@ -70,7 +70,7 @@ impl Outside {
 }
 
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 }
 
 /// Applies `source` in Shop under `dev` with `token` and waits: how its run ended, and why.

@@ -264,6 +264,50 @@ fn a_plan_fits_what_is_there_or_is_whole_or_is_refused_in_a_sentence_for_each_th
     );
 }
 
+#[test]
+fn a_plan_does_not_make_what_it_plans_part_of_itself_nor_of_one_of_its_parts() {
+    // shop-3 is planned, and is part of shop-2, which is part of shop-1.
+    let rows = json!([
+        { "id": "shop-1", "title": "The shop", "status": "backlog", "after": [] },
+        { "id": "shop-2", "title": "The front", "status": "backlog", "after": [], "part_of": "shop-1" },
+        { "id": "shop-3", "title": "The door", "status": "backlog", "after": [], "part_of": "shop-2" },
+        { "id": "shop-4", "title": "The handle", "status": "backlog", "after": [] },
+    ]);
+    let rows = things(rows.as_array().unwrap(), &cells());
+    let may = ids(&["shop-1", "shop-4"]);
+    let answer = fit(
+        "read",
+        "",
+        &tickets(json!([{ "card": "shop-1" }, { "card": "shop-4" }])),
+        &may,
+        &rows,
+        "shop-3",
+        &cells(),
+    );
+    assert_eq!(answer.came, Fit::Unfit, "{}", answer.why);
+    assert_eq!(
+        answer.why,
+        "shop-1 cannot be part of what is part of it: shop-1 is part of shop-3, which is part of shop-2, which is \
+         part of shop-1 (shop-1 → shop-3 → shop-2 → shop-1), and each would be part of the next for ever. Leave one \
+         of them out of what it is part of instead: leave shop-1 out of this."
+    );
+    // What is planned, part of nothing, is not one of its own parts either.
+    let answer = fit("read", "", &tickets(json!([{ "card": "shop-1" }])), &may, &rows, "shop-1", &cells());
+    assert_eq!(answer.came, Fit::Unfit, "{}", answer.why);
+    assert!(answer.why.starts_with("shop-1 cannot be part of itself: "), "{}", answer.why);
+    // One beside it is taken.
+    let answer = fit(
+        "read",
+        "",
+        &tickets(json!([{ "card": "shop-4" }])),
+        &ids(&["shop-4"]),
+        &rows,
+        "shop-3",
+        &cells(),
+    );
+    assert_eq!((answer.came, answer.why.as_str()), (Fit::Fits, ""));
+}
+
 fn made(of: &[&str]) -> Vec<Value> {
     of.iter().map(|id| json!({ "id": id })).collect()
 }

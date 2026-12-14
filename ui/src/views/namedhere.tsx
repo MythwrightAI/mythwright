@@ -110,7 +110,19 @@ export function NamedLines({ record, project }: { record: string; project: strin
             {open.length > 0 && (
               <div class="named-opened" data-named-opened={key}>
                 {open.map((row) => (
-                  <OpenedHere key={row.id} project={project} table={table!} row={row} by={one.field} named />
+                  <OpenedHere
+                    key={row.id}
+                    project={project}
+                    table={table!}
+                    row={row}
+                    by={one.field}
+                    named
+                    onClose={(at) => {
+                      // Escape among its properties (card 1186): the caret back on the arrow that opened it, beside its link.
+                      at.closest('.row-props')?.querySelector<HTMLButtonElement>(`[data-named="${CSS.escape(key)}"] .named-opener[data-row="${CSS.escape(row.id)}"] .within-turn`)?.focus();
+                      toggleHere(openKey(record, one.table, one.field, row.id));
+                    }}
+                  />
                 ))}
               </div>
             )}

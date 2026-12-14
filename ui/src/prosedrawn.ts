@@ -23,6 +23,7 @@ import { notesOf } from './cited.ts';
 import type { Note, Notes } from './cited.ts';
 import { headingsOf } from './contents.ts';
 import type { Heading } from './contents.ts';
+import type { StyleKey, StyleLibrary } from './blockstyles.ts';
 import { layoutDrawn } from './layoutdrawn.ts';
 import type { Embed } from './layoutdrawn.ts';
 import { isLayoutLanguage } from './layouts.ts';
@@ -30,6 +31,7 @@ import { linesOf } from './livepage.ts';
 import type { Named } from './livepage.ts';
 import type { Picture } from './pictures.ts';
 import { read, saidOf } from './prose.ts';
+import { isTabs, NESTED, opened, TABS, tabsOf } from './tabsblock.ts';
 import type { Block, Span } from './prose.ts';
 import type { Align } from './tables.ts';
 
@@ -70,8 +72,12 @@ export interface Own<N> {
   among(page: Named, nth: number): N;
   /** The sources of the text, listed at its end. */
   notes(notes: Notes, drawn: (note: Note) => N[]): N;
-  /** A colour token of the project's design library, as a value of CSS (`layoutdrawn.ts`). */
-  token(path: string): string;
+  /** The custom property a token of the project's design library is here (`layoutdrawn.ts`). */
+  variable(path: string): string;
+  /** The design library a block's keys are held to here, where it is known (`blockstyles.ts`). */
+  library?: StyleLibrary | null;
+  /** A key of a layout block that does not read, drawn as if it were not there: said where this place says such things. */
+  askew?(lang: string, key: StyleKey): void;
   /** What a link to a route of the site, or an address, a button leads to is marked with; nothing where it leads nowhere here. */
   route(to: string): Attrs | null;
   /** A component of the design library, or a form, drawn by the design's renderer from its tree. */
@@ -82,6 +88,18 @@ export interface Own<N> {
   held?(topic: string): N | null;
   /** A run of bookmarks, as a feed (`bookmarks.ts`); where a place draws none, each is the link it is written as. */
   feed?(marks: Bookmark[]): N;
+  /** A tabs block as a row of tabs, one tab's words shown (`views/tabsblock.tsx`), `same` how many blocks of tabs of the same names stand before it in the text; where a place draws none, every tab is drawn one after another under its heading, as it is printed. */
+  tabs?(tabs: TabDrawn<N>[], same: number): N;
+}
+
+/** A tab of a tabs block as it is drawn: its heading's words, as they read and drawn, its slug where it is an article's heading (which its tab is known by), what the article hands beside its heading (its link mark), its heading drawn as a heading is with nothing beside it (what is printed), and what is under it. */
+export interface TabDrawn<N> {
+  title: string;
+  words: N[];
+  slug: string | null;
+  beside: N | null;
+  heading: N;
+  panel: N[];
 }
 
 export type Table = Extract<Block, { is: 'table' }>;
@@ -215,7 +233,9 @@ function blockDrawn<N>(block: Block, m: Maker<N>, own: Own<N>, drawn: (spans: Sp
           el: (tag, attrs, kids) => m.el(tag, attrs, kids),
           text: (words) => m.text(words),
           blocks: inner,
-          token: (path) => own.token(path),
+          variable: (path) => own.variable(path),
+          library: own.library ?? null,
+          askew: (lang, key) => own.askew?.(lang, key),
           route: (to) => own.route(to),
           picture: (picture) => own.picture(picture, true),
           embed: (embed) => own.embed(embed),
@@ -248,7 +268,7 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   // around it, and do not close up to the gap between blocks that were written together.
   const gapped = new Set<Block>();
   if (apart?.size) all.forEach((block, at) => !apart.has(at) && at > 0 && apart.has(at - 1) && blocks[0] !== block && gapped.add(block));
-  const noted = d.noted ?? notesOf(blocks);
+  const noted = d.noted ?? notesOf(opened(blocks));
   const drawn = (spans: Span[]) => spansDrawn(spans, m, own, noted);
   // What a layout block holds is a text of its own, drawn as this one is, but for the article's headings and boxes.
   const held = (text: string) => proseDrawn(text, { ...d, apart: false, beside: null, notes: 'here', noted: null });
@@ -271,7 +291,7 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
     page.forEach((piece, at) => inner.push('page' in piece ? own.among(piece.page, at) : m.el('div', { key: at, class: 'prose-text' }, drawn(piece.words))));
     return true;
   };
-  const kids: N[] = blocks.map((block, index) => {
+  const one = (block: Block, index: number | string): N => {
     const bookmarks = marked(block);
     const inner: N[] = [];
     if (gapped.has(block)) inner.push(m.el('div', { class: 'prose-gap', 'aria-hidden': 'true' }));
@@ -301,7 +321,31 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
       if (one !== null) inner.push(one);
     }
     return m.all(inner, index);
-  });
+  };
+  // A tabs block's tabs: each heading counted among the article's, and what is under it drawn as the article's blocks are.
+  const named = new Map<string, number>();
+  const tabbed = (block: Extract<Block, { is: 'code' }>, index: number): N => {
+    const found = tabsOf(block.text);
+    if ('wrong' in found) return m.all([own.undrawn(block.lang ?? 'tabs', block.text, found.wrong)], index);
+    const tabs = found.tabs.map((tab, nth): TabDrawn<N> => {
+      const at = atOf(tab.heading);
+      return {
+        title: saidOf(tab.heading.spans).trim(),
+        words: drawn(tab.heading.spans),
+        slug: at?.heading.slug ?? null,
+        beside: at?.beside ?? null,
+        heading: blockDrawn(tab.heading, m, own, drawn, held)!,
+        // Tabs inside a tab are not tabs: shown as their code, with why, as the daemon reads them as code (`tabs::seen`).
+        panel: tab.blocks.map((under, where) => (isTabs(under) ? m.all([own.undrawn(TABS, under.text, NESTED)], `${nth}-${where}`) : one(under, `${nth}-${where}`))),
+      };
+    });
+    const names = tabs.map((tab) => tab.title).join('\n');
+    const same = named.get(names) ?? 0;
+    named.set(names, same + 1);
+    if (own.tabs) return m.all([own.tabs(tabs, same)], index);
+    return m.el('div', { class: 'tabs-block tabs-all', key: index }, tabs.map((tab, nth) => m.el('section', { class: 'tabs-panel', key: nth }, [tab.heading, ...tab.panel])));
+  };
+  const kids: N[] = blocks.map((block, index) => (isTabs(block) ? tabbed(block, index) : one(block, index)));
   if (aside) kids.push(m.el('div', { class: 'prose-after-side', 'aria-hidden': 'true' }));
   if ((d.notes ?? 'here') === 'here' && noted.list.length > 0) kids.push(own.notes(noted, (note) => drawn(note.spans ?? [])));
   return m.all(kids);

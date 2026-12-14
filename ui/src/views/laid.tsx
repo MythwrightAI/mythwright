@@ -24,7 +24,7 @@ import { DraftBar, sendChange } from './drafted.tsx';
 import { tabMenu, useRenaming } from './tabmenu.tsx';
 import { groupable } from '../ordered.ts';
 import { filtered, readerNow } from '../filtering.ts';
-import type { Condition } from '../filtering.ts';
+import type { FilterPart } from '../filtering.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
 import { depthsOf } from '../rowtree.ts';
@@ -98,10 +98,10 @@ export interface Views {
   group: string | null;
   done: string | null;
   /** What it is filtered by (`filtering.ts`) and sorted by, one column after another; the table's fields; and what changes either. */
-  filter: Condition[];
+  filter: FilterPart[];
   sorts: Sort[];
   fields: Field[];
-  setFilter: (next: Condition[]) => void;
+  setFilter: (next: FilterPart[]) => void;
   setSorts: (next: Sort[]) => void;
   /** What colours its rows and cells, in order (`tinting.ts`), and what changes it. */
   colours: Colouring[];
@@ -143,12 +143,17 @@ export interface Views {
  * A list that is no table is handed with the `door` its views are kept by
  * (`listviews.ts`): every change is saved as it is made, it has nothing
  * every row has and nobody writes, and nothing of it is shared.
+ *
+ * `held` is the view looked at where it is no reader's choice: a table on a page (`pagetable.tsx`) shows the view its
+ * block names, whichever its reader looks at on the table's own page, and follows it renamed there.
  */
-export function useViews(project: string, given: Collection | undefined, name: string, first: Layout['kind'], door?: ViewsDoor): Views {
+export function useViews(project: string, given: Collection | undefined, name: string, first: Layout['kind'], door?: ViewsDoor, held?: string): Views {
   // A page asks before it knows there is such a table: then there is nothing to lay out.
   const table: Collection = given ?? { project, name, fields: [], views: [], store: 'local', owner: null };
-  // Which view is looked at is said by the reader, and by an address opened at one (`viewshown.ts`).
-  const viewing = viewShown(project, table.name);
+  const [holding, hold] = useState(held);
+  useEffect(() => hold(held), [held]);
+  // Which view is looked at is said by the reader, and by an address opened at one (`viewshown.ts`), where nothing holds one.
+  const viewing = holding ?? viewShown(project, table.name);
   // The table as a view was last saved of it here, until it is read again.
   const [saved, setSaved] = useState<Collection | null>(null);
   // The table as it was last handed here or a change to its views last
@@ -178,7 +183,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
   if (seen.current !== viewing) looking.current = seen.current = viewing;
   const look = (name: string) => {
     looking.current = seen.current = name;
-    showView(project, table.name, name);
+    if (holding !== undefined) hold(name);
+    else showView(project, table.name, name);
   };
   // What the view being looked at leaves out goes with it when it is laid out another way or called something else.
   const hides = leftOut(view, now.fields);

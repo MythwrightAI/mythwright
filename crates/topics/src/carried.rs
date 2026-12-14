@@ -194,8 +194,9 @@ fn stem_of(path: &str) -> &str {
 fn by_id(text: &str, ids: &[(String, String)]) -> String {
     let mut now = text.to_string();
     for (was, is) in ids {
+        let (was, is) = (kernel::topics::address_of(was, None), kernel::topics::address_of(is, None));
         for end in [")", "#", " "] {
-            now = now.replace(&format!("](topic:{was}{end}"), &format!("](topic:{is}{end}"));
+            now = now.replace(&format!("]({was}{end}"), &format!("]({is}{end}"));
         }
     }
     now

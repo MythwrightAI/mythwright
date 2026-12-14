@@ -16,6 +16,7 @@ import { call, shown } from '../api.ts';
 import { FRAMED_MAY, keptOf } from '../bookmarkskept.ts';
 import { openOutside, siteOf } from '../siteicons.ts';
 import { drawer } from '../store.ts';
+import { ArticleComments } from './articlewords.tsx';
 import { LinkedProperties, LinkedRow } from './linkedrow.tsx';
 
 interface Span {
@@ -39,6 +40,8 @@ interface Article {
   blocks: Block[];
   /** Whether the page lets itself be framed elsewhere, as it answered when it was fetched. */
   framed?: boolean;
+  /** What a comment on its words says it by, as a part of the page that links to it (card 1272). */
+  part?: string;
 }
 
 /** Why the drawer has little of a page, by what the page let be read. */
@@ -154,6 +157,8 @@ function shownOf(read: Article): Block[] {
 export function ArticleRead({ url, page }: { url: string; page: string }) {
   const [read, setRead] = useState<Article | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
+  // Its words, as their comments are found in them (card 1272).
+  const [words, setWords] = useState<HTMLElement | null>(null);
   // What its bookmark kept, where it is one: whether it may be framed, said before anything is read, and its picture.
   const bookmark = keptOf(url).value;
   const framed = Boolean(bookmark?.kept && bookmark.framed) || Boolean(read?.framed);
@@ -195,12 +200,13 @@ export function ArticleRead({ url, page }: { url: string; page: string }) {
         </p>
       ) : null}
       {read && !framed ? (
-        <div class="article-words">
+        <div class="article-words" data-part={read.part} ref={setWords}>
           {blocks.map((block, at) => (
             <BlockRead key={at} block={block} nth={numbers[at] ?? 0} />
           ))}
         </div>
       ) : null}
+      {read?.part && !framed && blocks.length > 0 ? <ArticleComments page={page} part={read.part} words={words} /> : null}
     </article>
   );
 }

@@ -4,7 +4,8 @@
 // on. For each that is on and can run, a `std/fill` is kept going, which
 // hears the contract's event and fills a row by it; and for each file
 // kept in sync by itself (on a timer, at a time of day or as it changes),
-// a `std/synced`, which begins its rounds. One paused, taken away or
+// a `std/synced`, which begins its rounds; and for each that keeps a table
+// to its last days, a `std/retain`, which keeps it. One paused, taken away or
 // refused is stopped. A contract changed has what runs it started again
 // with it.
 //
@@ -18,7 +19,10 @@
 // keeps going, so a list of processes leaves it out unless asked, and sets
 // what it keeps under the project's conductor. 3 hands a `std/synced` its
 // pipeline by its name, as it hands a `std/fill`, and the row as `row`
-// (card 901); 2 handed it the row as its pipeline.
+// (card 901); 2 handed it the row as its pipeline. 4 keeps a `std/retain`
+// going for each pipeline that keeps a table to its last days (card 887),
+// handed its pipeline by its name, its row and when it keeps the table;
+// for every other pipeline it decides what 3 did.
 
 var HISTORY = {
   "record.created": "{actor} added it",
@@ -48,7 +52,7 @@ function table(project) {
 
 var meta = {
   name: "std/fills",
-  version: "3",
+  version: "4",
   labels: ["keeper"],
   process_name: "Keeps the pipelines that fill",
   description: "Keeps each of a project's pipelines that fill a table going, as the rows of its `fills` say.",
@@ -123,6 +127,27 @@ var meta = {
       ] },
     },
     {
+      name: "a pipeline that keeps a table to its last days has what keeps it kept going, and one paused has it stopped",
+      view: {
+        about: { project: "shop" },
+        done: [
+          { key: "table", do: "collection.ensure", status: "ended", output: {} },
+          { key: "read", do: "fill.contracts", status: "ended", output: { contracts: [
+            { id: "shop-fills-5", pipeline: "Samples", runs: false, topic: "", says: "", retained: "every 6h" },
+            { id: "shop-fills-6", pipeline: "Old samples", runs: false, topic: "", says: "", retained: "" },
+          ] } },
+        ],
+      },
+      answer: { do: [
+        { key: "table", do: "collection.ensure", with: table("shop") },
+        { key: "read", do: "fill.contracts", with: { project: "shop" } },
+        { key: "retain-shop-fills-5", do: "start", with: {
+          blueprint: "std/retain", as: "retain-shop-fills-5", with: { project: "shop", pipeline: "Samples", row: "shop-fills-5", when: "every 6h" },
+        } },
+        { key: "stop-shop-fills-6", do: "stop", with: { instance: "retain-shop-fills-6", missing_ok: true } },
+      ] },
+    },
+    {
       name: "a pipeline paused or taken away has what fills for it stopped",
       view: {
         about: { project: "shop" },
@@ -133,6 +158,7 @@ var meta = {
         { key: "read", do: "fill.contracts", with: { project: "shop" } },
         { key: "stop-shop-fills-2", do: "stop", with: { instance: "fill-shop-fills-2", missing_ok: true } },
         { key: "unsynced-shop-fills-2", do: "stop", with: { instance: "synced-shop-fills-2", missing_ok: true } },
+        { key: "unretained-shop-fills-2", do: "stop", with: { instance: "retain-shop-fills-2", missing_ok: true } },
       ] },
     },
     {
@@ -144,6 +170,7 @@ var meta = {
           { key: "read", do: "fill.contracts", status: "ended", output: { contracts: [] } },
           { key: "stop-shop-fills-2", do: "stop", status: "ended", output: {} },
           { key: "unsynced-shop-fills-2", do: "stop", status: "ended", output: {} },
+          { key: "unretained-shop-fills-2", do: "stop", status: "ended", output: {} },
         ],
       },
       answer: { end: "on" },
@@ -185,10 +212,19 @@ Steps.prototype.decide = function (key, does, given) {
   return done.output || {};
 };
 
-// What fills for the pipeline of row `one` started, or stopped: a file kept in sync by itself (`synced`, when it is
-// read again) has what syncs it, any other what hears its event.
+// What fills for the pipeline of row `one` started, or stopped: one that keeps a table to its last days (`retained`,
+// when it keeps it) has what keeps it, a file kept in sync by itself (`synced`, when it is read again) what syncs it,
+// any other what hears its event.
 function kept(steps, project, one) {
-  if (one.synced) {
+  if (one.retained !== undefined) {
+    if (one.retained) {
+      steps.decide("retain-" + one.id, "start", {
+        blueprint: "std/retain", as: "retain-" + one.id, with: { project: project, pipeline: one.pipeline, row: one.id, when: one.retained },
+      });
+    } else {
+      stopped(steps, one.id, "retain-");
+    }
+  } else if (one.synced) {
     steps.decide("synced-" + one.id, "start", {
       blueprint: "std/synced", as: "synced-" + one.id, with: { project: project, pipeline: one.pipeline, row: one.id, when: one.synced },
     });
@@ -223,9 +259,10 @@ function next(view) {
     if (one) {
       kept(steps, project, one);
     } else {
-      // Taken away: whatever ran it, what heard its event or what synced its file.
+      // Taken away: whatever ran it, what heard its event, what synced its file or what kept its table.
       stopped(steps, id);
       steps.decide("unsynced-" + id, "stop", { instance: "synced-" + id, missing_ok: true });
+      steps.decide("unretained-" + id, "stop", { instance: "retain-" + id, missing_ok: true });
     }
   }
   return steps.waiting ? { do: steps.decided } : { end: "on" };

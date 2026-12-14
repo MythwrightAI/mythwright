@@ -4,7 +4,8 @@ import {
   columnOf,
   conditionOf,
   conditionSaid,
-  filtersOf,
+  boxesOf,
+  keptOf,
   keepRefused,
   levelOfTable,
   madeContract,
@@ -14,12 +15,13 @@ import {
   servicesOf,
   signalOf,
   withColumn,
-  withCondition,
   withKeep,
   withLevel,
   withMasking,
   withoutColumn,
-  withoutCondition,
+  partSaid,
+  unfinished,
+  withKept,
   withServices,
   WORDS,
 } from './telemetrytables.ts';
@@ -49,17 +51,38 @@ test('the signal a contract hears is read from its topic, and none where it is n
 test('services, a level and other filters are each their own condition, and the rest stay as they were', () => {
   let contract = withServices(spans(), [' storefront ', 'payments', 'storefront', '']);
   assert.deepEqual(servicesOf(contract), ['storefront', 'payments']);
-  contract = withCondition(contract, { field: 'status', is: 'error' });
+  contract = withKept(contract, 'all', [{ field: 'status', is: 'error' }]);
   contract = withLevel(contract, 'info');
   assert.equal(levelOfTable(contract), 'info');
-  assert.deepEqual(filtersOf(contract), [{ at: 1, said: 'status is error' }]);
+  assert.deepEqual(keptOf(contract), { join: 'all', parts: [{ field: 'status', is: 'error' }] });
   // Every service again: the condition goes, the others stay.
   contract = withServices(contract, []);
   assert.deepEqual(servicesOf(contract), []);
   assert.deepEqual(contract.source.where, [{ field: 'status', is: 'error' }, { field: 'severity', at_least: 'info' }]);
-  contract = withLevel(withoutCondition(contract, 0), null);
+  contract = withLevel(withKept(contract, 'all', []), null);
   assert.equal(contract.source.where, undefined, 'no where is written where nothing is kept only');
   assert.equal(spans().source.where, undefined, 'the contract it was made from is not changed');
+});
+
+test('rules joined by or are one group beside the services and the level, read back as the builder drew them', () => {
+  const slow = { field: 'ms', at_least: 2000 };
+  const failed = { field: 'status', is: 'error' };
+  let contract = withServices(spans(), ['storefront']);
+  contract = withLevel(contract, 'warn');
+  contract = withKept(contract, 'any', [failed, slow]);
+  assert.deepEqual(contract.source.where, [{ field: 'service', in: ['storefront'] }, { any: [failed, slow] }, { field: 'severity', at_least: 'warn' }]);
+  assert.deepEqual(keptOf(contract), { join: 'any', parts: [failed, slow] });
+  assert.equal(partSaid(contract.source.where![1]!), 'any of (status is error; ms is at least 2000)');
+  // Groups in groups; and joined by and again, the lines stand side by side.
+  contract = withKept(contract, 'any', [failed, { all: [slow, { field: 'route', starts: '/pay' }] }]);
+  assert.equal(partSaid(contract.source.where![1]!), 'any of (status is error; all of (ms is at least 2000; route starts with /pay))');
+  contract = withKept(contract, 'all', [failed, slow]);
+  assert.deepEqual(contract.source.where, [{ field: 'service', in: ['storefront'] }, failed, slow, { field: 'severity', at_least: 'warn' }]);
+  // A rule whose boxes are no condition yet is its field alone, and holds a save back; its boxes come back as typed.
+  assert.ok(unfinished([failed, { any: [{ field: 'route' }] }]));
+  assert.ok(!unfinished([failed, { any: [slow] }]));
+  assert.deepEqual(boxesOf({ field: 'service', in: ['a', 'b'] }), { field: 'service', word: 'in', value: 'a, b' });
+  assert.deepEqual(boxesOf({ field: 'route' }), { field: 'route', word: 'is', value: '' });
 });
 
 test('a filter is made of its three boxes, and refused in a sentence where it cannot be', () => {
@@ -125,7 +148,7 @@ test('how long rows are kept is a whole number of days, kept a day in the Trash 
 
 test('New table from telemetry makes a contract of the signal, keyed by id, with what it keeps', () => {
   const made = madeContract(
-    { name: ' Checkout errors ', signal: 'spans', project: 'shop', services: ['storefront'], conditions: [{ field: 'status', is: 'error' }], columns: ['name', 'error'], days: 30 },
+    { name: ' Checkout errors ', signal: 'spans', project: 'shop', services: ['storefront'], kept: { join: 'all', parts: [{ field: 'status', is: 'error' }] }, columns: ['name', 'error'], days: 30 },
     'checkout-errors',
   );
   assert.equal(made.name, 'Checkout errors');
@@ -135,7 +158,7 @@ test('New table from telemetry makes a contract of the signal, keyed by id, with
   assert.deepEqual(made.source.where, [{ field: 'service', in: ['storefront'] }, { field: 'status', is: 'error' }]);
   assert.deepEqual(made.keep, { days: 30, trash_days: 1 });
   // Every field where none is chosen; a logs table at a level of its own.
-  const logs = madeContract({ name: 'Info', signal: 'logs', project: 'shop', services: [], conditions: [], columns: [], days: 7, level: 'info' }, 'info');
+  const logs = madeContract({ name: 'Info', signal: 'logs', project: 'shop', services: [], kept: { join: 'all', parts: [] }, columns: [], days: 7, level: 'info' }, 'info');
   assert.equal(logs.fields.length, 8);
   assert.deepEqual(logs.source.where, [{ field: 'severity', at_least: 'info' }]);
   assert.equal(logs.fields.find((one) => one.to === 'time')?.change, 'moment-from-ms');

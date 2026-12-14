@@ -1,6 +1,6 @@
 //! What somebody saved of what was said, to come back to (card 707): a
 //! message a line of a list of their own, which the client reaches from
-//! their inbox and their bell, each line opening the message in its thread.
+//! their inbox, each line opening the message in its thread.
 //! A line of their inbox that is no message's is saved beside them as
 //! itself (card 992, [`crate::savedlines`]), and listed with them.
 //!

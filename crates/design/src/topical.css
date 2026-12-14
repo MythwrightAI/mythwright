@@ -83,18 +83,33 @@ body > [data-instance="page"] { min-height: 100vh; }
 .page-hero-fill[data-colour] { background: var(--color-accent, #4f46e5); }
 .page-hero-fill[data-colour="grey"] { background: #9ca3af; } .page-hero-fill[data-colour="amber"] { background: #f59e0b; } .page-hero-fill[data-colour="green"] { background: #22c55e; } .page-hero-fill[data-colour="blue"] { background: #3b82f6; }
 .page-hero-fill[data-colour="red"] { background: #ef4444; } .page-hero-fill[data-colour="purple"] { background: #a855f7; } .page-hero-fill[data-colour="rose"] { background: #f43f5e; } .page-hero-fill[data-colour="olive"] { background: #84cc16; }
-.laid-columns { display: grid; grid-template-columns: repeat(var(--laid-count, 2), minmax(0, 1fr)); gap: var(--space-5, 24px); }
+.laid-columns { display: grid; grid-template-columns: repeat(var(--laid-columns-now, var(--laid-count, 2)), minmax(0, 1fr)); gap: var(--laid-space-now, var(--space-5, 24px)); padding-block: var(--laid-space-now, 0px); }
 .laid-columns[data-count="3"] { --laid-count: 3; }
 .laid-column, .laid-card, .laid-section-inner { display: flex; flex-direction: column; gap: var(--space-3, 12px); min-width: 0; }
-.laid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4, 16px); }
+.laid-cards { display: grid; grid-template-columns: repeat(var(--laid-columns-now, auto-fill), minmax(var(--laid-least-now, 220px), 1fr)); gap: var(--laid-space-now, var(--space-4, 16px)); padding-block: var(--laid-space-now, 0px); }
 .laid-card { padding: var(--space-4, 16px); border: 1px solid var(--color-border, rgba(127, 127, 127, 0.3)); border-radius: var(--radius-lg, 12px); background: var(--color-surface, transparent); }
 /* Across the window, what it holds where the words are: as far in as it reaches out. */
-.laid-section { width: 100vw; margin-left: calc(50% - 50vw); padding: var(--space-7, 48px) calc(50vw - 50%); background: var(--color-surface-raised, rgba(127, 127, 127, 0.12)); }
+.laid-section { width: 100vw; margin-left: calc(50% - 50vw); padding: var(--laid-space-now, var(--space-7, 48px)) calc(50vw - 50%); background: var(--laid-bg-now, var(--laid-scheme-bg-now, var(--color-surface-raised, rgba(127, 127, 127, 0.12)))); }
+/* What a block's keys say (`blockstyles.ts`): each `--laid-…-now` is what holds at the width the page is read at (the
+   sheet written beside this from the library's breakpoints, `kernel::topics::styled::sheet`), and nothing where the
+   block says nothing, which each rule falls back from; an inherited property is the one it is in. */
+.laid-columns, .laid-cards { background: var(--laid-bg-now, var(--laid-scheme-bg-now, transparent)); }
+.laid-columns:is([data-keys*="background"], [data-keys*="scheme"]), .laid-cards:is([data-keys*="background"], [data-keys*="scheme"]) { padding: var(--laid-space-now, var(--space-5, 24px)) var(--space-5, 24px); border-radius: var(--radius-md, 8px); }
+.laid-section-inner { width: 100%; max-width: var(--laid-width-now, none); margin-inline: auto; }
+.laid-columns[data-keys*="width"], .laid-cards[data-keys*="width"] { max-width: var(--laid-width-now, none); margin-inline: auto; }
+.laid[data-keys*="align"] { text-align: var(--laid-align-now); }
+.laid[data-keys*="align"] .prose-figure { align-items: var(--laid-place-now, flex-start); }
+.laid[data-keys*="text"] { font-size: var(--laid-text-size-now); line-height: var(--laid-text-leading-now); font-weight: var(--laid-text-weight-now); letter-spacing: var(--laid-text-tracking-now); }
+.laid[data-keys*="scheme"] { color: var(--laid-scheme-text-now); --color-text: var(--laid-scheme-text-now, currentColor); --color-text-muted: var(--laid-scheme-muted-now, var(--laid-scheme-text-now, currentColor)); --color-accent: var(--laid-scheme-accent-now, currentColor); --color-on-accent: var(--laid-scheme-on-accent-now, var(--laid-scheme-bg-now, Canvas)); --color-border: var(--laid-scheme-border-now, currentColor); --color-surface: var(--laid-scheme-bg-now, transparent); --color-surface-raised: var(--laid-scheme-raised-now, var(--laid-scheme-bg-now, transparent)); }
 .laid-button-link { display: inline-block; padding: var(--space-2, 8px) var(--space-4, 16px); border-radius: var(--radius-md, 8px); font-weight: 600; text-decoration: none; }
 .topic-article a.laid-button-link.tone-primary { background: var(--color-accent, #4f46e5); color: var(--color-on-accent, #fff); }
 .topic-article a.laid-button-link.tone-secondary { border: 1px solid var(--color-border, currentColor); color: var(--color-text, inherit); }
 .topic-article a.laid-button-link:hover { text-decoration: none; filter: brightness(1.08); }
 .laid-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3, 12px); }
 .laid-gallery .prose-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-@media (max-width: 767.98px) { .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: minmax(0, 1fr); } .laid-section { padding-top: var(--space-5, 24px); padding-bottom: var(--space-5, 24px); } }
+@media (max-width: 767.98px) { .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: repeat(var(--laid-columns-now, 1), minmax(0, 1fr)); } .laid-section { padding-top: var(--laid-space-now, var(--space-5, 24px)); padding-bottom: var(--laid-space-now, var(--space-5, 24px)); } }
 body { overflow-x: hidden; }
+/* A page's own colour scheme, typeface and text size (`ui/src/pagelook.ts`, card 1221), worn as the factory wears them. */
+.topic-article[data-look~="scheme"] { background: var(--look-scheme-bg); color: var(--look-scheme-text); padding: var(--space-5, 24px); border-radius: var(--radius-md, 8px); --color-text: var(--look-scheme-text); --color-text-muted: var(--look-scheme-muted, var(--look-scheme-text)); --color-accent: var(--look-scheme-accent, currentColor); --color-on-accent: var(--look-scheme-on-accent, var(--look-scheme-bg)); --color-border: var(--look-scheme-border, currentColor); --color-surface: var(--look-scheme-bg); --color-surface-raised: var(--look-scheme-raised, var(--look-scheme-bg)); }
+.topic-article[data-look~="typeface"] { font-family: var(--look-font); }
+.topic-article[data-look~="text"] .topic-article-main { font-size: var(--look-text-size); line-height: var(--look-text-leading); font-weight: var(--look-text-weight); letter-spacing: var(--look-text-tracking); }

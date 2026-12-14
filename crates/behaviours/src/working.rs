@@ -30,12 +30,13 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "22";
+pub const VERSION: &str = "23";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
                    `hands_to`, where that comes to), `next_after`, `rounds`, `picks`, `after_restart`, \
-                   `restarts`, `moved_away`, the rule it is (`driven`, `paused`, `gives`, `gives_to`), and \
+                   `restarts`, `moved_away`, the rule it is (`driven`, `paused`, `gives`, `gives_to`), which \
+                   cards it is for (`only`, `skip`), and \
                    `push`, `fetch`, `base`, `remote` and `key`.";
 
 /// What it hears, in the text's order, each by the text's handler's name;
@@ -99,13 +100,14 @@ pub fn behaviour() -> Stands {
 /// an agent and may be paused or moved on by hand (19), before a card
 /// left said whose words its why is (20), and before a card moved away
 /// stopped its round only where that round was begun before the move, and
-/// kept that only where the card was as it read it (21). A stage begun
+/// kept that only where the card was as it read it (21), and before a card
+/// it is not for passed through (22). A stage begun
 /// under any of them goes on, with what it keeps, under what it is now:
 /// what its row says nothing of is what it always did, and what it does
 /// that it did not is to say whom a card is given to and whose words a card
 /// left is, and to leave a round begun since a move be.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21"]
+    ["18", "19", "20", "21", "22"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
@@ -201,7 +203,10 @@ fn taken(steps: &mut Steps) -> Option<bool> {
                 // given otherwise: what waited may be taken now.
                 || changed.moved("paused")
                 || changed.moved("driven")
-                || changed.moved("gives"));
+                || changed.moved("gives"))
+            // Which cards it is for: a card waiting here it is no longer for passes through.
+            || changed.moved("only")
+            || changed.moved("skip");
         let mut set = serde_json::Map::new();
         set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
         Some(set)
@@ -311,12 +316,18 @@ fn took(steps: &mut Steps) -> Option<()> {
 /// A card here is due what the stage does with one: its turn is asked
 /// for, it waits on others or for something to be pressed, or nothing.
 fn begun(steps: &mut Steps) -> Option<()> {
-    if !staffed_now(steps) {
-        return Some(());
-    }
+    // A card the stage is not for passes through, whoever is in its role.
     let (project, column, pool) = (steps.text("project"), row_text(steps, "column"), steps.text("pool"));
     let id = card_said(steps, "/data/card");
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
+    if card.text_or("/status", "") == column
+        && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "hands_to"))?
+    {
+        return crate::passing::on(steps, &id, &passed);
+    }
+    if !staffed_now(steps) {
+        return Some(());
+    }
     let asked = json!({
         "found": card.ok,
         "status": card.text_or("/status", ""),

@@ -20,7 +20,7 @@ import { api, shown } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { edited as editedOf, lastOf } from '../edited.ts';
 import type { Edited, Last } from '../edited.ts';
-import { covers } from '../holds.ts';
+import { writesFiles } from '../repomade.ts';
 import { forgetThing } from '../latelykept.ts';
 import { forgetTab } from '../tabsof.ts';
 import { attempt, closeTab, drawer, me, openTab, tabKey, trees } from '../store.ts';
@@ -97,7 +97,7 @@ export function useFileDoings(project: string, path: string, of: { library: Coll
   }, [asking, project, path]);
   const name = path.split('/').pop() ?? path;
   // What the daemon asks of whoever writes or deletes a project's file.
-  const may = covers(me.value?.principal.scopes ?? [], 'projects:write');
+  const may = writesFiles(me.value?.principal.scopes ?? []);
   const duplicate = async () => {
     if (before && !(await before())) return;
     // What is there now, asked for and not what the page last listed: a copy never goes where a file is.

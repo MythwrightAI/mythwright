@@ -93,7 +93,7 @@ pub(crate) async fn event_after(
 
 /// Changes a row of one of the fleet's tables from the terminal, and
 /// waits for the fleet to have taken it.
-async fn set(rig: &Rig, record: &str, fields: &[&str]) {
+pub(crate) async fn set(rig: &Rig, record: &str, fields: &[&str]) {
     let before = now(rig);
     rig.run(&[&["record", "set", record], fields].concat()).await.ok();
     taken(rig, before).await;

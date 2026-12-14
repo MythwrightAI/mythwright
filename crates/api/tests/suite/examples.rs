@@ -368,7 +368,7 @@ fn every_example_that_ships_is_run_by_a_test_or_a_check() {
 #[tokio::test]
 async fn the_notes_by_period_are_five_tables_each_naming_the_one_it_is_in_with_the_days_kept_private() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Life", "bare": true })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "bare": true, "set_up": false })).await;
     let source = std::fs::read_to_string(repo().join("examples/period-notes/period-notes.js")).unwrap();
     rig.send("/api/blueprints", json!({ "source": source, "file": "period-notes.js" })).await;
     let asked = json!({ "blueprint": "period-notes", "project": "life", "wait": true });

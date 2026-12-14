@@ -158,7 +158,7 @@
     },
     {
       "says": "choices one a line are choices, and too many or too few say so",
-      "body": "Pick?\n\n```decide\nRed\nGreen\n```\n\nToo few?\n\n```decide\nYes\n```\n\nToo many?\n\n```decide\nA | B | C | D | E\n```\n",
+      "body": "Pick?\n\n```decide\nRed\nGreen\n```\n\nToo few?\n\n```decide\nYes\n```\n\nToo many?\n\n```decide\nA | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q\n```\n",
       "blocks": [
         {
           "id": "pick",
@@ -188,7 +188,19 @@
             "B",
             "C",
             "D",
-            "E"
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P",
+            "Q"
           ],
           "asks": [],
           "who": "people",
@@ -222,6 +234,137 @@
           "choices": [
             "Yes",
             "No"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a block in a tab is the page's, asked by what stands above it in its tab, and one just after the tabs has no question",
+      "body": "Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Notes\nShip it?\n\n```decide\nYes | No\n```\n## News\n```decide\nRead | Skip\n```\n````\n```decide\nUp | Down\n```\n",
+      "blocks": [
+        {
+          "id": "ship-it",
+          "question": "Ship it?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "ship-it-2",
+          "question": "Ship it?",
+          "choices": [
+            "Yes",
+            "No"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "news",
+          "question": "News",
+          "choices": [
+            "Read",
+            "Skip"
+          ],
+          "asks": [],
+          "who": "people"
+        },
+        {
+          "id": "decide",
+          "question": "",
+          "choices": [
+            "Up",
+            "Down"
+          ],
+          "asks": [],
+          "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "tabs inside a tab are not tabs but code, and a block in them is none",
+      "body": "`````tabs\n## Outer\nWords.\n\n````tabs\n## Inner\nGo?\n\n```decide\nYes | No\n```\n````\n`````\n",
+      "blocks": []
+    },
+    {
+      "says": "`many: yes` takes several choices as one answer, and a word it does not know is wrong",
+      "body": "Which panels?\n\n```decide\nOutline | Inspector | Timeline\nmany: yes\n```\n\nWhich store?\n\n```decide\nFiles | A database\nmany: often\n```\n",
+      "blocks": [
+        {
+          "id": "which-panels",
+          "question": "Which panels?",
+          "choices": [
+            "Outline",
+            "Inspector",
+            "Timeline"
+          ],
+          "asks": [],
+          "who": "people",
+          "many": true
+        },
+        {
+          "id": "which-store",
+          "question": "Which store?",
+          "choices": [
+            "Files",
+            "A database"
+          ],
+          "asks": [],
+          "who": "people",
+          "wrong": true
+        }
+      ]
+    },
+    {
+      "says": "a block takes up to sixteen choices, one a line or split by `|`, and several of them as one answer where it says `many`",
+      "body": "Which features first?\n\n```decide\nLayers\nUndo\nExport\nThemes\nGrid\nSnap\nZoom\nRulers\nGuides\nComments\nHistory\nSearch\nmany: yes\n```\n\nWhich letter?\n\n```decide\nA | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P\n```\n",
+      "blocks": [
+        {
+          "id": "which-features-first",
+          "question": "Which features first?",
+          "choices": [
+            "Layers",
+            "Undo",
+            "Export",
+            "Themes",
+            "Grid",
+            "Snap",
+            "Zoom",
+            "Rulers",
+            "Guides",
+            "Comments",
+            "History",
+            "Search"
+          ],
+          "asks": [],
+          "who": "people",
+          "many": true
+        },
+        {
+          "id": "which-letter",
+          "question": "Which letter?",
+          "choices": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J",
+            "K",
+            "L",
+            "M",
+            "N",
+            "O",
+            "P"
           ],
           "asks": [],
           "who": "people"

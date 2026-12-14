@@ -10,6 +10,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::tabs::Seen;
+
 /// The field of a topic its visuals are kept in, in the order they were asked for.
 pub const VISUALS: &str = "visuals";
 
@@ -515,21 +517,14 @@ pub fn placed(body: &str, words: &str) -> (String, String) {
 }
 
 /// The headings of a page's Markdown, each with how great it is (1 to 6) and its words as the page reads them, in
-/// order: a line of a block of code that begins with `#` is code, and no heading.
+/// order: a line of a block of code that begins with `#` is code, and no heading; a line of a tabs block is the page's
+/// words, and a tab's heading is a heading of the page (`paged::topics::tabs`).
 pub fn headings(body: &str) -> Vec<(usize, String)> {
-    let mut found = Vec::new();
-    let mut fenced = false;
-    for line in body.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            fenced = !fenced;
-            continue;
-        }
-        if let Some(heading) = heading_of(line).filter(|_| !fenced) {
-            found.push(heading);
-        }
-    }
-    found
+    super::tabs::seen(body, usize::MAX)
+        .into_iter()
+        .filter(|(_, seen)| *seen == Seen::Words)
+        .filter_map(|(line, _)| heading_of(line))
+        .collect()
 }
 
 /// A line of Markdown as the heading it is: how great, and its words as the page reads them.
@@ -542,24 +537,33 @@ fn heading_of(line: &str) -> Option<(usize, String)> {
 
 /// The section of a page's Markdown under the heading `asked`, whatever its capitals and marks: the heading as the page
 /// reads it, and the words under it to the next heading as great, as Simulate on a heading hands a section (the
-/// client's `partOf`). Nothing where the page has no such heading.
+/// client's `partOf`). A heading in a tabs block (a tab's, or one under it) ends with the block too, at the latest.
+/// Nothing where the page has no such heading.
 pub fn section(body: &str, asked: &str) -> Option<(String, String)> {
     let wanted = read_as_shown(asked).to_lowercase();
-    let mut fenced = false;
-    let mut under: Option<(usize, String, Vec<&str>)> = None;
-    for line in body.lines() {
-        let trimmed = line.trim_start();
-        let fence = trimmed.starts_with("```") || trimmed.starts_with("~~~");
-        let heading = heading_of(line).filter(|_| !fenced && !fence);
-        fenced ^= fence;
+    let mut in_tabs = false;
+    // The heading found: how great, its words, whether it is in a tabs block, and the lines under it.
+    let mut under: Option<(usize, String, bool, Vec<&str>)> = None;
+    for (line, seen) in super::tabs::seen(body, usize::MAX) {
+        match seen {
+            Seen::TabsOpen => in_tabs = true,
+            Seen::TabsClose => {
+                in_tabs = false;
+                if under.as_ref().is_some_and(|(_, _, tabbed, _)| *tabbed) {
+                    break;
+                }
+            }
+            _ => {}
+        }
+        let heading = heading_of(line).filter(|_| seen == Seen::Words);
         match (&mut under, heading) {
-            (Some((level, _, _)), Some((next, _))) if next <= *level => break,
-            (Some((_, _, words)), _) => words.push(line),
+            (Some((level, ..)), Some((next, _))) if next <= *level => break,
+            (Some((.., words)), _) => words.push(line),
             (None, Some((level, said))) if said.to_lowercase() == wanted => {
-                under = Some((level, said, Vec::new()))
+                under = Some((level, said, in_tabs, Vec::new()))
             }
             (None, _) => {}
         }
     }
-    under.map(|(_, said, words)| (said, words.join("\n").trim().to_string()))
+    under.map(|(_, said, _, words)| (said, words.join("\n").trim().to_string()))
 }

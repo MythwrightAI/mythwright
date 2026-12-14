@@ -99,6 +99,9 @@ impl Collections {
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
                 let table = collection.clone();
                 let paired = !typed::depends::reversed(&table.fields).is_empty();
+                // A card part of cards of its own board is refused a circle of parts (card 1355), and being part
+                // of a card its kind may not be part of (card 1032).
+                let parted = table.field(crate::board::PART_OF).is_some();
                 // What a card waits on, changed, is changed under the turn every board's changes take (`crate::across`).
                 let crossing = paired && crate::across::may_change(&table, record, &say);
                 let _across = match crossing {
@@ -108,7 +111,7 @@ impl Collections {
                 let across = crossing.then(|| self.across.clone());
                 let written = self.rows(&collection.project).write(move |writing| {
                     let mut row = row;
-                    let before = match paired || model.is_some() || crate::earlier::asks(&say) {
+                    let before = match paired || parted || model.is_some() || crate::earlier::asks(&say) {
                         true => crate::factory::before(writing, &row.id)?,
                         false => None,
                     };
@@ -123,12 +126,31 @@ impl Collections {
                                 &say,
                                 across,
                             )? {
-                                crate::depended::Kept::Ring(ring) => return Ok(Err(ring)),
+                                crate::depended::Kept::Ring(ring) => {
+                                    return Ok(Err(crate::depended::ring_refused(&ring)));
+                                }
                                 crate::depended::Kept::Others(others) => others,
                             }
                         }
                         false => Vec::new(),
                     };
+                    if parted {
+                        let circle =
+                            crate::board::closes(writing.transaction(), &table, &row, before.as_ref())?;
+                        if let Some(circle) = circle {
+                            return Ok(Err(Error::conflict(kernel::parted::refused(&circle))));
+                        }
+                        // Nor against what the board's kinds say may be part of which (card 1032).
+                        let refused = crate::board::nested_refused(
+                            writing.transaction(),
+                            &table,
+                            &row,
+                            before.as_ref(),
+                        )?;
+                        if let Some(refused) = refused {
+                            return Ok(Err(Error::conflict(refused)));
+                        }
+                    }
                     if let Some(also) = also {
                         also(writing)?;
                     }
@@ -164,7 +186,7 @@ impl Collections {
                     Ok(Ok((1 - was, paired.then_some(row.data))))
                 });
                 let (written, _) = written.await?;
-                let (added, data) = written.map_err(|ring| crate::depended::ring_refused(&ring))?;
+                let (added, data) = written?;
                 counting.moved(Some(added));
                 if owes {
                     self.owed.owe(&collection.project);

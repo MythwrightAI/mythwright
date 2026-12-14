@@ -544,9 +544,8 @@ The layers, with them (the new crates in bold):
 - **A version is one meaning.** A script's version is the hash of its text
   unless its meta says one (and then other text under that version is
   refused); a Rust behaviour's is the number in its meta, bumped as a
-  shipped blueprint's is today (`contract/versions.txt`, `WRITE_VERSIONS=1
-  cargo test -p api the_versions`), with its words files' versions beside
-  it.
+  shipped blueprint's was (in `contract/versions.txt`, gone with the
+  tests of texts), with its words files' versions beside it.
 - **A script is kept by the factory** as a version row of the texts it
   keeps today (kind `script`), so a running instance names its version
   row and keeps running it whatever is loaded since: **pinned per run**
@@ -1144,7 +1143,7 @@ touches `crates/`. What each step adds:
 | The council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (four cases, as an earlier prototype had them) | The four council arrangements (argue, critic, relay, panel) as `module` ways (each a script loaded with `mw blueprint load`, and rows), restarts at every turn; the A/B race (below) |
 | Settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | Each kind of change to how work goes, with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
 | The merges | `places`' suite: `place.revert`'s cases; `general` (no merge word below `behaviours`) | A card merged each way and a train of four, stopped at every place (gathered, gates begun and ended, halved, forwarded, sent): every card merged once or sent back once, never both, the project's branch never holding part of a train; the setting changed with a card under way each way: each ends under the strategy it began | A change "merge as a train" (a row's cell) and its check; the race of the two strategies on one project (`compare show`), with stand-ins whose gates fail on a known card |
-| Each replacement | `contract/lines.txt` loses the texts' lines (`WRITE_LINES=1`; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
+| Each replacement | `contract/lines.txt` loses the texts' lines (written by a test since gone; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
 
 **The race against the blueprint, for every replacement.** A comparison
 in a factory with a fleet and a review stage (`compare start --of std/review --way
@@ -3346,6 +3345,31 @@ what differs is a turn handed on, which 1 never heard, so a race would count onl
 it, which the test holds. `std/role` 7 and `std/arrangement` 22 pass the row's `activates` with no new version: an
 empty cell hands `std/agent` the usual list it was given before.
 
+**Version 3 (card 1312).** The owner's word (2026-12-11): an agent does not thumb up every message it sees; its ⏳ is
+enough. `std/agent-reactions` 3 puts nothing as a turn is taken unless it is told an emoji for that, and its ⏳ as
+before. Its two settings, `taken` and `working`, are optional with no default: said (empty for none) they are the
+agent's own, given to its instance (`mw apply --process <id> --param taken=👍`); not said, the factory's variables
+`reactions_taken` and `reactions_working` (`view.profile.vars`) choose; and neither said, none taken and ⏳ working.
+Each is read at the next turn, the daemon running on: an instance's params and the profile's variables are both read
+as a run is asked. A turn handed on moves nothing where no emoji for taking it is chosen. Eight cases more in its meta.
+
+- **Carried as the daemon starts.** 2 stays registered (`behaviours::WAS`), answered by 3's text; but an instance of 2
+  holds 2's filled default (`taken: 👍`) in its params, so 3's text would go on putting it. `Agents::activate_owed`
+  now counts an activated blueprint on another version than its name finds now as owed, and applies it again, which
+  carries it to 3 with 3's settings: the owner's factory puts no 👍 after an install and a restart, with no command of
+  theirs (`agentreacted.rs`, an instance left on 2 by hand in its rows). One named with its version
+  (`std/agent-reactions@1`) is held to it, as before.
+- **What a person told one agent is kept.** `Agents::activate` applies each activated blueprint again as the agent
+  is brought up; it now hands an instance on the version its name finds now the params it has, so an agent's own
+  emoji survive `mw agent set` and a fleet's row changing. One carried to another version starts from that one's.
+- **The runner's pass-by** (`Engine::passes_by`), which asks a behaviour once before a run is begun and begins none
+  where it would end at once, now shows it the profile, the environment and the words its run is shown. Before, a
+  behaviour that read `view.profile` was passed by on a view that had none: the factory's `reactions_taken` was never
+  put, while `reactions_working` was (its fallback ⏳ was not empty, so the run was begun and shown the profile).
+- **Not raced.** A race counts what two versions do on the same work; what 3 changes is which emoji `agent.react` is
+  handed, the 👍 as a turn is taken, and nothing of what any other step or turn does: no card, no turn, no message is
+  decided otherwise. It is cosmetic, the owner asked for it by name, and the tests hold each case.
+
 ## As built: a card's own review policy
 
 The case: a work item in flight is to have a council added to its
@@ -3459,6 +3483,28 @@ rule goes is three settings with defaults that are what it always did
   paused, moved on by a person, each way of choosing, a card given to a
   person, one given to an agent, one given to another agent while worked),
   the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
+
+## As built: who works a card and which stages it goes through, by what it is
+
+The case: bugs to one worker and design cards to the architect, bugs
+skipping design and docs cards skipping the tests, each a setting that
+holds from the next card (`docs/fleet.md`, *Which cards it is for*).
+
+- **Who works it.** `gives_to` lines are read where `gives` says `role`,
+  its default, as well as `labels`: one cell to write. A kind in a line
+  is any word it is known by (`agents::assign::kinds_of`). A table
+  automation that sets the assignee by kind works with no change.
+- **Which stages.** Two cells of `stages` (`only`, `skip`) and two
+  fields of a card (`skips`, `through`), read by `deciding::passing`
+  through the action `item.passes`; `docs/working/fleet.md` says where.
+- **Versions.** `std/working` 23 (18 to 22 kept), `std/reviewing` 21 (18
+  to 20 kept), `std/planning` 8 (7 kept) and `std/board` 26 (16 to 25
+  kept, 25 being card 1032's kind hierarchy). Each earlier version is the same behaviour under its number.
+- **Not raced.** A stage with nothing said decides what it did, with no
+  step more; a stage now reads its card before it looks whether its role
+  has anybody, one step more only where it has nobody.
+- **Held by** the API suite's `bykind.rs`, the `deciding` suite's
+  `passing.rs` and `rules.rs`, and the CLI suite's `ruled.rs`.
 
 ## As built: a table's automations (`std/automations`, card 158)
 
@@ -3698,6 +3744,21 @@ refused), so there is no same work to race them on. The race of 2
 against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
 still holds.
 
+### A table kept to its last days (card 887)
+
+`std/retain` 1 keeps a table to the rows of its last days, as a retention pipeline's contract says (`[retain]`,
+`docs/working/projects.md`). It is labelled `pipeline` and called by its pipeline's name. It waits as `std/synced`
+waits, on `std/later` or `std/pipeline-at`, and each round is one run that asks `retain.round` and ends `kept`
+with what a filling round says: `added` and `changed` none, `removed`, and each window's Trash entry as its diff.
+
+`std/fills` 4 keeps one going for each retention pipeline that is on (`retain-<row>`), handed the pipeline by
+its name, its row and its `when`, and stops it when paused or removed. For every other pipeline it decides what
+3 did, step for step: 3's cases are kept whole in 4. 3 is answered by 4 (`behaviours::WAS`).
+
+**Not raced**: on every pipeline 3 can run, 4 decides what 3 decided, and a race would count the same outcome.
+The one difference is a retention contract, which 3 cannot run at all (`fill.contracts` says it runs nothing),
+so there is no same work on which the two could come out apart.
+
 ### Every council's sessions in one table (card 962)
 
 `std/council` 3 keeps a council's sessions and its seats' answers in two
@@ -3758,6 +3819,119 @@ hears, 5 decides what 4 decided, step for step; what differs is a message
 said under a grant, which 4 never heard and no program before could say,
 so there is no same work to race them on. The API suite's
 `councilgranted.rs` holds the three cases, and the name read by one rule.
+
+### A council is one member, its seats in its room (card 1076, P1)
+
+`std/council` 6 makes sure of its room as it is applied (an open channel
+`<channel>-<name>-room`, kept as `kept.room`) and hands it to each session;
+`std/council-session` 4, handed one, hands each seat a ballot there and asks
+it in that ballot's thread, so the asking thread holds only the council's
+two lines (`docs/working/channels.md`, *Its room*; decision 0031). 5 is
+answered by 6 and 3 by 4 (`behaviours::WAS`), each as it decided: a council
+kept with no room hands its sessions none, and a session handed none asks
+in the asking thread as 3 did, so a session under way when the program is
+upgraded finishes as it began and a council not applied again since asks as
+before. **Raced** on the same work (`sat.rs`, the session handed no room
+against one handed its room, the same seats answering the same): the same
+outcome and figures and two rounds of one branch in the sessions' table,
+the seats' words in the asking thread in one and in the room in the other.
+Not through a comparison: what tells the two apart is a param of the
+session, not its version, which both share. Stopped at each step that
+hands, asks or says something and as each seat's turn is queued, the
+simulation's `roomed.rs` comes to the same: no ballot handed twice, no seat
+asked twice, nothing said twice, each row written once.
+
+### A council's ballots, kept private (card 1076, P2)
+
+`std/council` 7, applied for a channel of a project, keeps its sessions and
+ballots in `council-sessions` and `council-ballots`, declared with `reads:
+private:councils`, and hands its sessions `ballots: true`;
+`std/council-session` 5, handed it, writes each seat's ballot as a row
+before the seat is asked, asks an agent whose answer fits no option once
+more in the same thread, and ends saying `came`, `says` and `figures` only
+(`docs/working/channels.md`, *Its ballots, kept private*). 6 is answered by 7
+and 4 by 5 (`behaviours::WAS`), each as it decided: a council kept with no
+`ballots` hands its sessions none and its tables of before, and a session
+handed none does as 4 did, so one under way at an upgrade finishes as it
+began and writes where it began, and a council not applied again since
+goes on writing `review-councils`. **Raced** on the same work
+(`balloted.rs`, a session of a council of 7 against one handed what a
+council of 6 hands, the same seats answering the same): the same outcome
+and figures, ballots kept by the one and not the other, the seats' words
+in what 4 ends with and not in what 5 does. Not through a comparison, as
+P1's: what tells the two apart is a param of the session. The upgrade is
+played by `upgraded.rs` (two councils of one project, one left on 6 and
+stopped mid-session, each writing its own tables), and the simulation's
+`balloted.rs` stops at every place (88): nothing written, handed or asked
+twice, the miss asked again once.
+
+### Blind seats (card 1076, P3)
+
+`std/council` 8 takes `blind` and keeps `kept.blind` where its seats can be
+kept apart; `std/council-session` 6, handed `blind: true`, asks each agent
+seat in a channel of its own (`docs/working/channels.md`, *Blind seats*). 7
+is answered by 8 and 5 by 6 (`behaviours::WAS`), each as it decided: a
+council kept with no `blind` hands its sessions none, and a session handed
+none does as 5 did. **Raced** on the same work (`blind.rs`, the same seats
+answering the same, one session blind and one open): the same outcome and
+figures, each seat's answers in its own channel in the one and in the room
+in the other. Not through a comparison: what tells them apart is a param.
+The upgrade is played by `upgraded.rs` (walls held, a council left on 7
+asks in its room; taken onto 8 and applied again whole, `take` with
+`force`, it is blind: a take alone, with nothing changed, runs nothing again
+and leaves it open), and the simulation's `balloted.rs` plays the blind
+council at every place: no seat channel made twice, nobody brought in twice.
+
+### Procedure and formats (card 1076, P4)
+
+`std/council` 9 starts its `procedure` and hands `memory`, `pass` and `least`
+where it keeps `procedured`; `std/council-session` 7 asks `questions`, each
+counted, with memory and a score's bar (`docs/working/channels.md`, *Its
+procedure and formats*). 8 is answered by 9 and 6 by 7 (`behaviours::WAS`): a
+council kept with no `procedured` starts `std/council-session` and hands none
+of them, and a session handed none asks one question with no memory and no
+bar under the keys 6 used, so one under way at an upgrade finishes as it
+began. Not raced through a comparison: a session handed nothing new decides
+as 6 did, step for step (its cases, and every earlier council test, run
+unchanged); what is new is reached only through a param. The simulation's
+`balloted.rs` plays the procedure of two questions at every place.
+
+### Talking it over (card 1076, P5)
+
+`std/council` 10 hands `discussion` where said; `std/council-session` 8 asks
+whether to talk it over (`asked`) and talks it over per question, the votes of
+a blind council each a ballot carrying the room's thread (`channels.md`,
+*Talking it over*). 9 is answered by 10 and 7 by 8 (`behaviours::WAS`): a
+council that says no `discussion` hands none, and a session handed none reads
+`mode` as 7 did, its talk under the keys 7 used (only its place among the
+steps moves, after the round before is read). Not raced through a comparison:
+what is new is reached only through a param. The simulation's `balloted.rs`
+plays a council that talks it over first, two turns, at every place.
+
+### A captain (card 1076, P6)
+
+`std/council` 11 hands `reporter`, `captain_sees` and `report` where they are
+not their usual; `std/council-session` 9 asks a captain once its last question
+has closed and says its words under the count (`channels.md`, *A captain*). 10
+is answered by 11 and 8 by 9 (`behaviours::WAS`): handed none of these, a
+session reports as 8 did, step for step. The simulation's `balloted.rs` plays a
+council with a captain at every place.
+
+### Seats that rotate (card 1076, P7)
+
+`std/council` 12 hands `pick` where a seat is of a role or a list;
+`std/council-session` 10 draws such seats as it begins (`agent.draw`;
+`channels.md`, *Seats that rotate*). 11 is answered by 12 and 9 by 10
+(`behaviours::WAS`): a session of named seats alone draws nothing and decides
+as 9 did. The simulation's `balloted.rs` plays drawn seats at every place.
+
+How the session talks it over and its captain are files of their own too
+(`behaviours/std/parts/council-session-talk.js`, `-captain.js`), joined after
+its text, as its cases are before it.
+
+The two scripts' cases are files of their own (`behaviours/std/cases/`), a
+function `cases()` the meta calls, joined before each text by `concat!` in
+`behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.
 
 ## Questions the design left open, answered
 

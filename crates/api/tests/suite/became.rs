@@ -53,7 +53,7 @@ async fn changed(rig: &Rig, card: &str, change: Value, count: usize) -> (Value, 
 #[tokio::test]
 async fn a_cards_history_says_what_each_field_it_changed_was_and_came_to() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
     rig.send("/api/agents", json!({ "name": "builder", "project": "shop" })).await;
@@ -125,7 +125,7 @@ steps:
 #[tokio::test]
 async fn a_tables_own_words_for_a_change_still_say_it_and_may_say_what_each_field_was_and_is_now() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TALLY, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let mut ids = Vec::new();

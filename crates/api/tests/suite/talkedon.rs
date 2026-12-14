@@ -23,7 +23,7 @@ async fn rig(label: &str, adapters: &[(&str, &[&str])]) -> Rig {
         adapters.iter().map(|(name, does)| (name.to_string(), crate::standin::argv(does))).collect();
     let rig = Rig::with(label, move |config, _| config.adapters.extend(adapters)).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -282,7 +282,7 @@ async fn what_an_agent_asks_for_while_it_answers_on_a_card_is_told_back_on_that_
     let rig = Rig::owned(rig).await;
     let hold = hold.unwrap();
     crate::hold(&hold);
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     let scopes = json!(["projects", "channels", "board:read", "records:read"]);
     rig.send("/api/agents", json!({ "name": "reader", "adapter": "waits", "scopes": scopes })).await;
@@ -369,7 +369,7 @@ impl Scenario for Named {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-talkedon").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
         rig.send("/api/agents", json!({ "name": "helper", "adapter": "critic", "template": "helper" })).await;
         let id = card(&rig, "Sell mugs", "").await;

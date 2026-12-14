@@ -55,7 +55,45 @@ export function named(what: Known): string {
  * one called nothing is its blueprint and key, as its page's title is its blueprint.
  */
 export function titled(id: string, what: Known | 'gone' | undefined): string {
-  return what === undefined ? id : what === 'gone' ? `${id} (gone)` : what.name || named(what);
+  if (what === undefined) return lastNamed(id) ?? id;
+  if (what === 'gone') return `${id} (gone)`;
+  const title = what.name || named(what);
+  keepNamed(id, title);
+  return title;
+}
+
+// What each process was last called, kept in the browser: a tab of one opened again is drawn before the processes are
+// read (the first load waits for no long list, card 1296), and showed its bare id until they were (train 180's head
+// check). The newest few hundred are kept; a name is only what was shown, nothing more of the process.
+const SAVED_NAMES = 'client.process.names';
+const KEPT_NAMES = 300;
+let names: Record<string, string> | null = null;
+function namesKept(): Record<string, string> {
+  if (names) return names;
+  try {
+    const read = JSON.parse(localStorage.getItem(SAVED_NAMES) ?? '{}');
+    names = read && typeof read === 'object' && !Array.isArray(read) ? (read as Record<string, string>) : {};
+  } catch {
+    names = {};
+  }
+  return names;
+}
+function lastNamed(id: string): string | undefined {
+  const name = namesKept()[id];
+  return typeof name === 'string' && name ? name : undefined;
+}
+function keepNamed(id: string, title: string): void {
+  const kept = namesKept();
+  if (!title || title === id || kept[id] === title) return;
+  delete kept[id];
+  kept[id] = title;
+  const ids = Object.keys(kept);
+  for (const old of ids.slice(0, Math.max(0, ids.length - KEPT_NAMES))) delete kept[old];
+  try {
+    localStorage.setItem(SAVED_NAMES, JSON.stringify(kept));
+  } catch {
+    // A browser that keeps nothing shows the id until the processes are read, as before.
+  }
 }
 
 // An id is `in_` and then letters and figures the journal gave it. A word

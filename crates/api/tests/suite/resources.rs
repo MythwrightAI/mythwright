@@ -40,7 +40,7 @@ async fn written(rig: &Rig, path: &str, content: &str) {
 
 /// The project `shop` with its tables, a document in each library, a note and a mockup.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     written(rig, "docs/guides/install.md", "# Installing it\n\nFirst the till.\n").await;
@@ -156,7 +156,7 @@ async fn an_id_that_two_projects_could_own_resolves_to_the_one_its_address_names
     let rig = Rig::new().await;
     shop(&rig).await;
     // `shop-notes-1` is the first note of `shop`, and the first card of a project called `shop-notes`.
-    rig.send("/api/projects", json!({ "name": "Shop Notes" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop Notes", "set_up": false })).await;
     rig.board("shop-notes").await;
     let card = rig.send("/api/board/shop-notes/items", json!({ "title": "Sweep the floor" })).await;
     assert_eq!(card["id"], "shop-notes-1", "{card}");

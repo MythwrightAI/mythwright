@@ -314,6 +314,11 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .output("columns", "the board's columns, left to right, whatever was asked for")
             .output("first", "the first of its columns, where cards begin")
             .output("last", "the last of its columns, where they end")
+            .output(
+                "choices",
+                "what each of its choices offers now, by the field's name (`priority`: its words, in their order), \
+                 whatever was asked for",
+            )
             .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
@@ -353,10 +358,11 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 .map(|item| json!({ "id": item.id, "title": item.title, "status": item.status, "more": item.more }))
                 .collect();
             let ids: Vec<&Value> = items.iter().map(|item| &item["id"]).collect();
-            let columns = studio.board.columns(&project).await?;
+            let (columns, choices) = studio.board.columns_and_choices(&project).await?;
             let (first, last) = (columns.first(), columns.last());
             Ok(json!({
                 "count": items.len(), "ids": ids, "items": items, "columns": columns, "first": first, "last": last,
+                "choices": choices,
             }))
         },
     );

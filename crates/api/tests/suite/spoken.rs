@@ -32,7 +32,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     // In the project's channel, the project's conductor.
     assert_eq!(up["author"], "conductor:shop", "{up}");
     assert_eq!(up["author_name"], "Shop conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet@35", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@37", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");
@@ -117,7 +117,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
         })
         .await;
     assert_eq!(now.data["author"], "conductor:shop", "{}", now.data);
-    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@22", "{}", now.data);
+    assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@23", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
     assert_eq!((old["author"].as_str(), old["author_name"].as_str()), (Some("system"), Some("std/fleet")));
@@ -178,7 +178,7 @@ async fn what_the_bot_is_called_is_the_owners_to_say_and_what_was_said_keeps_the
 #[tokio::test]
 async fn a_new_agent_is_not_given_the_bots_name_and_one_that_had_it_before_goes_on_as_it_is() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // By the route, which is what the command line asks.
     let (status, refused) = rig.post("/api/agents", json!({ "name": "Conductor", "project": "shop" })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");

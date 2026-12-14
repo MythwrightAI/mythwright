@@ -79,6 +79,9 @@ pub struct Channel {
     /// When it was archived and by whom, where it is ([`crate::archived`]): read as it always was.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archived: Option<crate::archived::Archived>,
+    /// Whether a person added to it is asked first, and joins once they accept ([`crate::invited`]): said if so.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub asks_first: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -193,6 +196,10 @@ pub struct Message {
     /// `[{ key, title, says, blueprint, with }]`. Nothing on any other.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offers: Option<serde_json::Value>,
+    /// Each question asked in its words (a `decide` block), with its answer and history (`crate::decided`): nothing
+    /// where it asks none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub decided: Vec<serde_json::Value>,
     pub created: i64,
 }
 
@@ -338,7 +345,8 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
 /// What is stored of a message.
 pub(crate) const STORED: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, vouched";
 /// A channel's row, as it is read.
-const CHANNEL: &str = "id, name, project, topic, created, kept, title, alone, conversation, archived";
+const CHANNEL: &str =
+    "id, name, project, topic, created, kept, title, alone, conversation, archived, asks_first";
 
 fn read_channel(row: &rusqlite::Row<'_>) -> rusqlite::Result<Channel> {
     Ok(Channel {
@@ -354,6 +362,7 @@ fn read_channel(row: &rusqlite::Row<'_>) -> rusqlite::Result<Channel> {
         alone: row.get(7)?,
         conversation: row.get(8)?,
         archived: crate::archived::read(row.get(9)?),
+        asks_first: row.get(10)?,
     })
 }
 
@@ -470,6 +479,7 @@ impl Channels {
             alone: false,
             conversation: false,
             archived: None,
+            asks_first: false,
         };
         self.make(channel, Vec::new(), by).await.map_err(|err| taken(err, &name))
     }
@@ -518,7 +528,9 @@ impl Channels {
         let arranging = self.arranging.get().cloned();
         move |writing| {
             writing.transaction().execute(
-                &format!("INSERT INTO channels ({CHANNEL}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
+                &format!(
+                    "INSERT INTO channels ({CHANNEL}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+                ),
                 params![
                     row.id,
                     row.name,
@@ -529,7 +541,8 @@ impl Channels {
                     row.title,
                     row.alone,
                     row.conversation,
-                    crate::archived::written(row.archived.as_ref())
+                    crate::archived::written(row.archived.as_ref()),
+                    row.asks_first
                 ],
             )?;
             // Whoever a kept channel is made with is told of it by name:
@@ -627,8 +640,10 @@ impl Channels {
             transaction.execute("DELETE FROM channel_members WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_docs WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channel_pins WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM channel_invites WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM saved_messages WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM message_reactions WHERE channel = ?1", [&id])?;
+            transaction.execute("DELETE FROM message_decided WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussing WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM discussions WHERE channel = ?1", [&id])?;
             transaction.execute("DELETE FROM channels WHERE id = ?1", [&id])?;
@@ -650,6 +665,7 @@ impl Channels {
         let attachments = self.attachments.forget_channel(&channel.id).await?;
         self.journal.forget_in_every("channel.message", "channel", &channel.id).await?;
         self.journal.forget_in_every("channel.reaction", "channel", &channel.id).await?;
+        self.journal.forget_in_every(crate::decided::DECIDED, "channel", &channel.id).await?;
         let data = json!({
             "channel": channel.id,
             "name": channel.name,

@@ -50,7 +50,7 @@ async fn shop(label: &str, answers: Vec<String>) -> Rig {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let library = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;

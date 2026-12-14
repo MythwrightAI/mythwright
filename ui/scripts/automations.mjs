@@ -31,6 +31,26 @@
 //   - and its boxes at three widths of the panel and at a phone's.
 //
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// (card 158) the Automations panel one list (card 970: the line of what fills the table
+// and each automation alike, each opening its controls, then New automation, no
+// headings and nothing said of none), holding its place as it is read (card 912: what
+// feeds the table and its automations held back by the page's routes and released in
+// turn, the list, the line of what feeds it and New automation where they stood at
+// first draw, by their boxes); an automation made by hand from an empty Automations
+// panel, as the owner's example: a table the insights example's Build times pipeline
+// fills from a script's `build.ran` said with a key (its panel naming the process that
+// fills it, Build times, and nothing else, card 904), New automation (When comes to
+// match, an inbox message to me), a condition Seconds > 1200 by the filter's editor
+// with the sentence and the words following it, nothing to set on a table a blueprint
+// keeps, Try it on a row (the newest does not match, another chosen does, nobody told),
+// saved and on; a build over it told once in the inbox, from the bot, opening the row;
+// one under it none; a second one more; when it last acted opening that row; switched
+// off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by
+// keys alone; the page never read again; its boxes at three widths; the bot's page
+// listing them and opening the table's panel; a member who may not change records
+// reading them with no switch, Edit or New automation (`automations-*.png`).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -204,9 +224,10 @@ try {
   const part = partOf(page);
   if ((await part.count()) === 0) await openPart(page, 'Automations');
   await part.locator('[data-automations="0"]').waitFor();
-  // One list, no headings and nothing said of none: the line of what fills it, then New automation (card 970).
+  // One list, no headings and nothing said of none: the line of what fills it, the offer to keep its last days (card
+  // 887), then New automation (card 970).
   const listed = (await part.innerText()).trim();
-  expect(`an empty panel to be the line of what fills it and New automation, got "${listed}"`, listed.replace(/\s+/g, ' ') === 'Build times New automation');
+  expect(`an empty panel to be the line of what fills it and New automation, got "${listed}"`, listed.replace(/\s+/g, ' ') === 'Build times Keep its last days… New automation');
   await page.screenshot({ path: `${out}/automations-1-empty.png` });
 
   // ── How its rows get here ──
@@ -214,7 +235,9 @@ try {
   await source.locator('[data-fed]').waitFor();
   // The process that fills it, by its name and nothing else (card 904): what it hears and how it last ran are on its page.
   expect(`the pipeline that fills it, by its name alone, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).trim() === 'Build times');
-  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(await source.innerText()));
+  // Its offer to keep the table to its last days (card 887) aside, which says `last` of days and not of a run.
+  const said = (await source.innerText()).replace('Keep its last days…', '');
+  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(said));
   expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
 
   // ── Made by hand ──

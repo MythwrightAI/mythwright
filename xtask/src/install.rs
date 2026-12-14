@@ -44,6 +44,12 @@ use xtask::{menu, package, tools};
 
 use crate::repo::Repo;
 
+// Where a copy and its commands go, written once for this and for the
+// application's own `install` (`kernel::installed`): the one file, read
+// here by its path, as this tooling stands on the standard library alone.
+#[path = "../../crates/kernel/src/installed.rs"]
+mod installed;
+
 /// Where the icon is drawn and its pictures are kept (`desktop/icon/README.md`).
 pub(crate) const ICON: &str = "desktop/icon";
 /// The builds of the client the copy has served and keeps, with their
@@ -81,12 +87,6 @@ pub(crate) fn could_not(what: &str, path: &Path, err: &std::io::Error) -> String
 pub(crate) fn whole(path: &Path) -> std::io::Result<PathBuf> {
     let followed = path.canonicalize()?;
     if cfg!(windows) { std::path::absolute(path) } else { Ok(followed) }
-}
-
-/// The folder of whoever runs this: `HOME`, and what a system with no
-/// `HOME` says in its place.
-fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 }
 
 /// A name beside `path` that nothing else is called.
@@ -239,14 +239,11 @@ pub(crate) fn revision(repo: &Repo) -> Option<String> {
 /// Where a copy goes when nobody says: a folder of the product's own among
 /// the user's programs, and never among its data.
 fn default_folder(id: &str) -> Result<PathBuf, String> {
-    if cfg!(windows) {
-        let local =
-            std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is not set; say where with --to DIR")?;
-        Ok(PathBuf::from(local).join("Programs").join(id))
-    } else {
-        let home = std::env::var_os("HOME").ok_or("HOME is not set; say where with --to DIR")?;
-        Ok(PathBuf::from(home).join(".local").join("lib").join(id))
-    }
+    let (local, home) = (std::env::var_os("LOCALAPPDATA"), std::env::var_os("HOME"));
+    installed::copy_folder(cfg!(windows), local, home, id).ok_or_else(|| {
+        let unset = if cfg!(windows) { "LOCALAPPDATA" } else { "HOME" };
+        format!("{unset} is not set; say where with --to DIR")
+    })
 }
 
 /// Where a person's own data is kept, which is where a desktop looks for
@@ -298,8 +295,8 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         // looked in for them is said at the end.
         None => {
             let unsaid = if cfg!(windows) { "neither HOME nor USERPROFILE is" } else { "HOME is not" };
-            let home = home().ok_or(format!("{unsaid} set; say where with --bin DIR"))?;
-            home.join(".local").join("bin")
+            installed::bin_folder(installed::home(|name| std::env::var_os(name)))
+                .ok_or(format!("{unsaid} set; say where with --bin DIR"))?
         }
     };
     if linked && cfg!(not(unix)) {

@@ -29,8 +29,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         Some("cost") => return crate::spent::cost(client, args).await,
         Some("activity") => return crate::analysed::activity(client, args).await,
         Some("path") => return crate::pathed::path(client, args).await,
+        Some("remove") => return crate::unboarded::remove(client, args).await,
         Some("kinds") => return crate::kinded::kinds(client, args).await,
         Some("parts") => return crate::kinded::parts(client, args).await,
+        Some("hierarchy") => return crate::kinded::hierarchy(client, args).await,
         // A board's columns, or them set in the order given: the same the
         // client's layout of a board's columns asks for.
         Some("columns") => return crate::kinded::columns(client, args).await,
@@ -237,7 +239,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         None => {
-            return Err("missing the project: `board <project>`, `board add <project> <title>`, `board move <card> <column>`, `board give <card> <agent>|<person>`, `board set <card> <field=value>...` or `board press <card> <action>`".into());
+            return Err("missing the project: `board <project>`, `board add <project> <title>`, `board move <card> <column>`, `board give <card> <agent>|<person>`, `board set <card> <field=value>...`, `board press <card> <action>` or `board remove <card>`".into());
         }
     }
     Ok(())
@@ -285,6 +287,11 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                                     crate::external::standing(agent, now_ms())
                                 }
                                 _ => text(&agent["sees"], "how").into(),
+                            },
+                            // The program an external agent works with, where it is known (card 1346).
+                            match text(agent, "program") {
+                                "" => String::new(),
+                                program => format!("works with {program}"),
                             },
                             // Whether its program is the daemon's to hold, or goes on by itself.
                             match agent["outlives"] == true && agent["adapter"] != "builtin" {
@@ -415,8 +422,17 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
         Some("hears") => return crate::external::hears(client, args).await,
+        Some("grace") => return crate::external::grace(client, args).await,
+        Some("role") => return crate::external::role(client, args).await,
+        Some("program") => return crate::external::program(client, args).await,
+        Some("seats") => return crate::external::seats(client).await,
+        Some("answer") => return crate::external::answer(client, args).await,
         // `--waiting` is read before anything is sent (`Heed::check`).
         Some("connect") if args.has("waiting") => return commanded::followed::waiting(client).await,
+        Some("connect") if args.has("wait") => {
+            let seconds = commanded::followed::seconds(args.value("wait").unwrap_or_default())?;
+            return commanded::followed::wait(client, seconds).await;
+        }
         Some("connect") => return commanded::followed::connect(client).await,
         Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {
@@ -460,8 +476,8 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, try, \
-                 stop, remove, turns or turn stop"
+                "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, grace, \
+                 try, stop, remove, turns or turn stop"
             ));
         }
     }
@@ -785,10 +801,19 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                 asked["reach"] = json!(reach);
             }
             asked["groups"] = json!(args.values("group"));
+            // The channels whoever registers with it is added to, or asked to join, as each says then (card 278).
+            asked["channels"] = json!(args.values("channel"));
             let made = client.post("/api/invites", asked).await?;
             show(client, &made, || {
+                let into: Vec<&str> = list(&made["channels"]).iter().filter_map(Value::as_str).collect();
+                let channels = match into.is_empty() {
+                    true => String::new(),
+                    false => {
+                        format!(" Registering brings them into {}, or asks them to join.", into.join(", "))
+                    }
+                };
                 format!(
-                    "invitation code: {}\nThey register with `{} register --invite <code>`. It works until {}.",
+                    "invitation code: {}\nThey register with `{} register --invite <code>`.{channels} It works until {}.",
                     text(&made, "code"),
                     brand::CLI,
                     kernel::clock::rfc3339(made["expires"].as_i64().unwrap_or(0))
@@ -804,7 +829,11 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
             let Some(account) = found else {
                 return Err(format!("there is no account for {email}; `{} whoami` says yours", brand::CLI));
             };
-            let at = format!("/api/accounts/{}/given/{}", text(&account, "id"), crate::client::encode(scope));
+            let at = format!(
+                "/api/accounts/{}/given/{}",
+                text(&account, "id"),
+                crate::client::encode_segment(scope)
+            );
             let method = if taking { reqwest::Method::DELETE } else { reqwest::Method::PUT };
             let done = client.call(method, &at, None).await?;
             show(client, &done, || {

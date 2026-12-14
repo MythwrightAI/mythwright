@@ -10,6 +10,14 @@
 // a hidden page, its title nowhere on the table. A column somebody added is changed to name pages in its Change
 // type, Pages offered first. Then at a phone's width the cells and the picker lie inside the window. The
 // environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a relation of pages (card 751), declared by a blueprint: a question's cell naming a page by its title with its
+// icon, its words opening the page; one naming a page since taken away a hidden page in the faint tone, its title
+// nowhere and no way to open it; another question's picker offering the pages last changed, finding one by part of
+// its title, added by Enter as the terminal reads it; a column somebody added changed to name pages in its Change
+// type, Pages offered first; somebody from whom a page is kept (the daemon made to list none of it) seeing it as a
+// hidden page, its title nowhere on the table; at a phone's width the picker inside the window.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

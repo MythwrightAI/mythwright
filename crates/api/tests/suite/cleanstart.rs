@@ -51,7 +51,7 @@ mod planted {
 
     /// `shop`, with an environment `prod` that has a variable and a secret.
     async fn shop(rig: &Rig) -> PathBuf {
-        let project = rig.send("/api/projects", json!({ "name": "shop" })).await;
+        let project = rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         let dir = PathBuf::from(project["path"].as_str().unwrap());
         rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
         let token = Some(rig.token.as_str());
@@ -80,7 +80,9 @@ mod planted {
     fn served() -> String {
         let check = format!("check planted=[%{PLANTED}%] port=[%PORT%]");
         // Between single quotation marks, as a behaviour takes a word whatever is in it.
-        let check = crate::standin::line(&["write", "checked", &check]).replace('\'', "''");
+        // Healthy only once the service has written what it was handed: under load the check could pass before the
+        // service wrote its file, and the test read a file not there yet (train 180's offline gate).
+        let check = crate::standin::line(&["has", "served", "write", "checked", &check]).replace('\'', "''");
         let service = crate::standin::cmd(&["given", "KEY", "write", "served", &told("service"), "idle"]);
         let step = crate::standin::cmd(&["say", &format!("{} key=[%KEY%]", told("step"))]);
         format!(

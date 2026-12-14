@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { onceIn, opensWith } from './opened.ts';
+import { issuedIn, onceIn, opensWith } from './opened.ts';
 
 test('a link’s secret is read from after its `#once=`, and nothing else is taken for one', () => {
   assert.equal(onceIn('#once=once_abc123'), 'once_abc123');
@@ -8,6 +8,15 @@ test('a link’s secret is read from after its `#once=`, and nothing else is tak
   assert.equal(onceIn('#newest'), null);
   assert.equal(onceIn('#once='), null);
   assert.equal(onceIn('#once=once_abc"<script>'), null);
+});
+
+test('an issuer’s statement is read from after its `#issued=`, and nothing else is taken for one', () => {
+  assert.equal(issuedIn('#issued=st1.a-b_c.ZGF0YQ.c2ln'), 'st1.a-b_c.ZGF0YQ.c2ln');
+  assert.equal(issuedIn('#issued='), null);
+  assert.equal(issuedIn('#issued=st2.a.b.c'), null);
+  assert.equal(issuedIn('#issued=st1.a.b'), null);
+  assert.equal(issuedIn('#issued=st1.a.b.c"<script>'), null);
+  assert.equal(issuedIn('#once=once_abc123'), null);
 });
 
 test('what opens the client signed in is the factory’s own command, by its profile where it has one', () => {

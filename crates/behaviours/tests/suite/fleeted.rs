@@ -147,10 +147,10 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "24", false),
+        ("std/board", "26", false),
         ("std/cards", "9", true),
-        ("std/fleet", "35", false),
-        ("std/arrangement", "22", false),
+        ("std/fleet", "37", false),
+        ("std/arrangement", "23", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
@@ -168,6 +168,12 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let fleet = shipped.find("std/fleet", None).unwrap();
     let attached: Vec<&str> = fleet.meta().uses.iter().map(|one| one.behaviour.as_str()).collect();
     assert_eq!(attached, ["std/told", "std/chain"]);
+    // The versions before stay found, for what was applied under them.
+    for (name, version) in
+        [("std/fleet", "34"), ("std/fleet", "35"), ("std/fleet", "36"), ("std/arrangement", "22")]
+    {
+        assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
+    }
 }
 
 #[test]
@@ -398,6 +404,7 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
         [
             "agents rows.read",
             "actions rows.read",
+            "outside agent.outside",
             "stages rows.read",
             "roles-0 call",
             "gone-0 call",
@@ -410,17 +417,17 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
             "kept set",
         ]
     );
-    assert_eq!(played[3].1["as"], "role-shop-agents-1");
-    assert_eq!(played[3].1["with"]["name"], "shop-worker");
-    assert_eq!(played[3].1["with"]["instructions"], "You work.\n\n\n");
-    assert_eq!(played[3].1["with"]["reports"], "ch-1");
+    assert_eq!(played[4].1["as"], "role-shop-agents-1");
+    assert_eq!(played[4].1["with"]["name"], "shop-worker");
+    assert_eq!(played[4].1["with"]["instructions"], "You work.\n\n\n");
+    assert_eq!(played[4].1["with"]["reports"], "ch-1");
     assert_eq!(
-        played[6].1["with"],
+        played[7].1["with"],
         json!({ "name": "shop/ready", "project": "shop", "limit": 1, "order": "first" })
     );
-    assert_eq!(played[7].1, json!({ "instance": "reviewing-shop-stages-1", "missing_ok": true }));
-    assert_eq!(played[9].1["blueprint"], "std/working");
-    assert_eq!(played[9].1["as"], "working-shop-stages-1");
+    assert_eq!(played[8].1, json!({ "instance": "reviewing-shop-stages-1", "missing_ok": true }));
+    assert_eq!(played[10].1["blueprint"], "std/working");
+    assert_eq!(played[10].1["as"], "working-shop-stages-1");
     assert_eq!(end["said"]["working"], json!(["worker"]));
 }
 
@@ -505,6 +512,64 @@ fn a_fleet_applied_again_with_another_channel_says_so_there_and_where_it_was_and
         let again = asked("std/fleet", "", Value::Null).kept(json!({ "seeded": true, "channel": was }));
         let (played, _) = again.played(&gives);
         assert!(!keys(&played).iter().any(|key| key.starts_with("moved")), "{played:?}");
+    }
+}
+
+#[test]
+fn an_external_agent_of_the_project_in_a_role_is_counted_among_who_reviews_and_never_among_who_works() {
+    let agents = json!({
+        "rows": [{ "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "", "also": "" }],
+        "again": [], "gone": [], "sum": 1, "ids": ["shop-agents-1"], "gathered": { "planning": [] },
+    });
+    let outside = json!({ "agents": [{ "name": "walls", "role": "reviewer" }] });
+    let (played, _) = asked("std/arrangement", "", Value::Null).played(&[
+        ("agents", agents),
+        ("outside", outside),
+        ("segments", json!({ "rows": [] })),
+    ]);
+    let (_, asked_of) = played.iter().find(|(key, _)| key == "outside agent.outside").unwrap();
+    assert_eq!(asked_of, &json!({ "project": "shop" }));
+    // Counted for a stage that reviews in its role, by `for`: a stage that works in that role counts it not.
+    let (_, stages) = played.iter().find(|(key, _)| key == "stages rows.read").unwrap();
+    let counting = &stages["counting"]["agents"];
+    assert_eq!(counting["for"], "does");
+    assert_eq!(
+        counting["of"],
+        json!([
+            { "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "", "also": "" },
+            { "role": "reviewer", "count": 1, "does": "review" },
+        ])
+    );
+}
+
+#[test]
+fn the_fleet_is_arranged_again_as_an_external_agent_of_its_project_comes_takes_a_role_or_goes() {
+    for (by, topic) in [
+        ("outside", "agent.slot.created"),
+        ("seated", "agent.slot.updated"),
+        ("stood", "agent.slot.stopped"),
+        ("gone", "agent.slot.removed"),
+    ] {
+        let heard = event(topic, json!({ "slot": "walls", "adapter": "external", "project": "shop" }));
+        let fleet = asked("std/fleet", by, heard).kept(json!({ "channel": "ch-1" }));
+        let (played, end) = fleet.played(&[]);
+        assert_eq!(keys(&played), ["again call"], "{topic}");
+        assert_eq!(played[0].1["blueprint"], "std/arrangement");
+        assert_eq!(played[0].1["with"]["asked"], "agent walls");
+        assert_eq!(end["end"], "on");
+    }
+    // Heard only of an external agent of the project: the handler's filter says so.
+    let fleet = behaviours::shipped().find("std/fleet", None).unwrap();
+    let outside: Vec<Value> = fleet
+        .meta()
+        .hears
+        .iter()
+        .filter(|one| one.on.starts_with("agent.slot."))
+        .map(|one| Value::Object(one.matches.clone()))
+        .collect();
+    assert_eq!(outside.len(), 4);
+    for filter in outside {
+        assert_eq!(filter, json!({ "project": "${params.project}", "adapter": "external" }));
     }
 }
 

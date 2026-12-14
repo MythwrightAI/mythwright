@@ -54,7 +54,7 @@ async fn put(rig: &Rig, path: &str, content: &str) {
 /// the diary and the diary as a wiki; its owner, who publishes it, may read every one of them.
 async fn shop() -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let library = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;

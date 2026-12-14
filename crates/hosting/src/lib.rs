@@ -11,6 +11,7 @@
 mod actions;
 pub mod apart;
 pub mod copy;
+pub mod elsewhere;
 pub mod events;
 pub mod fenced;
 pub mod group;
@@ -34,6 +35,7 @@ pub mod secrets;
 mod service;
 pub mod shares;
 mod shell;
+pub mod spent;
 mod system;
 pub mod tested;
 pub mod toolchains;
@@ -54,6 +56,7 @@ use serde_json::json;
 use tokio::task::AbortHandle;
 
 pub use actions::HEALTH;
+pub use elsewhere::Runs;
 pub use fenced::{Apart, Fenced, Ruled, Rules, Shows};
 pub use here::end_under;
 pub use proc::{
@@ -94,6 +97,10 @@ struct Inner {
     /// How walls are held here, once whoever started the factory has
     /// said; by the system's own program, if they said nothing.
     walls: OnceLock<Walls>,
+    /// Whether programs are started on this machine at all, once whoever
+    /// started the factory has said; they are, if they said nothing
+    /// ([`elsewhere`]).
+    runs: OnceLock<Runs>,
     /// What a command walled here is never shown, once said ([`fenced`]).
     apart: OnceLock<fenced::Apart>,
     /// Who a command is run with no wall for, once said ([`fenced`]).
@@ -101,6 +108,9 @@ struct Inner {
     /// Where a test holds the next service stopped, once, before what it
     /// came to is kept ([`Hosting::holds_a_stop_once`]).
     held: Mutex<Option<(kernel::Cancel, kernel::Cancel)>>,
+    /// What System resources keeps: whose each program is, the sample
+    /// before, who follows ([`spent`]).
+    spent: spent::Spent,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -140,9 +150,11 @@ impl Hosting {
                 secrets: OnceLock::new(),
                 wraps: OnceLock::new(),
                 walls: OnceLock::new(),
+                runs: OnceLock::new(),
                 apart: OnceLock::new(),
                 rules: OnceLock::new(),
                 held: Mutex::default(),
+                spent: spent::Spent::default(),
             }),
         })
     }

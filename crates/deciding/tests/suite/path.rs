@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use deciding::path::{Ahead, Kind, On, Step, TRIED, Visit, ahead, been, tried};
+use deciding::path::{Ahead, Kind, On, Step, TRIED, Visit, ahead, answered, been, tried};
 use deciding::spent::{Does, Said, Turn, rounds};
 use serde_json::{Map, Value, json};
 
@@ -366,6 +366,27 @@ fn a_plan_a_blueprint_of_its_own_and_a_review_that_passes_nowhere_go_as_their_ro
 }
 
 #[test]
+fn a_column_whose_stage_is_not_for_the_card_is_passed_through_on_to_where_the_stage_hands_it() {
+    // Review skips bugs: a bug goes from Doing's work straight on to Staging, nobody looking.
+    let mut asked = Ahead { status: "ready".into(), kinds: vec!["bug".into(), "Bug".into()], ..board() };
+    asked.rows[1].1.insert("skip".into(), json!(["kind:bug"]));
+    let steps = ahead(&asked);
+    let through = step(&steps, "review", Kind::Through);
+    assert_eq!(through.says, "passes through: the stage skips cards of kind bug");
+    assert!(through.main && through.rule == "shop-stages-2");
+    let next = steps.iter().find(|one| one.after == through.id).unwrap();
+    assert_eq!((next.column.as_str(), next.on, next.kind), ("staging", On::Pass.word(), Kind::Person.word()));
+    assert!(!steps.iter().any(|one| one.kind == Kind::Review.word()), "nobody looks: {:#?}", lines(&steps));
+    // A card that says it goes through review, whatever its row says, is looked over there.
+    let card = cells(json!({ "through": ["review"] }));
+    let steps = ahead(&Ahead { card, ..asked });
+    assert!(steps.iter().any(|one| one.kind == Kind::Review.word()), "{:#?}", lines(&steps));
+    // What a card says it skips may be tried over it, as words between commas.
+    let tried = tried(&cells(json!({})), &cells(json!({ "skips": "review, staging" }))).unwrap();
+    assert_eq!(tried["skips"], json!(["review", "staging"]));
+}
+
+#[test]
 fn every_kind_of_step_and_every_edge_is_reached() {
     let mut kinds = BTreeSet::new();
     let mut edges = BTreeSet::new();
@@ -386,6 +407,7 @@ fn every_kind_of_step_and_every_edge_is_reached() {
         .rows
         .push(("s".into(), cells(json!({ "title": "staging", "does": "std/deploy", "pass": "done" }))));
     walked(planned);
+    walked(Ahead { card: cells(json!({ "skips": ["review"] })), ..board() });
     assert_eq!(kinds, Kind::ALL.iter().map(|one| one.word()).collect(), "a kind no case reaches");
     assert_eq!(edges, On::ALL.iter().map(|one| one.word()).collect(), "an edge no case reaches");
 }
@@ -556,6 +578,8 @@ fn turn(nth: i64, agent: &str, does: Does, begun: u64) -> Turn {
         took_ms: None,
         kept_from: false,
         way: None,
+        helpers: 0,
+        helper_tokens: 0,
     }
 }
 
@@ -600,4 +624,38 @@ fn what_a_worker_said_of_its_work_after_the_card_was_handed_on_is_of_the_stay_wh
     let stays = been(&columns(), &said, "review", "", &[]);
     assert_eq!(stays[4].who, ["shop-worker-1"]);
     assert!(stays[5].who.is_empty(), "{:?}", stays[5]);
+}
+
+#[test]
+fn each_turn_is_said_on_the_stay_it_was_taken_in_and_an_answer_on_the_stay_it_was_asked_in() {
+    let turns = vec![
+        turn(1, "shop-worker-1", Does::Works, 3),
+        turn(2, "shop-reviewer-1", Does::Looks, 7),
+        turn(3, "shop-worker-1", Does::Works, 9),
+    ];
+    let rounds = rounds(&columns(), &history(), turns);
+    let mut stays = been(&columns(), &history(), "review", "", &rounds);
+    let ids = |stays: &[Visit]| -> Vec<Vec<String>> {
+        stays
+            .iter()
+            .map(|stay| stay.turns.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect())
+            .collect()
+    };
+    let named = |lists: &[&[&str]]| -> Vec<Vec<String>> {
+        lists.iter().map(|list| list.iter().map(|one| one.to_string()).collect()).collect()
+    };
+    assert_eq!(ids(&stays), named(&[&[], &[], &["turn-1"], &["turn-2"], &["turn-3"], &[]]), "{stays:#?}");
+    assert_eq!(
+        (&stays[2].turns[0]["agent"], &stays[2].turns[0]["does"]),
+        (&json!("shop-worker-1"), &json!("works"))
+    );
+    // Answering what was said on it: of the stay it was asked in, one asked as it moved of where it came, one asked
+    // before anything its history says of the first.
+    let asking = |nth: i64, at: i64| Turn { asked: at, ..turn(nth, "ada-helper", Does::Answers, 0) };
+    answered(&mut stays, &[asking(7, 500), asking(8, 7000), asking(9, 8500), asking(10, 20_000)]);
+    assert_eq!(
+        ids(&stays),
+        named(&[&["turn-7"], &[], &["turn-1"], &["turn-2", "turn-8", "turn-9"], &["turn-3"], &["turn-10"]])
+    );
+    assert_eq!(stays[5].turns[0]["does"], "answers");
 }

@@ -116,6 +116,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                     by.name
                 )));
             }
+            hosting.may_start("a service", crate::elsewhere::KEPT).map_err(ActionError::new)?;
             let name = text(&args, "name").unwrap_or_default();
             // `spec:` and inline fields may be mixed; inline wins.
             let mut merged = args.get("spec").and_then(Value::as_object).cloned().unwrap_or_default();

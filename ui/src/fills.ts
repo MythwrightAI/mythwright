@@ -39,6 +39,8 @@ export interface Round {
   /** A file's round begun by itself: what began it (`every`, `at`, `watch`), and why late where it was. */
   began?: string | null;
   late?: string | null;
+  /** A retention pipeline's round: in how many windows its rows went. */
+  windows?: number | null;
 }
 
 export interface Contract {
@@ -48,6 +50,17 @@ export interface Contract {
   sync: { when: string; key?: string; history?: boolean; approve?: string; deletes?: string };
   fields: { from: string; to: string; kind: string; change?: string }[];
   shape?: { blueprint: string };
+  /** A retention pipeline's (card 887): the table it keeps to its last days, how, and when; `fills` is that table. */
+  retain?: Retain;
+}
+
+/** What a retention pipeline keeps: its table, how many days, the date field a row is aged by (none: when it was made), when, and whether the rest go to the Trash or for good. */
+export interface Retain {
+  table: string;
+  days: number;
+  field?: string;
+  when: string;
+  deletes: string;
 }
 
 /** A pipeline that fills a table, as `/api/fills` lists it. */
@@ -58,7 +71,7 @@ export interface Fill {
   runs: boolean;
   instance: string | null;
   says: string;
-  /** `event`, filled as each is said; `connect`, a file made a table once (smart connect). */
+  /** `event`, filled as each is said; `connect`, a file made a table once (smart connect); `retain`, a table kept to its last days. */
   origin?: string;
   version: number;
   contract: Contract | null;
@@ -120,6 +133,15 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
   };
   const by = saidBy(source.from);
   const topic = contract?.source.topic ?? '';
+  const retain = contract?.retain;
+  if (retain) {
+    return [
+      { n: 1, name: 'Source', words: whenWords(retain.when), more: source.last === null ? 'Not kept yet' : `Kept ${ago(source.last)} · ${source.today} today`, failed: '' },
+      { n: 2, name: 'Reads', words: `${plural(reads.today, 'round')} today`, more: `Rows past ${plural(retain.days, 'day')}, ${retain.field ? `by ${retain.field}` : 'by when each was made'}`, failed: '' },
+      { n: 3, name: 'Shapes', words: `Contract v${fill.version} · keeps the last ${plural(retain.days, 'day')}`, more: retain.deletes === 'forever' ? 'The rest let go for good' : 'The rest to the Trash', failed: fill.says || failed('shapes') },
+      { n: 4, name: 'Writes', words: `−${writes.removed} removed`, more: `${fill.failed.writes?.count ?? 0} failed`, failed: failed('writes') },
+    ];
+  }
   if (keptInSync(fill)) {
     const round = fill.rounds.find((one) => one.status !== 'running');
     return [
@@ -283,7 +305,22 @@ export const BEGAN: Record<string, string> = { every: 'On its timer', at: 'At it
 
 /** Whether Sync now is offered: where the source is pulled from, which an event never is, nor a file connected once. */
 export function syncs(fill: Fill): boolean {
-  return !!fill.contract && fill.contract.source.kind !== 'event' && !once(fill);
+  return !!fill.contract && !fill.contract.retain && fill.contract.source.kind !== 'event' && !once(fill);
+}
+
+/** Whether a pipeline keeps a table to its last days, rather than filling one (card 887). */
+export function retains(fill: Fill): boolean {
+  return !!fill.contract?.retain;
+}
+
+/** The retention pipelines that keep `table` of a project to its last days, as its Automations says after what feeds it. */
+export function keptBy(fills: readonly Fill[], table: string): Fill[] {
+  return fills.filter((one) => one.contract?.retain?.table === table);
+}
+
+/** What a retention pipeline keeps, in a few words: `Keeps its last 30 days, the rest to the Trash`. */
+export function keepsWords(retain: Retain): string {
+  return `Keeps its last ${plural(retain.days, 'day')}${retain.field ? ` by ${retain.field}` : ''}, the rest ${retain.deletes === 'forever' ? 'let go for good' : 'to the Trash'}`;
 }
 
 /** The round a pipeline's Diff › opens: the latest that wrote something, else the latest. */
@@ -293,7 +330,7 @@ export function diffRound(fill: Fill): Round | null {
 
 /** The pipelines that fill `table` of a project, as its Automations says first. */
 export function fedBy(fills: readonly Fill[], table: string): Fill[] {
-  return fills.filter((one) => one.contract?.fills === table);
+  return fills.filter((one) => one.contract?.fills === table && !one.contract.retain);
 }
 
 /** A value as a diff shows it. */
@@ -353,6 +390,8 @@ export function roundWords(round: Round): string {
   const began = round.began && round.began !== 'asked' && BEGAN[round.began] ? `${BEGAN[round.began]}${round.late ? ', late' : ''} · ` : '';
   if (round.none) return `${began}Nothing written: ${round.none}`;
   if (round.came === 'declined' || round.came === 'expired') return round.came === 'declined' ? 'Declined: nothing written' : 'Nobody answered in time: nothing written';
+  // A retention pipeline's round only removes: what it took away, and in how many windows.
+  if (round.windows != null) return `${began}−${round.removed} removed${round.windows > 1 ? ` in ${round.windows} windows` : ''}`;
   const wrote = `+${round.added} added  ~${round.changed} changed  −${round.removed} removed`;
   const more = [
     round.refused ? `${plural(round.refused, 'value')} refused` : '',
@@ -383,6 +422,18 @@ from = "seconds"
 to = "seconds"
 kind = "number"
 `;
+
+/** A contract to begin a new retention pipeline from: `table`'s last 30 days, kept each night. */
+export function newRetention(table = ''): string {
+  return `name = ${JSON.stringify(table ? `${table}, last 30 days` : 'Last 30 days')}
+
+[retain]
+table = ${JSON.stringify(table)}
+days = 30
+when = "at 03:00 UTC"
+deletes = "trash"
+`;
+}
 
 const at = (project: string, name: string) => `/fills/${encodeURIComponent(project)}/${encodeURIComponent(name)}`;
 

@@ -9,8 +9,9 @@
  * A sample of a theme in Settings is given the same list, to be drawn in it. */
 
 :root {
-  /* Yellow (`--card`) is a piece of work, and an agent that is idle. Orange (`--unread`) is the dot on the bell while
-     anything waits unread on it, and nothing else (the owner's word, card 760: not a number, an orange dot). */
+  /* Yellow (`--card`) is a piece of work, and an agent that is idle. Orange (`--unread`) was the dot on the bell while
+     anything waited unread on it (the owner's word, card 760: not a number, an orange dot), then on the inbox's place
+     until card 1293 took it away; nothing draws it now, and each theme keeps it. */
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   /* What a dialog lays over the page. The desktop window dims by the same. */
   --scrim: rgba(0, 0, 0, 0.5);

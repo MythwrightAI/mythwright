@@ -4,7 +4,8 @@
 // one; on the Site tab, pages added at their routes and a post page bound
 // to the posts table by its slug; the site opened live as the factory
 // serves it, the blog listing the real records, a form refused in its
-// sentence and then kept as a record of its table; then the site
+// sentence and then kept as a record of its table; its own address
+// opened by somebody not signed in, sent on to it once they sign in; then the site
 // published, and its index.html opened from the folder it was written to:
 // no script errors, headings in order, its language said. The Site tab in
 // the other scheme too, and at a phone's width nothing over anything else.
@@ -14,6 +15,23 @@
 // Shop is given the design library that ships (`design init`), two tables
 // (posts with two records, and leads), and four screens written as an
 // agent would. The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a website made of the screens (`docs/working/design.md`, *Websites*), by the
+// files and by the boxes: the home screen framed at each breakpoint by Alt+B, the
+// tablet frame 768 wide; a padding set on the hero in the tablet frame written at
+// `tablet` and drawn there (and on the phone frame, from the widest down) while
+// the desktop frame keeps its own, the field marked. On the Site tab, a site made,
+// pages added at their routes, a post page bound to the posts table by its slug; a
+// route twice refused in its sentence. The live preview listing the real records
+// and a post's page drawn from its record; the contact form refused in its
+// sentences by the page's script, then sent and kept as a record of leads, seen in
+// the client's table. The site's own address (`/sites/shop?from=mail`) opened
+// signed out: signed in there, sent on to the site with its query (card 1288).
+// Publish, then the published `index.html` opened from the folder: no script
+// errors, headings in order, `lang` said, no script; the published contact page's
+// form refusing in its sentence. The Site tab in the other scheme; nothing crowded
+// at 390 wide.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -265,6 +283,20 @@ try {
   await live.getByRole('status').filter({ hasText: 'Thank you: it was sent.' }).waitFor();
   const leads = (await cli('record', 'list', 'shop', 'leads')).stdout;
   expect(`the form kept as a record of leads (${leads})`, leads.includes('ada@example.com'));
+  // The site's own address opened by somebody not signed in: they sign in, and are sent on to the site with what
+  // its address asked after its `?` (card 1288), not left at the client's page.
+  const stranger = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+  const outside = await stranger.newPage();
+  outside.on('pageerror', (err) => problems.push(`outside: ${err.message}`));
+  await outside.goto(`${url}/sites/shop?from=mail`);
+  await outside.getByLabel('Email').fill('ada@example.com');
+  await outside.getByLabel('Password').fill('correct horse');
+  await outside.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await outside.getByRole('heading', { name: 'The shop', level: 1 }).waitFor();
+  const landed = new URL(outside.url());
+  expect(`signed in, to be sent on to the site with its query, got ${outside.url()}`, landed.pathname.startsWith('/sites/in/') && landed.searchParams.get('from') === 'mail');
+  await outside.screenshot({ path: join(out, `designsite-sent-on-${scheme}.png`) });
+  await stranger.close();
   // And the record seen in the client, in its table.
   await page.goto(`${url}/shop/leads`);
   await page.getByText('ada@example.com').first().waitFor();

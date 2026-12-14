@@ -78,7 +78,7 @@ fn every(from: usize) -> BTreeSet<String> {
 #[tokio::test]
 async fn a_pool_with_three_hundred_waiting_tells_each_once_when_it_is_paused_and_when_it_gives_them_places() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     the_pool(&rig, 1).await;
     rig.event("pool.listening", |event| event.data["pool"] == POOL).await;
 
@@ -163,7 +163,7 @@ impl Scenario for Told {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-queued").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         the_pool(&rig, 1).await;
         rig.event("pool.listening", |event| event.data["pool"] == POOL).await;
         Play::on(rig, &at).await

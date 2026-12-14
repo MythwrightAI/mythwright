@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffOf, diffRound, fedBy, keptInSync, keyGuessed, midnight, once, roundWords, saidBy, shown, stepsOf, syncedWords, syncs, syncsByItself, whenOf, whenText, whenWords } from './fills.ts';
+import { diffOf, diffRound, fedBy, keepsWords, keptBy, keptInSync, retains, keyGuessed, midnight, once, roundWords, saidBy, shown, stepsOf, syncedWords, syncs, syncsByItself, whenOf, whenText, whenWords } from './fills.ts';
 import type { Fill, Round } from './fills.ts';
 
 const round = (more: Partial<Round>): Round => ({ run: 'r', at: 0, status: 'ok', added: 0, changed: 0, removed: 0, refused: 0, ...more });
@@ -198,4 +198,40 @@ test('a file synced by itself says so in plain words, and a round it began says 
   assert.equal(roundWords(round({ came: 'synced', added: 1, began: 'every', late: 'It was due while the factory was stopped.' })), 'On its timer, late · +1 added  ~0 changed  −0 removed');
   assert.equal(roundWords(round({ came: 'same', none: 'the file is as it was', began: 'watch' })), 'As the file changed · Nothing written: the file is as it was');
   assert.equal(roundWords(round({ came: 'synced', added: 1, began: 'asked' })), '+1 added  ~0 changed  −0 removed');
+});
+
+/** A pipeline that keeps Build times to its last 30 days, each night (card 887). */
+function samples(more: Partial<Fill> = {}): Fill {
+  const retain = { table: 'build-times', days: 30, field: 'date', when: 'at 03:00 UTC', deletes: 'trash' };
+  return builds({
+    name: 'Samples',
+    origin: 'retain',
+    contract: { name: 'Samples', fills: 'build-times', source: { kind: '' }, sync: { when: 'each' }, fields: [], retain },
+    steps: { source: { last: 1000, today: 1, from: null }, reads: { today: 1, refused: 0, none: 0 }, shapes: { version: 1 }, writes: { added: 0, changed: 0, removed: 1200, kept: 0 } },
+    ...more,
+  });
+}
+
+test('a table kept to its last days says its timer, its rounds, what it keeps and what it removed, as its four steps', () => {
+  const steps = stepsOf(samples(), () => '2 min ago');
+  assert.deepEqual(
+    steps.map((one) => [one.name, one.words, one.more]),
+    [
+      ['Source', 'At 03:00 (UTC)', 'Kept 2 min ago · 1 today'],
+      ['Reads', '1 round today', 'Rows past 30 days, by date'],
+      ['Shapes', 'Contract v3 · keeps the last 30 days', 'The rest to the Trash'],
+      ['Writes', '−1200 removed', '0 failed'],
+    ],
+  );
+  assert.equal(keepsWords(samples().contract!.retain!), 'Keeps its last 30 days by date, the rest to the Trash');
+});
+
+test('a table kept to its last days is kept by its retention and fed by its filling pipeline alone, and offers no Sync now', () => {
+  const both = [builds(), samples()];
+  assert.deepEqual(fedBy(both, 'build-times').map((one) => one.name), ['Build times']);
+  assert.deepEqual(keptBy(both, 'build-times').map((one) => one.name), ['Samples']);
+  assert.ok(retains(samples()) && !retains(builds()));
+  assert.equal(syncs(samples()), false);
+  assert.equal(roundWords(round({ removed: 1200, windows: 2, began: 'at' })), 'At its time of day · −1200 removed in 2 windows');
+  assert.equal(roundWords(round({ removed: 0, windows: 0, began: 'every' })), 'On its timer · −0 removed');
 });

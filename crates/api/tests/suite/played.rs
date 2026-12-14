@@ -53,7 +53,7 @@ steps:
 /// A node with a project that has `hello` as a behaviour of its own.
 async fn rig(handed: bool) -> Rig {
     let rig = Rig::owned(Rig::with("api-played", |config, _| config.handed = handed).await).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let file = json!({ "path": format!("@blueprints/{}", brand::text_file("hello")), "content": HELLO });
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(file)).await;
@@ -195,7 +195,10 @@ async fn a_daemon_asked_to_stop_at_a_step_that_never_begins_goes_on_and_stops_wh
     };
     // The spawned wait has to be listening before the daemon is asked.
     tokio::task::yield_now().await;
-    assert_eq!(rig.send("/api/system/stop", json!({})).await, json!({ "stopping": true }));
+    // With where its data is, which `down` on this machine waits on.
+    let stopping = rig.send("/api/system/stop", json!({})).await;
+    assert_eq!(stopping["stopping"], json!(true), "{stopping}");
+    assert!(stopping["data"].as_str().is_some_and(|data| data.ends_with("data")), "{stopping}");
     tokio::time::timeout(Duration::from_secs(30), stop).await.expect("the daemon is told to stop").unwrap();
 }
 

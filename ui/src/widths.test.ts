@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { changed, type Field, type View } from './table.ts';
-import { dragged, drawnWhileHeld, fitted, heldRule, NARROWEST, sizedStyle, STEP, stepWidth, WIDEST, widens, widthOf, widthsWith } from './widths.ts';
+import { dragged, drawnWhileHeld, fitted, heldWidth, NARROWEST, sizedStyle, STEP, stayingLeft, stayingRules, stepWidth, WIDEST, widens, widthOf, widthsWith } from './widths.ts';
 
 const field = (name: string, kind = 'text'): Field => ({ name, kind, of: [], required: false });
 const fields = [field('title'), field('points', 'number'), field('due', 'date')];
@@ -86,11 +86,21 @@ test('an arrow on a column edge makes it a step wider or narrower than it is, or
   assert.deepEqual(stepWidth('title', -1, 10)(view(), fields, []).widths, { title: NARROWEST });
 });
 
-test('a cell says its width by the size of its reader\'s text, and a column held is drawn by one rule over its own cells', () => {
+test('a cell says its width by the size of its reader\'s text, and a column held moves only the cells that stay after it', () => {
   assert.equal(sizedStyle(null), null);
   assert.equal(sizedStyle(240), '--cw:calc(240px * var(--size))');
-  const rule = heldRule('7', 3, 251.333);
-  assert.ok(rule.startsWith('.grid[data-width-held="7"] thead tr:last-child > :nth-child(3), '), rule);
-  assert.ok(rule.includes('tbody tr[data-row] > :nth-child(3)') && rule.includes('tfoot tr.grid-figures > :nth-child(3)'), rule);
-  assert.ok(rule.endsWith('{ width: 251.33px; min-width: 251.33px; max-width: 251.33px; }'), rule);
+  // The first of three that stay, dragged: the two after it begin that much further on, and nothing else moves.
+  const stays = ['calc(0px * var(--size) - var(--side, 0px))', 'calc(260px * var(--size) - var(--side, 0px))', 'calc(390px * var(--size) - var(--side, 0px))'];
+  assert.deepEqual(stayingRules('7', 0, stays, 41.333), [
+    '.grid[data-width-held="7"] .stay-1 { left: calc(calc(260px * var(--size) - var(--side, 0px)) + 41.33px) !important; }',
+    '.grid[data-width-held="7"] .stay-2 { left: calc(calc(390px * var(--size) - var(--side, 0px)) + 41.33px) !important; }',
+  ]);
+  assert.equal(stayingLeft(stays[2]!, -20), 'calc(calc(390px * var(--size) - var(--side, 0px)) + -20px)');
+  // The last that stays, or one that does not, moves none.
+  assert.deepEqual(stayingRules('7', 2, stays, 10), []);
+  assert.deepEqual(stayingRules('7', 5, stays, 10), []);
+  assert.deepEqual(stayingRules('7', 0, [], 10), []);
+  assert.equal(heldWidth(-20.006), '-20.01px');
+  assert.equal(heldWidth(251.333), '251.33px');
+  assert.equal(heldWidth(60), '60px');
 });

@@ -13,7 +13,9 @@ import { me } from './store.ts';
 /** One answer, as kept: a choice, a comment or both. */
 export interface Answered {
   nth: number;
+  /** Its choice; several, where the block takes many, between ` | ` (`chosen` lists them). */
   choice: string | null;
+  chosen?: string[] | null;
   comment: string | null;
   by: string;
   who: string;
@@ -27,8 +29,10 @@ export interface Decided {
   choices: string[];
   who: string;
   asks: string[];
+  /** Whether an answer is several of its choices (`many: yes`). */
+  many?: boolean;
   wrong: string | null;
-  answer: { choice: string; by: string; who: string; at: number } | null;
+  answer: { choice: string; chosen?: string[]; by: string; who: string; at: number } | null;
   history: Answered[];
 }
 
@@ -49,7 +53,7 @@ export async function readDecided(page: string, again = false): Promise<void> {
 }
 
 /** Answers block `block` of `page` with a choice, a comment, or both; keeps what the daemon answers at once. */
-export async function decide(page: string, block: string, asked: { choice?: string; comment?: string }): Promise<void> {
+export async function decide(page: string, block: string, asked: Asked): Promise<void> {
   const answer = await call<{ page: string; block: Decided | null }>('POST', `/pages/${encodeURIComponent(page)}/decide`, { block, ...asked });
   const now = answer.block;
   if (!now) return;
@@ -57,18 +61,61 @@ export async function decide(page: string, block: string, asked: { choice?: stri
   pageDecided.value = { ...pageDecided.peek(), [page]: blocks.some((one) => one.block === block) ? blocks : [...blocks, now] };
 }
 
+/** What an answer asks: a choice (several, where the block takes many), words of one's own, or both. */
+export interface Asked {
+  choice?: string | string[];
+  comment?: string;
+}
+
+/** The choices an answer holds: those it lists, or its one choice. */
+export const chosenOf = (answer: Pick<Answered, 'choice' | 'chosen'> | null | undefined): string[] => answer?.chosen ?? (answer?.choice ? [answer.choice] : []);
+
+/**
+ * Where a question is answered: a page's, whose answering takes what commenting on it does, or a message's (card
+ * 1372), whose answering takes what writing in its channel does.
+ */
+export type Where = { page: string } | { message: string; channel: string };
+
+/** What answering a question where it is takes, and what it is called in a sentence. */
+const takes = (where: Where): [string, string] => ('page' in where ? ['records:write', 'comment on the page'] : ['channels:write', 'write in the channel']);
+
 /**
  * Why whoever is signed in may not answer a block for `who`, where they may not: an agent a block for people, a
  * person one for agents, and anybody who may not say something on the page. Nothing where they may.
  */
-export function notTheirs(who: string): string | null {
+export function notTheirs(who: string, where: Where): string | null {
   const principal = me.value?.principal;
   if (!principal) return 'Sign in to answer.';
   const person = principal.kind === 'user';
   if (who === 'people' && !person) return 'Answered by people: an agent never answers for a person.';
   if (who === 'agents' && person) return 'Answered by agents.';
-  if (!covers(principal.scopes, 'records:write')) return 'Answering takes being allowed to comment on the page.';
+  const [scope, said] = takes(where);
+  if (!covers(principal.scopes, scope)) return `Answering takes being allowed to ${said}.`;
   return null;
+}
+
+/**
+ * Why whoever is signed in may not say a comment under a question, where they may not. A comment with no choice
+ * answers nothing (card 1290): a person or an agent says one under any block, an agent under one for people too.
+ */
+export function mayNotReply(where: Where): string | null {
+  const principal = me.value?.principal;
+  if (!principal) return 'Sign in to comment.';
+  if (principal.kind !== 'user' && principal.kind !== 'agent') return 'Commenting takes a person or an agent.';
+  const [scope, said] = takes(where);
+  if (!covers(principal.scopes, scope)) return `Commenting takes being allowed to ${said}.`;
+  return null;
+}
+
+/** Whether a comment under a question is an agent's: marked so wherever it is listed, and a reply, never a choice. */
+export function byAgent(one: Pick<Answered, 'by'>): boolean {
+  return one.by.startsWith('agent:');
+}
+
+/** What History says of one answer: who chose what, who commented, or which agent replied. */
+export function didOf(one: Pick<Answered, 'by' | 'choice' | 'chosen'>): string {
+  if (one.choice) return `chose ${chosenOf(one).join(', ')}`;
+  return byAgent(one) ? 'replied' : 'commented';
 }
 
 stream.on(['topic.decided', 'topic.revised'], (event) => {

@@ -98,7 +98,7 @@ async fn factory(label: &str) -> Rig {
 #[tokio::test]
 async fn a_page_of_no_project_gets_its_visual_from_the_factorys_tutor_kept_as_an_attachment_of_the_page() {
     let rig = factory("api-factory-visuals").await;
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     // A project's tutor is not asked for a page of no project: only the factory's.
     let learn = json!({ "name": "learn-tutor", "adapter": "projects", "project": "learn", "role": "tutor", "template": "helper" });
     rig.send("/api/agents", learn).await;
@@ -175,7 +175,7 @@ async fn a_page_of_no_project_gets_its_visual_from_the_factorys_tutor_kept_as_an
 #[tokio::test]
 async fn a_visual_of_a_page_of_no_project_with_no_tutor_of_the_factorys_or_none_the_asker_may_ask_says_why() {
     let rig = factory("api-factory-visuals-none").await;
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let learn = json!({ "name": "learn-tutor", "adapter": "projects", "project": "learn", "role": "tutor", "template": "helper" });
     rig.send("/api/agents", learn).await;
     let topic = loose(&rig).await;
@@ -304,7 +304,7 @@ async fn a_visual_of_a_page_of_no_project_is_attached_once_whatever_stops_and_it
 /// and its file.
 async fn raced(way: &str) -> (Vec<String>, Vec<Vec<String>>, Value, String) {
     let rig = factory(&format!("api-visualise-raced-{way}")).await;
-    rig.send("/api/projects", json!({ "name": "Learn" })).await;
+    rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     let tutor = json!({ "name": "tutor", "adapter": "visualiser", "project": "learn", "role": "tutor", "template": "helper" });
     rig.send("/api/agents", tutor).await;
     let version = match way {

@@ -39,6 +39,12 @@ pub struct Invite {
     pub scopes: Option<Vec<String>>,
     /// How long the invitation works; unsaid, a day.
     pub lasts: Option<Duration>,
+    /// The role it sits in, as a seat of a review or a council of that role may be given it (card 1336); unsaid, as
+    /// it was, and none for a new one.
+    pub role: Option<String>,
+    /// The program it works with, a word the person gives: a package's name or any other (card 1346); unsaid, as it
+    /// was, and what the agent says as it joins for a new one.
+    pub program: Option<String>,
 }
 
 /// An invitation made: shown once, and kept nowhere here.
@@ -57,11 +63,52 @@ pub struct Joined {
     pub token: String,
     pub scopes: Vec<String>,
     pub project: Option<String>,
+    /// The program its slot says it works with, as the invitation gave it or it said as it joined; none where
+    /// neither did (card 1346).
+    pub program: Option<String>,
 }
 
 /// Where the factory keeps, for each external agent by its name, when it last connected and when it left: a name in
 /// its small durable state (`kv`), which a copy forgets and removing the agent takes away with its slot.
 pub const CONNECTED: &str = "agent.connected";
+
+/// How long an external agent stays connected after its last event stream closes, unless its slot says another
+/// (`Slot::grace`, card 1373): long enough for a program that waits a while, thinks, and waits again
+/// (`agent connect --wait`) to read as connected throughout, short enough that one that has gone reads away soon.
+pub const GRACE: Duration = Duration::from_secs(10);
+
+/// The longest grace a slot may say: an agent that has gone reads as connected for as long as it lasts.
+pub const GRACE_MOST: Duration = Duration::from_secs(3_600);
+
+/// How long `slot` stays connected after its last stream closes, in milliseconds: what its slot says, else the usual.
+pub fn grace_of(slot: &Slot) -> u64 {
+    slot.grace.unwrap_or(GRACE.as_millis() as u64)
+}
+
+/// What `said` comes to as a slot's grace, in milliseconds: a duration as people write it (`30s`, `2m`, `0s` for away
+/// at once), at most [`GRACE_MOST`]; `usual` (or nothing) for the usual, which is none kept.
+pub fn grace_said(said: &str) -> Result<Option<u64>> {
+    let said = said.trim();
+    if said.is_empty() || said.eq_ignore_ascii_case("usual") {
+        return Ok(None);
+    }
+    let ms = kernel::duration::parse(said).map_err(|why| {
+        Error::invalid(format!(
+            "{why}. A grace is how long an external agent stays connected after its last stream closes, as `30s` or \
+             `2m` (`0s` for away at once), or `usual` for {}",
+            kernel::duration::format(GRACE.as_millis() as u64)
+        ))
+    })?;
+    if ms > GRACE_MOST.as_millis() as u64 {
+        return Err(Error::invalid(format!(
+            "a grace of {} is longer than the {} a slot may say: an agent that has gone reads as connected for as \
+             long as it lasts",
+            kernel::duration::format(ms),
+            kernel::duration::format(GRACE_MOST.as_millis() as u64)
+        )));
+    }
+    Ok(Some(ms))
+}
 
 /// How an external agent stands with the factory.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]

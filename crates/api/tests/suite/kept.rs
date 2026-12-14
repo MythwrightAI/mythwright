@@ -51,10 +51,10 @@ pub(crate) async fn person(rig: &Rig, name: &str) -> Person {
 }
 
 /// Turns `kinds` of notice on for whoever `token` is: the work's news, and
-/// what one follows, ring only for whoever chooses them (card 760).
+/// what one follows, are told only whoever chooses them (card 760).
 pub(crate) async fn wants(rig: &Rig, token: &str, kinds: &[&str]) {
     for kind in kinds {
-        let path = format!("/api/notices/chosen/{kind}");
+        let path = format!("/api/inbox/chosen/{kind}");
         let (status, said) = rig.call(Method::PUT, &path, Some(token), Some(json!({ "told": true }))).await;
         assert_eq!(status, StatusCode::OK, "{kind}: {said}");
     }
@@ -795,7 +795,10 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
     let database = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
     database
         .execute_batch(
-            "ALTER TABLE messages DROP COLUMN vouched;
+            "DROP TABLE message_decided;
+             DROP TABLE channel_invites;
+             ALTER TABLE channels DROP COLUMN asks_first;
+             ALTER TABLE messages DROP COLUMN vouched;
              DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
@@ -827,7 +830,10 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE slots DROP COLUMN works;
              ALTER TABLE slots DROP COLUMN commands;
              ALTER TABLE slots DROP COLUMN hears;
-             UPDATE schema_versions SET version = version - 11 WHERE namespace = 'agents';",
+             ALTER TABLE turns DROP COLUMN helpers;
+             ALTER TABLE slots DROP COLUMN program;
+             ALTER TABLE slots DROP COLUMN grace;
+             UPDATE schema_versions SET version = version - 14 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);

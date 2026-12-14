@@ -72,7 +72,7 @@ async fn held(rig: &Rig) -> Vec<(String, Value)> {
 async fn a_board_from_before_takes_the_numbers_its_cards_hold_as_words_once_each_said_in_its_history() {
     for store in ["local", "files"] {
         let rig = Rig::new().await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         applied(&rig, json!({ "source": before(store), "project": "shop", "wait": true })).await;
         let mut ids = Vec::new();
         for (title, priority) in
@@ -141,7 +141,7 @@ async fn a_board_from_before_takes_the_numbers_its_cards_hold_as_words_once_each
 #[tokio::test]
 async fn a_cards_priority_ranks_by_where_its_word_stands_among_what_the_board_offers_as_they_stand_now() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     applied(&rig, json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
     let mut ids = Vec::new();
     for priority in [json!("urgent"), json!("low"), Value::Null] {
@@ -173,7 +173,7 @@ async fn a_cards_priority_ranks_by_where_its_word_stands_among_what_the_board_of
 #[tokio::test]
 async fn a_choice_says_as_what_nothing_stands_for_only_a_word_it_offers() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let declared = |unsaid: &str| {
         format!(
             "blueprint: notes\npermissions: [projects, records]\nsteps:\n  notes: {{ do: collection.ensure, with: {{ name: notes, fields: {{ title: {{ type: text }}, mood: {{ type: choice, of: [glad, sad], unsaid: {unsaid} }} }} }} }}\n"

@@ -535,8 +535,38 @@ the test program in `crates/hosting/standin`.
   `CONTRIBUTING.md`. Each claim names the test files that check it; a
   claim with none is not made, or is put in the row for what is run by
   hand. *What is not held yet*, after the table, is the short list of
-  what is known not to hold (longer in `docs/architecture.md`); add what
+  what is known not to hold, a line each (the long form of each as it
+  stood on 2026-12-12 is in `docs/archive/status-history.md`); add what
   you find and leave, remove it when fixed.
+
+## The client's checks, walked
+
+- The gate does not run the client's checks in `ui/scripts/` (each a
+  daemon and a browser; together about an hour). `cargo xtask walks`
+  does: it builds what they need once (`factory`, `cli-standin`,
+  `kv-cache` and the client), walks each check as `client-checks.md`
+  says one is, in groups side by side, and the resting-rate checks
+  (`restrate`, `restrate-*`) alone after them, since beside the others
+  one read four times the wakes. Its last line is the verdict, naming
+  each check that failed and the file of what it printed; it exits
+  non-zero on any. A script another one imports is a helper and never
+  walked (`xtask::walks::checks`).
+- `--changed-since REV` walks the checks changed since that commit
+  (committed or not, and new files) and every check importing a changed
+  helper, with the walkthrough; `--only a,b` and `--except a,b` name them;
+  `--groups N` (by default as many as the processors and memory allow, at
+  most three: three beside other work once took a machine past its memory),
+  `--rounds N` walks each N times, `--limit SECONDS` (twenty minutes) ends
+  one still going, with everything it started. What each printed is
+  `target/xtask/walks/<name>.out` (or `--out DIR`), its pictures under
+  `shots/`, and a line each in `walks.txt` (`name: exit N, S s`), which
+  the next walk reads to give the longest out first.
+- Each check is told who it is in `TESTS_OF` (`xtask::left`), which what
+  it starts carries. What the checks left running is said at the end and
+  fails the walk; what says it is a check's is ended.
+- `BROWSER`, `BROWSER_FLAGS` and `BROWSER_LIBS` are handed on;
+  `BROWSER_LIBS` defaults to libraries unpacked under this checkout's
+  `target/tools/browser-libs`, where there are any.
 
 ## Budgets
 

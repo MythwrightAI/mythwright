@@ -515,6 +515,23 @@ happens when the daemon stops in the middle of any of this is in
   Something new that gives an instance a text does one or the other, never
   both.
 
+## A step on another device
+
+- A step with `device:` naming another device is sent there through the
+  gateway (`Remote::run_action`), by whoever holds `fleet:write`. It waits
+  for a device that is not linked, saying so in its log, and fails after
+  the hub's grace (`gateway::hub::DEFAULT_GRACE`).
+- A step whose action could run on a linked device from what its step hands
+  it (`ActionSpec::sendable`) and whose step names none asks the runner's
+  `Remote::placed` where it goes: here, on a device the factory names, or
+  nowhere, with the sentence it is refused with (`elsewhere.rs`). Only a
+  factory started with `--runs nothing` answers anything but here
+  (`gateway::programs`, `docs/working/security.md`).
+- The runner knows no device's rule: it asks, and sends as `device:` would.
+  A new action that starts a program another device could run as well says
+  `sendable()`; one only this device can run refuses by itself
+  (`Hosting::may_start`).
+
 ## Runs kept: packed after so many days, each night
 
 The design, its measures and its cards are `docs/design/runs-kept.md`.
@@ -540,13 +557,16 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   conductor's (`Answer::refuses` refuses applying `std/runs-kept`, or
   anything under its key, to anybody but the conductor). A setting
   changed, or the owner's zone, is heard (`conducting::kept::follow`) and
-  the process applied again with it. A project's conductor stopped as the
-  project goes stops it too, looked for once the conductor is stopped
-  (`conductor.stop`); one that a run of the conductor under way applies after
-  that, an action being done to its end, is stopped again by `kept::keep`,
-  which refuses a process made for a conductor no longer there; and deleting
-  a project for good looks again for what runs for it until it finds nothing
-  (`agents::forgotten`). So a project in the Trash or gone has none.
+  the process applied again with it. A project forgotten has its conductor
+  stopped, and then this process, as the forgetting is answered
+  (`conducting::actions::let_go`); the factory's conductor stops either
+  where it finds one live of a project gone (`conductor.stop`, a start
+  after a stop between the two). `kept::keep` and `actions::ensure` look
+  at the project before the apply and after it: one made for a project
+  gone, or for a conductor no longer there, is stopped again and refused.
+  Deleting a project for good looks again for what runs for it until it
+  finds nothing (`agents::forgotten`). So a project in the Trash or gone
+  has none, once its forgetting is answered (card 1378).
 - **The days are the zone's.** The cut is the start of the day so many
   days before today in the zone of `at` (`behaviour::at::Days::cut`), and
   a part is named by the day of that zone its runs ended in

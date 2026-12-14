@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, table};
-use crate::shown::{list, plain, show, text};
+use crate::shown::{list, show, text};
 
 /// The manifest's name inside a package's folder.
 const MANIFEST: &str = "extension.yaml";
@@ -95,6 +95,43 @@ fn taken_in_words(taken: &Value) -> String {
     said
 }
 
+/// Its version and where it came from, as a listing's column says them; nothing for one installed before that
+/// was kept, or offered and not installed.
+fn from_words(extension: &Value) -> String {
+    let origin = &extension["origin"];
+    let path = text(origin, "path");
+    let came = match text(origin, "from") {
+        "" => return String::new(),
+        "program" => format!("came with the program at {}", text(origin, "program")),
+        "text" => "from a manifest's text".to_string(),
+        from => format!("from the {from} {path}"),
+    };
+    let changed = if origin["changed"] == true { ", changed since" } else { "" };
+    match extension["version"].as_str() {
+        Some(version) => format!("{version}, {came}{changed}"),
+        None => format!("{came}{changed}"),
+    }
+}
+
+/// What is known of an installed copy that differs from the one that came, from where it came from: one
+/// changed since, one as an earlier program left it, or one installed from elsewhere.
+fn copy_words(extension: &Value) -> String {
+    let origin = &extension["origin"];
+    match (text(origin, "from"), origin["changed"] == true) {
+        ("", _) => String::new(),
+        (_, true) => "; the copy was changed since it was installed".to_string(),
+        ("program", false) => {
+            format!("; the copy is as it came with the program at {}, unchanged", text(origin, "program"))
+        }
+        ("text", false) => {
+            "; the copy was installed from a manifest's text, not from the program".to_string()
+        }
+        (from, false) => {
+            format!("; the copy was installed from the {from} {}, not from the program", text(origin, "path"))
+        }
+    }
+}
+
 pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") => {
@@ -125,6 +162,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                             text(extension, "title").to_string(),
                             here,
                             brings,
+                            from_words(extension),
                             behind.to_string(),
                         ]
                     })
@@ -170,8 +208,9 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
                         let differs = text(&extension["differs"], "words");
                         if !differs.is_empty() {
                             said.push_str(&format!(
-                                "\n  {}: the one that came {differs}",
-                                text(extension, "name")
+                                "\n  {}: the one that came {differs}{}",
+                                text(extension, "name"),
+                                copy_words(extension)
                             ));
                         }
                     }
@@ -194,104 +233,79 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         // Read and checked here, as installing reads it, with no daemon asked and nothing installed.
         Some("check") => {
-            println!("{}", agents::brought::checked(Path::new(args.need(2, "the package's folder")?))?)
+            let given = args.need(2, "the package's folder, or its archive")?;
+            println!("{}", agents::brought::checked(Path::new(given))?)
         }
         Some("add") => {
-            let wanted =
-                args.need(2, "the package's folder, or the name of one that came with the product")?;
-            let given = Path::new(wanted);
-            let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
-            let body = match std::fs::read_to_string(&manifest) {
-                // What its manifest may name beside it goes with it.
-                Ok(source) => {
-                    let folder = manifest.parent().unwrap_or(Path::new("."));
-                    json!({ "source": source, "files": agents::extension::beside(folder) })
-                }
-                // Not a file here: one of those the daemon has beside it.
-                Err(_) if !wanted.contains(['/', '\\', '.']) => json!({ "name": wanted }),
-                Err(err) => {
-                    return Err(format!(
-                        "cannot read {}: {err}. A package is a folder with an `{MANIFEST}` in it.",
-                        manifest.display()
-                    ));
-                }
-            };
-            let added = client.post("/api/packages", body).await?;
-            show(client, &added, || {
-                let name = text(&added, "name");
-                let mut said = format!("`{name}` is installed");
-                if added["agent"] == true {
-                    said.push_str(&format!(
-                        "; agents can run on it: `{} agent add <name> --adapter {name}`",
-                        brand::CLI
-                    ));
-                }
-                let done: Vec<&str> = actions(&added).map(|action| text(action, "name")).collect();
-                if let Some(first) = done.first() {
-                    said.push_str(&format!(
-                        "\nit brings actions for a blueprint to decide: {} (`{} actions {first}`)",
-                        done.join(", "),
-                        brand::CLI
-                    ));
-                }
-                if let Some(reads) = variables(&added) {
-                    said.push_str(&format!("\nits program {reads}, and of it nothing else"));
-                }
-                for behaviour in behaviours(&added) {
-                    said.push_str(&format!("\nit brings `{behaviour}`: `{} apply {behaviour}`", brand::CLI));
-                }
-                let passed = retired(&added);
-                if !passed.is_empty() {
-                    said.push_str(&format!(
-                        "\nnote: its manifest still says texts of 0.1.0's blueprints, which are no longer run and are passed over: {}",
-                        passed.join(", ")
-                    ));
-                }
-                if added["available"] != true {
-                    said.push_str(&format!(
-                        "\nnote: its program, `{}`, is not installed on the daemon's device yet",
-                        text(&added, "program")
-                    ));
-                    if !text(&added, "install").is_empty() {
-                        said.push_str(&format!(". {}", text(&added, "install")));
-                    }
-                }
-                said
-            });
+            let wanted = args.words_from(2);
+            if wanted.is_empty() {
+                args.need(
+                    2,
+                    "the package's folder, its archive (with `--sha256 <hex>`), or the name of one that came with \
+                     the product; several are installed together",
+                )?;
+            }
+            let hashes = args.values("sha256");
+            if wanted.len() > 1 && !hashes.is_empty() && hashes.len() != wanted.len() {
+                return Err(format!(
+                    "{} packages were given and {} `--sha256`: give one `--sha256` for each, in the same order, or \
+                     none",
+                    wanted.len(),
+                    hashes.len()
+                ));
+            }
+            let mut bodies = Vec::new();
+            for (at, one) in wanted.iter().enumerate() {
+                bodies.push(asked_body(one, hashes.get(at).copied())?);
+            }
+            if bodies.len() == 1 {
+                let added = client.post("/api/packages", bodies.remove(0)).await?;
+                show(client, &added, || added_words(&added, !hashes.is_empty()));
+            } else {
+                let added = client.post("/api/packages", json!({ "packages": bodies })).await?;
+                show(client, &added["packages"], || {
+                    let mut said: Vec<String> = list(&added["packages"])
+                        .iter()
+                        .map(|one| added_words(one, !hashes.is_empty()))
+                        .collect();
+                    let names: Vec<&str> =
+                        list(&added["packages"]).iter().map(|one| text(one, "name")).collect();
+                    said.push(format!("installed together, as one step: {}", names.join(", ")));
+                    said.join("\n")
+                });
+            }
         }
         Some("update") => {
-            let names: Vec<String> = if args.has("all") {
-                let found = client.get("/api/packages").await?;
-                behind(&found).into_iter().map(str::to_string).collect()
-            } else {
-                let wanted = args.need(
+            let named = args.words_from(2);
+            if !args.has("all") && named.len() == 1 {
+                let name = &named[0];
+                let taken = client.post(&format!("/api/packages/{name}/update"), json!({})).await?;
+                show(client, &taken, || taken_in_words(&taken));
+                return Ok(());
+            }
+            if !args.has("all") && named.is_empty() {
+                args.need(
                     2,
                     "the package's name, or `--all` for every installed package that is not the one that came \
                      with this installation",
                 )?;
-                vec![wanted.to_string()]
-            };
-            // Each is said as it is taken: one that is refused stops there,
-            // with those before it taken and said.
-            let mut all = Vec::new();
-            for name in names {
-                let taken = client.post(&format!("/api/packages/{name}/update"), json!({})).await?;
-                if !args.has("all") {
-                    show(client, &taken, || taken_in_words(&taken));
-                } else if !client.json {
-                    println!("{}", plain(&taken_in_words(&taken)));
+            }
+            // Taken as one step, all or none: two that each need the other's new version go together.
+            let body = if args.has("all") { json!({}) } else { json!({ "names": named }) };
+            let taken = client.post("/api/packages/update", body).await?;
+            let all = taken["packages"].as_array().cloned().unwrap_or_default();
+            show(client, &Value::Array(all.clone()), || {
+                if all.is_empty() {
+                    return "every installed package is already the one that came with this installation"
+                        .into();
                 }
-                all.push(taken);
-            }
-            if args.has("all") {
-                // Asked for as JSON, all of them are one list, which may hold nothing.
-                show(client, &Value::Array(all.clone()), || match all.is_empty() {
-                    true => {
-                        "every installed package is already the one that came with this installation".into()
-                    }
-                    false => String::new(),
-                });
-            }
+                let mut said: Vec<String> = all.iter().map(taken_in_words).collect();
+                let together: Vec<&str> = list(&taken["together"]).iter().filter_map(Value::as_str).collect();
+                if together.len() > 1 {
+                    said.push(format!("taken together, as one step: {}", together.join(", ")));
+                }
+                said.join("\n")
+            });
         }
         Some("remove") => {
             let name = args.need(2, "the package's name")?;
@@ -368,4 +382,95 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What `POST /api/packages` is sent for one package as `package add` names it: its folder or manifest's file,
+/// its archive, or the name of one that came with the product.
+fn asked_body(wanted: &str, sha256: Option<&str>) -> Result<Value, String> {
+    let given = Path::new(wanted);
+    // Where it was, as whoever installs it names it, is kept with it.
+    let path = || std::path::absolute(given).unwrap_or_else(|_| given.to_path_buf()).display().to_string();
+    if agents::brought::is_archive(given) {
+        use base64::Engine;
+        let bytes = std::fs::read(given).map_err(|err| format!("cannot read {}: {err}", given.display()))?;
+        let archive = base64::engine::general_purpose::STANDARD.encode(bytes);
+        return Ok(json!({ "archive": archive, "sha256": sha256, "path": path() }));
+    }
+    let manifest = if given.is_dir() { given.join(MANIFEST) } else { given.to_path_buf() };
+    match std::fs::read_to_string(&manifest) {
+        // What its manifest may name beside it goes with it.
+        Ok(source) => {
+            let folder = manifest.parent().unwrap_or(Path::new("."));
+            let from = if given.is_dir() { "folder" } else { "file" };
+            Ok(json!({
+                "source": source, "files": agents::extension::beside(folder), "from": from,
+                "path": path(), "sha256": sha256,
+            }))
+        }
+        // Not a file here: one of those the daemon has beside it.
+        Err(_) if !wanted.contains(['/', '\\', '.']) => {
+            if sha256.is_some() {
+                return Err(format!(
+                    "`{wanted}` came with the program, which is not checked by a hash: `--sha256` is for a folder or \
+                     an archive"
+                ));
+            }
+            Ok(json!({ "name": wanted }))
+        }
+        Err(err) => Err(format!(
+            "cannot read {}: {err}. A package is a folder with an `{MANIFEST}` in it, or an archive of one (.tar, \
+             .tar.gz, .tgz or .zip).",
+            manifest.display()
+        )),
+    }
+}
+
+/// What installing a package came to, as the daemon answered: its version, what it brings and what it needs here.
+fn added_words(added: &Value, hashed: bool) -> String {
+    let name = text(added, "name");
+    let mut said = match added["version"].as_str() {
+        Some(version) => format!("`{name}` {version} is installed"),
+        None => format!("`{name}` is installed"),
+    };
+    if added["agent"] == true {
+        said.push_str(&format!("; agents can run on it: `{} agent add <name> --adapter {name}`", brand::CLI));
+    }
+    let done: Vec<&str> = actions(added).map(|action| text(action, "name")).collect();
+    if let Some(first) = done.first() {
+        said.push_str(&format!(
+            "\nit brings actions for a blueprint to decide: {} (`{} actions {first}`)",
+            done.join(", "),
+            brand::CLI
+        ));
+    }
+    if let Some(reads) = variables(added) {
+        said.push_str(&format!("\nits program {reads}, and of it nothing else"));
+    }
+    if hashed {
+        said.push_str(&format!(
+            "\nits SHA-256 is the one given ({}), {}",
+            text(&added["origin"], "sha256"),
+            from_words(added)
+        ));
+    }
+    for behaviour in behaviours(added) {
+        said.push_str(&format!("\nit brings `{behaviour}`: `{} apply {behaviour}`", brand::CLI));
+    }
+    let passed = retired(added);
+    if !passed.is_empty() {
+        said.push_str(&format!(
+            "\nnote: its manifest still says texts of 0.1.0's blueprints, which are no longer run and are passed over: {}",
+            passed.join(", ")
+        ));
+    }
+    if added["available"] != true {
+        said.push_str(&format!(
+            "\nnote: its program, `{}`, is not installed on the daemon's device yet",
+            text(added, "program")
+        ));
+        if !text(added, "install").is_empty() {
+            said.push_str(&format!(". {}", text(added, "install")));
+        }
+    }
+    said
 }

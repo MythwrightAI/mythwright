@@ -85,7 +85,7 @@ export function named(said: string | null | undefined): Tab | null {
  * with the panel, which is away whenever what is shown is; elsewhere only
  * with the panel folded away and the rail hidden by its key. Otherwise the
  * page's own head is the top of the page, as a web page's is (card 1255:
- * the mark is on the rail, the bell's notifications are the inbox's). In
+ * the mark is on the rail, and since card 1307 what was the bell is lines of the inbox). In
  * the window the row of tabs is that bar, always.
  */
 export function barShown(side: boolean, phone: boolean, rail = true): boolean {

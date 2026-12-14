@@ -23,13 +23,19 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
     let named = |table: &str| match table {
         "project_files" | "collections" | "workspace_projects" => "kept.project",
         "channels" => "kept.name",
+        // An id a project had, by itself.
+        "project_aliases" => "kept.alias",
         // Whoever makes a channel is in it under their own name: a row
         // of who is in one is named after its channel.
         "channel_members" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // So is what a channel keeps to hand, and the tabs it pins.
-        "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        "channel_docs" | "channel_pins" | "channel_invites" => {
+            "(SELECT name FROM channels WHERE id = kept.channel)"
+        }
         // And what somebody saved of what was said there.
-        "saved_messages" | "message_reactions" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        "saved_messages" | "message_reactions" | "message_decided" => {
+            "(SELECT name FROM channels WHERE id = kept.channel)"
+        }
         // A line of somebody's inbox they saved, by the line.
         "saved_lines" => "kept.line",
         // Which tellings raised a line, by the line.
@@ -41,6 +47,8 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "record_history" | "record_earlier" => "kept.record",
         "sessions" => "kept.token",
         "invites" => "kept.code",
+        "issuers" => "kept.name",
+        "issued_nonces" => "kept.nonce",
         // A choice of theme is the account's that made it.
         "themes_chosen" => "kept.account",
         // So is how somebody arranged the side panel, and what they changed of a view.

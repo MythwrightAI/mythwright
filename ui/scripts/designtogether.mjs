@@ -16,12 +16,34 @@
 // Ada owns the factory and invites Nell; Shop is given the design library
 // that ships (`design init`), whose canvas has the sign-in screen on it.
 // The environment variables are those of walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// designing together (`docs/working/design.md`, *Designing together*), Ada in
+// the dark and Nell in the light, each in a browser of their own: each sees the
+// other's face at the canvas's head; Nell's pointer over her heading drawn over
+// Ada's heading at Ada's zoom, and still after Ada zooms and pans; Nell's
+// selection outlined on Ada's board in her colour, over Ada's heading. Ada
+// writes the link's words, Nell the heading's while Ada has the link selected:
+// both in the file, Ada's selection kept; Ada's undo takes back her words
+// alone. C and a press pin a comment to the heading, kept by its node; Nell
+// opens it and answers with @Ada chosen from those offered, the pin counting
+// two on Ada's board; the heading moved after the lead by the arrow, the pin on
+// it on both boards. The history naming both; a version named, the heading
+// changed, the version opened read-only (nothing to add with), compared with
+// now (both sides, the change outlined), Changes the screen's file line by line
+// at 1280 and 390, inside its box and as wide as the compare (card 1281), Side
+// by side the pictures again, restored, and the versions before and after the
+// restore listed by `design versions`. Nell follows Ada by her face to Ada's
+// zoom, and her own key stops it; the Comments panel lists the pin, Resolve
+// hides it, Show resolved shows it again. At 390 wide in the dark and the
+// light, the Comments panel open, nothing crowded.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { sideSettled } from './drawer.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
@@ -285,6 +307,49 @@ try {
   expect('the version and now side by side', (await compared.locator('.design-side').count()) === 2);
   await until(ada, () => [...document.querySelectorAll('.design-compare iframe')].some((frame) => frame.contentDocument?.querySelector('[data-changed]')), null, 'the changed nodes outlined');
   await ada.screenshot({ path: join(out, 'designtogether-compare-dark.png') });
+  // Changes: the screen's file line by line as a code review draws a change (card 1281), the version's heading taken
+  // out and now's put in; on a phone's width too, inside its box and nothing of the page sideways.
+  const compareView = ada.locator('.design-compare > .diff-view');
+  await compareView.getByRole('tab', { name: 'Changes', exact: true }).click();
+  const fileDiff = compared.locator('.line-diff');
+  await shown(fileDiff, "the screen's file drawn line by line");
+  expect('no pictures while Changes is chosen', (await compared.locator('.design-side').count()) === 0);
+  let putAway = false;
+  for (const width of [1280, 390]) {
+    await ada.setViewportSize({ width, height: 860 });
+    // Narrowed, the side panel lies over the page as a phone's does: put away, as a phone's is, to see the page.
+    const collapse = ada.getByRole('button', { name: 'Collapse the side panel', exact: true });
+    if (width < 760 && (await collapse.count()) > 0 && (await collapse.first().isVisible())) {
+      await collapse.first().dispatchEvent('click');
+      await until(ada, () => !document.querySelector('.shell > .sidebar, .side-leaving, .side-under-leaving'), null, 'the side panel put away');
+      putAway = true;
+    }
+    const drawn = await fileDiff.evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      const lines = [...one.querySelectorAll('.line-diff-line')];
+      return {
+        removed: lines.filter((line) => line.dataset.kind === 'removed').map((line) => line.textContent),
+        added: lines.filter((line) => line.dataset.kind === 'added').map((line) => line.textContent),
+        outside: lines.filter((line) => line.getBoundingClientRect().right > box.right + 0.5).length,
+        right: box.right,
+        wide: box.width,
+        room: one.closest('.design-compare').clientWidth,
+        within: one.scrollWidth - one.clientWidth,
+        window: window.innerWidth,
+      };
+    });
+    expect(`at ${width}, the heading's words taken out and put in, got ${JSON.stringify([drawn.removed, drawn.added])}`, drawn.removed.some((line) => line.includes('Welcome back')) && drawn.added.some((line) => line.includes('Check out')));
+    expect(`at ${width}, every line inside the difference, as wide as the compare, got ${JSON.stringify(drawn)}`, drawn.outside === 0 && drawn.within <= 0 && drawn.right <= drawn.window + 0.5 && drawn.wide >= drawn.room - 40);
+    await fileDiff.scrollIntoViewIfNeeded();
+    await ada.screenshot({ path: join(out, `designtogether-compare-changes-${width}.png`) });
+  }
+  await ada.setViewportSize({ width: 1440, height: 960 });
+  if (putAway) {
+    await ada.getByRole('button', { name: 'Expand the side panel', exact: true }).first().dispatchEvent('click');
+    await sideSettled(ada);
+  }
+  await compareView.getByRole('tab', { name: 'Side by side', exact: true }).click();
+  await shown(compared.locator('.design-side').first(), 'the pictures again with Side by side');
   await bar.getByRole('button', { name: 'Restore', exact: true }).click();
   await saved((screen) => find(screen.root, 'heading').props.text === 'Welcome back', 'as the version had it');
   await bar.waitFor({ state: 'detached' });

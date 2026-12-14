@@ -22,7 +22,7 @@ fn write(dir: &Path, path: &str, text: &str) {
 
 /// A project `shop` with its mockups made, and where its folder is.
 async fn shop(rig: &Rig) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let asked = json!({ "blueprint": "std/mockups", "project": "shop", "wait": true });
     let applied = rig.send("/api/apply", asked).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -311,6 +311,14 @@ async fn a_way_in_is_for_whoever_may_read_the_project_and_lasts_a_while() {
     assert_eq!(signed_in.status(), StatusCode::SEE_OTHER);
     let path = signed_in.headers()[header::LOCATION].to_str().unwrap().to_string();
     assert_eq!(fetch(&rig, &path).await.status(), StatusCode::OK);
+    // What was asked after its `?` goes with it, as it came.
+    let asked = plain
+        .get(format!("{}/mockups/{id}?step=3&say=a+b%26c", rig.url))
+        .bearer_auth(&rig.token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(asked.headers()[header::LOCATION].to_str().unwrap(), format!("{path}?step=3&say=a+b%26c"));
 
     // It lasts a while and no longer.
     clock.advance(Duration::from_secs(59 * 60));

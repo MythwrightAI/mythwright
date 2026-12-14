@@ -156,8 +156,15 @@ try {
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
   await drawer.getByText('meet nowhere, so the merge is clean').first().waitFor();
-  const card = await drawer.innerText();
-  expect(`the card to say both changes, got ${card}`, card.includes('-An older first line.') && card.includes('+Say what you changed, in a line.'));
+  // Each diff in it drawn as a code review draws a change (card 1281): a line taken out and a line put in, each by its kind.
+  const lines = await drawer.locator('.line-diff-line:is([data-kind="removed"], [data-kind="added"])').evaluateAll((all) =>
+    all.map((line) => {
+      const text = line.querySelector('.line-diff-text').cloneNode(true);
+      text.querySelector('.line-diff-said')?.remove();
+      return `${line.dataset.kind === 'removed' ? '-' : '+'}${text.textContent}`;
+    }),
+  );
+  expect(`the card to say both changes, got ${lines.join(' | ') || (await drawer.innerText())}`, lines.includes('-An older first line.') && lines.includes('+Say what you changed, in a line.'));
   await page.screenshot({ path: `${out}/shaped-4-card.png` });
 
   // ---- taken, the file holds both

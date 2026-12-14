@@ -14,7 +14,7 @@ const DOC: &str = "shop-docs:guides:install";
 const TEXT: &str = "# Installing it\n\n## On Linux\n\nThen run the second step, which is short.\n";
 
 async fn library(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
     std::fs::create_dir_all(dir.join("docs/guides")).unwrap();

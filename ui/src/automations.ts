@@ -87,7 +87,7 @@ export const WHENS: { when: When; says: string; more: string }[] = [
 /** What one may do, in the order it is offered, each as it is offered. */
 export const DOINGS: { do: Step['do']; says: string }[] = [
   { do: 'tell', says: 'Send an inbox message' },
-  { do: 'ring', says: 'Ring a bell' },
+  { do: 'ring', says: 'Send an inbox notice' },
   { do: 'say', says: 'Say it in a channel' },
   { do: 'set', says: 'Set a property' },
   { do: 'ask', says: 'Ask an agent' },
@@ -190,13 +190,9 @@ export function stepWords(step: Step, as: Saying): string {
     return `set ${field ? heading(field) : step.field || 'a property'} to ${to}`;
   }
   if (step.do === 'tell') return `send ${and(step.to.map(as.who)) || 'nobody'} an inbox message`;
-  if (step.do === 'ring') return `ring ${whose(and(step.to.map(as.who)) || 'nobody')} bell`;
+  if (step.do === 'ring') return `send ${and(step.to.map(as.who)) || 'nobody'} an inbox notice`;
   if (step.do === 'say') return `say it in #${as.channel(step.channel) || '…'}`;
   return `ask ${(step.do === 'ask' && step.agent) || 'an agent'}`;
-}
-
-function whose(who: string): string {
-  return who === 'you' ? 'your' : `${who}’s`;
 }
 
 /** What it does in a sentence: `When a row comes to match Seconds is greater than 1200, send you an inbox message.` */

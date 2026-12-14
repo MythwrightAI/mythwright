@@ -71,7 +71,7 @@ function offsetOf(all: ReturnType<typeof textOf>, node: Node, offset: number): n
 }
 
 /** What words chosen in a part are, as a comment keeps them; nothing where they are no words, or too many. */
-function anchorIn(part: HTMLElement, range: Range): Anchor | null {
+export function anchorIn(part: HTMLElement, range: Range): Anchor | null {
   const all = textOf(part);
   const from = offsetOf(all, range.startContainer, range.startOffset);
   const to = offsetOf(all, range.endContainer, range.endOffset);
@@ -83,7 +83,7 @@ function anchorIn(part: HTMLElement, range: Range): Anchor | null {
 }
 
 /** Where a comment's words are in a part as it is now: of the places its words are, the one whose words either side are most like those kept. */
-function rangeOf(part: HTMLElement, anchor: Anchor): Range | null {
+export function rangeOf(part: HTMLElement, anchor: Anchor): Range | null {
   const all = textOf(part);
   const text = flat(all.text);
   const quote = flat(anchor.quote);

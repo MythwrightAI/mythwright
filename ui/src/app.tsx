@@ -1,7 +1,9 @@
 // The frame: the rail, the side panel, the workbench of tabs, and the drawer.
 
 import { news } from './releases.ts';
+import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
+import { seatChannelsOf } from './seatchannels.ts';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
@@ -54,7 +56,7 @@ import {
 } from './store.ts';
 import { holdBand, holdWhere } from './drawerband.ts';
 import { drawerText, drawerWorn } from './drawerread.ts';
-import { peekOf } from './views/docpeek.tsx';
+import { peekOf } from './views/peeked.ts';
 import type { SideView, Tab } from './store.ts';
 import { opensOut } from './drawerpage.ts';
 import { openedOut } from './views/drawerout.tsx';
@@ -380,7 +382,7 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 /** A tray with something in it, on the rail's grid: the inbox. */
 const INBOX = 'M2.5 10.5l2-6.5h9l2 6.5v4h-13zM2.5 10.5h3.6l.9 1.8h4l.9-1.8h3.6';
 
-/** The far-left strip: which view the side panel shows, and at its foot the page about the program and the way to System. */
+/** The far-left strip: which view the side panel shows, and at its foot who is signed in, the way to System and, last, the page about the program. */
 function Rail() {
   // One size and one weight of line for everything on the rail. Drawn on
   // a grid of 18 and shown a little larger: at 18 they read as small beside
@@ -406,11 +408,6 @@ function Rail() {
   );
   return (
     <div class="rail">
-      {/* The program itself, by its mark, at the top of the rail over the channels (card 1255; at the end of the row of tabs
-          from card 1020, and on a phone at the rail's foot): the page about it, opened as the settings are. */}
-      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
-        {signs.mark(20)}
-      </button>
       {view('channels', CHANNELS_CALLED, icon('M2.5 3.5h13v8.5H8.2L5 14.8V12H2.5z'))}
       {/* Just after the channels: the pages (the code's topics), a place of their own, drawn as the panel's own signs are. */}
       {view('topics', 'Pages', signs.topic(20))}
@@ -419,7 +416,8 @@ function Rail() {
       <InboxRail icon={icon(INBOX)} />
       {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
       {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
-      {view('extensions', 'Extensions', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
+      {/* A plug, the panel's own sign for Extensions (card 1311), drawn at the rail's size as Pages is. */}
+      {view('extensions', 'Extensions', signs.plug(20))}
       <span class="grow" />
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
@@ -433,6 +431,12 @@ function Rail() {
       <button class="rail-button" aria-label="System" aria-description={news.value ? 'There is something new' : undefined} data-tip="System" onClick={() => openTab({ kind: 'settings' })}>
         {icon(COG)}
         {news.value && <span class="help-new" aria-hidden="true" />}
+      </button>
+      {/* The program itself, by its mark, the rail's last item, under System (card 1295: the owner asked for the logo as the
+          last item; at its top over the channels from card 1255, at the end of the row of tabs from card 1020): the page
+          about it, opened as the settings are. */}
+      <button class="rail-button rail-about" aria-label={about} data-tip={about} onClick={() => openTab({ kind: 'about' })}>
+        {signs.mark(20)}
       </button>
       {/* The mark beside the place pressed, which slides to the one pressed next. */}
       <SlideMark axis="y" chosen='.rail-button[aria-pressed="true"]' />
@@ -461,11 +465,14 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
         {members.map((member) => (
-          <Who key={member.actor} member={member} class={classes('nav-who', kind)}>
-            {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
-            <span class="truncate">{member.name}</span>
-            {member.actor === me.value?.actor && <span class="faint">you</span>}
-          </Who>
+          <Fragment key={member.actor}>
+            <Who member={member} class={classes('nav-who', kind)}>
+              {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
+              <span class="truncate">{member.name}</span>
+              {member.actor === me.value?.actor && <span class="faint">you</span>}
+            </Who>
+            {kind === 'council' && <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />}
+          </Fragment>
         ))}
         {members.length === 0 && <span class="nav-who faint">nobody yet</span>}
       </Fold>
@@ -499,6 +506,36 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           {group('Councils', 'council')}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A blind council's seat channels, nested under it as Notion nests a page under its parent (card 1334): each by the
+ * agent it is of, with its lock, opening the channel as a tab. Only those the reader has, so whoever did not add the
+ * council sees none.
+ */
+function SeatChannels({ asking, council }: { asking: Channel; council: string }) {
+  const seats = seatChannelsOf(channels.value, asking, council);
+  if (seats.length === 0) return null;
+  return (
+    <div class="tree seat-channels" aria-label={`Where the seats of @${council} answer`}>
+      {seats.map(({ agent, channel: seat }) => {
+        const tab: Tab = { kind: 'channel', id: seat.id };
+        const current = active.value === tabKey(tab);
+        const count = unread.value[seat.id];
+        return (
+          <div key={seat.id} class={classes('nav-row', 'seat-channel', current && 'current')} data-channel={seat.id}>
+            <button class="nav-item" aria-current={current} title={seat.title ?? agent} onClick={() => openTab(tab)}>
+              <span class="glyph kept-lock" role="img" aria-label="Private" title="Private: read by whoever is in it and nobody else">
+                {signs.lock(13)}
+              </span>
+              <span class="truncate">{agent}</span>
+              {count ? <span class="count">{count}</span> : null}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }

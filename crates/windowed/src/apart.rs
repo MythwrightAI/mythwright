@@ -59,6 +59,9 @@ pub const TABLES: &[(&str, Told)] = &[
     ("sessions", Told::Factory),
     ("credentials", Told::Factory),
     ("invites", Told::Factory),
+    // The issuers the owner named to say who somebody is, and the nonces their statements used: the factory's.
+    ("issuers", Told::Factory),
+    ("issued_nonces", Told::Factory),
     // The record of elevated access, and what was done in each: the
     // factory's, and it goes into a copy whole, as its history does.
     ("elevations", Told::Factory),
@@ -93,6 +96,8 @@ pub const TABLES: &[(&str, Told)] = &[
     ("member_defaults", Told::Factory),
     // The list a project is found in.
     ("projects", Told::Factory),
+    // The ids projects had, each an alias of the project it is now: the factory's, as the list is.
+    ("project_aliases", Told::Factory),
     // What a scan last saw of a project's files.
     ("project_files", Told::Says("project")),
     // A channel, who is in it, what was said there and what is attached
@@ -103,10 +108,14 @@ pub const TABLES: &[(&str, Told)] = &[
     // What a channel keeps to hand: the channel's, whatever project it names.
     ("channel_docs", Told::Factory),
     ("channel_pins", Told::Factory),
+    // Who was invited to a channel, and what came of it: the channel's (card 278).
+    ("channel_invites", Told::Factory),
     // What somebody saved of what was said: theirs, kept with the channel.
     ("saved_messages", Told::Factory),
     // Reactions on what was said: the message's, kept with the channel (card 1168).
     ("message_reactions", Told::Factory),
+    // Answers to what was asked in a message: the message's, kept with the channel (card 1372).
+    ("message_decided", Told::Factory),
     // The factory's own emoji, with their pictures: everybody's, whatever project (card 1253).
     ("emoji", Told::Factory),
     // What a channel offers of discussions, and each one: the channel's.

@@ -29,7 +29,7 @@ fn listed(tree: &Value, path: &str) -> Option<bool> {
 #[tokio::test]
 async fn a_folder_is_made_empty_with_the_folders_it_is_in_and_said_to_have_been_made() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let mark = rig.mark();
     let (status, entry) = made(&rig, &rig.token, "notes/2026").await;
     assert_eq!(
@@ -55,7 +55,7 @@ async fn a_folder_is_made_empty_with_the_folders_it_is_in_and_said_to_have_been_
 #[tokio::test]
 async fn a_name_that_is_there_already_is_refused_and_what_is_there_is_left_as_it_was() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     made(&rig, &rig.token, "docs").await;
     let kept = json!({ "path": "docs/plan.md", "content": "kept\n" });
     assert_eq!(
@@ -85,7 +85,7 @@ async fn a_name_that_is_there_already_is_refused_and_what_is_there_is_left_as_it
 #[tokio::test]
 async fn a_folder_cannot_be_made_outside_its_project_or_in_what_git_keeps() {
     let rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     for path in ["../outside", "notes/../../outside", "/tmp/outside", ".git/hooks", ".GIT/x", "", "."] {
         let (status, error) = made(&rig, &rig.token, path).await;
@@ -111,7 +111,7 @@ async fn a_folder_cannot_be_made_outside_its_project_or_in_what_git_keeps() {
 #[tokio::test]
 async fn whoever_may_not_write_a_projects_files_makes_no_folder_and_no_file() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let reader = json!({ "name": "reader", "scopes": ["projects:read"] });
     let key = rig.send("/api/credentials", reader).await["token"].as_str().unwrap().to_string();
     let (status, error) = made(&rig, &key, "notes").await;

@@ -7,6 +7,18 @@
 // and K, Ctrl, Shift and /, Ctrl and Page Down, Ctrl, Shift and J or K, Alt and a figure, the slash for the
 // composer, and Ctrl and \ for the side panel. At a phone's width the palette and System › Hotkeys fit, nothing over
 // anything else. Screenshots in dark and light.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// every action a command (`commands.ts`): Ctrl, Shift and P opens the palette of commands, apart from Search
+// everything; "bold" finds Bold first with its keys, and Enter on words chosen in a page's text makes them bold;
+// Bold first again as run lately; nothing found said; the keys the client had before still heard (Ctrl and K both
+// ways, the shortcuts with Ctrl, Shift and /, listed from the keymap, Ctrl, Shift and J or K, Alt and 2, 5 and 1,
+// Ctrl and \\ both ways, Ctrl and Page Down and Up, the slash to the composer and a slash typed there a slash);
+// System › Hotkeys reached from the palette, Search everything given Ctrl, Alt and K by pressing them, heard at once
+// and Ctrl and K no more, Italic given Ctrl and B said as a clash with both lines marked, the terminal's `keymap`
+// reading what was kept, and after a reload and in another browser the keys the same; the keymap written as JSON
+// refused in the daemon's sentence; at 390 px the palette and System › Hotkeys with nothing over anything else;
+// pictures dark and light.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

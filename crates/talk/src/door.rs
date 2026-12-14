@@ -178,6 +178,7 @@ impl Channels {
             alone: asked.alone,
             conversation: false,
             archived: None,
+            asks_first: false,
         };
         self.make(channel, asked.members.to_vec(), by).await.map_err(|refused| taken(refused, &slug))
     }
@@ -221,7 +222,9 @@ impl Channels {
     /// project that is called so and has `by` in it: the first made,
     /// where several are. Nothing of a channel that is there is changed:
     /// asked for kept where an open one has the name, it is refused, so
-    /// that nothing meant for a kept channel is said in an open one.
+    /// that nothing meant for a kept channel is said in an open one. Two
+    /// asked at once for one kept channel are one channel: each looks and
+    /// makes in its turn.
     pub async fn ensure_as(&self, asked: Asked<'_>, by: &Principal) -> Result<Channel> {
         let slug = kernel::text::slug(asked.name);
         // Named by its id (a kept channel's name is its id), or by the
@@ -245,6 +248,13 @@ impl Channels {
             }
             Err(_) => {}
         }
+        // One step at a time from the look to the making: two asking at
+        // once would each find none and each make one, and a kept
+        // channel's name, its own id, is unique to it alone.
+        let _turn = match asked.kept {
+            true => Some(self.memory.ensuring().await),
+            false => None,
+        };
         // The kept channels of that project, as they were made: which is
         // called so is asked of each as `by` finds it.
         let project = asked.project.map(str::to_string);

@@ -44,8 +44,8 @@
 // neither, and nothing new, by the menu or by Settings, and is refused by
 // the daemon. The part is held by the boxes at three widths and a
 // phone's. How many wait unread in a channel the panel leaves out is said
-// by the inbox's place on the rail (a grey dot, and its name) and among the
-// inbox's notifications, by a line that shows the workspace where they wait
+// by the inbox's place on the rail (a grey dot, and its name) and at the head
+// of the inbox, by a line that shows the workspace where they wait
 // in one press, and beside
 // the workspace in the foot's menu; the foot itself holds the workspace
 // alone. What a channel
@@ -69,7 +69,7 @@ import { unfoldAll } from './folded.mjs';
 import { mayNot, workspacePart } from './spacepart.mjs';
 import { movedTo } from './movedto.mjs';
 import { pageErrors } from './networked.mjs';
-import { inboxSaid, showNotifications } from './notified.mjs';
+import { inboxSaid, showInbox } from './notified.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -847,10 +847,10 @@ try {
   await strip('Resources', 'with the panel dragged narrow');
   await edge.dblclick();
   await listed(async () => String(Math.round((await resources.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
-  // One press on its line among the notifications shows the workspace where they wait: it is no longer out of sight,
+  // One press on its line at the head of the inbox shows the workspace where they wait: it is no longer out of sight,
   // and is said where the channel is, in the group somebody put it in.
-  const notices = await showNotifications(page);
-  const press = notices.locator('.notice-elsewhere');
+  const notices = await showInbox(page);
+  const press = notices.locator('.inbox-elsewhere');
   await press.waitFor();
   const pressed = (await press.innerText()).replace(/\s+/g, ' ').trim();
   expect(`the line to say where one press goes, got "${pressed}"`, pressed === `${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of Annex Show it`);

@@ -192,7 +192,7 @@ pub fn styled(stands: &Value) -> String {
 pub fn booting(stands: &Value) -> String {
     let Some(project) = stands["project"].as_str() else {
         return format!(
-            "this factory has no application project to hold {}: the usual mark is shown",
+            "this factory has no application project to hold {}: the usual mark is shown, saying the lines that ship",
             text(stands, "path")
         );
     };
@@ -211,6 +211,7 @@ pub fn booting(stands: &Value) -> String {
     };
     let mut lines =
         vec![one("path", "there", "used", "why"), one("sheet", "sheet_there", "sheet_used", "sheet_why")];
+    lines.push(said_lines(&stands["lines"], project, on));
     if stands["drawn"] == "image" && on {
         lines.push(
             "it moves by its own animations, which a picture in the page begins only once the page has loaded, so it \
@@ -228,6 +229,23 @@ pub fn booting(stands: &Value) -> String {
         lines.push(format!("  {}", said.as_str().unwrap_or_default()));
     }
     lines.join("\n")
+}
+
+/// What the loading screen says under the mark (`start/booting.txt`), in a
+/// line.
+fn said_lines(lines: &Value, project: &str, on: bool) -> String {
+    let path = lines["path"].as_str().unwrap_or("start/booting.txt");
+    let count = lines["count"].as_u64().unwrap_or(0);
+    let each = if count == 1 { "line" } else { "lines" };
+    match (lines["standing"].as_str(), lines["why"].as_str()) {
+        _ if !on => format!("{path} of {project}: nothing said, switched off with the stylesheet"),
+        (Some("refused"), Some(why)) => format!("{path} of {project} is not used: {why}"),
+        _ if count == 0 => format!("{path} of {project} says nothing: the screen shows the mark alone"),
+        (Some("own"), _) => {
+            format!("{path} of {project}: {count} {each} of its own, one at a time as the client starts")
+        }
+        _ => format!("{path} of {project}: the {count} {each} that ship, one at a time as the client starts"),
+    }
 }
 
 /// How the start screen stands, in a line, and its sections, a line each.
@@ -259,4 +277,22 @@ pub fn started(stands: &Value) -> String {
         lines.push(format!("  {}{title}{more}", text(section, "kind")));
     }
     lines.join("\n")
+}
+
+/// The tabs every channel's Tools panel comes with, as `part tools` prints them: whether the file is used, and the tabs.
+pub fn tooled(stands: &Value) -> String {
+    let path = text(stands, "path");
+    let head = match (stands["standing"].as_str(), stands["project"].as_str()) {
+        (Some("refused"), Some(project)) => format!(
+            "{path} of {project} is not used: {}",
+            stands["why"].as_str().unwrap_or("it cannot be read")
+        ),
+        (Some("own"), Some(project)) => format!("{path} of {project}: this factory's own, for every channel"),
+        (_, Some(project)) => format!("{path} of {project}: as it ships"),
+        _ => format!("this factory has no application project to hold {path}: the tabs are as they ship"),
+    };
+    let tabs: Vec<&str> = list(&stands["tabs"]).iter().filter_map(Value::as_str).collect();
+    let said =
+        if tabs.is_empty() { "none: every tab is each person's own".to_string() } else { tabs.join(", ") };
+    format!("{head}\n  every channel comes with: {said}")
 }

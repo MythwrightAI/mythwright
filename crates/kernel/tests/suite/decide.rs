@@ -13,6 +13,9 @@ fn shown(block: &Decide) -> Value {
     let mut said = json!({
         "id": block.id, "question": block.question, "choices": block.choices, "asks": block.asks, "who": block.who,
     });
+    if block.many {
+        said["many"] = json!(true);
+    }
     if block.wrong.is_some() {
         said["wrong"] = json!(true);
     }
@@ -89,4 +92,69 @@ fn a_quoted_block_and_a_tilde_fence_are_blocks_too() {
     let body = "> Keep it?\n>\n> ```decide\n> Yes | No\n> ```\n\nAnd this?\n\n~~~decide\nA | B\n~~~\n";
     let ids: Vec<String> = decide::decides(body).into_iter().map(|one| one.id).collect();
     assert_eq!(ids, ["keep-it", "and-this"]);
+}
+
+#[test]
+fn a_question_in_a_tab_is_found_in_the_pages_order_and_none_is_read_across_the_tabs_edge() {
+    let body = "Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Notes\nShip it?\n\n```decide\nYes | No\n```\n\
+                ## Vote\n```decide\nname: vote\nUp | Down\n```\n````\n```decide\nA | B\n```\n";
+    let read: Vec<(String, String)> =
+        decide::decides(body).into_iter().map(|one| (one.id, one.question)).collect();
+    let said = |id: &str, question: &str| (id.to_string(), question.to_string());
+    assert_eq!(
+        read,
+        [
+            said("ship-it", "Ship it?"),
+            said("ship-it-2", "Ship it?"),
+            said("vote", "Vote"),
+            said("decide", "")
+        ]
+    );
+    assert_eq!(decide::decide_of(body, "vote").unwrap().choices, ["Up", "Down"]);
+}
+
+#[test]
+fn several_choices_are_one_answer_only_where_the_block_says_many_kept_in_its_order() {
+    let blocks =
+        decide::decides("Which?\n\n```decide\nA | B | C\nmany: yes\n```\n\nOne?\n\n```decide\nA | B\n```\n");
+    let asked = |words: &[&str]| words.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    assert_eq!(blocks[0].chosen(&asked(&["c", "1"])).unwrap(), ["A", "C"]);
+    assert_eq!(blocks[0].chosen(&asked(&["B | 3 | b"])).unwrap(), ["B", "C"]);
+    assert_eq!(decide::kept_as(&["A".into(), "C".into()]), "A | C");
+    assert_eq!(blocks[0].still("A | C"), Some(vec!["A".to_string(), "C".to_string()]));
+    assert_eq!(blocks[0].still("A | D"), None, "an answer of a choice no longer there is none");
+    assert!(blocks[1].chosen(&asked(&["A", "B"])).unwrap_err().contains("takes one choice"));
+    assert_eq!(blocks[1].chosen(&asked(&["2"])).unwrap(), ["B"]);
+    assert!(blocks[1].chosen(&[]).is_err());
+}
+
+#[test]
+fn whom_a_block_is_for_is_asked_of_people_agents_and_anyone_alike_and_words_alone_are_anyones() {
+    let block =
+        |who: &str| decide::decides(&format!("Go?\n\n```decide\nYes | No\nwho: {who}\n```\n"))[0].clone();
+    // (person, agent, choosing)
+    assert!(
+        decide::refused(&block("people"), false, true, true).unwrap().contains("never answers for a person")
+    );
+    assert!(decide::refused(&block("people"), false, true, false).is_none(), "an agent replies with words");
+    assert!(decide::refused(&block("people"), false, false, false).is_some(), "a key is neither");
+    assert!(decide::refused(&block("agents"), true, false, true).is_some());
+    assert!(decide::refused(&block("anyone"), false, true, true).is_none());
+    assert_eq!(decide::asked(false, Some("  ")), Err("Say a `choice`, a `comment`, or both.".to_string()));
+    assert_eq!(decide::asked(true, Some(" Fine. ")), Ok(Some("Fine.".to_string())));
+}
+
+#[test]
+fn a_block_takes_up_to_sixteen_choices_one_a_line_or_split_and_several_of_them_where_it_says_many() {
+    let letters: Vec<String> = (b'A'..=b'Q').map(|one| char::from(one).to_string()).collect();
+    let body = format!(
+        "Which?\n\n```decide\n{}\nmany: yes\n```\n\nToo many?\n\n```decide\n{}\n```\n",
+        letters[..16].join("\n"),
+        letters.join(" | ")
+    );
+    let blocks = decide::decides(&body);
+    assert_eq!((blocks[0].choices.len(), &blocks[0].wrong), (16, &None));
+    let asked: Vec<String> = ["16", "10", "a"].iter().map(|one| one.to_string()).collect();
+    assert_eq!(blocks[0].chosen(&asked).unwrap(), ["A", "J", "P"]);
+    assert!(blocks[1].wrong.as_deref().is_some_and(|wrong| wrong.contains("offers 2 to 16 choices")));
 }

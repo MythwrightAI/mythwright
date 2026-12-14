@@ -193,7 +193,7 @@ async fn a_bookmark_in_a_document_a_blueprint_writes_is_fetched_once_as_it_is_wr
     let rig = Rig::new().await;
     let (site, asked) = site().await;
     let url = format!("http://{site}/article");
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let docs = json!({ "blueprint": "std/docs", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", docs).await["finished"]["status"], "ok");
     let loaded = rig.send("/api/blueprints", json!({ "source": DAILY, "file": "daily.js" })).await;
@@ -240,7 +240,7 @@ async fn a_link_of_a_librarys_document_is_read_beside_it_and_framed_only_where_i
     let rig = Rig::new().await;
     let (site, asked) = site().await;
     let (refuses, framed) = (format!("http://{site}/article"), format!("http://{site}/framed"));
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let docs = json!({ "blueprint": "std/docs", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", docs).await["finished"]["status"], "ok");
     turn(&rig, true).await;

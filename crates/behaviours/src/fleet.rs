@@ -23,12 +23,23 @@ use crate::tables;
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "35";
+pub const VERSION: &str = "37";
+
+/// What an external agent's slot says runs it (`extensions::EXTERNAL`), written here as the agents' events say it:
+/// nothing here stands on the crate that keeps slots.
+const OUTSIDE: &str = "external";
 
 fn heard_by() -> Vec<Handler> {
     let project = || json!({ "project": "${params.project}" });
+    // An external agent listed with the project brought in, given a role, stopped or taken away (card 1345): it may
+    // sit in a seat of a review of its role, which is counted where the fleet is arranged.
+    let outside = || json!({ "project": "${params.project}", "adapter": OUTSIDE });
     vec![
         handler("changed", "record.*", project()),
+        handler("outside", "agent.slot.created", outside()),
+        handler("seated", "agent.slot.updated", outside()),
+        handler("stood", "agent.slot.stopped", outside()),
+        handler("gone", "agent.slot.removed", outside()),
         handler("planned", "project.file.changed", project()),
         handler("trouble", "instance.failed", json!({})).own(),
         handler("let_be", "instance.failed", json!({})).own(),
@@ -107,14 +118,21 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before it, whose architect was first told
-/// to put cards in order by a feature that gathers them, which projects
-/// no longer have: a fleet applied under it goes on under what it is now,
-/// and its rows keep their words.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "34".into();
-    was
+/// The same under the versions before it: before its architect was first
+/// told to put cards in order by a feature that gathers them, which
+/// projects no longer have (34); before it was arranged again as an
+/// external agent of the project came, went or took a role (35); and
+/// before its team's `activates` took each blueprint written by its own
+/// permission (`run:<name>`, decision 0034) where it took applying any
+/// (`blueprints:run`, 36). A fleet applied under any goes on under what it
+/// is now, and its rows keep their words; its team's table is declared
+/// anew as it is applied again.
+pub fn was() -> [Stands; 3] {
+    ["34", "35", "36"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -123,6 +141,7 @@ pub fn next(view: &View) -> Value {
     let came = match view.by.as_str() {
         "" => up(&mut steps),
         "changed" => changed(&mut steps),
+        "outside" | "seated" | "stood" | "gone" => outside(&mut steps),
         "planned" => planned(&mut steps),
         "trouble" | "let_be" | "slipped" => trouble(&mut steps),
         _ => Some(()),
@@ -329,6 +348,15 @@ fn changed(steps: &mut Steps) -> Option<()> {
     );
     let said = json!({ "channel": channel(steps), "body": body, "detail": again.error_or("") });
     steps.must("refused", "channel.post", said)?;
+    Some(())
+}
+
+/// An external agent of the project came, went, or was given a role or another: the fleet is arranged again, since
+/// how many look at a card of a review counts those of its role (version 36, card 1345). What arranging says of a
+/// row it could not take is said where a row changed; nothing changed here is a row.
+fn outside(steps: &mut Steps) -> Option<()> {
+    let asked = json!(format!("agent {}", heard_text(steps, "/data/slot")));
+    steps.step("again", "call", handed(steps, channel(steps), asked))?;
     Some(())
 }
 

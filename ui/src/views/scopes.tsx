@@ -39,7 +39,7 @@ export function Scopes({ field, value, onChange }: { field: Field; value: unknow
   const scopes = comesTo(field, value);
   const mine = me.value?.principal.scopes ?? [];
   const areas = meta.value?.scopes ?? [];
-  const beyond = lacking(mine, scopes);
+  const beyond = lacking(mine, scopes, areas);
   const change = (area: string, verbs: string[]) => {
     const next = afterLine(field, value, areas, area, verbs);
     // An empty list is the row saying nothing, which is not holding nothing: it would be given the usual.

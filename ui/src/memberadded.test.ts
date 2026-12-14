@@ -42,8 +42,8 @@ test('inviting a person is offered to whoever may, and the plan is said only to 
 });
 
 test('an invited person is told that registering does not bring them in', () => {
-  assert.match(invitedSaid('#general', true), /they choose Register and enter it\. It works once\. Registering does not bring them into #general: once they have registered, add them here\.$/);
-  assert.match(invitedSaid('porch', false), /somebody in it adds them once they have registered\.$/);
+  assert.match(invitedSaid('#general', false), /they choose Register and enter it\. It works once\. Once they have registered, they are in #general, and told so in their inbox\.$/);
+  assert.match(invitedSaid('porch', true), /they are asked in their inbox to join porch, and join it when they accept\.$/);
 });
 
 test('what is said where nobody can be added from those with an account', () => {

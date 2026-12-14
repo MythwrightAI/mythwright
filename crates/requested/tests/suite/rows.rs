@@ -139,3 +139,41 @@ fn a_turn_handed_to_another_agent_ends_its_row_as_handed_and_begins_one_of_the_a
         (&json!("agent:ranger"), &json!("waiting"), &json!("turn-5"))
     );
 }
+
+#[test]
+fn a_name_said_on_an_articles_words_is_a_row_from_an_article_that_says_its_address() {
+    let named = said(
+        "agent.named",
+        1_000,
+        json!({ "slot": "scout", "by": "user:ada", "from": "article", "place": "page:t-1", "at": "t-1#4",
+                "article": "https://example.com/post", "asked": true, "turn": "turn-9", "project": "shop" }),
+    );
+    let row = after(None, &of(&named, None));
+    assert_eq!(row["from"], "article");
+    assert!(requested::rows::FROM.contains(&"article"), "a choice of the table's `from`");
+    assert_eq!(row["article"], "https://example.com/post");
+    assert_eq!(row["where"], "/resource/page:t-1", "opened on the page that links it");
+    // One said on the page's own words says no article.
+    let mut on_page = named.clone();
+    on_page.data["from"] = json!("page");
+    on_page.data.as_object_mut().unwrap().remove("article");
+    assert_eq!(after(None, &of(&on_page, None)).get("article"), None);
+}
+
+#[test]
+fn a_turn_that_started_helpers_says_how_many_and_what_each_was_given_to_do_and_one_that_started_none_says_nothing()
+ {
+    let mut was = Map::new();
+    for (key, value) in [("status", json!("working")), ("picked_ms", json!(2_000)), ("turn", json!("turn-1"))]
+    {
+        was.insert(key.into(), value);
+    }
+    let helped = json!({ "turn": "turn-1", "ok": true, "helpers": [
+        { "words": "Read the cart", "tokens": 210 }, { "words": "Check the prices" },
+    ] });
+    let row = after(Some(was.clone()), &of(&said("agent.turn.finished", 3_000, helped), Some(&was)));
+    assert_eq!((&row["helpers"], &row["helped"]), (&json!(2), &json!("Read the cart; Check the prices")));
+    let none = json!({ "turn": "turn-1", "ok": true });
+    let row = after(Some(was.clone()), &of(&said("agent.turn.finished", 3_000, none), Some(&was)));
+    assert!(row.get("helpers").is_none() && row.get("helped").is_none(), "{row:?}");
+}

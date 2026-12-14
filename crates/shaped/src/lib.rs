@@ -9,7 +9,7 @@
 //! that ship as JavaScript, the words agents are told, the packages'
 //! manifests, the client's themes, and what the behaviours that ship in
 //! Rust are applied with, the start screen a window shows with no tab
-//! open, and the agent templates, [`templates`]), and an internal project, a library and a board
+//! open, the tabs every channel's Tools panel comes with ([`tooled`]), and the agent templates, [`templates`]), and an internal project, a library and a board
 //! for the person's own notes ([`given`]). A factory from before is offered
 //! the same once, and given it only where somebody says yes ([`offered`]).
 //!
@@ -52,6 +52,7 @@ pub mod telemetry;
 pub mod templated;
 pub mod templates;
 pub mod themes;
+pub mod tooled;
 pub mod upgraded;
 pub mod words;
 
@@ -151,6 +152,10 @@ pub struct State {
     /// where there was none.
     #[serde(default)]
     pub start: Option<String>,
+    /// The hash of the file of the tabs every channel comes with last said
+    /// (`tooled`), nothing where there was none.
+    #[serde(default)]
+    pub tools: Option<String>,
     /// Who vouched for what each agent template of the factory's own says,
     /// by its path ([`templated`]).
     #[serde(default)]
@@ -209,8 +214,10 @@ impl Shaped {
         let state = journal
             .kv_get(NAMESPACE, STATE)
             .await?
-            .and_then(|kept| serde_json::from_value(kept).ok())
+            .and_then(|kept| serde_json::from_value::<State>(kept).ok())
             .unwrap_or_default();
+        // Its files are the factory's own parts, which `files:write` alone never writes (card 1379).
+        studio.projects.parts_in(state.application.clone());
         let shaped = Shaped {
             inner: Arc::new(Inner {
                 journal,
@@ -265,6 +272,7 @@ impl Shaped {
             })
             .await?;
         *self.inner.state.lock().expect("parts lock") = state.clone();
+        self.inner.studio.projects.parts_in(state.application.clone());
         Ok(state)
     }
 

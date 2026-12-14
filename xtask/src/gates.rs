@@ -74,6 +74,15 @@ pub const ALL: &[Gate] = &[
         run: crate::glossary::glossary,
     },
     Gate {
+        name: "prose",
+        slow: false,
+        why: "the public guides and the index of the documents are what somebody new reads first, and a paragraph \
+              of 150 words or more with no break is read as a block and skimmed past; a file is held to the walls \
+              it had when the rule began (its room in `PROSE_ROOM`), so that their count only goes down, and a \
+              new one is broken into shorter paragraphs, a list or a table",
+        run: prose,
+    },
+    Gate {
         name: crate::unsafety::NAME,
         slow: false,
         why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
@@ -153,7 +162,7 @@ pub const ALL: &[Gate] = &[
 const LAYERS: &[&[&str]] = &[
     &["brand", "link", "work", "received", "paged"],
     &["kernel"],
-    &["journal", "behaviour"],
+    &["journal", "behaviour", "sifted"],
     &["runs", "people", "manual", "windowed", "emojis"],
     &["environments"],
     &["runner", "projects"],
@@ -192,7 +201,8 @@ const LAYERS: &[&[&str]] = &[
 
 const MAX_FILE_LINES: usize = 1_000;
 // 25,000 since 2026-12-10, the owner's word (15,000 before, with `agents` 101 lines under it). A file's is unchanged.
-const MAX_CRATE_LINES: usize = 25_000;
+/// Read by `crate-costs` for each row it writes, so a row says the ceiling it was measured under.
+pub(crate) const MAX_CRATE_LINES: usize = 25_000;
 /// A crate that is let past the ceiling for a while, with how far and why.
 /// One that is here is owed a split, and is taken off this list by it.
 ///
@@ -517,14 +527,19 @@ fn layers(repo: &Repo, _: &Scope) -> GateResult {
     if problems.is_empty() { Ok(format!("{} layers", LAYERS.len())) } else { Err(problems) }
 }
 
+/// Whether a file's lines count toward the ceilings: source, and nothing built or brought.
+pub(crate) fn held_source(file: &str) -> bool {
+    let extension = file.rsplit('.').next().unwrap_or_default();
+    SOURCE_EXTENSIONS.contains(&extension) && !file.contains("/dist/") && !file.contains("/vendor/")
+}
+
 fn size(repo: &Repo, _: &Scope) -> GateResult {
     let mut problems = Vec::new();
     let mut per_crate: BTreeMap<String, usize> = BTreeMap::new();
     let members = repo.members();
     let mut largest = (0, String::new());
     for file in repo.files() {
-        let extension = file.rsplit('.').next().unwrap_or_default();
-        if !SOURCE_EXTENSIONS.contains(&extension) || file.contains("/dist/") || file.contains("/vendor/") {
+        if !held_source(&file) {
             continue;
         }
         let lines = line_count(&repo.root.join(&file));
@@ -551,6 +566,29 @@ fn size(repo: &Repo, _: &Scope) -> GateResult {
     } else {
         Err(problems)
     }
+}
+
+/// The walls of prose each public guide may keep, as many as it had when the
+/// `prose` gate began (2026-12-12, card 1332). A file not here may keep none.
+/// The release notes are what each release said, and are not rewritten.
+const PROSE_ROOM: &[(&str, usize)] =
+    &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 10)];
+
+/// The index of the documents and every public guide, held to `PROSE_ROOM`.
+fn prose(repo: &Repo, _: &Scope) -> GateResult {
+    let mut files = Vec::new();
+    for file in repo.files() {
+        let guide =
+            file.strip_prefix("docs/").is_some_and(|name| name.ends_with(".md") && !name.contains('/'));
+        if !guide {
+            continue;
+        }
+        let Some(text) = repo.read(&file) else { continue };
+        if file == "docs/README.md" || xtask::prose::public(&text) {
+            files.push((file, text));
+        }
+    }
+    xtask::prose::judged(&files, PROSE_ROOM)
 }
 
 fn sleeps(repo: &Repo, _: &Scope) -> GateResult {

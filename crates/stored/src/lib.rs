@@ -121,6 +121,7 @@ impl StoreService {
             shown: Default::default(),
             created: 0,
             updated: 0,
+            formers: Vec::new(),
         };
         self.records(&asked).await
     }

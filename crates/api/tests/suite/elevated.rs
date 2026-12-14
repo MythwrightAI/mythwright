@@ -79,7 +79,7 @@ async fn each_dangerous_act_is_refused_at_rest_and_done_once_elevated() {
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let grace_id = grace.actor.trim_start_matches("user:").to_string();
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let acts: Vec<(Method, String, Option<Value>)> = vec![
         (Method::PUT, format!("/api/accounts/{grace_id}/given/environments:secrets"), None),
         (Method::POST, "/api/groups".into(), Some(json!({ "name": "deploys", "holds": ["channels"] }))),
@@ -443,6 +443,50 @@ async fn a_kept_channel_one_is_not_in_is_read_only_while_elevated() {
     assert!(listed(&rig.read("/api/channels").await));
     let (status, read) = rig.call(Method::GET, &format!("/api/channels/{id}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{read}");
+}
+
+/// What is asked together is asked at rest (`routes::together`): the record of elevated access writes a read by its
+/// own address, and one asked inside another has none, so an elevated session's read of a kept channel is refused
+/// there in the elevate kind, and asked alone it is read and written down.
+#[tokio::test]
+async fn a_kept_channel_is_never_read_unrecorded_by_asking_it_together() {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let grace = person(&rig, "Grace").await;
+    let made = json!({ "name": "hers", "kept": true });
+    let (status, channel) = rig.call(Method::POST, "/api/channels", Some(&grace.token), Some(made)).await;
+    assert_eq!(status, StatusCode::OK, "{channel}");
+    let id = channel["channel"]["id"]
+        .as_str()
+        .or(channel["id"].as_str())
+        .unwrap_or_else(|| panic!("{channel}"))
+        .to_string();
+    elevate_with_password(&rig, &rig.token).await;
+    let alone = format!("/api/channels/{id}");
+    let did = |record: &Value| -> Vec<String> {
+        record["elevations"][0]["did"].as_array().map_or(Vec::new(), |all| {
+            all.iter().filter_map(|one| one["path"].as_str().map(str::to_string)).collect()
+        })
+    };
+
+    let asked = format!("/api/together?get=/channels/{id}&get=/channels/{id}/messages");
+    let (status, together) = rig.unelevated(Method::GET, &asked, None).await;
+    assert_eq!(status, StatusCode::OK, "{together}");
+    for answer in together["answers"].as_array().unwrap() {
+        assert_eq!(
+            (answer["status"].as_u64(), answer["body"]["error"]["kind"].as_str()),
+            (Some(403), Some("elevate")),
+            "{answer}"
+        );
+    }
+    let record = rig.read("/api/elevations").await;
+    assert!(!did(&record).iter().any(|path| path.contains(&id)), "{record}");
+
+    // Asked alone, the same session reads it, and the read is written down by its address.
+    let (status, read) = rig.unelevated(Method::GET, &alone, None).await;
+    assert_eq!(status, StatusCode::OK, "{read}");
+    let record = rig.read("/api/elevations").await;
+    assert!(did(&record).contains(&alone), "{record}");
 }
 
 #[tokio::test]

@@ -188,6 +188,11 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
         Some(json!({ "actor": nell.actor })),
     )
     .await;
+    // Added, she is told so in her box (card 278): put away, it is no part of what is held here.
+    for line in inbox(rig, &nell.token, false).await.0.iter().filter(|line| line["kind"] == "invited") {
+        let away = format!("/api/inbox/{}/away", line["id"].as_str().unwrap());
+        does(rig, &nell.token, Method::POST, &away, None).await;
+    }
     let mark = rig.mark();
     say(rig, &mira.token, &review, json!({ "body": "the pay round" })).await;
     assert_eq!(since(rig, mark).await, ["channel.message"]);
@@ -304,7 +309,7 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     // 5: read by its place, as a channel that comes into view is; and
     // said again, it waits again.
     let read = does(rig, &odo.token, Method::POST, "/api/inbox/read", Some(json!({ "place": id }))).await;
-    assert_eq!(read, json!({ "read": 1, "unread": 0, "notices": 0 }));
+    assert_eq!(read, json!({ "read": 1, "unread": 0 }));
     let hers = inbox(rig, &nell.token, false).await.0[0]["id"].as_str().unwrap().to_string();
     does(rig, &nell.token, Method::POST, &format!("/api/inbox/{hers}/away"), Some(json!({}))).await;
     assert_eq!(inbox(rig, &nell.token, false).await, (Vec::new(), 0));
@@ -448,9 +453,19 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
         (before.0.len(), &before.0[0]["said"]["channel_title"], before.0[0]["said"].get("conversation")),
         (1, &json!("Quay works"), None)
     );
+    // The agent from outside, its one listening agent now that it is no
+    // conversation, is told in its box as the one talked to (decision
+    // 0039): the factory's listener tells it after the message is said,
+    // so the line is waited for before what was written is read.
     let mark = rig.mark();
-    say(rig, &nell.token, &id, json!({ "body": "the works begin" })).await;
-    assert_eq!(since(rig, mark).await, ["channel.message"]);
+    let works = say(rig, &nell.token, &id, json!({ "body": "the works begin" })).await;
+    let heard =
+        rig.event("inbox.told", |event| event.seq > mark && event.data["owner"] == "agent:scout").await;
+    assert_eq!(
+        (&heard.data["kind"], &heard.data["about"], &heard.data["place"]),
+        (&json!("named"), &json!(works), &json!(id))
+    );
+    assert_eq!(since(rig, mark).await, ["channel.message", "inbox.told"]);
     assert_eq!(inbox(rig, &mira.token, true).await, before);
     // It is not a conversation any more, to be opened so again; and to
     // whoever is not in it it is as shut as it was.
@@ -501,7 +516,10 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
         .unwrap();
     database
         .execute_batch(&format!(
-            "ALTER TABLE messages DROP COLUMN vouched;
+            "DROP TABLE message_decided;
+             DROP TABLE channel_invites;
+             ALTER TABLE channels DROP COLUMN asks_first;
+             ALTER TABLE messages DROP COLUMN vouched;
              DROP TABLE message_reactions;
              ALTER TABLE messages DROP COLUMN offers;
              DROP TABLE saved_messages;
@@ -518,7 +536,7 @@ async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              UPDATE schema_versions SET version = {} WHERE namespace = 'channels';",
-            steps - 16
+            steps - 18
         ))
         .unwrap();
     let said = |database: &rusqlite::Connection| -> i64 {

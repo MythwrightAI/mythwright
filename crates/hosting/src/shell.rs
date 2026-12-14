@@ -29,6 +29,7 @@ pub(crate) struct Shell {
 impl Shell {
     pub fn new(hosting: Hosting) -> Self {
         let spec = ActionSpec::new("shell", "Run a command and wait for it to finish.")
+            .sendable()
             .runs("run")
             .runs("cmd")
             .runs("cli")
@@ -56,6 +57,9 @@ impl Action for Shell {
     fn run(&self, cx: ActionCx, args: Fields) -> BoxFut<'static, ActionResult> {
         let hosting = self.hosting.clone();
         Box::pin(async move {
+            // None at all where the factory runs none itself: a step sent nowhere else was refused before it came here
+            // (`runner::Remote::placed`), and this is one that names this device.
+            hosting.may_start("this step's program", &crate::elsewhere::sent()).map_err(ActionError::new)?;
             // Its project's folder is not moved while its program runs there.
             let (_, _use) = cx.workdir_in_use("shell").await;
             // Behind a wall unless it is the factory's own, or its log says why not (`crate::fenced`).
@@ -64,6 +68,7 @@ impl Action for Shell {
             let tag = format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt());
             let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
             let proc = launch.start()?;
+            hosting.owns(proc.pid, step_owner(&cx));
             // From here on a restart can find the process again.
             cx.checkpoint(proc.saved()).await?;
             follow(cx, args, proc, hosting.watch()).await
@@ -80,9 +85,17 @@ impl Action for Shell {
                 ));
             };
             cx.log('s', &format!("picked up process {} after a restart", proc.pid));
+            hosting.owns(proc.pid, step_owner(&cx));
             follow(cx, args, proc, hosting.watch()).await
         })
     }
+}
+
+/// Whose a step's program is in System resources: its step's, by the
+/// blueprint and the step, for its project.
+fn step_owner(cx: &ActionCx) -> kernel::spent::Owner {
+    let name = format!("{} · {}", cx.behaviour(), cx.step());
+    kernel::spent::Owner::new(kernel::spent::Part::Step, name, cx.project())
 }
 
 /// Builds a launch from the arguments of a `shell` step, behind the wall

@@ -45,6 +45,7 @@ const OF_A_SLOT: &[&str] = &[
 
 /// The channels' events that are said of a channel that is there.
 const OF_A_CHANNEL: &[&str] = &[
+    "channel.decided",
     "channel.joined",
     "channel.left",
     "channel.message",

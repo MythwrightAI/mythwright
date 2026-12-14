@@ -46,6 +46,7 @@ pub fn routes() -> Router<App> {
         .route("/attachments/{id}/view", get(attachment_view))
         .route("/channels/{id}/members", post(channel_add_person))
         .merge(crate::kept::routes())
+        .merge(crate::invitations::routes())
         .merge(crate::limits::routes())
         .merge(crate::archived::routes())
         .route("/people", get(people))
@@ -429,15 +430,27 @@ async fn channel_add_person(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     // Whoever may write in a channel adds to it: of one kept to its
-    // members, one of them, and nobody adds themselves to one.
+    // members, one of them, and nobody adds themselves to one. A person
+    // is added straight away or invited, as the channel says (card 278);
+    // an agent is brought in straight away, having no inbox to accept from.
     let reader = app.studio.channels.may_write(&id, &who).await?;
     let actor = required(&body, "actor")?;
-    match actor.strip_prefix("agent:") {
-        Some(agent) => app.agents.bring_in(&id, agent, &who).await?,
+    let invitation = match actor.strip_prefix("agent:") {
+        Some(agent) => {
+            app.agents.bring_in(&id, agent, &who).await?;
+            None
+        }
         None => {
             let person = crate::kept::person(&app, actor).await?;
-            app.studio.channels.join(&reader, &id, actor, &person.name).await?;
+            match app.studio.channels.invite(&reader, &id, actor, &person.name, &who).await? {
+                talk::invited::Invited::Added(_) => None,
+                talk::invited::Invited::Asked(invitation) => Some(invitation),
+            }
         }
+    };
+    let mut channel = json!(app.studio.channels.get(&reader, &id).await?);
+    if let Some(invitation) = invitation {
+        channel["invitation"] = json!(invitation);
     }
-    Ok(Json(json!(app.studio.channels.get(&reader, &id).await?)))
+    Ok(Json(channel))
 }

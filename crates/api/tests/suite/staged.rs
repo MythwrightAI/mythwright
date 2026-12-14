@@ -140,7 +140,7 @@ steps:
 async fn a_fleet_whose_stages_were_declared_when_a_stage_did_one_of_three_things_is_applied_again_with_its_rows_as_they_were_and_nothing_to_press()
  {
     let (rig, _at) = rig().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     for args in [
         &["init", "--quiet", "."][..],

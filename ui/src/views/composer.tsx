@@ -13,10 +13,10 @@ import { newline, toolFor } from '../format.ts';
 import { command, commanding, complete, handleOfMember, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
+import { OVER } from '../quietwriting.ts';
 import { recall, sentHere } from '../recalled.ts';
 import type { Recalling } from '../recalled.ts';
-import { sayWriting, sentWriting, writing, writingAs, writingIn } from '../peopletyping.ts';
-import { Typing } from './typing.tsx';
+import { sayWriting, sentWriting, writingAs } from '../peopletyping.ts';
 import { agents, attempt, SAVED_WRITTEN, me, messages, speaker, onChannelRemoved, threads, working } from '../store.ts';
 import { Formatting, use, write } from './formatting.tsx';
 import { ComposerMore, useComposerFold } from './composerfold.tsx';
@@ -34,6 +34,11 @@ import { EmojiButton } from './reactions.tsx';
 import { messagesOnWay } from '../onway.ts';
 import { lastOf, wordsBack } from '../sending.ts';
 import { Refused, useSender } from './sendingbox.tsx';
+import { fitTo } from '../fitted.ts';
+import { memo } from '../memo.ts';
+
+/** The bar's formatting, drawn again only as what is off the bar changes, not at every key typed in the box (card 1277). */
+const Tools = memo(Formatting, (was, now) => was.area === now.area && (was.hide ?? []).join() === (now.hide ?? []).join());
 
 /**
  * What is being written in each channel and thread, and what is attached
@@ -101,7 +106,9 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
   // The bar folds what does not fit into "…", anew as the box moves into the panel and back and as it is emptied (`composerfold.tsx`).
   const [bar, room] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const folded = useComposerFold(bar, room, !!onWide, `${!!wide} ${text.trim() === ''}`, useAsksToDiscuss(channel, text));
-  // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read.
+  // Not under a finger: there the caret brings the keyboard up over half of what was opened to be read. Nor from what lies
+  // over the page: a channel that shows under a search opened since, as one opened from it may under load, took what was
+  // typed for the search (train 190).
   useEffect(() => {
     const area = box.current;
     if (!area) return;
@@ -110,7 +117,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
       if (!wide) fit(area);
       area.setSelectionRange(area.value.length, area.value.length);
     }
-    if (!touched) area.focus();
+    if (!touched && !document.activeElement?.closest(OVER)) area.focus();
   }, [channel, thread]);
   // What has been put here to go with the message, and how many more are on their way.
   const [attached, setAttached] = useState<Attachment[]>(() => written.get(kept)?.attached ?? []);
@@ -143,12 +150,35 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
   const offered: Mentionable[] = at ? matching(mentionable(others), at.typed) : [];
   // What it takes that what was typed could still become. Offered and never taken for the reader: Enter sends, as it does.
   const taken = !at && toBot && bot ? taking(bot.commands, toBot.typed) : [];
+  // The box is as tall as what is written, measured once a frame and never as a key is typed (card 1277): writing its
+  // height and reading it back laid out the whole channel at every key, as often as the key was heard.
+  const fitting = useRef(0);
+  // How long the words were as the box was last fitted to them, -1 before it first was (`fitted.ts`).
+  const fitted = useRef(-1);
   const fit = (area: HTMLTextAreaElement) => {
     // Drawn tall it has the room of the panel, however much is written.
-    if (wide) return;
-    area.style.height = 'auto';
-    area.style.height = `${area.scrollHeight}px`;
+    if (wide || fitting.current) return;
+    fitting.current = requestAnimationFrame(() => {
+      fitting.current = 0;
+      fitted.current = fitTo(area, fitted.current);
+    });
   };
+  useEffect(() => () => cancelAnimationFrame(fitting.current), []);
+  // Made wider or narrower (the window, the panel beside it), what is written may take more lines or fewer, and its least
+  // height may be another (a phone's): it is fitted anew, as it was at the next key before it was fitted once a frame.
+  useEffect(() => {
+    const area = box.current;
+    if (!area || wide || typeof ResizeObserver === 'undefined') return;
+    let width = area.clientWidth;
+    const resized = new ResizeObserver(() => {
+      if (Math.abs(area.clientWidth - width) < 1) return;
+      width = area.clientWidth;
+      fitted.current = -1;
+      fit(area);
+    });
+    resized.observe(area);
+    return () => resized.disconnect();
+  }, [wide]);
   const look = (area: HTMLTextAreaElement) => {
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, area.selectionStart) : null;
@@ -249,6 +279,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
     setMarked(0);
     recalls.delete(kept);
     if (box.current) box.current.style.height = 'auto';
+    fitted.current = -1;
     // More than a message carries go as several, the words with the first.
     const [first = [], ...more] = asMessages(with_);
     // Kept after the last read where it lands; where nothing was read there, after nothing.
@@ -387,16 +418,16 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             event.currentTarget.value = '';
           }}
         />
-        {/* Which people are writing in the channel just now: a small line at the top of the box, over its tools, its room
-            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, while any of the channel's
-            agents is at work, words saying how many are, which open to each (`agentspill.tsx`). An
-            agent is never said to be typing. Whoever writes in a thread is said in the thread's line, above. */}
-        {!thread && (
-          <div class="composer-status">
-            <Typing names={writingIn(writing.value, channel)} />
-            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />
-          </div>
-        )}
+        {/* The strip between what was said and the box (card 1176): what waits to go with the message, each a small square
+            with its name, and at its end, while any of the channel's agents is at work, words saying how many are, which
+            open to each (`agentspill.tsx`). It takes room of its own, so it lies over nothing that was said: the list above,
+            made shorter, keeps its newest message in sight where the reader was there, and the tools and the box under it
+            stay where they are. Under the channel its room is there whether or not anything is waiting or any agent at
+            work, so nothing moves as the words come and go. Who is typing is said in the list, under what was said last. */}
+        <div class={thread ? 'composer-strip' : 'composer-strip composer-strip-held'}>
+          <Attaching attached={attached} waiting={queue.waiting} arrived={queue.arrived} onRemove={(one) => takeOff([one])} onRemoveWaiting={queue.remove} onRemoveAll={() => (queue.empty(), takeOff(attached))} />
+          {!thread && <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />}
+        </div>
         <textarea
           ref={box}
           rows={1}
@@ -490,7 +521,8 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             }
             // Up and Down go back and forth through what the reader sent here, where they are not the box's (`recalled.ts`).
             const area = event.currentTarget;
-            const sent = sentHere(thread ? threads.value[thread] : messages.value[channel], me.value?.actor, thread);
+            // What they sent is gone through only for the keys that go back through it, not at every key.
+            const sent = event.key === 'ArrowUp' || event.key === 'ArrowDown' ? sentHere(thread ? threads.value[thread] : messages.value[channel], me.value?.actor, thread) : [];
             const asWritten = { text: area.value, from: area.selectionStart, to: area.selectionEnd };
             const back = recall(event.key, asWritten, sent, recalls.get(kept) ?? null, { offered: taken.length > 0 || emojiOffered.length > 0 || (!!at && offered.length > 0), phone: touched || phone.value });
             if (back) {
@@ -531,16 +563,13 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
             }
           }}
         />
-        {/* What waits to go with the message is in the box, under what is written (card 1128): it takes room of its own,
-            so it never lies over what was said. */}
-        <Attaching attached={attached} waiting={queue.waiting} arrived={queue.arrived} onRemove={(one) => takeOff([one])} onRemoveWaiting={queue.remove} onRemoveAll={() => (queue.empty(), takeOff(attached))} />
         <div ref={bar} class="composer-foot" data-dropped={folded.length}>
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
         </button>
         {/* Under "…" where the bar has no room for it, as the tools after it are (`toolsfold.ts`). */}
         {!folded.includes('emoji') && <EmojiButton label="Emoji" act="emoji" tip="Put an emoji in: or type : and its name" onChoose={putIn} />}
-        <Formatting area={box} hide={folded} />
+        <Tools area={box} hide={folded} />
         <ComposerMore dropped={folded} area={box} wide={wide} onWide={onWide} onEmoji={putIn} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />

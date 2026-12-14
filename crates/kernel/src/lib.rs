@@ -6,7 +6,9 @@
 //! here rebuilds the world.
 
 // Split out to keep this crate under its size, offered under the names they always had.
-pub use work::{cards, discussed, gathered, named, pool, pressed, queues, remembered, tickets};
+pub use work::{
+    cards, discussed, gathered, named, nested, parted, pool, pressed, queues, remembered, tickets,
+};
 pub mod added;
 pub mod addressed;
 pub mod anchor;
@@ -17,6 +19,7 @@ pub mod asking;
 pub mod became;
 pub mod body;
 pub mod bookmarks;
+pub mod booting;
 pub mod brought;
 pub mod came;
 pub mod cancel;
@@ -26,6 +29,7 @@ pub mod columns;
 pub mod contents;
 pub mod cookie;
 pub mod deepest;
+pub mod desktop;
 pub mod duration;
 pub mod emoji;
 pub mod error;
@@ -45,10 +49,12 @@ pub mod id;
 pub mod importmap;
 pub mod inked;
 pub mod inside;
+pub mod installed;
 pub mod joined;
 pub mod members;
 pub mod merged;
 pub mod near;
+pub mod onarticle;
 pub mod opens;
 pub mod outline;
 pub mod parts;
@@ -61,12 +67,14 @@ pub mod rows;
 pub mod shared;
 pub mod sites;
 pub mod sought;
+pub mod spent;
 pub mod spoken;
 pub mod stamped;
 pub mod talked;
 pub mod text;
 pub mod topics;
 pub mod trash;
+pub mod versions;
 pub mod walked;
 pub mod whole;
 pub mod why;

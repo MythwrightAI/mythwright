@@ -15,7 +15,8 @@
 // the same screen over the page, saying it waits for the daemon, and once the events arrive again it fades out, the
 // page signed in as it was and answering a press. The start's screen goes as a slight, calm fade (card 938): about 300 ms,
 // easing out, nothing of the page under it moving meanwhile. Where less movement is asked for, it goes by a shorter
-// fade of about 120 ms, never a cut.
+// fade of about 120 ms, never a cut. As it goes it takes no press (card 1322): its fade held, a press on the
+// password's field lands there. Come part of the way, it goes in that part of 300 ms.
 //
 // Each fade is read as it is meant, from the page's own start, by the screen's own animation and its timeline: when it
 // began and ended, its timing, and its opacity at each step of its time (card 986). The frames the page drew while a
@@ -118,11 +119,17 @@ try {
       // marks the screen `.booting-going` (`window.fades`), noted in the same task, with its keyframes, its timing, what
       // else moved then, when it began and ended on the page's timeline, and when the screen was taken away.
       window.fades = [];
-      const stillOthers = () =>
+      // A transition of a hundredth of a millisecond, which is how the page does without movement where less is asked for
+      // (a field given the keyboard as it is drawn), is over by the next frame and draws nothing between: it moves nothing.
+      const othersNow = () =>
         document.getAnimations().filter((one) => {
           const target = one.effect?.target;
-          return target && !target.closest?.('#booting, .booting-again') && one.playState === 'running';
-        }).length;
+          return target && !target.closest?.('#booting, .booting-again') && one.playState === 'running' && Number(one.effect.getTiming().duration) > 1;
+        });
+      const stillOthers = () => othersNow().length;
+      // Which they are, where any are, for whoever reads a failure: each animation or transition and what it moves.
+      const whichOthers = () =>
+        othersNow().map((one) => `${one.animationName ?? one.transitionProperty ?? 'script'} ${one.effect?.getTiming().duration} on ${one.effect.target.tagName.toLowerCase()}.${[...one.effect.target.classList].join('.')}`);
       // The mark's wave: an animation of its strokes by keyframes. A transition the screen's attributes set going moves nothing.
       const wavingIn = (screen) => [...screen.querySelectorAll('svg > path')].some((path) => path.getAnimations().some((one) => one.animationName && one.playState === 'running'));
       /** What a fade's own keyframes and timing draw at each of `n` steps of its time: its opacity, read off a twin of it
@@ -146,7 +153,7 @@ try {
         if (screen.__noted) return;
         screen.__noted = true;
         const fade = screen.getAnimations().find((one) => !one.animationName && one.effect?.getKeyframes().some((frame) => 'opacity' in frame));
-        const one = { screen: screen.id === 'booting' ? 'start' : 'again', at: Math.round(performance.now()), others: stillOthers(), waving: wavingIn(screen), found: Boolean(fade) };
+        const one = { screen: screen.id === 'booting' ? 'start' : 'again', at: Math.round(performance.now()), others: stillOthers(), which: whichOthers(), waving: wavingIn(screen), found: Boolean(fade) };
         window.fades.push(one);
         if (!fade) return;
         const timing = fade.effect.getTiming();
@@ -268,10 +275,12 @@ try {
         ground: getComputedStyle(screen).backgroundColor,
         mark: getComputedStyle(screen.querySelector('svg')).fill,
         ...tokens,
-        words: screen.textContent.trim(),
+        // What it says beside the lines it says one at a time under the mark (`#booting-lines`, card 1310, held by
+        // `bootinglines.mjs`), which come and go by their opacity alone and move nothing.
+        words: [...screen.childNodes].filter((one) => one.id !== 'booting-lines').map((one) => one.textContent).join('').trim(),
         // Anything going round and round, and anything at all of the mark's strokes: still unless an animation is asked for.
-        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity && one.animationName !== 'booting-wave'),
-        moving: screen.getAnimations({ subtree: true }).filter((one) => one.effect?.target !== screen).length,
+        turning: screen.getAnimations({ subtree: true }).some((one) => one.effect.getComputedTiming().iterations === Infinity && one.animationName !== 'booting-wave' && one.animationName !== 'booting-line'),
+        moving: screen.getAnimations({ subtree: true }).filter((one) => one.effect?.target !== screen && one.animationName !== 'booting-line').length,
         // The wave through the mark's strokes: each stroke's, its time, what it changes and where in its turn it is.
         wave: [...screen.querySelectorAll('svg > path')].map((path) => {
           const one = path.getAnimations().find((each) => each.animationName === 'booting-wave');
@@ -445,6 +454,65 @@ try {
   const stillOut = await goneFade(still, 'start', stillGoes);
   fadesOut(stillOut, "the start's screen with less movement", 120, (await framesOf(still)).slice(stillAt).filter((one) => one.start !== null && one.start > 0.001 && one.start < 0.999).length);
   expect(`the fade with less movement shorter than the start's (${startOut.duration} ms), got ${stillOut.duration} ms`, stillOut.duration < startOut.duration && stillOut.duration >= 100);
+
+  // ── A press as the screen goes lands on the page under it (card 1322) ──
+  holding = true;
+  const pressed = await opened();
+  await pressed.goto(pageAt);
+  await until(pressed, () => Number(getComputedStyle(document.getElementById('booting')).opacity) === 1, 'the screen come while the start is held, to be pressed through');
+  // Where a press lands, as the page hears it before anything under it does.
+  await pressed.evaluate(() => {
+    document.addEventListener('pointerdown', (event) => {
+      const screen = document.getElementById('booting');
+      window.pressedAt = { going: Boolean(screen?.classList.contains('booting-going')), onScreen: Boolean(screen?.contains(event.target)), on: event.target.tagName };
+    }, { capture: true, once: true });
+  });
+  letGo();
+  // Held where it is as it goes, so that the press is made while it is going however busy the machine is: its fade
+  // paused, and let go once the press is read.
+  await until(pressed, () => {
+    const screen = document.getElementById('booting');
+    if (!screen?.classList.contains('booting-going')) return false;
+    for (const one of screen.getAnimations()) one.pause();
+    return true;
+  }, 'the screen going once the sign-in is drawn');
+  // The password's field, which the sign-in does not give the keyboard by itself as it does the email's.
+  const field = await pressed.getByLabel('Password').boundingBox();
+  const passes = await pressed.evaluate(() => getComputedStyle(document.getElementById('booting')).pointerEvents);
+  expect(`the screen taking no press as it goes, got pointer-events ${passes}`, passes === 'none');
+  await pressed.mouse.click(field.x + field.width / 2, field.y + field.height / 2);
+  const landed = await pressed.evaluate(() => ({ at: window.pressedAt ?? null, focused: document.activeElement?.getAttribute('type') ?? document.activeElement?.tagName }));
+  expect(`a press made as the screen goes landing on the page under it, not the screen: ${JSON.stringify(landed)}`, landed.at?.going === true && landed.at.onScreen === false && landed.at.on === 'INPUT');
+  expect(`the field pressed through the going screen holding the keyboard: ${JSON.stringify(landed)}`, landed.focused === 'password');
+  await pressed.evaluate(() => document.getElementById('booting')?.getAnimations().forEach((one) => one.play()));
+  await until(pressed, () => !document.getElementById('booting'), 'the screen gone once its fade is let go');
+
+  // ── Come part of the way, it goes in that part of its time (card 1322) ──
+  holding = true;
+  const partly = await opened();
+  await partly.goto(pageAt);
+  // Its coming held halfway through, by its own animation: as far as a start that ends then has it.
+  const halfway = await (
+    await partly.waitForFunction(() => {
+      const screen = document.getElementById('booting');
+      const coming = screen?.getAnimations().find((one) => one.animationName === 'booting-in');
+      if (!coming) return false;
+      const timing = coming.effect.getComputedTiming();
+      coming.pause();
+      coming.currentTime = Number(timing.delay) + Number(timing.duration) / 2;
+      return true;
+    }, null, { timeout: 30000, polling: 'raf' })
+  ).jsonValue();
+  expect('the screen coming, held halfway', halfway === true);
+  const reached = await partly.evaluate(() => Number(getComputedStyle(document.getElementById('booting')).opacity));
+  expect(`the screen come part of the way, got ${reached}`, reached > 0.2 && reached < 0.95);
+  const partlyGoes = await fadesSeen(partly, 'start');
+  letGo();
+  await until(partly, () => !document.getElementById('booting'), 'the screen gone once the sign-in is drawn, from part of the way');
+  const partOut = await goneFade(partly, 'start', partlyGoes);
+  const expected = 300 * reached;
+  expect(`the screen going from where it stood (${reached.toFixed(2)}) in that part of 300 ms, about ${Math.round(expected)} ms: ${JSON.stringify(partOut)}`, partOut && Math.abs(partOut.from - reached) <= 0.02 && Math.abs(partOut.duration - expected) <= expected / 5);
+  console.log(`come ${reached.toFixed(2)} of the way, the start's screen went in ${partOut?.duration} ms`);
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

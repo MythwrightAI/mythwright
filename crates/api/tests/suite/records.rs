@@ -50,7 +50,7 @@ async fn applied(rig: &Rig, source: &str) -> Value {
 
 async fn planned(store: &str) -> Rig {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = applied(&rig, &plan(store)).await;
     assert_eq!(made["finished"]["status"], "ok", "{store}: {made}");
     rig
@@ -448,7 +448,7 @@ async fn a_tables_rows_are_read_with_what_they_leave_unsaid_filled_in_whatever_t
     // leaves unsaid is filled in by what the behaviour that reads hands,
     // and where it hands nothing, by the kind of field it is.
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let tables = "blueprint: stock
 permissions: [projects]
 steps:
@@ -633,7 +633,7 @@ async fn what_is_said_on_a_record_and_could_not_be_kept_is_refused_and_not_answe
 #[tokio::test]
 async fn a_record_of_a_table_called_in_several_words_is_read_changed_spoken_on_and_taken_away_by_its_id() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let text = "blueprint: asked\nsteps:\n  made:\n    do: collection.ensure\n    with:\n      name: open-questions\n      fields:\n        title: { type: text, required: true }\n        size: { type: number }\n      history: [\"record.*\"]\n";
     assert_eq!(applied(&rig, text).await["finished"]["status"], "ok");
     let added = rig

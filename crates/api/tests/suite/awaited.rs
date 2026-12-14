@@ -13,7 +13,7 @@ use crate::lanes::move_card;
 
 /// A `shop` project with a board, and so with what looks after its cards.
 async fn board(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
 }
@@ -120,7 +120,7 @@ async fn a_card_waiting_on_one_that_is_taken_away_or_whose_plan_is_changed_or_wh
     let before = rig.mark();
     let all = rig.read("/api/processes").await;
     let was =
-        all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board@24").unwrap();
+        all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/board@26").unwrap();
     rig.send(&format!("/api/processes/{}/stop", was["id"].as_str().unwrap()), json!({})).await;
     let again = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", again).await["finished"]["status"], "ok");

@@ -14,6 +14,18 @@
 //                  machines where they are not installed system-wide
 //   BROWSER_FLAGS  extra flags handed to the browser, e.g. "--disable-gpu"
 //   SCHEME         "light" to take the pictures in the light theme
+//   LOOK           a look worn on every page, e.g. "size=largest density=compact"
+//                  (`looked.ts`); every check reads it the same way
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the first-run story, about forty pictures: the conductor's greeting opened from the Setup
+// Guide's first step, with its two offers; the agent added in `#general` from the template Helper,
+// the dialog having begun on None (card 870); a project given its board by a press and set on its
+// Blueprints page (the board's Settings…, its columns as tags), the assistant asked for the fleet
+// (refused until it holds what a fleet takes, then set up as `fleet init` does), the fleet up in
+// its channel and on the Blueprints page with its settings and runs, the research example loaded
+// from the guide, and Measurements comparing two ways of a trial (a behaviour of the project's own
+// calling each way labelled).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

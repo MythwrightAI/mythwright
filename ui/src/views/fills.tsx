@@ -1,22 +1,26 @@
 // A project's pipelines that fill a table (`fills.ts`), read once and
 // again as a round of one begins or ends (a file's Sync now among them) or a row of the project's `fills` changes,
 // never on a timer (`useFills`); and what their drawer opens
-// (`pipelinedrawer.tsx`): Edit (its contract, as TOML, checked as it is
+// (`pipelinedrawer.tsx`): Edit (its contract, as a Form or as TOML, checked as it is
 // saved), Runs (`fillruns.tsx`: a table of what each round wrote) and Diff › (what a round wrote: rows added,
-// changed with each field's was and now, and removed, each with Restore
+// changed with each field's was and now (a text of more than one line as a
+// code review draws a change, `linediff.tsx`), and removed, each with Restore
 // where it is in the Trash).
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { ApiError, call } from '../api.ts';
+import { call } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { FILLS_TABLE, NEW_CONTRACT, diffOf, readFills } from '../fills.ts';
+import { FILLS_TABLE, diffOf, readFills } from '../fills.ts';
 import type { Diff, Fill, Round, Said } from '../fills.ts';
 import { restore } from '../trash.ts';
-import { attempt, drawer, toast } from '../store.ts';
+import { attempt, drawer } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { ContractForm } from './contractform.tsx';
+import type { NewKind } from './contractform.tsx';
+import { byLines, LineDiff } from './linediff.tsx';
 import { whatIs } from './running.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
@@ -85,7 +89,13 @@ export function DiffView({ diff, failed }: { diff: Diff; failed: string }) {
               <div key={field.name}>
                 <dt>{field.name}</dt>
                 <dd>
-                  <span class="diff-was">{field.was}</span> → <span class="diff-now">{field.now}</span>
+                  {byLines(field.was, field.now) ? (
+                    <LineDiff older={field.was} newer={field.now} label={`What changed in ${field.name} of ${row.id}`} />
+                  ) : (
+                    <>
+                      <span class="diff-was">{field.was}</span> → <span class="diff-now">{field.now}</span>
+                    </>
+                  )}
                 </dd>
               </div>
             ))}
@@ -119,55 +129,11 @@ export function DiffView({ diff, failed }: { diff: Diff; failed: string }) {
   );
 }
 
-/** Opens a pipeline's contract to edit, as TOML; or a new one where `name` is nothing. */
-export function editContract(project: string, name: string | null): void {
-  const mine = open(name ? `Edit ${name}` : 'New pipeline that fills a table', () => <ContractForm project={project} name={name} onDone={() => drawer.value === mine && (drawer.value = null)} />);
+/** Opens a pipeline's contract to edit, as a Form and as its TOML (`contractform.tsx`); or a new one where `name` is nothing, of the kind `made` says. */
+export function editContract(project: string, name: string | null, made: NewKind = { kind: 'fill' }): void {
+  const title = name ? `Edit ${name}` : made.kind === 'retain' ? NEW_RETENTION : 'New pipeline that fills a table';
+  const mine = open(title, () => <ContractForm project={project} name={name} made={made} onDone={() => drawer.value === mine && (drawer.value = null)} />);
 }
 
-function ContractForm({ project, name, onDone }: { project: string; name: string | null; onDone: () => void }) {
-  const [text, setText] = useState<string | null>(name ? null : NEW_CONTRACT);
-  const [version, setVersion] = useState(0);
-  const [wrong, setWrong] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!name) return;
-    void call<{ text?: string; version?: number }>('GET', `/fills/${encodeURIComponent(project)}/${encodeURIComponent(name)}`).then(
-      (one) => (setText(one.text ?? ''), setVersion(one.version ?? 0)),
-      (err) => setWrong(err instanceof Error ? err.message : String(err)),
-    );
-  }, [project, name]);
-  const save = async () => {
-    setSaving(true);
-    setWrong('');
-    try {
-      await call('PUT', `/fills/${encodeURIComponent(project)}`, { contract: text ?? '' });
-      toast(name ? `${name} is set: its next version.` : 'The pipeline is set.');
-      onDone();
-    } catch (err) {
-      setWrong(err instanceof ApiError || err instanceof Error ? err.message : String(err));
-    }
-    setSaving(false);
-  };
-  if (text === null) return <p class="faint">{wrong || 'Reading its contract'}</p>;
-  return (
-    <div class="contract-form stack">
-      <p class="faint">
-        {name ? `Version ${version}. ` : ''}Where its rows come from, when, and what each field is made of. It is checked as it is saved; `mw help pipeline` says every part.
-      </p>
-      <textarea class="contract-text" aria-label="Contract" spellcheck={false} rows={22} value={text} onInput={(event) => setText(event.currentTarget.value)} />
-      {wrong && (
-        <p class="pipeline-step-why" role="alert">
-          {wrong}
-        </p>
-      )}
-      <div class="row">
-        <button type="button" class="primary" disabled={saving} onClick={() => void save()}>
-          {saving ? 'Saving' : 'Save'}
-        </button>
-        <button type="button" class="ghost" onClick={onDone}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-}
+/** What a new retention pipeline is called where it is offered (card 887). */
+export const NEW_RETENTION = 'Keep a table to its last days';

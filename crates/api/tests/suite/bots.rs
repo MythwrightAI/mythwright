@@ -111,7 +111,7 @@ steps:
 #[tokio::test]
 async fn the_factorys_bot_is_on_the_cards_it_moved_or_gave_to_somebody_marked_as_a_bot() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/agents", json!({ "name": "builder", "project": "shop" })).await;
     rig.send("/api/board/shop/items", json!({ "title": "Ledger" })).await;

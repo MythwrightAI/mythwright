@@ -53,7 +53,9 @@ impl Handles {
                 let own = topic.workspace.as_deref() == Some(found.id.as_str());
                 let of_none = topic.project.as_deref().is_none_or(str::is_empty);
                 let top = topic.parent.as_deref().is_none_or(str::is_empty);
-                if own && of_none && top {
+                // A branch of a page stands beside it in no tree (card 1221, P7).
+                let branch = topic.branch_of.as_deref().is_some_and(|of| !of.is_empty());
+                if own && of_none && top && !branch {
                     implied.push(format!("page:{}", page.id));
                 }
             }

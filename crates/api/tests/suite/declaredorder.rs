@@ -69,7 +69,7 @@ async fn names(rig: &Rig) -> Vec<String> {
 async fn a_tables_fields_stand_in_the_order_its_blueprint_declares_them_and_a_column_added_later_after_them()
 {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let loaded = rig.send("/api/blueprints", json!({ "source": SHELF, "file": "shelf.js" })).await;
     assert_eq!(loaded["name"], "shelf", "{loaded}");
 

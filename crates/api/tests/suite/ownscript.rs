@@ -255,7 +255,7 @@ async fn greeted(rig: &Rig) -> Value {
 async fn a_behaviour_saved_in_a_followed_projects_folder_runs_there_and_one_saved_broken_leaves_the_last_good_one()
  {
     let mut rig = Rig::new().await;
-    let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = std::path::PathBuf::from(project["path"].as_str().unwrap());
     let following = json!({ "on": true });
     let (status, said) = rig

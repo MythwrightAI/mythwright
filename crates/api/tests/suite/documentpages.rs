@@ -26,7 +26,7 @@ fn read(dir: &Path, path: &str) -> String {
 /// A project `shop` whose `docs` library holds an overview linking to the guide, a guide in a folder of its own with a
 /// picture beside it, and a how-to; `linked` is linked from the overview too.
 async fn shop(rig: &Rig, linked: &str) -> PathBuf {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
     let _ = std::fs::remove_dir_all(dir.join("docs"));
     write(

@@ -64,7 +64,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 
 /// The project `life` with its tables.
 async fn life(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "life", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
@@ -267,7 +267,7 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
 {
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig.send("/api/projects", json!({ "name": "Riverside Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Riverside Shop", "set_up": false })).await;
     let nell = person(&rig, "Nell Quarry", "nell@example.com").await;
     rig.send("/api/channels", json!({ "name": "quarry-talk" })).await;
     let kept = rig.send("/api/channels", json!({ "name": "Quarry secrets", "kept": true })).await;
@@ -290,6 +290,9 @@ async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_cal
             pair("run", "quarrying")
         ]
     );
+    // Somebody, by two words of their name as they are typed, the last begun.
+    let hits = called(&found(&rig, None, "nell%20qu").await);
+    assert_eq!(hits.first(), Some(&pair("person", "Nell Quarry")), "{hits:?}");
     let hits = found(&rig, None, &run).await;
     assert_eq!(called(&hits), [pair("run", &run)], "{hits:?}");
     assert_eq!(hits[0]["link"]["run"], json!(run));

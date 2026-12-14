@@ -110,9 +110,25 @@ impl Agents {
         request: TurnRequest,
         named: Option<crate::named::Named>,
     ) -> Result<String> {
+        self.enqueue_as(request, named, false).await
+    }
+
+    /// The same for a seat of a review or a council (`crate::seated`), which may be an external agent's: its turn
+    /// waits in its box, nothing started, until it answers it, its time runs out or it is called off.
+    pub(crate) async fn enqueue_seat(&self, request: TurnRequest) -> Result<String> {
+        self.enqueue_as(request, None, true).await
+    }
+
+    async fn enqueue_as(
+        &self,
+        request: TurnRequest,
+        named: Option<crate::named::Named>,
+        seat: bool,
+    ) -> Result<String> {
         let slot = self.slot(&request.slot).await?;
-        // No turn is ever queued for one this factory does not start: a turn is a program started.
-        if slot.external() {
+        // No turn is ever queued for one this factory does not start, but a seat: a turn is a program started, and
+        // a seat's is the agent's own to answer.
+        if slot.external() && !seat {
             return Err(Error::conflict(crate::external::not_given(&slot.name)));
         }
         if !slot.active {
@@ -170,6 +186,13 @@ impl Agents {
     }
 
     pub(crate) fn wake(&self, slot: &str) {
+        // One this factory does not start has no worker: what waits for it is its own to answer, held to its time
+        // (`crate::seated`).
+        if self.inner.hand.outside(&format!("agent:{slot}")) {
+            let (agents, slot) = (self.clone(), slot.to_string());
+            self.spawn(async move { agents.waits_outside(&slot).await });
+            return;
+        }
         let mut workers = self.inner.workers.lock().expect("agents lock");
         if let Some(worker) = workers.get(slot)
             && worker.send(()).is_ok()
@@ -497,6 +520,9 @@ impl Agents {
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
         let adapter =
             adapter.ok_or_else(|| format!("this device has no adapter called `{}`", slot.adapter))?;
+        if adapter.starts_a_program() {
+            self.inner.hosting.may_start(&format!("{}'s program", slot.name), crate::tried::ELSEWHERE)?;
+        }
         // It acts on the factory as itself, with a credential of this factory's: one is made now if it has none that
         // works.
         self.credential(&slot).await.map_err(|err| err.message)?;

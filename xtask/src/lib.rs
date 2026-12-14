@@ -25,14 +25,23 @@
 //! what was counted, and `json` reads what the daemon's command line
 //! answers.
 //! `reached` says which files of a crate's suite no test program compiles.
+//! `walks` says which of the client's checks are walked and how they are
+//! shared out among groups.
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
 //! `warmth` says whether a measured build began warm or cold, from what
-//! cargo said of each thing it built.
+//! cargo said of each thing it built. `costs` is what each crate costs, read
+//! from cargo's timings report and metadata, the system and the history;
+//! `searched` what a search costs, from the times the measuring set wrote.
+//! `prose` finds the walls of prose in the public guides and says what the
+//! `prose` gate makes of them, given the room each file has. `written`
+//! reads the `WRITE_…=1 cargo test …` commands the guides for agents name
+//! and says which no longer match the suites.
 
 pub mod brought;
 pub mod changes;
 pub mod clock;
+pub mod costs;
 pub mod crowd;
 pub mod generations;
 pub mod json;
@@ -41,12 +50,16 @@ pub mod menu;
 pub mod notices;
 pub mod package;
 pub mod played;
+pub mod prose;
 pub mod rate;
 pub mod reached;
+pub mod searched;
 pub mod sha256;
 pub mod sharing;
 pub mod shipped;
 pub mod tools;
+pub mod walks;
 pub mod warmth;
 pub mod ways;
+pub mod written;
 pub mod zip;

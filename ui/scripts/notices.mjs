@@ -1,25 +1,25 @@
-// The notifications (a part of the inbox since card 1255; the bell's log
-// before) list notices, the inbox what waits on whoever reads it.
+// Notices are lines of the inbox (card 1307: the inbox is the one place
+// anybody is told anything; the notifications panel is gone).
 //
 //   DAEMON=../target/debug/factory node scripts/notices.mjs [out-dir]
 //
 // Ada owns the factory and works from a terminal; Nell is a member, who
 // works in the Shop project (she is in one of its channels), on a page
-// opened once and never read again. Her notifications say, while empty,
-// what rings and that card moves ring once chosen; she turns on cards added
-// and come to Review from her terminal. Ada adds a card from her terminal:
-// the inbox's place on Nell's rail wears its orange dot and her
-// notifications list one line, "Ada added “Write the README” to the Shop
-// board"; pressed, it opens the card on its board, in the drawer, and is
-// read. Ada applies a blueprint that waits for somebody to let it go on:
-// the approval is in Nell's inbox, counted on the rail, and nothing of it
-// is among the notifications. From their foot, Choose what rings opens
-// Settings at Notifications, which lists what rings as it ships and then
-// what else she may choose, where Nell turns "A card is added to a board"
-// off: her terminal says so, the next card Ada adds rings nothing, and a
-// card moved to Review still does. At a phone's width the notifications
-// lie inside the screen, and Settings' Notifications too, with nothing over
-// anything else. The environment variables are those of walkthrough.mjs.
+// opened once and never read again. Her inbox, while empty, says news she
+// chose waits there too; she turns on cards added and come to Review from
+// her terminal (`mw inbox on`). Ada adds a card from her terminal: Nell's
+// inbox counts it on the rail and lists one line, a notice, "Ada added
+// “Write the README” to the Shop board", said of Shop; pressed, it opens the
+// card on its board, in the drawer, and is read. Ada applies a blueprint
+// that waits for somebody to let it go on: the approval is in the same
+// inbox, beside the notice and no notice itself. The gear at the inbox's head opens
+// System at What you are told, which lists what is told as it ships and
+// then what else she may choose, where Nell turns "A card is added to a
+// board" off: her terminal says so, the next card Ada adds tells her
+// nothing, and a card moved to Review still does. At a phone's width the
+// inbox, with its notices, lies inside the screen, and What you are told
+// too, with nothing over anything else. The environment variables are
+// those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -29,7 +29,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest } from './drawer.mjs';
-import { notificationsOf, ringing, showNotifications } from './notified.mjs';
+import { inboxOf, showInbox, waitsUnread } from './notified.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -98,90 +98,90 @@ try {
   let loads = 0;
   page.on('load', () => (loads += 1));
 
-  const rings = (unread) => ringing(page, unread);
-  const log = notificationsOf(page);
-  const notified = showNotifications;
-  const putAway = async () => {
-    await page.locator('.rail .rail-inbox').click();
-    await log.waitFor({ state: 'detached' });
-  };
-  const said = async () => (await log.locator('.notice-line[data-line] .notice-said').allInnerTexts()).map((one) => one.trim()).join(' | ');
+  const box = inboxOf(page);
+  const notices = async (on = box) => (await on.locator('.inbox-line[data-kind="notice"] .inbox-words').allInnerTexts()).map((one) => one.trim()).join(' | ');
   const crowdedNot = async (on, within, what) => {
     const crowded = await pageCrowded(on, within);
     expect(`${what}: nothing over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   };
+  const tray = page.locator('.rail .rail-inbox');
 
-  // ---- nothing yet: the log says what rings as it ships and that the work's news rings once chosen
-  await rings(false);
-  await notified(page);
-  const none = ((await log.locator('.inbox-none').textContent()) ?? '').trim();
-  expect(`the empty log to say what rings, and what once chosen, got "${none}"`, none.startsWith('You’re all caught up') && none.includes('once you choose them'));
-  await putAway();
-  // Card moves ring only once chosen (card 760): she turns on cards added and come to Review.
-  await nell('notices', 'on', 'card.added');
-  await nell('notices', 'on', 'card.review');
+  // ---- nothing yet: the box says news she chose waits there too
+  await waitsUnread(page, false);
+  await showInbox(page);
+  const none = ((await box.locator('.inbox-none').textContent()) ?? '').trim();
+  expect(`the empty box to say news she chose waits there, got "${none}"`, none.startsWith('Nothing is here') && none.includes('news you chose to be told'));
+  // Card moves are told only once chosen (card 760): she turns on cards added and come to Review.
+  await nell('inbox', 'on', 'card.added');
+  await nell('inbox', 'on', 'card.review');
 
-  // ---- a card added from a terminal: one short line among the notifications, which opens the card
+  // ---- a card added from a terminal: one notice in the box, counted on the rail, which opens the card
   await cli('board', 'add', 'shop', 'Write', 'the', 'README');
-  await rings(true);
-  await notified(page);
-  await log.locator('.notice-line.unread').first().waitFor();
-  expect(`the line to say who added which card to which board, got "${await said()}"`, (await said()) === 'Ada added “Write the README” to the Shop board');
-  await crowdedNot(page, 'nav.notices-side', 'the notifications with a notice');
+  await waitsUnread(page, true, 'notice');
+  await tray.and(page.getByRole('button', { name: 'Inbox, 1 unread', exact: true })).waitFor();
+  await box.locator('.inbox-line.unread[data-kind="notice"]').first().waitFor();
+  expect(`the line to say who added which card to which board, got "${await notices()}"`, (await notices()) === 'Ada added “Write the README” to the Shop board');
+  const head = ((await box.locator('.inbox-line[data-kind="notice"] .inbox-open').first().innerText()) ?? '').replace(/\s+/g, ' ');
+  expect(`the notice headed Notice and said of Shop, got "${head}"`, head.startsWith('Notice') && head.includes('Shop'));
+  await crowdedNot(page, 'nav.inbox-side', 'the inbox with a notice');
   await page.screenshot({ path: `${out}/notices-1-card.png` });
-  await log.locator('.notice-line', { hasText: 'Write the README' }).click();
+  await box.locator('.inbox-line[data-kind="notice"]', { hasText: 'Write the README' }).locator('.inbox-open').click();
   await drawerAtRest(page).waitFor();
   expect('the card opened on its board, in its drawer', (await page.locator('.board .card', { hasText: 'Write the README' }).count()) === 1);
-  await rings(false);
+  await waitsUnread(page, false);
   await page.screenshot({ path: `${out}/notices-2-opened.png` });
   await page.keyboard.press('Escape');
 
-  // ---- an approval: in the inbox, counted on the rail, and nothing of it among the notifications
+  // ---- an approval: in the same inbox, beside the notice and no notice itself
   await cli('apply', 'ship', '--project', 'shop', '--no-wait');
-  await page.locator('.rail .rail-inbox[aria-label="Inbox, 1 unread"]').waitFor();
-  await log.getByRole('button', { name: 'Back to the inbox', exact: true }).click();
-  const box = page.getByRole('navigation', { name: 'Inbox' });
-  await box.locator('.inbox-line', { hasText: 'ready to go live' }).waitFor();
-  expect(`the inbox not to say a notification waits for the approval, got "${await page.locator('.rail .rail-inbox').getAttribute('aria-label')}"`, (await page.locator('.rail .rail-inbox').getAttribute('aria-label')) === 'Inbox, 1 unread');
-  await notified(page);
-  expect('nothing of the approval among the notifications', (await log.locator('.notice-line', { hasText: 'ready to go live' }).count()) === 0);
+  await tray.and(page.getByRole('button', { name: 'Inbox, 1 unread', exact: true })).waitFor();
+  await showInbox(page);
+  // The list holds still while the pointer is on it, where the notice was pressed: what came is listed once it leaves.
+  await page.mouse.move(900, 500);
+  const approval = box.locator('.inbox-line', { hasText: 'ready to go live' });
+  await approval.waitFor();
+  expect(`the approval to be no notice, got ${await approval.getAttribute('data-kind')}`, (await approval.getAttribute('data-kind')) !== 'notice');
+  expect('the notice still listed, read, under the approval', (await box.locator('.inbox-line[data-kind="notice"]:not(.unread)', { hasText: 'Write the README' }).count()) === 1);
   await page.screenshot({ path: `${out}/notices-3-approval-in-the-inbox.png` });
 
-  // ---- Settings: a kind turned off rings nothing more, and another still rings
-  await log.getByRole('button', { name: 'Choose what rings', exact: true }).click();
+  // ---- What you are told, from the inbox's gear: a kind turned off tells nothing more, and another still does
+  await box.getByRole('button', { name: 'What you are told', exact: true }).click();
   const panel = page.locator('.notices-panel');
   await panel.waitFor();
+  await page.locator('.settings-shown[data-section="told"]').waitFor();
+  expect('System at What you are told', (await panel.getByRole('heading', { name: 'What you are told', exact: true }).count()) === 1);
   // The kinds are read once the panel shows: what it lists is there once a kind's line is.
   await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').waitFor();
   const heads = (await panel.locator('.notice-kinds-head').allTextContents()).map((one) => one.trim());
-  expect(`what rings as it ships, then what else she may choose, got ${heads.join(' | ')}`, heads.join(' | ') === 'Rings unless you turn it off | Choose what else rings');
-  expect('the factory’s own news on as it ships', (await panel.locator('.notice-kinds-on .notice-kind[data-kind="factory.upgraded"]').count()) === 1);
+  expect(`what is told as it ships, then what else she may choose, got ${heads.join(' | ')}`, heads.join(' | ') === 'Told unless you turn it off | Choose what else you are told');
   expect('card moves to be chosen', (await panel.locator('.notice-kinds-off .notice-kind[data-kind="card.added"]').count()) === 1 && (await panel.locator('.notice-kinds-off .notice-kind[data-kind="card.done"] input').isChecked()) === false);
-  const added = panel.getByRole('checkbox', { name: 'A card is added to a board: rings for you', exact: true });
-  expect('a card added to ring as she chose', await added.isChecked());
+  const added = panel.getByRole('checkbox', { name: 'A card is added to a board: told you', exact: true });
+  expect('a card added to be told her as she chose', await added.isChecked());
   await added.click();
   await panel.locator('.notice-kind[data-kind="card.added"] .notice-kind-usual').waitFor();
   expect('the switch off', !(await added.isChecked()));
-  const kinds = (await nell('notices', 'kinds')).stdout;
+  const kinds = (await nell('inbox', 'kinds')).stdout;
   expect(`her terminal to say she chose it off, got ${kinds}`, /card\.added\s+off\s+.*\(you chose off\)/.test(kinds));
-  await crowdedNot(page, '.notices-panel', 'Settings → Notifications');
+  await crowdedNot(page, '.notices-panel', 'System → What you are told');
   await page.screenshot({ path: `${out}/notices-4-settings.png` });
   await cli('board', 'add', 'shop', 'Oil', 'the', 'hinge');
   await cli('board', 'move', 'shop-1', 'review');
-  await rings(true);
-  await notified(page);
-  expect(`the move to ring and the card added not to, got "${await said()}"`, (await said()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');
+  await waitsUnread(page, true, 'notice');
+  await showInbox(page);
+  await page.mouse.move(900, 500);
+  await box.locator('.inbox-line.unread[data-kind="notice"]').first().waitFor();
+  expect(`the move told and the card added not, got "${await notices()}"`, (await notices()) === 'Ada moved “Write the README” to Review | Ada added “Write the README” to the Shop board');
   expect(`Nell's page never to have been read again, was ${loads} times`, loads === 0);
 
-  // ---- a phone's width: the log as wide as the screen less its gutters, and Settings inside the screen
+  // ---- a phone's width: the inbox with its notices inside the screen, and What you are told too
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  const smallLog = await notified(phone, 'tap');
-  await smallLog.locator('.notice-line', { hasText: 'to Review' }).waitFor();
-  const across = await smallLog.boundingBox();
-  expect(`the notifications inside the screen, got ${JSON.stringify(across)}`, across.x >= -0.5 && across.x + across.width <= 390.5);
-  await crowdedNot(phone, 'nav.notices-side', 'the notifications at a phone');
+  const small = await showInbox(phone);
+  await small.locator('.inbox-line[data-kind="notice"]', { hasText: 'to Review' }).waitFor();
+  const across = await small.boundingBox();
+  expect(`the inbox inside the screen, got ${JSON.stringify(across)}`, across.x >= -0.5 && across.x + across.width <= 390.5);
+  await crowdedNot(phone, 'nav.inbox-side', 'the inbox at a phone');
   await phone.screenshot({ path: `${out}/notices-5-phone.png` });
-  await smallLog.getByRole('button', { name: 'Choose what rings', exact: true }).tap();
+  await small.getByRole('button', { name: 'What you are told', exact: true }).tap();
   const smallPanel = phone.locator('.notices-panel');
   await smallPanel.waitFor();
   await smallPanel.locator('.notice-kind[data-kind="card.review"]').waitFor();
@@ -189,8 +189,8 @@ try {
     const box = one.getBoundingClientRect();
     return { left: box.left, right: box.right, width: window.innerWidth, sideways: document.documentElement.scrollWidth - window.innerWidth };
   });
-  expect(`Notifications inside the screen at a phone, got ${JSON.stringify(inside)}`, inside.left >= -0.5 && inside.right <= inside.width + 0.5 && inside.sideways <= 0);
-  await crowdedNot(phone, '.notices-panel', 'Settings → Notifications at a phone');
+  expect(`What you are told inside the screen at a phone, got ${JSON.stringify(inside)}`, inside.left >= -0.5 && inside.right <= inside.width + 0.5 && inside.sideways <= 0);
+  await crowdedNot(phone, '.notices-panel', 'System → What you are told at a phone');
   await phone.screenshot({ path: `${out}/notices-6-phone-settings.png` });
 
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);

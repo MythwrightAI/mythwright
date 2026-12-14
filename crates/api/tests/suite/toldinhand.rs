@@ -60,7 +60,7 @@ const MARKED: [&str; 2] = ["life-moods-1", "quince"];
 #[tokio::test]
 async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_it_was_handed() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Life" })).await;
+    rig.send("/api/projects", json!({ "name": "Life", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": TABLE, "project": "life", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     rig.send("/api/blueprints", json!({ "source": HELD, "file": "held.js" })).await;

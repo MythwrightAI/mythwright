@@ -18,7 +18,7 @@ async fn shop() -> (Rig, String, String, String) {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let channel = rig.read("/api/channels/shop").await["id"].as_str().unwrap().to_string();
     for name in ["ann", "helper"] {
@@ -125,7 +125,7 @@ async fn an_agent_asks_a_council_for_a_person_under_a_grant_and_what_it_came_to_
         .await;
     let (_, line) = rig.get(&format!("/api/inbox/{}", told.data["line"].as_str().unwrap_or_default())).await;
     assert!(line.to_string().contains("@review in #shop: Approved"), "{line}");
-    let rows = rig.read("/api/collections/shop/review-councils/records").await;
+    let rows = rig.read("/api/collections/shop/council-sessions/records").await;
     let row = &rows["records"][0]["data"];
     assert_eq!(row["asked_by"].as_str(), Some(ada.as_str()), "{rows}");
     // The voucher was never part of whom anything is done as: no instance keeps it with what it acts as.

@@ -1,6 +1,6 @@
 //! Automations of a project's tables: when a row is added, changed or
 //! comes to match, and meets conditions, what is done (somebody told in
-//! their inbox or on their bell, something said in a channel, a field of
+//! their inbox, as a told line or as a notice, something said in a channel, a field of
 //! the row set, an agent asked).
 //!
 //! An automation is a row of its project's `automations`, read through

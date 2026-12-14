@@ -4,6 +4,9 @@
 //! this factory keeps its data, to whoever may manage it. All of it came with the program
 //! (`manual::guides`), as the notes of each release did, and nothing is
 //! fetched to show it. A guide made a page is `served::documented`'s.
+//! The command line's help is served beside them, as the values `help
+//! --json` prints (`manual::commands`), so that a client that offers what
+//! the program does need not run it.
 
 use axum::extract::{Path, State};
 use axum::routing::get;
@@ -19,6 +22,8 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/about", get(about))
         .route("/about/guides/{name}", get(guide))
+        .route("/about/help", get(help))
+        .route("/about/help/{name}", get(help_topic))
         .route("/routes", get(routes_served))
 }
 
@@ -79,4 +84,24 @@ async fn guide(Auth(_): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>
         .find(|(called, _)| *called == name && *called != ABOUT)
         .ok_or_else(|| Error::not_found(format!("there is no guide called `{name}`")))?;
     Ok(Json(json!({ "name": name, "title": title_of(name, text), "html": page_of(name, text) })))
+}
+
+/// The command line's help as values (`manual::commands::described`),
+/// exactly what `help --json` prints: every command with its forms, flags
+/// and line, and every topic with its line. To anybody signed in, as the
+/// guides are: it came with the program, and what a command does for
+/// whoever runs it is still held to them.
+async fn help(Auth(_): Auth) -> Json<Value> {
+    Json(manual::commands::described())
+}
+
+/// One topic of the help, by any of its names, with its text as `help
+/// <name>` prints it, for anybody signed in.
+async fn help_topic(Auth(_): Auth, Path(name): Path<String>) -> ApiResult<Json<Value>> {
+    let said = manual::commands::topic_said(&name).ok_or_else(|| {
+        Error::not_found(format!(
+            "there is no help on `{name}`; `GET /api/about/help` lists every topic, each by its names"
+        ))
+    })?;
+    Ok(Json(said))
 }

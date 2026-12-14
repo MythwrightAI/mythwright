@@ -7,10 +7,23 @@ fn a_scope_is_a_line_an_area_or_one_of_a_word_of_somebodys_own_and_never_everyth
     for (scope, _) in SCOPES {
         assert!(named(scope), "{scope}");
     }
-    for right in ["board", "environments", "private:hr", "emit:shop.paid", "extensions:reach"] {
+    for right in
+        ["board", "environments", "private:hr", "emit:shop.paid", "extensions:reach", "run:std/agent", "run"]
+    {
         assert!(named(right), "{right}");
     }
-    for wrong in ["*", "", "nothing", "board:dance", "admin:read", "private:", "emit:a b", "secrets:write"] {
+    for wrong in [
+        "*",
+        "",
+        "nothing",
+        "board:dance",
+        "admin:read",
+        "private:",
+        "emit:a b",
+        "secrets:write",
+        "run:",
+        "run:std/*",
+    ] {
         assert!(!named(wrong), "{wrong}");
     }
 }
@@ -127,4 +140,66 @@ fn a_conductor_is_a_bot_known_by_its_place_that_runs_and_reads_blueprints_and_re
     // Kept as it is to act later, and said as a bot.
     assert_eq!(shops.for_later(), shops);
     assert_eq!(serde_json::to_value(&shops).unwrap()["kind"], "bot");
+}
+
+#[test]
+fn whoever_may_apply_every_blueprint_may_apply_each_by_its_name_and_one_given_one_name_applies_no_other() {
+    let held = |list: &[&str]| list.iter().map(|one| one.to_string()).collect::<Vec<_>>();
+    assert!(covers(&held(&["blueprints"]), "run:std/agent"));
+    assert!(covers(&held(&["blueprints:run"]), "run:std/agent"));
+    assert!(!covers(&held(&["blueprints:read"]), "run:std/agent"));
+    assert!(!covers(&held(&["run:std/agent"]), "blueprints:run"));
+    let one = person(&["run:std/agent"]);
+    assert!(one.may_apply("std/agent") && one.may_apply("std/agent@12") && !one.may_apply("std/fleet"));
+    assert!(one.may_apply_any() && !person(&["board"]).may_apply_any());
+    assert_eq!(
+        one.require_apply("std/fleet").unwrap_err().message,
+        "Ada is not allowed to apply `std/fleet` (needs `run:std/fleet`, or `blueprints:run`, which is every blueprint's)"
+    );
+    assert_eq!(
+        person(&["board"]).require_apply("std/fleet").unwrap_err().message,
+        "Ada is not allowed to do this (needs `blueprints:run`)"
+    );
+    // Held to a ceiling, the narrower of the two.
+    assert_eq!(person(&["blueprints"]).within(&held(&["run:std/agent"])).scopes, held(&["run:std/agent"]));
+    assert_eq!(
+        person(&["run:std/agent"]).within(&held(&["blueprints:run"])).scopes,
+        held(&["run:std/agent"])
+    );
+}
+
+#[test]
+fn the_area_of_one_blueprint_says_it_is_a_part_of_applying_any_so_a_client_offers_it_to_whoever_holds_that() {
+    let areas = kernel::principal::areas();
+    let run = areas.iter().find(|area| area.area == "run").expect("the area of applying one blueprint");
+    assert_eq!(run.part_of, Some("blueprints:run"));
+    // What it says it is a part of is what the daemon holds it to: holding that holds the area whole.
+    assert!(covers(&["blueprints:run".to_string()], run.area));
+    assert!(covers(&["blueprints".to_string()], run.area));
+    // No other area but writing files (below) is a part of anything beside itself, and the daemon says nothing of
+    // one that is not.
+    for area in areas.iter().filter(|area| !["run", "files"].contains(&area.area)) {
+        assert_eq!(area.part_of, None, "{}", area.area);
+    }
+    let said = serde_json::to_value(&areas).unwrap();
+    let board = said.as_array().unwrap().iter().find(|area| area["area"] == "board").unwrap();
+    assert!(board.get("part_of").is_none(), "{board}");
+}
+
+#[test]
+fn writing_a_projects_files_is_a_part_of_changing_projects_and_holds_nothing_else_of_them() {
+    let areas = kernel::principal::areas();
+    let files = areas.iter().find(|area| area.area == "files").expect("the area of writing files");
+    assert_eq!((files.part_of, files.verbs.len()), (Some("projects:write"), 1));
+    // Whoever may change projects writes their files, as every key made before it did (card 1379).
+    for whole in ["projects:write", "projects", "*"] {
+        assert!(covers(&[whole.to_string()], "files:write"), "{whole}");
+    }
+    // And writing files gives nothing else of a project.
+    let only = ["files:write".to_string()];
+    assert!(covers(&only, "files:write") && covers(&["files".to_string()], "files:write"));
+    for other in ["projects:write", "projects:read", "records:write", "blueprints:run"] {
+        assert!(!covers(&only, other), "{other}");
+    }
+    assert!(named("files:write") && named("files"));
 }

@@ -196,6 +196,19 @@ impl Identity {
         self.start_session(account).await
     }
 
+    /// Whether an issuer vouches for `account` (`crate::issuers`).
+    pub async fn issued(&self, account: &str) -> Result<bool> {
+        let id = account.to_string();
+        let found: Option<Option<String>> = self
+            .journal
+            .db()
+            .call(move |c| {
+                optional(c.query_row("SELECT external FROM accounts WHERE id = ?1", [&id], |row| row.get(0)))
+            })
+            .await?;
+        Ok(matches!(found, Some(Some(_))))
+    }
+
     /// Whether `account` has a password to sign in with.
     pub async fn has_password(&self, account: &str) -> Result<bool> {
         let id = account.to_string();
@@ -220,6 +233,12 @@ impl Identity {
         password: &str,
     ) -> Result<Account> {
         let account = self.whole(who, "a password").await?;
+        if self.issued(&account.id).await? {
+            return Err(Error::denied(
+                "an issuer vouches for this account, and it signs in by that issuer's word alone: a password would \
+                 outlive the issuer's taking it back",
+            ));
+        }
         if self.has_password(&account.id).await? {
             return Err(Error::conflict("this account has a password already, and it is kept"));
         }

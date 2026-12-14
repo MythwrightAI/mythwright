@@ -245,12 +245,14 @@ pub const CLIENT_POLICY: &str = "frame-src 'self'; img-src 'self' data: blob:; m
                                  object-src 'none'; base-uri 'self'; form-action 'self'";
 
 /// The factory's own loading screen as the entry page is served with it
-/// (`shaped::booted`): a picture in place of the product's mark, and a
-/// sheet worn while it shows. Both are already written to be put in a page.
+/// (`shaped::booted`): a picture in place of the product's mark, a sheet
+/// worn while it shows, both already written to be put in a page; and the
+/// lines it says under the mark, as text (`kernel::booting`).
 #[derive(Debug, Default, Clone)]
 pub struct Booting {
     pub picture: Option<String>,
     pub sheet: Option<String>,
+    pub lines: Vec<String>,
 }
 
 /// Whether a page's address leaves the factory's own look out of its
@@ -267,11 +269,14 @@ pub fn left_out(query: Option<&str>) -> bool {
 /// picture in place of the mark in `#booting` (said `data-own`, so that
 /// the client's look of the mark is not worn by it), and the sheet as a
 /// `<style id="booting-own">` at the end of the head, after the client's
-/// own, which the client takes away with the screen. Nothing where the
-/// page has no screen to put it in (a client from before), or nothing is
-/// to be put there.
-pub fn worn(page: &str, booting: &Booting) -> Option<String> {
-    if booting.picture.is_none() && booting.sheet.is_none() {
+/// own, which the client takes away with the screen. The lines, from the
+/// one at `first`, at the end of the screen as `#booting-lines`, with the
+/// style that shows them in turn as a `<style id="booting-lines-sheet">`
+/// before the factory's own sheet, which may place them elsewhere. Nothing
+/// where the page has no screen to put it in (a client from before), or
+/// nothing is to be put there.
+pub fn worn(page: &str, booting: &Booting, first: usize) -> Option<String> {
+    if booting.picture.is_none() && booting.sheet.is_none() && booting.lines.is_empty() {
         return None;
     }
     const SCREEN: &str = "id=\"booting\"";
@@ -292,6 +297,14 @@ pub fn worn(page: &str, booting: &Booting) -> Option<String> {
             out.push_str(&page[ends..]);
         }
         None => out.push_str(page),
+    }
+    if !booting.lines.is_empty() {
+        let screen = out.find(SCREEN)?;
+        let ends = screen + out[screen..].find("</div>")?;
+        out.insert_str(ends, &kernel::booting::said(&booting.lines, first));
+        let head = out.find("</head>")?;
+        let sheet = kernel::booting::sheet(booting.lines.len());
+        out.insert_str(head, &format!("<style id=\"booting-lines-sheet\">{sheet}</style>\n  "));
     }
     if let Some(sheet) = &booting.sheet {
         let head = out.find("</head>")?;
@@ -336,7 +349,9 @@ pub async fn serve(client: &Client, uri: Uri, booting: impl FnOnce() -> Option<B
             // it is there from the first frame.
             if entry
                 && let Some(own) = booting()
-                && let Some(page) = std::str::from_utf8(&bytes).ok().and_then(|page| worn(page, &own))
+                && let Some(page) = std::str::from_utf8(&bytes)
+                    .ok()
+                    .and_then(|page| worn(page, &own, kernel::booting::first(own.lines.len())))
             {
                 bytes = page.into_bytes();
             }

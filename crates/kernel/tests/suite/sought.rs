@@ -74,6 +74,8 @@ fn a_passage_found_in_a_document_stands_under_the_heading_nearest_above_it() {
         ("Intro words … Stop the [service], then … Nothing", Some((5, Some("Rolling back")))),
         ("[Intro] words.", Some((1, Some("Handbook")))),
         ("[Nothing] here.", Some((9, Some("Notes")))),
+        // Found in a heading: that heading, whole (card 1299 found "Rolling").
+        ("## Rolling [back]", Some((5, Some("Rolling back")))),
         // Not in it.
         ("[Elsewhere] entirely", None),
         // Nothing marked.
@@ -93,4 +95,7 @@ fn a_passage_found_in_a_document_stands_under_the_heading_nearest_above_it() {
     );
     // A `#` that begins no heading is no heading.
     assert_eq!(heading_at("#tag\nwords", "[words]", MARKS), Some((2, None)));
+    // A heading of a tabs block is one a passage stands under, as any heading of the page (card 1275).
+    let day = "# Thursday\n\n````tabs\n## Notes\nA quiet day.\n## Markets\nShares rose.\n````\n";
+    assert_eq!(heading_at(day, "Shares [rose].", MARKS), Some((6, Some("Markets".into()))));
 }

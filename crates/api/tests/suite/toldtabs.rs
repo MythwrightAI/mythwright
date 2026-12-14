@@ -82,7 +82,7 @@ fn each(part: &Value, cell: &str) -> Vec<Value> {
 #[tokio::test]
 async fn a_told_lines_rows_runs_and_measures_are_read_as_whoever_reads_it_may_each_in_the_tab_it_says() {
     let rig = &Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let under = |source: &str, key: &str, params: Value| json!({ "source": source, "project": "shop", "key": key, "environment": "prod", "params": params, "wait": true });

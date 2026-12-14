@@ -13,7 +13,7 @@ use crate::Rig;
 /// A project with a board and a card on it, and a channel of its own:
 /// the card's id.
 async fn shop(rig: &Rig) -> String {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/channels", json!({ "name": "floor", "project": "shop" })).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart" })).await;
@@ -76,7 +76,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     assert!(how.data["by"].as_str().unwrap().starts_with("user:"), "{}", how.data);
     assert!(asked(&rig, &rig.token, "@conductor status").await.contains("is running. "));
     let alive = asked(&rig, &rig.token, "@conductor processes").await;
-    assert!(alive.contains("std/board@24 as ") && alive.contains(": active"), "{alive}");
+    assert!(alive.contains("std/board@26 as ") && alive.contains(": active"), "{alive}");
     assert_eq!(asked(&rig, &rig.token, "@conductor agent list").await, "There are no agents.");
     let help = asked(&rig, &rig.token, "@conductor help").await;
     assert!(help.contains("`board move <card> <column> [--note TEXT] [--give N]`"), "{help}");
@@ -297,7 +297,7 @@ async fn in_a_projects_channel_the_bot_is_that_projects_and_does_nothing_to_anot
     let rig = Rig::owned(rig).await;
     // Two projects, each with a board, a card and an agent; the floor is the shop's channel.
     let card = shop(&rig).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     rig.board("depot").await;
     let theirs = rig.send("/api/board/depot/items", json!({ "title": "Count the pallets" })).await;
     let theirs = theirs["id"].as_str().unwrap().to_string();
@@ -509,7 +509,7 @@ async fn a_cards_commands_are_the_command_lines_each_done_as_whoever_asked_and_s
     assert_eq!(rig.read(&format!("/api/records/{card}")).await["data"]["title"], "Add a basket");
 
     // Another project's card is not read about in this one's channel, and its board is not added to.
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     rig.board("depot").await;
     rig.send("/api/board/depot/items", json!({ "title": "Count the pallets" })).await;
     for words in ["@conductor board history depot-1", "@conductor board cost depot-1"] {
@@ -594,7 +594,7 @@ async fn a_projects_records_are_listed_shown_and_changed_through_the_bot_and_non
             .contains("(needs `records:write`)")
     );
     // Another project's records are not this channel's.
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     let other = asked(&rig, &rig.token, "@conductor record list depot sprints").await;
     assert!(other.contains("This is the channel of `shop`"), "{other}");
 }
@@ -634,7 +634,7 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
     );
     // An agent moved, from a channel that is no project's and not from a project's.
     rig.send("/api/agents", json!({ "name": "helper", "adapter": "worker", "project": "shop" })).await;
-    rig.send("/api/projects", json!({ "name": "Depot" })).await;
+    rig.send("/api/projects", json!({ "name": "Depot", "set_up": false })).await;
     let moved = asked_in(&rig, "hall", "@conductor agent move helper depot").await;
     assert_eq!(moved, "`helper` works in `depot` from its next piece of work.");
     let none = asked_in(&rig, "hall", "@conductor agent move helper --none").await;

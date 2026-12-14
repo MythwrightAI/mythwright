@@ -106,7 +106,7 @@ button.told-card-open { text-decoration-thickness: 1.5px; }
 /* A change somebody asked for (`views/askedpart.tsx`): a row a cell, what it was, what it is to be and what it takes,
    and Approve and Decline under them; where the part is narrow a cell's values stand under its name. */
 .told-change { container-type: inline-size; font-size: calc(13px * var(--size)); }
-.told-change-why { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.told-change-why { max-width: 684px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .told-change-cells { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--size)); }
 .told-change-cells th { background: none; text-align: left; font-weight: 600; font-size: calc(12px * var(--size)); color: var(--dim); padding: 0 8px calc(4px * var(--density)); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .told-change-cells tbody th { color: var(--text); font-size: calc(13px * var(--size)); border-bottom: 0; }
@@ -117,6 +117,16 @@ button.told-card-open { text-decoration-thickness: 1.5px; }
 .told-change-scope.lacking { color: var(--dim); }
 .told-change-standing, .told-change-whynot, .told-change-whole { margin: 0; overflow-wrap: anywhere; }
 .told-change-acts { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+/* A cell of words of more than one line: how many lines change on its row, and under it, the width of the table, the
+   difference (`linediff.css`) or the two texts side by side. Neither counts its own width for the table's columns
+   (`contain`), so that a long line wraps in its box and never takes the room of the cell's name or what it takes. */
+.told-change-view { display: flex; justify-content: flex-end; }
+.told-change-cells tr.told-change-texts > td { padding-top: 0; border-top: 0; }
+.told-change-texts > td > * { contain: inline-size; }
+.told-change-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.told-change-side { margin: 0; min-width: 0; }
+.told-change-side figcaption { margin-bottom: 2px; font-size: calc(12px * var(--size)); }
+.told-change-raw { box-sizing: border-box; margin: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); font-family: var(--mono); font-size: calc(12px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .told-change-acts button { width: auto; min-height: calc(28px * var(--tall)); }
 @container (max-width: 34em) {
   .told-change-cells thead { display: none; }
@@ -124,6 +134,8 @@ button.told-card-open { text-decoration-thickness: 1.5px; }
   .told-change-cells tr { padding: calc(8px * var(--density)) 0; border-top: 1px solid var(--line); }
   .told-change-cells td, .told-change-cells tbody th { border: 0; padding: 0; }
   .told-change-cells td[data-label]::before { content: attr(data-label) ': '; color: var(--dim); }
+  .told-change-cells tr.told-change-texts { padding-top: 0; border-top: 0; }
+  .told-change-sides { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px), (hover: none) {
   .told-change-acts button { min-height: calc(40px * var(--tall)); }

@@ -23,7 +23,7 @@ async fn var(
 #[tokio::test]
 async fn a_project_says_its_environments_and_their_variables_and_each_change_says_names_and_no_values() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let base = "/api/projects/shop/environments";
     assert_eq!(rig.read(base).await["environments"], json!([]), "a project has none until it says one");
 
@@ -139,7 +139,7 @@ async fn a_projects_environments_are_kept_in_its_own_journal_and_hold_to_the_lis
         return;
     }
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let journal = rig.node().app.journal.clone();
     let own = journal.of(Some("shop"));
@@ -166,7 +166,7 @@ const VALUE: &str = "sk_live_kept_apart";
 #[tokio::test]
 async fn an_environments_secret_is_set_marked_and_taken_away_by_whoever_holds_the_scope_and_never_shown() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "shop" })).await;
+    rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "prod" })).await;
     let owner = rig.token.clone();
@@ -290,7 +290,7 @@ async fn a_project_deleted_for_good_takes_its_environments_and_their_secrets_wit
     // From the Trash, and where the factory keeps nothing that is deleted.
     for days in [json!(30), json!(0)] {
         rig.send("/api/system/trash", json!({ "days": days })).await;
-        rig.send("/api/projects", json!({ "name": "shop" })).await;
+        rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
         var(&rig, &rig.token, Method::PUT, "prod", "api", Some(json!({ "value": "https://shop.example" })))
             .await;
@@ -316,7 +316,7 @@ async fn a_project_deleted_for_good_takes_its_environments_and_their_secrets_wit
         std::fs::remove_dir_all(&files).unwrap();
 
         // A project added again under its name is given none of it.
-        rig.send("/api/projects", json!({ "name": "shop" })).await;
+        rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
         assert_eq!(rig.read("/api/projects/shop/environments").await["environments"], json!([]));
         let (status, forgot) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
         assert_eq!(status, StatusCode::OK, "{forgot}");

@@ -55,6 +55,8 @@ pub struct Inner {
     pub names: Arc<served::Names>,
     /// The ways in to mockups and pages that are open now (`served::ways`).
     pub ways: served::ways::Ways,
+    /// The client's files gzipped once each, as they were first asked for (`served::squeezed`).
+    pub squeezed: served::squeezed::Kept,
     /// The calls taken lately from callers that sign (`crate::callers`).
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
@@ -90,6 +92,8 @@ pub struct Inner {
     pub ran: ran::Ran,
     /// The conductors: what the runner asks who looks after what it makes, and their actions.
     pub conducting: conducting::Conducting,
+    /// The daemon stopped and started again by what keeps it running (`folders::restarting`).
+    pub restarting: Arc<folders::restarting::Restarting>,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -147,13 +151,14 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought, shaped, ran, conducting, analytics): (
+        (behaviours, brought, shaped, ran, conducting, analytics, restarting): (
             Arc<modules::Kept>,
             Arc<modules::Brought>,
             shaped::Shaped,
             ran::Ran,
             conducting::Conducting,
             analytics::Analytics,
+            Arc<folders::restarting::Restarting>,
         ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
@@ -170,6 +175,7 @@ impl App {
             addr,
             names,
             ways: served::ways::Ways::default(),
+            squeezed: Default::default(),
             seen: Default::default(),
             otlp: Default::default(),
             deciding: Default::default(),
@@ -185,6 +191,7 @@ impl App {
             live: Default::default(),
             ran,
             conducting,
+            restarting,
         };
         App { inner: Arc::new(inner) }
     }

@@ -4,8 +4,9 @@
 // what of a card's inputs is tried over it (so that what is expected is drawn as it would be, before it is
 // saved), what a node opens, and where each node and edge of the drawing stands: down the drawer, the line the
 // card takes one node under the next, with each branch beside the node it leaves where there is room, and under
-// it, a little in, where there is not (a phone).
+// it, a little in, where there is not (a phone), where what a stage opens is given room in place under it.
 
+import type { CostTurn } from './cardcost.ts';
 import type { Doing, Now } from './cardnow.ts';
 import type { Times } from './cardtimes.ts';
 import { duration } from './util.ts';
@@ -29,6 +30,8 @@ export interface Stay {
   /** The round of what it cost that it was part of, from 1; 0 for none. */
   round: number;
   now: boolean;
+  /** The agents' turns taken there, as the card's cost lays a turn out; none from a daemon before it said. */
+  turns?: CostTurn[];
 }
 
 /** A step it is expected to take. */
@@ -39,7 +42,7 @@ export interface Step {
   on: 'next' | 'pass' | 'fail' | 'asks' | 'person';
   when: string;
   column: string;
-  kind: 'wait' | 'work' | 'review' | 'plan' | 'stage' | 'person' | 'asks' | 'left' | 'end';
+  kind: 'wait' | 'work' | 'review' | 'plan' | 'stage' | 'person' | 'asks' | 'left' | 'end' | 'through';
   says: string;
   also: string[];
   who: string;
@@ -63,8 +66,8 @@ export interface CardPath {
   times?: Times;
 }
 
-/** The fields of a card that may be tried over its path: its own review policy and where its worker's questions go. */
-export const TRIED = ['seats', 'needed', 'picks', 'seating', 'decides', 'asks_first', 'asks_wait', 'asks_then', 'asks_lead'];
+/** The fields of a card that may be tried over its path: its own review policy, where its worker's questions go, and the stages it skips and goes through. */
+export const TRIED = ['seats', 'needed', 'picks', 'seating', 'decides', 'asks_first', 'asks_wait', 'asks_then', 'asks_lead', 'skips', 'through'];
 
 /**
  * What of the inputs changed in a card's form (`more`, only what was changed there) is tried over its path, as the
@@ -208,6 +211,8 @@ export interface Laid {
   narrow: boolean;
   /** How much larger than usual its words are, as the look wears them: where a node's lines stand. */
   size: number;
+  /** Where the room asked for stands, under the node it was asked under; none where none was asked or the width is wide. */
+  room: { x: number; y: number; w: number } | null;
 }
 
 /** How tall a node is where its words are of the usual size, and how far apart things stand. */
@@ -236,8 +241,10 @@ interface Item {
  * and the steps it is expected to take on that line after; each branch (on fail, while it asks, a card left) beside
  * the node it leaves, its condition over it, or under that node, a little in, where the width is narrow. `now` is
  * the time a stay that has not ended is measured to; `rounds` the rounds of what it cost there are, for what a stay opens.
+ * `room` asks for room `height` tall under the node of `key` (and its branches) where the width is narrow, the nodes
+ * after it moved down by that and the line going on past it: where what that stage opens is drawn in place.
  */
-export function laidOut(path: CardPath, width: number, { now, unfolded = false, rounds = [], size = 1, doing = null }: { now: number; unfolded?: boolean; rounds?: number[]; size?: number; doing?: Doing | null }): Laid {
+export function laidOut(path: CardPath, width: number, { now, unfolded = false, rounds = [], size = 1, doing = null, room = null }: { now: number; unfolded?: boolean; rounds?: number[]; size?: number; doing?: Doing | null; room?: { key: string; height: number } | null }): Laid {
   const narrow = width < NARROW;
   const NODE_H = Math.round(BASE_H * size);
   const [LINE, TITLE, SUB, LABEL] = [13 * size, 12.5 * size, 11.5 * size, 11 * size];
@@ -294,6 +301,7 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
 
   const nodes: PathNode[] = [];
   const edges: PathEdge[] = [];
+  let roomAt: Laid['room'] = null;
   const trunk = PAD + (narrow ? 10 : 18);
   let y = PAD;
   // Where the node before ends, which the edge to the next leaves from, past any branches under it.
@@ -329,6 +337,11 @@ export function laidOut(path: CardPath, width: number, { now, unfolded = false, 
       at = top + NODE_H + GAP;
     });
     y = Math.max(bottom, branches.length ? at - GAP : bottom);
+    // What a stage opens, in place on a narrow width: under it and its branches, a little in, the line going on past it.
+    if (narrow && room && (node.key === room.key || branches.some((step) => step.id === room.key))) {
+      roomAt = { x: branchX, y: y + GAP, w: branchW };
+      y += GAP + Math.max(0, Math.ceil(room.height));
+    }
   });
-  return { width, height: y + PAD, nodes, edges, narrow, size };
+  return { width, height: y + PAD, nodes, edges, narrow, size, room: roomAt };
 }

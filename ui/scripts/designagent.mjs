@@ -19,6 +19,22 @@
 // failed. Then light at 390 px: asked from the command line, the card's
 // before and after side by side, rejected with nothing written. No agent's
 // real program is run.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// the project's designer (`docs/working/design.md`, *Agents*), the stand-in (`cli-standin`) as the designer,
+// each turn held until the check lets it go and answered with what the check last wrote: Ask the designer run
+// from the palette, a frame of its own saying who is making it and where it stands while the turn is held;
+// the card in review drawing the new screen, saying the canvas places it, and Accept putting it on the
+// canvas. The sign-in heading selected, Alt+Shift+C changing it by request: the sign-in frame marked while it
+// is made, the card drawing the screen before and after with the heading outlined and nothing else, Accept
+// redrawing the frame with the heading still selected; Changes on the card draws the screen's file line by
+// line, the heading's new words a line put in, inside its box, and Side by side the pictures again (card
+// 1281), on a desk and on the phone. An answer naming a token there is not refused, the sentence on the
+// canvas while the designer is asked again, and on the card once it has failed after three turns, nothing
+// written. Dark at 1440 wide, then light at 390, nothing wider than the phone and nothing crowded. Needs
+// `STANDIN` (`cargo test -p cli --no-run` builds it). The designer's cards are a pill in the canvas's bar
+// (card 811): Designing while one is made, to review, Not made, its panel opening each card by Open card, a
+// refusal it failed over alone in red, and the panel wholly in a phone.
 import { execFile, spawn } from 'node:child_process';
 import { access, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -132,6 +148,32 @@ try {
   const cardsShown = async (on) => {
     if (!(await on.locator('.design-asks').isVisible().catch(() => false))) await on.locator('.design-asks-pill').click();
   };
+  /**
+   * Changes in the designer's card: the screen's file line by line as a code review draws a change (card 1281), what was
+   * put in saying `words`, inside its box and the window; and Side by side the pictures again.
+   */
+  const reviewedAsLines = async (on, where, words, picture) => {
+    const review = on.locator('.design-review[data-status="review"]');
+    await review.locator('.diff-view').getByRole('tab', { name: 'Changes', exact: true }).click();
+    const lines = review.locator('[data-file="design/screens/sign-in.json"] .line-diff');
+    await shown(lines, `the designer's change drawn line by line ${where}`);
+    const drawn = await lines.evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      const all = [...one.querySelectorAll('.line-diff-line')];
+      return {
+        added: all.filter((line) => line.dataset.kind === 'added').map((line) => line.textContent),
+        removed: all.filter((line) => line.dataset.kind === 'removed').length,
+        outside: all.filter((line) => line.getBoundingClientRect().right > box.right + 0.5).length,
+        within: one.scrollWidth - one.clientWidth,
+        right: box.right,
+        window: window.innerWidth,
+      };
+    });
+    expect(`${where}, what the designer put in drawn as lines put in, inside the box, got ${JSON.stringify(drawn)}`, drawn.added.some((line) => line.includes(words)) && drawn.outside === 0 && drawn.within <= 0 && drawn.right <= drawn.window + 0.5);
+    if (picture) await on.screenshot({ path: `${out}/${picture}` });
+    await review.locator('.diff-view').getByRole('tab', { name: 'Side by side', exact: true }).click();
+    await shown(review.locator('[data-file="design/screens/sign-in.json"] [data-side="after"] iframe'), `the pictures again ${where}`);
+  };
   const drawer = page.locator('.design-review');
 
   // ── From the palette: Ask the designer, and a frame of its own while it is made ──
@@ -210,6 +252,7 @@ try {
   });
   expect(`what was not changed not outlined, got ${lead}`, lead === 'none');
   await page.screenshot({ path: `${out}/designagent-04-review-change.png` });
+  await reviewedAsLines(page, 'on a desk', 'Welcome back');
   await page.locator('.design-review').getByRole('button', { name: 'Accept', exact: true }).click();
   await shown(page.locator('.design-review[data-status="accepted"]'), 'the change accepted', 30000);
   await page.keyboard.press('Escape');
@@ -290,6 +333,7 @@ try {
   const wide = await phone.evaluate(() => document.scrollingElement.scrollWidth);
   expect(`nothing wider than the phone, got ${wide}`, wide <= 390);
   await phone.screenshot({ path: `${out}/designagent-09-review-phone-light.png` });
+  await reviewedAsLines(phone, "at a phone's width", 'Your orders are waiting.', 'designagent-09-review-phone-changes.png');
   await phone.locator('.design-review').getByRole('button', { name: 'Reject', exact: true }).click();
   await shown(phone.locator('.design-review[data-status="rejected"]'), 'the card rejected');
   expect('nothing of it written', !(await fileNow('design/screens/sign-in.json')).includes('Your orders are waiting.'));

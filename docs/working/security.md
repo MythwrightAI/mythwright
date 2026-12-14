@@ -123,9 +123,64 @@ with more authority than whoever asked for it.
   the pair, `theirs`). An email in the statement finds nobody. An address
   an account has that is not already this issuer's subject refuses the
   sign-in with that account unchanged; two issuers with one subject are
-  two accounts. No route calls this yet; the route that does says which
-  issuers are trusted. Linking an outside identity to an existing account
-  needs that account's own consent and is not built.
+  two accounts. Linking an outside identity to an existing account needs
+  that account's own consent and is not built. The one route that reaches
+  it is an issuer's statement, below.
+
+## Issuers: signing in from outside
+
+Decision 0038 (card 1362, proposed). An issuer is a service outside that the
+factory's owner names, by key, to say who somebody is (`people::issuers`).
+
+- An issuer is a row of `issuers`: a name, one to four Ed25519 public keys
+  (two while it changes keys), whom it may vouch for, how long a session it
+  opens lasts (a day unless said), and the subjects cut off one by one.
+- Naming one, or saying it again, takes `admin` and `elevated:grant`, since
+  it lets people in. It also takes the premium or enterprise tier, as
+  inviting does, and a key no other issuer holds.
+- Removing one and cutting a subject off take `admin` alone, so that access
+  is taken back as quickly as it can be. Letting a subject back takes
+  `elevated:grant` again.
+- The factory never reaches an issuer. Nothing here names an address of
+  ours, and the `offline` gate holds that. The key is checked by aws-lc-rs
+  (`link::signed`), and no signature is written here.
+- The statement's format is `crates/people/src/stated.rs`, written out for
+  whoever writes an issuer in [docs/api.md](../api.md), *Signing in from an
+  issuer*, with a statement to check against.
+- `POST /api/signin/issued` takes no session. It checks, each refusal one
+  sentence: the statement reads as one, a named issuer holds its key, the
+  signature is that key's, `aud` is this factory's id, its times hold, the
+  issuer may vouch for it, the subject is not cut off, the nonce is unused.
+- The factory's id for issuers is the installation's (`Gateway::id`, the
+  fingerprint of its link key). A copy makes a secret of its own, so a
+  statement for this factory is refused by a copy and by any other.
+- A statement lives ten minutes at most (`LIVES_AT_MOST_S`), may say it was
+  made a minute ahead of this clock (`AHEAD_S`), and is good once. Its nonce
+  is kept in `issued_nonces` until a minute past its expiry.
+- The nonce, the account, the session and `identity.issued` are one write.
+  A refusal leaves nothing, and an issuer taken away while a statement is
+  read is asked again inside that write.
+- An account an issuer vouches for is found by issuer and subject alone
+  (`outside::theirs_or_made`). One with no address given is written as
+  `<digest>@issued.invalid`, an address nobody can be at.
+- Such an account is refused a password (`Identity::set_password`), so
+  every session it has and every key it made came through its issuer. That
+  is what makes taking access back whole.
+- Removing an issuer, taking a key from it, narrowing whom it may vouch
+  for, or cutting one subject off (`mw issuer cut`) ends every session of
+  the accounts it reaches. Their elevations end too.
+- In the same act every key those accounts made is withdrawn, with the keys
+  made with it, and the route stops what they applied. The accounts stay,
+  with what they did.
+- A key taken from an issuer reaches all its accounts, since it cannot be
+  told which key opened which session, and a key taken away may be stolen.
+  So an issuer changes keys by adding the next first.
+- What nothing reaches is a statement already made and not yet used, until
+  it expires. That is why statements are short-lived: an issuer stops
+  vouching for somebody by making them no more statements.
+- An issuer's accounts are put `whole` in every workspace, as an invitation
+  that names none puts its account (`Membered::made_account`).
+- Every event is `identity.issuer.*` or `identity.issued`, heard by `admin`.
 
 ## Scopes, people and groups
 
@@ -134,7 +189,7 @@ with more authority than whoever asked for it.
   nobody gives what they do not hold, and the factory's owner, who holds
   every scope, is given nothing. A given scope is one the system checks
   (`kernel::principal::named`: a line of `SCOPES`, an area of them, or
-  `private:`, `emit:` and `extensions:` with a word), never `*`. It is
+  `private:`, `emit:`, `extensions:` and `run:` with a word), never `*`. It is
   added where a session's scopes are worked out (`Account::principal`),
   so it holds from the next request.
 - Taking a given scope away also removes it from the keys that person
@@ -237,6 +292,67 @@ with more authority than whoever asked for it.
   never through the Trash, and a number it removes is never given again
   (`records.retired`), so nothing kept under a removed row's id reaches
   another page. Tests: the API suite's `pageparts.rs`.
+- Applying one blueprint is `run:<name>` (card 282, decision 0033):
+  `kernel::principal::run_scope` names it without its version, and a
+  `*` is refused in it (`named`), since it matches one name and no
+  pattern. It is a part of another scope beside its area, as
+  `files:write` is (below) (`PART_OF`): `covers` holds it for whoever holds `blueprints:run`, so
+  that whoever may apply every blueprint gives, and makes keys of, each
+  one's, and giving it them is giving what they hold already. `/api/meta`
+  says it of the area (`part_of`), so the client's tables of holds offer
+  it to whoever holds that and show it held with it (`ui/src/holds.ts`).
+  It is asked in one place, as every apply is, `Engine::apply_once`
+  (`Principal::require_apply`), so the route, `mw apply`, applying a
+  process again (`current.rs`, asked by name once the process is read,
+  `require_applying` before), a `call` or `start` step
+  (`runs::ran::permit_applying`, as whoever applied the step's instance),
+  what an agent's slot activates and a fleet's rows start, and what a
+  start takes up and applies again are held alike. A refusal names
+  `run:<name>`; one who may apply no blueprint is told `blueprints:run`,
+  as before. Applying over a running instance as somebody else asks
+  `blueprints:run` of its `permissions` by the blueprint's name
+  (`may_apply_over`). Applying on somebody's behalf asks each blueprint
+  by name too (card 1348, decision 0034): an action that applies for a
+  blueprint says so (`ActionSpec::applying`: `project.set_up`,
+  `instance.start`, `compare.*`), the runner asking whoever runs it only
+  that it may apply some (`runs::ran::permit_action`, `may_use`) and the
+  action each it applies, before any; adding a project and setting one up
+  ask `std/project` and each row that is on before anything is given
+  (`setup::usual::may_set_up`, `given::may_give`), a setup each row it
+  names as it is saved or taken away, an agent added by hand `std/agent`
+  and what it activates (`byhand::may_apply`), a conductor applied again
+  `std/conductor`, an offer what it begins, an environment's Run its
+  builder, a comparison (and its shares, rule and end, and a flag's) what
+  it is of, each way's blueprint and `also` (a sent text takes
+  `blueprints:run`: `comparisons::shaped::may_apply`), a type what keeps
+  it. An agent's row's `activates` says `takes: { each: run, ... }`
+  (std/fleet 37, `typed::named`): writing `beta` takes `run:beta`, `usual`
+  and `none` take `run:std/agent-reactions`, it stands while the row says
+  it, and declaring the table again without it takes the whole area
+  (`stood::still_named`). Loading, making current, removing one's own,
+  stopping (`instance.stop`, the route) and starting a fleet keep
+  `blueprints:run`: `run:<name>` applies that one and changes nothing of
+  what it is.
+  What a blueprint's meta `requires` is asked of whoever applies it after
+  its definition is read and before anything is started or changed
+  (`runner::asked::required`), and checked as it is loaded and wherever it
+  is read (`behaviour::requires_well`: a scope `named`, never one held
+  only while elevated). Tests: the API suite's `runnamed.rs` and
+  `behalfrun.rs` (with `greeted.rs`, `flags.rs`, `deploys.rs`), the CLI
+  suite's `runnamed.rs`, the kernel suite's `scopes.rs`.
+- `files:write` (card 1379, decision 0040) writes, makes, moves, brings
+  in and removes a project's files and folders, and nothing else of it:
+  no settings, no project made, renamed or forgotten. It never writes
+  what says how the factory works there: the folder named after the
+  product (settings files, the project's own blueprints), however its
+  name is cased and through any link, `@blueprints/`, and every file of
+  the application project (`shaped` tells `projects` which, `parts_in`).
+  Those take `projects:write`, which holds `files:write` (`PART_OF`), so
+  every key made before writes files as it did. One check asks it,
+  `Projects::may_write_file`, in the file routes and in every `Projects`
+  method that writes a file. A library's document written so is changed
+  as its file is. Reading stays `projects:read`. Tests: the API suite's
+  `fileswrite.rs`, the kernel suite's `scopes.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or
@@ -387,8 +503,8 @@ Deliberately not on the list:
   again (`studio::typedrule`), so no blueprint or key that wrote another
   table takes it over; it is always written by hand (`by_hand: false` is
   refused), its blueprint writing rows with its applier's
-  `records:write`. Using a type takes `projects:write`, and
-  `blueprints:run` where it names a blueprint, asked before anything is
+  `records:write`. Using a type takes `projects:write`, and applying the
+  blueprint it names (`run:<name>` or `blueprints:run`), asked before anything is
   written; keeping one takes `admin` or `projects:write`, reading one
   `projects:read`.
 - *Tables kept private* (`private`, `private:<word>`): the owner reads them
@@ -461,6 +577,11 @@ said here.
   `"kind": "elevate"`), in a sentence that says to confirm (your password,
   or the command line's `elevate` in a terminal on this machine) and ask
   again. A key or an agent is told it never holds it.
+- Reads asked together (`GET /api/together`, `api::routes::together`) are
+  each asked at rest, since the record writes a read by its own address
+  and one asked inside another has none. A kept channel asked there is
+  refused in the elevate kind, and asked alone, where it is written down
+  (API suite `elevated.rs`).
 
 ### Never handed to a program
 
@@ -1122,6 +1243,42 @@ session. So whoever could have a command run could be the owner.
   `/pipelines/ran` says of each run only its id, how it went and when,
   and `/pipelines/begun` only the id of a run `tells_of` lets the reader
   read, both to `blueprints:read`.
+- **A run, by where its steps acted** (card 1076, P2; decision 0031). A
+  run whose steps said something or asked an agent in a channel kept to its
+  members, or wrote or read rows of a table kept private (`reads`), is
+  whole only to whoever reads each such channel and table, beside the two
+  questions above, whatever blueprint it is of and however public what set
+  it off was; anybody else is handed it as a run kept from them. A step
+  acted where it ended well, is in hand or gave something however it
+  ended; one refused before it gave anything acted nowhere, so whoever
+  applied it still reads why. Where they acted is read from each step's
+  decision (`channel`, `thread` as
+  `channel:<id>` or `thread:<message>`, the latter's channel read once a
+  list, `collection` and `project`, the instance's where none is said) and
+  from what a step gave (a row's `project` and `collection`, a message's
+  `channel`, each beside an `id`): `runs::handed::places`. A step that has ended keeps those names whole in
+  its row however little of what it was handed is kept, nought included
+  (`runs::received::ACTED_IN`): they are names, never what was said or
+  written. A run listed comes without its steps, so where they acted is
+  read for the whole list at once, one read for each instance's runs
+  (`Engine::places`, `runs::actedin`), with what an instance that keeps
+  nothing as it goes holds not yet written, and a packed run read whole.
+  A council's session that writes its ballots is held so, and so is a
+  blueprint of anybody's own (`balloted.rs`). A channel named to a step
+  by its name is known by the message the step says it said there, which
+  gives its channel's id (`channel.post`, found again after a stop too).
+- **Bringing an agent into a channel from a blueprint** (`channel.bring`,
+  card 1076 P3) takes `agents:write` of whoever applied it, as the route
+  that brings one in does (`Agents::bring_in`, `POST
+  /api/channels/{id}/agents`), beside writing the channel; asked as it
+  brings one in, so an applier without it is refused there in the words of
+  `Principal::require` (`blind.rs`). Into a kept channel only an agent
+  `may_be_in` lets in, never passed over in silence. A blind council's seat
+  channels are kept to whoever applied it, the seat's agent and the
+  project's conductor, which joins as it hands the ballot: no other seat's
+  agent reads one by any door, turns' words, events, runs or search
+  included, which `blind.rs` reads with a seat's own credential while it is
+  at work.
 - Every line of every crate but the runner's own (`runner`, `runs`)
   and of the desktop window that reads a run or a step's log from the
   runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,
@@ -1548,6 +1705,21 @@ session. So whoever could have a command run could be the owner.
   Nothing in this repository relays traffic between two other
   installations; that is a hosted service and is not here.
 
+## A factory that runs nothing itself
+
+- A factory started with `--runs nothing` starts no program on its own
+  machine (`hosting::elsewhere`, decision 0037). What it was told is kept
+  in its journal, so a start that says nothing keeps it.
+- Each place that would start one asks `Hosting::may_start` first: `shell`,
+  `service.start` and a service started again, a page's block (`ran`), a
+  package's program (`extensions::performed`), an agent's turn and `agent
+  try` (`Adapter::starts_a_program`). New code that starts a program asks it.
+- A step sent to a device by the factory's rule (`gateway::programs`) asks
+  nothing more of whoever applied it than its action's own capability. The
+  owner chose the device, and `Member::within` still holds the step there.
+- Naming that device takes `admin`, as inviting a device does. It must be
+  a device of the fleet, and never this one.
+
 ## Other rules
 
 - Nothing is started under an instance that is stopping or gone
@@ -1572,3 +1744,12 @@ session. So whoever could have a command run could be the owner.
   is asked once (`open`), and an agent is refused. The GPU's devices are
   given only to a runner that says `gpu`, after the person allowed it
   once. New ways of running somebody's code go through `ran`.
+- What is said on words of an article read beside a page (card 1272) is
+  the page's comment (`anchor.part` `article:<key>`), so it is read, said
+  and resolved under the page's own rules and nothing of its own; a part
+  naming an article the page says no link to is refused. An agent named
+  there is asked only where it may read the page and whoever names it
+  opens all it opens, as on any of the page's words, and is handed the
+  article as the factory keeps it, the words and their thread, never the
+  page's own words or the pages round it (`topics::onarticle`): it learns
+  nothing of the page it could not read already, and is offered no command.

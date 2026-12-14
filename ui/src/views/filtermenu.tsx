@@ -4,10 +4,13 @@
 // (what the kind of column offers, `filtering.json`) and what it is given.
 // Each is drawn wherever it is asked for, by what holds the filter: the
 // dropdown under a view's Filter (`viewtune.tsx`), and a line of a panel.
+// A rule of a group joined by and or by or is the same editor with its
+// column chosen in it (`onField`) and no Remove of its own (`filtergroup.tsx`).
 // Nothing is kept here but what is being typed.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { conditionCalled, conditionsOf, DAYS, becomes } from '../filtering.ts';
+import { conditionCalled, conditionsOf, DAYS, becomes, filterable } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { holds } from '../ordered.ts';
 import { holding as stampHolding, REACHES } from '../stamps.ts';
@@ -21,7 +24,7 @@ import { Tag, worded } from './tag.tsx';
 import { DayPick as Calendar } from './daypick.tsx';
 
 /** The columns a view can be filtered or sorted by, to choose one from: what is typed narrows them, the arrows go through them, Enter chooses. */
-export function ColumnPick({ fields, label, onPick }: { fields: Field[]; label: string; onPick: (field: Field) => void }) {
+export function ColumnPick({ fields, label, onPick, more }: { fields: Field[]; label: string; onPick: (field: Field) => void; more?: ComponentChildren }) {
   const [typed, setTyped] = useState('');
   const [at, setAt] = useState(0);
   const found = fields.filter((field) => heading(field).toLowerCase().includes(typed.trim().toLowerCase()));
@@ -64,6 +67,7 @@ export function ColumnPick({ fields, label, onPick }: { fields: Field[]; label: 
         ))}
         {found.length === 0 && <li class="tune-pick-none faint">No column is called that</li>}
       </ul>
+      {more}
     </div>
   );
 }
@@ -87,13 +91,16 @@ interface EditorProps {
   say: (field: string, thing: string) => string;
   condition: Condition;
   onChange: (next: Condition) => void;
-  onRemove: () => void;
+  /** Where it has no Remove of its own: a rule of a group, which its line removes (`filtergroup.tsx`). */
+  onRemove?: () => void;
+  /** Where its column may be chosen in it, as a rule of a group's is: what a column chosen starts it as. */
+  onField?: (field: Field) => void;
   /** What the condition is of, as Remove says it: a filter, or a colour rule (`colourpart.tsx`). */
   what?: string;
 }
 
 /** The editor of one condition of a view's filter: its column, what it is to be, what it is given, and Remove. */
-export function FilterEditor({ fields, rows, say, condition, onChange, onRemove, what = 'filter' }: EditorProps) {
+export function FilterEditor({ fields, rows, say, condition, onChange, onRemove, onField, what = 'filter' }: EditorProps) {
   const field = fields.find((one) => one.name === condition.field);
   const kind = field?.kind ?? 'text';
   const all = conditionsOf(kind).filter((one) => one.offered !== false || one.is === condition.is);
@@ -103,7 +110,26 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove,
     <div class="tune-editor" data-filter={condition.field}>
       <div class="tune-editor-head">
         {field && <FieldMark field={field} />}
-        <strong class="truncate">{name}</strong>
+        {onField ? (
+          <select
+            class="tune-field"
+            aria-label="Which column"
+            value={condition.field}
+            onChange={(event) => {
+              const chosen = fields.find((one) => one.name === event.currentTarget.value);
+              if (chosen) onField(chosen);
+            }}
+          >
+            {!field && <option value={condition.field}>{condition.field}</option>}
+            {fields.filter(filterable).map((one) => (
+              <option key={one.name} value={one.name}>
+                {heading(one)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <strong class="truncate">{name}</strong>
+        )}
         <select data-first class="tune-is" aria-label={`What ${name} is to be`} value={condition.is} onChange={(event) => onChange(becomes(kind, condition, event.currentTarget.value))}>
           {all.map((one) => (
             <option key={one.is} value={one.is}>
@@ -111,9 +137,11 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove,
             </option>
           ))}
         </select>
-        <button type="button" class="ghost icon tune-remove" aria-label={`Remove the ${what} by ${name}`} title={`Remove this ${what}`} onClick={onRemove}>
-          {signs.bin()}
-        </button>
+        {onRemove && (
+          <button type="button" class="ghost icon tune-remove" aria-label={`Remove the ${what} by ${name}`} title={`Remove this ${what}`} onClick={onRemove}>
+            {signs.bin()}
+          </button>
+        )}
       </div>
       {takes === 'words' && <Typed key={`${condition.field}.${condition.is}`} label={`What ${name} ${conditionCalled(kind, condition.is)?.says}`} kind="text" value={condition.value} onValue={(value) => onChange({ ...condition, value })} />}
       {takes === 'number' && <Typed key={`${condition.field}.${condition.is}`} label={`The number ${name} is compared to`} kind="number" value={condition.value} onValue={(value) => onChange({ ...condition, value: value === '' ? undefined : Number(value) })} />}

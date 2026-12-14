@@ -86,6 +86,9 @@ const drawnIn = new WeakMap<HTMLElement, () => void>();
 /** Where each drawing's block begins, as the editor has it now. */
 const placed = new WeakMap<HTMLElement, () => number | undefined>();
 
+/** Where the block drawn at `host` (a drawing, `.writer-drawn`) begins in its editor now; nothing for no drawing. */
+export const drawingAt = (host: HTMLElement): number | undefined => placed.get(host)?.();
+
 /** The cell of a table pressed last, where its text begins in the table's: where the caret goes as its text is shown. */
 let pressedLast: { host: HTMLElement; inside: number } | null = null;
 
@@ -200,7 +203,7 @@ const TEXT_ICON = 'M4.5 3.5 1.5 7l3 3.5M9.5 3.5l3 3.5-3 3.5';
 
 /** What a drawing of a kind is called on its buttons. */
 function calledOf(kind: string): string {
-  return kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : kind === 'bookmark' ? 'bookmark' : 'box';
+  return kind === 'table' || kind === 'table-block' ? 'table' : kind === 'mermaid' ? 'diagram' : kind === 'bookmark' ? 'bookmark' : kind === 'diff' ? 'change' : 'box';
 }
 
 function found(state: EditorState, was: { focused: boolean; open: number | null }, drawing: Drawing): DecorationSet {

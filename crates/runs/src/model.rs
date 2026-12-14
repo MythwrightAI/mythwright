@@ -28,6 +28,8 @@ pub struct Shape {
     pub state: Map<String, Value>,
     /// Capabilities the behaviour may use. `None` means it did not say.
     pub permissions: Option<Vec<String>>,
+    /// What whoever applies it must hold beside what applying takes (`Meta::requires`).
+    pub requires: Vec<String>,
     pub env: Map<String, Value>,
     /// Other behaviours attached to every instance of this one.
     pub uses: Vec<Attachment>,

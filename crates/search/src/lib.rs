@@ -5,6 +5,15 @@
 //! runs by what they are called ([`named`]). All of it on this machine,
 //! in a database of its own: nothing is sent anywhere to be searched.
 //!
+//! **The engine and the factory's part.** What keeps entries and finds
+//! them is `sifted`, the search's engine, with nothing of the factory in
+//! it: the index's interface and FTS5, the query, ranking, the settings,
+//! words typed wrong, finding a page at a time, what is found by its name.
+//! This crate offers each under the name it always had, and is the
+//! factory's part: the sources fed from events, the database and its
+//! thread, who may read what is found, the settings kept in the journal,
+//! and each search said and measured.
+//!
 //! **Made of parts that can be swapped and added to.**
 //!
 //! - *The index* is what keeps entries and finds them ([`index::Index`]:
@@ -73,54 +82,20 @@ pub mod finding;
 pub mod fts;
 pub mod index;
 mod indexing;
-pub mod named;
-pub mod near;
 pub mod own;
-pub mod query;
-pub mod ranked;
 pub mod rows;
 mod said;
 pub mod sources;
-pub mod tuning;
+
+// The engine's, under the names they always had here.
+pub use sifted::{Asked, Hit, MARK_END, MARK_START, named, near, query, ranked, tuning};
 
 pub use finding::{Finding, Seeking};
-pub use index::{Asking, Entry, Filters, Found, Gone, Index, Word};
+pub use index::{Asking, Entry, Filters, Found, Gone, Index, Unread, Word};
 pub use named::{Named, found};
 pub use rows::{Library, Reply, Row, Rows};
 pub use sources::{Changes, Pending, Source};
 pub use tuning::Tuning;
-
-/// Marks the start and end of a matched word in a snippet. Private-use
-/// characters, so they cannot collide with anything in the text; the client
-/// turns them into highlights.
-pub const MARK_START: char = '\u{e000}';
-pub const MARK_END: char = '\u{e001}';
-
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Hit {
-    /// `file:<project>/<path>`, `msg:<channel>/<id>`, `item:<id>`,
-    /// `row:<id>` (and `row:<id>/r<seq>` for something said on a topic),
-    /// `own:<project>/<kind>/<id>`, or what a thing found by its name is
-    /// known by.
-    pub reference: String,
-    /// `file`, `message`, `card`, `document`, `record`, `topic`, a kind
-    /// a blueprint put in of its own, or of what is found by its name
-    /// ([`Named`]): `project`, `channel`, `person`, `agent` or `run`.
-    pub kind: String,
-    pub project: Option<String>,
-    pub title: String,
-    /// A passage with the matched words between [`MARK_START`] and [`MARK_END`].
-    pub snippet: String,
-    /// Where it is, in words, where that says more than its project: a
-    /// row's table, a page's wiki, a document's library and folders.
-    pub place: Option<String>,
-    /// What the client needs to open it: `{path}` (of a document with the
-    /// `line` of the heading nearest what matched), `{channel, id}`, `{id}`,
-    /// or of a row `{id, at, table}` (and `reply` of something said on a
-    /// topic, by the number it was said at); of what a blueprint put in,
-    /// what it said with its `id` and `kind`.
-    pub link: Value,
-}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Progress {
@@ -131,9 +106,6 @@ pub struct Progress {
     /// Documents in the index.
     pub docs: usize,
 }
-
-/// What is asked of whoever keeps something the index reads, and of an index.
-pub type Asked<'a, T> = Pin<Box<dyn Future<Output = Result<T>> + Send + 'a>>;
 
 /// A card as the index takes it in.
 #[derive(Clone, Debug, Default)]
@@ -367,12 +339,13 @@ impl Search {
     /// so they are said only to whoever manages the factory; anybody else
     /// is told the phase alone, which is what says the index is still being
     /// built. A count of what `who` may read would ask every entry of the
-    /// index whether they may, at every search (card 781).
+    /// index whether they may, at every search (card 781). Nor is the index
+    /// counted for them: that is a read of its database at every search, for
+    /// a figure they are not shown (card 1301).
     pub async fn status_to(&self, who: &Principal) -> Value {
-        let progress = self.status().await;
         match who.can("admin") {
-            true => json!(progress),
-            false => json!({ "phase": progress.phase }),
+            true => json!(self.status().await),
+            false => json!({ "phase": self.progress().phase }),
         }
     }
 }

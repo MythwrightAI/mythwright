@@ -84,6 +84,8 @@ struct Rule {
     plan: Option<crate::planned::Whole>,
     /// One task of it, made or changed by its id.
     task: Option<crate::planned::One>,
+    /// A helper the turn started, or what one took ([`crate::helped`]).
+    helper: Option<crate::helped::Rule>,
 }
 
 /// Variables its program is started with where their condition holds:
@@ -141,6 +143,8 @@ pub struct Extension {
     /// What its program may take of the environment of whoever runs the
     /// daemon, run for its actions, beside what any is handed ([`crate::variables`]).
     pub variables: Vec<String>,
+    /// Its own version and what it needs of the program's and of other packages ([`crate::versioned`]).
+    pub versioned: crate::versioned::Versioned,
     /// The manifest as written.
     pub source: String,
     /// Whether it brings an agent. One that does not brings actions,
@@ -207,6 +211,7 @@ const RULE_FIELDS: &[&str] = &[
     "error",
     "plan",
     "task",
+    "helper",
 ];
 
 /// What a package says of the agent it brings.
@@ -247,6 +252,8 @@ impl Extension {
             "program",
             "install",
             "variables",
+            "version",
+            "requires",
             "agent",
             "actions",
             "blueprints",
@@ -317,6 +324,7 @@ impl Extension {
         }
         let install = check.text("install", top.get("install"), false);
         let variables = crate::variables::read(&mut check, top.get("variables"));
+        let versioned = crate::versioned::read(&mut check, top.get("version"), top.get("requires"));
 
         if !check.problems.is_empty() {
             return Err(check.problems);
@@ -342,6 +350,7 @@ impl Extension {
             program: agent.program,
             install,
             variables,
+            versioned,
             source: source.to_string(),
             agent: brings_agent,
             actions,
@@ -409,6 +418,7 @@ impl Extension {
                 error: field(check, "error"),
                 plan: crate::planned::whole(check, &format!("{at}.plan"), map.get("plan")),
                 task: crate::planned::one(check, &format!("{at}.task"), map.get("task")),
+                helper: crate::helped::read(check, &format!("{at}.helper"), map.get("helper")),
             });
         }
         if !output.iter().any(|rule| rule.reply.is_some()) {
@@ -650,6 +660,7 @@ pub struct Reading<'a> {
     pub plan: Option<Vec<crate::planned::Task>>,
     /// The plan has changed since it was last taken ([`Self::replanned`]).
     replanned: bool,
+    helpers: crate::helped::Helpers,
 }
 
 impl<'a> Reading<'a> {
@@ -661,6 +672,7 @@ impl<'a> Reading<'a> {
             failure: None,
             plan: None,
             replanned: false,
+            helpers: Default::default(),
         }
     }
 
@@ -738,6 +750,11 @@ impl<'a> Reading<'a> {
                 self.plan = None;
             }
             self.replanned |= changed;
+        }
+        if let Some(helper) = &rule.helper
+            && self.helpers.apply(helper, at)
+        {
+            self.reply.helpers = self.helpers.out();
         }
         if rule.failed.as_ref().is_some_and(|cond| cond.test(at).unwrap_or(false)) {
             let said =

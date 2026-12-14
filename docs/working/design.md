@@ -197,7 +197,11 @@ short for and `border-color` never undoes `border-bottom`.
 
 `mw design init <project>` (or `--with design` as a project is made, or
 `mw apply std/design-library --project <project>`) writes the library that
-ships (`crates/design/starter/`: tokens with light and dark, a button with
+ships (`crates/design/starter/`: tokens with light and dark (among them a
+text size scale under `text` and colour schemes under `scheme`, which a
+page's blocks are styled with, *Layout blocks*, and three font families,
+sans, serif and mono, which a page's own look chooses among with its scheme
+and text size, `page_typeface`), a button with
 primary, secondary and destructive tones and three sizes, an input, a card
 with a slot holding a button, a nav bar, the template a topic is drawn in
 on the site, `article-page`), each file only where it is not
@@ -1124,6 +1128,34 @@ on from the page's (`Context::first`). A form on the site is the site's
 (*Websites*): sent to its `url` once published, and in the live preview
 to `_forms/<topic>/<form>`, held to its fields (`topical::forms_of`, which
 draws the topic again to find them) and kept in its `table` as the reader.
+
+**A block's style is tokens** (card 1221, spec 1246 q5 and q10): a
+section, columns and cards say `background`, `spacing`, `align`, `width`,
+`columns`, `text` and `scheme` at their top, and each again at one of the
+library's breakpoints (`at.phone.columns: 1`). Read alike by the client
+(`blockstyles.ts`) and the daemon (`kernel::topics::styled`), case for case
+(`blockstylecases.json`): first as written, then against the library (a
+colour where a colour is wanted, a dimension for `spacing` and `width`, a
+typography or a dimension for `text`, a group of colours saying
+`background` and `text` for `scheme`, a breakpoint for `at.<width>`). A
+block wears what reads as custom properties (`--laid-space`,
+`--laid-space-phone`) and lists it in `data-keys`; one sheet written from
+the library's breakpoints (`laidSheet`, `styled::sheet`, the shipped
+breakpoints where there is no library; in the factory also for the Design
+panel's previews) says which holds at the width the page is read at
+(`--laid-space-now`), the narrower over the wider as a screen's nodes are,
+and resets what a block does not say so that nothing is inherited from
+the block it is in; each place's sheet (`layoutblocks.css`, `topical.css`)
+reads those with its own default where nothing is said. A key that does
+not read is drawn as if it were not there and said: by the Design panel,
+`GET /api/pages/{id}/blocks` (held to the page's project's library,
+`topics::laid`) and a publish's notes (the daemon hands the site's drawing
+the library's token types and widths, `topical::style_library`). A
+library made before the scales shipped keeps its own tokens: `design.init`
+writes a file only where none is, and a project's library is no part the
+factory carries across an upgrade (`shaped`), so its blocks are offered
+the text sizes and schemes it has, and the panel offers to add those that
+ship.
 
 **What the `/` menu offers is data**: `design/blocks.json` of the page's
 project's library, each its `title`, what it `says`, other words for it

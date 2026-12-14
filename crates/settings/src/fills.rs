@@ -114,10 +114,13 @@ pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
 /// read runs may not read. Whoever may read the table it fills; where its
 /// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
 pub async fn reads_rounds(studio: &Studio, process: &runner::ProcessInfo, who: &Principal) -> bool {
-    if process.behaviour.split('@').next() != Some(ENGINE) {
-        return true;
-    }
-    let row = process.key.strip_prefix("fill-").unwrap_or_default();
+    // A retention pipeline's rounds say the rows they took away, which are the table's as a fill's are.
+    let prefix = match process.behaviour.split('@').next() {
+        Some(ENGINE) => "fill-",
+        Some(crate::retained::BLUEPRINT) => "retain-",
+        _ => return true,
+    };
+    let row = process.key.strip_prefix(prefix).unwrap_or_default();
     let contract = match studio.collections.record(row).await {
         Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
         _ => None,
@@ -258,7 +261,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         .idempotent()
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
-    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not)");
+    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not); a retention pipeline's, when it keeps its table (`retained`, empty where it is paused)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
@@ -281,10 +284,18 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                     Err(error) if says.is_empty() && !once => error.message,
                     _ => says,
                 };
-                let runs = on(&row) && says.is_empty() && !once;
+                // A retention pipeline's: when it keeps its table, where it is on (`std/retain` keeps it); it hears nothing.
+                let retained = contract_of(&row).ok().and_then(|contract| contract.retain).map(|retain| {
+                    if on(&row) { retain.when } else { String::new() }
+                });
+                let says = if retained.is_some() { String::new() } else { says };
+                let runs = on(&row) && says.is_empty() && !once && retained.is_none();
                 let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says });
                 if let Some(synced) = synced {
                     one["synced"] = json!(synced);
+                }
+                if let Some(retained) = retained {
+                    one["retained"] = json!(retained);
                 }
                 said.push(one);
             }
@@ -354,6 +365,19 @@ impl Fills {
         // A file's contract is changed only where smart connect made it: of the same file, filling the same table.
         let rows = rows(&self.studio, project, by).await?;
         let was = named(&rows, &contract.name).and_then(|row| contract_of(row).ok());
+        // One that fills a table and one that keeps a table to its last days are two pipelines, never one become the other.
+        if let Some(was) = was.as_ref().filter(|was| was.retain.is_some() != contract.retain.is_some()) {
+            return Err(Error::invalid(format!(
+                "{} {}, and this contract {}: call this one something else, or remove that one first",
+                was.name,
+                if was.retain.is_some() { "keeps a table to its last days" } else { "fills a table" },
+                if contract.retain.is_some() { "keeps a table to its last days" } else { "fills one" },
+            )));
+        }
+        if contract.retain.is_some() {
+            crate::retained::allowed(&self.studio, project, &contract, by).await?;
+            return self.write_row(project, &rows, &contract, text, by).await.map(|row| (row, Vec::new()));
+        }
         let made = was.as_ref().is_some_and(|was| {
             was.source.kind == "file"
                 && was.source.path == contract.source.path
@@ -396,11 +420,25 @@ impl Fills {
         }
         told.extend(shown::shown(&self.studio, project, &contract, by).await?);
         told.extend(telemetried::told(self, project, &contract).await?);
+        let written = self.write_row(project, &rows, &contract, text, by).await?;
+        Ok((written, told))
+    }
+
+    /// The row of `contract` written as `text`, added where `rows` has none of its name, once the keeper is at work;
+    /// answered once what runs it listens.
+    async fn write_row(
+        &self,
+        project: &str,
+        rows: &[Record],
+        contract: &Contract,
+        text: &str,
+        by: &Principal,
+    ) -> Result<Record> {
         self.ready(project, by).await?;
         let mut fields = Map::new();
         fields.insert(CONTRACT.into(), json!(text));
         let before = self.mark(project);
-        let written = match named(&rows, &contract.name) {
+        let written = match named(rows, &contract.name) {
             Some(row) => self.studio.records.update(&row.id, fields, by, None).await?,
             None => {
                 fields.insert("title".into(), json!(contract.name));
@@ -409,7 +447,7 @@ impl Fills {
             }
         };
         self.taken(project, before).await;
-        Ok((written, told))
+        Ok(written)
     }
 
     fn mark(&self, project: &str) -> u64 {
@@ -448,7 +486,9 @@ impl Fills {
                 }
             }
             let Some(id) = event.data["id"].as_str() else { continue };
-            for (behaviour, kind) in [(ENGINE, "fill"), (SYNCED, "synced")] {
+            for (behaviour, kind) in
+                [(ENGINE, "fill"), (SYNCED, "synced"), (crate::retained::BLUEPRINT, "retain")]
+            {
                 let key = format!("{kind}-{id}");
                 let engines = self.engines(project, behaviour).await.unwrap_or_default();
                 let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
@@ -574,6 +614,12 @@ impl Fills {
         if let Some(path) = crate::connected::file_of(row) {
             return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
+        // A retention pipeline is run by its `std/retain`, whose runs are its rounds.
+        if contract_of(row).is_ok_and(|contract| contract.retain.is_some()) {
+            let key = format!("retain-{}", row.id);
+            let ran = self.engines(project, crate::retained::BLUEPRINT).await?;
+            return Ok(ran.into_iter().filter(|one| one.key == key).collect());
+        }
         let key = format!("fill-{}", row.id);
         Ok(engines.iter().filter(|one| one.key == key).cloned().collect())
     }
@@ -660,8 +706,16 @@ impl Fills {
         runs.sort_by_key(|run| std::cmp::Reverse(run.started));
         let file = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
         let once = file && contract.as_ref().is_some_and(|contract| contract.sync.when == "once");
-        // A file's rounds are the runs that connected it and synced it since.
-        let round_of = if file { crate::connected::ROUND } else { ROUND };
+        let retained = contract.as_ref().and_then(|contract| contract.retain.clone());
+        // A file's rounds are the runs that connected it and synced it since; a retention pipeline's, its timer's and
+        // its time of day's that kept the table (a run of either that came to no round says nothing it removed).
+        let is_round = |run: &runner::RunInfo| match &retained {
+            Some(_) => {
+                crate::retained::ROUNDS.contains(&run.flow.as_str())
+                    && (run.outputs.get("removed").is_some() || run.status == RunStatus::Failed)
+            }
+            None => run.flow == if file { crate::connected::ROUND } else { ROUND },
+        };
         // What a round gave (what it wrote, left out and why it failed) is
         // the table's rows and what set it off: said to whoever may read
         // both, and to anybody else only when it was and how it went.
@@ -670,7 +724,7 @@ impl Fills {
             None => false,
         };
         let rounds: Vec<_> =
-            runs.iter().filter(|run| run.flow == round_of).map(|run| (run, reads && told(run))).collect();
+            runs.iter().filter(|run| is_round(run)).map(|run| (run, reads && told(run))).collect();
         let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
         // How many rows each round wrote and how many of its values were left out are counted to whoever may
         // read the table those rows are in, though what set it off is not theirs to hear: a count says nothing
@@ -708,14 +762,17 @@ impl Fills {
         };
         let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
         // A file kept in sync by itself: when its next round begins, where that can be said.
-        let next = match contract.as_ref().filter(|_| file) {
-            Some(kept) => {
-                crate::connected::next_round(&self.engine, project, &row.id, &kept.sync.when, on(row)).await
-            }
+        let when = match (&retained, contract.as_ref().filter(|_| file)) {
+            (Some(retain), _) => Some(retain.when.clone()),
+            (None, Some(kept)) => Some(kept.sync.when.clone()),
+            (None, None) => None,
+        };
+        let next = match when {
+            Some(when) => crate::connected::next_round(&self.engine, project, &row.id, &when, on(row)).await,
             None => None,
         };
-        // A file was read as its round began.
-        let last = match file {
+        // A file was read as its round began, and a table kept as its round began.
+        let last = match file || retained.is_some() {
             true => rounds.first().map(|(run, _)| run.started),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
@@ -728,7 +785,8 @@ impl Fills {
             "says": says,
             // Where it came from: `event` (filled as each is said) or `connect` (a file made a table once,
             // `std/connect`), so a list of pipelines can say which.
-            "origin": if file { "connect" } else { "event" },
+            // Or `retain`: a table kept to its last days.
+            "origin": if retained.is_some() { "retain" } else if file { "connect" } else { "event" },
             "version": version,
             "contract": contract,
             "steps": {
@@ -791,6 +849,8 @@ pub fn round(run: &runner::RunInfo, whole: bool) -> Value {
         "written": said.get("written").cloned().unwrap_or(Value::Null),
         "kept": said.get("kept").cloned().unwrap_or(Value::Null),
         "took": said.get("took").cloned().unwrap_or(Value::Null),
+        // A retention pipeline's round: in how many windows its rows went.
+        "windows": said.get("windows").cloned().unwrap_or(Value::Null),
         "overwritten": said.get("overwritten").and_then(Value::as_array).map_or(0, Vec::len),
         // A file's round begun by itself: what began it, and why late where it was.
         "began": said.get("began").cloned().unwrap_or(Value::Null),

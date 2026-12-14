@@ -48,6 +48,7 @@ pub mod git;
 mod granted;
 mod grouped;
 mod holding;
+mod issuers;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -56,10 +57,12 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod nested;
 mod noted;
 mod offered;
 pub(crate) mod otlp;
 mod outside;
+mod packaged;
 mod parts;
 mod posted;
 mod profiles;
@@ -75,8 +78,10 @@ mod settled;
 mod setups;
 mod signins;
 pub(crate) mod spaced;
+mod spent;
 mod talked;
 mod themes;
+mod together;
 mod views;
 mod waited;
 mod work;
@@ -124,6 +129,8 @@ pub fn router(app: App) -> Router {
         .merge(calledoff::routes())
         .merge(requested::routes())
         .merge(batched::routes())
+        // Several reads in one request, each answered by its own route as whoever asked them all (card 1296).
+        .merge(together::routes())
         .merge(byhand::routes())
         .merge(routed::routes())
         .merge(talked::routes())
@@ -131,6 +138,7 @@ pub fn router(app: App) -> Router {
         .merge(waited::routes())
         .merge(membered::routes())
         .merge(kinds::routes())
+        .merge(nested::routes())
         .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
@@ -162,6 +170,7 @@ pub fn router(app: App) -> Router {
         .merge(setups::routes())
         .merge(settled::routes())
         .merge(fleet::routes())
+        .merge(spent::routes())
         .merge(grouped::routes())
         .merge(members::routes())
         .merge(fleetheld::routes())
@@ -184,12 +193,14 @@ pub fn router(app: App) -> Router {
         )
         .merge(git::routes())
         .merge(outside::routes())
+        .merge(issuers::routes())
         .merge(otlp::routes())
         .merge(machine::routes())
         .merge(behaved::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
+        .merge(crate::aliased::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
         .merge(external::routes())
@@ -213,7 +224,7 @@ pub fn router(app: App) -> Router {
         // (decision 0012, `doors`): around every route above, and not the fallback.
         .route_layer(middleware::from_fn_with_state(app.clone(), crate::doors::layer))
         .fallback(no_such_route);
-    Router::new()
+    let routed = Router::new()
         .nest("/api", api)
         .merge(crate::documents::routes())
         .merge(crate::mockups::routes())
@@ -235,7 +246,14 @@ pub fn router(app: App) -> Router {
         // sent beyond what its route takes is read to its end before it
         // is told so (`sent`).
         .layer(middleware::from_fn(served::sent::read_through))
-        .with_state(app)
+        // Last, around everything: what is answered, gzipped where it is worth it and whoever asked takes it
+        // (`squeezed`); what never changes compressed once and kept with the node.
+        .layer(middleware::from_fn_with_state(app.squeezed.clone(), served::squeezed::layer))
+        .with_state(app.clone());
+    // An old id of a project's that still answers is its id before any route is matched (`aliased`): a layer of the
+    // router itself runs once a route is matched, too late to change what is asked.
+    let aliased = middleware::from_fn_with_state(app, crate::aliased::layer);
+    Router::new().fallback_service(tower::Layer::layer(&aliased, routed))
 }
 
 /// An API route this daemon does not have.
@@ -253,12 +271,12 @@ async fn holds(State(app): State<App>, request: axum::extract::Request, next: mi
 }
 
 async fn client(State(app): State<App>, uri: axum::http::Uri) -> Response {
-    // The factory's own loading screen goes with its own stylesheet: out of
-    // a window whose address says `?nocss`, as the client leaves the sheet.
+    // The factory's own loading screen, and the lines it says, go with its own stylesheet: out of a window whose
+    // address says `?nocss`, as the client leaves the sheet.
     let left_out = served::client::left_out(uri.query());
     let booting = || {
         let own = app.shaped.booting().filter(|_| !left_out)?;
-        Some(served::client::Booting { picture: own.picture, sheet: own.sheet })
+        Some(served::client::Booting { picture: own.picture, sheet: own.sheet, lines: own.lines })
     };
     served::client::serve(&app.client, uri, booting).await
 }
@@ -323,8 +341,20 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
     // Whether this caller is signed in, so a client can show the sign-in
     // form straight away instead of asking who it is and being refused.
     let signed_in = crate::state::who(&parts, &app).await.is_ok();
+    // Where the journals are as this is answered, read before anything else of it: a page that follows the events from
+    // here (`/api/events?since=`) misses nothing said after what it reads next, so its first connection need not read
+    // again what it has just read (card 1320).
+    let at = if signed_in { json!(journal::cursor::at(&app.journal.now())) } else { Value::Null };
+    // The newest release whose notes came with the program, so that a page says there is something new without reading
+    // every release's notes (`/api/releases`) until they are opened (card 1320).
+    let latest_release = match pages::releases::releases(pages::releases::NOTES).into_iter().next() {
+        Some(newest) if signed_in => json!({ "title": newest.title, "at": newest.at }),
+        _ => Value::Null,
+    };
     Ok(Json(json!({
         "signed_in": signed_in,
+        "at": at,
+        "latest_release": latest_release,
         "name": brand::DISPLAY,
         "id": brand::ID,
         "cli": brand::CLI,

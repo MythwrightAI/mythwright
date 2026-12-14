@@ -29,9 +29,22 @@ export function openedRow(page: Paged | undefined, project: string, name: string
 }
 
 /** Each cell of a marked table row told where the row begins, from where the cell does (`--from`): the cells' layers,
- *  each scaled from there, sweep in as one across the row (`table.css`; card 1024). */
-export function sweepFrom(row: HTMLTableRowElement | null): void {
-  if (!row) return;
+ *  each scaled from there, sweep in as one across the row (`table.css`; card 1024). Told again whenever the row is laid
+ *  out another width while it is marked: a table is first laid out by what is in it and then by its columns' widths
+ *  (card 1315), which moves the cells after its empty column (the `+`, a button's) as the sweep begins.
+ *
+ *  It is a row's ref while the row is marked. What it returns ends the watch: Preact 11 calls it as the mark moves to
+ *  another row or the row goes, so no watch outlives its mark waiting for a resize that may never come. */
+export function sweepFrom(row: HTMLTableRowElement | null): (() => void) | undefined {
+  if (!row) return undefined;
+  placeFrom(row);
+  if (typeof ResizeObserver === 'undefined') return undefined;
+  const laid = new ResizeObserver(() => placeFrom(row));
+  laid.observe(row);
+  return () => laid.disconnect();
+}
+
+function placeFrom(row: HTMLTableRowElement): void {
   const left = row.getBoundingClientRect().left;
   for (const cell of row.cells) cell.style.setProperty('--from', `${left - cell.getBoundingClientRect().left}px`);
 }

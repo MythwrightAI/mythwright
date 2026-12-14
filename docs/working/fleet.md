@@ -409,6 +409,40 @@ the simulation, stopped at each point and restarted.
   something stopped under work in hand is made in both orders (`later` of
   `held`).
 
+### Which cards a stage is for
+
+- **Two cells and two card fields.** A row's `only` and `skip` say which
+  cards the stage is for, in `gives_to`'s words (`kind:`, `label:`, a
+  label). A card's `skips` and `through` name stages by title or column.
+  All are empty by default, and nothing is asked then.
+- **Decided in one place.** `deciding::passing` is the pure function, with
+  its cases in the `deciding` suite. `item.passes` (`agents::passing`)
+  reads the card's kind words (`assign::kinds_of`) and the board's columns
+  for it.
+- **Asked only where something says.** `behaviours::passing::asks` reads
+  the row and the card a stage has already read. With nothing said there
+  is no step more, and the card's cost is what it was.
+- **Where each stage asks.** `begun` of `std/working` and `std/planning`,
+  `due` of `std/reviewing`, before anything else is done with the card.
+  Not for a card whose plan or review is under way, nor one due again
+  within a review's list.
+- **A stage that merges** calls its `merges` for the card before it moves
+  it, and follows what that says, as `decided` does for an approved card.
+- **A row changed** to say other cards sets the stage to look at its
+  column again (`catch_up`), so cards waiting there pass through.
+- **No ping-pong.** A card whose last move was a pass through (its
+  `moved` says so, by `deciding::passing::PASSED`) is never passed back to
+  the column it came from.
+- **Shown.** `rules::said` ends the rule's sentence with what it skips
+  (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
+  `skips` and `through` may be tried over a card's path.
+- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 8 and
+  `std/board` 26 (the two card fields); the versions before stay
+  registered and run the same code. Not raced: with nothing said, what
+  each decides is what it decided.
+- **Held by** the API suite's `bykind.rs`, the `deciding` suite's
+  `passing.rs`, and the CLI suite's `ruled.rs`.
+
 ### Limits a stage says
 
 How often something is tried again, and how much an agent is shown, are
@@ -705,6 +739,38 @@ channel says what its agents are held to (`docs/working/channels.md`,
   what was decided, so the kept review waits for the same seats after a
   stop. A council anywhere else is that step (the agents' suite's
   `council.rs`, the simulation's `seated.rs`).
+- **A seat may be an external agent's, and may keep out the worker's
+  program** (cards 1336, 1337; `agents.md`, *External agents*): `std/review`
+  14 and `std/seat` 2 ask `agent.task` with `external`, and with
+  `program_apart` (the card's assignee) where the row says
+  `another_program`, and `waits` where it says `seat_waits`. The two cells
+  reach a review through `segments::council` (`SEATED`, only to the review
+  that ships and only where said) and a seat through `councils::begin`, so
+  a stage whose row says neither begins what it always did. With nobody
+  eligible, each seat says why and the review comes out undecided: the
+  card is left for a person with those words. 13 and 1 are kept registered.
+- **An external agent of a review's role is counted among who looks**
+  (card 1345). `std/arrangement` 23 asks `agent.outside` (the external
+  agents listed with the project that sit in a role, active, not a kept
+  channel's alone) and hands each to `rows.read`'s `counting.agents` as a
+  row `{ role, count: 1, does: review }`, with `for: does`: a row of the
+  list that says something in `for` counts only for a stage row that says
+  the same there (`kernel::rows`). So a review's `agents`, and from it its
+  `seats` and its pool's `at_once`, count them, and a work stage of the
+  same role does not, nor is it spared the *no row has that role* line.
+  `std/fleet` 36 hears `agent.slot.created`, `.updated`, `.stopped` and
+  `.removed` of its project where `adapter` is `external` (the last two
+  say it since) and arranges again (`asked: agent <name>`); the stage
+  takes the row in, and a card that waited for a person is due again
+  (`stage.taken`, `staffed`). 22 and 34, 35 are kept registered. The API
+  suite's `seatedout.rs` plays it. `std/fleet` 37 (card 1348) holds the
+  same and declares its team's `activates` taking each blueprint written
+  by its own permission (`security.md`); 36 is kept registered.
+- **A council of a row of `segments` seats external agents** (card 1345):
+  `std/turn` 11 with `seats` asks `agent.task` with `external` and, where
+  said, `waits` from its `seat_waits` (which a review row's `seat_waits`
+  reaches as anything the stage says of itself does, by `fitted`). Its one
+  agent's turn says neither. 9 and 10 are kept registered.
 - A council that is a member of a channel (`std/council`, asked by
   `@<name>`) is not that step: its seats are steps of its session's own
   run, one `agent.task` each, so that a seat may be of any kind and what
@@ -903,7 +969,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   blueprint (a *segment*: `std/run`, or the project's own). It is handed
   the card and what it declares of its row and stage, and ends in a word
   (`came`: `on`, `back`, `again`, `asks`, `left`). The contract is in
-  `docs/blueprints.md` (*Writing a segment*).
+  `docs/fleet.md` (*Writing a segment*).
 - It runs as whoever applied the fleet, so what its row hands it is
   checked against the row's writer at the write: `command` and `with` need
   `shell`, `with` also `secrets:use`, and `with` says only what is more

@@ -5,7 +5,9 @@
 //
 // A card's body is written, then changed twice, its title with the second change. In its History, each line that
 // says its body changed has Earlier text; the line that changed the title too says the title from and to itself.
-// Pressed, the drawer shows the body as it changed there, what was taken out and put in marked and counted, and
+// Pressed, the drawer shows the body as it changed there, line by line as a code review draws a change (card 1281),
+// the line taken out on red with − and the line put in on green with +, the words that changed marked inside them,
+// counted in lines, and
 // Before and After show each whole: the first change's After is what the second found. The way back returns to the
 // card. `mw board history` numbers the line and `mw record earlier` says the same. Nothing lies over anything else or scrolls sideways at a phone's width and in the light theme. The
 // environment variables are those of walkthrough.mjs.
@@ -103,9 +105,17 @@ try {
   await buttons.first().click();
   const shown = drawerAtRest(page).locator('.earlier-text');
   await shown.locator('.earlier-field[data-field="body"]').waitFor({ timeout: 10000 });
-  const marked = await shown.locator('.earlier-field[data-field="body"] .topic-diff').evaluate((one) => ({ added: one.querySelectorAll('ins').length, removed: one.querySelectorAll('del').length, text: one.textContent }));
-  expect(`what was taken out and put in marked, got ${JSON.stringify(marked)}`, marked.added > 0 && marked.removed > 0 && marked.text.includes('spelt') && marked.text.includes('rye'));
-  expect('the words counted', /^\+\d+ −\d+ words$/.test((await shown.locator('.earlier-counted').first().textContent()) ?? ''));
+  const marked = await shown.locator('.earlier-field[data-field="body"] .line-diff').evaluate((one) => ({
+    lines: [...one.querySelectorAll('.line-diff-line')].map((line) => [line.dataset.kind, line.querySelector('.line-diff-mark').textContent]),
+    added: [...one.querySelectorAll('.line-diff-added ins.line-diff-word')].map((word) => word.textContent).join(''),
+    removed: [...one.querySelectorAll('.line-diff-removed del.line-diff-word')].map((word) => word.textContent).join(''),
+  }));
+  expect(
+    `the first line kept, the second taken out with − and put in with +, got ${JSON.stringify(marked.lines)}`,
+    JSON.stringify(marked.lines) === JSON.stringify([['same', ''], ['removed', '−'], ['added', '+']]),
+  );
+  expect(`the words that changed marked inside the lines, got ${JSON.stringify(marked)}`, marked.removed.includes('rye') && marked.added.includes('spelt'));
+  expect('the lines counted', /^\+1 −1 lines$/.test((await shown.locator('.earlier-counted').first().textContent()) ?? ''));
   await page.screenshot({ path: `${out}/earlier-2-changed.png` });
   await pill(shown, 'Before').click();
   expect('the body before whole', (await whole(shown)) === FIRST);
@@ -136,15 +146,15 @@ try {
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const small = await history(phone, true);
   await small.buttons.first().tap();
-  await drawerAtRest(phone).locator('.earlier-text .topic-diff').first().waitFor({ timeout: 10000 });
+  await drawerAtRest(phone).locator('.earlier-text .line-diff').first().waitFor({ timeout: 10000 });
   await laid(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/earlier-4-phone.png` });
   const light = await signedIn({ viewport: { width: 1280, height: 900 } }, 'light');
   const lit = await history(light);
   await lit.buttons.first().click();
   const litShown = drawerAtRest(light).locator('.earlier-text');
-  await litShown.locator('.topic-diff ins').first().waitFor({ timeout: 10000 });
-  const colours = await litShown.locator('.topic-diff ins').first().evaluate((one) => [getComputedStyle(one).backgroundColor, getComputedStyle(one.closest('.topic-diff')).backgroundColor]);
+  await litShown.locator('.line-diff ins.line-diff-word').first().waitFor({ timeout: 10000 });
+  const colours = await litShown.locator('.line-diff ins.line-diff-word').first().evaluate((one) => [getComputedStyle(one).backgroundColor, getComputedStyle(one.closest('.line-diff-line')).backgroundColor]);
   expect(`what was put in marked apart in the light theme, got ${colours}`, colours[0] !== colours[1]);
   await laid(light, 'in the light theme');
   await light.screenshot({ path: `${out}/earlier-5-light.png` });

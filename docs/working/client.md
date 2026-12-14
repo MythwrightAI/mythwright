@@ -122,7 +122,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   layout as a CSS property set once a frame; whatever keeps the width is told at the end. The
   edge holds the pointer (`setPointerCapture`) until it is let go, and a capture taken from it
   lets it go where it was. While held (`holding`, the class `edge-held`) the pointer keeps the
-  edge's shape over everything, nothing is selected, and no `iframe` takes the pointer.
+  edge's shape over everything, nothing is selected, no `iframe` takes the pointer, and no tip is
+  said (`hushTips`; nor is the page asked what is under a pointer with a button down, `tips.ts`).
+  A table column's edge holds lightly instead (`holdingColumn`): the same by one element laid
+  over the page, since a toggled `.edge-held *` restyles the whole page (card 1314,
+  `client-tables.md`).
 - **The side panel's edge lays out only the panel while it is held** (`views/sideedge.tsx`). At
   each frame the panel is given the width the pointer asks for (an inline `width`, and its own
   `--side-width` for its tree's steps), and the page beside it (`.main`) keeps the width it had
@@ -284,6 +288,13 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   (`reviewed.css`). The data tables with views (the grid, `views/table*.tsx`, `windowed.tsx`) keep their own phone
   layout: a row there is a row of cells under heads that stay and are scrolled across, since a grid is changed cell by
   cell and its columns are what a view is made of; `Cardable` is for lists that are only read and pressed.
+- Two texts compared are drawn as a code review draws a change, wherever the client compares them (card 1281,
+  `views/linediff.tsx`): a text of more than one line line by line (`LineDiff`; `byLines` says which), each
+  line's numbers, − and + on red and green, the changed words marked inside a paired line, long runs of kept lines
+  folded; a value of one line with its words marked inline (`Pieces`); the two whole a press away (`DiffViewPills`,
+  `TextSides`), and a block of code in the language `diff` drawn as one (`CodeDiff`, in a page and in a form's box).
+  The difference fills its pane and wraps inside its own box, never widening the page. Something new that shows an
+  older text beside a newer draws it there, not as two raw texts.
 - `tablecards.mjs` checks it.
 
 ## Keys everywhere
@@ -403,8 +414,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its buttons, and stays as it was. **In a browser nothing is drawn over the page** (card 1255; the
   owner, 2026-12-09: "remove that grey nav bar on web", as a web app such as Notion's has none):
   no row of tabs, no bar, no bell; the page's own head row is the top of the page. The program's
-  mark is at the top of the rail, over Channels, in the window too, and the bell's notifications
-  are a part of the inbox (`inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
+  mark is the rail's last item, under System's gear (card 1295), in the window too, and what the bell listed
+  is lines of the inbox (card 1307; `inbox.md`). `webchrome.mjs` holds both ways, at 1280 and at a phone's
   width, the window's by telling a page it is the window as the window does. Which one the page is in is what the window says as it
   loads it (`window.desktop` with `window.ipc`, `desktop.ts`); `inPlace` is that and nothing
   else.
@@ -492,7 +503,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right holds the + alone, the
   window's buttons after it: the program's mark and the bell that stood there (cards 1020, 706) are the rail's mark
-  and the inbox's Notifications since card 1255. The browser tab's title says what shows (`titleShowing`).
+  and lines of the inbox (the inbox's Notifications from card 1255 to card 1307). The browser tab's title says what shows (`titleShowing`).
 - **A tab's keys are the window's** (card 1255): `tab.next`, `tab.prev`, `tab.close` and `tab.split` are offered in
   the desktop window alone (`offered` in `commandlist.ts`); in a browser the keys go on to the browser, whose tabs are
   the tabs, and the palette does not list them. `tab.new` there opens the start page in a new tab of the browser's.
@@ -684,8 +695,44 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was shown of what it took out of the journal. Each is read once a return: what the daemon
   says first of what came before the stream came back (`behind` with `at_start`) is not read a
   second time. Channels read and their threads are read again by `readSaidAgain`
-  (`ui/src/said.ts`); the inbox and its notifications read again on every return as they did
+  (`ui/src/said.ts`); the inbox read again on every return as it did
   (`onStatus`). `streamback.mjs` holds it.
+- **The first connection reads nothing again** (card 1320). A page starting asks `/api/meta` first,
+  which says where the journals were as it answered (`at`) and the newest release, and `/api/me`
+  beside it where this browser was signed in when it was last here (it keeps the page's key), not
+  after it: the checks stand in for who is signed in by `/api/me`'s answer, so it stays apart. It
+  follows the events from `at` (`stream.open(at)` in `enter`), so
+  everything said after that is handed on, wherever its first reads came. So what reads again as
+  the stream comes back reads again only on a return (`onStatus`'s `back`, where it came back
+  after it was lost): the workspaces and what runs where were read twice on every reload. What is
+  read once the stream is there, and again on each return, the reader's own settings
+  (appearance, keys, arrangement, clock, themes, emoji, the factory's stylesheet and start screen,
+  code, people), goes as one `GET /api/together` of its own kind (`gathered(path, OWN)`), apart
+  from the reads of the projects, which would hold it. The releases' notes (48 kB) are read where
+  they are shown, the Releases page and System › Version (`needReleases`); whether one is new is
+  said from meta's `latest_release` until then. `reload.mjs` holds the requests of a reload.
+- **The first script holds what draws the shell, and no view** (card 1321). Each kind of tab's view
+  is a part fetched as a tab of it is drawn (`views/tabview.tsx`): those of the tabs that show
+  before the page is first drawn, those of every other open tab and of what the rail opens right
+  after (`viewsReady` in `main.tsx`), so that a tab pressed is drawn in that frame
+  (`tabswitch.mjs`). A small name that something drawn first needs of a large module (an editor's
+  list of tools, a view's way to open a thread) lives in a module of its own beside it, or the
+  whole module comes into the first script with it; what parses a page's Markdown is the
+  editor's and is fetched with it (`placedsoon.ts`). `build.mjs` writes a `modulepreload` for
+  each part the first script imports.
+- **A read made of every project goes with the rest** (card 1296). What the page reads of each
+  project or workspace as it starts (its files, tables, outline, environments, a workspace's
+  tree) is asked through `gathered` (`ui/src/gathered.ts`), not `call`: every read asked before
+  the page next turns goes as one `GET /api/together`, answered by each route as it would be
+  alone. A browser sends six requests at a time, and over a link between two machines each
+  waits the link's time there and back: a hundred were seconds. A read that is slow to answer
+  (a long list) is not gathered, since the rest would wait for it. What the page draws first
+  waits for nothing it does not draw (`enter` in `ui/src/store.ts`), the agents among them (card
+  1319: their reading was most of a reload); what says there are none, the Setup Guide's step and
+  an empty list of agents, waits for `agentsRead`. `firstload.mjs` holds the
+  requests, bytes and time before it is drawn to `[firstload]` of `build-budget.toml`, and
+  `reload.mjs` a reload with everything cached, at the machine's speed and four times slower, to
+  `[reload]` (card 1318).
 
 ## What an agent is doing, and who is typing
 
@@ -701,12 +748,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   thin line a shade moves along, said as what the agent last did, a tool in brackets as running
   it ("Running Bash"). Idle, no bar: the words idle or not running. Greys of the theme only. The
   card's Stages graph, which has no room for a bar, says the same in words (`doingSaid`).
-- The line over where one writes says which people are typing, never an agent: a page says its
+- **Who is typing is the next line of what is said** (card 1176): under the last message of a channel's or a
+  thread's list, scrolled with it and in sight while the list is at its end, its words where a message's begin
+  (`Typing` with `log` in `views/typing.tsx`). Its room is there whether or not anybody is typing, so nothing moves.
+- The line says which people are typing, never an agent: a page says its
   person is writing while there is something in the box and not sent, at most every three
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, words that count the channel's agents at work (`views/agentspill.tsx`): those
+- At the end of the strip over the box, words that count the channel's agents at work (`views/agentspill.tsx`): those
   with a turn in hand and no others (card 770), and nothing at all while none is (card 876). With
   one or more they are words, not a pill (`1 agent at work`, `3 agents at work`), underlined as the
   app's links are, the app's own mark on their left in the faint grey, breathing (still where less
@@ -728,7 +778,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **Send is the composer's primary** (card 896; the owner, 2026-12-04: "send button should be orange"): an arrow on
   the accent's ground, as a primary button is (`.composer-box .send`), fainter while there is nothing to send. It is
   one of the few places the accent is worn.
-- **What waits to go is a small square each, in a row in the box, under what is written** (`Attaching` in `views/attaching.tsx`; card 1128: laid over the foot of what was said, as it was from card 896, it cut the last lines in half where the list was not scrolled to the room left for it. Now the box grows by it, and the channel's list, made shorter, keeps its newest message in sight where the reader was there): a picture
+- **What waits to go is a small square each, in the strip just over the composer** (`Attaching` in `views/attaching.tsx`,
+  in `.composer-strip` at the box's top, above its tools and what is written; card 1176). It takes room of its own, so
+  it lies over nothing said (card 1128), and grows upwards. Under the channel the box stays put and the list, made
+  shorter, keeps its newest message in sight; a thread shorter than its panel keeps its replies still. A picture
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
@@ -782,7 +835,33 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   so that it is seen whole beside its Copy.
 - `squeezed.mjs` checks the bar and the tables at 390 and 320 wide, and a desk's at 1280 and in a thread;
   `unbroken.mjs` a page's table of ids beside long sentences at 1280 and 390.
-- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
+- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at, `composerstrip.mjs` where what
+  waits and who is typing stand.
+
+## A key typed lays the page out once
+
+- **A layout of the page is a whole channel's worth**, whatever changed: beside a long channel (two hundred messages
+  read, some with reactions and files) one took 2.3 ms with the browser slowed six times, beside a short one a third
+  of that, however few things changed (the trace says some thirteen), and agents' long messages make it more. So a key typed in the composer lays the
+  page out once, as the browser does to put the letter in, and nothing the client does at the key asks for another
+  (card 1277; the owner, 2026-12-10: "the typing experience seems oddly laggy on the composer for channels"). It used
+  to ask for two more, and two or three more with names or emoji offered over the box: slowed six times, a key
+  beside a long channel took 26 ms to be drawn on a quiet machine, and 46 to 77 with the machine busy.
+- **What reads a box does it once a frame, never at a key.** The box is fitted to what is written in an animation
+  frame, by reading first and writing its height only where the words took more (`fitted.ts`, with its cases);
+  letting the height go and reading it again is only where words were taken out or put in over others. The bar
+  (`useFolding` in `views/foldrow.tsx`) measures itself at once only where what folds it changed (one more dropped,
+  its room, its `again`), and drawn again for anything else, in the next frame, when the page is laid out already.
+  What floats over the box (`Floating` in `views/offered.tsx`) is written to and then read, once each: where its list
+  was scrolled to is kept from what its own scrolling says, and the one marked brought into sight only where it is not
+  the first of a list at its top.
+- **Nor does it search the page.** What the keymap asks of where the keyboard is (`contextsAt` in `keyed.ts`) keeps
+  the pane's boards and tables as the browser counts them, again only once the pane changed; whether a dialog or a
+  menu is open is asked only where typing would quiet the frame (`quietwriting.ts`); what the reader sent is gone
+  through only for Up and Down; the bar's formatting is drawn again only as what is off the bar changes.
+- `composerkeys.mjs` holds it: sixty keys typed at a quick typist's pace into a short channel, a long one, a thread
+  and the long one with names and with emoji offered, the browser slowed six times; each key's keydown to the frame
+  after it painted, held where the machine was quiet, and the layouts of the page a key, held always.
 
 ## Changes made in turn
 
@@ -1214,10 +1293,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A theme somebody makes is eight colours; its full list of colours is derived from them
   (`listOf` in `ui/src/themes.ts`), and a test checks that list against `themes.css`. A new
   theme colour is added to both and to `people::themes::COLOURS`. A token derived and not chosen
-  is added to both alone: `--unread`, the orange of the dot on the inbox's place of the rail (and on
-  Notifications at the inbox's head) while a notification waits unread (card 760, the owner's one
-  exception to no orange accents; the bell's dot until card 1255 took the bell away), set in each list that ships,
-  light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+  is added to both alone: `--unread`, the orange that was the dot on the inbox's place of the rail (and on
+  Notifications at the inbox's head) while a notification waited unread (card 760, the owner's one
+  exception to no orange accents; the bell's dot until card 1255 took the bell away; worn by nothing since
+  card 1293, and card 1307 made notices lines of the inbox, whose dot is grey), set in each list that ships,
+  light and dark, and in a made theme by the lightness of its ground. Nothing wears it now.
   `--warn`, the same way: an amber, apart from the words and from an error's red and never the
   accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
@@ -1364,9 +1444,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a setting kept before it was a word reads as `drawer`) and `attaching` (`5`, `10`, `25`, `50`, `off`: how many
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
-- A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
-  `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
-  library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
+- A page that is read wraps its reading column in the class `reading-column` (`READING`) and offers
+  Aa's six in its head, one line each: a topic page and a library's document as For you in its Design
+  panel (card 1221, `views/designpanel.tsx`, the button Design in Aa's place, Alt+Shift+B, the command
+  `page.design`, `pagedesign.ts`), any other (the inbox's page, a file's) as `<Appearance />`
+  (`views/appearance.tsx`), as does a page peeked at in the drawer, its Text alone. The panel is the
+  page's drawer at the pane `design` (no tab of it, `topicdrawer.ts`); its This page is Details' Page
+  rows (`PageRows`, `topicpagetab.tsx`), the Web page switch first, which puts `data-web` on the page
+  (`designpanel.css`: the column as wide as `page_width` says, sections edge to edge, columns as
+  cards); its Preview puts `data-preview` on it (the article 390 or 768 wide, a container, so the
+  columns' container query lays them out as there); while it is open (`data-designing`) a press on a
+  layout block chooses it by its id (`blockPressed`), a block with none given one by its editor
+  (`askBlockNamed`, `write/blockmarked.ts`). Wide sets `--column` there to `--wide-column`; a text size sets `--size`
   (and `--tall`) there alone, from `--read-size` (`appearance.css`); Serif sets the letters of an
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by
@@ -1389,6 +1478,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`client.appearance`). `themes.css` and anything else with a light colour go by `:root[data-light]`,
   never by `prefers-color-scheme`; the one exception is `page.css`, which a published page uses with
   no client. A view in its box is told the same (`viewframe.tsx`).
+- Less movement is one signal, `lessMotion` (`still()` to ask it) in `ui/src/reduced.ts` with its cases (card 1317):
+  what moves from code (tabs settling, the mark of a row of tabs, a row scrolled smoothly, a card flown to its column,
+  a pane or the loading screen fading, a strip of pictures scrolled) reads it, and it follows the system's setting as
+  it is changed while the page is open. Nothing else in the client asks `prefers-reduced-motion` itself
+  (`reduced.test.ts` reads the sources for it); the style sheets' `@media (prefers-reduced-motion: reduce)` rules
+  ask it in their own words, as they always did.
 
 ## The factory's own stylesheet
 
@@ -1461,7 +1556,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   mark in the faint grey on the theme's ground, in `index.html` before anything of the client
   has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
   and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
-  could not start it goes at once, so that what is said of it is seen. The mark is still (card
+  could not start it goes at once, so that what is said of it is seen. It goes at once as the view
+  is drawn, its fade beginning with the first frame painted (card 1322: two frames were waited
+  first), in as much of 300 ms as it had come (`goesIn`), and takes no press as it goes
+  (`.booting-going`): a press made as it fades is the page's. The mark is still (card
   987). An animation of it is kept ready in `booting.css` and drawn only on a screen that says
   `data-animate`, which nothing sets today; `booting.ts` says how one goes in, and that it stops
   as the screen fades (`.booting-going`) and is never drawn where less movement is asked for.
@@ -1494,6 +1592,26 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   address (`served::client::left_out`). The screen over an open page while the daemon is away
   (`views/restarting.tsx`) is the usual one. Whoever opens the page sees it, signed in or not.
   `ownbooting.mjs` holds it, the client's script held on its way.
+- **What the loading screen says** (card 1310, `kernel::booting`; the owner, on the window onto WSL: "load screen
+  hangs for a bit, can we include some sort of messaging like 'preparing the laser machine....'"): a line at a time
+  under the mark, changing every 2.2 s, beginning at a line the daemon picks page by page. The lines are
+  `start/booting.txt` of the application project, a line each (`#` lines are remarks, a blank one is passed over, one
+  longer than 80 letters is left out and said by `mw part booting`, a hundred at most). Unlike the picture they
+  ship: about two dozen goofy, friendly ones (`crates/kernel/src/booting.txt`), given to the workspace as a part of
+  the start folder and carried across an upgrade by the three-way merge as `start/screen.toml` is (`Kind::Start`), so
+  a factory changes them as it changes any part, and an upgrade's new lines reach a file nobody changed quietly. With
+  no file (no application project, or the file taken away) the lines that ship are said; an empty file says none; a
+  file a merge still marks says those that ship until it is put right. `served::client::worn` puts them at the end
+  of `#booting` as `<p id="booting-lines" aria-hidden="true">`, a `<span style="--n:…">` of escaped text each, and
+  the style that shows them in turn as `<style id="booting-lines-sheet">` before the factory's own sheet, which may
+  place them elsewhere (`#booting-lines`). Each line fades in and out by an animation of its opacity delayed by its
+  place, so they change with nothing of the client's run, from the first frame, and hold to the page's policy
+  (`style-src 'unsafe-inline'`; no script). They sit under the mark out of the screen's flow, so the mark stays where
+  it was; they stop changing as the screen fades (`.booting-going`), and `booted` takes their sheet away with the
+  factory's own. They go with the stylesheet: `mw part css off` and `?nocss` say none. Anybody who opens the page
+  reads them, signed in or not. The desktop window opens at once on a page of its own that wears the same mark and
+  the lines that ship (`desktop::loading_page`; it cannot read a factory's file before it knows the factory), and
+  asks for its link off its thread (`MW_WINDOW_TIMES=1` says how long each part took). `bootinglines.mjs` holds it.
 - **Before the style sheet is in** (card 1174): a hard reload fetches it again, and until it comes
   the browser draws the page without it, filling the window by the colour scheme the page says.
   So `index.html` says the scheme chosen (its `color-scheme` meta, kept in step by `wearing.ts`)
@@ -1521,8 +1639,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   its words' contrast held by `themes.test.ts`). Its head is its first row: the » and Open in new
   tab at its left, where what it holds is or its name after them, and at its right what it
   offers of what it shows (a link's Properties and Open in browser; a document peeked at, its own
-  row, its Aa the size of what is read in the drawer alone: `drawerband.ts`, `drawerread.ts`,
-  `appearance.css`). **The page beside it keeps its own row** (card 1241; the owner, 2026-12-09:
+  row, its Design a tool panel whose For you is the size of what is read in the drawer alone and
+  whose This page is its own look for everyone: `drawerband.ts`, `views/peekdesign.tsx`,
+  `drawerread.ts`, `appearance.css`). **The page beside it keeps its own row** (card 1241; the owner, 2026-12-09:
   "i think id like to see these right hand action buttons (Settings, pin, etc) just get resized
   with the page its on rather than duplicated onto the sideview like that"): whatever the drawer
   holds, its Details, Comments and History among it, the page's Source, Aa, Copy link, Pin and
@@ -2027,7 +2146,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 
 ## The program's About page
 
-- The program's own page opens from its mark at the foot of the rail, as a tab (`{ kind:
+- The program's own page opens from its mark at the foot of the rail, its last item under System (card 1295), as a tab (`{ kind:
   'about', at? }`, `views/about.tsx` over `ui/src/about.ts`, with cases, and
   `ui/src/aboutshown.ts`). It has no keyboard shortcut. The mark is two filled strokes in the
   rail's colour (`signs.mark`); the program's name is what `/api/meta` says, never written in
@@ -2043,6 +2162,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   /api/about/guides/<name>`), drawn by `WholePage` with nothing run and nothing fetched. New
   text for everybody goes in `docs/about.md` or a public guide; something technical is a line of
   `facts` with its case, shown only to whoever may read it. `ui/scripts/about.mjs` checks it.
+- What it reads is as wide as the room (card 1297): each page is handed to `WholePage` through
+  `roomy` (`ui/src/about.ts`), a style said after the page's own, so its prose stays at the reading
+  width every page has (`--column`, `page.css`) at the room's left while its code and tables take
+  the room beside it, scrolling in their own box only past the room's edge; the page as published
+  is unchanged. Docs keeps its list of guides beside the guide only while the guide still has its
+  reading width there (a container query on the page's body, `about.css`: 1002px, so at 1280 beside
+  the side panel it does not); narrower, the list is a menu over the guide, as System's sections
+  are. The guide read is the list's strongest mark, the pointer's a fainter one. Technical stays
+  900px wide. `ui/scripts/aboutwide.mjs` checks it at 1920, 1280, 900 and 390.
 
 ## How checks of the client behave
 

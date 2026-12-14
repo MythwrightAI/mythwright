@@ -89,7 +89,7 @@ impl Scenario for RuleChanged {
         let router = crate::rerouted::router("to-done", "done");
         let loaded = rig.send("/api/blueprints", json!({ "source": router, "file": "to-done.js" })).await;
         assert_eq!(loaded["name"], "to-done", "{loaded}");
-        let project = rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let dir = PathBuf::from(project["path"].as_str().unwrap());
         crate::lanes::git(&dir, &["init", "--quiet", "."]);
         crate::lanes::git(&dir, &["config", "user.name", "Ada"]);

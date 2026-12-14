@@ -1,4 +1,4 @@
-//! What tells each person's bell of what happened, from every journal, by
+//! What tells each person's inbox of what happened, from every journal, by
 //! the kinds of notice there are ([`crate::notices`]).
 //!
 //! **Heard.** What is heard is the events the kinds are said from, and
@@ -18,7 +18,7 @@
 //!
 //! **Once.** Everybody told of one event is told in one write, which keeps
 //! where this has heard to: stopped anywhere, an event is told once. A
-//! notice is a line on the bell (`crate::inbox`), one for each person,
+//! notice is a line of the inbox (`crate::inbox`), one for each person,
 //! kind and thing it opens, raised by the next of the same (a card that
 //! comes to Review again), and told by the event's number, so that the
 //! same event heard again tells nothing.
@@ -43,7 +43,7 @@ use crate::inbox::{Kind, Tell};
 use crate::kept::Memory;
 use crate::notices::{NoticeKind, fits, kinds, opened, words};
 
-/// Where what tells the bell has heard to, in the factory's own journal.
+/// Where what tells of news has heard to, in the factory's own journal.
 const PLACE: (&str, &str) = ("noticing", "heard");
 
 /// What a notice keeps beside a line: the project it is of, and what
@@ -157,7 +157,7 @@ fn whom(
     Ok(all)
 }
 
-/// Tells each person's bell what happened, for the life of the node: from
+/// Tells each person's inbox what happened, for the life of the node: from
 /// where it had heard to, or, where it never heard anything, from `begun`
 /// (where the journal was as the node began, so that what the node says
 /// of itself as it starts is heard).

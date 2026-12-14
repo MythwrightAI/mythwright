@@ -41,7 +41,7 @@ steps:
 /// A project with a board, two agents that are the built-in assistant, and
 /// the two behaviours in it.
 async fn shop(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     for agent in ["ada", "grace"] {
         rig.send(

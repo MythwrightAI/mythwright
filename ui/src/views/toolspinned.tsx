@@ -105,7 +105,14 @@ export function PinnedTab({ channel, entry, selected, onSelect }: TabProps) {
         event.preventDefault();
         menu({ x: event.clientX, y: event.clientY }, event.currentTarget);
       }}
+      aria-keyshortcuts="Delete"
       onKeyDown={(event) => {
+        // Delete does what its cross does, for whoever has no pointer.
+        if (event.key === 'Delete') {
+          event.preventDefault();
+          void (everyone ? hideForMe(channel.id, tab) : unpinForMe(channel.id, tab));
+          return;
+        }
         if (!opensMenu(event)) return;
         event.preventDefault();
         const box = event.currentTarget.getBoundingClientRect();
@@ -125,7 +132,7 @@ export function PinnedTab({ channel, entry, selected, onSelect }: TabProps) {
         class="context-drop"
         role="button"
         aria-label={everyone ? `Hide the ${title} tab` : `Unpin the ${title} tab`}
-        title={everyone ? 'Hide it for yourself. It can be brought back with the +.' : 'Unpin it. It can be pinned again with the +.'}
+        title={everyone ? 'Hide it for yourself (Delete). It can be brought back with the +.' : 'Unpin it (Delete). It can be pinned again with the +.'}
         onClick={(event) => {
           event.stopPropagation();
           void (everyone ? hideForMe(channel.id, tab) : unpinForMe(channel.id, tab));

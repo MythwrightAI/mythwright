@@ -251,7 +251,7 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
 
     let mut tallies = Vec::new();
     for (name, project) in [("Shop", "shop"), ("Yard", "yard")] {
-        prod.send("/api/projects", json!({ "name": name })).await;
+        prod.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         let applied =
             prod.send("/api/apply", json!({ "source": TALLY, "project": project, "wait": true })).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -325,7 +325,7 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
                     shop.emit("said.later", Source::actor("system"), json!({ "project": "shop" }))
                         .await
                         .unwrap();
-                    prod.send("/api/projects", json!({ "name": "Den" })).await;
+                    prod.send("/api/projects", json!({ "name": "Den", "set_up": false })).await;
                 }
                 files.push(file);
                 go.send(()).unwrap();

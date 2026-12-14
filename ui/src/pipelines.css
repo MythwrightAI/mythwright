@@ -150,3 +150,43 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 .pipeline-runs > .table-body { min-height: 0; }
 .run-changed { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; cursor: help; }
 .pipeline-runs-more { margin: 0; }
+
+/* A pipeline's contract as a Form beside its Text (`views/contractform.tsx`, card 1292): the parts a person sets, each
+   labelled in plain words with what it means as its tip; the fields a small table put in order by its grip, each row
+   two lines on a phone. What the daemon refused is said under the part it names. */
+.contract-tabs { align-self: flex-start; }
+.contract-tabs button[aria-selected="true"] { background: var(--bg0); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+.contract-fields-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.contract-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.contract-group > h4 { margin: 0; font-size: calc(12px * var(--size)); color: var(--dim); font-weight: 600; }
+.contract-part, .contract-of { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.contract-part > span:first-child, .contract-of > span:first-child { color: var(--faint); font-size: calc(12px * var(--size)); }
+.contract-part input, .contract-part select, .contract-rows input, .contract-rows select { width: 100%; min-width: 0; }
+.contract-when { display: flex; gap: 6px; min-width: 0; }
+.contract-when > * { flex: 1 1 0; }
+.contract-mono { font-family: var(--mono, monospace); }
+.contract-check { display: flex; align-items: center; gap: 6px; }
+.contract-heard { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: calc(12px * var(--size)); }
+.contract-topic[aria-pressed="true"] { color: var(--text); background: var(--bg2); box-shadow: 0 0 0 1px var(--line-strong); }
+.contract-miss { color: var(--red, #d33); font-size: calc(12px * var(--size)); line-height: 1.35; grid-column: 2 / -1; }
+input[aria-invalid="true"] { border-color: var(--red, #d33); }
+.contract-group[data-part="fields"] { container-type: inline-size; }
+.contract-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Two lines a field where the drawer is narrow (as it is beside a desk's page too): what it comes from and the field,
+   then its kind and description; one line where there is room, under a head that names each column. */
+.contract-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; align-items: center; min-width: 0; }
+.contract-row > select { grid-column: 2; }
+.contract-row > input:nth-of-type(3) { grid-column: 3; }
+.contract-row > .contract-of { grid-column: 2 / -1; flex-direction: row; align-items: center; gap: 6px; }
+.contract-row > .contract-of > span:first-child { flex: none; }
+.contract-row-head { display: none; }
+.contract-row.dragging { opacity: 0.5; }
+.contract-grip { cursor: grab; letter-spacing: -2px; }
+.contract-add { align-self: flex-start; }
+.contract-more { margin: 0; }
+@container (width >= 560px) {
+  .contract-row { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 8rem) minmax(0, 1.2fr) auto; }
+  .contract-row > select, .contract-row > input:nth-of-type(3) { grid-column: auto; }
+  .contract-row > .contract-of { grid-column: 2 / -2; }
+  .contract-row-head { display: grid; color: var(--faint); font-size: calc(12px * var(--size)); }
+}

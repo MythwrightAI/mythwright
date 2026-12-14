@@ -122,6 +122,11 @@ pub(crate) const SCHEMA: &[&str] = &[
     // The groups an invitation puts whoever it lets in (card 1065): `{ by, groups: [{ id, holds }] }`, each as it was
     // when the invitation was made; nothing for one that names none, and for every one from before.
     "ALTER TABLE invites ADD COLUMN groups TEXT;",
+    // What else an invitation brings whoever it lets in (card 278), as words of whatever reads them
+    // (`crate::arriving`): the channels it names; nothing for one that brings nothing, and for every one from before.
+    "ALTER TABLE invites ADD COLUMN brings TEXT;",
+    // The issuers the factory's owner named, by key, and the nonces their statements used (card 1362).
+    crate::issuers::STEP,
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -354,6 +359,8 @@ pub struct Identity {
     pub(crate) elevations: crate::elevated::Elevations,
     /// Who opens which project and workspace, held in memory ([`crate::membered`]).
     pub(crate) membered: crate::membered::Membered,
+    /// What reads what an invitation brings beside an account ([`crate::arriving`]).
+    pub(crate) arriving: crate::arriving::Installed,
 }
 
 /// Whether two digests are the same, looked at to the end either way.
@@ -383,8 +390,8 @@ pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
 
 /// What one write of a registration came to.
 enum Registered {
-    /// Made, and put in the groups of these ids its invitation named.
-    Made(Vec<String>),
+    /// Made, and put in the groups of these ids its invitation named, and what else it brought.
+    Made(Vec<String>, Vec<String>),
     /// There was an owner already, where the first account was asked for.
     Taken,
     /// The invitation is not good for them.
@@ -409,6 +416,7 @@ impl Identity {
             hashing,
             elevations,
             membered,
+            arriving: Arc::default(),
         };
         identity.close_left().await?;
         Ok(identity)
@@ -512,6 +520,7 @@ impl Identity {
             given: Vec::new(),
         };
         let (row, membered) = (account.clone(), self.membered.clone());
+        let arrives = self.arriving.get().cloned();
         let source = Source::actor(account.principal().actor());
         // The invitation is used, the account written, and what it opens given, in one write (decision 0012, M6): a
         // registration that fails leaves its invitation unused and nothing of it written.
@@ -548,14 +557,19 @@ impl Identity {
                     membered.made_account(writing, &format!("user:{}", row.id), grant.as_ref(), &source)?
                 }
             }
-            let joined = match &code {
-                Some(code) => {
-                    crate::joined::came_in(writing, code, &format!("user:{}", row.id), row.created)?
-                }
-                None => Vec::new(),
-            };
-            Ok(Registered::Made(joined))
+            let member = format!("user:{}", row.id);
+            let Some(code) = &code else { return Ok(Registered::Made(Vec::new(), Vec::new())) };
+            let joined = crate::joined::came_in(writing, code, &member, row.created)?;
+            let brought = crate::arriving::arrive(
+                writing,
+                arrives.as_deref(),
+                code,
+                (&member, &row.name, row.created),
+            )?;
+            Ok(Registered::Made(joined, brought))
         });
+        // What it brings is brought under the turn of what it changes, taken before the write.
+        let arriving = self.arriving().await;
         // Held as the groups an invitation names are joined: no group is changed between the write and the memory.
         let turn = self.groups.turn.lock().await;
         let written = written.await.map_err(|err| match err.kind {
@@ -565,7 +579,10 @@ impl Identity {
             _ => err,
         })?;
         match written.0 {
-            Registered::Made(joined) => self.groups.joined(&joined, &format!("user:{}", account.id)),
+            Registered::Made(joined, brought) => {
+                self.groups.joined(&joined, &format!("user:{}", account.id));
+                crate::arriving::arrived(arriving.as_ref(), &format!("user:{}", account.id), &brought);
+            }
             Registered::Taken => return Err(taken()),
             Registered::NotGood => return Err(crate::invited::not_good()),
         }

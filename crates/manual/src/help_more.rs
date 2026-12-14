@@ -236,9 +236,11 @@ coming in; one in a channel that nothing runs any more says so.
 
 A council is listed here too, its blueprint `std/council`: a member of a
 channel that several seats sit on, asked as `@<name> <what to look at>`,
-which holds a session in the thread under that message, has each seat
-answer there and says what they came to (a verdict, a score or a
-summary). Its settings are what it was applied with:
+which holds a session in the thread under that message, hands each seat a
+ballot in its room (an open channel, `#<channel>-<name>-room`), where the
+seat answers in the ballot's thread, and says in the asking thread what
+they came to (a verdict, a score or a summary). Its settings are what it
+was applied with:
 
   {cli} apply std/council --key council-shop-review --param channel=shop \\
     --param name=review --param 'seats=[\"agent:shop-a\", \"agent:shop-b\"]'
@@ -541,6 +543,7 @@ pub fn kinds() -> String {
     format!(
         "{cli} board kinds <project> | kinds add <project> <name> [--description D] [--colour C] [--icon I] | kinds take|decline <project> <name>...
 {cli} board parts <card>
+{cli} board hierarchy <project> [<kind>=<kind>,<kind>...]... [--preset tasks|none]
 
 What kind a card is, and what it is part of. A board keeps its own kinds
 of card, rows of the table beside it called `kinds` (each a name, a line
@@ -548,7 +551,7 @@ saying what it is for, and a colour and an icon to draw it with), changed
 as any rows are and said in the board's settings file; the client calls
 them card types, listed in the board's Settings. A board made now starts
 with Feature (\"A new capability or request\"), Task, Bug and Issue. A card's `kind` is one of them, or none, and nothing is done
-differently for any kind: it is what the board's people make of it.
+differently for any kind but what its hierarchy says, below.
 
 A kind that ships is given to a board once. One taken away or called
 something else is never given again, and one a later version ships is not
@@ -564,7 +567,26 @@ adds one that is part of a card and waits on another, and
 `{cli} board set <card> kind=Bug part_of=<card>` sets what it is and what it
 is part of (a kind by its name or its id). `board parts` says what a card
 is part of and its parts, with how many of them are in the board's last
-column (\"1 of 2 done\")."
+column (\"1 of 2 done\").
+
+No card is part of itself, nor of a card that is part of it through
+others: such a change is refused with nothing written, the circle named
+(shop-1 → shop-2 → shop-1). `board parts` says a circle a version before
+this left, so that one card can be taken out of what it is part of.
+
+A board's hierarchy of card types says which kinds a card of each kind
+may be part of: a kind's `parents`, said in the board's settings file
+(`parents = [\"Feature\", \"Bug\"]`) and in its Settings in the client.
+A kind that says none may be part of anything, which is how every board
+starts. `board hierarchy shop` says each kind's rule;
+`board hierarchy shop Task=Feature,Bug,Issue Feature=Epic` sets them,
+`Task=` takes one away, and `--preset tasks` sets the hierarchy offered
+(tasks part of only features, bugs and issues) in one go, `--preset none`
+every kind back to no rule. A change of what a card is part of, or of its
+kind, that goes against it is refused with nothing written, the rule
+named. Cards made before a rule are left as they are, and are held to it
+once what they are part of or their kind changes. In the client, Add a
+view offers a board of one type, which shows only cards of that type."
     )
 }
 
@@ -624,14 +646,30 @@ a time ({cli} record list <project> stages, then {cli} record set <row>
   paused     `true`: the bot takes no card from the column until it is
              `false` again; what is in hand goes on
   gives      who a card the bot takes is given to: `role` (the usual), the
-             first free agent of the row's role, as its `picks` orders them;
-             `labels`, as `gives_to` says by the card's labels or kind, else
-             as `role`; `members`, an agent on the card's Members of no other
+             first free agent of the row's role, as its `picks` orders them,
+             but where a line of `gives_to` fits the card; `labels`, the same;
+             `members`, an agent on the card's Members of no other
              role there, else as `role`; `least`, the one of the role given
              least so far; `person`, nobody: a card waits until a person
              gives it to an agent
-  gives_to   with `gives = labels`, a list of lines, each what a card fits and
-             whom: `ui=shop-worker-2`, `kind:bug=role:fixer`
+  gives_to   a list of lines, each what a card fits and whom, read where
+             `gives` is `role` or `labels`: `ui=shop-worker-2`,
+             `kind:bug=role:fixer`, `kind:Design=agent:shop-architect-1`; a
+             kind by the word it ships as or what the board calls it
+  only       which cards the stage is for, lines of `kind:bug`, `label:docs`
+             or a label alone: any other card passes through untouched
+  skip       the cards it passes through, in the same words
+
+  {cli} record set shop-stages-1 gives_to=kind:bug=shop-worker-2
+  {cli} record set shop-stages-2 skip=label:docs
+
+A card passed through goes where the stage hands on what it is done with
+(`pass`; for a stage that works cards, Review where it says none), else to
+the board's next column, merged first where the stage merges; its history
+says why. A card says it for itself, over the rows, by a stage's title or
+column: `{cli} board set shop-12 skips=design` passes it through Design,
+`through=review` has it reviewed whatever Review's row says. The rule's
+sentence says which cards it is for.
 
 The bot sets the card's assignee to the agent it gives it to, and its history
 says so as the bot's (`assigned it to shop-worker-1 · by the rule for Ready`);
@@ -718,6 +756,7 @@ pub fn part() -> String {
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
 {cli} part start
+{cli} part tools
 {cli} part booting
 
 A new factory is given the {product} workspace: an application project whose
@@ -727,7 +766,9 @@ of your own. The parts are the blueprints that ship written in JavaScript
 the packages that came with this installation (`packages/`), the client's
 themes (`themes/`), what the blueprints that ship written in Rust are
 applied with unless told (`settings/`), the start screen
-(`start/screen.toml`), and the agent templates (`agents/`, `{cli} help
+(`start/screen.toml`), what the loading screen says (`start/booting.txt`),
+the tabs every channel's Tools panel comes with (`channels/tools.toml`),
+and the agent templates (`agents/`, `{cli} help
 templates`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
@@ -803,6 +844,13 @@ the command palette (Open the Start page).
 
   {cli} part start            whether the file is used, and its sections
 
+The tabs every channel's Tools panel comes with are `channels/tools.toml`:
+those it names are always there, with no x, and a tab somebody adds with the
++ is theirs to close. Change the list for every channel at once; one that
+cannot be read is passed over for the tabs as they ship.
+
+  {cli} part tools            whether the file is used, and the tabs
+
 The application project may also hold a loading screen of the factory's own:
 `start/booting.svg`, shown in place of the product's mark while the client
 starts, and beside it, if you like, `start/booting.css`, worn while it shows
@@ -818,6 +866,16 @@ from where they are (`url(glow.png)`), is put in the page with them. Nothing of
 it ships, an upgrade never touches it, and it goes with the stylesheet: `{cli}
 part css off` and `?nocss` show the usual mark. Whoever opens the client's page
 sees it, signed in or not.
+
+Under the mark the loading screen says a line at a time, changing every two
+seconds or so and beginning at any of them: `start/booting.txt`, a line each
+(`#booting-lines` to a sheet, which may place them elsewhere). A line that
+begins with `#` is a remark, a blank one is passed over, and one longer than
+80 letters is left out. Each is said as text, never read as HTML. Unlike the
+picture these ship, and are carried across an upgrade as the start screen is;
+taken away, the lines that ship are said, and an empty file says none. They go
+with the stylesheet too: `{cli} part css off` and `?nocss` say nothing. Anybody
+who opens the client's page reads them, signed in or not: nothing private.
 
   {cli} part booting          whether each file is used, and what was left out
 

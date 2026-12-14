@@ -37,6 +37,13 @@
 // what it keeps of its credential is there, and nothing of anybody's is
 // read or written anywhere else. The environment variables are those of
 // walkthrough.mjs.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// an agent the factory does not start: invited, joined, given cards; said `joined · connected` while
+// `inbox --follow` runs as it and `away, last connected …` (its card saying what that means) once that
+// program is killed, with the page not read again (card 1153); runs `addmember.mjs`, whose agent made
+// beside a channel begins on Start from None, holding nothing, is filled by Project worker and emptied by
+// None again (card 870).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -459,7 +466,7 @@ try {
   const away = await about.locator('.external-presence').innerText();
   expect(`its card to say it is away and what that means, got "${away}"`, /^Away, last connected .+: nothing answers what is said to it until it connects again$/.test(away));
   const facts = await about.locator('.context-facts').innerText();
-  expect(`it to be said to run outside, with nothing of a wall or a model, got "${facts}"`, facts.includes('this factory starts no program for it') && !/wall|model|May do|Approval mode/i.test(facts));
+  expect(`it to be said to run outside, with nothing of a wall or a model (the agent here is called walls), and what it works with (card 1346), got "${facts}"`, facts.includes('this factory starts no program for it') && !/\bwall\b|\bmodel\b|May do|Approval mode/i.test(facts) && facts.includes('Works with'));
   expect(`the cards given to it to be listed, got "${await about.locator('.external-cards').innerText()}"`, (await about.locator('.external-cards').innerText()).includes(first) && (await about.locator('.external-cards').innerText()).includes(second));
   const holds = about.locator('.holds-table');
   await until('a choice for each area of what it holds', async () => (await holds.locator('select').count()) > 5 || (await holds.locator('select').count()));

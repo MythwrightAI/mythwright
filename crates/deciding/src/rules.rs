@@ -13,9 +13,11 @@
 //!   its name, which moves them itself the same way.
 //! - `paused`: the bot takes no card from the column while it is so.
 //! - `gives`: who a card it takes is given to. `role` (the default), the
-//!   first free agent of the row's role, as the row's `picks` orders them;
-//!   `labels`, the agent or role the first line of `gives_to` that the
-//!   card's labels or kind fit names, else as `role`; `members`, an agent
+//!   first free agent of the row's role, as the row's `picks` orders them,
+//!   but where a line of `gives_to` fits the card (card 1146: one cell to
+//!   write, not two); `labels`, the agent or role the first line of
+//!   `gives_to` that the card's labels or kind fit names, else as `role`;
+//!   `members`, an agent
 //!   brought onto the card (its Members) of no other role there, else as
 //!   `role`; `least`, the agent of the role given least so far; `person`,
 //!   nobody: a card is taken only once a person has given it to an agent.
@@ -193,10 +195,46 @@ pub struct GivesTo {
     pub to: Whom,
 }
 
+/// What a card fits a line by: a label it holds, or its kind. The same
+/// words say whom a rule gives a card to (`gives_to`) and which cards a
+/// stage is for (`only`, `skip`, [`crate::passing`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fits {
     Label(String),
     Kind(String),
+}
+
+impl Fits {
+    /// What a card's line says it fits by: `kind:<kind>`, `label:<label>`,
+    /// or a label alone; nothing for words that are none of these.
+    pub fn of(words: &str) -> Option<Fits> {
+        let words = words.trim();
+        match words.split_once(':') {
+            Some(("kind", kind)) if !kind.trim().is_empty() => Some(Fits::Kind(kind.trim().into())),
+            Some(("label", label)) if !label.trim().is_empty() => Some(Fits::Label(label.trim().into())),
+            None if !words.is_empty() => Some(Fits::Label(words.into())),
+            _ => None,
+        }
+    }
+
+    /// Whether a card of these labels, whose kind is known by these words
+    /// (the word it ships as, what it is called, its row's id), fits: a
+    /// kind is any of its words, as it is written or in other letters.
+    pub fn fit(&self, labels: &[String], kinds: &[String]) -> bool {
+        match self {
+            Fits::Label(label) => labels.iter().any(|one| one == label),
+            Fits::Kind(kind) => kinds.iter().any(|one| one.eq_ignore_ascii_case(kind)),
+        }
+    }
+
+    /// The cards it fits, as a sentence says them: `cards labelled docs`,
+    /// `cards of kind Bug`.
+    pub fn cards(&self) -> String {
+        match self {
+            Fits::Label(label) => format!("cards labelled {label}"),
+            Fits::Kind(kind) => format!("cards of kind {kind}"),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -206,7 +244,8 @@ pub enum Whom {
 }
 
 /// The lines of `gives_to`, each `<label>=<agent>`: the label may be
-/// written `label:<label>`, or be a card's kind, `kind:<kind>`; whom it
+/// written `label:<label>`, or be a card's kind, `kind:<kind>` (by the
+/// word it ships as or what the board calls it, in any letters); whom it
 /// names may be written `agent:<name>`, or be a role, `role:<role>`. An
 /// empty line is passed over; one that is not so is refused with a
 /// sentence that says how it is written.
@@ -221,12 +260,7 @@ pub fn gives_to(lines: &[String]) -> Result<Vec<GivesTo>, String> {
         };
         let (fits, to) = line.split_once('=').ok_or_else(wrong)?;
         let (fits, to) = (fits.trim(), to.trim());
-        let fits = match fits.split_once(':') {
-            Some(("kind", kind)) if !kind.trim().is_empty() => Fits::Kind(kind.trim().into()),
-            Some(("label", label)) if !label.trim().is_empty() => Fits::Label(label.trim().into()),
-            None if !fits.is_empty() => Fits::Label(fits.into()),
-            _ => return Err(wrong()),
-        };
+        let fits = Fits::of(fits).ok_or_else(wrong)?;
         let to = match to.split_once(':') {
             Some(("role", role)) if !role.trim().is_empty() => Whom::Role(role.trim().into()),
             Some(("agent", name)) if !name.trim().is_empty() => Whom::Agent(name.trim().into()),
@@ -247,10 +281,11 @@ pub struct Choosing {
     /// The row's role, and how it orders those of it who are equally free.
     pub role: String,
     pub picks: String,
-    /// The card's labels, its kind, its Members (`kernel::members` lines)
-    /// and whom it is given to now.
+    /// The card's labels, the words its kind is known by (the word it ships
+    /// as, what the board calls it, its row's id), its Members
+    /// (`kernel::members` lines) and whom it is given to now.
     pub labels: Vec<String>,
-    pub kind: String,
+    pub kinds: Vec<String>,
     pub members: Vec<String>,
     pub assignee: String,
     /// The agent the card's conversation where it is worked was last held
@@ -302,8 +337,10 @@ pub const CHOSEN_WORDS: &[&str] = &["had", "held", "named", "among", "role"];
 
 /// Who a card a rule takes is given to: the agent it is given to already,
 /// else the agent its conversation was held with, else as the rule's
-/// `gives` says. A rule that leaves it to a person gives a card nobody
-/// gave (one a person moved on by hand) as `role` does.
+/// `gives` says, where `role` (what it says where it says nothing) reads
+/// the lines of `gives_to` as `labels` does. A rule that leaves it to a
+/// person gives a card nobody gave (one a person moved on by hand) as
+/// `role` does.
 pub fn chosen(asked: &Choosing) -> Result<Chosen, String> {
     let gives = gives_word(&asked.gives)?;
     let lines = gives_to(&asked.gives_to)?;
@@ -317,11 +354,8 @@ pub fn chosen(asked: &Choosing) -> Result<Chosen, String> {
     let picks = if asked.picks.is_empty() { "first" } else { asked.picks.as_str() };
     Ok(match gives {
         "least" => usual("least"),
-        "labels" => {
-            let fits = |line: &&GivesTo| match &line.fits {
-                Fits::Label(label) => asked.labels.iter().any(|one| one == label),
-                Fits::Kind(kind) => asked.kind.eq_ignore_ascii_case(kind),
-            };
+        "labels" | "role" => {
+            let fits = |line: &&GivesTo| line.fits.fit(&asked.labels, &asked.kinds);
             match lines.iter().find(fits).map(|line| &line.to) {
                 Some(Whom::Agent(name)) => Chosen::Named(name.clone()),
                 Some(Whom::Role(role)) => Chosen::Role { role: role.clone(), picks: picks.to_string() },

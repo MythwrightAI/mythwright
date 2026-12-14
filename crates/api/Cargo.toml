@@ -75,6 +75,8 @@ futures-util = { workspace = true }
 rusqlite = { workspace = true }
 # The site's icon fetched once as a link to it is written into a page (`routes::iconed`).
 reqwest = { workspace = true }
+# An archive of a package, sent in a body (`routes/packaged.rs`).
+base64 = { workspace = true }
 
 [dev-dependencies]
 extensions = { workspace = true }
@@ -82,7 +84,6 @@ reqwest = { workspace = true }
 # A caller's signature, worked out as the service would (`outside.rs`).
 hmac = { workspace = true }
 sha2 = { workspace = true }
-base64 = { workspace = true }
 runs = { workspace = true }
 people = { workspace = true }
 # A body sent with gzip, and a bomb, as an exporter would send them (`otlp.rs`).

@@ -15,7 +15,7 @@ const SCREEN: &str = "design/screens/sign-in.json";
 /// A factory whose project `shop` has the library that ships, and the token of Grace, a member who is not its owner.
 async fn shop() -> (Rig, String) {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let library = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;

@@ -42,7 +42,7 @@ fn names(collection: &Value) -> Vec<&str> {
 #[tokio::test]
 async fn a_board_whose_blueprint_says_a_card_is_something_else_is_refused_when_it_is_applied() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     let as_text = board(
         "      model: card
@@ -73,7 +73,7 @@ async fn a_board_whose_blueprint_says_a_card_is_something_else_is_refused_when_i
 async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_all_the_same() {
     for store in ["local", "files"] {
         let rig = Rig::new().await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         let short = board(&format!(
             "      model: card
       store: {store}
@@ -141,7 +141,7 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
 #[tokio::test]
 async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works_as_it_did() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     // The fields a board had, in full, and no word of a model.
     let before = board(
         "      fields:
@@ -186,7 +186,8 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     // is no part of the model: the cards it waits on and those it blocks, what is asked on it
     // and who asked, how often it was sent back, what it waits for, how soon it is to be worked,
     // the cards whose work it puts right, the kind it is, the card it is part of and the
-    // release it goes out in, why it was closed and what it duplicates, and what a stage keeps of a card it works (where it took it from,
+    // release it goes out in, why it was closed and what it duplicates, the stages it skips and goes through, and what a
+    // stage keeps of a card it works (where it took it from,
     // what its agent is next to be told, and where in its round it asked).
     assert_eq!(
         names(&is),
@@ -225,8 +226,10 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
             "seating",
             "seats",
             "sent",
+            "skips",
             "status",
             "taken",
+            "through",
             "title",
             "waiting"
         ]
@@ -248,7 +251,7 @@ async fn move_saying(rig: &Rig, id: &str, moving: Value) {
 #[tokio::test]
 async fn a_cards_row_says_where_it_was_moved_from_by_what_kind_of_actor_what_was_said_and_how_often() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let made = rig.send("/api/board/shop/items", json!({ "title": "Basket" })).await;
     let id = made["id"].as_str().unwrap().to_string();
@@ -277,7 +280,7 @@ async fn a_cards_row_says_where_it_was_moved_from_by_what_kind_of_actor_what_was
 #[tokio::test]
 async fn a_board_declared_before_a_card_said_how_it_came_takes_it_with_its_cards_as_they_were() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let made = rig.send("/api/board/shop/items", json!({ "title": "Basket" })).await;
     let id = made["id"].as_str().unwrap().to_string();
@@ -328,7 +331,7 @@ async fn a_board_declared_before_a_card_said_how_it_came_takes_it_with_its_cards
 #[tokio::test]
 async fn a_card_changed_and_moved_at_once_is_neither_where_the_move_is_refused() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     let made = rig.send("/api/board/shop/items", json!({ "title": "Basket" })).await;
     let id = made["id"].as_str().unwrap().to_string();

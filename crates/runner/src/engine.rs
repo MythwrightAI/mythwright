@@ -37,16 +37,7 @@ use crate::update::Asker;
 pub use runs::applying::{Applied, Apply};
 use runs::sink::{self, Sink};
 
-/// Runs an action on another device. Installed by the gateway.
-pub trait Remote: Send + Sync + 'static {
-    fn run_action(
-        &self,
-        device: &str,
-        action: &str,
-        args: Fields,
-        cx: ActionCx,
-    ) -> BoxFut<'static, ActionResult>;
-}
+pub use crate::elsewhere::Remote;
 
 /// Says where a project's files are. Installed by whoever owns projects.
 pub type Workdirs = Arc<dyn Fn(Option<&str>) -> Option<std::path::PathBuf> + Send + Sync>;
@@ -443,11 +434,8 @@ impl Engine {
                 None => format!("there is no action called `{}` on device `{device}`", call.action),
             }));
         };
-        if let Some(capability) = &handler.spec().capability
-            && !call.principal.can(capability)
-        {
-            return Err(ActionError::new(format!("{} may not use `{capability}`", call.principal.name)));
-        }
+        // As a step here asks it: one that applies by name asks each as it applies it.
+        runs::ran::may_use(&call.principal, handler.spec()).map_err(ActionError::new)?;
         check_args(handler.spec(), &call.args)?;
 
         let step = call.origin.step.clone().unwrap_or_default();
@@ -650,11 +638,11 @@ impl Engine {
         again: Option<u64>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
-            // What is applied runs with what its applier holds at rest,
-            // however they asked (`kernel::Principal::for_later`).
+            // What is applied runs with what its applier holds at rest, however they asked (`Principal::for_later`),
+            // who may apply it by its name or apply any, and holds what it `requires` (`asked::required`, read first).
             let mut request = request;
             request.principal = request.principal.for_later();
-            request.principal.require("blueprints:run")?;
+            request.principal.require_apply(&request.behaviour)?;
             let (caller, asker) = match caller {
                 Some((step, asker)) => (Some(step), asker),
                 None => (None, Asker::Person),
@@ -665,6 +653,7 @@ impl Engine {
             // given another before this has its turn ([`crate::update`]).
             let at = again.unwrap_or_else(crate::update::mark);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
+            crate::asked::required(&read.shape, &request.principal)?;
             let project = request.project.as_deref();
             let key = request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.shape, &read.source));
 

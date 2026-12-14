@@ -54,6 +54,19 @@ pub fn events() -> Vec<EventSpec> {
              (`agent` of a told line), whoever the card is given to since",
         ),
         EventSpec::new(
+            "stage.passed",
+            "A card came to a stage that is not for it, as the stage's row says which cards it is for (`only`, \
+             `skip`) or the card says which stages it skips (`skips`), and passed through its column untouched, on \
+             to `to` (`std/working`, `std/reviewing`, `std/planning`; card 1145). The move that hands it on says why \
+             as its note, in the card's history.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "the project whose board it is on")
+        .field("stage", String, "the stage's column it passed through")
+        .field("to", String, "the column it was handed on to")
+        .field("why", String, "why, as a sentence ends: `the stage skips cards of kind Bug`")
+        .field("by", String, "whose say it was: `row`, the stage's row; or `card`, the card's own `skips`"),
+        EventSpec::new(
             "cards.measured",
             "A card came to its board's last column, and this is what it came to, said once for a pipeline to keep as a \
              row with no program of its own, and no line of the card's history (`std/cards`, over `board.measures`): the figures `board cost` and `board \
@@ -76,7 +89,9 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("done", Int, "when it came to the last column")
         .maybe("whole_ms", Int, "the time between")
         .maybe("columns", Object, "how long it was in each column, by the column's name, in milliseconds")
-        .maybe("worked", List, "who worked it, in the order they first did"),
+        .maybe("worked", List, "who worked it, in the order they first did")
+        .maybe("helpers", Int, "how many helpers its agents' programs said they started, where their packages say how they tell")
+        .maybe("helper_tokens", Int, "the tokens those helpers took, of those whose programs said: beside what its agents read and wrote, never in it"),
         EventSpec::new(
             "train.landed",
             "A merge train landed a card: its work is merged into the branch the train merges into, with the cards \
@@ -98,5 +113,13 @@ pub fn events() -> Vec<EventSpec> {
         )
         .open(),
     ];
-    heard(all, &[("card", "board:read"), ("train", "board:read"), ("cards", "board:read")])
+    heard(
+        all,
+        &[
+            ("card", "board:read"),
+            ("train", "board:read"),
+            ("cards", "board:read"),
+            ("stage.passed", "board:read"),
+        ],
+    )
 }

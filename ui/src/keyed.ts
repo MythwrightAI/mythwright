@@ -51,6 +51,18 @@ function paneOf(element: Element | null): Element | null {
   return element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? (document.querySelectorAll(SHOWN_VIEW).length === 1 ? document.querySelector(SHOWN_VIEW) : null);
 }
 
+/**
+ * The boards and the tables in a pane, as the browser keeps them: counted again only once something in the pane changed.
+ * Looked for afresh at every key, they were a search of every element of the pane each time, twice a key, a long
+ * channel's every message as it was typed in (card 1277).
+ */
+const inPanes = new WeakMap<Element, { boards: HTMLCollection; tables: HTMLCollection }>();
+function holding(pane: Element): { boards: HTMLCollection; tables: HTMLCollection } {
+  let found = inPanes.get(pane);
+  if (!found) inPanes.set(pane, (found = { boards: pane.getElementsByClassName('board'), tables: pane.getElementsByClassName('table-main') }));
+  return found;
+}
+
 /** The contexts that apply where `element` has the keyboard (nothing, or the page itself: the page). */
 export function contextsAt(element: Element | null): Set<Context> {
   const here = new Set<Context>(['anywhere']);
@@ -63,8 +75,8 @@ export function contextsAt(element: Element | null): Set<Context> {
   else if (!at?.closest('.scrim, .row-menu, [role="menu"], [role="listbox"], [role="dialog"]')) {
     here.add('page');
     const pane = at?.closest('.drawer') ? null : paneOf(at);
-    if (pane?.querySelector('.board')) here.add('board');
-    if (pane?.querySelector('.table-main')) here.add('table');
+    if (pane && holding(pane).boards.length > 0) here.add('board');
+    if (pane && holding(pane).tables.length > 0) here.add('table');
     // A design canvas's keys are its own where the keyboard is on it; a box in it (a field of its inspector) and a button
     // (a layer, a tab) answer their own keys.
     // A prototype being played is the player's, in the canvas or not: the canvas's keys are not heard over it.

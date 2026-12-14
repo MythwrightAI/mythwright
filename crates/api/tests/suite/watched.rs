@@ -122,7 +122,7 @@ async fn a_process_looked_after_that_had_stood_failing_at_a_later_start_is_told_
 #[tokio::test]
 async fn a_process_that_failed_on_its_first_run_is_let_be_and_said_nowhere() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     conducted(&rig, "shop").await;
     let mark = rig.mark();
@@ -173,7 +173,7 @@ const COUNTER: &str = crate::apart::COUNTER;
 /// A factory with the project Shop, its conductor a member of its channel, and a counter of it that stood.
 async fn shop_with_a_counter(label: &str) -> (Rig, std::path::PathBuf, String) {
     let (rig, data) = crate::apart::rig(label).await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     conducted(&rig, "shop").await;
     crate::projectbots::said_by_a_step(&rig, "shop", Some("shop"), "The shop is open.").await;
@@ -216,7 +216,7 @@ async fn a_projects_conductor_that_fails_is_told_by_the_factorys_across_journals
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_rings_no_bell() {
+async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_is_no_notice() {
     let (mut rig, data, _) = shop_with_a_counter("watched-factory").await;
     let was = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
     rig.stop().await;
@@ -229,8 +229,9 @@ async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_
     assert_ne!(now, was);
     assert_eq!(told.data["conductor"], now.as_str(), "taken over by the one applied anew: {:?}", told.data);
     assert_eq!(told_of(&rig, &was).await.len(), 1);
-    let bell = rig.read("/api/notices").await;
-    assert!(!bell.to_string().contains(&was), "no bell at a start, which nobody heard: {bell}");
+    let inbox = rig.read("/api/inbox").await;
+    let rung = inbox["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == "notice");
+    assert!(rung.into_iter().all(|line| !line.to_string().contains(&was)), "no notice at a start: {inbox}");
     // Started again, it is told no more.
     rig.restart().await;
     conducted(&rig, "@").await;
@@ -243,7 +244,7 @@ async fn of_two_projects_kept_in_the_factorys_journal_one_in_the_trash_neither_c
  {
     let (mut rig, data) = crate::apart::rig("watched-two").await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.stop().await;
     // As a program from before listed their journals: each project's rows are kept in the factory's own.
@@ -286,7 +287,7 @@ async fn a_conductor_whose_project_is_in_the_trash_decides_nothing_of_what_fails
     // hears the failure of what it looks after there before the factory's stops it.
     let (mut rig, data) = crate::apart::rig("watched-trashlive").await;
     for name in ["Shop", "Yard"] {
-        rig.send("/api/projects", json!({ "name": name })).await;
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
     }
     rig.stop().await;
     let factory = journal::copy::Connection::open(data.join("journal.db")).unwrap();
@@ -381,7 +382,7 @@ async fn when_conductors_first_ran_is_read_before_anything_is_taken_up_and_so_be
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_deciding_run_the_daemon_stopped_in_is_taken_up_and_decides_once() {
     let mut rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let shops = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
     // The daemon goes as the shop's conductor is about to write what it decided, in whichever journal keeps it.
     let kept = rig.node().app.journal.of_project("shop").unwrap_or_else(|| rig.node().app.journal.clone());

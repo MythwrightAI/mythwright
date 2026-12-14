@@ -22,6 +22,7 @@ import { calledOf, hashed } from '../kept.ts';
 import { describeChannel, describing, managedSaid, managerLine, manages, MOST_TOPIC, setManager } from '../managed.ts';
 import { MOST, renameChannel, renaming } from '../renamed.ts';
 import { me } from '../store.ts';
+import { ChannelInvitations } from './invitations.tsx';
 
 /** What the daemon said, as a page says it: without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
@@ -85,6 +86,7 @@ export function ChannelDetails({ channel }: { channel: Channel }) {
         {managedSaid(channel, me.value?.actor ?? null)}
         {channel.archived && manages(channel, asking() ?? { actor: '', scopes: [] }) ? ' It is archived: give it back to change it.' : ''}
       </p>
+      {!channel.conversation && <ChannelInvitations channel={channel} may={may} />}
     </section>
   );
 }

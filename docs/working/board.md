@@ -106,6 +106,41 @@ reviews, segments and its tables) is in `fleet.md`.
   (`depends::ring`, with cases in the studio suite's `depends.rs`). A card
   taken away is left named where it was, as any relation's is, and given
   back from the Trash both sides are whole again.
+- **A card in the Trash is waited on by nobody** (card 1342). Named there
+  still, it is read as gone by everything that reads what a card waits on
+  (`board.after`, `Board::blocking`, `Board::left`, the client's
+  `blockersOf`), so taking it away frees what waited on it: `std/cards`
+  looks again at this board's cards that said they wait on it
+  (`taken_away`), those of other boards are told `after.again`, and a
+  board that frees cards to Ready moves those of its Backlog that wait on
+  nothing else, saying *nothing it waited on is left: the last went to the
+  Trash* (`Board::remove` in `board/removed.rs`, `FREED_TRASHED`). Freeing
+  rather than a mark that it waits on a removed card is by the rules
+  already there: a gone card blocked nothing in any of those readers, and
+  the Trash is where a thing is left out of everything that reads what it
+  belonged to (`data.md`); only the bot's move to Ready had not been asked.
+  What answers the delete says the cards not done that waited on it as the
+  asker may read them (`waited`) and how many more they may not
+  (`unseen`). Given back, every card that names it is told `after.again`
+  (`Board::given_back`, from the Trash's restore route), so one that says
+  what it waits for says it again; it is blocked again, and one freed to
+  Ready meanwhile waits for it when the round asks. Both are second writes
+  after the one that moves the card, as a move's are, each its own write
+  with its event. The delete is answered once what it frees is moved
+  (card 1359), and `waited` says each where it is then: left to a task
+  after the answer, the board was read again whenever the task ran, so a
+  `freed` chosen after the delete was answered moved a card the delete had
+  left. A daemon stopped between frees them as it starts (`unsaid`, which
+  looks at the board's rows put in the Trash since about the stop,
+  `projects::trashed::records_since`), and needs no event of it.
+  API suite `trashedwaits.rs`.
+- **`mw board remove <card>`** (card 1341) is the client's Remove from
+  the command line: `DELETE /api/board/items/{id}?in_hand=refuse`, refused
+  with a sentence where an agent's turn on the card is running
+  (`Agents::holding_card`: who, what it does there, and to move the card
+  out of its column first, which calls its round off). `allow`, the usual,
+  is what the client asks: a card taken away mid-round has its round
+  called off by its stage (`unboarded`). CLI suite `unboarded.rs`.
 - **Waiting on a card of another board** (card 1079): `after` may name a
   card of another project's board, where whoever names it may read that
   board (and that card, `may_read_row`) as well as change this one
@@ -178,13 +213,23 @@ reviews, segments and its tables) is in `fleet.md`.
     same board; one of another is told by `after.again`).
   - **A card freed** (`freed` on the board's `after`, `typed::depends::Freed`:
     `stays`, the usual, or `ready`, with who chose it): once the last card a
-    card waits on comes to its own board's last column, a card of a board
-    that says `ready`, in Backlog (or the board's first column,
+    card waits on comes to its own board's last column (or goes to the
+    Trash, card 1342), a card of a board that says `ready`, in Backlog (or the board's first column,
     `depends::freed_from`), is moved to Ready by the factory's bot as whoever
     chose it, asked again each time (`Board::free`, `FREED_BY` as its
-    `through`, so its history says the bot moved it and why). Where they are
+    `through`, so its history says the bot moved it and why). It is moved
+    before the move that freed it is answered, so the board is read as it
+    was at that move: a `freed` chosen after the answer decides only later
+    moves (card 1361). Every caller of a move waits for it (the routes, a
+    told line's press, the application project's merge card and the
+    `board.move` action), since none holds a turn there. Where they are
     nobody any more or may not move it, it stays and its history says why
-    (`board.item.stays`). Chosen with `PATCH …/fields/after` `{ "freed": … }`,
+    (`board.item.stays`). A move done and a card taken away free their
+    cards the same way (`Board::frees`): one whose move fails (a card it
+    also waits on could not be read, its board's store not answering) stays
+    and says why in its history (*it could not be moved: …*), and the cards
+    after it are freed all the same; a move once stopped at the first that
+    failed. Chosen with `PATCH …/fields/after` `{ "freed": … }`,
     `mw table column <project> board after --freed ready`, the board's file
     (`freed`) or the Dependencies part of its Tools panel; said in Ready's
     rules (`served::rules`). API suite `waitsacross.rs`; client
@@ -601,7 +646,25 @@ reviews, segments and its tables) is in `fleet.md`.
   `card.asked`), who held it (the agents its history names, and those
   whose turns are of the stay's round, placed as the cost places them, by
   what began their asking and never by time), and which round of its cost
-  the stay is part of, so a node opens that round.
+  the stay is part of; and the turns themselves, each as the cost lays a
+  turn out, where those agents are placed, with the turns taken answering
+  what was said on it put with the stay they were asked in
+  (`deciding::path::answered`, the one thing placed by time).
+- Its stages are one list of tabs in the drawing (keyboard first: the
+  arrows, Home and End move, Enter and Space open, Escape closes). One
+  pressed opens what happened there (`views/cardstage.tsx`, worded by
+  `ui/src/cardstage.ts`), under the drawing, or in place under the stage
+  where the drawing is narrow (`laidOut`'s `room`): when it came and left
+  and how long, who brought it and the note given, who held it, how it
+  left with the whole of what that was said with and the line that says
+  so (in History, or Comments for a question), its round (opening that
+  round of the cost), the turns there with their cost (each opening its
+  log), and the lines of the card's history written while it was there,
+  by their numbers from the line that brought it to the one that took it
+  on, each opening where it is in Comments or History. A step ahead opens
+  what is to happen, on what, whose it is and its rule. Nothing is asked
+  for it but the path and the history the drawer holds; no node has a
+  tooltip. Client check `stagedetail.mjs`.
 - Where it is expected to go is the board's rules as they are now, walked
   from where it is: its column's rule says what is to happen there, then
   each rule's `pass` is followed, with `fail`, a question waiting on an
@@ -635,7 +698,7 @@ reviews, segments and its tables) is in `fleet.md`.
   of with them where the factory says how long), and read as the turn's
   log (`GET /api/board/items/{id}/turns/{turn}/log`, `mw board path
   <card> --log`) by whoever may read the card, but for a turn of a channel
-  kept to members they do not read. Pressing the node opens it in the
+  kept to members they do not read. Its log, in what the node opens, opens it in the
   drawer (`views/turnlog.tsx`), following new lines as they come. API suite
   `doing.rs`, client check `cardnow.mjs`.
 
@@ -650,7 +713,11 @@ reviews, segments and its tables) is in `fleet.md`.
   the last column, how many rounds it was worked in and who worked it.
 - On the card they are `times` of its path, drawn under the path in its
   Stages tab (`views/cardtimes.tsx`, worded by `ui/src/cardtimes.ts`), the
-  column it is in counted so far by the page.
+  column it is in counted so far by the page: a row a column, with a bar
+  as long as its time against the longest (`barsOf`). They say what the
+  drawing does not: how long in each column in all, however often it came
+  there, beside when it was added and done, how often sent back and who
+  worked it.
 - Every card's are a view anybody who reads the board opens: Card times
   on the board's Analytics, a window of cards at a time in the order of
   their numbers (`GET /api/board/{project}/times`, each card with its
@@ -830,9 +897,14 @@ reviews, segments and its tables) is in `fleet.md`.
   kinds`), and said in the board's settings file (`settings::file::KINDS`,
   `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
-  daemon or the client treats a kind specially**: a kind is what the
-  board's people make of it, and nothing enforces a kind against what a
-  card is part of.
+  daemon or the client treats a kind specially** but the board's
+  hierarchy, below: a kind is what the board's people make of it.
+- **A kind is read only where a setting names it**: a rule's `gives_to`
+  and a stage's `only` and `skip` (`docs/working/fleet.md`, *Which cards a
+  stage is for*), beside the hierarchy's `parents`. A line names a kind by
+  the word it ships as, what the board calls it now or its row's id
+  (`agents::assign::kinds_of`), so a line written by the word a kind ships
+  as keeps working when it is renamed.
 - **The kinds that ship are given once** (`rows.defaults`,
   `studio::defaults`, generic over any table): what a table has had of
   them is kept by project and table in the project's journal
@@ -871,6 +943,47 @@ reviews, segments and its tables) is in `fleet.md`.
   (`Crumb` in `views/boardcolumn.tsx`, card 1046), its title cut short
   where long, which opens that card; the line under the title is for
   lists and tables only.
+- **No card is part of itself, through others or not** (card 1355). A
+  write that would close a circle of `part_of` is refused with nothing
+  written, the circle named (`work::parted::refused`), whichever door asks.
+  The check is in the transaction that keeps the card (`board::closes`,
+  from `Collections::save_also`), as a ring of Waits on is refused there.
+  A write that leaves `part_of` as it was is let through, so a card in an
+  older circle is still moved. A plan's tickets are held to the same
+  (`gathered::fit`): one may not be what the planned card is part of.
+- **A card given back from the Trash comes back part of nothing** where
+  its `part_of` would close a circle by now (`board::unparted`), said in
+  its history in the same write (`board.item.unparted`).
+- **A circle made earlier is read, never walked for ever.** Every walk up
+  the parts stops at the first card it passes twice (`work::parted`,
+  `circleOf` in `ui/src/kinds.ts`). `Board::parts` says the circle and what
+  to do (`circle`, `said`), and so do `mw board parts` and the card's form.
+  Tests: the API suite's `circled.rs`, the CLI suite's `circled.rs`.
+- **A board's hierarchy of card kinds is a setting** (card 1032). Each kind
+  says the kinds a card of it may be part of: its `parents`, a `records` of
+  `kinds` (`std/board` 25). A kind that says none is held to no rule, which is
+  how every board starts, so a board changes only when its people say so.
+- The rule is said in the board's settings file by titles (`parents =
+  ["Feature", "Bug"]`): a cell naming rows of its own table is written by
+  their titles and read back to their ids (`settings::file`).
+- It is set kind by kind or as the hierarchy offered (`work::nested::PRESETS`:
+  tasks part of features, bugs and issues, the owner's own), all in one write:
+  `POST /api/board/{project}/hierarchy`, `mw board hierarchy`, and the client's
+  card types (`views/cardtree.tsx`: Part of in a type's form, the offer above).
+- **Every door holds a card to it** (`board::nested`, beside `board::closes`
+  in `Collections::save_also`). A write changing what a card is part of, or
+  its kind, is refused with nothing written where the parent's kind is not
+  one its kind may be part of, or where a part of it may not be part of its
+  new kind. The sentence names the rule (`work::nested::up_refused`,
+  `down_refused`).
+- A write that leaves both as they were is let through, so a card made
+  before a rule is still moved and retitled. A card given back from the Trash
+  comes back as it was. A kind a rule names that is in the Trash is passed
+  over. Tests: the API suite's `nested.rs`, the CLI suite's `nested.rs`.
+- **A board of one type** is a saved view (`ui/src/kindviews.ts`): Add a
+  view offers one for each kind, laid out as a board and filtered to it, and
+  opens the one there is rather than making another. A kind with `parents` is
+  gathered by `part_of`, so tasks stand in bands under their features.
 - The board is filtered to a kind or a parent, and gathered by parent into
   bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
   `ui/src/ordered.ts` offers a `record` field, of another table or, where
@@ -1164,8 +1277,10 @@ reviews, segments and its tables) is in `fleet.md`.
   `package::notes`): `docs/first-run.md` as it stands under a head saying
   how a command is typed on that system, with links to pages the package
   lacks left as words. The text is not rewritten per system.
-- Forgetting a project stops nothing and is not refused for what runs (a
-  project can be let go and taken up again with its fleet): the answer
+- Forgetting a project stops nothing of what was applied for it and is not
+  refused for what runs (a project can be let go and taken up again with
+  its fleet); only the factory's own, its conductor and keeper, go with it
+  (`docs/working/runner.md`, *Runs kept*). The answer
   lists what was applied for it and is alive, its agents that are up and
   its channels (`still_running` in the API's `routes/work.rs`), each only
   to whoever may read it, and the command line prints the command that

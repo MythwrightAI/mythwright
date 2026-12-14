@@ -48,7 +48,7 @@ impl Scenario for Went {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-goplayed").await;
-        rig.send("/api/projects", json!({ "name": "Shop" })).await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
         rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let grace = person(&rig, "Grace").await;
         let mut play = Play::on(rig, &at).await;

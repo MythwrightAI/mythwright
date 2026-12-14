@@ -26,11 +26,13 @@ mod changing;
 pub mod looked;
 pub mod picked;
 mod reading;
+pub mod retained;
 
 pub use changing::{Change, shape, shape_keyed, took, waited};
 pub use looked::Looked;
-pub use picked::{Condition, MOST_CONDITIONS, picks};
+pub use picked::{Condition, MOST_CONDITIONS, Picked, picks};
 pub use reading::{read, read_held};
+pub use retained::Retain;
 
 /// The model, and the table its rows are kept in.
 pub const MODEL: &str = "fill";
@@ -83,6 +85,17 @@ pub struct Contract {
     /// The views its table is declared with (`[[views]]`): `all` alone where it says none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub views: Vec<Looked>,
+    /// Where it keeps a table to the rows of its last days in place of filling one (`[retain]`, card 887): its
+    /// `fills` is then the table it keeps, and it says no source, sync or field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retain: Option<Retain>,
+}
+
+impl Contract {
+    /// What keeps its table to its last days, where it is a retention pipeline's.
+    pub fn retains(&self) -> Option<&Retain> {
+        self.retain.as_ref()
+    }
 }
 
 /// How long the rows a pipeline fills are kept: a row not written for `days` goes to the Trash on its project's
@@ -122,10 +135,10 @@ pub struct Source {
     /// them together (`fill.items`, `std/fill` 4). Empty where the event's data is the one row.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub items: String,
-    /// For an event of items: which of them are rows (`[source] where`, card 1206), every condition to hold; all of
-    /// them where it says none.
+    /// For an event of items: which of them are rows (`[source] where`, card 1206), every part to hold, each a
+    /// condition or a group of them joined by "and" or by "or" (card 1227); all of them where it says none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub r#where: Vec<Condition>,
+    pub r#where: Vec<Picked>,
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
@@ -274,6 +287,9 @@ impl Shaped {
 
 /// What is wrong with a contract as read: a sentence each.
 pub fn check(contract: &Contract) -> Vec<String> {
+    if let Some(retain) = &contract.retain {
+        return retained::check(contract, retain);
+    }
     let mut wrong = Vec::new();
     if contract.name.is_empty() {
         wrong.push("`name` is what the pipeline is called: `name = \"Build times\"`".into());
@@ -458,7 +474,7 @@ fn topical(topic: &str) -> bool {
         })
 }
 
-fn named_well(name: &str) -> bool {
+pub(crate) fn named_well(name: &str) -> bool {
     name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
@@ -467,6 +483,11 @@ fn named_well(name: &str) -> bool {
 pub fn render(contract: &Contract) -> String {
     let mut out = String::new();
     let quoted = |text: &str| Value::String(text.to_string()).to_string();
+    if let Some(retain) = &contract.retain {
+        out.push_str(&format!("name = {}\n", quoted(&contract.name)));
+        retained::render(retain, &mut out);
+        return out;
+    }
     out.push_str(&format!("name = {}\nfills = {}\n", quoted(&contract.name), quoted(&contract.fills)));
     out.push_str(&format!("\n[source]\nkind = {}\n", quoted(&contract.source.kind)));
     if !contract.source.topic.is_empty() {
@@ -691,7 +712,7 @@ pub fn unoffered(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
 /// that makes no rows (`makes = false`) only changes those another makes,
 /// so it is never the one a column waits on.
 pub fn unwritten(contract: &Contract, fields: &[crate::Field]) -> Option<String> {
-    if !contract.sync.makes {
+    if !contract.sync.makes || contract.retain.is_some() {
         return None;
     }
     let needed: Vec<String> = fields

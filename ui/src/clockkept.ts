@@ -18,6 +18,7 @@
 
 import { effect } from '@preact/signals';
 import { call } from './api.ts';
+import { gathered, OWN } from './gathered.ts';
 import { browserZone, settingOf, USUAL_HOURS, worn, zoneKnown } from './clock.ts';
 import type { Setting } from './clock.ts';
 import { stream } from './events.ts';
@@ -28,7 +29,7 @@ import { me, toast } from './store.ts';
 export type KeptClock = { clock: Setting | null; nth: number; changed?: number | null };
 
 export const clocking = {
-  read: () => call<KeptClock>('GET', '/clock'),
+  read: () => gathered<KeptClock>('/clock', OWN),
   keep: (setting: Setting) => call<KeptClock>('PUT', '/clock', setting),
   first: (setting: Setting) => call<KeptClock>('POST', '/clock/first', setting),
 };

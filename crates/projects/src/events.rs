@@ -39,6 +39,31 @@ pub fn events() -> Vec<EventSpec> {
         .field("was", String, "what it was called")
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
+            "project.id.changing",
+            "A project is to be known by another id from the factory's next start, which carries everything that \
+             names it: asked by the factory's owner, and written down before anything is changed. Kept with its \
+             row, in the factory's own journal.",
+        )
+        .field("project", String, "its id, as it is until then")
+        .field("to", String, "the id it is to have")
+        .field("by", String, "who asked, as an actor"),
+        EventSpec::new(
+            "project.id.changed",
+            "A project is known by another id: everything that named it was carried as the factory started, and \
+             the id it had answers for it as an alias until `until`. Kept with its row.",
+        )
+        .field("project", String, "its id now")
+        .field("was", String, "the id it had")
+        .field("until", Int, "until when the id it had answers for it, in milliseconds since 1970")
+        .field("by", String, "who asked, as an actor")
+        .field("carried", Object, "what was carried, counted: rows by file, keys, files, and whether its channel was renamed"),
+        EventSpec::new(
+            "project.aliases.kept",
+            "The factory's owner said how many days the id a project had answers for it once its id is changed.",
+        )
+        .field("days", Int, "how many days")
+        .field("by", String, "who said so, as an actor"),
+        EventSpec::new(
             "project.moving",
             "A project's folder is to be moved, and nothing is yet: written down before anything is done, so that \
              a daemon stopped in the middle finishes the move as it starts. Kept with its row, in the factory's own \

@@ -15,7 +15,7 @@ use crate::lanes::{history, move_card, moved};
 
 /// A `shop` project with a board.
 async fn board(rig: &Rig) {
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let board = json!({ "blueprint": "std/board", "project": "shop", "wait": true });
     assert_eq!(rig.send("/api/apply", board).await["finished"]["status"], "ok");
 }
@@ -217,7 +217,7 @@ async fn the_boards_file_says_what_moving_a_blocked_card_does_and_applied_change
 #[tokio::test]
 async fn any_table_turns_on_dependencies_whose_blocked_by_and_blocking_are_kept_in_step() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let table = json!({ "name": "tasks", "layout": "table" });
     let made = json!({ "blueprint": "std/table", "project": "shop", "key": "table-tasks", "params": table, "wait": true });
     assert_eq!(rig.send("/api/apply", made).await["finished"]["status"], "ok");

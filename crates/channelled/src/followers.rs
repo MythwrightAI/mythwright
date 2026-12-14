@@ -1,4 +1,4 @@
-//! Whoever follows something, and each person's bell, are told for the
+//! Whoever follows something, and each person's inbox of news, are told for the
 //! life of the node by what `served::told` asks of it: what is handed to
 //! that, and what the routes of follows ask of it.
 

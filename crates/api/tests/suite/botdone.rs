@@ -46,7 +46,7 @@ fn given_kinds(one: &Value) -> bool {
 #[tokio::test]
 async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothing_kept_from_whoever_reads() {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let kept = rig.send("/api/channels", json!({ "name": "Few", "kept": true })).await;

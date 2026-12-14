@@ -97,3 +97,14 @@ index lists every entry with its status and date.
 | [0028](0028-a-reaction-is-kept-beside-what-it-is-on-and-heard-as-that-is.md) | A reaction is kept beside what it is on, and heard as that is | proposed | 2026-12-09 |
 | [0029](0029-an-agent-may-say-something-for-a-person-under-a-grant.md) | An agent may say something for a person, under a grant they give; it is the agent's act, shown as for them | accepted | 2026-12-09 |
 | [0030](0030-the-factorys-own-emoji-are-rows-of-its-own-with-their-pictures.md) | The factory's own emoji are rows of its own, with their pictures, and are written by name | proposed | 2026-12-09 |
+| [0031](0031-a-council-is-one-member-whose-seats-answer-ballots-apart.md) | A council is one member whose seats answer ballots apart, each in a channel kept to it | accepted | 2026-12-11 |
+| [0032](0032-the-inbox-is-the-one-place-anybody-is-told-anything.md) | The inbox is the one place anybody is told anything | accepted | 2026-12-11 |
+| [0033](0033-a-blueprint-may-be-applied-by-its-own-permission.md) | A blueprint may be applied by its own permission, and may require more of whoever applies it | accepted | 2026-12-12 |
+| [0034](0034-applying-on-someones-behalf-asks-each-blueprints-own-permission.md) | Applying on someone's behalf asks each blueprint's own permission | accepted | 2026-12-12 |
+| [0035](0035-a-channel-says-whether-somebody-added-is-asked-first.md) | A channel says whether somebody added is asked first | proposed | 2026-12-12 |
+| [0036](0036-a-project-added-through-the-api-starts-as-the-command-line-starts-one.md) | A project added through the API starts as the command line starts one | proposed | 2026-12-12 |
+| [0037](0037-a-factory-that-runs-nothing-is-told-so-as-it-starts.md) | A factory that runs nothing is told so as it starts, and keeps it | proposed | 2026-12-12 |
+| [0038](0038-an-issuers-statement-is-checked-by-a-key-the-owner-gave.md) | Somebody vouched for from outside signs in with a short statement checked by a key the owner gave, not by asking the issuer | proposed | 2026-12-12 |
+| [0039](0039-an-external-agent-may-be-talked-to-and-stays-connected-for-a-grace.md) | An external agent may be the one talked to in a channel, and stays connected for a grace | proposed | 2026-12-12 |
+| [0040](0040-a-projects-files-may-be-written-by-a-scope-of-their-own.md) | A project's files may be written by a scope of their own, which reaches nothing else of it | proposed | 2026-12-13 |
+| [0041](0041-mythwright-is-a-runtime-for-software-factories.md) | Mythwright is a runtime for software factories | accepted | 2026-12-13 |

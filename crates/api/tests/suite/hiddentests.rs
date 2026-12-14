@@ -154,7 +154,7 @@ async fn hidden_tests_are_read_and_kept_only_by_whoever_may_change_the_page_and_
 #[tokio::test]
 async fn a_documents_hidden_tests_are_kept_beside_its_file_and_never_written_into_it() {
     let Some(rig) = ready(&["python"]).await else { return };
-    rig.send("/api/projects", json!({ "name": "learn" })).await;
+    rig.send("/api/projects", json!({ "name": "learn", "set_up": false })).await;
     let written = json!({ "path": "docs/practice/rates.md", "content": CHALLENGE });
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/learn/file", Some(&rig.token), Some(written)).await;

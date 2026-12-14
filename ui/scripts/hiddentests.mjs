@@ -8,6 +8,16 @@
 // traceback's line of the tests hidden. Somebody who may only read the page is shown no tests, and their page never
 // asks for them. Dark, light, and at 390 px each block's place inside the window. Where the system holds no wall,
 // the check says so and stops.
+//
+// As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
+// a block's hidden tests (card 750): a challenge whose fence says `tests=rate`, running blocks on from the
+// terminal; for whoever may change the page its tests folded under the block as Tests (hidden), none kept yet,
+// written and saved there; Run saying one of three hidden tests passed with what the two that failed said and
+// nothing of the tests' source under it; the block made right as it is written and run by Ctrl, Shift and Enter,
+// all three; tests that print nothing of their own failed with the assertion's message, the traceback's line of
+// them said as hidden; somebody who may only read shown no tests, their page never asking for them; light, and at
+// 390 px dark and light, the block's tests and run inside the window. Skips, saying so, where the system holds no
+// wall.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';

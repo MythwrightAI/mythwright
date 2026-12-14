@@ -260,7 +260,7 @@ async fn a_channel_a_fleet_may_not_report_in_is_refused_with_what_to_do_and_noth
     let projects = rig.read("/api/projects").await;
     assert!(!projects.to_string().contains("\"depot\""), "{projects}");
     // A project with no fleet has nothing to report anywhere.
-    rig.send("/api/projects", json!({ "name": "Bare" })).await;
+    rig.send("/api/projects", json!({ "name": "Bare", "set_up": false })).await;
     let (status, refused) = report_in(&rig, "bare", json!("general")).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
     assert!(refused["error"]["message"].as_str().unwrap().contains("fleet init bare"), "{refused}");

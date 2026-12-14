@@ -46,12 +46,12 @@ async fn set(rig: &Rig, topic: &str, fields: Value) -> (StatusCode, Value) {
 }
 
 /// Every kind of layout block, as a page keeps them.
-const BLOCKS: &str = "# Ponds\n\n````columns\n## Still\nWater that rests.\n---\n## Moving\n```button\ntext: See prices\nto: /pricing\n```\n````\n\n```section\nbackground: color.surface-raised\n## Who we are\nPond people.\n```\n\n```cards\n### One\n---\n### Two\n```\n\n```gallery\n![A pond](attachment:ratt_nothing)\n```\n\n```component\nname: card\ntitle: Pro\n```\n\n```form\nname: contact\ntable: messages\nfield: Name | text | required\nfield: Email | email | required\nsubmit: Send\n```\n\n```columns\nonly one\n```";
+const BLOCKS: &str = "# Ponds\n\n````columns\n## Still\nWater that rests.\n---\n## Moving\n```button\ntext: See prices\nto: /pricing\n```\n````\n\n```section\nbackground: color.surface-raised\nspacing: space.8\nat.phone.spacing: space.nope\n## Who we are\nPond people.\n```\n\n```cards\n### One\n---\n### Two\n```\n\n```gallery\n![A pond](attachment:ratt_nothing)\n```\n\n```component\nname: card\ntitle: Pro\n```\n\n```form\nname: contact\ntable: messages\nfield: Name | text | required\nfield: Email | email | required\nsubmit: Send\n```\n\n```columns\nonly one\n```";
 
 /// A project with the library that ships and a table for messages, a page about it, and a site that shows the page.
 async fn ponds(template: Option<&str>) -> (Rig, String) {
     let rig = Rig::new().await;
-    rig.send("/api/projects", json!({ "name": "Ponds" })).await;
+    rig.send("/api/projects", json!({ "name": "Ponds", "set_up": false })).await;
     let init = rig
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "ponds", "wait": true }))
         .await;
@@ -166,7 +166,17 @@ async fn layout_blocks_are_drawn_on_the_site_and_a_form_among_them_is_kept_from_
     let page = read(&rig, "site/about/index.html").await;
     assert!(page.contains("<div class=\"laid laid-columns\" data-layout=\"columns\" data-count=\"2\"><div class=\"laid-column\">"), "{page}");
     assert!(page.contains("<a class=\"laid-button-link tone-primary\" data-to=\"/pricing\" href=\"../pricing/\">See prices</a>"), "a route from where the page is: {page}");
-    assert!(page.contains("<section class=\"laid laid-section\" data-layout=\"section\" data-background=\"color.surface-raised\" style=\"background: var(--color-surface-raised)\">"), "{page}");
+    // Its keys as the variables the site's sheet reads at each width (card 1221), one the library has not left out.
+    assert!(page.contains("<section class=\"laid laid-section\" data-layout=\"section\" data-keys=\"background spacing\" style=\"--laid-bg: var(--color-surface-raised); --laid-space: var(--space-8)\" data-background=\"color.surface-raised\">"), "{page}");
+    let sheet = read(&rig, "site/site.css").await;
+    assert!(
+        sheet.contains("@media (max-width: 767.98px) { .laid { --laid-bg-now: var(--laid-bg-phone,"),
+        "{sheet}"
+    );
+    assert!(
+        sheet.contains(".laid:not([data-keys~=\"phone:spacing\"]) { --laid-space-phone: initial; }"),
+        "{sheet}"
+    );
     assert!(
         page.contains("<div class=\"laid laid-cards\" data-layout=\"cards\"><div class=\"laid-card\">"),
         "{page}"
@@ -186,6 +196,7 @@ async fn layout_blocks_are_drawn_on_the_site_and_a_form_among_them_is_kept_from_
     assert!(page.contains("<script>"), "a form takes the page's one script: {page}");
     let notes: Vec<&str> = published["notes"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(notes.contains(&"On `/about`, a `columns` block of “About ponds” is drawn as its code: Columns are two or three, each ended by a line ---: this has 1."), "{notes:?}");
+    assert!(notes.contains(&"On `/about`, a `section` block of “About ponds” is drawn without its key at.phone.spacing: space.nope is no space of the design library."), "{notes:?}");
     assert!(notes.contains(&"The form `contact` has no `url`: published, it is sent nowhere. Give it the `https://` address it is sent to."), "{notes:?}");
 
     let way = rig.send("/api/sites/way", json!({ "project": "ponds" })).await;
