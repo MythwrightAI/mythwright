@@ -232,12 +232,32 @@ pub fn going(daemon: &str, to: &str, opened: bool) -> Going {
     }
 }
 
+/// The address `url` as it may be handed to the system to open: a web page
+/// with somewhere to go (`http`, `https`) or a letter (`mailto`), with no
+/// space, control character, quote, backslash or angle bracket in it, which
+/// no address needs written raw and which the program handed it may read as
+/// more than an address (card 1391). None for anything else.
+pub fn outside_address(url: &str) -> Option<&str> {
+    let lower = url.get(..8).unwrap_or(url).to_ascii_lowercase();
+    let rest = if lower.starts_with("https://") {
+        &url[8..]
+    } else if lower.starts_with("http://") || lower.starts_with("mailto:") {
+        &url[7..]
+    } else {
+        return None;
+    };
+    let raw = |ch: char| ch.is_whitespace() || ch.is_control() || "\"'`\\<>".contains(ch);
+    (!rest.is_empty() && !rest.starts_with('/') && !url.chars().any(raw)).then_some(url)
+}
+
 /// Hands a page that is not the daemon's to the system's browser. Only an
-/// address of the web is handed over, as one argument and to no shell.
+/// address [`outside_address`] lets through is handed over, as one argument
+/// and to no shell. On Windows that is `url.dll`'s handler, which hands it
+/// to the system's handler for its kind of address as a shell's `open`
+/// would: another way (`explorer`, `start`) reads commas or a shell's
+/// marks in it, and the system's own call needs a library this does not take.
 pub fn open_outside(url: &str) {
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return;
-    }
+    let Some(url) = outside_address(url) else { return };
     let (program, args): (&str, &[&str]) = if cfg!(target_os = "macos") {
         ("open", &[])
     } else if cfg!(windows) {

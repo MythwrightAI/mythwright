@@ -96,3 +96,36 @@ fn the_window_goes_only_to_the_daemon_it_was_opened_for() {
     assert_eq!(desktop::going(daemon, "data:text/html;charset=utf-8,<p>Loading</p>", false), Here);
     assert_eq!(desktop::going(daemon, "about:config", false), Nowhere);
 }
+
+#[test]
+fn only_a_clean_web_or_mail_address_is_handed_to_the_system_to_open() {
+    for fine in [
+        "https://example.com/a?b=c&d=e#f",
+        "http://example.com",
+        "HTTPS://example.com/x,y",
+        "mailto:ada@example.com",
+    ] {
+        assert_eq!(desktop::outside_address(fine), Some(fine), "{fine}");
+    }
+    for refused in [
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "ftp://example.com/",
+        "ms-settings:privacy",
+        "https://",
+        "https:///etc",
+        "mailto:",
+        "https://example.com/a b",
+        "https://example.com/a\tb",
+        "https://example.com/\"x",
+        "https://example.com/'x",
+        "https://example.com/`x",
+        "https://example.com\\..\\x",
+        "https://example.com/<x>",
+        "https://example.com/\u{7}",
+        "https://example.com/\nx",
+        "",
+    ] {
+        assert_eq!(desktop::outside_address(refused), None, "{refused:?}");
+    }
+}
