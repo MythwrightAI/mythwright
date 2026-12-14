@@ -181,6 +181,7 @@ itself.
 | `following.mjs` | Following a wiki with its pages from its head, a page under it changed as one line of the follower's inbox. |
 | `gearstill.mjs` | A page's gear and Design keep their line at the page's right edge as its Details drawer opens and closes (cards 1166, 1241). |
 | `panelkey.mjs` | Search this panel (card 1165); the Channels box says `Alt /`. |
+| `seekclear.mjs` | A side panel's search clears from the end of its box (card 1458): its × read from a picture of the box. |
 | `groupcounts.mjs` | A folded branch's count in the Channels panel (card 1164). |
 | `grouprow.mjs` | A channel group's name begins where the `#` of the channels in no group above it begins, and its fold box where theirs are (card 846). |
 | `groupmenu.mjs` | The ⋯ at the right of each group's head in the Channels panel (card 1109). |
@@ -399,6 +400,10 @@ itself.
 - `panelkey.mjs`: Search this panel (card 1165): the Channels box says `Alt /`; Alt and / from a page's text, and from a
   board with the panel folded away, put the keyboard in the Channels box, showing the panel; with Pages shown, in its
   box; Ctrl K still opens the search of everything. At 1280, and at 390 where the panel starts put away.
+- `seekclear.mjs`: a side panel's search clears from the end of its box (card 1458): 5.1 typed in the Inbox, Pages,
+  Resources and Channels boxes, the browser's own × is read from a picture of the box, as what is drawn in it. It
+  stands in the box's last 28 px, its middle within a pixel of the box's, in dark and light, at three densities and
+  with the panel 180, 252 and 420 wide.
 - `groupcounts.mjs`: a folded branch's count in the Channels panel (card 1164): three projects' branches (long names
   and a short one), a group of one's own and a channel in no group, each with messages waiting; every count's right
   edge within 1 px of the channel's and in its colour, at 1280 with the panel dragged to 420 and at 390.
