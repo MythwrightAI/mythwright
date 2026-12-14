@@ -13,14 +13,14 @@ import { isLink, keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { collections, listedOf, lookAt, trees, turned, turnedTo } from '../store.ts';
+import { channels, collections, listedOf, lookAt, trees, turned, turnedTo } from '../store.ts';
 import { treeCalled, underOf } from '../related.ts';
 import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
 import { parentOf } from '../util.ts';
-import { More } from './grouped.tsx';
+import { forChannel, More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
@@ -146,8 +146,11 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   if (isLink(thing)) {
     const called = linkCalled(project.id, thing);
     const page = linkedBy(thing);
+    // A channel's link has its channel's menu first, as its line in the Channels panel has it (card 1477), then the link's own.
+    const channel = page?.kind === 'channel' ? channels.value.find((one) => one.id === page.id) : undefined;
+    const items = () => [...(channel ? forChannel(channel) : []), ...thingLines(project, thing), hideLine(project, thing, mayArrange())];
     return (
-      <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />}>
+      <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={items} />}>
         {/* A linked page unfolds into the pages under it, as the Pages panel draws them (card 1035). */}
         {page?.kind === 'page' && !found && <LinkedPages page={page.id} />}
       </LinkLine>

@@ -828,6 +828,7 @@ itself.
 | `unattached.mjs` | A project's file a message names moved to the Trash by `mw file remove`, which says first which message attaches it (card 1067). |
 | `kept.mjs` | A private channel; made, members added and leaving, made private and opened again. |
 | `archived.mjs` | An archived channel; listed apart, read-only, unarchived. |
+| `channelmenu.mjs` | A channel's line in Resources, loose or linked under a project, has the Channels panel's menu (card 1477). |
 | `archivedaway.mjs` | Archived conversations and channels stay out of Resources, linked or not (card 1456), still found by search and by link. |
 | `archivedhead.mjs` | An archived channel's and conversation's head: Archived and Unarchive on the title's line (card 1457). |
 | `discussed.mjs` | A channel's agents talking things over in a thread (Discussions…). |
@@ -1091,6 +1092,10 @@ itself.
   (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
+- `channelmenu.mjs`: a channel's line in Resources has the menu its line in the Channels panel has (card 1477):
+  the same lines in the same order by its ⋯, inside its line, and by a right press; a channel linked under a project
+  offers its channel's lines then the link's own; Move to… a project from Resources makes it that project's, and
+  Move to Trash… there takes it out of both panels at once.
 - `archivedaway.mjs`: archived conversations and channels stay out of the side panel (card 1456): with eighty
   conversations and two channels (one linked into the tree) archived in an arranged workspace, Resources with Projects
   unfolded draws none of them and does not scroll; one archived or given back from a terminal leaves it or comes back

@@ -1157,6 +1157,10 @@ checks in `client-checks.md`.
   its page. What the reader may not follow is not drawn; a link to something gone for good is said
   under the tree to whoever arranges it, with Unlink. What is drawn is one table of cases with the
   daemon's (`treecases.json`). `tree.mjs` checks it.
+- **A channel's line has the Channels panel's menu** (card 1477): its ⋯ and a right press offer
+  `forChannel` of `views/grouped.tsx`, the one menu both panels draw, each line held to its scopes.
+  A channel linked under a project offers the same, then the link's own lines. `channelmenu.mjs`
+  checks both.
 
 ## Addresses are paths
 

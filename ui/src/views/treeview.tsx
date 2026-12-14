@@ -12,13 +12,17 @@ import { useState } from 'preact/hooks';
 import type { Project } from '../api.ts';
 import { call } from '../api.ts';
 import { opens } from '../address.ts';
-import { attempt, projects, turn, turned } from '../store.ts';
+import { attempt, channels, projects, turn, turned } from '../store.ts';
 import { routeOf } from '../resourced.ts';
 import { arrange, readTree, trees } from '../tree.ts';
 import type { TreeNode } from '../tree.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import type { Mark } from '../linemarks.ts';
+import { hashed } from '../kept.ts';
 import { MarkOf } from './navtree.tsx';
+import { forChannel, More } from './grouped.tsx';
+import { offer } from './rowmenu.tsx';
+import { RowActs } from './rowacts.tsx';
 
 /** What each address a tree draws resolved to, for its name and the page it opens; `false` where it is nothing to this reader. */
 const resolved = signal<Record<string, { name: string; open: string; type: string } | false>>({});
@@ -117,15 +121,31 @@ function Folder({ workspace, id, name, items }: { workspace: string; id: string;
   );
 }
 
-/** A page, a channel or a link: by its own name and mark, opening its page. */
+/**
+ * A page, a channel or a link: by its own name and mark, opening its page. A channel's line has the menu its line in the
+ * Channels panel has, at its end and by a right press (card 1477): one menu, `forChannel`.
+ */
 function Line({ workspace, thing, may }: { workspace: string; thing: string; may: boolean }) {
   const link = thing.startsWith('link:');
   const address = link ? thing.slice('link:'.length) : thing;
   ask(address);
   const found = resolved.value[address];
   if (!found) return null;
+  const channel = address.startsWith('channel:') ? channels.value.find((one) => one.id === address.slice('channel:'.length)) : undefined;
   return (
-    <div class="nav-row tree-line" {...dragged(thing)} data-tree-link={link ? address : undefined}>
+    <div
+      class="nav-row tree-line"
+      {...dragged(thing)}
+      data-tree-link={link ? address : undefined}
+      onContextMenu={
+        channel
+          ? (event: MouseEvent) => {
+              event.preventDefault();
+              offer({ x: event.clientX, y: event.clientY }, forChannel(channel));
+            }
+          : undefined
+      }
+    >
       <button class="nav-item" title={link ? `${found.name}: linked here, where it is not kept` : found.name} onClick={() => opens(`${location.origin}${found.open}`)}>
         <span class="glyph" aria-hidden="true">
           <MarkOf mark={Object.hasOwn(MARKS, found.type) ? MARKS[found.type]! : MARKS.page!} />
@@ -136,6 +156,11 @@ function Line({ workspace, thing, may }: { workspace: string; thing: string; may
         <button class="ghost icon tree-unlink" aria-label={`Unlink ${found.name}`} title="Take this link out of the workspace" onClick={() => void attempt(() => arrange(workspace, { op: 'unlink', link: thing }))}>
           ×
         </button>
+      )}
+      {channel && (
+        <RowActs>
+          <More label={`More for ${hashed(channel)}`} items={() => forChannel(channel)} />
+        </RowActs>
       )}
     </div>
   );

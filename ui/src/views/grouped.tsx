@@ -353,7 +353,6 @@ export function outOfGroup() {
   return { takes: takes(HEAD), over: over.value === HEAD };
 }
 
-/** What can be done with a channel: pinned to the top or not, each group it could be in, none, and a new one; and, by the owner, taken away. */
 /** The line of a channel's menu that moves it to the Trash, set apart as what takes something away. */
 const trashLine = (channel: Channel): Offered => ({ label: 'Move to Trash…', mark: signs.bin(), look: 'grave', apart: true, act: () => (removing.value = channel) });
 
@@ -365,7 +364,11 @@ function keptFor(days: number | null | undefined, to: string): string {
   return days === null ? ` It is kept in the Trash until somebody deletes it for good,${back}` : ` It is kept in the Trash for ${days === 1 ? 'a day' : `${days} days`},${back}`;
 }
 
-function forChannel(channel: Channel): Offered[] {
+/**
+ * What can be done with a channel: pinned to the top or not, each group it could be in, none, and a new one; and, by the
+ * owner, taken away. One menu wherever a channel's line is drawn: the Channels panel's and Resources' (card 1477).
+ */
+export function forChannel(channel: Channel): Offered[] {
   // An archived one is in no group and pinned nowhere while it is archived: what it is offered is giving it back, what it
   // belongs to and its taking away. Its groups and pin are kept as they were, for when it is given back.
   if (channel.archived) {
