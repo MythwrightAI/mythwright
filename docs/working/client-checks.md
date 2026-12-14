@@ -828,6 +828,7 @@ itself.
 | `unattached.mjs` | A project's file a message names moved to the Trash by `mw file remove`, which says first which message attaches it (card 1067). |
 | `kept.mjs` | A private channel; made, members added and leaving, made private and opened again. |
 | `archived.mjs` | An archived channel; listed apart, read-only, unarchived. |
+| `archivedaway.mjs` | Archived conversations stay out of Resources (card 1456), still found by search and by their link. |
 | `discussed.mjs` | A channel's agents talking things over in a thread (Discussions…). |
 | `runsin.mjs` | What runs in a channel, its settings form and Stop…. |
 | `renamed.mjs` | A channel renamed, seen on another page. |
@@ -1089,6 +1090,10 @@ itself.
   (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
+- `archivedaway.mjs`: archived conversations stay out of the side panel (card 1456): with eighty archived in an
+  arranged workspace, Resources with Projects unfolded draws none of them and does not scroll; one archived or given back from a terminal
+  leaves it or comes back with nothing read by hand; the search of everything finds one with Archived beside it, and
+  its link opens it with Archived at its head, where Unarchive puts it back in Resources.
 - `discussed.mjs`: a channel's agents talking things over in a thread (Discussions…); Ask them to discuss and Send
   inside the composer at 1280, 1000, 800 and 390 wide, Emoji under "…" where it is off the bar.
 - `runsin.mjs`: what runs in a channel, its settings form and Stop….

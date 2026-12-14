@@ -19,3 +19,5 @@
   .channel > .split > .view-head .archived-mark { padding: 2px 6px; }
   .channel > .split > .view-head .archived-word, .channel > .split > .view-head .archived-head button { display: none; }
 }
+/* A search's hit in an archived channel or conversation, said so beside its title (card 1456), never giving way. */
+.hit .hit-archived { flex: none; color: var(--dim); }

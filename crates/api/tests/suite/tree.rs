@@ -218,6 +218,59 @@ async fn a_link_a_reader_may_not_follow_is_left_out_and_kept_and_naming_it_is_re
 }
 
 #[tokio::test]
+async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_where_it_stood_once_given_back()
+{
+    let rig = Rig::new().await;
+    groups(&rig).await;
+    let at = usual(&rig).await;
+    member(&rig).await;
+    let general = rig.send("/api/channels", json!({ "name": "general" })).await;
+    let general = format!("channel:{}", general["id"].as_str().unwrap());
+    let to = json!({ "to": ["@grace"], "subject": "A run has gone past 20 minutes", "text": "the kiln run" });
+    let (status, written) =
+        rig.call(Method::POST, "/api/inbox/conversations", Some(&rig.token), Some(to)).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let conversation = format!("channel:{}", written["channel"]["id"].as_str().unwrap());
+    let drawn = said(&tree(&rig, &rig.token, &at).await.1["items"]);
+    assert!(drawn.contains(&general) && drawn.contains(&conversation), "both drawn while open: {drawn:?}");
+
+    // The channel moved into a folder of the tree's own, then both archived: neither is drawn, in the folder or at the top.
+    let seen = top(&tree(&rig, &rig.token, &at).await.1);
+    arrange(&rig, &rig.token, &at, json!({ "op": "folder", "name": "Talk", "seen": seen })).await;
+    let (status, moved) =
+        arrange(&rig, &rig.token, &at, json!({ "op": "move", "nodes": [general], "into": "w1" })).await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    for key in [&general, &conversation] {
+        let id = key.trim_start_matches("channel:");
+        let (status, archived) = rig
+            .call(Method::POST, &format!("/api/channels/{id}/archive"), Some(&rig.token), Some(json!({})))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{archived}");
+    }
+    let away = tree(&rig, &rig.token, &at).await.1;
+    let drawn = said(&away["items"]);
+    assert!(!drawn.iter().any(|one| one.contains(&general) || one.contains(&conversation)), "{drawn:?}");
+    assert!(drawn.contains(&"w1:Talk".to_string()), "the folder stays: {drawn:?}");
+    // An operation made against what was drawn leaves what is archived where it was kept.
+    let seen = top(&away);
+    let (status, _) =
+        arrange(&rig, &rig.token, &at, json!({ "op": "name", "folder": "w1", "name": "Said", "seen": seen }))
+            .await;
+    assert_eq!(status, StatusCode::OK);
+
+    // Given back, each is where it stood: the channel in its folder, the conversation at the top.
+    for key in [&general, &conversation] {
+        let id = key.trim_start_matches("channel:");
+        let (status, back) = rig
+            .call(Method::POST, &format!("/api/channels/{id}/unarchive"), Some(&rig.token), Some(json!({})))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{back}");
+    }
+    let back = said(&tree(&rig, &rig.token, &at).await.1["items"]);
+    assert!(back.contains(&format!("  {general}")) && back.contains(&conversation), "{back:?}");
+}
+
+#[tokio::test]
 async fn a_tree_goes_with_its_workspace_in_the_write_that_takes_it_away_and_a_start_forgets_one_left_behind()
 {
     let mut rig = Rig::new().await;
