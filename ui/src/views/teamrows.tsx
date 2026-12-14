@@ -32,7 +32,7 @@ function Linked({ project, table, role }: { project: string; table: string; role
   const title = teamTitle(row);
   return (
     <span class="agent-team faint">
-      a {role} · team row{' '}
+      {/^[aeiou]/i.test(role) ? 'an' : 'a'} {role} · team row{' '}
       <button type="button" class="link team-row-open" title={`Open the ${title} row in the Team table`} onClick={() => openRow(project, table, row)}>
         {title} ×{teamCount(row)}
       </button>
