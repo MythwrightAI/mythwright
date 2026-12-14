@@ -218,19 +218,13 @@ async fn a_link_a_reader_may_not_follow_is_left_out_and_kept_and_naming_it_is_re
 }
 
 #[tokio::test]
-async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and_is_back_where_it_stood_once_given_back()
- {
+async fn an_archived_channel_or_link_to_one_is_drawn_in_no_tree_and_is_back_where_it_stood_once_given_back() {
     let rig = Rig::new().await;
     groups(&rig).await;
     let at = usual(&rig).await;
     member(&rig).await;
     let general = rig.send("/api/channels", json!({ "name": "general" })).await;
     let general = format!("channel:{}", general["id"].as_str().unwrap());
-    let to = json!({ "to": ["@grace"], "subject": "A run has gone past 20 minutes", "text": "the kiln run" });
-    let (status, written) =
-        rig.call(Method::POST, "/api/inbox/conversations", Some(&rig.token), Some(to)).await;
-    assert_eq!(status, StatusCode::OK, "{written}");
-    let conversation = format!("channel:{}", written["channel"]["id"].as_str().unwrap());
     // A channel of a group, linked into the tree by somebody.
     let trial = rig.send("/api/channels", json!({ "name": "overnight-trial", "project": "shop" })).await;
     let linked = format!("link:channel:{}", trial["id"].as_str().unwrap());
@@ -238,10 +232,7 @@ async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and
         arrange(&rig, &rig.token, &at, json!({ "op": "link", "address": &linked[5..] })).await;
     assert_eq!(status, StatusCode::OK, "{made}");
     let drawn = said(&tree(&rig, &rig.token, &at).await.1["items"]);
-    assert!(
-        drawn.contains(&general) && drawn.contains(&conversation) && drawn.contains(&linked),
-        "each drawn while open: {drawn:?}"
-    );
+    assert!(drawn.contains(&general) && drawn.contains(&linked), "each drawn while open: {drawn:?}");
 
     // The channel moved into a folder of the tree's own, then both archived: neither is drawn, in the folder or at the top.
     let seen = top(&tree(&rig, &rig.token, &at).await.1);
@@ -249,7 +240,7 @@ async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and
     let (status, moved) =
         arrange(&rig, &rig.token, &at, json!({ "op": "move", "nodes": [general], "into": "w1" })).await;
     assert_eq!(status, StatusCode::OK, "{moved}");
-    for key in [&general, &conversation, &linked] {
+    for key in [&general, &linked] {
         let id = key.trim_start_matches("link:").trim_start_matches("channel:");
         let (status, archived) = rig
             .call(Method::POST, &format!("/api/channels/{id}/archive"), Some(&rig.token), Some(json!({})))
@@ -270,8 +261,8 @@ async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and
             .await;
     assert_eq!(status, StatusCode::OK);
 
-    // Given back, each is where it stood: the channel in its folder, the conversation at the top.
-    for key in [&general, &conversation, &linked] {
+    // Given back, each is where it stood: the channel in its folder, the link at the top.
+    for key in [&general, &linked] {
         let id = key.trim_start_matches("link:").trim_start_matches("channel:");
         let (status, back) = rig
             .call(Method::POST, &format!("/api/channels/{id}/unarchive"), Some(&rig.token), Some(json!({})))
@@ -279,10 +270,34 @@ async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and
         assert_eq!(status, StatusCode::OK, "{back}");
     }
     let back = said(&tree(&rig, &rig.token, &at).await.1["items"]);
+    assert!(back.contains(&format!("  {general}")) && back.contains(&linked), "{back:?}");
+}
+
+#[tokio::test]
+async fn a_conversation_is_drawn_in_no_tree_by_itself_or_linked_since_the_inbox_lists_it() {
+    let rig = Rig::new().await;
+    groups(&rig).await;
+    let at = usual(&rig).await;
+    member(&rig).await;
+    let to = json!({ "to": ["@grace"], "subject": "Kiln schedule", "text": "when is the next firing?" });
+    let (status, written) =
+        rig.call(Method::POST, "/api/inbox/conversations", Some(&rig.token), Some(to)).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let id = written["channel"]["id"].as_str().unwrap();
+    // Linked into the tree by somebody too: it is no more drawn for that.
+    let (status, made) =
+        arrange(&rig, &rig.token, &at, json!({ "op": "link", "address": format!("channel:{id}") })).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let drawn = said(&tree(&rig, &rig.token, &at).await.1["items"]);
     assert!(
-        back.contains(&format!("  {general}")) && back.contains(&conversation) && back.contains(&linked),
-        "{back:?}"
+        !drawn.iter().any(|one| one.contains(id)),
+        "no conversation in the tree, by itself or linked: {drawn:?}"
     );
+    // It is still the inbox's, by its subject.
+    let (status, inbox) = rig.call(Method::GET, "/api/channels", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{inbox}");
+    let listed = inbox["channels"].as_array().unwrap().iter().find(|one| one["id"] == id).cloned();
+    assert_eq!(listed.as_ref().and_then(|one| one["title"].as_str()), Some("Kiln schedule"), "{inbox}");
 }
 
 #[tokio::test]

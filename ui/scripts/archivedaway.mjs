@@ -1,17 +1,20 @@
-// Archived conversations stay out of the side panel (card 1456; the owner, 2026-12-14, with a picture of Resources: 83
-// conversations, every one archived, listed loose under the projects and filling the panel). An archived conversation
-// is listed where archived things are asked for (the inbox's Archived part), and is still found by search and by its
-// link, said to be archived.
+// Archived channels and every conversation stay out of the side panel (card 1456; the owner, 2026-12-14, with a picture
+// of Resources: 83 conversations, every one archived, listed loose under the projects and filling the panel; card 1482:
+// a conversation is the inbox's, archived or not). An archived one is listed where archived things are asked for (the
+// inbox's Archived part), and is still found by search and by its link, said to be archived; a hit in a conversation
+// reads its subject and who it is with, never its id.
 //
 //   DAEMON=../target/debug/factory node scripts/archivedaway.mjs [out-dir]
 //
 // Ada has Shop, in a workspace arranged with a folder of its own (`mw tree`), so that its own channels are drawn in
 // Resources' Projects, and writes Nell a conversation, "Kiln schedule", and eighty, "A run has gone past 20 minutes",
 // archived from a terminal before her page is opened, and two channels, #overnight-trial (the workspace's own) and
-// #trialnotes (Shop's, linked into the tree), archived too. At 1280, Projects unfolded: Resources draws Making, Shop and Kiln
-// schedule, none of the eighty and neither channel, and scrolls not at all; "Kiln schedule" archived from a terminal leaves it with nothing read by hand,
-// and given back comes back, as do the two channels given back and archived again. The search of everything finds what was said in an archived one, with Archived beside it; its link opens
-// it, Archived at its head; Unarchive there puts it back in Resources. Pictures are `archivedaway-*.png`. The
+// #trialnotes (Shop's, linked into the tree), archived too. At 1280, Projects unfolded: Resources draws Making and Shop,
+// no conversation (Kiln schedule, open, nor the eighty) and neither channel, and scrolls not at all; the two channels
+// given back come back with nothing read by hand, and leave again archived again. The search of everything finds what
+// was said in an archived conversation, with Archived beside it and its subject, with whom, as where it was said; its
+// link opens it, Archived at its head; Unarchive there gives it back, and Resources still draws no conversation.
+// Pictures are `archivedaway-*.png`. The
 // environment variables are those of walkthrough.mjs; several may run at once.
 
 import { execFile, spawn } from 'node:child_process';
@@ -107,29 +110,21 @@ try {
   /** What the workspace's tree draws at its top and in its folders, each line by its words. */
   const drawn = () => tree.evaluate((one) => [...one.querySelectorAll('.tree-folder-name, .tree-node .nav-item:first-of-type, .tree-line .nav-item')].map((line) => line.textContent.trim()).filter(Boolean));
   const kilnLine = tree.locator('.tree-line', { hasText: 'Kiln schedule' });
+  const shopLine = tree.locator('.tree-node', { hasText: 'Shop' });
   const alarmLines = tree.locator('.tree-line', { hasText: ALARM });
   const channelLines = tree.locator('.tree-line', { hasText: /overnight-trial|trialnotes/ });
 
-  // ── None of the eighty is drawn, and the panel does not scroll ──
-  await kilnLine.waitFor({ timeout: 15000 });
+  // ── No conversation is drawn, open or archived, and the panel does not scroll ──
+  await shopLine.first().waitFor({ timeout: 15000 });
   const lines = await drawn();
+  expect(`Kiln schedule, a conversation, not in Resources, got ${lines.join(', ').slice(0, 300)}`, (await kilnLine.count()) === 0);
   expect(`none of the ${MANY} archived conversations in Resources, got ${await alarmLines.count()} of them among ${lines.join(', ').slice(0, 300)}`, (await alarmLines.count()) === 0);
   expect(`neither archived channel in Resources, by itself or linked, got ${await channelLines.allInnerTexts()}`, (await channelLines.count()) === 0);
   const scrolled = await nav.locator('.nav').first().evaluate((list) => ({ height: list.clientHeight, holds: list.scrollHeight }));
   expect(`Resources' list whole in its height, with nothing to scroll to, got ${JSON.stringify(scrolled)}`, scrolled.holds <= scrolled.height + 1);
   await page.screenshot({ path: `${out}/archivedaway-1-resources.png` });
 
-  // ── Archived from a terminal, it leaves at once; given back, it comes back ──
-  await archive(kiln.id);
-  await kilnLine.waitFor({ state: 'detached', timeout: 10000 }).catch(() => {
-    throw new Error('expected Kiln schedule to leave Resources once archived, with nothing read by hand');
-  });
-  await page.screenshot({ path: `${out}/archivedaway-2-kiln-archived.png` });
-  await archive(kiln.id, true);
-  await kilnLine.waitFor({ timeout: 10000 }).catch(() => {
-    throw new Error('expected Kiln schedule back in Resources once given back');
-  });
-  // The two channels given back come back too, the linked one by its link.
+  // ── The two channels given back come back, the linked one by its link, with nothing read by hand ──
   for (const one of [trial, notes]) await archive(one.id, true);
   await tree.locator('.tree-line', { hasText: 'overnight-trial' }).waitFor({ timeout: 10000 });
   await tree.locator(`.tree-line[data-tree-link="channel:${notes.id}"]`).waitFor({ timeout: 10000 });
@@ -146,10 +141,12 @@ try {
   });
   const said = (await hit.locator('.hit-archived').count()) === 1 ? (await hit.locator('.hit-archived').innerText()).trim() : '';
   expect(`Archived beside what was found in an archived conversation, got "${(await hit.innerText()).replace(/\s+/g, ' ').slice(0, 160)}"`, said === 'Archived');
+  const where = (await hit.locator('strong').first().innerText()).trim();
+  expect(`the hit named by the conversation's subject and with whom, never its id, got "${where}"`, where.startsWith(`${ALARM}, with `) && where.includes('Nell') && !where.includes('#'));
   await page.screenshot({ path: `${out}/archivedaway-3-found.png` });
   await page.keyboard.press('Escape');
 
-  // ── By its link, Archived at its head; Unarchive there puts it back in Resources ──
+  // ── By its link, Archived at its head; Unarchive there gives it back, and Resources draws it still not ──
   const first = alarms[0];
   await page.goto(`${url}/channels/${first.id}`);
   const head = page.locator('.channel > .split > .view-head');
@@ -157,10 +154,10 @@ try {
   await page.screenshot({ path: `${out}/archivedaway-4-link.png` });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await head.locator('.archived-head button', { hasText: 'Unarchive' }).click();
-  await alarmLines.first().waitFor({ timeout: 10000 }).catch(() => {
-    throw new Error('expected the conversation given back from its head to be in Resources');
-  });
-  expect(`one alarm back in Resources, got ${await alarmLines.count()}`, (await alarmLines.count()) === 1);
+  await head.locator('.archived-mark').waitFor({ state: 'detached', timeout: 10000 });
+  const back = JSON.parse((await cli('api', 'GET', '/api/channels')).stdout).channels.find((one) => one.id === first.id);
+  expect(`the conversation given back from its head, got ${JSON.stringify(back?.archived ?? null)}`, back && !back.archived);
+  expect(`no conversation in Resources once one is given back, got ${await alarmLines.count()} of the alarms`, (await alarmLines.count()) === 0 && (await kilnLine.count()) === 0);
   await page.screenshot({ path: `${out}/archivedaway-5-back.png` });
   expect(`no errors on the page, got ${problems.join(' | ')}`, problems.length === 0);
   await context.close();

@@ -1161,6 +1161,8 @@ checks in `client-checks.md`.
   `forChannel` of `views/grouped.tsx`, the one menu both panels draw, each line held to its scopes.
   A channel linked under a project offers the same, then the link's own lines. `channelmenu.mjs`
   checks both.
+- **A conversation is drawn in no tree** (card 1482), by itself or linked: it is the inbox's,
+  listed there by its subject. An archived channel is drawn in none either (card 1456).
 
 ## Addresses are paths
 
