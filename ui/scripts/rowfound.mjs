@@ -7,10 +7,10 @@
 // new tab or a link opens it: its form in the drawer, and the table brought to it and the row marked, in sight within
 // the first frames after the drawer shows. The mark sweeps in once from the row's left edge to its right, frozen cells
 // too, a layer in each cell scaled from the row's left edge, together as one (450 ms, easing out), then holds; three
-// moments of it are `rowfound-sweep-*.png`. Another row opened from the table takes the mark. Searched for words the
-// row does not hold, the drawer says it is not in this view and how to show it, and Show it clears the search and marks
-// it again. With less motion asked for, the mark is there at once and nothing moves. Run with `SCHEME=light` too. The
-// environment variables are those of walkthrough.mjs.
+// moments of it are `rowfound-sweep-*.png`. Another row opened from the table takes the mark, and the watch on the
+// width of the row it left ends with it. Searched for words the row does not hold, the drawer says it is not in this
+// view and how to show it, and Show it clears the search and marks it again. With less motion asked for, the mark is
+// there at once and nothing moves. Run with `SCHEME=light` too. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -100,6 +100,19 @@ try {
         requestAnimationFrame(count);
       };
       requestAnimationFrame(count);
+      // The watches on a table row's width still live, to find one that outlives the row's mark.
+      window.rowsWatched_ = new Set();
+      const Watch = window.ResizeObserver;
+      window.ResizeObserver = class extends Watch {
+        observe(target, options) {
+          if (target instanceof HTMLTableRowElement) window.rowsWatched_.add(this);
+          return super.observe(target, options);
+        }
+        disconnect() {
+          window.rowsWatched_.delete(this);
+          return super.disconnect();
+        }
+      };
     });
     await page.goto(`${url}/shop/runs#${deep}`);
     return page;
@@ -185,6 +198,9 @@ try {
   await page.locator(`.view .grid tbody tr[data-row="${other}"] .grid-open`).first().click();
   await page.locator(marked(other)).waitFor();
   expect('the mark gone from the row left', (await page.locator(marked(deep)).count()) === 0);
+  // Its row's watch ended with the mark, with no resize needed: one row watched, the one marked now.
+  const watching = await page.evaluate(() => window.rowsWatched_.size);
+  expect(`one row's width watched once the mark moved, got ${watching}`, watching === 1);
 
   // ── Searched for words it does not hold: the drawer says it is not in this view, and Show it shows it ──
   await page.getByRole('button', { name: 'Search runs', exact: true }).click();

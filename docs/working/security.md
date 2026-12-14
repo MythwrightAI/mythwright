@@ -577,6 +577,11 @@ said here.
   `"kind": "elevate"`), in a sentence that says to confirm (your password,
   or the command line's `elevate` in a terminal on this machine) and ask
   again. A key or an agent is told it never holds it.
+- Reads asked together (`GET /api/together`, `api::routes::together`) are
+  each asked at rest, since the record writes a read by its own address
+  and one asked inside another has none. A kept channel asked there is
+  refused in the elevate kind, and asked alone, where it is written down
+  (API suite `elevated.rs`).
 
 ### Never handed to a program
 
