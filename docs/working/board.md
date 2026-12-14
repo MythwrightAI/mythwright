@@ -735,10 +735,11 @@ reviews, segments and its tables) is in `fleet.md`.
   Labels and Columns reached (lists); filtered, sorted, gathered and saved
   under names in this browser. Who did what beside it is the same.
 - There is no Card times switch: it was a row of what a project starts
-  with, which put a table beside the board (`std/timed`). A project that
-  was given it keeps that table and what keeps it; nothing new is given it.
-  API suite `timeline.rs` (and `timed.rs` for the table), client check
-  `cardtimes.mjs`.
+  with, which put a table beside the board (`std/timed`). That blueprint
+  and `std/timed-cards` are retired (`behaviours::retired`): a project
+  that was given the table keeps it as it was, and what kept it is stopped
+  as the daemon starts. API suite `timeline.rs` and `retired.rs`, client
+  check `cardtimes.mjs`.
 
 - **What changed on a board, for a blueprint** (card 1049). `board.activity` hands a blueprint the board's
   changes since a time, newest first, as the board's Analytics read them: each card made, moved (with `from` and
@@ -1002,8 +1003,10 @@ reviews, segments and its tables) is in `fleet.md`.
   once, the card found again by what its adding said (`doing: carried
   <feature>` of `board.item.created`) where a start stopped between; the
   project's channel is told once; the `features` table is left as it was.
-  `std/features`, `std/feature` and `std/feature-round` still ship, so an
-  instance from before is taken up and stopped; nothing offers them.
+  `std/features`, `std/feature` and `std/feature-round` ship no more:
+  an instance from before is found by its name and version only, and
+  stopped as the daemon starts, saying why (`behaviours::retired`, for one
+  release); nothing begins one. API suite `kinded.rs` and `retired.rs`.
 - **Planning is a conversation on a card**: an agent asked on a card
   (`@shop-architect-1 plan this into cards`) is told it may add cards that
   are part of it and wait on others (`card/acts.md`, one line), and does so

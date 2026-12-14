@@ -19,7 +19,8 @@
 //! out: the text of one that ships as JavaScript, its version taken out;
 //! what one that ships in Rust says of itself, with its `next` not yet
 //! written. The rest of the 75 are no behaviour now (each was folded into
-//! another, or is a setting), and a behaviour under one is refused.
+//! another, is a setting, or was retired), and a behaviour under one is
+//! refused.
 //!
 //! With real work, for the round, a review and a stage: `replaced.rs`.
 
@@ -50,9 +51,9 @@ const SHIPPED: &[(&str, Now)] = &[
     ("std/due", Now::Gone),
     ("std/entry", Now::Script),
     ("std/environments", Now::Script),
-    ("std/feature-round", Now::Script),
-    ("std/feature", Now::Script),
-    ("std/features", Now::Script),
+    ("std/feature-round", Now::Gone),
+    ("std/feature", Now::Gone),
+    ("std/features", Now::Gone),
     ("std/flags-due", Now::Gone),
     ("std/flags", Now::Script),
     ("std/fleet", Now::Rust),
@@ -98,7 +99,7 @@ const SHIPPED: &[(&str, Now)] = &[
     ("std/through", Now::Gone),
     ("std/timed-card", Now::Gone),
     ("std/timed-table", Now::Gone),
-    ("std/timed", Now::Script),
+    ("std/timed", Now::Gone),
     ("std/told", Now::Script),
     ("std/topics", Now::Script),
     ("std/turn", Now::Rust),
@@ -114,7 +115,7 @@ enum Now {
     Rust,
     /// A behaviour that ships as JavaScript.
     Script,
-    /// No behaviour: folded into another, or a setting.
+    /// No behaviour: folded into another, a setting, or retired (`behaviours::retired`).
     Gone,
 }
 
@@ -312,7 +313,7 @@ async fn every_name_that_ships_as_javascript_can_be_a_projects_own_loaded_live_h
 async fn a_text_that_shipped_and_is_no_behaviour_now_is_no_name_a_projects_own_can_take() {
     let rig = shop_and_till().await;
     let gone: Vec<&str> = SHIPPED.iter().filter(|(_, is)| *is == Now::Gone).map(|(name, _)| *name).collect();
-    assert_eq!(gone.len(), 19);
+    assert_eq!(gone.len(), 23);
     assert_eq!(SHIPPED.len(), 75);
     for name in gone {
         let (status, refused) = rig

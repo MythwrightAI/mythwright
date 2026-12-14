@@ -93,8 +93,12 @@ impl Engine {
 /// text from before is not run again, one that something started is
 /// begun again by that where it still needs it, and anyone may start one
 /// of their own again by its name.
-fn kept_nothing(info: &crate::ProcessInfo) -> String {
+fn kept_nothing(info: &crate::ProcessInfo, retired: Option<String>) -> String {
     let cli = brand::CLI;
+    if let Some(now) = retired {
+        let name = behaviour::split(&info.behaviour).map_or(info.behaviour.as_str(), |(name, _)| name);
+        return format!("`{name}` was retired, and is no longer run: {now}");
+    }
     if behaviour::of_source(&info.source).is_none() && behaviour::split(&info.behaviour).is_none() {
         return format!(
             "it ran a text of the language that was removed, which this program does not run: a blueprint does \
@@ -132,6 +136,11 @@ impl Engine {
     /// told.
     pub(crate) async fn over_at_start(&self, info: &crate::ProcessInfo) -> Result<()> {
         self.teardown(&info.id).await;
+        // What it ran is found only to say why it ended, where that was retired.
+        let retired = behaviour::of_source(&info.source).and_then(|(name, version)| {
+            let found = self.behaviour_found(info.project.as_deref(), name, Some(version)).ok()?;
+            found.meta().retired.clone()
+        });
         let now = self.inner.own.now_ms();
         let actor = Some(info.principal.actor());
         let mut runs = Vec::new();
@@ -153,7 +162,7 @@ impl Engine {
                 "blueprint": info.behaviour,
                 "status": RunStatus::Cancelled.as_str(),
                 "duration_ms": now - run.started,
-                "error": kept_nothing(info),
+                "error": kept_nothing(info, retired.clone()),
             });
             runs.push((run.id, to_say("run.finished", source, ended)));
         }
@@ -165,7 +174,7 @@ impl Engine {
             to_say("instance.stopped", Source::process(&info.id), stopped),
             to_say("instance.finished", Source::process(&info.id), over),
         ];
-        self.inner.store.stop_with_its_runs(&info.id, kept_nothing(info), now, runs, says).await?;
+        self.inner.store.stop_with_its_runs(&info.id, kept_nothing(info, retired), now, runs, says).await?;
         for id in ids {
             self.notify_run_finished(&id);
         }

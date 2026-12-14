@@ -68,13 +68,11 @@ pub const SCRIPTED: &[(&str, &[&str])] = &[
     ("std/chain", &["chain"]),
     ("std/design", &["designs"]),
     ("std/docs", &["docs"]),
-    ("std/features", &["features"]),
     ("std/fills", &["fills"]),
     ("std/flags", &["flags"]),
     ("std/mockups", &["mockups"]),
     ("std/pipeline", &["triggers"]),
     ("std/requests", &["requests", "responses"]),
-    ("std/timed", &["timed"]),
     ("std/told", &["tells"]),
     ("std/topics", &["categories", "topics"]),
 ];

@@ -2423,6 +2423,15 @@ not done as it is applied (`each-<n>`), one after another, never more
 than one in hand; it would fail with more than about 250 features not
 done at once, and is left as it is.
 
+**Retiring one that ships.** A blueprint that ships no more is taken out
+of `behaviours::SCRIPTS` (or `register`) and its last versions written in
+`behaviours::retired::RETIRED`, with what does its work now. Found by its
+name and version only, it keeps nothing, so a starting conductor stops an
+instance from before, saying why (`Meta::retired`); by its name alone it
+is found nowhere, so nothing begins it or loads one of its own in its
+place. `std/features`, `std/feature`, `std/feature-round`, `std/timed` and
+`std/timed-cards` went so (card 1414); API suite `retired.rs`.
+
 **Versions.** Each is a new version, and the version before stays found,
 answered by what ships now, so an instance begun under it goes on with
 what it keeps: `pool::was` (9), as `reviewing::was` keeps 18, and, for

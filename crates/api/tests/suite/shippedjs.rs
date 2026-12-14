@@ -1,4 +1,4 @@
-//! The behaviours of plans, features, told lines, chains, bots, tables and
+//! The behaviours of plans, proposals, told lines, chains, bots, tables and
 //! the rest that ship written as JavaScript (`behaviours/std/`): each
 //! loads as the host loads any script, says the version it ships as, and
 //! holds to every case its meta carries, which loading runs.
@@ -15,8 +15,6 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/council", "13"),
     ("std/council-session", "12"),
     ("std/watch", "4"),
-    ("std/timed", "3"),
-    ("std/timed-cards", "1"),
     ("std/table", "2"),
     ("std/spaced", "1"),
     ("std/docs", "3"),
@@ -28,9 +26,6 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/chain", "3"),
     ("std/chain-wait", "6"),
     ("std/plan", "7"),
-    ("std/features", "5"),
-    ("std/feature", "7"),
-    ("std/feature-round", "5"),
     ("std/proposal", "7"),
     ("std/proposal-round", "8"),
     ("std/connect", "3"),

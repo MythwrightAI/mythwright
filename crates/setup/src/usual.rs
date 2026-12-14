@@ -64,9 +64,11 @@ pub async fn the_usual(engine: &Engine) -> Result<Vec<Row>> {
 }
 
 /// What is no longer given a project, by the behaviour that gave it: a
-/// project's features, which are cards of its board now. A setup a
-/// factory kept with a row of one offers it no more.
-pub const RETIRED: &[&str] = &["std/features"];
+/// project's features, which are cards of its board now, and its table of
+/// how long each card took, which each card and its board's Analytics say
+/// now (`behaviours::retired`). A setup a factory kept with a row of one
+/// offers it no more.
+pub const RETIRED: &[&str] = &["std/features", "std/timed"];
 
 /// `rows` without those of what is retired.
 fn unretired(rows: Vec<Row>) -> Vec<Row> {

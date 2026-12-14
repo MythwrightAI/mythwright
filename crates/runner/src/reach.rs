@@ -50,10 +50,14 @@ impl Engine {
         let (name, project) = (request.behaviour.as_str(), request.project.as_deref());
         let source = match &request.source {
             Some(source) => source.clone(),
-            None => self
-                .source_named(name, project)
-                .await
-                .ok_or_else(|| Error::not_found(format!("there is no blueprint called `{name}`")))?,
+            None => self.source_named(name, project).await.ok_or_else(|| {
+                // Where what finds blueprints says more of the name than that it is none (one retired), that.
+                let said = self
+                    .behaviour_found(project, name, None)
+                    .err()
+                    .filter(|why| !why.contains("no blueprint"));
+                Error::not_found(said.unwrap_or_else(|| format!("there is no blueprint called `{name}`")))
+            })?,
         };
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.
