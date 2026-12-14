@@ -52,6 +52,11 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         }
         _ => None,
     };
+    if let (Some(file), Some(project)) = (&document, &project)
+        && !published_to(studio, project, file, who).await
+    {
+        return None;
+    }
     Some(Topic {
         id: id.to_string(),
         title: text("title"),
@@ -64,6 +69,18 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         cover_position: record.data.get(kernel::topics::COVER_POSITION).and_then(Value::as_f64),
         settings: kernel::topics::page::Settings::read(&record.data),
     })
+}
+
+/// Whether the library's document at `file` of `project` may be drawn for `who`: for anybody who may read it, but
+/// whoever reads a published site, who reads only a document that says `public: true` (or has its mark), as every
+/// other way a library is published reads it (`pages::site::build`; card 1404).
+async fn published_to(studio: &Studio, project: &str, file: &str, who: &Principal) -> bool {
+    if who.id != Principal::public().id {
+        return true;
+    }
+    let Ok(text) = studio.projects.read(project, file).await else { return false };
+    studio::documents::setting(&text, studio::documents::MARKED)
+        .is_some_and(|said| said.eq_ignore_ascii_case("true"))
 }
 
 /// The pages of the wiki under `top`, each its id, the page it is under and its title, its top first and each before the pages under it.
@@ -186,7 +203,8 @@ pub fn named_beside(page: &str, html: &str) -> Vec<String> {
 /// The pages of a project's library under `top` (the library, a folder of it or a document; card 735), as the tree of
 /// pages reads them (`topics::shelf`): a folder the page of what is in it unless a document is called what it is, each
 /// document under its folder's page, those beside one another by name; each its id, the page it is under and its
-/// title, its top first and each before the pages under it. Nothing a reader may not read.
+/// title, its top first and each before the pages under it. Nothing a reader may not read, and for whoever reads a
+/// published site nothing that is not marked public ([`published_to`]).
 async fn shelf_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Option<String>, String)> {
     let wiki = top.split(':').next().unwrap_or_default();
     if who.require("records:read").is_err() {
@@ -209,7 +227,10 @@ async fn shelf_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, O
     let mut pages: BTreeMap<String, String> = BTreeMap::new();
     for record in &records {
         let Some(path) = studio::documents::path_of(&library, &record.id) else { continue };
-        if studio.projects.is_kept_from(&library.project, &studio::documents::file_of(&library, &path), who) {
+        let file = studio::documents::file_of(&library, &path);
+        if studio.projects.is_kept_from(&library.project, &file, who)
+            || !published_to(studio, &library.project, &file, who).await
+        {
             continue;
         }
         let stem = path.strip_suffix(studio::documents::ENDING).unwrap_or(&path).to_string();

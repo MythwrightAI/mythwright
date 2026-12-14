@@ -232,6 +232,8 @@ the document as its file, and the document counts the page among what links to i
 A project's site names a document in a route as it names a page
 (`"page": "shop-docs:guides:install"`), and the library as a wiki (`"wiki":
 "shop-docs"`). The pictures beside a document's file are put out with it.
+A published site shows only the documents marked public (`public: true`),
+as every other way a library is published; the rest are left out and said.
 The library's own page (its list and views) and the site read the same
 documents, the list drawing each document's icon before its title.
 
