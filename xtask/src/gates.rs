@@ -39,6 +39,16 @@ pub const ALL: &[Gate] = &[
         run: brand,
     },
     Gate {
+        name: "homes",
+        slow: false,
+        why: "the repository is public, and a path into somebody's home folder or a machine's scratch folder says \
+              whose machine a file was made on and how it is laid out (a fixture once held where it was made); \
+              every tracked file is read as bytes, databases and built files too, by a pattern first held to \
+              canaries it must catch and must let through (`xtask/src/homes.rs`), so that one edited wrongly \
+              fails rather than lets everything through",
+        run: homes,
+    },
+    Gate {
         name: "providers",
         slow: false,
         why: "the application knows no agent, and no other product it is set up to use, by name; \
@@ -329,6 +339,27 @@ fn brand(repo: &Repo, _: &Scope) -> GateResult {
         }
     }
     if problems.is_empty() { Ok(format!("{scanned} files")) } else { Err(problems) }
+}
+
+fn homes(repo: &Repo, _: &Scope) -> GateResult {
+    let missed = xtask::homes::canaries_missed();
+    if !missed.is_empty() {
+        return Err(missed);
+    }
+    let mut problems = Vec::new();
+    let mut scanned = 0;
+    for file in repo.files() {
+        let Ok(bytes) = std::fs::read(repo.root.join(&file)) else { continue };
+        scanned += 1;
+        for found in xtask::homes::found(&file, &bytes) {
+            problems.push(format!(
+                "{file}:{}: `{}` is a path into somebody's home folder or a scratch folder; write a placeholder \
+                 (`/home/you/...`) or a path relative to the repository, or make the file again from a neutral place",
+                found.line, found.path
+            ));
+        }
+    }
+    if problems.is_empty() { Ok(format!("{scanned} files, binary included")) } else { Err(problems) }
 }
 
 /// Where packages are kept, each a folder with a manifest.

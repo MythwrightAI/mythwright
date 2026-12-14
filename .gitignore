@@ -10,3 +10,5 @@ node_modules
 /*.html
 # Your own extension packages, never committed (`mw extension add local/<name>`).
 /local/
+# What Python leaves beside a script it ran.
+__pycache__/
