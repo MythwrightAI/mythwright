@@ -189,7 +189,10 @@ impl EventList {
     }
 
     pub fn get(&self, topic: &str) -> Option<&EventSpec> {
-        self.specs.iter().find(|spec| spec.topic == topic)
+        // Kept in order of their topics, one a topic ([`EventList::new`]): every event a debug build emits is
+        // looked up here, which went through the list one by one (card 1446).
+        let at = self.specs.binary_search_by(|spec| spec.topic.as_str().cmp(topic)).ok()?;
+        self.specs.get(at)
     }
 
     /// What is wrong with an event as it was emitted, held to what was

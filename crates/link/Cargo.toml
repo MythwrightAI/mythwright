@@ -26,3 +26,4 @@ getrandom = { workspace = true }
 # The HTTP clients the program builds, each with TLS's provider installed first (`tls`).
 reqwest = { workspace = true }
 rustls = { workspace = true }
+rustls-platform-verifier = { workspace = true }
