@@ -89,22 +89,42 @@ ends. Nothing is to be applied again.
 ## From 0.5.0 to 0.5.1
 
 A factory 0.5.0 made is taken up by 0.5.1 as it starts, with its work in
-hand. Before 0.5.1 is tagged, the upgrade is played on a factory 0.5.0
-itself made, with a fleet's cards in hand on stand-ins for agents'
-programs: stopped, and started by 0.5.1 on its data, it is to finish
-every card with none failed.
+hand. It was played on a factory 0.5.0 itself made, with a fleet's cards
+in hand on stand-ins for agents' programs: stopped, and started by 0.5.1
+(160dbd01d) on its data, it finished every card and none failed.
 
 - **Before anything, copy the data folder** with the daemon stopped, or
   `mw apply std/snapshot --param to=<folder>`. Once 0.5.1 has started on
   it, 0.5.0 refuses it, saying its tables are at a version newer than
   that build understands, and the copy is the way back.
-- Nothing is to be applied, and no setting is to be changed. What the
-  notifications kept is carried into the Inbox, read or unread, and the
-  search index is rebuilt from what it holds on the first start.
-- **Gone, with no old name kept**: `mw notices` (now `mw inbox kinds`,
-  `mw inbox on|off|usual <kind>` and `mw inbox kind <kind>`) and
-  `/api/notices` (now `/api/inbox/kinds` and `/api/inbox/chosen/<kind>`).
-  A script that says the old words is to be changed.
+- Nothing is to be applied, and no setting is to be changed, but for a
+  council you want on 0.5.1's (below). What the notifications kept is
+  carried into the Inbox, read or unread, and the search index is rebuilt
+  from what it holds on the first start.
+- **A council applied under 0.5.0** (`std/council` 5) goes on at that
+  version, with its tables and room as they were. It takes up 0.5.1's
+  council only when applied again with `mw apply --process <id> --take`
+  (`mw processes --all` lists its id).
+- **Gone, with no old name kept**: `mw notices` and its words, and
+  `/api/notices`. A script that says the old words is to be changed:
+
+  | 0.5.0 | 0.5.1 |
+  |---|---|
+  | `mw notices` | `mw inbox` |
+  | `mw notices read` | `mw inbox read` |
+  | `mw notices kinds`, `on`, `off`, `usual`, `kind` | `mw inbox kinds`, `on`, `off`, `usual`, `kind` |
+  | `GET /api/notices` | `GET /api/inbox` |
+  | `POST /api/notices/read` | `POST /api/inbox/read` |
+  | `/api/notices/kinds`, `/api/notices/kinds/<kind>` | `/api/inbox/kinds`, `/api/inbox/kinds/<kind>` |
+  | `PUT /api/notices/chosen/<kind>` | `PUT /api/inbox/chosen/<kind>` |
+
+- **Runs are kept from whoever cannot read where they acted.** A run whose
+  steps acted in a kept channel or a private table is whole only to its
+  readers (card 1076). A blueprint's `channel.bring` now takes `agents:write`
+  of whoever applied it, as the route that brings an agent in does.
+- **A factory started with `--runs nothing`** keeps that for every later
+  start that says nothing, said as `system.runs`, until it is started with
+  `--runs here`.
 - **A project added through the API** with nothing said of `set_up` is
   now set up as `mw project create` sets one up. A script that wants a
   bare project says `"set_up": false` (decision 0036).
