@@ -188,7 +188,21 @@ clean_dev_s = 300
 # 2026-12-09). Where the turns go is the chain of trains (20%) and the
 # scenarios that bring a fleet up (card 1201); lower this to what a quiet
 # line says once those are cut. What is owed for 200 stands.
-test_run_s = 575
+#
+# Raised on 2026-12-14, from 575 to 650, at 632.2 s (the API's suite
+# 491.2 s, the command line's 55.0 s, the runner's 50.2 s), with a bottom
+# rebuild of 14.0 s where it took 13.0 s, so the machine was about as fast
+# as at the last line; a first line that day at a load of about 10 said
+# 637.5 s and was not kept. The Rust is 10.0% longer (324,396 to 356,936
+# lines: the 0.5.0 and 0.5.1 trains, and train 200). The growth is the
+# API's suite, 101 s more, from the trains that made 0.5.0 and 0.5.1:
+# train 200's own tests come to about 3 s (the id change's two plays with
+# a stop and a start, 0.8 s and 0.9 s, a site published, 0.5 s). The
+# longest test is still the chain of trains (78.5 s). Nothing was found
+# that does by the thousand what a dozen would show; what is owed is to
+# find where the API's 101 s went (`cargo xtask timings` keeps each test's
+# time from now on) and lower this to what that leaves.
+test_run_s = 650
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
