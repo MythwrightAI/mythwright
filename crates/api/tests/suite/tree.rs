@@ -218,8 +218,8 @@ async fn a_link_a_reader_may_not_follow_is_left_out_and_kept_and_naming_it_is_re
 }
 
 #[tokio::test]
-async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_where_it_stood_once_given_back()
-{
+async fn an_archived_channel_conversation_or_link_to_one_is_drawn_in_no_tree_and_is_back_where_it_stood_once_given_back()
+ {
     let rig = Rig::new().await;
     groups(&rig).await;
     let at = usual(&rig).await;
@@ -231,8 +231,17 @@ async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_whe
         rig.call(Method::POST, "/api/inbox/conversations", Some(&rig.token), Some(to)).await;
     assert_eq!(status, StatusCode::OK, "{written}");
     let conversation = format!("channel:{}", written["channel"]["id"].as_str().unwrap());
+    // A channel of a group, linked into the tree by somebody.
+    let trial = rig.send("/api/channels", json!({ "name": "overnight-trial", "project": "shop" })).await;
+    let linked = format!("link:channel:{}", trial["id"].as_str().unwrap());
+    let (status, made) =
+        arrange(&rig, &rig.token, &at, json!({ "op": "link", "address": &linked[5..] })).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
     let drawn = said(&tree(&rig, &rig.token, &at).await.1["items"]);
-    assert!(drawn.contains(&general) && drawn.contains(&conversation), "both drawn while open: {drawn:?}");
+    assert!(
+        drawn.contains(&general) && drawn.contains(&conversation) && drawn.contains(&linked),
+        "each drawn while open: {drawn:?}"
+    );
 
     // The channel moved into a folder of the tree's own, then both archived: neither is drawn, in the folder or at the top.
     let seen = top(&tree(&rig, &rig.token, &at).await.1);
@@ -240,8 +249,8 @@ async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_whe
     let (status, moved) =
         arrange(&rig, &rig.token, &at, json!({ "op": "move", "nodes": [general], "into": "w1" })).await;
     assert_eq!(status, StatusCode::OK, "{moved}");
-    for key in [&general, &conversation] {
-        let id = key.trim_start_matches("channel:");
+    for key in [&general, &conversation, &linked] {
+        let id = key.trim_start_matches("link:").trim_start_matches("channel:");
         let (status, archived) = rig
             .call(Method::POST, &format!("/api/channels/{id}/archive"), Some(&rig.token), Some(json!({})))
             .await;
@@ -249,7 +258,10 @@ async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_whe
     }
     let away = tree(&rig, &rig.token, &at).await.1;
     let drawn = said(&away["items"]);
-    assert!(!drawn.iter().any(|one| one.contains(&general) || one.contains(&conversation)), "{drawn:?}");
+    assert!(
+        !drawn.iter().any(|one| one.contains("channel:")),
+        "no archived channel, by itself or linked: {drawn:?}"
+    );
     assert!(drawn.contains(&"w1:Talk".to_string()), "the folder stays: {drawn:?}");
     // An operation made against what was drawn leaves what is archived where it was kept.
     let seen = top(&away);
@@ -259,15 +271,18 @@ async fn an_archived_channel_or_conversation_is_drawn_in_no_tree_and_is_back_whe
     assert_eq!(status, StatusCode::OK);
 
     // Given back, each is where it stood: the channel in its folder, the conversation at the top.
-    for key in [&general, &conversation] {
-        let id = key.trim_start_matches("channel:");
+    for key in [&general, &conversation, &linked] {
+        let id = key.trim_start_matches("link:").trim_start_matches("channel:");
         let (status, back) = rig
             .call(Method::POST, &format!("/api/channels/{id}/unarchive"), Some(&rig.token), Some(json!({})))
             .await;
         assert_eq!(status, StatusCode::OK, "{back}");
     }
     let back = said(&tree(&rig, &rig.token, &at).await.1["items"]);
-    assert!(back.contains(&format!("  {general}")) && back.contains(&conversation), "{back:?}");
+    assert!(
+        back.contains(&format!("  {general}")) && back.contains(&conversation) && back.contains(&linked),
+        "{back:?}"
+    );
 }
 
 #[tokio::test]

@@ -7,9 +7,10 @@
 //
 // Ada has Shop, in a workspace arranged with a folder of its own (`mw tree`), so that its own channels are drawn in
 // Resources' Projects, and writes Nell a conversation, "Kiln schedule", and eighty, "A run has gone past 20 minutes",
-// archived from a terminal before her page is opened. At 1280, Projects unfolded: Resources draws Making, Shop and Kiln
-// schedule, none of the eighty, and scrolls not at all; "Kiln schedule" archived from a terminal leaves it with nothing read by hand,
-// and given back comes back. The search of everything finds what was said in an archived one, with Archived beside it; its link opens
+// archived from a terminal before her page is opened, and two channels, #overnight-trial (the workspace's own) and
+// #trialnotes (Shop's, linked into the tree), archived too. At 1280, Projects unfolded: Resources draws Making, Shop and Kiln
+// schedule, none of the eighty and neither channel, and scrolls not at all; "Kiln schedule" archived from a terminal leaves it with nothing read by hand,
+// and given back comes back, as do the two channels given back and archived again. The search of everything finds what was said in an archived one, with Archived beside it; its link opens
 // it, Archived at its head; Unarchive there puts it back in Resources. Pictures are `archivedaway-*.png`. The
 // environment variables are those of walkthrough.mjs; several may run at once.
 
@@ -68,6 +69,14 @@ try {
   const kiln = listed.find((one) => one.conversation && one.title === 'Kiln schedule');
   if (alarms.length !== MANY || !kiln) throw new Error(`expected ${MANY} alarms and Kiln schedule, got ${listed.map((one) => one.title ?? one.name).join(', ').slice(0, 400)}`);
   for (let from = 0; from < MANY; from += 8) await Promise.all(alarms.slice(from, from + 8).map((one) => archive(one.id)));
+  // And channels: one of the workspace's own, and one of Shop's linked into the tree by hand, both archived.
+  await cli('channel', 'create', 'overnight-trial');
+  await cli('channel', 'create', 'trialnotes', '--project', 'shop');
+  const channels = JSON.parse((await cli('api', 'GET', '/api/channels')).stdout).channels;
+  const trial = channels.find((one) => one.name === 'overnight-trial');
+  const notes = channels.find((one) => one.name === 'trialnotes');
+  await cli('tree', workspace, 'link', `channel:${notes.id}`);
+  for (const one of [trial, notes]) await archive(one.id);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -99,11 +108,13 @@ try {
   const drawn = () => tree.evaluate((one) => [...one.querySelectorAll('.tree-folder-name, .tree-node .nav-item:first-of-type, .tree-line .nav-item')].map((line) => line.textContent.trim()).filter(Boolean));
   const kilnLine = tree.locator('.tree-line', { hasText: 'Kiln schedule' });
   const alarmLines = tree.locator('.tree-line', { hasText: ALARM });
+  const channelLines = tree.locator('.tree-line', { hasText: /overnight-trial|trialnotes/ });
 
   // ── None of the eighty is drawn, and the panel does not scroll ──
   await kilnLine.waitFor({ timeout: 15000 });
   const lines = await drawn();
   expect(`none of the ${MANY} archived conversations in Resources, got ${await alarmLines.count()} of them among ${lines.join(', ').slice(0, 300)}`, (await alarmLines.count()) === 0);
+  expect(`neither archived channel in Resources, by itself or linked, got ${await channelLines.allInnerTexts()}`, (await channelLines.count()) === 0);
   const scrolled = await nav.locator('.nav').first().evaluate((list) => ({ height: list.clientHeight, holds: list.scrollHeight }));
   expect(`Resources' list whole in its height, with nothing to scroll to, got ${JSON.stringify(scrolled)}`, scrolled.holds <= scrolled.height + 1);
   await page.screenshot({ path: `${out}/archivedaway-1-resources.png` });
@@ -118,6 +129,12 @@ try {
   await kilnLine.waitFor({ timeout: 10000 }).catch(() => {
     throw new Error('expected Kiln schedule back in Resources once given back');
   });
+  // The two channels given back come back too, the linked one by its link.
+  for (const one of [trial, notes]) await archive(one.id, true);
+  await tree.locator('.tree-line', { hasText: 'overnight-trial' }).waitFor({ timeout: 10000 });
+  await tree.locator(`.tree-line[data-tree-link="channel:${notes.id}"]`).waitFor({ timeout: 10000 });
+  for (const one of [trial, notes]) await archive(one.id);
+  await channelLines.first().waitFor({ state: 'detached', timeout: 10000 });
 
   // ── Found by the search of everything, said to be archived ──
   await page.keyboard.press('Control+KeyK');

@@ -828,7 +828,7 @@ itself.
 | `unattached.mjs` | A project's file a message names moved to the Trash by `mw file remove`, which says first which message attaches it (card 1067). |
 | `kept.mjs` | A private channel; made, members added and leaving, made private and opened again. |
 | `archived.mjs` | An archived channel; listed apart, read-only, unarchived. |
-| `archivedaway.mjs` | Archived conversations stay out of Resources (card 1456), still found by search and by their link. |
+| `archivedaway.mjs` | Archived conversations and channels stay out of Resources, linked or not (card 1456), still found by search and by link. |
 | `archivedhead.mjs` | An archived channel's and conversation's head: Archived and Unarchive on the title's line (card 1457). |
 | `discussed.mjs` | A channel's agents talking things over in a thread (Discussions…). |
 | `runsin.mjs` | What runs in a channel, its settings form and Stop…. |
@@ -1091,9 +1091,10 @@ itself.
   (`unattached-{gone,menu,message,panel,removed}-{1280,390}.png`).
 - `kept.mjs`: a private channel: made, members added and leaving, made private and opened again.
 - `archived.mjs`: an archived channel: listed apart, read-only, unarchived.
-- `archivedaway.mjs`: archived conversations stay out of the side panel (card 1456): with eighty archived in an
-  arranged workspace, Resources with Projects unfolded draws none of them and does not scroll; one archived or given back from a terminal
-  leaves it or comes back with nothing read by hand; the search of everything finds one with Archived beside it, and
+- `archivedaway.mjs`: archived conversations and channels stay out of the side panel (card 1456): with eighty
+  conversations and two channels (one linked into the tree) archived in an arranged workspace, Resources with Projects
+  unfolded draws none of them and does not scroll; one archived or given back from a terminal leaves it or comes back
+  with nothing read by hand, the channels given back and archived again likewise; the search of everything finds one with Archived beside it, and
   its link opens it with Archived at its head, where Unarchive puts it back in Resources.
 - `archivedhead.mjs`: an archived channel's and an archived conversation's head (card 1457): the title's words,
   the Archived mark and Unarchive on one centre line, by their boxes within half a pixel and by the letters drawn

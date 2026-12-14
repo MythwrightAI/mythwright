@@ -64,20 +64,23 @@ impl Handles {
         Ok(implied)
     }
 
-    /// The keys of the channels among `implied` that are archived, a conversation as any (card 1456: 83 archived
-    /// conversations filled the owner's panel). An archived channel is listed where archived things are asked for (the
-    /// Archived part of the channels), and found by search and by its link, so its node is drawn nowhere in a tree,
-    /// and is back where it stood once it is given back. A link to one is somebody's own and stays. Asked once, of
-    /// the channels `by` reads: one they read none of is none of theirs to draw either.
-    async fn archived(&self, implied: &[String], by: &Principal) -> HashSet<String> {
-        if !implied.iter().any(|key| key.starts_with("channel:")) {
+    /// The keys among `keys` that name an archived channel, a conversation as any, by itself or by a link to it (card
+    /// 1456: 83 archived conversations, and an archived channel, filled the owner's panel). An archived channel is
+    /// listed where archived things are asked for (the Archived part of the channels and of the inbox), and found by
+    /// search and by its address, so it is drawn nowhere in a tree, and is back where it stood once it is given back.
+    /// Asked once, of the channels `by` reads: one they read none of is none of theirs to draw either.
+    async fn archived(&self, keys: &[String], by: &Principal) -> HashSet<String> {
+        let of_channel = |key: &str| link_of(key).unwrap_or(key).starts_with("channel:");
+        if !keys.iter().any(|key| of_channel(key)) {
             return HashSet::new();
         }
         let read = self.studio.channels.readable(by).await.unwrap_or_default();
-        read.into_iter()
+        let gone: HashSet<String> = read
+            .into_iter()
             .filter(|channel| channel.archived.is_some())
             .map(|channel| format!("channel:{}", channel.id))
-            .collect()
+            .collect();
+        keys.iter().filter(|key| gone.contains(link_of(key).unwrap_or(key))).cloned().collect()
     }
 
     /// Whether `by` may follow what `key` names.
@@ -95,9 +98,10 @@ impl Handles {
         let id = self.studio.workspaces.get(workspace).await?.id;
         let kept = self.kept(&id).await?;
         let implied = self.implied(&id).await?;
-        let archived = self.archived(&implied, by).await;
+        let keys: Vec<String> = kept.things().into_iter().chain(implied.iter().cloned()).collect();
+        let archived = self.archived(&keys, by).await;
         let mut may = HashSet::new();
-        for key in kept.things().into_iter().chain(implied.iter().cloned()) {
+        for key in keys {
             if !archived.contains(&key) && self.follows(&key, by).await {
                 may.insert(key);
             }
