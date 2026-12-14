@@ -129,3 +129,13 @@ fn only_a_clean_web_or_mail_address_is_handed_to_the_system_to_open() {
         assert_eq!(desktop::outside_address(refused), None, "{refused:?}");
     }
 }
+
+#[test]
+fn each_daemons_window_keeps_a_web_profile_of_its_own() {
+    let settings = std::path::Path::new("settings");
+    let one = desktop::web_profile(settings, "http://127.0.0.1:7700");
+    let other = desktop::web_profile(settings, "http://127.0.0.1:7701/");
+    assert_eq!(one, settings.join("window").join("127.0.0.1-7700"));
+    assert_ne!(one, other, "another port is another daemon");
+    assert!(one.starts_with(settings));
+}

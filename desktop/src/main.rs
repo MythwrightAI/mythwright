@@ -156,7 +156,9 @@ fn main() -> ExitCode {
     // At once on the loading screen (card 1310): whatever is slow, a daemon started or a link asked of WSL's program
     // (a cold `wsl.exe` takes seconds), is waited on with the window already shown, and it goes on from there.
     let first = kernel::booting::first(kernel::booting::shipped().len());
-    let builder = WebViewBuilder::new().with_html(desktop::loading_page(first));
+    // A profile of its own, by its daemon's address: no other program's window shares its cookies (card 1392).
+    let mut profile = wry::WebContext::new(Some(desktop::web_profile(&brand::config_dir(), &url)));
+    let builder = WebViewBuilder::new_with_web_context(&mut profile).with_html(desktop::loading_page(first));
     let builder =
         builder.with_initialization_script(desktop::page_setup(framing)).with_ipc_handler(move |request| {
             if let Some(ask) = Ask::from_message(request.body()) {
@@ -281,6 +283,8 @@ fn main() -> ExitCode {
 
     let mut settling = placed::Settling::default();
     event_loop.run(move |event, _, control_flow| {
+        // The profile lives as long as its web view.
+        let _ = &profile;
         match event {
             Event::UserEvent(Heard::Opening(opening)) => {
                 let gone = match &opening {

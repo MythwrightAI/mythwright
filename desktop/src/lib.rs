@@ -141,6 +141,21 @@ fn authority(url: &str) -> Option<&str> {
     (!authority.is_empty()).then_some(authority)
 }
 
+/// Where the window's web view keeps what it keeps (cookies, storage, its
+/// cache) for the daemon at `daemon`, under the product's settings in
+/// `settings`: a folder of its own for each daemon, by its address. A
+/// browser's cookies go by the name and not the port, so two windows on
+/// one machine's loopback sharing the system's usual profile would share
+/// them; this window shares its profile with no other program and no other
+/// daemon's window (card 1392). A session is never taken on its cookie
+/// alone besides: every request also carries the page's key.
+pub fn web_profile(settings: &Path, daemon: &str) -> PathBuf {
+    let address = authority(daemon).unwrap_or("elsewhere");
+    let named: String =
+        address.chars().map(|ch| if ch.is_ascii_alphanumeric() || ch == '.' { ch } else { '-' }).collect();
+    settings.join("window").join(named)
+}
+
 /// Whether the product's daemon is answering at `url`. Something else
 /// listening on the port is not an answer.
 pub fn answers(url: &str) -> bool {
