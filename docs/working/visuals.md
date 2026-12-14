@@ -54,6 +54,50 @@ Visuals made before this said `{ visual: 'play' | 'pause' | 'seek', at }`
 and `{ visual: 'time', at, playing }`; the client still speaks that to a
 page that speaks it, which plays, pauses and scrubs.
 
+## The simulation contract
+
+A simulation whose model is checked and swept headless (`std/simulate`,
+spec @-topics-1377) keeps its model apart from its view. The model is
+plain JavaScript, with no TypeScript and no `export`:
+
+```js
+var meta = {
+  params: [{ name: "arrive", kind: "number", default: 0.4 }],   // name, kind, default, and a range where it has one
+  measures: [{ name: "waiting", unit: "requests", min: 0 }],     // name, unit, and min or max where it has them
+};
+function init(params, seed) { /* the starting state, plain values */ }
+function step(state) { /* the next state, plain values; changes nothing else */ }
+function measures(state) { /* { step, waiting, ... }: the step it is at, and each measure, a number */ }
+function holds(state) { /* optional: a sentence for each thing that does not hold, none where all do */ }
+```
+
+- **A pure function of its state.** It touches no clock, no randomness but
+  what it draws from its seed and keeps in its state, and no screen. The
+  state goes in and comes back as JSON at every call, so nothing is lost
+  when the engine is started afresh (every 20,000 calls, `warm::CALLS_KEPT`).
+- **The player keeps the state.** It turns `{ mythwright: 'sim', do: 'step' }`
+  and its siblings above into calls of `step`, and answers with `measures`.
+- **Who owns what.** The contract, the headless checks and runs, the table
+  and publishing are the factory's; the player is the visual layer's;
+  heavy compute and video are the compute layer's; the model its author's.
+
+**`sim.check`** (`modules::simmed`, card 1423) holds a model to it on the
+engine kept warm (`modules::warm`), each failure a sentence:
+
+| It checks | How |
+|---|---|
+| It loads and says its `meta` | its text compiled, `meta.params` and `meta.measures` read |
+| Each call answers as the contract says | `init` and `step` give a state, `measures` its step and each measure a number |
+| It reads no clock, no other randomness | `Date`, `Date.now`, `performance.now` and `Math.random` watched as it runs |
+| It keeps nothing of its own | a step asked twice of one state, and each seed run twice, answer the same |
+| Its measures hold | each within its `min` and `max`, and `holds` says nothing |
+| It stays within fuel, memory and time | each call held as every call of the engine is: stopped, it is said so |
+
+It is handed the model's text (read with `fs.read`), its `params`, the
+`seeds` (1 and 2), `steps` (100) and `fuel` each call may spend; it says
+`passed`, `reasons`, `meta`, `params`, `ended` (the last measures of each
+seed) and `calls`. Tested by the modules suite's `simmed.rs`.
+
 ## The keys
 
 All are commands (`ui/src/simcommands.ts`, `simframes.ts`; the protocol's

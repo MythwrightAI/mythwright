@@ -47,6 +47,8 @@ pub mod kept;
 pub mod said;
 pub mod script;
 pub mod shipped;
+pub mod simacted;
+pub mod simmed;
 pub mod system;
 pub mod warm;
 

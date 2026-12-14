@@ -209,6 +209,8 @@ page actions/set.md
 page actions/shell.md
 page actions/sides.cross.md
 page actions/sides.owed.md
+page actions/sim.check.md
+page actions/sim.sweep.md
 page actions/source.follow.md
 page actions/source.load.md
 page actions/source.read.md
