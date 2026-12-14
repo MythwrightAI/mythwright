@@ -91,6 +91,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/people", Factory("shows people, never membership (L13)")),
     ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
     ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
+    (
+        "/api/begin",
+        Door(
+            "D1: each step asks that whoever asks opens the project it names, before it is done (`setup::started`)",
+        ),
+    ),
     ("/api/projects", Door("D8: the list, of the projects opened; one made is its maker's")),
     (
         "/api/workspaces",

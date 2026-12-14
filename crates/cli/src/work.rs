@@ -274,6 +274,9 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         Some("environment" | "environments") => return crate::environs::run(client, args).await,
         Some("branches") => return crate::environs::branches(client, args).await,
         Some("git") => return crate::gitseen::run(client, args).await,
+        Some("brief" | "interview" | "team" | "workspace" | "build") => {
+            return crate::begunsteps::run(client, args).await;
+        }
         Some("create") => {
             // A setup the factory keeps, by its name, in the place of its default.
             let setup = args.value("setup");

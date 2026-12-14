@@ -358,6 +358,9 @@ pub(crate) async fn run(
             let lines = hits.map(|hit| format!("- {} {}", text(hit, "kind"), text(hit, "title")));
             listed(lines.collect(), "Nothing was found.", &format!("search {}", words.join(" ")))
         }
+        key if crate::begunsteps::KEYS.contains(&key) => {
+            return crate::begunsteps::run(routes, who, here, key, said).await;
+        }
         "approve" | "decline" => {
             return crate::approving::run(routes, who, here, key == "approve", said).await;
         }

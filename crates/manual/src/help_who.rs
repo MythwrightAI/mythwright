@@ -571,6 +571,12 @@ inbox hold neither until they are given it (`{cli} help key`,
         "project" | "projects" => format!(
             "{cli} project list | project tree <project> | project forget <project>
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project brief <name> [--brief TEXT]
+{cli} project interview <project> [--blueprint NAME] [--agent NAME]
+{cli} project team <project> propose <file>
+{cli} project team <project> apply
+{cli} project workspace <project> <file>
+{cli} project build <project>
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name> [--id <new-id> [--move-folder]]
 {cli} project aliases [--days N]
@@ -622,6 +628,27 @@ starts with: what is listed above is what ships, and a factory may keep
 setups of its own, saved from the dialog that adds a project, one of them
 its default. `--setup NAME` sets it up as the setup the factory keeps
 under that name, `--with` and `--without` naming rows of it.
+
+A new project's first steps are each one command, and the same asked of
+the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by
+a process such as an interview's gates. Each takes `projects:begin` and
+nothing more, and is done as you, credited to you:
+
+  project brief      a project from a brief: its board, library and channel,
+                     no team yet; `--brief` is its first page, `Brief`
+  project interview  its interview started: `std/guided` unless `--blueprint`
+                     names another, its steps worked by `--agent`
+  project team       `propose <file>` writes the team a file of the project
+                     says as a draft, which changes nothing; `apply` applies
+                     it, giving the project a fleet where it has none
+  project workspace  environments, a pipelines file and pages, from a TOML
+                     file of the project: `environments = [...]`,
+                     `pipelines = \"\"\"...\"\"\"` and `[[pages]]` with `title`, `body`
+  project build      the cards of its first column that wait on nothing
+                     still open moved to Ready
+
+An environment and a pipeline run commands, so they take what they take by
+hand; the rest is done holding what its step needs.
 
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none

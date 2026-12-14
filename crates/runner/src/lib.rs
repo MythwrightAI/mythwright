@@ -24,6 +24,7 @@ mod comparing;
 pub mod copy;
 mod current;
 pub mod deepest;
+mod door;
 mod downgraded;
 mod elsewhere;
 mod engine;

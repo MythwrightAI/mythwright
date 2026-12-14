@@ -639,6 +639,13 @@ fn what_an_event_takes_is_read_by_the_one_question_and_by_nothing_that_hands_an_
 /// event may have set off.
 const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/runner/src/door.rs",
+        "let source = Source { actor: Some(principal.actor()), ..Source::default() };",
+        1,
+        "an action asked at a door (`Engine::act`): no event set it off and there is no run, so what its lines say \
+         comes from whoever asked, as what they asked for does",
+    ),
+    (
         "crates/runner/src/run.rs",
         "takes: None,",
         1,

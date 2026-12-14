@@ -354,6 +354,14 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   method that writes a file. A library's document written so is changed
   as its file is. Reading stays `projects:read`. Tests: the API suite's
   `fileswrite.rs`, the kernel suite's `scopes.rs`.
+- `projects:begin` (card 1422) is a new project's first steps and nothing
+  else: a project begun from a brief, its interview started, its team
+  proposed and applied, its workspace set up and its first cards made
+  ready (`setup::started`). Each step is done as whoever asks, holding for
+  that step, in a project they open, what its actions take (`HOLDS`) and
+  no more, so the bot's ceiling holds it without `projects:write`.
+  Making an environment and applying a pipelines file run commands, and
+  take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

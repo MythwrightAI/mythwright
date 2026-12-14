@@ -1,0 +1,29 @@
+//! A new project's first steps from the command line (card 1422): `project
+//! brief`, `project team <project> propose|apply` and `project build`, each
+//! asked of the daemon's route for it, as the bot and the API ask the same.
+
+use crate::Rig;
+
+#[tokio::test]
+async fn a_project_is_begun_from_a_brief_given_its_team_and_started_building_from_the_command_line() {
+    let rig = Rig::signed_in().await;
+    let begun = rig.run(&["project", "brief", "Shop", "--brief", "A shop that sells shelves."]).await.ok();
+    assert!(begun.contains("begun from its brief: shop"), "{begun}");
+    let team =
+        "kind = \"team\"\nname = \"shop\"\n\n[[agents]]\ntitle = \"builder\"\ncount = 1\nrole = \"worker\"\n";
+    std::fs::write(rig.project("shop").join("team.toml"), team).unwrap();
+    let proposed = rig.run(&["project", "team", "shop", "propose", "team.toml"]).await.ok();
+    assert!(proposed.contains("nothing changes until"), "{proposed}");
+    let listed = rig.run(&["record", "list", "shop", "agents"]).await;
+    assert_ne!(listed.code, 0, "a proposal changes nothing: {}", listed.out);
+    let applied = rig.run(&["project", "team", "shop", "apply"]).await.ok();
+    assert!(applied.contains("applied: its team file is at version"), "{applied}");
+    let listed = rig.run(&["record", "list", "shop", "agents"]).await.ok();
+    assert!(listed.contains("builder"), "{listed}");
+    rig.run(&["board", "add", "shop", "Shelves"]).await.ok();
+    let built = rig.run(&["project", "build", "shop"]).await.ok();
+    assert!(built.contains("1 moved to be worked, 0 waiting"), "{built}");
+    // A flag the step does not read is refused before anything is sent.
+    let refused = rig.run(&["project", "build", "shop", "--brief", "x"]).await;
+    assert!(refused.err.contains("takes no `--brief`"), "{}", refused.err);
+}

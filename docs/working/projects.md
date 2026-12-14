@@ -489,6 +489,34 @@ environment holds.
   only to whoever may read it, and the command line prints the command that
   ends each.
 
+## A new project's first steps (card 1422)
+
+Six narrow actions carry a new project from its brief to building, each
+under `projects:begin` (spec @-topics-1377, decision 0044). They are
+registered by `setup::started` and done by the runner as whoever asks.
+
+| Action | What it does | Done by |
+|---|---|---|
+| `project.brief` | A project with its board, library and channel, no fleet; the brief its page | `project.begin`, `channel.ensure`, `page.make` |
+| `interview.start` | Its interview begun once (`std/guided` unless named), keyed `interview` | `Engine::apply` |
+| `team.propose` | The team file written as a draft (`<product>/drafts/teams/`), changing nothing | the project's files |
+| `team.apply` | Its fleet given where it has none, then the draft applied as its team file | `std/project`'s `fleet`, `Settings::apply` |
+| `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
+| `build.start` | The first column's cards that wait on nothing still open moved to `ready` | `board.list`, `board.move` |
+
+**Every door is one path.** A blueprint's step calls the action; the API's
+`POST /api/begin/<step>`, the command line's `project brief|interview|team|
+workspace|build` and the bot's same lines ask `Engine::act`, which does the
+action as a step would, with no run around it (`runner`'s `door.rs`).
+
+**Each step is credited to whoever asked** (decision 0024), said once as
+`project.begin.step` with `action`, `project` and `by`. An action done by
+others asks them through `ActionCx::call`, as whoever asked, holding what the
+step needs. `std/conductor` is not changed: it stays a supervisor.
+
+**Tested** by the API suite's `firststeps.rs` and the CLI suite's
+`firststeps.rs`.
+
 ## Pipelines and triggers
 
 - A pipeline's steps run behind the wall, as whoever applied

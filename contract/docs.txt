@@ -44,6 +44,7 @@ page actions/board.settle.md
 page actions/board.update.md
 page actions/board.waits.md
 page actions/branches.follow.md
+page actions/build.start.md
 page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
@@ -120,6 +121,7 @@ page actions/inbox.tell.md
 page actions/instance.live.md
 page actions/instance.start.md
 page actions/instance.stop.md
+page actions/interview.start.md
 page actions/item.passes.md
 page actions/items.passed.md
 page actions/keep.md
@@ -152,6 +154,7 @@ page actions/process.owed.md
 page actions/profile.change.md
 page actions/profile.set.md
 page actions/project.begin.md
+page actions/project.brief.md
 page actions/project.create.md
 page actions/project.scan.md
 page actions/project.set_up.md
@@ -221,7 +224,9 @@ page actions/sync.shape.md
 page actions/sync.write.md
 page actions/system.answer_as.md
 page actions/system.check.md
+page actions/team.apply.md
 page actions/team.checked.md
+page actions/team.propose.md
 page actions/tells.whom.md
 page actions/text.put.md
 page actions/tickets.checked.md
@@ -252,6 +257,7 @@ page actions/work.owed.md
 page actions/work.started.md
 page actions/work.turn.md
 page actions/work.worked.md
+page actions/workspace.set_up.md
 page commands/actions.md
 page commands/agent.md
 page commands/apart.md
@@ -602,6 +608,7 @@ page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
+page events/project.begin.step.md
 page events/project.branch.moved.md
 page events/project.connect.changed.md
 page events/project.connect.changing.md

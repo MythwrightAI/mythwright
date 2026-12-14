@@ -53,6 +53,12 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("projects:read", "list projects and read their files"),
     ("projects:write", "create projects and change their files"),
     (
+        "projects:begin",
+        "begin a project from a brief and carry it through its first steps, and nothing else of a project: its \
+         interview started, its team proposed and applied, its environments and pages set up and its first cards \
+         made ready; each step does only what it says, as whoever asks",
+    ),
+    (
         "files:write",
         "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
          files, its own blueprints, nor the application project's files, which take `projects:write`",
@@ -310,6 +316,11 @@ pub const FILES: &str = "files";
 
 /// What changing projects takes, of which writing their files ([`FILES`]) is a part.
 pub const PROJECTS_WRITE: &str = "projects:write";
+
+/// What carrying a new project through its first steps takes, and nothing else of a project (card 1422): its holder
+/// begins one from a brief, starts its interview, proposes and applies its team, sets its workspace up and makes its
+/// first cards ready, each as whoever asks.
+pub const PROJECTS_BEGIN: &str = "projects:begin";
 
 /// The scopes one of an area is a part of beside its area, as `run:<name>` is of `blueprints:run`: holding
 /// that scope holds every one of the area.
