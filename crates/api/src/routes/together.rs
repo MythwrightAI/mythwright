@@ -11,6 +11,11 @@
 //! there, decision 0012), refused in the same words. Nothing here decides who may read what. Only reads: a `GET`, never
 //! this route itself, and never a stream (the event stream, a file sent in parts), which is answered as refused,
 //! unread, to be asked alone.
+//!
+//! Each is asked at rest (`Principal::at_rest`), as the bot and the runner ask: what is held only while elevated is a
+//! person's act done directly, and the record of elevated access writes each by its own address, which a read asked
+//! inside this one has none of (`routes::elevated::layer`). So a read that takes elevation, a kept channel one is not
+//! in, is refused here in the elevate kind even to a session elevated now, and is asked alone, where it is written down.
 
 use axum::Router;
 use axum::body::{Body, HttpBody};
@@ -123,7 +128,8 @@ async fn one(routes: Router, who: &Principal, path: String) -> Vec<u8> {
         Ok(request) => request,
         Err(err) => return said(StatusCode::BAD_REQUEST, format!("`{path}` could not be asked: {err}")),
     };
-    request.extensions_mut().insert(crate::commands::Within(who.clone()));
+    // At rest: an elevated read asked in here would go unrecorded (the module's doc).
+    request.extensions_mut().insert(crate::commands::Within(who.at_rest()));
     let Ok(response) = routes.oneshot(request).await;
     let status = response.status();
     let json = response
