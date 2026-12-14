@@ -8,6 +8,8 @@
 /* A little room between the grip and the words, as other editors keep: padding inside the handle on its right, so the
    handle still touches the words (the pointer never leaves the editor on its way to it) while its dots stand clear. */
 .page > .block-handle { padding-right: calc(6px * var(--tall)); }
+/* Where the margin has room for the grip and not for that room too, the room gives way (`write/handle.ts`). */
+.page > .block-handle[data-tight] { padding-right: 0; }
 .block-handle[data-shown="false"] { visibility: hidden; pointer-events: none; }
 .block-handle[data-room="grip"] .block-add { display: none; }
 .block-handle button { justify-content: center; width: calc(22px * var(--tall)); height: calc(24px * var(--tall)); padding: 0; border: 0; border-radius: calc(5px * var(--round)); background: transparent; color: var(--faint); font: calc(18px * var(--size))/1 var(--sans); }

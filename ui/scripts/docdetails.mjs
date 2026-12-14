@@ -111,7 +111,7 @@ try {
   const now = await read();
   const said = JSON.stringify(now.lines.map((one) => [one.label, Math.round(one.dt.left), Math.round(one.dd.left), one.size]));
   const labels = now.lines.map((one) => one.label);
-  expect(`the properties first, then both groups, got ${labels}`, labels[0] === 'Title' && labels[1] === 'Tags' && labels[2] === 'Public' && labels[3] === 'Template' && labels.indexOf('Discussion') > 3 && ['Under', 'Made', 'Path', 'Library', 'Size'].every((one) => labels.includes(one)));
+  expect(`the properties first, then both groups, got ${labels}`, labels[0] === 'Title' && labels[1] === 'Tags' && labels[2] === 'Public' && labels[3] === 'Web page' && labels[4] === 'Template' && labels.indexOf('Discussion') > 4 && ['Under', 'Made', 'Path', 'Library', 'Size'].every((one) => labels.includes(one)));
   expect(`Public said once, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
   const first = now.lines[0];
   expect(`every label at one left, each the same size, ${said}`, now.lines.every((one) => Math.abs(one.dt.left - first.dt.left) <= 0.5 && one.size === first.size));

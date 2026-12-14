@@ -309,12 +309,26 @@ try {
 
   // ── A reading of Shop's tables that failed ────────────────────────────
   const shopTables = (asked) => asked.pathname === '/api/collections' && asked.searchParams.get('project') === 'shop';
+  // Asked with the page's other reads of the moment, Shop's tables go in one `GET /api/together` (card 1296).
+  const gets = (asked) => asked.searchParams.getAll('get').map((one) => new URL(`/api${one}`, asked));
+  const withShopTables = (asked) => asked.pathname === '/api/together' && gets(asked).some(shopTables);
+  /** Each reading of Shop's tables failing where `fails()` says: alone, its connection cut; asked together, its one answer refused and the others as they came. */
+  const failingTables = (page, fails) =>
+    Promise.all([
+      page.route(shopTables, async (route) => ((await fails()) ? route.abort('connectionreset') : route.continue())),
+      page.route(withShopTables, async (route) => {
+        if (!(await fails())) return route.continue();
+        const came = await route.fetch();
+        const { answers } = await came.json();
+        const at = gets(new URL(route.request().url())).findIndex(shopTables);
+        answers[at] = { get: answers[at].get, status: 503, body: { error: { kind: 'unavailable', message: 'Cut by the check.' } } };
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answers }) });
+      }),
+    ]);
   const unreadNote = (page) => shop(page).locator('[data-tables-unread="shop"]');
   // Failed once: asked again by itself, and its tables come in with nothing said.
   let failedOnce = 0;
-  const once = await signedIn(undefined, (page) =>
-    page.route(shopTables, (route) => (failedOnce++ === 0 ? route.abort('connectionreset') : route.continue())),
-  );
+  const once = await signedIn(undefined, (page) => failingTables(page, () => failedOnce++ === 0));
   await unfold(once, 'Shop');
   for (const name of ['Insights', 'Board', 'Ideas', 'Docs']) await line(once, name).waitFor();
   expect(`Shop's tables read again after one failed, got ${failedOnce} readings`, failedOnce >= 2);
@@ -325,11 +339,12 @@ try {
   let spent = null;
   const allSpent = new Promise((done) => (spent = done));
   const every = await signedIn(undefined, (page) =>
-    page.route(shopTables, (route) => {
-      if (!failing) return route.continue();
+    failingTables(page, async () => {
+      if (failing === 'until Try again') return !(await page.evaluate(() => window.triedAgain === true));
+      if (!failing) return false;
       // The first reading and the three it asks again by itself (`TABLE_TRIES`).
       if (++failures >= 4) spent();
-      return route.abort('connectionreset');
+      return true;
     }),
   );
   await unfold(every, 'Shop');
@@ -349,7 +364,10 @@ try {
   await resourcesOf(every).waitFor();
   await unreadNote(every).waitFor();
   await spentAgain;
-  failing = false;
+  // Answering from the moment Try again is pressed, and not before: any word the stream brings meanwhile (the page's own
+  // settings kept as it starts) asks again, and a reading that came in by it took the note and its button away.
+  await every.evaluate(() => document.addEventListener('click', (event) => event.target.closest?.('[data-tables-unread]') && (window.triedAgain = true), true));
+  failing = 'until Try again';
   await unreadNote(every).getByRole('button', { name: 'Try again', exact: true }).click();
   await line(every, 'Ideas').waitFor();
   await unreadNote(every).waitFor({ state: 'detached' });
@@ -357,7 +375,7 @@ try {
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;
-  const said = reads.filter((one) => one.what.startsWith('GET /api/collections') || one.came !== '200');
+  const said = reads.filter((one) => one.what.startsWith('GET /api/collections') || one.what.includes('project%3Dshop') || one.came !== '200');
   if (said.length > 0) console.error(`reads of tables, and reads that failed or were never answered:\n${said.map((one) => `  ${one.page}: ${one.what}: ${one.came}`).join('\n')}`);
 } finally {
   await browser?.close();

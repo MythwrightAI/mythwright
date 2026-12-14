@@ -237,6 +237,13 @@ try {
       await pressUntil(page, 'F6', (now) => now.pane === 'page', 'the page', 7);
       for (const key of ['Tab', 'Shift+Tab']) for (let n = 0; n < 60 && !(await page.evaluate(() => document.activeElement?.isContentEditable === true)); n += 1) await page.keyboard.press(key);
       await hold("a block's menu (Ctrl+/)", () => page.keyboard.press('Control+Slash'));
+      // Put away, the block's menu gives the keyboard to the grip it is drawn under, and Escape again gives it to the
+      // words (`handled.mjs`); where the page's margin has no room for the grip it is not shown, and the words have it at once.
+      const onGrip = () => page.evaluate(() => document.activeElement?.classList.contains('block-grip') === true);
+      if (await onGrip()) {
+        await page.keyboard.press('Escape');
+        for (let n = 0; n < 10 && (await onGrip()); n += 1) await frames(page);
+      }
       expect(`the keyboard back in the page's words, got ${(await where(page)).what}`, await page.evaluate(() => document.activeElement?.isContentEditable === true));
     });
     await step(page, 'Settings', async () => {

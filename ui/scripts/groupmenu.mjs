@@ -121,7 +121,8 @@ try {
   expect(`the ⋯ shown at the right of the shop's head, got ${JSON.stringify(boxes)}`, Number(boxes.shown) === 1 && boxes.dots[1] <= boxes.row[1] + 0.5 && boxes.dots[0] > boxes.name);
   await page.screenshot({ path: `${out}/groupmenu-1-pointed-${scheme}.png` });
   await opened(page, 'shop');
-  expect(`what the project's own menu does with it, got "${await lines(page)}"`, (await lines(page)) === 'New channel… | Rename… | Move to… | Move to Trash…');
+  // Change id… since card 1326, offered to whoever manages the factory, as the owner does.
+  expect(`what the project's own menu does with it, got "${await lines(page)}"`, (await lines(page)) === 'New channel… | Rename… | Change id… | Move to… | Move to Trash…');
   await page.screenshot({ path: `${out}/groupmenu-2-menu-${scheme}.png` });
 
   // New channel… makes one of the shop's, asking no workspace.
@@ -198,7 +199,7 @@ try {
     return { left: menu.left, right: menu.right, top: menu.top, bottom: menu.bottom, width: window.innerWidth, height: window.innerHeight };
   });
   expect(`the menu inside the screen, got ${JSON.stringify(fits)}`, fits.left >= 0 && fits.right <= fits.width + 0.5 && fits.top >= 0 && fits.bottom <= fits.height + 0.5);
-  expect(`the same lines on a phone, got "${await lines(small)}"`, (await lines(small)) === 'New channel… | Rename… | Move to… | Move to Trash…');
+  expect(`the same lines on a phone, got "${await lines(small)}"`, (await lines(small)) === 'New channel… | Rename… | Change id… | Move to… | Move to Trash…');
   await small.screenshot({ path: `${out}/groupmenu-4-phone-${scheme}.png` });
   expect(`no error on the pages, got ${problems.join(' | ')}`, problems.length === 0);
   console.log(`groupmenu: ok (${out}/groupmenu-*.png)`);

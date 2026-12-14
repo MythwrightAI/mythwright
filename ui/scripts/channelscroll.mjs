@@ -159,10 +159,10 @@ try {
   // A channel is read its newest two hundred at a time (`api.messages`).
   const DRAWN = Math.min(SAID, 200);
   await page.waitForFunction((drawn) => document.querySelectorAll('.channel > .split .messages > .message').length >= drawn, DRAWN);
-  // At its newest message, as a channel is opened.
+  // At its newest message, as a channel is opened: the list's last message, the line saying who is typing under it (card 1176).
   await page.waitForFunction(() => {
     const box = document.querySelector('.channel > .split .messages');
-    return box && box.scrollHeight - box.scrollTop - box.clientHeight < 2 && box.lastElementChild?.textContent.includes(`Message`);
+    return box && box.scrollHeight - box.scrollTop - box.clientHeight < 2 && [...box.querySelectorAll(':scope > .message')].at(-1)?.textContent.includes(`Message`);
   });
 
   const cdp = await page.context().newCDPSession(page);
