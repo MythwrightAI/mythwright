@@ -1,0 +1,103 @@
+# A row for each measure of the design-storage experiment (`design-storage.measured`), said by its programs
+# (`bench/run.mjs --emit`): which way of keeping a design document it measured (entrant), at which size, in which
+# session, what, and how much. A row is known by its run, entrant, size, session and measure (`row`): a run said
+# again changes its rows and makes none twice.
+name = "Design storage"
+fills = "design-storage"
+
+[source]
+kind = "event"
+topic = "design-storage.measured"
+
+[sync]
+when = "each"
+key = "row"
+deletes = "trash"
+history = true
+
+[[views]]
+name = "By session"
+sort = "session"
+
+[[views]]
+name = "By entrant"
+sort = "entrant"
+group = "entrant"
+
+[[views]]
+name = "By measure"
+sort = "measure"
+group = "measure"
+
+[[fields]]
+from = "row"
+to = "row"
+kind = "text"
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "run"
+to = "run"
+kind = "text"
+
+[[fields]]
+from = "entrant"
+to = "entrant"
+kind = "choice"
+of = ["A", "B", "C1", "C2", "C3"]
+colours = { A = "orange", B = "blue", C1 = "green", C2 = "purple", C3 = "yellow" }
+description = "A: one graph in one file. B: a file per thing, no graph (the library today). C: a graph across files, a file per component or screen (C1), per layer group (C2), per page (C3)."
+
+[[fields]]
+from = "size"
+to = "size"
+kind = "choice"
+of = ["page", "app", "large"]
+description = "The document: about 50 nodes (page), 500 (app) or 5,000 (large), made from the same seed for every entrant."
+
+[[fields]]
+from = "session"
+to = "session"
+kind = "number"
+description = "1 edits and drawing again, 2 undo, 3 branches, 4 git, 5 several files with a restart, 6 a blueprint draws again, 7 agents' tasks."
+
+[[fields]]
+from = "measure"
+to = "measure"
+kind = "text"
+
+[[fields]]
+from = "value"
+to = "value"
+kind = "number"
+
+[[fields]]
+from = "unit"
+to = "unit"
+kind = "text"
+
+[[fields]]
+from = "repeats"
+to = "repeats"
+kind = "number"
+description = "How many times a timing was taken; its value is the middle one."
+
+[[fields]]
+from = "spread"
+to = "spread"
+kind = "number"
+description = "The slowest timing less the fastest, over the middle one: 0.5 is a spread of half the figure."
+
+[[fields]]
+from = "fastest"
+to = "fastest"
+kind = "number"
+
+[[fields]]
+from = "note"
+to = "note"
+kind = "text"

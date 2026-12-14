@@ -148,6 +148,7 @@ mod designagent;
 mod designlib;
 mod designpages;
 mod designsite;
+mod designstored;
 mod designtogether;
 mod designtopics;
 mod devices;
