@@ -3942,6 +3942,63 @@ The two scripts' cases are files of their own (`behaviours/std/cases/`), a
 function `cases()` the meta calls, joined before each text by `concat!` in
 `behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.
 
+## As built: a guided process (`std/guided`, card 1419)
+
+A long piece of agent work is a guided process: steps that are rows of a
+table of the project, worked one at a time by an agent, checked, and gated
+as the project's mode says (decision 0044, spec @-topics-1377). It is two
+small blueprints in JavaScript, proved there before any Rust, under the
+names a later Rust one would keep.
+
+- **`std/guided` 1** reads its steps from a table (`steps` unless `table`
+  says another), made with its fields where there is none: `title`,
+  `order`, `learn`, `who`, `checks`, `file`, `gate`, `asks`, `optional`,
+  `rounds`. A person edits the rows in the client, with `mw record` or
+  from an application; the next step reads them as they stand then.
+- **`std/guided-step` 1** works one step to its end, and is called once
+  for each step the process comes to (`step-<n>`). So the process decides
+  two things a step (the rows read, and the call), and twenty steps are
+  some forty decisions of the 256 one run may make. Past a hundred steps
+  a process hands the rest on to a call of itself (`rest`), with what was
+  approved; a step near 200 decisions ends `again`, and is called anew.
+- **A step is pinned by its row's id**, never its place. The next is the
+  one after it as the rows stand once it ends; where its row was taken
+  away, the first after it of those read before that are left.
+
+**A step's rounds.** Each round the step's agent is asked in the words of
+`guided.md` (`guided/file.md`, `guided/reasons.md`, `guided/changes.md`),
+in a conversation of the step's own (`guided:<instance>`), with what the
+last round's checks found and what a person asked for. Its checks are
+then run; one that fails goes back with its sentence, up to the row's
+`rounds` (the process's, 3, where it says none). When they run out, a
+person is asked in every mode: Try again (their words are the next
+round's), Skip where the step is optional, Back to an earlier step, or
+Stop. A process never fails for a step's checks.
+
+**Gates.** A press is a choice of a `decide` block in the process's
+channel, named `g-<instance>-<n>`, for people only: no agent approves its
+own work. The wait on `channel.decided` is decided with the post that asks,
+before it, so a press cannot come between them.
+
+| Mode | A step whose checks pass |
+|---|---|
+| `guided` | Waits for a press, unless its row says `gate` false |
+| `autopilot` (the default) | Goes on at once, unless its row `asks` to spend, publish or delete |
+
+A press says where the process goes: Approve, the next step; Changes
+asked, another round in the person's words; Skip; Back to a step, which
+withdraws the approval of that step and of every one after it; or Stop.
+The process ends `done` with `approved` and `skipped` (rows' ids), or
+`stopped`.
+
+**Tested** by the API suite's `guided.rs`: three steps under autopilot with
+no press, a step that publishes waiting under autopilot, each gate pressed
+under guided with changes asked reaching the agent, an agent refused a
+press, rows reordered and taken away while a step waits, going back and
+skipping, rounds run out asking a person, and twenty steps well under the
+ceiling. `guidedplayed.rs` plays three steps under guided stopped at each
+place it is asked to try.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

@@ -227,6 +227,8 @@ mod graphed;
 mod greeted;
 mod grouped;
 mod guarded;
+mod guided;
+mod guidedplayed;
 mod halfdone;
 mod handed;
 mod hearing;
