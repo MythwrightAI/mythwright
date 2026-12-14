@@ -310,3 +310,55 @@ async fn a_project_given_another_id_even_stopped_anywhere_has_its_fleet_take_a_n
         a_card_goes_round(&rig).await;
     }
 }
+
+/// Card 1441: the channel a project's fleet reports in, named after the project, takes its new id with it, and the
+/// fleet goes on reporting there under it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_given_another_id_has_its_fleets_channel_called_by_it_and_the_fleet_reports_there() {
+    let (mut rig, _at) = crate::fleets::rig().await;
+    fleet_renamed(&mut rig, None).await;
+    let listed = rig.read("/api/channels").await;
+    let names: Vec<&str> =
+        listed["channels"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
+    assert!(names.contains(&"argofab"), "{names:?}");
+    assert!(!names.contains(&"shop"), "{names:?}");
+    let changed = rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+    assert_eq!(changed.data["carried"]["channel"], true, "{}", changed.data);
+}
+
+/// Card 1441: a channel called by the old id that is not the project's keeps its name, and the change of id is said
+/// there with why and how to call it by the new; nothing is said in a channel of another's called by the new id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_channel_called_by_the_old_id_that_is_not_the_projects_keeps_its_name_and_hears_why() {
+    for (taken, why) in [(false, "nobody's"), (true, "taken")] {
+        let mut rig = Rig::new().await;
+        rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+        // Made for no project, so a workspace's.
+        rig.send("/api/channels", json!({ "name": "shop" })).await;
+        if taken {
+            rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
+            rig.send("/api/channels", json!({ "name": "argofab", "project": "yard" })).await;
+        }
+        change(&rig).await;
+        rig.stop().await;
+        rig.start().await;
+        let changed = rig.event("project.id.changed", |event| event.data["was"] == "shop").await;
+        assert_eq!(changed.data["carried"]["channel"], false, "{}", changed.data);
+        assert_eq!(changed.data["carried"]["channel_kept"], why, "{}", changed.data);
+        let read = rig.read("/api/channels/shop/messages").await;
+        let said: Vec<&str> =
+            read["messages"].as_array().unwrap().iter().filter_map(|one| one["body"].as_str()).collect();
+        let told =
+            said.iter().find(|one| one.contains("is now `argofab`")).unwrap_or_else(|| panic!("{said:?}"));
+        assert!(told.contains("The channel #shop keeps its name"), "{told}");
+        assert!(told.contains("channel rename shop argofab"), "{told}");
+        if taken {
+            let theirs = rig.read("/api/channels/argofab/messages").await;
+            let theirs = theirs["messages"].as_array().unwrap();
+            assert!(
+                theirs.iter().all(|one| !one["body"].as_str().unwrap_or_default().contains("is now")),
+                "{theirs:?}"
+            );
+        }
+    }
+}

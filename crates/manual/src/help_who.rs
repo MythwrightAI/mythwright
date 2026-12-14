@@ -654,7 +654,9 @@ topic with the id as a word), which are the same keys after. It is carried
 as the factory starts, so the factory starts again at once where `{cli} up`
 or the desktop app keeps it running, and otherwise at its next start. The
 old id answers for it as an alias, in commands, the API and links, for as
-many days as `project aliases` says, and its channel says so. Cards and
+many days as `project aliases` says, and its channel says so. A channel
+called by the old id that is not the project's, or whose new name another
+has, keeps its name, and is told why and how to rename it. Cards and
 rows keep their ids and branches, and are found by them for good; what
 was said before is kept as it was said; its agents keep their names. An
 old id is never another project's. `--move-folder` moves its folder too,

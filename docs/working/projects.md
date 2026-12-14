@@ -254,8 +254,9 @@ environment holds.
   `events` (so a new table is carried without a word here: name the
   column `project`); `projects.id`; the project's row in the Trash; `kv`
   keys that are the id or begin with it and `/` or a line break (not the
-  note's own namespace); the channel named after it where no channel has
-  the new name; `emit:` scopes of keys, people, grants and slots whose
+  note's own namespace); the channel named after it where it is the
+  project's and no channel has the new name (else it keeps its name, said
+  as `channel_kept` and told there with why, card 1441); `emit:` scopes of keys, people, grants and slots whose
   topic has the id as a word, and the names of the keys the factory made
   for it (`otel-<id>`, `measure-<id>`); a pipeline's contract's `topic`
   and `std/fill`'s, by the same rule; what instances were applied with
