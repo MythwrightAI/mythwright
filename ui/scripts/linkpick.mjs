@@ -118,6 +118,13 @@ try {
   };
   const line = (page) => page.locator('table.grid tbody tr[data-row]', { hasText: 'First order' });
   const cell = (page) => line(page).getByRole('button', { name: /^Parts of/ });
+  // Pressed at a desk in its room after the names: a press on a name opens that part (card 1096), and since a table at a
+  // desk has its columns as wide as what is in them (card 1315), the names fill the middle of the cell. On a phone's
+  // layout the column is wider than its names, and its middle is pressed as before.
+  const besideNames = async (page) => {
+    const box = await cell(page).boundingBox();
+    return { x: box.width - 4, y: box.height / 2 };
+  };
   const picker = (page) => line(page).locator('.link-pick');
   const box = (page) => picker(page).getByRole('combobox', { name: 'Parts', exact: true });
   const options = (page) => picker(page).getByRole('listbox', { name: 'Parts options', exact: true }).getByRole('option');
@@ -132,7 +139,7 @@ try {
   let page = await opened(desk);
   await show(page);
   await line(page).locator('.cell-names', { hasText: 'Part 002' }).waitFor();
-  await cell(page).click();
+  await cell(page).click({ position: await besideNames(page) });
   await box(page).waitFor();
   // What it names, listed plainly by title: no tag, no colour.
   expect(`the parts it names to be listed by title, got ${await linked(page)}`, (await linked(page)).join() === 'Part 001,Part 002');
@@ -185,7 +192,7 @@ try {
   expect('the keyboard back on the cell', await page.evaluate(() => document.activeElement?.closest('td') != null));
 
   // A linked part's name opens the menu that goes to it.
-  await cell(page).click();
+  await cell(page).click({ position: await besideNames(page) });
   await box(page).waitFor();
   await picker(page).getByRole('button', { name: 'Gearbox', exact: true }).click();
   const menu = page.locator('.row-menu[role="menu"]');
