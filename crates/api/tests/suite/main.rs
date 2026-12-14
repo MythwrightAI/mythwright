@@ -229,6 +229,7 @@ mod grouped;
 mod guarded;
 mod guided;
 mod guidedchecked;
+mod guidedout;
 mod guidedplayed;
 mod halfdone;
 mod handed;

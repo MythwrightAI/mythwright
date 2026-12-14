@@ -41,6 +41,8 @@ var FIELDS = {
   // The sections its file is to have (`sections`), and the milestones its plan's tickets may be for (`tickets`).
   sections: { type: "list" },
   milestones: { type: "list" },
+  // What the step ends on where not its agent's answer: `page:<id>`, the page revised; `file:<path>`, the file changed.
+  ends: { type: "text" },
   // Whether a person presses its gate under `guided`: yes where it says nothing.
   gate: { type: "flag" },
   asks: { type: "choice", of: ["spend", "publish", "delete"] },
@@ -50,9 +52,9 @@ var FIELDS = {
 
 // The rows the cases are shown: three steps, the last optional.
 var ROWS = [
-  { id: "r1", title: "Purpose", order: 1, learn: "Say what it is for.", who: "", checks: [], file: "", sections: [], milestones: [], gate: true, asks: "", optional: false, rounds: 0 },
-  { id: "r2", title: "Spec", order: 2, learn: "Write the spec.", who: "", checks: ["file"], file: "spec.md", sections: [], milestones: [], gate: true, asks: "", optional: false, rounds: 0 },
-  { id: "r3", title: "Plan", order: 3, learn: "Write the plan.", who: "", checks: [], file: "", sections: [], milestones: [], gate: true, asks: "", optional: true, rounds: 0 },
+  { id: "r1", title: "Purpose", order: 1, learn: "Say what it is for.", who: "", checks: [], file: "", sections: [], milestones: [], ends: "", gate: true, asks: "", optional: false, rounds: 0 },
+  { id: "r2", title: "Spec", order: 2, learn: "Write the spec.", who: "", checks: ["file"], file: "spec.md", sections: [], milestones: [], ends: "", gate: true, asks: "", optional: false, rounds: 0 },
+  { id: "r3", title: "Plan", order: 3, learn: "Write the plan.", who: "", checks: [], file: "", sections: [], milestones: [], ends: "", gate: true, asks: "", optional: true, rounds: 0 },
 ];
 
 var meta = {
@@ -67,7 +69,8 @@ var meta = {
     { name: "agent", kind: "text", default: "", says: "The agent that works a step whose row names none: an agent by its name, or `role:<role>`." },
     { name: "mode", kind: "text", default: "autopilot", says: "How the project runs its work: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass and a person is asked only when rounds run out or for spending, publishing or deleting." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
-    { name: "within", kind: "text", default: "30m", says: "How long one round's turn may take, as `30m`." },
+    { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
+    { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`." },
     { name: "from", kind: "text", default: "", says: "The row it begins at, by its id: where a process handed on goes on. The first step where none is said." },
     { name: "approved", kind: "list", default: [], says: "The steps already approved, by their rows' ids, where a process handed on goes on." },
   ],
@@ -132,7 +135,7 @@ var meta = {
 };
 
 function about(more) {
-  var given = { project: "shop", title: "Brief", table: "steps", channel: "shop", agent: "role:writer", mode: "autopilot", rounds: 3, within: "30m", from: "", approved: [] };
+  var given = { project: "shop", title: "Brief", table: "steps", channel: "shop", agent: "role:writer", mode: "autopilot", rounds: 3, within: "30m", waits: "1d", from: "", approved: [] };
   for (var key in more) given[key] = more[key];
   return given;
 }
@@ -157,7 +160,7 @@ function stepOf(n, id, place, earlier, rows) {
   var row = cells((rows || ROWS).filter(function (one) { return one.id === id; })[0]);
   return { key: "step-" + n, must: true, do: "call", with: { blueprint: "std/guided-step", as: "step-" + n, with: {
     project: "shop", process: "Brief", row: id, step: row, place: place, of: 3, earlier: earlier, channel: "shop",
-    agent: "role:writer", mode: "autopilot", rounds: 3, within: "30m",
+    agent: "role:writer", mode: "autopilot", rounds: 3, within: "30m", waits: "1d",
   } } };
 }
 
@@ -236,7 +239,7 @@ function next(view) {
       if (n >= MOST_STEPS) {
         var rest = s.need("rest", "call", { blueprint: "std/guided", as: "rest", with: {
           project: about.project, title: about.title, table: table, channel: about.channel, agent: about.agent,
-          mode: about.mode, rounds: about.rounds, within: about.within, from: step.id, approved: approved,
+          mode: about.mode, rounds: about.rounds, within: about.within, waits: about.waits, from: step.id, approved: approved,
         } });
         return { end: rest.stopped ? "stopped" : "done", said: rest };
       }
@@ -245,6 +248,7 @@ function next(view) {
         project: about.project, process: about.title, row: step.id, step: cells(step), place: place + 1, of: rows.length,
         earlier: rows.slice(0, place).map(function (one) { return { id: one.id, title: one.title }; }),
         channel: about.channel, agent: about.agent, mode: about.mode, rounds: about.rounds, within: about.within,
+        waits: about.waits,
       };
       if (at && at.went === "again" && at.row === step.id) {
         if (at.reasons && at.reasons.length) given.reasons = at.reasons;

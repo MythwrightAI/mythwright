@@ -209,10 +209,10 @@ pub(crate) fn register(registry: &mut Registry) {
         )
         .deciding()
         .required("agents", T::List, "the rows of the project's `agents`, as `rows.read` gives them")
-        .required("stages", T::List, "the rows of the project's `stages`, as `rows.read` gives them")
+        .required("columns", T::List, "the rows saying what each column's work is and which role does it (the project's `stages`), as `rows.read` gives them")
         .output("passed", "whether it covers its work")
         .output("reasons", "every way it does not, each a sentence; none where it does")
         .idempotent(),
-        |_, args| async move { Ok(came(team(&rows(args.get("agents")), &rows(args.get("stages"))))) },
+        |_, args| async move { Ok(came(team(&rows(args.get("agents")), &rows(args.get("columns"))))) },
     );
 }

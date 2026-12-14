@@ -11,6 +11,12 @@
 // checks fail goes back to the agent with their sentences, up to the row's
 // most (`rounds`, the process's where it says none).
 //
+// An agent outside the factory may work a step as any may: told in its box,
+// waited for as long as `waits` says and reminded once before that runs out
+// (`agent.task` with `external`). A step whose row `ends` on a page or a file
+// (`page:<id>`, `file:<path>`) tells its agent in its box and goes on as that is
+// changed, with no answer asked of the agent (card 1421).
+//
 // When the rounds run out, the person is asked what to do, in every mode: try
 // again, skip an optional step, go back, or stop. A step whose checks pass is
 // gated as the project's mode says: under `guided` a person presses each gate;
@@ -34,7 +40,7 @@ var meta = {
     { name: "project", kind: "text", says: "The project whose process this is." },
     { name: "process", kind: "text", default: "", says: "What the process is called, as its agent and its gates say it." },
     { name: "row", kind: "text", says: "The step's row, by its id: what the process knows the step by." },
-    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `sections`, `milestones`, `gate`, `asks`, `optional`, `rounds`." },
+    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `sections`, `milestones`, `ends`, `gate`, `asks`, `optional`, `rounds`." },
     { name: "place", kind: "number", default: 1, says: "Where the step stands among the process's steps, from 1." },
     { name: "of", kind: "number", default: 1, says: "How many steps the process has." },
     { name: "earlier", kind: "list", default: [], says: "The steps before this one, each its `id` and `title`: those a person may go back to." },
@@ -42,11 +48,12 @@ var meta = {
     { name: "agent", kind: "text", default: "", says: "The agent that works the step where its row names none: an agent by its name, or `role:<role>`." },
     { name: "mode", kind: "text", default: "autopilot", says: "How the project runs its work: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
-    { name: "within", kind: "text", default: "30m", says: "How long one round's turn may take, as `30m`." },
+    { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
+    { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`; it is reminded once before that runs out." },
     { name: "reasons", kind: "list", default: [], says: "What the checks found last, where the step is worked again after `again`." },
     { name: "changes", kind: "text", default: "", says: "What a person asked for last, where the step is worked again after `again`." },
   ],
-  does: ["text.put", "agent.task", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked"],
+  does: ["text.put", "agent.task", "inbox.tell", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked"],
   holds: ["agents", "channels", "records", "projects"],
   ends: ["next", "back", "skip", "stop", "again"],
   cases: [
@@ -88,6 +95,18 @@ var meta = {
         asksOf(1, "", ""), turnOf(1), fileOf(1),
         { key: "sections-1", must: true, do: "sections.checked", with: { content: "# Spec", required: ["Purpose"] } },
         asksOf(2, "- It has no section `Purpose`: add a heading `## Purpose` and what it says.", ""),
+      ] },
+    },
+    {
+      name: "a step that ends on a page tells its agent and waits for the page, listening first",
+      view: { about: about({ agent: "scribe", step: { checks: [], ends: "page:@-topics-7" } }), instance: { id: "in_s1" }, done: [ended("asks-1", "text.put", { text: "Write it." })] },
+      answer: { do: [
+        { key: "asks-1", must: true, do: "text.put", with: { parts: [{ from: "guided.md", with: {
+          process: "Brief", place: 2, of: 3, step: "Spec", learn: "Write the spec.", file: [{ from: "guided/file.md", with: { file: "spec.md" } }],
+          reasons: [], changes: [],
+        } }] } },
+        { key: "made-1", must: true, do: "wait", with: { event: "topic.revised", where: "event.data.record == '@-topics-7'", timeout: "1d" } },
+        { key: "told-1", must: true, do: "inbox.tell", with: { to: "agent:scribe", says: "Write it.", why: "guided", about: "r2:1" } },
       ] },
     },
     {
@@ -143,7 +162,7 @@ var meta = {
 function about(more) {
   var given = {
     project: "shop", process: "Brief", row: "r2", place: 2, of: 3, channel: "shop", agent: "role:writer", mode: "autopilot",
-    rounds: 3, within: "30m", reasons: [], changes: "", earlier: [{ id: "r1", title: "Purpose" }],
+    rounds: 3, within: "30m", waits: "1d", reasons: [], changes: "", earlier: [{ id: "r1", title: "Purpose" }],
     step: { title: "Spec", learn: "Write the spec.", checks: ["file"], file: "spec.md", gate: true, asks: "", optional: false, rounds: 0 },
   };
   for (var key in more) {
@@ -166,7 +185,7 @@ function asksOf(round, reasons, changes) {
 function turnOf(round) {
   return { key: "turn-" + round, do: "agent.task", with: {
     slot: "", role: "writer", prompt: "Write it.", if_available: true, asking: "guided-in_s1-" + round, within: "30m",
-    thread: "guided:in_s1",
+    thread: "guided:in_s1", external: true, waits: "1d", work: "work step 2 of 3 of Brief, Spec",
   } };
 }
 function fileOf(round) {
@@ -241,6 +260,31 @@ function said(text) {
   return (text || "").trim().split("\n").slice(0, 12).join("\n> ");
 }
 
+// What a step that ends on something made, not on its agent's answer, waits for (`ends`), its agent being one
+// outside the factory, told in its box: `page:<id>`, the page
+// revised; `file:<path>`, the file of the project changed. Nothing where its row says neither.
+function endsOn(said) {
+  var text = (said || "").trim();
+  if (text.indexOf("page:") === 0 && text.length > 5) return { what: "page", id: text.slice(5), event: "topic.revised", where: "event.data.record == '" + text.slice(5) + "'" };
+  if (text.indexOf("file:") === 0 && text.length > 5) return { what: "file", id: text.slice(5), event: "project.file.changed", where: "event.data.path == '" + text.slice(5) + "'" };
+  return null;
+}
+
+// A round that ends on something made: its agent told in its box, and the page or the file waited for, the wait
+// listening before the telling. Read as a turn: available where what it waited for came, with nothing to reply.
+function made(s, step, about, who, prompt, round) {
+  var on = endsOn(step.ends);
+  if (!who.slot) return { available: false, why: "A step that ends on a page or a file names its agent in its row's `who`, by its name." };
+  var wait = { key: "made-" + round, must: true, do: "wait", with: { event: on.event, where: on.where, timeout: about.waits || "1d" } };
+  // Told in its box: an agent outside the factory has one; one the factory starts has none, and is asked by a turn.
+  var tell = { key: "told-" + round, must: true, do: "inbox.tell", with: {
+    to: "agent:" + who.slot, says: prompt, why: "guided", about: (about.row || "") + ":" + round,
+  } };
+  var heard = s.both(wait, tell);
+  if (heard.timed_out) return { failed: "Nothing changed " + (on.what === "page" ? "the page `" : "`") + on.id + (on.what === "page" ? "`" : "`") + " within " + (about.waits || "1d") + ", the time the step waits." };
+  return { available: true, reply: "The " + on.what + " `" + on.id + "` was changed." };
+}
+
 // The checks the row names, run on what the round left: the sentence of each way it failed, none where it passed.
 // What each means is Rust with a table of cases (`crates/deciding`, `checked`); a file is read once a round for all.
 function checked(s, step, about, round) {
@@ -283,7 +327,7 @@ function checked(s, step, about, round) {
         reasons.push("The project has no team to check: give it a fleet, whose `agents` and `stages` say who does what.");
         return;
       }
-      said("team", "team.checked", { agents: agents.rows || [], stages: stages.rows || [] });
+      said("team", "team.checked", { agents: agents.rows || [], columns: stages.rows || [] });
     } else {
       reasons.push("The step names a check `" + check + "`, which is none here: " + CHECKS.join(", ") + ".");
     }
@@ -345,6 +389,7 @@ function next(view) {
   var title = step.title || "the step";
   var where = (about.process ? about.process + ", " : "") + "step " + about.place + " of " + about.of + ": **" + title + "**";
   var who = worker(step, about);
+  var ends = endsOn(step.ends);
   try {
     var reasons = list(about.reasons);
     var changes = about.changes || "";
@@ -359,13 +404,14 @@ function next(view) {
         reasons: reasons.length ? [{ from: "guided/reasons.md", with: { round: round, reasons: "- " + reasons.join("\n- ") } }] : [],
         changes: changes ? [{ from: "guided/changes.md", with: { changes: changes } }] : [],
       } }] });
-      var turn = s.tried("turn-" + round, "agent.task", {
+      var turn = ends ? made(s, step, about, who, asks.text, round) : s.tried("turn-" + round, "agent.task", {
         slot: who.slot, role: who.role, prompt: asks.text, if_available: true, asking: "guided-" + me + "-" + round,
-        within: about.within || "30m", thread: "guided:" + me,
+        within: about.within || "", thread: "guided:" + me, external: true, waits: about.waits || "1d",
+        work: "work step " + about.place + " of " + about.of + (about.process ? " of " + about.process : "") + ", " + title,
       });
       tries++;
       if (turn.failed) reasons = [turn.failed];
-      else if (!turn.available) reasons = ["No agent could be asked to work the step: name one in its row's `who`, or give the project one of the role."];
+      else if (!turn.available) reasons = [turn.why || "No agent could be asked to work the step: name one in its row's `who`, or give the project one of the role."];
       else reasons = checked(s, step, about, round);
       var asked = !!DOES[step.asks];
       if (!reasons.length) {

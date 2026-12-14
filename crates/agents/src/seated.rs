@@ -1,4 +1,5 @@
-//! A seat of a review or a council given to an external agent (card 1336).
+//! A seat of a review or a council given to an external agent (card 1336), and any step's work given to one (card
+//! 1421): a step of a guided process says what it asks in place of a seat (`work` of `agent.task`).
 //!
 //! Nothing is started for an agent this factory does not start, so a seat given to one is a turn that waits in its
 //! queue, as any agent's does, with no worker to take it up: whoever asks for a seat says it may be such an agent's
@@ -16,6 +17,10 @@
 //! seat ends this one as it does anybody's: the card moved out of the column, the council decided without it, the
 //! agent stopped or taken away. The time is kept on the turn (`until`), so a daemon started again keeps it to the
 //! same, a time that ran out meanwhile ending the seat at once.
+//!
+//! **Its reminder.** Once three quarters of its time have gone by with the seat still waiting, the agent is reminded
+//! in its box, once ([`NUDGED_AT`]): a line of its own (`why: nudged`), said by the turn as `<turn>:nudged`, so a
+//! daemon started again past that point says it as it comes back, and never twice.
 
 use std::time::Duration;
 
@@ -34,6 +39,12 @@ pub const WAITS: &str = "1d";
 /// Why a line of a seat is in a box.
 const WHY: &str = "seat";
 
+/// Why a line that reminds an agent of a seat still waiting is in its box.
+const NUDGED: &str = "nudged";
+
+/// How far through the time a seat is waited for its agent is reminded of it, as a share of that time: three quarters.
+pub const NUDGED_AT: (i64, i64) = (3, 4);
+
 /// What a seat of an external agent is told with, beside the turn it is.
 pub(crate) struct Told<'a> {
     /// What opens the line: the card it looks at, or the channel it answers in, where either is said.
@@ -41,6 +52,8 @@ pub(crate) struct Told<'a> {
     pub by: &'a Principal,
     pub options: &'a [String],
     pub until: Option<i64>,
+    /// What it is asked to do, in place of sitting in a seat (`work a step of Brief`), where the asker says.
+    pub work: Option<&'a str>,
 }
 
 impl Agents {
@@ -56,8 +69,9 @@ impl Agents {
             [] => String::new(),
             options => format!(" {}", options.join("|")),
         };
+        let asks = told.work.map(str::trim).filter(|work| !work.is_empty()).unwrap_or("sit in a seat");
         let says = format!(
-            "{} asks you to sit in a seat ({id}): `{cli} agent seats` shows what, and `{cli} agent answer {id}{choose} \
+            "{} asks you to {asks} ({id}): `{cli} agent seats` shows what, and `{cli} agent answer {id}{choose} \
              <why>` answers it{within}",
             told.by.name,
             cli = brand::CLI
@@ -256,6 +270,13 @@ impl Agents {
         let agents = self.clone();
         self.spawn(async move {
             let clock = agents.inner.journal.clock();
+            // Reminded once on the way, where it still waits then (or as a daemon finds it, past that).
+            let (share, of) = NUDGED_AT;
+            let nudge = turn.created + (until - turn.created).max(0) * share / of;
+            clock.sleep(Duration::from_millis((nudge - clock.now_ms()).max(0) as u64)).await;
+            if agents.turn(&turn.id).await.is_ok_and(|now| now.status == "queued") {
+                agents.nudge(&turn, until).await;
+            }
             let left = (until - clock.now_ms()).max(0) as u64;
             clock.sleep(Duration::from_millis(left)).await;
             agents.inner.timed.lock().expect("agents lock").remove(&turn.id);
@@ -271,6 +292,36 @@ impl Agents {
             agents.call_off_unbegun(Unbegun::Turn(turn.id.clone()), &why).await;
             agents.notify(&turn.id);
         });
+    }
+}
+
+impl Agents {
+    /// Reminds the external agent of `turn` that it still waits, with how long is left: a line of its own in the
+    /// agent's box, said by the turn, so that however often it is said it is told once.
+    async fn nudge(&self, turn: &TurnInfo, until: i64) {
+        let now = self.inner.journal.now_ms();
+        let left = kernel::duration::format((until - now).max(0) as u64);
+        let says = format!(
+            "Still waiting for your answer ({id}): `{cli} agent seats` shows what, and `{cli} agent answer {id} <why>` \
+             answers it within {left}, or it is called off",
+            id = turn.id,
+            cli = brand::CLI
+        );
+        let tell = Tell {
+            owner: format!("agent:{}", turn.slot),
+            kind: Kind::Told,
+            about: turn.id.clone(),
+            place: turn.channel.clone().unwrap_or_default(),
+            from: Principal::system().actor(),
+            why: NUDGED.to_string(),
+            says: Some(says),
+            said_by: Some(format!("{}:{NUDGED}", turn.id)),
+            parts: None,
+            agent: None,
+            noticed: None,
+        };
+        let inbox = self.inner.studio.channels.inbox.clone();
+        let _ = self.inner.journal.write(move |writing| inbox.tell_in(writing, &tell, now)).await;
     }
 }
 

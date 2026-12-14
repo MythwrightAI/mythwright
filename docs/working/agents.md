@@ -1008,6 +1008,16 @@ external agent is in a kept channel as a person is.
   (`StopOnDrop`), a card moved away, a council decided, the agent stopped
   (`on_stop: fail`). Tests: the agents suite's `seats.rs`, the API suite's
   `seatedout.rs`.
+- **Any step's work may be an external agent's, and it is reminded once**
+  (card 1421). `agent.task` with `external` and `work` says what the line
+  asks in place of a seat (`work step 1 of 3 of Brief, Spec`), as
+  `std/guided-step` does. Once three quarters of a seat's time have gone by
+  with it still waiting, its agent is reminded in its box
+  (`seated::NUDGED_AT`): a line of its own, `why: nudged`, said by the turn
+  as `<turn>:nudged`, so a daemon started again past that point says it once.
+  A step that ends on a page or a file (`ends` of its row) tells its agent
+  with `inbox.tell` and waits for the change, asking no answer. Tests: the
+  API suite's `guidedout.rs`.
 - **A seat may be kept off the program that did the work**
   (`program_apart` of `agent.task`, `chosen::Apart`, card 1337): the
   worker by name (or `agent:<name>`, as a card's assignee says it), its

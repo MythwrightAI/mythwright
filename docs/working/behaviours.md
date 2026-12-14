@@ -3975,6 +3975,15 @@ person is asked in every mode: Try again (their words are the next
 round's), Skip where the step is optional, Back to an earlier step, or
 Stop. A process never fails for a step's checks.
 
+**External agents and steps that end on something made** (card 1421). A
+round's turn is `agent.task` with `external`, so an agent outside the
+factory may take it, told in its box what step it is asked to work
+(`work`), waited for as long as `waits` says (a day) and reminded once
+before that runs out. A row that `ends` on `page:<id>` or `file:<path>`
+tells its agent with `inbox.tell` and waits for `topic.revised` or
+`project.file.changed`, the wait decided before the telling, as
+`std/connect` waits on an answer; the change is the round's end.
+
 **Checks** (card 1420). What each means is Rust with a table of cases in
 `deciding::checked` (the deciding suite's `checked.rs`), asked as an action
 that only decides; a step's row names which hold it, with what they need.
