@@ -86,6 +86,30 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.5.1 to 0.5.2
+
+A factory 0.5.1 made is taken up by 0.5.2 as it starts, with its work in
+hand. Before 0.5.2 is tagged, the upgrade is played on a factory 0.5.1
+itself made, with a fleet's cards in hand on stand-ins for agents'
+programs: stopped, and started by 0.5.2 on its data, it is to finish
+every card with none failed.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. The copy is the way back
+  to 0.5.1 as it was: what 0.5.2 stops as it starts stays stopped.
+- Nothing is to be applied, and no setting is to be changed.
+- **Retired, with no old name kept**: `std/features`, `std/feature`,
+  `std/feature-round`, `std/timed` and `std/timed-cards`. An instance of
+  one that 0.5.1 left running is stopped as the daemon starts, with its
+  runs, saying it was retired; a table it kept stays as it was.
+- Features are cards of a board, as 0.5.1 carried them, and a card's
+  times are the board's Analytics. A script that applies one of the five
+  is told it was retired, and is to be changed.
+- **A project's setup is owed with its row.** A project 0.5.2 adds owes
+  its setting up in the same write, and a start sets it up once where a
+  daemon stopped between. A project made before is not set up again.
+- The release notes ([releases.md](releases.md), *0.5.2*) say what is new.
+
 ## From 0.5.0 to 0.5.1
 
 A factory 0.5.0 made is taken up by 0.5.1 as it starts, with its work in
