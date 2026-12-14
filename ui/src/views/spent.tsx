@@ -11,22 +11,25 @@ import { openTab } from '../store.ts';
 import { SPENT_LIST, SPENT_WIDTHS, spentFields, spentHead, spentOver, spentRows } from '../spentrows.ts';
 import type { SpentTable } from '../spentrows.ts';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
+import { useKept } from './returned.tsx';
 
 /** Where the page follows what is spent: everything, or the projects it is of. */
 const followed = (projects: string[] | null) => address(`/api/metrics/resources/follow${projects ? `?projects=${projects.map(encodeURIComponent).join(',')}` : ''}`);
 
 /** The System resources of `projects` (every project and the daemon's own where it is none), as a section of Measurements. */
 export function SystemResources({ projects }: { projects: string[] | null }) {
-  const [table, setTable] = useState<SpentTable | null>(null);
   const [lost, setLost] = useState(false);
   const of = projects ? projects.join(',') : '*';
+  // What was followed is shown at once when its tab shows again, and followed again behind, as the rest of Measurements
+  // is (`useKept`): made again, it said Reading… until the next sample came. It says whose it is: another's is not shown.
+  const [followedHere, setFollowed] = useKept<{ of: string; table: SpentTable } | null>('metrics.spent', null);
+  const table = followedHere?.of === of ? followedHere.table : null;
   useEffect(() => {
-    setTable(null);
     setLost(false);
     if (projects?.length === 0) return;
     const stream = new EventSource(followed(projects), { withCredentials: true });
     stream.onmessage = (event) => {
-      setTable(JSON.parse(String(event.data)) as SpentTable);
+      setFollowed({ of, table: JSON.parse(String(event.data)) as SpentTable });
       setLost(false);
     };
     // The browser follows again by itself; one closed for good (refused) is said.
