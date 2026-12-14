@@ -36,3 +36,4 @@ date,rust_lines,test_lines,packages,rebuild_bottom_ms,rebuild_top_ms,test_binari
 2026-12-05,288570,222200,488,10296,2181,13801,,all,430196,api:316152 runner:46799 cli:38753 hosting:6642 agents:5618 studio:4103 journal:2905 modules:1836 xtask:1550 gateway:1424 others:3276,719
 2026-12-09,324396,251152,547,13028,4467,31667,,all,526243,api:389991 runner:52798 cli:52106 hosting:6599 studio:5146 agents:4964 gateway:2108 journal:1975 modules:1907 xtask:1872 received:1713 people:1058 others:2645,806,warm
 2026-12-14,356936,277358,550,14005,3964,29172,,all,632189,api:491246 cli:55025 runner:50157 hosting:6646 studio:4734 sifted:4569 agents:4550 journal:2497 gateway:2109 xtask:1942 modules:1865 received:1637 people:1045 others:2651,785,warm
+2026-12-14,357011,277358,550,13821,2725,33985,,all,545848,api:408455 cli:51188 runner:49690 hosting:6716 sifted:4832 agents:4794 studio:4438 journal:3162 gateway:2095 xtask:1919 modules:1782 received:1655 others:3539,818,warm

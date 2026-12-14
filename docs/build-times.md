@@ -116,17 +116,17 @@ not released until they pass (decision 0020).
 
 ## Where this repository stands
 
-The last line of `docs/build-history.csv`, 2026-12-09, warm, on 32
-processors shared with other work: 324,396 lines of Rust and 251,152 of
-tests, 547 packages.
+The last line of `docs/build-history.csv`, 2026-12-14, warm, on 8
+processors shared with other work: 357,011 lines of Rust and 277,358 of
+tests, 550 packages.
 
 | What | Time |
 |---|---|
-| Rebuild after a change to `kernel` | 13.0 s |
-| Rebuild after a change to `cli` | 4.5 s |
+| Rebuild after a change to `kernel` | 13.8 s |
+| Rebuild after a change to `cli` | 2.7 s |
 | Rebuild of the runner alone | 0.8 s |
-| Build every test program after that | 31.7 s |
-| Run every test, one program after another | 526 s: `api` 390 s, `runner` 53 s, `cli` 52 s |
+| Build every test program after that | 34.0 s |
+| Run every test, one program after another | 546 s: `api` 408 s, `cli` 51 s, `runner` 50 s |
 
 The client builds in well under a second. It is served from disk, so a
 change to it rebuilds no Rust. `cargo xtask check --fast` (the static

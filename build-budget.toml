@@ -202,7 +202,16 @@ clean_dev_s = 300
 # that does by the thousand what a dozen would show; what is owed is to
 # find where the API's 101 s went (`cargo xtask timings` keeps each test's
 # time from now on) and lower this to what that leaves.
-test_run_s = 650
+#
+# Lowered on 2026-12-14, from 650 to 575, at 545.8 s (the API's suite
+# 408.5 s, the command line's 51.2 s, the runner's 49.7 s), at a load of 9
+# to 14 (card 1446). Sampled whole, a fifth of the API's suite was work a
+# node did again that a process does once: the system's TLS roots read
+# for each client, every JavaScript text compiled with its cases for each
+# node, and a debug build's check of each event against a copy of all.
+# Each is done once a process now; no test was taken out or made to hold
+# less. docs/build-times.md, *Where the API's suite's time was on 2026-12-14*.
+test_run_s = 575
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
