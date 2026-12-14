@@ -286,6 +286,9 @@ async fn what_is_counted_of_a_view_off_its_indexes_and_by_its_rows_is_what_count
             vec![("points", "sum"), ("points", "mean"), ("title", "different"), ("labels", "filled")],
         ),
         ("labelled", vec![("points", "sum"), ("done", "ticked")]),
+        // A false tick is nothing, as a filter has it (card 1433).
+        ("gathered", vec![("done", "empty")]),
+        ("labelled", vec![("done", "filled")]),
     ] {
         let asked = Asked { view: Some(view.to_string()), limit: 100, ..Asked::default() };
         let figures: BTreeMap<String, String> =

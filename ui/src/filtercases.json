@@ -105,6 +105,12 @@
     { "of": "a tick not checked", "kind": "flag", "is": "unchecked", "cell": false, "shows": true },
     { "of": "nothing is not checked", "kind": "flag", "is": "unchecked", "cell": null, "shows": true },
     { "of": "nothing is not checked, said the other way", "kind": "flag", "is": "checked", "cell": null, "shows": false },
+    { "of": "a tick not ticked is empty", "kind": "flag", "is": "empty", "cell": false, "shows": true },
+    { "of": "a tick not ticked is not filled", "kind": "flag", "is": "filled", "cell": false, "shows": false },
+    { "of": "a tick ticked is not empty", "kind": "flag", "is": "empty", "cell": true, "shows": false },
+    { "of": "a tick ticked is filled", "kind": "flag", "is": "filled", "cell": true, "shows": true },
+    { "of": "a tick never set is empty", "kind": "flag", "is": "empty", "cell": null, "shows": true },
+    { "of": "nought is not empty", "kind": "number", "is": "empty", "cell": 0, "shows": false },
     { "of": "a text held to things, as a view from before is", "kind": "text", "is": "any", "value": ["apple"], "cell": "apple", "shows": true }
   ]
 }
