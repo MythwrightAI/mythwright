@@ -296,25 +296,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     if let Err(refused) = may_set_up(who, &on) {
         return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
-    // Every row, those not asked for off: what one that is asked for needs is said by its row.
-    let rows: Vec<Value> = rows.iter().map(Row::value).collect();
-    let params = json!({ "rows": rows, "later": later });
-    let request = Apply {
-        supervisor: None,
-        behaviour: PROJECT.to_string(),
-        source: None,
-        params: params.as_object().cloned().unwrap_or_default(),
-        key: None,
-        parent: None,
-        target: None,
-        project: Some(id.clone()),
-        principal: who.clone(),
-        // Asked again with the same rows, it is asked again: what is there is said to be.
-        force: true,
-        labels: Default::default(),
-        // Under no environment, as what it applies is (`given::apply`).
-        environment: Some(String::new()),
-    };
+    let request = request(project, who, rows, later);
     let ran = async {
         let applied = engine.apply(request).await?;
         let Some(run) = applied.run else { return Ok(Value::Null) };
@@ -339,4 +321,39 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
         }
     }
     Value::Object(said)
+}
+
+/// Begins `std/project` for `project` as `who` with `rows`, and waits for
+/// nothing: what a start owes a project added and never set up
+/// ([`crate::owed`]). Refused as adding it would have been.
+pub async fn begin(engine: &Engine, project: &Project, who: &Principal, rows: &[Row]) -> Result<()> {
+    let on: Vec<Row> = rows.iter().filter(|row| row.on).cloned().collect();
+    if on.is_empty() {
+        return Ok(());
+    }
+    may_set_up(who, &on)?;
+    engine.apply(request(project, who, rows, false)).await.map(|_| ())
+}
+
+/// What applies `std/project` for `project` as `who` with `rows`.
+fn request(project: &Project, who: &Principal, rows: &[Row], later: bool) -> Apply {
+    // Every row, those not asked for off: what one that is asked for needs is said by its row.
+    let rows: Vec<Value> = rows.iter().map(Row::value).collect();
+    let params = json!({ "rows": rows, "later": later });
+    Apply {
+        supervisor: None,
+        behaviour: PROJECT.to_string(),
+        source: None,
+        params: params.as_object().cloned().unwrap_or_default(),
+        key: None,
+        parent: None,
+        target: None,
+        project: Some(project.id.clone()),
+        principal: who.clone(),
+        // Asked again with the same rows, it is asked again: what is there is said to be.
+        force: true,
+        labels: Default::default(),
+        // Under no environment, as what it applies is (`given::apply`).
+        environment: Some(String::new()),
+    }
 }

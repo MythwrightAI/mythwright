@@ -227,6 +227,12 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   by that ticket, each thing once: a daemon stopped anywhere between the row
   and what was said of it takes the run up as any run, and nobody is told
   twice (`automations.rs` of the API suite stops one after each row).
+- A project added is set up in the same request, after its row: what it is
+  to be given, and as whom, is written with the row (`projects::SETUP_OWED`)
+  and cleared once `std/project` is begun for it. A start finds a project
+  still owed: one with `std/project` begun is left to it, any other has it
+  begun as whoever added it (`setup::owed`, card 1416; API suite
+  `setupowed.rs`, stopped as the project is said to be made).
 - At a start nothing is in hand, and an instance stopped without being in
   hand is only written as stopped (its `on_stop` does nothing). So what is
   alive under an instance that owes its taking down is brought into hand

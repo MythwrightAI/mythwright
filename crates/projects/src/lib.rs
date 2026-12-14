@@ -53,6 +53,17 @@ mod roots;
 pub mod shifted;
 pub mod templates;
 pub mod trashed;
+
+/// What a project added owes of its setting up, by its id, in the factory's small durable state: written with its
+/// row, and cleared once what sets it up is begun (`setup::owed`, card 1416).
+pub const SETUP_OWED: &str = "project.setup.owed";
+
+/// What a project is made with beside its name: files of the factory's own, and what it owes of its setting up.
+#[derive(Default)]
+pub struct Given {
+    pub files: Vec<(String, String)>,
+    pub owed: Option<serde_json::Value>,
+}
 mod using;
 mod writable;
 mod writing;
@@ -366,7 +377,7 @@ impl Projects {
         documents: bool,
         workspace: Option<&str>,
     ) -> Result<Project> {
-        Ok(self.create_begun(name, path, by, documents, workspace).await?.0)
+        Ok(self.create_begun(name, path, by, documents, workspace, None).await?.0)
     }
 
     /// The same, with what came of committing the files it was started
@@ -379,8 +390,9 @@ impl Projects {
         by: &Principal,
         documents: bool,
         workspace: Option<&str>,
+        owed: Option<serde_json::Value>,
     ) -> Result<(Project, Option<FirstCommit>)> {
-        self.create_given(name, path, by, documents, workspace, Vec::new()).await
+        self.create_given(name, path, by, documents, workspace, Given { owed, ..Given::default() }).await
     }
 
     /// The same, with files of the factory's own written beside what a new
@@ -394,8 +406,9 @@ impl Projects {
         by: &Principal,
         documents: bool,
         workspace: Option<&str>,
-        given: Vec<(String, String)>,
+        given: Given,
     ) -> Result<(Project, Option<FirstCommit>)> {
+        let Given { files: given, owed } = given;
         by.require("projects:write")?;
         if let Some((wrong, _)) = given.iter().find(|(path, _)| !own::is_safe_name(path)) {
             return Err(Error::invalid(format!("`{wrong}` is not a path within a project's folder")));
@@ -522,6 +535,10 @@ impl Projects {
             )?;
             // And its place, with what is said of that: all of it or none (`placed`).
             placing(writing, &row.id, asked.as_deref(), &placer)?;
+            // And what it is to be given, so that a stop before it is begun leaves it owed (`SETUP_OWED`).
+            if let Some(owed) = &owed {
+                writing.keep(SETUP_OWED, &row.id, owed)?;
+            }
             writing.say_here("project.created", placer, data)?;
             Ok(())
         });

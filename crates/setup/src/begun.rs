@@ -71,7 +71,8 @@ async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionR
             let documents = usual::documents(Some(rows.as_slice()));
             let (project, _) = studio
                 .projects
-                .create_begun(&called, None, who, documents, None)
+                // Nothing is marked owed: an action stopped before its end is asked again, and finds the project made.
+                .create_begun(&called, None, who, documents, None, None)
                 .await
                 .map_err(|err| ActionError::new(err.message))?;
             (project.clone(), usual::give(cx.engine(), &project, who, &rows).await)

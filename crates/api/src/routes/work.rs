@@ -76,8 +76,10 @@ async fn project_create(
         None => None,
     };
     let (name, projects) = (required(&body, "name")?, &app.studio.projects);
+    // What it is to be given is written with its row, and owed until it is begun (`setup::owed`, card 1416).
+    let owed = asked.as_deref().and_then(|rows| setup::owed::owing(rows, &who));
     let (project, first_commit) =
-        projects.create_begun(name, path, &who, documents, workspace.as_deref()).await?;
+        projects.create_begun(name, path, &who, documents, workspace.as_deref(), owed).await?;
     let mut answer = json!(project);
     // Whether what the factory started it with is its first commit, and
     // what to do where it is not.
@@ -93,7 +95,11 @@ async fn project_create(
     // added; asked for nothing (`false`), it is said to have been given
     // nothing, so that what was set up is always in the answer.
     answer["set_up"] = match asked {
-        Some(asked) => crate::usual::give(&app.engine, &project, &who, &asked).await,
+        Some(asked) => {
+            let given = crate::usual::give(&app.engine, &project, &who, &asked).await;
+            setup::owed::paid(&app.journal, &project.id).await;
+            given
+        }
         None => json!({}),
     };
     // Where its fleet reports, where it was made to report elsewhere.

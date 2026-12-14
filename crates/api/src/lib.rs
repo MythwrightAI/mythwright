@@ -896,6 +896,9 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.mark("what agents activate");
     setup::retired::take_up(&app.engine, &app.studio, &app.journal).await;
     app.resuming.mark("retired blueprints");
+    // A project added and never set up, the daemon having stopped between the two, is set up now ([`setup::owed`]).
+    setup::owed::take_up(&app.engine, &app.studio, &app.journal).await;
+    app.resuming.mark("projects owed their setting up");
     // A board made by an earlier version is given the table of its
     // kinds ([`setup::kinds`]) and of its releases, empty
     // ([`setup::released`]), and a project's features become cards of
