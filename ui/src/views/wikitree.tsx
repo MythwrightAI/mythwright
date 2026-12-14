@@ -49,7 +49,9 @@ import { names, inPlace } from '../inplace.ts';
 import { phone } from '../phone.ts';
 import { holds, ofTopics, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
-import { api } from '../api.ts';
+import { api, call } from '../api.ts';
+import type { Project } from '../api.ts';
+import { projectNamed } from '../called.ts';
 import { isCurrent } from '../panelcurrent.ts';
 import { attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
@@ -72,7 +74,7 @@ import { appearance } from '../appearancekept.ts';
 import { Fold, MarkOf } from './navtree.tsx';
 import type { Offered } from './grouped.tsx';
 import { newTabLines } from './newtab.tsx';
-import { Named, unfolded } from './outline.tsx';
+import { mayArrange, Named, unfolded } from './outline.tsx';
 import { NothingFound } from './panelseek.tsx';
 import { signs } from './signs.tsx';
 import { removeLine } from './tableremoved.tsx';
@@ -88,6 +90,9 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 
 /** The page just made whose title is being written in its line, until it is saved or let be. */
 const writing = signal<string | null>(null);
+
+/** The project whose name is being written in its library's line (Rename…, card 1475), until it is saved or let be. */
+const naming = signal<string | null>(null);
 
 /** What is being asked of a page, until it is answered or put away: a library's page asks a new page's title first (`new`). */
 const asking = signal<{ kind: 'rename' | 'move' | 'new'; id: string; discussion?: boolean } | null>(null);
@@ -144,11 +149,15 @@ async function movePage(page: string, under: string | null, before: string | nul
  * title asked for first, since its file is named by it; and a document's, it called something else and moved to the
  * Trash, or moved under another page of its library, which moves its file (`topics::carried`).
  */
-function shelfLines(line: TopicLine): Offered[] {
+function shelfLines(line: TopicLine, ofProject: boolean): Offered[] {
   const tab = tabOfPage(line);
   // The library itself, removed into the Trash with its documents behind a question, for whoever may (`tableremoved.tsx`).
   const removal = line.kind === 'library' && line.project && line.library ? removeLine(line.project, line.library) : [];
-  if (!mayMakeTopic()) return [...newTabLines(tab), ...removal];
+  // A project's one library is called by the project: renaming it renames the project, its id and folder as they are,
+  // for whoever may as `mw project rename` may (card 1475).
+  const project = ofProject && line.kind === 'library' ? line.project : null;
+  const rename: Offered[] = project && mayArrange() ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (naming.value = project) }] : [];
+  if (!mayMakeTopic()) return [...newTabLines(tab), ...rename, ...removal];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -159,6 +168,7 @@ function shelfLines(line: TopicLine): Offered[] {
   return [
     { label: 'New page', mark: signs.plus(), act: () => (asking.value = { kind: 'new', id: line.id }) },
     { label: 'New discussion', mark: signs.chat(), act: () => (asking.value = { kind: 'new', id: line.id, discussion: true }) },
+    ...rename,
     ...(document ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) }] : []),
     ...(document ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : []),
     ...newTabLines(tab),
@@ -179,8 +189,8 @@ async function makeShelved(under: string, title: string, discussion: boolean): P
 const shelvedAmong = (ids: (string | null | undefined)[]): boolean => ids.some((id) => id && topics.value.some((one) => one.id === id && isShelved(one)));
 
 /** What a page's menu offers: for whoever may write records, a page under it, it called something else, moved and moved to the Trash; and in a browser, it opened in a tab of its own. */
-function pageLines(line: TopicLine): Offered[] {
-  if (isShelved(line)) return shelfLines(line);
+function pageLines(line: TopicLine, ofProject = false): Offered[] {
+  if (isShelved(line)) return shelfLines(line, ofProject);
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
   // Shown under a project too, staying in its wiki, by whoever may arrange projects (`outlinelinks.tsx`).
   const shown = showInProject({ kind: 'page', id: line.id }, line.title || 'Untitled');
@@ -273,6 +283,64 @@ function TitleField({ line }: { line: TopicLine }) {
           }
         }}
         onFocusOut={() => void finish(true)}
+      />
+    </span>
+  );
+}
+
+/**
+ * A project's name written in its library's line, from the line's Rename…: selected, saved as the project's name on
+ * Enter and as it is left (`PATCH /projects/<id>`, as `mw project rename` does: its id and folder stay), and let be by
+ * Escape. A name refused (empty, too long, another project's) is said in a sentence; on Enter the field stays to be
+ * written again, and as it is left the name stays as it was.
+ */
+function ProjectNameField({ project }: { project: Project }) {
+  const [typed, setTyped] = useState(project.name);
+  const input = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    const at = requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.select();
+      input.current?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(at);
+  }, []);
+  const finish = async (save: boolean, leaving: boolean) => {
+    if (done.current) return;
+    const named = projectNamed(typed, project.id, projects.peek());
+    if (save && 'wrong' in named && typed.trim() !== project.name) {
+      toast(named.wrong, true);
+      if (!leaving) return;
+    }
+    done.current = true;
+    naming.value = null;
+    if (!save || !('name' in named) || named.name === project.name) return;
+    const answer = await attempt(() => call<Project>('PATCH', `/projects/${encodeURIComponent(project.id)}`, { name: named.name }));
+    if (answer) projects.value = projects.value.map((one) => (one.id === answer.id ? { ...one, name: answer.name } : one));
+  };
+  return (
+    <span class="nav-item wiki-writing">
+      <span class="glyph">
+        <ProjectIcon />
+      </span>
+      <input
+        ref={input}
+        class="wiki-title-field"
+        aria-label="Project name"
+        value={typed}
+        onInput={(event) => setTyped(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            void finish(true, false);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            void finish(false, false);
+          }
+        }}
+        onFocusOut={() => void finish(true, true)}
       />
     </span>
   );
@@ -376,15 +444,18 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
   const label = called ?? line.title;
   const acts = (
     <RowActs>
-      {(may || inPlace || (!shelved && mayArrangeTopic())) && <More label={`${label}: more`} items={() => pageLines(line)} />}
+      {(may || inPlace || (!shelved && mayArrangeTopic()) || (ofProject && mayArrange())) && <More label={`${label}: more`} items={() => pageLines(line, ofProject)} />}
     </RowActs>
   );
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
   // Under a project in Resources its icon is its mark, as every line of a project's tree has one (`linemarks.ts`).
   const ownIcon = may && !inProject && line.kind !== 'library' && line.kind !== 'folder';
   const icon = ofProject ? <ProjectIcon /> : <FieldIcon said={line.icon} size={14} />;
+  const renaming = ofProject && line.project && naming.value === line.project ? projects.value.find((one) => one.id === line.project) : undefined;
   const named = (glyph: ComponentChildren) =>
-    writing.value === line.id ? (
+    renaming ? (
+      <ProjectNameField project={renaming} />
+    ) : writing.value === line.id ? (
       <TitleField line={line} />
     ) : (
       <button class="nav-item" aria-current={current} data-names={names(tab)} title={title} onClick={() => openTab(tab)}>

@@ -109,6 +109,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
   no line. The panel's box finds a project's documents by the project and by the library, holding a project's line of
   several open (`topicItems`). Nothing moved: a library still cannot be carried into a wiki's tree.
+- **Rename… on a project's one library renames the project** (card 1475): its menu offers Rename… after New
+  discussion, for whoever holds `projects:write`, as `mw project rename` does. The name is written in the line itself
+  (`ProjectNameField` in `wikitree.tsx`), saved on Enter or as it is left and let be by Escape; its id and folder stay.
+  A name another project has is refused in a sentence and the field stays. `projectrename.mjs` checks it.
 - **A library is titled by its project wherever it is named** (card 787): the daemon's `title` of one is `Shop Docs`
   (`shelf::Names`: the project's name, or its id for whoever may not read projects), so the crumbs over a document, the
   pages offered for a link (`in Shop Docs`), Linked from, what several pages are told apart by, a new page's dialog and
