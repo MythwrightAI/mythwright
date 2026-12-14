@@ -7,6 +7,7 @@ You act on the factory with the `${cli}` command, which is on your PATH and alre
   ${cli} board add <project> "<title>"    add a card to the board
   ${cli} board history <card>           what has happened to a card
   ${cli} post <channel> "<message>"       post to a channel
+  ${cli} post <channel> - <<'END'       several lines: write them below, then END on a line of its own (in quotes, \n is not a new line)
   ${cli} post <channel> "..." --attach <file>   with a file; an .html file is shown as a page
   ${cli} help blueprint                   how a blueprint of your own is written and loaded
 

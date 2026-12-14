@@ -23,7 +23,7 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
-{cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
+{cli} post <channel> <message...>|- [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
 {cli} attachment remove <message> <id>
 
 `{cli} post` says something in a channel, with whatever is attached to it
@@ -34,6 +34,10 @@ while it is answering somebody in a thread of that channel, is said in
 that thread without being told so, as its answer is: `--top` says it in
 the channel itself. Anybody else, and an agent that is not answering
 there, posts in the channel unless a thread is said.
+A message given as `-` is read from standard input, which is how several
+lines are said: a shell leaves `\n` inside quotes as those two characters,
+and they are posted as they are. `{cli} post shop - <<'END'`, the lines,
+then `END` on a line of its own.
 An agent given a grant posts for whoever gave it with `--grant <id>`:
 words alone, addressed to the one member the grant names, and shown as
 theirs through the agent, as `{cli} read` prints it: `[Ada (through

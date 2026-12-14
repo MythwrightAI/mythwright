@@ -1,11 +1,11 @@
 {
-  "reply": "ready",
+  "reply": "ready\n\n- with a \\n kept",
   "session": "0199aaaa-0000-7000-8000-000000000001",
   "model": null,
   "shown": [
     "[ls]",
     "Looking at the board first.",
-    "ready"
+    "ready\n\n- with a \\n kept"
   ],
   "cost_usd": null,
   "input_tokens": 14492,
