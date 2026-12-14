@@ -1534,7 +1534,7 @@ itself.
 | `modelpick.mjs` | An agent's model from a stand-in's list whose usual one names a model. |
 | `agentrequests.mjs` | The Members page's Agent requests (card 1245). |
 | `agents.mjs` | The Members page's Agents tab; bands, permissions, history in the drawer, removal. |
-| `teamrow.mjs` | A project's team (card 1050); listed as Team in the side panel and opened as a table. |
+| `teamrow.mjs` | A project's team (cards 1050, 1460): Team in the side panel; each agent naming its row; the counts in the Members drawer's Team, beside Add or invite. |
 | `submenuway.mjs` | A menu's submenu stays while the pointer goes to it slowly, and goes when the pointer stops elsewhere (card 1085). |
 | `stopqueue.mjs` | Stop on an agent's line asks what becomes of what waits for it (fail, keep, hand on), its slot's way first. |
 | `agentedit.mjs` | An agent's whole setup from Edit… in the drawer. |

@@ -1278,6 +1278,12 @@ external agent is in a kept channel as a person is.
   projects in panel order, the factory's own last under every narrowing
   (they work for any workspace, card 870), stopped agents last. A check reading every agent picks All
   workspaces (`agentsPage` in `ui/scripts/apart.mjs`).
+- A project's team is no part of a band (card 1460). A fleet agent's line names the team row it was
+  brought up by (`TeamRowLink` in `views/teamrows.tsx`, `teamRowOf` in `ui/src/teamcount.ts`), and
+  its name opens the row. How many each row asks for is changed in the page's drawer (`views/membersdrawer.tsx`).
+- The drawer is opened by the gear at the page's head and by Settings beside Add or invite an agent.
+  Its Settings tab has one section, Team: each project's kinds of agent, a line each, with the model,
+  how many run of how many are asked, and the count changed in place. A row asking for none is folded.
 - What an agent is doing is `doingNow` (`ui/src/doing.ts`), from turn events
   read once with `Arriving` and followed after; a kept channel's turn shows
   the agent idle to outsiders.

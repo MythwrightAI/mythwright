@@ -52,6 +52,8 @@ import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
 import { GroupsLine } from './heldby.tsx';
 import { SlideMark } from './slidemark.tsx';
+import { DrawerGear, useDrawerGoesWith } from './pagetop.tsx';
+import { MEMBERS_DRAWER, MEMBERS_GEAR, membersDrawerOpen, openMembersDrawer } from './membersdrawer.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
 export function MembersView({ at }: { at?: string }) {
@@ -72,17 +74,16 @@ export function MembersView({ at }: { at?: string }) {
   }, [at]);
   useEffect(() => sayMembersShowing(tab), [tab]);
   useEffect(() => reveal(row.current), [tab]);
+  useDrawerGoesWith(MEMBERS_DRAWER);
   return (
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
         {/* Whose agents are shown, on the title's line at its right while the agents show; the tabs under it (card 1101). */}
-        {tab === 'agents' && (
-          <>
-            <span class="grow" />
-            <AgentsNarrow />
-          </>
-        )}
+        <span class="grow" />
+        {tab === 'agents' && <AgentsNarrow />}
+        {/* The page's drawer: its Settings, whose Team section says how many agents of each kind each project's team asks for (card 1460). */}
+        <DrawerGear open={membersDrawerOpen()} label={MEMBERS_GEAR} onPress={() => openMembersDrawer(true)} />
         <div class="view-tabs super-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (

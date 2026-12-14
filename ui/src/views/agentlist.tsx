@@ -48,7 +48,9 @@ import { runsOnListed } from './who.tsx';
 import { EXTERNAL, externalDoing, isExternal } from '../external.ts';
 import { useInHand } from './external.tsx';
 import { AddOrInviteAgent } from './addagent.tsx';
-import { TeamRows } from './teamrows.tsx';
+import { TeamRowLink } from './teamrows.tsx';
+import { membersDrawerOpen, openMembersDrawer } from './membersdrawer.tsx';
+import { signs } from './signs.tsx';
 import { waysOffered } from '../agentadded.ts';
 
 const TURNS = ['agent.turn.started', 'agent.turn.finished'];
@@ -96,12 +98,19 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
     <div class="panel agents-listed">
       <div class="panel-head">
         <h2 class="grow">{called}</h2>
-        <span class="muted">{ways.length > 0 ? 'Add one here or from a channel’s members. Each works from its own slot.' : 'Each works from its own slot.'}</span>
-        {ways.length > 0 && (
-          <button type="button" class="add-or-invite-agent" onClick={() => setAdding(true)}>
-            Add or invite an agent
+        {/* Side by side, and onto a line of their own together where the head is narrow. */}
+        <span class="agents-head-acts">
+          {/* The page's drawer at its Team section, where how many of each kind each project's team asks for is changed (card 1460). */}
+          <button type="button" class="agents-settings" aria-expanded={membersDrawerOpen()} onClick={() => openMembersDrawer()}>
+            {signs.gear()}
+            Settings
           </button>
-        )}
+          {ways.length > 0 && (
+            <button type="button" class="add-or-invite-agent" onClick={() => setAdding(true)}>
+              Add or invite an agent
+            </button>
+          )}
+        </span>
       </div>
       {/* What each part of a line is, said once over all of them where a line is laid across; in a narrow panel a line says it of itself. */}
       {bands.length > 0 && (
@@ -125,8 +134,6 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
               <span class="truncate">{band.name}</span>
               <span class="agents-count">{band.agents.length === 1 ? '1 agent' : `${band.agents.length} agents`}</span>
             </h3>
-            {/* Its team's rows first, each opened and its count changed in place (card 1050). */}
-            {band.project && <TeamRows project={band.project} />}
             <ul>
               {band.agents.map((slot) => {
                 const outside = isExternal(slot);
@@ -151,6 +158,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
                       {/* Kept on the page by how tall it is drawn: on a phone its lines are a finger's height. */}
                       <More label={`More that can be done with ${slot.name}`} items={() => items} fit />
                     </span>
+                    {/* The team row it was brought up by, under the line, its name opening the row (card 1460). */}
+                    <TeamRowLink slot={slot} />
                     {/* The groups it is in, under the line, across it (card 1065). */}
                     <GroupsLine actor={`agent:${slot.name}`} />
                     {/* A key it is handed that nobody has set: it will not start without it (card 939). Under the line, across it. */}

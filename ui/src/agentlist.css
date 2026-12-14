@@ -65,10 +65,27 @@ button.agent-may[aria-expanded="true"] { background: var(--bg3); color: var(--te
   button.agent-may { height: calc(34px * var(--tall)); }
   .agent-line .row-more { width: calc(34px * var(--tall)); height: calc(34px * var(--tall)); }
 }
-/* A project's team at the head of its band (card 1050): each row of it, what it is called and how many it brings up, the
-   count a small box changed in place; laid as chips that wrap, so each stays whole on a phone. */
-.agents-of > ul.team-rows { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 2px 14px 8px; }
-.team-row { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.team-row button.link { height: auto; padding: 0; min-width: 0; font-weight: 600; text-align: left; }
-.team-row .team-times { color: var(--faint); }
-.team-row input.team-count { width: 4.5em; height: calc(26px * var(--tall)); padding: 0 6px; }
+/* The team row an agent was brought up by, under its line and across it (card 1460): its row's name a link. */
+.agent-line > .agent-team { grid-column: 1 / -1; padding: 0 0 4px; font-size: calc(12px * var(--size)); }
+.agent-team button.link { height: auto; padding: 0; font-size: inherit; }
+@container (max-width: 620px) { .agent-line > .agent-team { flex: 1 0 100%; order: 6; } }
+/* The head's buttons, side by side at its right: Settings, which opens the page's drawer at its Team section, and Add or invite. */
+.agents-head-acts { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+/* The Members page's drawer, its Team section (views/membersdrawer.tsx): each project's kinds of agent, a line each, laid
+   in columns: the row's name, the model, how many run of how many asked with a bar of it, and the count. */
+.members-team > h3 { margin: 4px 0 2px; font-size: calc(13px * var(--size)); }
+.members-team-said { margin: 0 0 10px; font-size: calc(12px * var(--size)); }
+.team-of { padding: 6px 0 8px; border-top: 1px solid var(--line); }
+.team-of-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 2px 0 4px; }
+.team-of-count { flex: none; margin-left: auto; font-size: calc(12px * var(--size)); }
+.team-of-none { margin: 0; font-size: calc(12px * var(--size)); }
+.team-kinds { list-style: none; margin: 0; padding: 0; }
+.team-kind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 40px 4.5em; align-items: center; column-gap: 8px; min-height: calc(30px * var(--tall)); }
+.team-kind button.link { height: auto; padding: 0; min-width: 0; font-weight: 600; text-align: left; }
+.team-kind-model { font-size: calc(12px * var(--size)); }
+.team-kind-running { font-variant-numeric: tabular-nums; font-size: calc(12px * var(--size)); color: var(--dim); }
+.team-kind-bar { height: 4px; background: var(--bg3); border-radius: calc(2px * var(--round)); overflow: hidden; }
+.team-kind-bar > span { display: block; height: 100%; background: var(--dim); }
+.team-kind input.team-count { width: 100%; height: calc(26px * var(--tall)); padding: 0 6px; }
+.team-kind span.team-count { text-align: right; }
+.team-zero-fold { display: inline-flex; align-items: center; gap: 4px; height: calc(24px * var(--tall)); padding: 0 4px 0 0; color: var(--faint); font-size: calc(12px * var(--size)); }
