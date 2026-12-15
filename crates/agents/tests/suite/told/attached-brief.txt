@@ -22,7 +22,7 @@ Files you create belong in the project directory. Say what you did, briefly: you
 
 What you may do is your slot's, as it stands now.
 Of the factory you may ask, by area:
-  projects: read and change
+  projects: read, change and begin
   files: change
   channels: read and change
   board: read and change

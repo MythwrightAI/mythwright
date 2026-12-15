@@ -23,7 +23,7 @@ The channel you are asked in keeps these documents to hand. Read the ones that b
 
 What you may do is your slot's, as it stands now.
 Of the factory you may ask, by area:
-  projects: read and change
+  projects: read, change and begin
   files: change
   channels: read and change
   board: read and change
