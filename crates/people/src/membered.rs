@@ -12,8 +12,10 @@
 //! What is made after the upgrade is given its rows in the write that makes it (§4): a project's maker is named on
 //! it, and it opens to its workspace as the workspace's `new_projects_open` says; a workspace's maker is `whole` in
 //! it, and so is everybody `whole` somewhere where the factory's `new_workspaces_open` says so; a slot is named on
-//! its project and is `whole` in every workspace, as every slot is at the upgrade, so nothing made later opens less
-//! than it would today; an account invited with nothing said is `whole` in every workspace.
+//! its project and is `whole` in every workspace, as every slot is at the upgrade, where whoever made it opens
+//! everything. Made by anybody else it is `whole` only where its maker is, so that nobody gives an agent more than they
+//! open, and is let into a workspace made later only as its maker is (`crate::heldto`, card 1517): one there before that was
+//! so is left as it is. An account invited with nothing said is `whole` in every workspace.
 //!
 //! Kept in memory, as groups are (`crate::groups`), and put there only once the write that says it is kept
 //! (`Writing::once_kept`): the memory never says more than the rows.
@@ -26,6 +28,9 @@ use kernel::{Error, Opens, Principal, Result, Source};
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use serde_json::json;
+
+use crate::heldto;
+pub use crate::heldto::{HELD, Whole};
 
 /// The tables, and the factory's own defaults of what is made after (§4).
 pub(crate) const SCHEMA: &[&str] = &["
@@ -572,9 +577,6 @@ impl Membered {
         if let Some(actor) = maker.actor.as_deref().filter(|actor| is_member(actor)) {
             whole.insert(actor.to_string());
         }
-        // Every slot is `whole` in every workspace, as it reads everything today (§4), whatever the factory says of
-        // what is made: one made before any workspace was is so in the first.
-        whole.extend(slots(writing.transaction())?.into_iter().map(|slot| format!("agent:{slot}")));
         if kept.new_workspaces_open {
             for members in kept.workspaces.values() {
                 whole.extend(
@@ -585,6 +587,10 @@ impl Membered {
                 );
             }
         }
+        // Every slot is `whole` in every workspace, as it reads everything today (§4), whatever the factory says of
+        // what is made: one made before any workspace was is so in the first. One held to its maker is where they are,
+        // and where its maker is an agent held so too, as far up as that goes.
+        heldto::joins(writing.transaction(), slots(writing.transaction())?, &mut whole)?;
         for member in whole {
             self.put_in(writing, workspace, &member, Reach::Whole, maker)?;
         }
@@ -614,19 +620,32 @@ impl Membered {
         Ok(())
     }
 
-    /// A slot made: named on its project, and `whole` in every workspace, as every slot is at the upgrade.
+    /// A slot made: named on its project, and `whole` in every workspace, as every slot is at the upgrade, or only
+    /// where whoever makes it is (card 1517).
     pub fn made_slot(
         &self,
         writing: &mut Writing<'_>,
         agent: &str,
         project: Option<&str>,
+        whole: &Whole,
         by: &Source,
     ) -> rusqlite::Result<()> {
         let member = format!("agent:{agent}");
         if let Some(project) = project.filter(|project| !project.is_empty()) {
             self.name_on(writing, project, &member, by)?;
         }
-        for workspace in workspaces(writing.transaction())? {
+        let all = workspaces(writing.transaction())?;
+        let into: Vec<String> = match whole {
+            Whole::Everywhere => {
+                writing.forget(HELD, agent)?;
+                all
+            }
+            Whole::Where { workspaces, by } => {
+                writing.keep(HELD, agent, &json!({ "by": by }))?;
+                all.into_iter().filter(|one| workspaces.contains(one)).collect()
+            }
+        };
+        for workspace in into {
             self.put_in(writing, &workspace, &member, Reach::Whole, by)?;
         }
         Ok(())
@@ -736,6 +755,14 @@ pub struct Opener {
 }
 
 impl Opener {
+    pub(crate) fn membered(&self) -> &Membered {
+        &self.membered
+    }
+
+    pub(crate) fn groups(&self) -> &crate::groups::Groups {
+        &self.groups
+    }
+
     /// What `actor` opens now (decision 0012): every project, for the owner, by role; else what the rows say of them
     /// and of the groups they are in.
     pub fn opens_of(&self, actor: &str, owner: bool) -> Opens {

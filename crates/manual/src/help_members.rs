@@ -16,6 +16,7 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} member unname <project> <who>...
 {cli} member open|close <project>
 {cli} agent narrow <name>
+{cli} agent wider
 {cli} invite [email] [--workspace W [--reach whole|named] [--project P]...] [--group G]... [--channel C]...
 
 Who opens a project is who it is open to, and nobody else: what they hold
@@ -43,6 +44,10 @@ card, asked in a channel or given a process by somebody who opens less than
 it does: the refusal names `{cli} agent narrow <name>`, which takes it out
 of every workspace and off every other project, so that it opens its own
 project alone and any member of that project may have it work.
+
+An agent opens no more than whoever makes it. One made before that was so
+is left as it is: `{cli} agent wider` lists the agents that open more than
+whoever made them does now, for whoever manages the factory to narrow.
 
 `{cli} invite` makes an invitation for a person to register. With
 `--workspace` it says what they open once they are in: that workspace

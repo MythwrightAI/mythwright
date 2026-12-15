@@ -76,6 +76,7 @@ mod trash;
 mod treed;
 mod typecmd;
 mod unboarded;
+mod withdrawn;
 mod work;
 
 use std::process::ExitCode;

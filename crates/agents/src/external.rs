@@ -35,7 +35,11 @@
 //! by whoever may add agents and holds what the agent is to hold
 //! ([`Agents::invite`]), and handed over once by whoever holds it
 //! ([`Agents::join`]), with no session: the invitation is what lets it
-//! in. What it holds is changed where any agent's is, and since its
+//! in. It opens no more than whoever invites it: what it is given as it
+//! is made is held to them (`membered::Whole`), and one there already is
+//! invited again only by whoever opens all it does. Made with a key, the
+//! invitation is the key's, and goes with it, as the credential it came to
+//! does (card 1517). What it holds is changed where any agent's is, and since its
 //! token cannot be written again, the credential it has is given the
 //! new list where it is ([`studio::Identity::rescope`]): the bearer
 //! holds that from its next request. Stopping it, or taking it away,
@@ -85,8 +89,15 @@ impl Agents {
         let scopes =
             asked.scopes.or_else(|| existing.as_ref().map(|slot| slot.scopes.clone())).unwrap_or_else(usual);
         may_give(&scopes, by)?;
-        if let Some(project) = &asked.project {
+        if let Some(project) = asked.project.as_ref().filter(|project| !project.is_empty()) {
+            // One whoever asks does not open is answered as one that is not there (decision 0012, D8).
+            if !by.opens(project) {
+                return Err(Error::not_found(format!("there is no project `{project}`")));
+            }
             self.inner.studio.projects.get(project).await?;
+        }
+        if let Some(slot) = &existing {
+            self.may_invite_again(slot, by)?;
         }
         let now = self.inner.journal.now_ms();
         let slot = Slot {
@@ -142,22 +153,49 @@ impl Agents {
             works: crate::placed::OWN.to_string(),
             placed: false,
         };
+        // Said as the key's, where it was made with one: it goes with it (decision 0043).
+        let actor = by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}"));
         // The invitation before the slot: one that cannot be made (it
         // was to work for too long) leaves nothing behind.
         let identity = &self.inner.studio.identity;
         let (invitation, expires) =
-            identity.invite_to_enrol(CredentialKind::Agent, &name, &by.actor(), asked.lasts).await?;
-        self.write_slot(slot.clone()).await?;
+            identity.invite_to_enrol(CredentialKind::Agent, &name, &actor, asked.lasts).await?;
+        self.write_slot(slot.clone(), by).await?;
         identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         let topic = if existing.is_some() { "agent.slot.updated" } else { "agent.slot.created" };
         let mut said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
         if !slot.program.is_empty() {
             said["program"] = json!(slot.program);
         }
-        let _ = self.inner.journal.emit(topic, Source::actor(by.actor()), said).await;
+        let _ = self.inner.journal.emit(topic, Source::actor(actor.clone()), said).await;
         let invited = self.of_slot(&name, json!({ "slot": name, "expires": expires })).await;
-        let _ = self.inner.journal.emit("agent.slot.invited", Source::actor(by.actor()), invited).await;
+        let _ = self.inner.journal.emit("agent.slot.invited", Source::actor(actor), invited).await;
         Ok(Invitation { agent: slot, invitation, expires })
+    }
+
+    /// Refuses inviting `slot`'s agent again to whoever does not open all it does: whoever is let in by it reads that.
+    /// Nothing of the agent is changed by being refused (card 1517).
+    fn may_invite_again(&self, slot: &Slot, by: &Principal) -> Result<()> {
+        let its = self.principal_of(slot).opens;
+        if by.opens.covers(&its) {
+            return Ok(());
+        }
+        Err(Error::denied(format!(
+            "`{0}` is there already and opens more than you do, and whoever this let in would open that: have somebody \
+             who opens all it does invite it, or narrow it to its own project first (`{1} agent narrow {0}`), or choose \
+             another name",
+            slot.name,
+            brand::CLI
+        )))
+    }
+
+    /// Says of each of `names`, agents whose credential went with the key it came of, that it is let in no more, as
+    /// `by`: what one that gives its own up says (`unjoin`).
+    pub async fn went_with_key(&self, names: &[String], by: &str) {
+        for name in names {
+            let said = self.of_slot(name, json!({ "slot": name })).await;
+            let _ = self.inner.journal.emit("agent.slot.unjoined", Source::actor(by), said).await;
+        }
     }
 
     /// Lets in whoever hands over `invitation`: the credential of the
@@ -197,13 +235,13 @@ impl Agents {
         };
         let _held = self.inner.choosing.lock().await;
         let identity = &self.inner.studio.identity;
-        let Some(name) = identity.enrolling(CredentialKind::Agent, invitation).await? else {
+        let Some((name, with)) = identity.enrolling(CredentialKind::Agent, invitation).await? else {
             return Err(refused());
         };
         let slot = self.find(&name).await?.filter(|slot| slot.external() && slot.active);
         let Some(slot) = slot else { return Err(refused()) };
-        let token =
-            identity.issue(CredentialKind::Agent, &slot.name, &slot.name, Some(slot.scopes.clone())).await?;
+        let scopes = Some(slot.scopes.clone());
+        let token = identity.issue_with(CredentialKind::Agent, &slot.name, &slot.name, scopes, with).await?;
         identity.enrolled(invitation).await?;
         let slot = match program {
             Some(program) if slot.program.is_empty() => self.works_with_said(slot, program, None).await?,
@@ -400,7 +438,7 @@ impl Agents {
         if let Some(into) = &into {
             self.may_be_in(into, &slot)?;
         }
-        self.write_slot(slot.clone()).await?;
+        self.write_slot(slot.clone(), by).await?;
         self.inner.studio.identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         if let (Some(reader), Some(channel)) = (&into, &spec.channel) {
             self.inner.studio.channels.bring(reader, channel, &name).await?;

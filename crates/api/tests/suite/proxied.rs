@@ -163,10 +163,14 @@ async fn a_session_begun_over_https_is_kept_in_a_cookie_sent_over_nothing_else()
     }
 }
 
+/// Who the connection is from, the host it was asked at and the headers sent with it; whether it is from here, and the
+/// place it is counted under.
+type Case<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)], bool, &'a str);
+
 #[test]
 fn a_request_is_from_this_machine_only_where_everything_about_it_says_so() {
     let local = "127.0.0.1:7700";
-    let cases: &[(&str, &str, &[(&str, &str)], bool, &str)] = &[
+    let cases: &[Case<'_>] = &[
         ("127.0.0.1", local, &[], true, "127.0.0.1"),
         ("127.0.0.1", "localhost:7700", &[], true, "127.0.0.1"),
         ("127.0.0.1", "try.localhost:7701", &[], true, "127.0.0.1"),

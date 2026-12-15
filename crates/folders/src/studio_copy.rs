@@ -172,6 +172,8 @@ pub const KEPT: &[&str] = &[
     kernel::outline::NAMESPACE,
     // And where each project is drawn in the side panel: under another, in a group, or at the top (`projects::under`).
     projects::under::PLACES,
+    // And which agents are held to what their maker opens, as their rows of the workspaces are (card 1517).
+    people::membered::HELD,
     // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,
     // The resource types people made (card 865, G4; `resources::types`).

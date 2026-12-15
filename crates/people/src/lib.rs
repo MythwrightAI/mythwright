@@ -47,6 +47,7 @@ pub mod granted;
 pub mod groups;
 pub mod handle;
 pub mod hashing;
+pub mod heldto;
 pub mod holders;
 pub mod identity;
 pub mod invited;

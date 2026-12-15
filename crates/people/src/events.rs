@@ -82,7 +82,9 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "what its maker called it")
         .field("account", String, "whose it was")
         .maybe("with", String, "the key whose withdrawing withdrew it: the one it was made with, or that one's maker, all the way up")
-        .maybe("leave", Bool, "what it applied was left running, as whoever withdrew it said to (`--leave`)"),
+        .maybe("leave", Bool, "what it applied was left running, as whoever withdrew it said to (`--leave`)")
+        .maybe("agents", List, "the agents let in by an invitation made with it, by name: the credential of each went with it")
+        .maybe("invited", List, "the agents an invitation made with it still waited for, by name: none of those lets anybody in now"),
         EventSpec::new(
             "identity.key.rolled",
             "A key was given another secret: the one it had is refused from then, and it is the same key, \

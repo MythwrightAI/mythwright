@@ -65,7 +65,7 @@ with the kind `elevate`.
 |---|---|---|
 | `POST /api/credentials` | person (no scope of its own; gives only what they hold) | Makes a key: `name`, `scopes`, and the `workspace` it is made in, which Settings lists it under. Its token is in this answer and nowhere else. |
 | `GET /api/credentials` | signed in (one's own); `admin` for all | Lists keys, agents' and devices' credentials, never a token; `workspace`, those of it and of no project, each saying whether it is the factory's (`factory`, decision 0019). |
-| `GET /api/credentials/{id}/withdrawing` | the key's maker, or `admin` | What withdrawing a key would withdraw and stop. Changes nothing. |
+| `GET /api/credentials/{id}/withdrawing` | the key's maker, or `admin` | What withdrawing a key would withdraw and stop, the `agents` let in with it and those `invited` with it among it. Changes nothing. |
 | `DELETE /api/credentials/{id}` | the key's maker, or `admin` | Withdraws a key and every key made with it, and stops what they applied unless `leave=true`. |
 | `POST /api/credentials/{id}/roll` | the key's maker, `admin`, or the key itself | Gives a key a new token; the old one is refused from then. |
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
@@ -80,6 +80,7 @@ with the kind `elevate`.
 | `POST /api/groups/{group}/members` | `admin` and `elevated:grant`, holding all the group holds | Puts a person or an agent in a group: `who`. |
 | `DELETE /api/groups/{group}/members/{member}` | `admin` and `elevated:grant` | Takes a member out of a group. |
 | `GET /api/members` | `admin` | Who opens what (decision 0012): each project's named members (`projects`), each workspace's members and their reach (`workspaces`), the projects closed to their workspace (`closed`), the workspaces whose new projects are made closed (`shut`), and `new_workspaces_open`. |
+| `GET /api/members/wider` | `admin` | The agents that open more than whoever made them does now (`agents`): each `agent`, `project`, `made_by`, `made_by_name` and the projects `beyond`. Changes nothing. |
 | `PATCH /api/members` | `admin` | Says whether a workspace made from now takes in everybody whose reach is `whole` somewhere: `new_workspaces_open`. |
 | `PUT /api/projects/{id}/members/{member}` | `admin` | Names a person (`user:<id>`, or their handle or email), an agent (`agent:<name>`) or a group (`group:<id>`) on a project, who opens it; `member` names each of these routes' members so. |
 | `DELETE /api/projects/{id}/members/{member}` | `admin` | Takes a member off a project. |

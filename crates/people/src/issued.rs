@@ -4,7 +4,7 @@
 //! while elevated (`kernel::principal::refuse_kept`).
 
 use kernel::principal::{AGENT_SCOPES, MEMBER_SCOPES};
-use kernel::{Result, Source};
+use kernel::{Error, Result, Source};
 use rusqlite::params;
 use serde_json::json;
 
@@ -24,8 +24,9 @@ impl Identity {
         self.issue_with(kind, subject, name, scopes, None).await
     }
 
-    /// The same, for a key made with the key `made_with`, which withdraws
-    /// it with itself (`crate::keys`).
+    /// The same, for a key made with the key `made_with`, or an agent let
+    /// in by an invitation made with it, which withdraws it with itself
+    /// (`crate::keys`).
     pub async fn issue_with(
         &self,
         kind: CredentialKind,
@@ -74,7 +75,7 @@ impl Identity {
             name.to_string(),
             serde_json::to_string(&scopes).unwrap_or_default(),
             self.journal.now_ms(),
-            made_with.filter(|_| kind == CredentialKind::Key),
+            made_with.filter(|_| kind != CredentialKind::Device),
             workspace.filter(|_| kind == CredentialKind::Key),
         );
         // A key is said when it is made, as it is when it is withdrawn:
@@ -86,15 +87,23 @@ impl Identity {
             }
             made
         });
-        self.journal
+        let wrote = self.journal
             .db()
             .call(move |connection| {
+                // Not with a key withdrawn meanwhile: what is made with one goes with it, and would be missed.
                 connection.execute(
-                    "INSERT INTO credentials (id, token, kind, subject, name, scopes, created, made_with, workspace) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    "INSERT INTO credentials (id, token, kind, subject, name, scopes, created, made_with, workspace) \
+                     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 \
+                     WHERE NOT EXISTS (SELECT 1 FROM credentials WHERE id = ?8 AND revoked IS NOT NULL)",
                     params![row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7, row.8],
                 )
             })
             .await?;
+        if wrote == 0 {
+            return Err(Error::denied(
+                "the key this was to be made with was withdrawn, and nothing is made with it",
+            ));
+        }
         if let Some(made) = made {
             let by = Source::actor(format!("user:{subject}"));
             let _ = self.journal.emit("identity.key.made", by, made).await;

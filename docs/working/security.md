@@ -426,6 +426,13 @@ gives nothing in a project not opened.
   A row naming somebody directly decides their reach over a group's. Every
   change is one write with its `identity.member.*` event, heard by `admin`,
   and says `withdrawn`, so that an open stream asks again.
+- An agent opens no more than whoever made it (card 1517). As it is made it
+  is `whole` where its maker is (`Opener::whole_of`, `people::heldto`), and where they do not
+  open everything that is kept (`heldto::HELD`), so that a workspace made
+  later takes it in only with them. Who opens less than an agent does not
+  invite it again (`may_invite_again`).
+- An agent from before that is left as it is: `GET /api/members/wider` and
+  `agent wider` list those that open more than their maker.
 - `admin` changes it (`/api/members`, `/api/projects/{id}/members`,
   `/api/workspaces/{id}/members`, the `reach` routes). Admins are no
   boundary: they may name themselves anywhere, and each change says who.
@@ -961,6 +968,10 @@ session. So whoever could have a command run could be the owner.
   (`Principal::unasked`, `kernel::principal::ASKED_BY_NAME`): a key that
   runs commands is made asking for `shell` by name. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
+- An agent let in by an invitation made with a key goes with the key, as a
+  key made with it does: its credential keeps the key (`made_with`), and an
+  invitation that waits is taken away in the same write (card 1517). One let
+  in before that was kept names no key and is left.
 - A withdrawn key stops what it applied (`people::keys`, then
   `Engine::applied_with` and `stop_withdrawn`) unless told to leave it
   (`leave`; `?leave=true`, `--leave`), and withdraws every key made with

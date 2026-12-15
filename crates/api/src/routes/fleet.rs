@@ -617,10 +617,19 @@ fn applied_said(one: &runner::ProcessInfo) -> Value {
     json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 
+/// The agents that go with a key, or that its invitations waited for, each once by name.
+fn agents_named(of: &[(String, String)]) -> Vec<String> {
+    let mut names: Vec<String> = of.iter().map(|(agent, _)| agent.clone()).collect();
+    names.dedup();
+    names
+}
+
 /// What withdrawing the key `id` would come to, asked first so that
 /// whoever withdraws it is asked about it (as taking a secret away says
 /// what names it): the keys made with it, which go with it, and what each
-/// applied that is alive, which is stopped. Nothing is changed.
+/// applied that is alive, which is stopped; and the agents let in by an
+/// invitation made with one of them, and those such an invitation waits
+/// for, which are let in no more (card 1517). Nothing is changed.
 async fn credential_withdrawing(
     State(app): State<App>,
     Auth(who): Auth,
@@ -633,6 +642,7 @@ async fn credential_withdrawing(
         withdrawing.made_with.iter().map(|one| json!({ "id": one.id, "name": one.name })).collect();
     Ok(Json(json!({
         "key": withdrawing.key.id, "name": withdrawing.key.name, "keys": keys,
+        "agents": agents_named(&withdrawing.agents), "invited": agents_named(&withdrawing.invited),
         "running": running.iter().map(applied_said).collect::<Vec<_>>(),
     })))
 }
@@ -657,6 +667,8 @@ async fn credential_revoke(
     // Withdrawn first, so that nothing more is applied with it while what
     // it applied is stopped.
     let withdrawn = app.studio.identity.withdraw_key(&id, &who, asked.leave).await?;
+    let (agents, invited) = (agents_named(&withdrawn.agents), agents_named(&withdrawn.invited));
+    app.agents.went_with_key(&agents, &who.actor()).await;
     let ids: Vec<String> = withdrawn.all().map(|one| one.id.clone()).collect();
     let applied = app.engine.applied_with(&ids).await?;
     let (mut running, mut stopped, mut left) = (Vec::new(), Vec::new(), Vec::new());
@@ -679,6 +691,7 @@ async fn credential_revoke(
         withdrawn.made_with.iter().map(|one| json!({ "id": one.id, "name": one.name })).collect();
     Ok(Json(json!({
         "revoked": withdrawn.key.id, "name": withdrawn.key.name, "keys": keys,
+        "agents": agents, "invited": invited,
         "running": running, "stopped": stopped, "left": left,
     })))
 }

@@ -174,6 +174,12 @@ templates`). The invitation lets that agent in
 once, within a day unless `--expires` says (fourteen days at most). Pass it
 on as you would a password: the factory keeps only a hash of it.
 
+The agent opens no more than whoever invites it: somebody let into one
+project invites an agent into that one, and an agent there already is
+invited again only by whoever opens all it does. An invitation made with a
+key lasts an hour unless said, a day at most, and goes with the key when
+that is withdrawn, as the credential of the agent it let in does.
+
 `agent join`, run where the agent's program runs, hands the invitation over
 and is answered the agent's credential, which is never printed. Given
 nothing after `join` it reads the invitation from standard input, so that

@@ -42,7 +42,7 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot("agent.slot.joined", "An agent this factory does not start handed its invitation over, and has its credential.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
-        slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up: it is let in again by an invitation.")
+        slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up, or it went with the key its invitation was made with: it is let in again by an invitation.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
             "agent.slot.connected",

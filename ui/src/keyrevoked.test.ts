@@ -15,6 +15,11 @@ test('what goes with a key is each key made with it and what it applied, stopped
       false,
       ['the key nightly, which was made with it', 'std/fleet (in_1), stopped'],
     ],
+    [
+      found({ agents: ['hand'], invited: ['waits'] }),
+      false,
+      ['the agent hand, which was let in with it: it is asked in again by another invitation', 'the invitation that waits for waits'],
+    ],
   ];
   for (const [asked, leave, said] of cases) assert.deepEqual(goesWith(asked, leave), said);
 });
@@ -22,6 +27,7 @@ test('what goes with a key is each key made with it and what it applied, stopped
 test('what is said once a key is revoked counts what went with it', () => {
   const cases: [Revoking, string][] = [
     [found({ stopped: [] }), 'ci is revoked.'],
+    [found({ agents: ['hand'], stopped: [fleet] }), 'ci is revoked; one agent let in with it signed out; one thing it applied stopped.'],
     [found({ stopped: [fleet] }), 'ci is revoked; one thing it applied stopped.'],
     [found({ keys: [{ id: 'a', name: 'a' }, { id: 'b', name: 'b' }], stopped: [fleet, fleet] }), 'ci is revoked with 2 keys made with it; 2 things it applied stopped.'],
     [found({ running: [fleet], stopped: [] }), 'ci is revoked; one thing it applied still running.'],

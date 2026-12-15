@@ -361,6 +361,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("set") => return crate::templated::set(client, args).await,
         Some("templates") => return crate::templated::templates(client, args).await,
         Some("template") => return crate::templated::template(client, args).await,
+        Some("wider") => crate::withdrawn::wider(client).await?,
         Some("narrow") => {
             let name = crate::client::encode(args.need(2, "the agent's name")?);
             let done = client.post(&format!("/api/agents/{name}/narrow"), json!({})).await?;
@@ -893,45 +894,7 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
             let leave = if args.has("leave") { "?leave=true" } else { "" };
             let gone =
                 client.call(reqwest::Method::DELETE, &format!("/api/credentials/{id}{leave}"), None).await?;
-            show(client, &gone, || {
-                let named = |all: &Value| -> Vec<String> {
-                    list(all)
-                        .iter()
-                        .map(|one| {
-                            let project = one["project"]
-                                .as_str()
-                                .map_or(String::new(), |project| format!(" in {project}"));
-                            let why = one["why"].as_str().map_or(String::new(), |why| format!(": {why}"));
-                            format!("  {}  {}{project}{why}", text(one, "id"), text(one, "blueprint"))
-                        })
-                        .collect()
-                };
-                let mut lines = vec![format!(
-                    "`{}` is withdrawn: it is nobody's credential any more",
-                    text(&gone, "name")
-                )];
-                let with: Vec<String> = list(&gone["keys"])
-                    .iter()
-                    .map(|one| format!("  {}  {}", text(one, "id"), text(one, "name")))
-                    .collect();
-                if !with.is_empty() {
-                    lines.push("So are the keys made with it:".into());
-                    lines.extend(with);
-                }
-                let (running, stopped) = (named(&gone["running"]), named(&gone["stopped"]));
-                if !stopped.is_empty() {
-                    lines.push("What it applied was stopped:".into());
-                    lines.extend(stopped);
-                }
-                if !running.is_empty() {
-                    lines.push(format!(
-                        "What it applied is still running, with what the key held. Stop one with `{} stop <id>`:",
-                        brand::CLI
-                    ));
-                    lines.extend(running);
-                }
-                lines.join("\n")
-            });
+            show(client, &gone, || crate::withdrawn::said(&gone));
         }
         Some("key") => {
             // Told no scope, a key holds what whoever makes it does. That
