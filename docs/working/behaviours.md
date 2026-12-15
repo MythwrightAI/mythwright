@@ -4054,7 +4054,9 @@ a page of no project's simulation, and a simulation of a project run as
   read, and held to the simulation contract by `sim.check` (`visuals.md`).
 - **The run** is `sim.sweep` over `seeds` (1, 2 and 3) and each value of
   `sweep`, `steps` each, at most `most` runs: a row a run in `<name>-runs`,
-  its seed, its parameters and its measures at its last step.
+  its seed, its parameters and its measures at its last step. A model
+  that plays much of its world in a step is given more `fuel` a call; a
+  sweep that cannot run is said in the channel and on the page, and ends it.
 - **Review** is a gate under the project's `guided`: Approve, Changes asked
   (back to the model with their words, through `std/guided`'s `from` and
   `changes`, and swept again) or Stop. Under `autopilot` none is asked.

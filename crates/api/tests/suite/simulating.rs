@@ -33,11 +33,16 @@ const VIEW: &str = "<!doctype html><title>The night</title><p>The queue.</p>";
 
 /// A factory whose tutor writes the brief, the model and the view of `stem` (the view's file, less `.html`) each turn.
 async fn simulating(label: &str, stem: &str) -> Rig {
+    simulating_with(label, stem, MODEL).await
+}
+
+/// The same, with a model of its own.
+async fn simulating_with(label: &str, stem: &str, written: &str) -> Rig {
     let (brief, model, view) =
         (format!("{stem}.brief.md"), format!("{stem}.model.js"), format!("{stem}.html"));
     let rig = Rig::with(label, |config, _| {
         let does = [
-            "swallow", "write", &brief, BRIEF, "write", &model, MODEL, "write", &view, VIEW, "say",
+            "swallow", "write", &brief, BRIEF, "write", &model, written, "write", &view, VIEW, "say",
             "Written.",
         ];
         config.adapters.push(("tutor".into(), crate::standin::argv(&does)));
@@ -148,4 +153,23 @@ async fn publishing_asks_a_person_whatever_the_mode_and_makes_the_findings_a_web
     let findings = ended["outputs"]["findings"].as_str().unwrap();
     let page = rig.read(&format!("/api/pages/{findings}")).await;
     assert_eq!(page["page"]["data"]["page_web"], true, "{page}");
+}
+
+#[tokio::test]
+async fn a_sweep_that_cannot_run_is_said_in_its_channel_and_on_its_page_and_ends_it() {
+    // Each step spends more than the sweep lets a call spend, and less than its check does.
+    let heavy = MODEL.replace(
+        "s.step += 1; return s;",
+        "for (var i = 0; i < 20000; i++) s.step += 0; s.step += 1; return s;",
+    );
+    let rig = simulating_with("api-simulated-fuel", "sim/heavy", &heavy).await;
+    let more = json!({ "seeds": [1], "channel": "night", "fuel": 3000000 });
+    let came = simulate(&rig, "heavy", more, true).await;
+    assert_eq!(
+        came["finished"]["outputs"]["why"].as_str().map(|why| why.contains("ran out of fuel")),
+        Some(true),
+        "{came}"
+    );
+    let said = rig.read("/api/channels/night/messages").await.to_string();
+    assert!(said.contains("its sweep did not run, and it ends here"), "{said}");
 }

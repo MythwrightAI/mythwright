@@ -45,6 +45,7 @@ var meta = {
     { name: "sweep", kind: "table", default: {}, says: "Each parameter swept, with the list of values it takes; none, its defaults alone." },
     { name: "steps", kind: "number", default: 200, says: "How many steps each run of the sweep takes." },
     { name: "most", kind: "number", default: 1000, says: "The most runs a sweep makes." },
+    { name: "fuel", kind: "number", default: 0, says: "How much one call of the model may spend in its sweep; the engine's usual where none is said. A model that plays much of its world in a step needs more." },
     { name: "public", kind: "flag", default: false, says: "Whether its findings are published as a web page: asked of a person whatever the mode." },
     { name: "within", kind: "text", default: "", says: "How long one turn of a step may take, as `30m`." },
   ],
@@ -77,7 +78,7 @@ function about(more) {
   var given = {
     project: "night", title: "Black Friday", name: "", brief: "", topic: "@-topics-3", visual: "v1", file: "visuals/black-friday-v1.html",
     passage: "Four strategies.", heading: "The night", around: "", asked: "", again: false, asked_at: 5, agent: "", channel: "",
-    mode: "", seeds: [1, 2, 3], sweep: {}, steps: 200, most: 1000, public: false, within: "",
+    mode: "", seeds: [1, 2, 3], sweep: {}, steps: 200, most: 1000, fuel: 0, public: false, within: "",
   };
   for (var key in more) given[key] = more[key];
   return given;
@@ -268,10 +269,13 @@ function next(view) {
         return { end: "stopped", said: { stopped: guided.stopped } };
       }
       var source = s.need("model-" + n, "fs.read", { path: at.model, missing_ok: true });
-      var swept = s.tried("sweep-" + n, "sim.sweep", {
-        source: source.content || "", seeds: about.seeds, sweep: about.sweep || {}, steps: about.steps, most: about.most,
-      });
+      var asked = { source: source.content || "", seeds: about.seeds, sweep: about.sweep || {}, steps: about.steps, most: about.most };
+      if (about.fuel > 0) asked.fuel = about.fuel;
+      var swept = s.tried("sweep-" + n, "sim.sweep", asked);
       if (swept.failed) {
+        // Said where its gates are asked, so whoever watches it knows, and on the page that asked.
+        s.need("failed-" + n, "channel.post", { channel: about.channel || about.project,
+          body: "**" + title + "**: its sweep did not run, and it ends here: " + swept.failed + ". Change its model or its sweep (`fuel`, `steps`, `sweep`), and start it again." });
         told(s, about, "failed", "Its sweep did not run: " + swept.failed);
         return { end: "failed", said: { why: swept.failed } };
       }
