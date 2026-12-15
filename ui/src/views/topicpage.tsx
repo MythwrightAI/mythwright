@@ -566,8 +566,8 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
                 </button>
               ))}
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
-            {/* Design, where Aa was (card 1221): Aa's six are its panel's For you. */}
-            <button type="button" class={classes('ghost design-button', design.designing && 'on')} aria-pressed={design.designing} data-tip="Design: this page as a web page, and how it reads for you (Alt+Shift+B)" onClick={design.toggle}>
+            {/* Design, where Aa was (card 1221); Aa's six are For you, first in Details under the gear (card 1485). */}
+            <button type="button" class={classes('ghost design-button', design.designing && 'on')} aria-pressed={design.designing} data-tip="Design: this page as a web page, for everyone who reads it (Alt+Shift+B)" onClick={design.toggle}>
               Design
             </button>
             {filed && <DocumentPlace file={filed.file} />}

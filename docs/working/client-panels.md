@@ -1110,8 +1110,8 @@ checks in `client-checks.md`.
   pages under it; a channel's head has it too, before its participants), Write an article or Add
   post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
   the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open, or goes
-  back to them from the Design panel.
+  drawer (`views/topicdrawer.tsx`: Details, For you first in it (card 1485), Page, Comments on an article,
+  History) at the tab last open, or goes back to them from the Design panel.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in

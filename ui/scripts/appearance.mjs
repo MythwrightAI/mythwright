@@ -1,7 +1,8 @@
-// How what is read looks, chosen from the page it is read on: For you in
-// the Design panel the Design button at the head of a topic and of a
-// library's document opens (card 1221, `views/designpanel.tsx`; Aa's six,
-// which Aa's menu held there before), and the same three in Settings.
+// How what is read looks, chosen from the page it is read on: For you, the
+// first group of the drawer's Details, which the gear at the head of a topic
+// and of a library's document opens (card 1485, `views/designpanel.tsx`'s
+// `ForYou`; Aa's six, which Aa's menu and then the Design panel held), and the
+// same three in Settings.
 //
 //   DAEMON=../target/debug/factory node scripts/appearance.mjs [out-dir]
 //
@@ -10,11 +11,11 @@
 // column as wide as the measure every page has, and with the reading
 // column's class taken off its text laid out in the same boxes and the same
 // picture of it pixel for pixel, the page painted whole for each. The button is
-// reached by the keyboard and opens the panel, whose For you holds Text,
+// reached by the keyboard and opens the drawer, whose For you holds Text,
 // Width and Colour; Enter on Wide widens the column by its box at once,
 // with the side panel where it was; Larger makes the topic's text larger
 // and nothing outside the column; Dark puts the page in the theme's dark
-// list though the system asks for light; Alt, Shift and B put the panel
+// list though the system asks for light; the gear puts the drawer
 // away. The account keeps all three, the
 // page read again wears them before it reads anything, and another
 // browser of hers, which kept nothing, wears them once it reads the
@@ -26,8 +27,9 @@
 // variables are those of walkthrough.mjs, `LOOK` among them.
 //
 // As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
-// Aa's six as For you in the Design panel at a topic's and a document's head
-// (card 1221), the button by the keyboard, Alt, Shift and B putting it away:
+// Aa's six as For you, first in the drawer's Details at a topic's and a
+// document's head (cards 1221, 1485), the gear by the keyboard, and pressed
+// again putting it away:
 // Wide widens the column by its box (a document's to the whole room, nothing of
 // its properties beside it, card 840), Larger and Dark applied at once and kept
 // with the account and in another browser; untouched, the topic is drawn pixel
@@ -135,7 +137,7 @@ try {
           return !box || (box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth + 0.5 && box.bottom <= window.innerHeight + 0.5);
         }, null, { timeout: 5000 })
         .catch(() => undefined);
-    for (const within of ['.topic-page', '.design-pane']) {
+    for (const within of ['.topic-page', YOU]) {
       if ((await on.locator(within).count()) === 0) continue;
       const wrong = await pageCrowded(on, within);
       expect(`nothing of ${within} over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
@@ -176,8 +178,9 @@ try {
       },
       [a.toString('base64'), b.toString('base64'), within],
     );
-  // Aa's six are For you in the Design panel the Design button opens (card 1221).
-  const button = (on) => on.locator('.view-head, .topic-top').getByRole('button', { name: 'Design', exact: true });
+  // Aa's six are For you, the first group of the drawer's Details, which the gear opens and puts away (card 1485).
+  const YOU = '.topic-drawer .design-part[data-part="For you"]';
+  const button = (on) => on.locator('.view-head, .topic-top').locator('.topic-drawer-open').first();
   const line = (on, name) => on.locator('.design-part[data-part="For you"]').getByRole('radio', { name, exact: true });
 
   const page = await signedIn();
@@ -257,7 +260,7 @@ try {
   const side = await page.locator('.sidebar').boundingBox();
   await button(page).focus();
   await page.keyboard.press('Enter');
-  await page.locator('.design-pane').waitFor();
+  await page.locator(YOU).waitFor();
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim());
   expect('the chosen text size to be Balanced', (await line(page, 'Balanced').getAttribute('aria-checked')) === 'true');
   await line(page, 'Wide').focus();
@@ -267,15 +270,15 @@ try {
   expect('Wide to be marked chosen', (await line(page, 'Wide').getAttribute('aria-checked')) === 'true' && (await line(page, 'Standard').getAttribute('aria-checked')) === 'false');
   await laid(page, 'wide, with the panel open');
   // The panel stands beside the page and narrows it, as the drawer does: the page's room is measured with it put away.
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await button(page).click();
+  await page.locator(YOU).waitFor({ state: 'detached' });
   await page.waitForFunction(() => !document.querySelector('.main > .drawer'));
   const wide = await widthOf(page, POST);
   const room = await widthOf(page, '.topic-page');
   expect(`the post to widen to the page's room, from ${standard} to ${wide} of ${room}`, wide > standard + 100 && Math.abs(wide - Math.min(room, 1440)) < 2);
   expect('the side panel where it was', JSON.stringify(await page.locator('.sidebar').boundingBox()) === JSON.stringify(side));
   await button(page).click();
-  await page.locator('.design-pane').waitFor();
+  await page.locator(YOU).waitFor();
   await page.screenshot({ path: `${out}/appearance-1-wide${looked}.png` });
 
   // ── Larger and Dark ─────────────────────────────────────────────────────
@@ -294,8 +297,8 @@ try {
   expect(`the theme's dark ground though the system asks for light, from ${lightGround} to ${darkGround}`, darkGround === '#0c0c0c' && lightGround !== darkGround);
   await laid(page, 'wide, larger and dark, with the panel open');
   await page.screenshot({ path: `${out}/appearance-2-larger-dark${looked}.png` });
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await button(page).click();
+  await page.locator(YOU).waitFor({ state: 'detached' });
   expect('the topic still open', (await page.locator('.topic-page').count()) === 1);
 
   // ── Kept with the account, and worn as the page is read again ───────────
@@ -338,8 +341,8 @@ try {
   await line(page, 'Standard').click();
   await page.waitForFunction(() => !document.documentElement.dataset.readWidth);
   // Measured with the panel put away, which narrows the page beside it.
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await button(page).click();
+  await page.locator(YOU).waitFor({ state: 'detached' });
   await page.waitForFunction(() => !document.querySelector('.main > .drawer'));
   const docStandard = await widthOf(page, DOC);
   expect(`the document back to the measure, got ${docStandard}`, docStandard <= 720.5 && docStandard > 600);
@@ -367,8 +370,8 @@ try {
     await laid(page, `at ${width} wide, wide and largest`);
   }
   await page.screenshot({ path: `${out}/appearance-5-800${looked}.png` });
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await button(page).click();
+  await page.locator(YOU).waitFor({ state: 'detached' });
   for (const width of [1280, 1000, 800]) {
     await page.setViewportSize({ width, height: 860 });
     await laid(page, `at ${width} wide, wide and largest, the panel put away`);
@@ -384,7 +387,7 @@ try {
   expect('the side panel put away as the topic was opened', (await phone.locator('.shell > .sidebar').count()) === 0);
   await laid(phone, "at a phone's width, wide and largest");
   await button(phone).tap();
-  await phone.locator('.design-pane').waitFor();
+  await phone.locator(YOU).waitFor();
   await laid(phone, "at a phone's width with the panel open");
   const tall = await line(phone, 'Dark').boundingBox();
   expect(`a choice of For you tall enough for a finger, got ${tall.height}`, tall.height >= 40);

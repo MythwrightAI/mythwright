@@ -1,10 +1,11 @@
 // A page's Design panel (card 1221, P1 and P3; `docs/pages.md`, *Design*): at
 // 1280 and at 390 wide, Design stands in the page's top row where Aa stood, and
 // opens the panel in the page's drawer (the whole screen on a phone), its parts
-// in order (For you, This page, Blocks, The block chosen, Preview, Branches);
+// in order (This page, Blocks, The block chosen, Preview, Branches), no For you;
 // pressed again, or Alt, Shift and B, it closes; the key opens it too, and the
-// command palette offers it. For you changes Aa's six as Aa did (kept with the
-// account, worn by the page). This page's Web page switch draws the page as a
+// command palette offers it. For you is the first group of Details under the
+// gear (card 1485), and changes Aa's six as Aa did (kept with the account, worn
+// by the page), the key bringing Design back after. This page's Web page switch draws the page as a
 // web page (its sections across the column), says it saved, is on in Details'
 // Page group too, is kept with the page, and is seen by Grace's window without
 // anything saved or read again by her. Preview draws the page at a phone's and
@@ -66,7 +67,7 @@ const BODY = [
   '',
 ].join('\n');
 
-const PARTS = ['For you', 'This page', 'Blocks', 'The block chosen', 'Preview', 'Branches'];
+const PARTS = ['This page', 'Blocks', 'The block chosen', 'Preview', 'Branches'];
 
 let failed = null;
 let lastPage = null;
@@ -171,9 +172,32 @@ try {
     await offered.click();
     await panel.waitFor();
 
+    // ---- For you is not Design's: it is the first group of Details, under the gear (card 1485).
+    expect(`no For you in Design at ${width}`, (await panel.locator('.design-part[data-part="For you"]').count()) === 0);
+    await page.keyboard.press('Alt+Shift+B');
+    await panel.waitFor({ state: 'detached' });
+    await top.locator('.topic-drawer-open').click();
+    const details = page.locator('.topic-drawer[data-pane="details"] .topic-details[role="tabpanel"]');
+    await details.waitFor();
+    const groups = await details.locator(':scope > section').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+    expect(`For you the first group of Details, then Properties, at ${width}, got ${groups.join(', ')}`, groups[0] === 'For you' && groups[1] === 'Properties');
     // ---- For you: Aa's six, changed as Aa changed them, kept with the account.
-    const forYou = panel.locator('.design-part[data-part="For you"]');
+    const forYou = details.locator('.design-part[data-part="For you"]');
     expect(`For you to hold Aa's six at ${width}`, (await forYou.getByRole('radiogroup').count()) === 6);
+    expect(`For you marked Only you at ${width}`, (await forYou.locator('.design-whose').innerText()).trim() === 'Only you');
+    const sixth = await forYou.getByRole('radiogroup').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+    expect(`For you's six Text, Width, Colour, Contents, Typeface and Page at ${width}, got ${sixth.join(', ')}`, sixth.join('|') === 'Text|Width|Colour|Contents|Typeface|Page');
+    // Inside the drawer, and nothing of it over anything else in it.
+    await waitFor(
+      page,
+      `For you inside the drawer at ${width}`,
+      () => {
+        const drawer = document.querySelector('.topic-drawer')?.closest('.drawer')?.getBoundingClientRect();
+        const part = document.querySelector('.topic-drawer .design-part[data-part="For you"]')?.getBoundingClientRect();
+        return !!drawer && !!part && part.width > 0 && part.left >= drawer.left - 1 && part.right <= drawer.right + 1;
+      },
+    );
+    await picture(page, `foryou-${width}`);
     const keeping = page.waitForResponse((answer) => answer.url().endsWith('/api/appearance') && answer.request().method() === 'PUT');
     await forYou.locator('[data-appearance="typeface=serif"]').click();
     await waitFor(page, `Serif worn by the page at ${width}`, () => document.documentElement.dataset.readFace === 'serif');
@@ -181,8 +205,13 @@ try {
     await keeping;
     const kept = JSON.parse((await cli('api', 'GET', '/api/appearance')).stdout);
     expect(`Serif kept with Ada's account, got ${JSON.stringify(kept)}`, kept?.appearance?.typeface === 'serif');
+    // Hers alone: Grace's window still reads the page in its usual typeface.
+    expect(`Grace's page not in Serif at ${width}`, (await grace.page.evaluate(() => document.documentElement.dataset.readFace ?? '')) !== 'serif');
     await forYou.locator('[data-appearance="typeface=sans"]').click();
     await waitFor(page, `Sans worn again at ${width}`, () => document.documentElement.dataset.readFace !== 'serif');
+    // The key brings Design back from Details.
+    await page.keyboard.press('Alt+Shift+B');
+    await panel.waitFor();
 
     // ---- This page: the Web page switch, first; switched on, the page is drawn as a web page, saved for everyone.
     const thisPage = panel.locator('.design-part[data-part="This page"]');

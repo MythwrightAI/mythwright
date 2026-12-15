@@ -429,7 +429,9 @@ press a block on. Pressed again it closes; so do Alt, Shift and B, and the
 palette's *Design this page*.
 
 **For you** is how the page reads for you alone, kept with your account. It
-is the same on a library's documents, and System has it under Appearance:
+is not in the Design panel: it is the first group of Details, which the
+gear at the head of the page opens. It is the same on a library's
+documents, and System has it under Appearance:
 
 - text a size larger or smaller;
 - width Standard (the usual measure) or Wide (the page's);

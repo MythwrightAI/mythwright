@@ -1445,8 +1445,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and offers
-  Aa's six in its head, one line each: a topic page and a library's document as For you in its Design
-  panel (card 1221, `views/designpanel.tsx`, the button Design in Aa's place, Alt+Shift+B, the command
+  Aa's six in its head, one line each: a topic page and a library's document as For you, the first group
+  of its drawer's Details under the gear (card 1485, `ForYou` of `views/designpanel.tsx`; in the Design
+  panel from card 1221 until then, whose button Design stands in Aa's place, Alt+Shift+B, the command
   `page.design`, `pagedesign.ts`), any other (the inbox's page, a file's) as `<Appearance />`
   (`views/appearance.tsx`), as does a page peeked at in the drawer, its Text alone. The panel is the
   page's drawer at the pane `design` (no tab of it, `topicdrawer.ts`); its This page is Details' Page
