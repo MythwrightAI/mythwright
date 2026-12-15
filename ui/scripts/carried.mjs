@@ -119,6 +119,11 @@ try {
     ]);
     return { written, said, last, list };
   };
+  // The conductor says the fleet is up in the channel a while after the fleet is begun, and its message moves the line
+  // under the last message down: what moves as a card is worked is read once it is there, or the line was read over an
+  // empty channel and again under it (card 1481).
+  await page.locator('.channel > .split .messages .message', { hasText: 'The fleet for shop is up' }).waitFor({ timeout: 30000 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const unworked = await placed();
   expect(`nobody to be said to be writing yet, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
@@ -372,6 +377,11 @@ try {
     await page.setViewportSize(usual);
   }
   await across('.thread', 'in a thread');
+  // The architect answers what was asked in the thread a while after (`slow.sh`), and its answer makes the thread
+  // taller, its box under it: the menus below are looked at once it has answered, or the box moved under them as one
+  // was read whenever the answer came then (card 1481, 7 of 16 crowded on two processors).
+  await page.waitForFunction(() => [...document.querySelectorAll('.thread .messages .message')].filter((one) => one.textContent.includes('It is done.')).length > 1, null, { timeout: 60000 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   // Named in the thread, in the panel beside the channel under its tabs: the list was cut off under them.
   // And in a window too low for it over the box, where it goes under or scrolls in itself.
   await named('.thread', 'named in a thread', [...sizes, { width: 1100, height: 420 }]);
