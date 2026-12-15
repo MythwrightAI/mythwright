@@ -20,13 +20,18 @@
 // wrong), or whose id stands where the editor would show it as words, is
 // drawn as it was, its text shown with Edit as text.
 //
+// A tabs block (card 1486, `tabsblock.ts`) is typed in place too, at the top
+// of a page: its parts are its tabs, each begun by its heading line
+// (`## Notes`), kept on the part as written (`heads`) and shown as the row of
+// tabs, not as words; what stands under it to the next is the tab's words.
+//
 // A function of plain text with nothing of the page in it (`laidframe.test.ts`).
 
 import { namedOf } from './blockids.ts';
 import { isHeadKey, layoutOf, partLines } from './layouts.ts';
 
-/** The layout blocks whose words are typed in place: those that hold blocks. */
-export const TYPED_IN_PLACE = ['section', 'columns', 'cards'] as const;
+/** The layout blocks whose words are typed in place: those that hold blocks, and a page's tabs (card 1486). */
+export const TYPED_IN_PLACE = ['section', 'columns', 'cards', 'tabs'] as const;
 export type TypedLanguage = (typeof TYPED_IN_PLACE)[number];
 
 /** Whether a block of code's language is one whose words are typed in place. */
@@ -35,12 +40,48 @@ export const isTypedInPlace = (lang: string | null | undefined): lang is TypedLa
 /** The language a block of code says first, in small letters. */
 export const langOf = (params: string): string => (params.trim().split(/\s+/)[0] ?? '').toLowerCase();
 
-/** What a typed block holds inside its fences: its keys' lines, its parts' lines, and the lines that part them. */
+/** What a typed block holds inside its fences: its keys' lines, its parts' lines, and the lines that part them; a tabs block's tabs' headings, one a part. */
 export interface Inside {
   keys: string[];
   parts: string[][];
   seps: string[];
+  heads?: string[];
 }
+
+/** A line that begins a tab, as the page reads a second-level heading (`prose.ts`): `## ` and its name. */
+export const TAB_HEAD = /^## +\S/;
+
+/**
+ * A tabs block's lines (`inner`) as its tabs: each begun by its heading line, with the lines under it to the next one
+ * outside a block of code; nothing where anything but empty lines stands before the first, or it has none, which the
+ * page shows as its code with what is wrong (`tabsblock.ts`).
+ */
+export function tabsInside(inner: string): Inside | null {
+  const heads: string[] = [];
+  const parts: string[][] = [];
+  let fence: string | null = null;
+  for (const line of inner.split('\n')) {
+    const marks = /^\s*(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
+    if (fence === null && TAB_HEAD.test(line)) {
+      heads.push(line);
+      parts.push([]);
+      continue;
+    }
+    if (fence === null && marks) fence = marks;
+    else if (fence !== null && marks && marks[0] === fence[0] && marks.length >= fence.length && line.trim() === marks) fence = null;
+    if (parts.length === 0) {
+      if (line.trim() !== '') return null;
+      continue;
+    }
+    parts.at(-1)!.push(line);
+  }
+  // Empty lines before the first tab keep nothing apart: a block changed is written without them.
+  if (heads.length === 0) return null;
+  return { keys: [], parts, seps: [], heads };
+}
+
+/** The name a tab's heading line says, as its row shows it: the line without its marks. */
+export const tabName = (head: string): string => head.replace(/^##\s+/, '').replace(/\s+#+\s*$/, '').trim();
 
 /** A line `key: value`, as the layout blocks' keys are written (`blockids.ts`). */
 const KEYED = /^([A-Za-z][\w.-]*)[ \t]*:(?:[ \t]+.*|[ \t]*)$/;
@@ -50,6 +91,7 @@ const KEYED = /^([A-Za-z][\w.-]*)[ \t]*:(?:[ \t]+.*|[ \t]*)$/;
  * not read as its layout, or says its id where the editor would show it as words.
  */
 export function insideOf(lang: TypedLanguage, inner: string): Inside | null {
+  if (lang === 'tabs') return tabsInside(inner);
   if ('wrong' in layoutOf(lang, inner)) return null;
   const lines = inner.split('\n');
   const keys: string[] = [];
@@ -69,7 +111,10 @@ export function insideOf(lang: TypedLanguage, inner: string): Inside | null {
 }
 
 /** What a block holds, written from its keys, parts and the lines that part them. */
-export const insideText = (inside: Inside): string => [...inside.keys, ...inside.parts.flatMap((part, nth) => (nth === 0 ? part : [inside.seps[nth - 1] ?? '---', ...part]))].join('\n');
+export const insideText = (inside: Inside): string =>
+  inside.heads
+    ? inside.parts.flatMap((part, nth) => [inside.heads![nth] ?? '## Tab', ...part]).join('\n')
+    : [...inside.keys, ...inside.parts.flatMap((part, nth) => (nth === 0 ? part : [inside.seps[nth - 1] ?? '---', ...part]))].join('\n');
 
 /** A block's whole text read as its frame: the lines that open and close it, its fence, its language, and what it holds. */
 export interface Frame extends Inside {

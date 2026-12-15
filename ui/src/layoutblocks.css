@@ -70,6 +70,16 @@ span.laid-button-link { cursor: default; }
 .ProseMirror .writer-laid .laid-column > :last-child, .ProseMirror .writer-laid .laid-card > :last-child, .ProseMirror .writer-laid .laid-section-inner > :last-child { margin-bottom: 0; }
 .ProseMirror .writer-laid:hover > .writer-laid-edit, .ProseMirror .writer-laid:focus-within > .writer-laid-edit, .ProseMirror .writer-laid-edit:focus-visible { opacity: 1; }
 .ProseMirror .writer-laid.as-text > .laid, .ProseMirror .writer-laid.as-text > .writer-laid-edit { display: none; }
+/* A tabs block typed in place (card 1486, `write/tabsview.ts`): the page's row of tabs (`tabsblock.css`) over the tab
+   chosen, its words written there; Edit as text at the row's end, beside the tabs and never over the last of them. */
+.ProseMirror .writer-tabs > .tabs-block { margin: 0; white-space: pre-wrap; }
+.ProseMirror .writer-tabs .tabs-top > .tabs-row { flex: 0 1 auto; }
+.ProseMirror .writer-tabs .tabs-top > .writer-laid-edit { position: static; flex: none; margin-left: auto; white-space: nowrap; }
+.ProseMirror .writer-tabs:hover .tabs-top > .writer-laid-edit, .ProseMirror .writer-tabs:focus-within .tabs-top > .writer-laid-edit { opacity: 1; }
+.ProseMirror .writer-tabs .tabs-panel > :first-child { margin-top: 0; }
+.ProseMirror .writer-tabs .tabs-panel > :last-child { margin-bottom: 0; }
+.ProseMirror .writer-tabs.as-text > .tabs-block { display: none; }
+@media (hover: none) { .ProseMirror .writer-tabs .tabs-top > .writer-laid-edit { margin: 0 0 0 auto; } }
 .writer-laid-text { display: flex; flex-direction: column; gap: 4px; white-space: normal; }
 .writer-laid-text-row { display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--size)); }
 .writer-laid-text-row > .faint { margin-right: auto; }

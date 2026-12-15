@@ -2010,12 +2010,22 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   never up and down (card 1484): a tab is as tall as the row, its line under it standing on the rule. Where no `tabs` is given (a page on a site,
   `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
   this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
-  names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
-  `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
+  names come before it). In the editor the block is typed in place (below), and `/tabs` puts in three, the caret in
+  the first. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
   (`revealTab`); the section being read is of what shows. In the editor, Contents (`sectionsIn`) reads each
-  tab's button followed by the headings of its panel (`[role=heading]`, not its printed heading), so an entry for
-  one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
+  tab's button followed by the headings of its panel (`[role=heading]`, or the editor's own in a typed tab, not its
+  printed heading), so an entry for one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
   beside the row (`.tabs-top`), its link the tab's slug, which `useSections` takes to the tab and chooses it.
+- **Written in place in the editor** (card 1486): a tabs block at the top of a page is a `layout_block` of
+  `tabs` (`laidframe.ts`'s `tabsInside`, `write/laidread.ts`), each tab a `layout_part` keeping its heading line
+  as written (`tab`), its words the editor's blocks, written, pasted and shared live as any. `write/tabsview.ts`
+  draws the row as the page does (same classes and roles, the choice kept by `tabchosen.ts` with the page read's
+  key) over the tabs' panels, the others `hidden`; the caret taken into a hidden tab shows it (`tabsFollowed`).
+  Edit as text stands at the row's end and shows the block whole; it renames, adds and takes away tabs. Written
+  back (`laidwrite.ts`'s `tabsLines`), each tab is its heading line and its words; one untouched keeps its text,
+  and the empty lines it ended with, byte for byte (`write/tabstyped.test.ts`). A tabs block in a part (in a
+  column), or in a tab, stays a block of code; one in a tab is drawn as its code with why (`tabsPlaced`'s `nested`).
+  A question in a typed tab is found where it stands (`decidesIn`'s `at`) and read by the page as before.
 - **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
   handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
   in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.

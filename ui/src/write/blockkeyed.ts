@@ -40,6 +40,8 @@ export function blockNodeAt(doc: Doc, id: string): number | null {
   doc.descendants((node, pos) => {
     if (found !== null) return false;
     const typed = node.type.name === 'layout_block';
+    // A tabs block typed in place (card 1486) is no layout block: the blocks in its tabs are each their own.
+    if (typed && langOf(node) === 'tabs') return true;
     if (!typed && !(node.type.name === 'code_block' && isLayoutLanguage(langOf(node)))) return true;
     if (laidBlocks(wholeText(node))[0]?.id === id) found = pos;
     return typed;

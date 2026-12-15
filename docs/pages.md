@@ -929,8 +929,7 @@ change: every fence, key and `---` is saved as it was.
 **Edit as text**, at a block's top right, shows its whole text to change what
 typing cannot (a key, a column more or less). **Done** writes it and
 **Cancel** puts it away. Some blocks are drawn and changed only with Edit as
-text: one that cannot be read as its layout, a tabs block, a box, and blocks
-of keys alone (a button, a gallery, a component, a form).
+text: one that cannot be read as its layout, a box, and blocks of keys alone (a button, a gallery, a component, a form).
 
 **Moved by its grip.** Every block in a section, column or card has a grip,
 as the page's blocks have.
@@ -1058,8 +1057,12 @@ one you chose last on that page, kept in this browser.
 
 - Tab reaches the row; the arrows move along it, Home and End to its ends,
   and Enter or Space chooses.
-- In the `/` menu, **Tabs** puts in a block of three to name. It is drawn in
-  the editor as read, and changed with **Edit as text**.
+- In the `/` menu, **Tabs** puts in a block of three, Notes, News and
+  Markets, ready to write in the first.
+- In the editor each tab is written in place, as the rest of the page is:
+  choose it in the row and type, paste or use the `/` menu under it.
+- **Edit as text**, at the row's end, shows the block whole: rename a tab,
+  add one or take one away there.
 
 What it holds is the page's own words:
 

@@ -41,18 +41,25 @@ test('a block drawn by the editor carries its question and id, and words alone a
 });
 
 test('a question in a tab is drawn in the editor read in its page: its question in its tab and its id among the page’s', () => {
-  const doc = parsed('Ship it?\n\n```decide\nYes | No\n```\n\n````tabs\n## Vote\nShip it?\n\n```decide\nYes | No\n```\n## Other\n```text\n```decide\n```\n````\n');
+  // The tabs block is typed in place (card 1486): what it holds is drawn from its lines, as the page read draws it.
+  const inner = ['## Vote', 'Ship it?', '', '```decide', 'Yes | No', '```', '## Other', '```text', '```decide', '```'].join('\n');
+  const doc = parsed(`Ship it?\n\n\`\`\`decide\nYes | No\n\`\`\`\n\n\`\`\`\`tabs\n${inner}\n\`\`\`\`\n`);
   let pos = -1;
   doc.forEach((child, at) => {
     if (child.attrs.params === 'tabs') pos = at;
   });
-  const text = tabsDrawnText(doc, pos, doc.nodeAt(pos)!.textContent);
+  assert.equal(doc.nodeAt(pos)!.type.name, 'layout_block');
+  const text = tabsDrawnText(doc, pos, inner);
   const lines = text.split('\n');
   const drawn = drawnOf(lines.find((line) => line.startsWith('{"decide":')) ?? '');
   assert.deepEqual([drawn.placed, drawn.block.id, drawn.block.question], [true, 'ship-it-2', 'Ship it?']);
   assert.deepEqual(lines.slice(0, 4), ['## Vote', 'Ship it?', '', '```decide'], 'the rest of the tabs as written');
   assert.ok(text.endsWith('## Other\n```text\n```decide\n```'), 'a block of code that only says decide is left as it is');
-  assert.equal(decidesIn(doc).length, 2);
+  const found = decidesIn(doc);
+  assert.equal(found.length, 2);
+  // Typed in its tab, the editor draws it from where it stands.
+  const inTab = drawnOf(drawnText(doc, found[1]!.at!, 'Yes | No'));
+  assert.deepEqual([inTab.block.id, inTab.block.question], ['ship-it-2', 'Ship it?']);
 });
 
 test('a page read has each question block read in it, its id and question as the editor reads them (card 1290)', () => {

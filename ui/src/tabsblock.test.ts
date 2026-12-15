@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headingsOf } from './contents.ts';
 import { read } from './prose.ts';
-import { NESTED, openTab, opened, sameBefore, STARTER, tabMoved, tabsKey, tabsOf, tabsPlaced, tabsPlacedOf } from './tabsblock.ts';
+import { NESTED, openTab, opened, sameBefore, STARTER, tabMoved, tabsKey, tabsOf, tabsPlaced, tabsPlacedOf, tabsTextOf } from './tabsblock.ts';
 import { parsed } from './write/markdown.ts';
 import { drawTopic } from './topicsite.ts';
 
@@ -87,9 +87,11 @@ test('where nothing draws a row of tabs (a page on a site), every tab is drawn o
 
 test('in the editor, two tabs blocks of the same names on a page are kept apart as a page read keeps them', () => {
   const page = parsed(['````tabs', '## Notes', 'One.', '## News', '````', '', 'Between.', '', '```tabs', '## Other', '```', '', '```tabs', '## Notes', 'Two.', '## News', '```'].join('\n'));
+  // The first is typed in place (card 1486), the others blocks of code in a page's part, each said by its tabs.
   const blocks: { pos: number; text: string }[] = [];
   page.forEach((child, pos) => {
-    if (child.type.name === 'code_block') blocks.push({ pos, text: child.textContent });
+    const text = tabsTextOf(child);
+    if (text !== null) blocks.push({ pos, text });
   });
   assert.deepEqual(
     blocks.map(({ pos, text }) => sameBefore(page, pos, text)),
@@ -97,8 +99,9 @@ test('in the editor, two tabs blocks of the same names on a page are kept apart 
     'the second block of Notes and News is the second of its names, and one of other names is the first of its own',
   );
   // Handed to its drawing and read back, as the editor draws it, and words alone are a block with none before it.
-  assert.deepEqual(tabsPlacedOf(tabsPlaced('## Notes\nTwo.', 1)), { text: '## Notes\nTwo.', same: 1 });
-  assert.deepEqual(tabsPlacedOf('## Notes\nTwo.'), { text: '## Notes\nTwo.', same: 0 });
+  assert.deepEqual(tabsPlacedOf(tabsPlaced('## Notes\nTwo.', 1)), { text: '## Notes\nTwo.', same: 1, nested: false });
+  assert.deepEqual(tabsPlacedOf(tabsPlaced('## Notes\nTwo.', 0, true)), { text: '## Notes\nTwo.', same: 0, nested: true });
+  assert.deepEqual(tabsPlacedOf('## Notes\nTwo.'), { text: '## Notes\nTwo.', same: 0, nested: false });
   assert.notEqual(tabsKey('p', ['Notes', 'News'], 0), tabsKey('p', ['Notes', 'News'], 1));
 });
 

@@ -120,12 +120,14 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
         },
       ],
     },
+    // A tab of a tabs block (card 1486) keeps its heading line as written (`tab`), drawn as the row of tabs, not as words.
     layout_part: {
       content: '(block | laid)+',
       isolating: true,
       defining: true,
-      toDOM: () => ['div', { 'data-laid-part': '' }, 0],
-      parseDOM: [{ tag: 'div[data-laid-part]' }],
+      attrs: { tab: { default: '' } },
+      toDOM: (node) => ['div', { 'data-laid-part': node.attrs.tab }, 0],
+      parseDOM: [{ tag: 'div[data-laid-part]', getAttrs: (dom) => ({ tab: (dom as HTMLElement).getAttribute('data-laid-part') ?? '' }) }],
     },
   }),
   // Colours outermost, then as the library has them, struck and underlined before a link and code.
@@ -324,7 +326,7 @@ export const parser = new MarkdownParser(schema, new Reader('commonmark', { html
   ...defaultMarkdownParser.tokens,
   fence: { block: 'code_block', getAttrs: (token) => ({ params: token.info || '', fence: token.markup || '```' }), noCloseToken: true },
   layout_block: { block: 'layout_block', getAttrs: (token) => token.meta as Record<string, string> },
-  layout_part: { block: 'layout_part' },
+  layout_part: { block: 'layout_part', getAttrs: (token) => ({ tab: (token.meta?.tab as string | undefined) ?? '' }) },
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
   color: { mark: 'color', getAttrs: (token) => ({ ink: token.meta?.ink }) },

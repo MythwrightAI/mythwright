@@ -280,6 +280,16 @@ function pagesIn({ where, ...written }: WrittenIn & { where: string }): PagesIn 
   };
 }
 
+/** Whether the block at `pos` stands in a tab of a tabs block typed in place (card 1486). */
+function inTabs(doc: Doc, pos: number): boolean {
+  const at = doc.resolve(pos);
+  for (let depth = at.depth; depth > 0; depth -= 1) {
+    const node = at.node(depth);
+    if (node.type.name === 'layout_block' && /^\s*tabs\b/i.test(String(node.attrs.params ?? ''))) return true;
+  }
+  return false;
+}
+
 /** Where a box the page round an article draws apart is drawn, said where it is written (`boxedOf`). */
 function apartSaid(lang: string, text: string): string {
   const boxed = boxedOf(read('```' + lang + '\n' + text + '\n```'));
@@ -314,7 +324,8 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean, on
     textOf: (node, kind, doc, pos) => {
       if (kind === 'bookmark') return JSON.stringify(bookmarkOfNode(node));
       if (kind === DECIDE) return editor().drawnText(doc, pos, node.textContent);
-      if (kind === TABS) return tabsPlaced(editor().tabsDrawnText(doc, pos, node.textContent), sameBefore(doc, pos, node.textContent));
+      // One in a tab of a tabs block typed in place (card 1486) is tabs inside a tab, which the page shows as its code.
+      if (kind === TABS) return tabsPlaced(editor().tabsDrawnText(doc, pos, node.textContent), sameBefore(doc, pos, node.textContent), inTabs(doc, pos));
       return node.textContent;
     },
     draw: (host, kind, text, written, page) => {

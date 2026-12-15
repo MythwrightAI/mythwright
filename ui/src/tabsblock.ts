@@ -117,24 +117,40 @@ export function sameBefore(doc: Doc, pos: number, text: string): number {
   const names = namesOf(text);
   let same = 0;
   doc.forEach((child, at) => {
-    const lang = typeof child.attrs.params === 'string' ? (child.attrs.params.trim().split(/\s+/)[0] ?? '').toLowerCase() : '';
-    if (names !== null && at < pos && child.type.name === 'code_block' && lang === TABS && namesOf(child.textContent) === names) same += 1;
+    if (names !== null && at < pos && namesOf(tabsTextOf(child) ?? '') === names) same += 1;
   });
   return same;
 }
 
-/** What a tabs block is drawn from in the editor: its text, and how many blocks of the same names stand before it (`sameBefore`). */
-export const tabsPlaced = (text: string, same: number): string => JSON.stringify({ [TABS]: { text, same } });
+/**
+ * What a block of the editor's document says of its tabs, where it is a tabs block: a block of code's text, or, for one
+ * typed in place (card 1486, a `layout_block` whose parts keep their headings), its tabs' headings one a line.
+ */
+export function tabsTextOf(node: Doc): string | null {
+  const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '').toLowerCase() : '';
+  if (lang !== TABS) return null;
+  if (node.type.name === 'code_block') return node.textContent;
+  if (node.type.name !== 'layout_block') return null;
+  const heads: string[] = [];
+  node.forEach((part) => heads.push(String(part.attrs.tab ?? '')));
+  return heads.join('\n');
+}
 
-/** A tabs block's text and how many of the same names stand before it, from what the editor hands it (`tabsPlaced`), or from its words alone (none before it). */
-export function tabsPlacedOf(text: string): { text: string; same: number } {
+/**
+ * What a tabs block is drawn from in the editor: its text, and how many blocks of the same names stand before it
+ * (`sameBefore`); and whether it stands in a tab of a tabs block typed in place (card 1486), where it is no tabs.
+ */
+export const tabsPlaced = (text: string, same: number, nested = false): string => JSON.stringify({ [TABS]: { text, same, ...(nested ? { nested } : {}) } });
+
+/** A tabs block's text, how many of the same names stand before it and whether it is in a tab, from what the editor hands it (`tabsPlaced`), or from its words alone (none before it). */
+export function tabsPlacedOf(text: string): { text: string; same: number; nested: boolean } {
   if (text.startsWith(`{"${TABS}":`)) {
     try {
-      const placed = (JSON.parse(text) as Record<string, { text?: unknown; same?: unknown }>)[TABS];
-      if (placed && typeof placed.text === 'string' && typeof placed.same === 'number') return { text: placed.text, same: placed.same };
+      const placed = (JSON.parse(text) as Record<string, { text?: unknown; same?: unknown; nested?: unknown }>)[TABS];
+      if (placed && typeof placed.text === 'string' && typeof placed.same === 'number') return { text: placed.text, same: placed.same, nested: placed.nested === true };
     } catch {
       // Words that only look so are the block's own.
     }
   }
-  return { text, same: 0 };
+  return { text, same: 0, nested: false };
 }

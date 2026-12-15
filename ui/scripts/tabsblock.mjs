@@ -15,7 +15,8 @@
 // the page read: the same row, the first tab open for them, and a Contents
 // entry for a heading inside a tab not shown opens that tab and takes the page
 // to it. On a phone the row fits the screen and nothing lies over anything.
-// `/tabs` in the editor puts in a block of three tabs, which saves itself.
+// `/tabs` in the editor puts in a block of three tabs, the caret in the first,
+// written in at once and saved.
 // In her editor a Contents entry for a heading inside a tab not shown opens
 // that tab and takes the page to it, at 1280 and on a phone. Read, the tab
 // open has the link mark the page's other headings have, and the link it
@@ -26,6 +27,14 @@
 // never up and down, with the open tab's line standing on the rule under the row
 // (card 1484): on Thursday, and on Saturday, a page of twelve tabs that scrolls
 // across on a phone.
+//
+// Written in place (card 1486): on Sunday, whose tabs are Notes, Articles and
+// Tasks (empty), Ada clicks under Notes and types, and the words are kept in
+// Notes and saved; she switches to Articles and types there, and back, each
+// tab keeping its own words; undo takes back what she typed in a tab and
+// nothing else; the empty Tasks offers a line she writes in; Edit as text
+// shows the block whole, beside the row and over none of its tabs; and two
+// windows of hers writing in two tabs at once both keep their words.
 // Judged by what the page shows, never by a longer wait. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
@@ -108,6 +117,9 @@ const FRIDAY = [
   '',
 ].join('\n');
 
+// Three tabs, the last with nothing in it yet, written in in place (card 1486).
+const SUNDAY = ['Sunday.', '', '```tabs', '## Notes', 'First note.', '## Articles', 'An article.', '## Tasks', '```', ''].join('\n');
+
 // Twelve tabs, wider together than a phone (card 1484).
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SATURDAY = ['The year.', '', '````tabs', ...MONTHS.flatMap((month) => [`## ${month}`, `What ${month} held.`]), '````', ''].join('\n');
@@ -128,6 +140,7 @@ try {
   const made = JSON.parse((await cli('page', 'make', '--discussion', 'Thursday', '--body', BODY, '--json')).stdout).id;
   const fridayId = JSON.parse((await cli('page', 'make', '--discussion', 'Friday', '--body', FRIDAY, '--json')).stdout).id;
   const saturdayId = JSON.parse((await cli('page', 'make', '--discussion', 'Saturday', '--body', SATURDAY, '--json')).stdout).id;
+  const sundayId = JSON.parse((await cli('page', 'make', '--discussion', 'Sunday', '--body', SUNDAY, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -166,7 +179,7 @@ try {
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await shown(page.locator(`.topic-page[data-topic="${{ Thursday: made, Friday: fridayId, Saturday: saturdayId }[at]}"]`), `the page ${at}`);
+    await shown(page.locator(`.topic-page[data-topic="${{ Thursday: made, Friday: fridayId, Saturday: saturdayId, Sunday: sundayId }[at]}"]`), `the page ${at}`);
     return page;
   };
   // Each hold added for what the first piece left (card 1275's second piece) is kept apart: one that misses is said
@@ -186,7 +199,8 @@ try {
     if (await fold.isVisible()) await fold.click();
     await nav.locator('.contents-entry', { hasText: name }).first().click();
     await shown(block(on).locator(`[role="tab"][aria-selected="true"][data-tab="${inTab}"]`), `${inTab} opened by the entry ${name} ${what}`);
-    const heading = block(on).locator('.tabs-panel:not([hidden]) > [role="heading"]', { hasText: name });
+    // Typed in place (card 1486), a tab's headings are the editor's, in its words.
+    const heading = block(on).locator('.tabs-panel:not([hidden]) > [role="heading"], .tabs-panel:not([hidden]) > .writer-tab-words > :is(h1, h2, h3)', { hasText: name });
     await on.waitForFunction((at) => {
       const box = at?.getBoundingClientRect();
       return !!box && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
@@ -394,10 +408,15 @@ try {
   await ada.keyboard.type('/tabs');
   await shown(ada.locator('.topic-post .block-menu').getByText('Tabs', { exact: true }), 'Tabs offered by the / menu');
   await ada.keyboard.press('Enter');
-  await ada.waitForFunction(() => [...document.querySelectorAll('.topic-post .ProseMirror pre[data-params="tabs"]')].some((one) => one.innerText.includes('## Markets')), null, { timeout: 10000 });
+  // Typed in place (card 1486): a second row of three tabs, the caret in Notes, written in at once.
+  const added = ada.locator('.topic-post .tabs-block').nth(1);
+  await shown(added.locator('[role="tab"]').nth(2), 'the new block drawn as a row of three tabs');
+  expect('the new tabs Notes, News and Markets', JSON.stringify(await added.getByRole('tab').allInnerTexts()) === JSON.stringify(['Notes', 'News', 'Markets']));
+  await ada.keyboard.type('Bought milk.');
+  await shown(added.locator('.tabs-panel:not([hidden])').getByText('Bought milk.', { exact: true }), 'the words typed in the new Notes');
   await ada.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const body = JSON.parse((await cli('page', 'show', 'Thursday', '--json')).stdout).page?.data?.body ?? '';
-  expect(`the new block saved as plain text, got ${JSON.stringify(body)}`, body.includes('The end.\n\n```tabs\n## Notes\n\n## News\n\n## Markets\n```'));
+  expect(`the new block saved as plain text, got ${JSON.stringify(body)}`, body.includes('The end.\n\n```tabs\n## Notes\nBought milk.\n\n## News\n\n## Markets\n```'));
   expect('the tabs written first kept as written', body.includes(BODY.slice(BODY.indexOf('````tabs'), BODY.indexOf('# After'))));
 
   // ── Somebody who may only read: the same row, and a heading in a hidden tab taken to ──
@@ -468,12 +487,20 @@ try {
   await friday(PHONE, 'at 390');
 
   // ── Saturday: twelve tabs, across on a phone and never up and down (card 1484) ──
-  for (const [how, what] of [[DESK, 'at 1280'], [PHONE, 'at 390']]) {
+  // Written and read: in the editor Edit as text stands at the row's end, over none of its tabs (card 1486).
+  for (const [how, what, reads] of [[DESK, 'at 1280', false], [PHONE, 'at 390', false], [DESK, 'read at 1280', true], [PHONE, 'read at 390', true]]) {
     await hold(`twelve tabs scrolling only across ${what}`, async () => {
-      // Read, as the owner's day page was: in the editor the drawing's Edit as text stood over the row's end (card 1486).
-      const on = await signedIn({ how, at: 'Saturday', reads: true });
+      const on = await signedIn({ how, at: 'Saturday', reads });
       await shown(block(on).locator('[role="tab"]').nth(11), `twelve tabs ${what}`);
-      await block(on).scrollIntoViewIfNeeded();
+      // The editor draws the block again once it has read the page: scrolled to again, as drawn now (as on a phone above).
+      for (let tries = 0; ; tries += 1) {
+        try {
+          await block(on).scrollIntoViewIfNeeded({ timeout: 2000 });
+          break;
+        } catch (err) {
+          if (tries >= 4 || !/not attached|detached/i.test(String(err))) throw err;
+        }
+      }
       const first = await rowHeld(on, block(on), `of twelve tabs ${what}`);
       if (how === PHONE) expect(`twelve tabs wider than a phone, to scroll across, got ${JSON.stringify(first)}`, first.across > 0);
       // By the keyboard, which takes the row across to the last tab as it goes there.
@@ -489,6 +516,97 @@ try {
       await on.screenshot({ path: shot(`08-saturday-${what.replace(/\W+/g, '-')}`) });
     });
   }
+
+  // ── Sunday: written in place, each tab its own (card 1486) ─────────────
+  await hold('words written in place in a tab', async () => {
+    const on = await signedIn({ at: 'Sunday' });
+    await shown(block(on).locator('[role="tab"]').nth(2), 'the three tabs of Sunday');
+    const said = async () => JSON.parse((await cli('page', 'show', 'Sunday', '--json')).stdout).page?.data?.body ?? '';
+    const shownIn = (name, line) => shown(block(on).locator(`.tabs-panel:not([hidden])`).getByText(line, { exact: true }), `${line} shown in ${name}`);
+    /** What the daemon keeps of Sunday once the window says it saved, held to `holds`. */
+    const until = async (what, holds, from = on) => {
+      await from.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+      const body = await said();
+      expect(`${what}, got ${JSON.stringify(body)}`, holds(body));
+      return body;
+    };
+    // Typed under Notes: kept in Notes, and saved there.
+    await block(on).getByText('First note.', { exact: true }).click();
+    await on.keyboard.press('End');
+    await on.keyboard.type(' Typed here.');
+    await shownIn('Notes', 'First note. Typed here.');
+    await until('the words saved in Notes', (body) => body.includes('## Notes\nFirst note. Typed here.\n## Articles'));
+    // Articles chosen and written in; Notes again, and Articles again, each with its own words.
+    await tab(on, 'Articles').click();
+    await shown(block(on).locator('[role="tab"][aria-selected="true"][data-tab="Articles"]'), 'Articles chosen');
+    expect('Notes hidden with Articles chosen', !(await block(on).getByText('First note. Typed here.', { exact: true }).isVisible()));
+    await block(on).getByText('An article.', { exact: true }).click();
+    await on.keyboard.press('End');
+    await on.keyboard.type(' More words.');
+    await shownIn('Articles', 'An article. More words.');
+    await tab(on, 'Notes').click();
+    await shownIn('Notes', 'First note. Typed here.');
+    await tab(on, 'Articles').click();
+    await shownIn('Articles', 'An article. More words.');
+    // Undo, the caret in Articles: what was typed there taken back, Notes keeping its words.
+    await block(on).getByText('An article. More words.', { exact: true }).click();
+    await on.keyboard.press('Control+z');
+    await shownIn('Articles', 'An article.');
+    await until('the words typed in Articles taken back and Notes kept', (body) => body.includes('## Notes\nFirst note. Typed here.\n## Articles\nAn article.\n## Tasks'));
+    // The empty Tasks offers a line to write in.
+    await tab(on, 'Tasks').click();
+    const line = block(on).locator('.tabs-panel:not([hidden]) .writer-tab-words > p').first();
+    await shown(line, 'a line to write in in the empty Tasks');
+    const box = await line.boundingBox();
+    expect(`the empty line tall enough to press, got ${JSON.stringify(box)}`, box && box.height >= 12);
+    await line.click();
+    await on.keyboard.type('Water the plants.');
+    await shownIn('Tasks', 'Water the plants.');
+    await until('the words saved in Tasks', (body) => body.includes('## Tasks\nWater the plants.\n```'));
+    // Edit as text at the row's end, over none of its tabs, showing the block whole.
+    await block(on).locator('.tabs-top').hover();
+    const edit = block(on).locator('.tabs-top .writer-laid-edit');
+    await shown(edit, 'Edit as text beside the row');
+    const [button, tabs] = [await edit.boundingBox(), await block(on).locator('[role="tab"]').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))];
+    expect(`Edit as text over none of the tabs, ${JSON.stringify({ button, tabs })}`, tabs.every((one) => one.right <= button.x + 0.5 || one.left >= button.x + button.width - 0.5));
+    await on.screenshot({ path: shot('09-sunday-written') });
+    await edit.click();
+    const area = on.locator('.writer-laid-area');
+    await shown(area, 'the block whole as text');
+    const whole = await area.inputValue();
+    expect(`the block whole, its headings and words, got ${JSON.stringify(whole)}`, whole === '## Notes\nFirst note. Typed here.\n## Articles\nAn article.\n## Tasks\nWater the plants.');
+    await on.screenshot({ path: shot('09-sunday-as-text') });
+    await on.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await shown(block(on).locator('[role="tablist"]'), 'the row again after Cancel');
+    await laid(on, 'on Sunday at 1280');
+    // Two windows of hers writing in two tabs at once: both keep their words.
+    const other = await signedIn({ at: 'Sunday' });
+    await shown(block(other).locator('[role="tab"]').nth(2), 'Sunday in a second window');
+    await tab(on, 'Notes').click();
+    await tab(other, 'Tasks').click();
+    await block(on).getByText('First note. Typed here.', { exact: true }).click();
+    await block(other).getByText('Water the plants.', { exact: true }).click();
+    await Promise.all([
+      (async () => {
+        await on.keyboard.press('End');
+        await on.keyboard.type(' From one.', { delay: 20 });
+      })(),
+      (async () => {
+        await other.keyboard.press('End');
+        await other.keyboard.type(' From two.', { delay: 20 });
+      })(),
+    ]);
+    await tab(on, 'Tasks').click();
+    await shownIn('Tasks', 'Water the plants. From two.');
+    await shown(block(other).locator('.tabs-panel').getByText('First note. Typed here. From one.', { exact: true }), 'the first window\'s words in the second', 'attached');
+    // One of the two windows saves for both; a third that only reads follows the page and shows both once it is saved.
+    const reader = await signedIn({ at: 'Sunday', reads: true });
+    await shown(block(reader).getByText('First note. Typed here. From one.', { exact: true }), 'the first window\'s words saved, read', 'attached');
+    await shown(block(reader).getByText('Water the plants. From two.', { exact: true }), 'the second window\'s words saved, read', 'attached');
+    const both = await said();
+    expect(`both windows' words kept by the daemon, got ${JSON.stringify(both)}`, both.includes('First note. Typed here. From one.') && both.includes('Water the plants. From two.'));
+    await other.screenshot({ path: shot('09-sunday-two') });
+  });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

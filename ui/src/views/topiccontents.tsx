@@ -44,10 +44,11 @@ export function sectionsIn(page: HTMLElement): { slug: string; at: HTMLElement }
   const read = [...page.querySelectorAll<HTMLElement>('.topic-post [data-section]')];
   if (read.length > 0) return read.map((at) => ({ slug: at.dataset.section ?? '', at }));
   // A tab of a tabs block drawn in the editor is the heading it is written as (card 1275), and the headings in its tab
-  // follow it, as they stand in the page's Contents; its heading printed is none.
-  const written = [...page.querySelectorAll<HTMLElement>('.topic-post .ProseMirror :is(h1, h2, h3, .tabs-tab)')].flatMap((at) =>
-    at.matches('.tabs-tab') ? [at, ...(document.getElementById(at.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>(':scope > [role="heading"]') ?? [])] : [at],
-  );
+  // follow it, as they stand in the page's Contents; its heading printed is none. Typed in place (card 1486), its tabs'
+  // headings are written in its panels, after the row: each is taken with its tab, not where it stands.
+  const written = [...page.querySelectorAll<HTMLElement>('.topic-post .ProseMirror :is(h1, h2, h3, .tabs-tab)')]
+    .filter((at) => at.matches('.tabs-tab') || !at.closest('.writer-tabs-panels'))
+    .flatMap((at) => (at.matches('.tabs-tab') ? [at, ...(document.getElementById(at.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>(':scope > [role="heading"], :scope > .writer-tab-words > :is(h1, h2, h3)') ?? [])] : [at]));
   const slugs = slugsOf(written.map((at) => at.textContent?.trim() ?? ''));
   return written.map((at, nth) => ({ slug: slugs[nth] ?? '', at }));
 }

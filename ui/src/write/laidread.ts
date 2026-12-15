@@ -12,6 +12,11 @@
 // and nothing else of its frame: a block nobody changed is written back as
 // the text it was read from, and one that changed with that text's frame
 // (`laidkept.ts`). Any other is a block of code, as before.
+//
+// A tabs block (card 1486) is read so at the top of a text alone, its parts its
+// tabs, each with its heading line kept on it (`tab`) and drawn as the row of
+// tabs (`tabsview.ts`): a tabs block in a part (in a column, or tabs inside a
+// tab, which the page refuses) stays a block of code, drawn as before.
 
 import type MarkdownIt from 'markdown-it';
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
@@ -24,14 +29,14 @@ const BLANK = '&nbsp;';
 type Made = new (type: string, tag: string, nesting: 1 | 0 | -1) => Token;
 
 /** The tokens of a text, each typed layout block at its top made the blocks that hold its parts. */
-function laid(tokens: Token[], src: string, md: MarkdownIt, env: unknown, Made: Made): Token[] {
+function laid(tokens: Token[], src: string, md: MarkdownIt, env: unknown, Made: Made, top = true): Token[] {
   const lines = src.split('\n');
   const out: Token[] = [];
   for (const token of tokens) {
     const lang = token.type === 'fence' ? langOf(token.info) : '';
     const [first, end] = token.map ?? [0, 0];
     // Only one that opens at a line's start (not indented, nothing of a list's round it) and is closed.
-    const fits = isTypedInPlace(lang) && token.level === 0 && end - first >= 2 && lines[first] === token.markup + token.info && closes(lines[end - 1] ?? '', token.markup);
+    const fits = isTypedInPlace(lang) && (top || lang !== 'tabs') && token.level === 0 && end - first >= 2 && lines[first] === token.markup + token.info && closes(lines[end - 1] ?? '', token.markup);
     const inside = fits ? insideOf(lang, token.content.replace(/\n$/, '')) : null;
     if (!inside) {
       out.push(token);
@@ -42,15 +47,16 @@ function laid(tokens: Token[], src: string, md: MarkdownIt, env: unknown, Made: 
     open.map = token.map;
     open.meta = { params: token.info, fence: token.markup, keys: inside.keys.join('\n') };
     out.push(open);
-    for (const part of inside.parts) {
+    inside.parts.forEach((part, nth) => {
       const begun = new Made('layout_part_open', 'div', 1);
       begun.block = true;
       begun.level = 1;
+      begun.meta = { tab: inside.heads?.[nth] ?? '' };
       out.push(begun);
       const text = part.join('\n');
       const held: Token[] = [];
       md.block.parse(text, md, env, held);
-      const read = laid(held, text, md, env, Made);
+      const read = laid(held, text, md, env, Made, false);
       // An empty line of a part, kept as one, as at the top of a document (`blanks` reads those at the top only).
       read.forEach((one, at) => {
         const words = read[at + 1];
@@ -62,7 +68,7 @@ function laid(tokens: Token[], src: string, md: MarkdownIt, env: unknown, Made: 
       ended.block = true;
       ended.level = 1;
       out.push(ended);
-    }
+    });
     const close = new Made('layout_block_close', 'div', -1);
     close.block = true;
     out.push(close);
