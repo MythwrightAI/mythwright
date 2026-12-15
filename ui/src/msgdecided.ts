@@ -90,3 +90,11 @@ stream.on('channel.decided', (event) => {
   const { id, channel } = event.data as { id?: string; channel?: string };
   if (id) void readAsked(id, channel);
 });
+
+// A message that comes as it is said carries no questions of its own (the event says its words, not what the daemon
+// read of them): one whose words may hold a `decide` block has them read, so that it is pressable at once, as one read
+// with its channel is.
+stream.on('channel.message', (event) => {
+  const { id, channel, body } = event.data as { id?: string; channel?: string; body?: string };
+  if (id && body?.includes(DECIDE)) void readAsked(id, channel);
+});

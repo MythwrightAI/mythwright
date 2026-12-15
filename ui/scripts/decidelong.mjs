@@ -136,6 +136,8 @@ try {
   await colour.locator('button.decide-choice').first().focus();
   await page.keyboard.press('3');
   await marked(colour, 'Warm 3', 'the colour, by its key');
+  // The choice pressed by its key keeps the keyboard once its answer is sent: its button is disabled meanwhile.
+  await shown(colour.locator('button.decide-choice[data-choice="Warm 3"]:focus'), 'the keyboard back on Warm 3 once its answer is sent');
   await page.keyboard.press('ArrowDown');
   const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-choice'));
   expect(`the arrow moving down a row of Warm, two columns of six: ${focused}`, focused === 'Warm 5');

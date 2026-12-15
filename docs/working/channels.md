@@ -433,7 +433,8 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   read in its place (`placeAsked`, one in a tab of a tabs block too) and the message through `AskedIn`
   (`ui/src/msgdecided.ts`). A block of `many`
   is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
-  read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
+  read again wherever it is held, and so does `channel.message` of words that may hold a block, so that one said
+  while the channel is open is pressable at once. Its inbox line opens the channel at the message. Checked by the API suite's
   `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.
 - **Long lists** (cards 1479, 1480): its choices under `group:` headings, as many as the factory's `decide.most`,
   drawn with a box to find one past `decide.find_after`, and the conductor's note to an agent that asks with more
