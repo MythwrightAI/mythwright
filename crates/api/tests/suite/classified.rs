@@ -148,6 +148,8 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/code", Door("D5: a page's code by its place")),
     ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),
     ("/api/search/settings", Factory(MANAGED)),
+    // Read by anybody signed in, whose client draws every question by them; changed under `admin` (card 1479).
+    ("/api/decide/settings", Factory(MANAGED)),
     (
         "/api/together",
         Door(

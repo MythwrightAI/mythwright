@@ -66,6 +66,15 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          handed to whoever asked",
     ),
     (
+        "crates/conducting/src/told.rs",
+        "talk::Channels::daemon(\"a conductor answers an agent's message of its own place under it\");",
+        1,
+        "a conductor answering an agent's message under it (card 1480): it reads the message and its channel to \
+         hold the answer to a message an agent said in a channel of the conductor's own place, and says its words \
+         there, under that message; it answers only what it heard, which a channel kept to its members does not \
+         tell it, and hands nothing of the channel to whoever asked but the id of what it said",
+    ),
+    (
         "crates/conducting/src/greeted.rs",
         "talk::Channels::daemon(\"the factory's conductor says once what it offers, in its own channel\");",
         1,
