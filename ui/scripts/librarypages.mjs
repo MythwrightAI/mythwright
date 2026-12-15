@@ -11,7 +11,7 @@
 // by name, the how-to holding its page. A document opens as its file, drawn as every page is (card 735). A folder's menu makes a page under
 // it, asking its title first, which is a document of the library named by
 // that title in that folder, opened as its file; a document's menu renames it,
-// which writes its heading. A library and its folders are not carried in the tree. The
+// which writes its heading. A folder is not carried in the tree; a library is, only to be placed among the pages. The
 // project's Docs line under Resources unfolds into the same pages. A
 // document's Details say its discussion is off, and its Comments take nothing
 // on it as a whole until it is switched on there. No file was written but
@@ -101,7 +101,8 @@ try {
   expect(`the wiki of pages first and the library after it, got ${wikis.join(', ')}`, wikis.length === 2 && wikis[0].startsWith('@-topics-') && wikis[1] === 'shop-docs');
   expect('the library called by its project', (await named('shop-docs').innerText()).trim() === 'Shop');
   expect('the library named where it is pointed at', (await named('shop-docs').getAttribute('title')) === 'Shop Docs');
-  expect('the library not carried in the tree', (await line('shop-docs').getAttribute('data-place')) === null);
+  // A library is carried only to be placed among the pages (card 1474, libraryplaced.mjs); a folder is not carried.
+  expect('the library carried as itself in the tree', (await line('shop-docs').getAttribute('data-place')) === 'shop-docs');
   await panel.getByRole('button', { name: 'Unfold Shop', exact: true }).click();
   const under = (id) => line(id).locator(':scope > .tree > .topic-line').evaluateAll((all) => all.map((one) => one.dataset.topic));
   await shown(line('shop-docs:overview'), 'the overview under Shop');
