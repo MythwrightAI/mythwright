@@ -85,6 +85,10 @@ pub struct Topic {
     /// Its name as a branch ("Calm", "Bold"), where it is one.
     #[serde(default, deserialize_with = "kept")]
     pub branch: Option<String>,
+    /// The projects' libraries placed under it among the pages, each as JSON (`kernel::topics::libraries::held_of`
+    /// reads them): the keeper's alone (card 1474).
+    #[serde(default, deserialize_with = "kept")]
+    pub libraries: Vec<String>,
 }
 
 impl Topic {

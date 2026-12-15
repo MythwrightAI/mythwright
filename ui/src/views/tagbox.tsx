@@ -145,7 +145,7 @@ export function TagBox({
     const area = box.current;
     if (!area || !linking) return;
     setLinking(null);
-    put(completePage(area.value, area.selectionStart, linking.from, one.page));
+    put(completePage(area.value, area.selectionStart, linking.from, one.page, topics.peek()));
   };
   const chooseEmoji = (emoji: string) => {
     const area = box.current;

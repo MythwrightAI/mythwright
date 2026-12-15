@@ -261,7 +261,12 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             };
             show(client, &moved, || {
                 let under = moved["data"]["parent"].as_str().map_or("the top", |page| page);
+                let library = moved["data"]["kind"] == "library";
                 match (args.has("top") || args.value("under").is_some(), under) {
+                    // A library at the top is listed with the libraries, after the wikis (card 1474).
+                    (true, "the top") if library => {
+                        format!("with the libraries: {}", topics::printed::line(&moved))
+                    }
                     (true, "the top") => format!("a wiki of its own: {}", topics::printed::line(&moved)),
                     (true, page) => format!("under {page}: {}", topics::printed::line(&moved)),
                     (false, _) => topics::printed::line(&moved),

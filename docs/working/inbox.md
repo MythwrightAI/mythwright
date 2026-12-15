@@ -109,7 +109,24 @@ member views. Channels themselves are in `docs/working/channels.md`.
   was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
   no line. A library of a project the page no longer has (forgotten, card 1464) is left out by `topicsListedNow`
   as the store lets go of the project, whatever a reading of the pages says; given back, it is listed again. The panel's box finds a project's documents by the project and by the library, holding a project's line of
-  several open (`topicItems`). Nothing moved: a library still cannot be carried into a wiki's tree.
+  several open (`topicItems`). A library may be placed among the pages, below; nothing else of it is carried into a
+  wiki's tree.
+- **A library may be placed among the pages** (card 1474, the owner, 2026-12-14: "can we make it so project
+  libraries are linkable in the pages section though?"). Placed under a page of a wiki, it is an entry there that
+  stands for the library, and is not listed with the libraries at the foot. Nothing of the library moves or is copied.
+- The page it is under keeps it: `libraries` of its row (`kernel::topics::libraries`), a list of the library's
+  page id and its position as JSON, an own field of the topic's model the keeper alone writes. A library is under
+  one page at most; where two say so, the first in the order the pages stand holds it (`libraryheld.rs`).
+- It is placed by `move_to` of the library's page (`page move shop-docs --under <page> [--before <page>]`, Move to…
+  on its line, or carried there in the panel). `--top`, With the libraries, or carried to the top puts it back.
+- It goes under a page of any owner, since it stays its project's and placing it changes no owner. A page goes before
+  it as before any page (`with_held` puts it among the tree's lines for the landing). One write says
+  `topic.library.placed` of each page that holds it now or no longer.
+- `GET /api/pages` lists it with `parent` and `position` there, for whoever reads that page; anybody else finds it
+  with the libraries. The page it is under going to the Trash puts it back; given back, it is under it again.
+- In the client (`shelf.ts`: `libraryLands`, `landsBefore`; `wikis.ts`: `libraryMovesFor`) its line has
+  `data-place`, the library's mark where placed, and Move to… for whoever may arrange pages. A project given
+  another id (card 1326) is not followed: its library is back with the libraries. `libraryplaced.mjs` checks it.
 - **Rename… on a project's one library renames the project** (card 1475): its menu offers Rename… after New
   discussion, for whoever holds `projects:write`, as `mw project rename` does. The name is written in the line itself
   (`ProjectNameField` in `wikitree.tsx`), saved on Enter or as it is left and let be by Escape; its id and folder stay.
@@ -132,8 +149,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `find` refuses a library's page with a sentence (`Shelved::refused`), and
   what a document does as a page (answer, follow, visuals, live writing)
   goes through `Topics::page` instead since card 735; `move_to` moves a
-  document under a page of its library (`carried`) and refuses anything else
-  of a library, carried or carried into, and `place` refuses one. `save` writes through the records' door
+  document under a page of its library (`carried`), places a library among the
+  pages (`libraryheld`, card 1474) and refuses anything else of a library,
+  carried or carried into; `place` refuses one. `save` writes through the records' door
   (`Records::checked`, `write`), so its file is written as a library's record
   always was, and a cover is held to `kernel::topics::fits` there (a library
   has no model to hold it at the records' door). A page made under a library's
@@ -449,6 +467,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ### Links and sources
 
+- A link to a project's library names its project's id, `[words](library:<project>)`, or
+  `library:<project>/<name>` for one of several (card 1474). `library:<project>` leads to the
+  project's one library, or of several to `docs`, else the first by name (`chosen`).
+- It is read by `kernel::topics::libraries` (`library_link`) and by `prose.ts` through
+  `libraryLinkOf` in `pagelinks.ts`, case for case with `ui/src/librarylinkcases.json`.
+  A project renamed or its folder moved keeps its id, so the link still leads there.
+- In the client it is `LibraryLink` (`views/pagelink.tsx`): the library's mark and the words,
+  opening the library's page, found among the pages read (`libraryLineOf`). One the reader
+  cannot read is `CANNOT_OPEN_LIBRARY`. A site draws its words alone (`topicsite.ts`).
+- In the editor it is a link as any other (`normalizeLink` keeps it whole), opened when pressed
+  (`openLinked`). `[[` writes a library chosen by its project (`linkAddressOf`). The daemon
+  reads it as a page's name too: `page show library:shop`, `/api/pages/library:shop`.
 - A link to a page is a Markdown link to its id, `[words](topic:<id>)`, or
   `topic:<id>#<reply>` for a reply: read by `kernel::topics::linked`
   (`links_in`, `link_of`) and by the client's `prose.ts` through

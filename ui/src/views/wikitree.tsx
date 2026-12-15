@@ -58,12 +58,12 @@ import type { Tab } from '../store.ts';
 import { lineOf, statusSaid, titled, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
-import { calledInProject, documentLands, isShelved, libraryPageOf, tabOfPage } from '../shelf.ts';
+import { calledInProject, documentLands, isShelved, landsBefore, libraryLands, libraryPageOf, tabOfPage } from '../shelf.ts';
 import type { ProjectDocuments } from '../shelf.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { PROJECT } from '../linemarks.ts';
-import { landing, listedWikis, UNTITLED } from '../wikis.ts';
+import { MARKS, PROJECT } from '../linemarks.ts';
+import { landing, pagesUnder, UNTITLED } from '../wikis.ts';
 import type { Drawn } from '../wikis.ts';
 import { More } from './grouped.tsx';
 import { RowActs } from './rowacts.tsx';
@@ -157,7 +157,9 @@ function shelfLines(line: TopicLine, ofProject: boolean): Offered[] {
   // for whoever may as `mw project rename` may (card 1475).
   const project = ofProject && line.kind === 'library' ? line.project : null;
   const rename: Offered[] = project && mayArrange() ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (naming.value = project) }] : [];
-  if (!mayMakeTopic()) return [...newTabLines(tab), ...rename, ...removal];
+  // A library is placed among the pages, and put back with the libraries, by whoever may arrange pages (card 1474).
+  const placing: Offered[] = line.kind === 'library' && mayArrangeTopic() ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : [];
+  if (!mayMakeTopic()) return [...newTabLines(tab), ...rename, ...placing, ...removal];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -169,6 +171,7 @@ function shelfLines(line: TopicLine, ofProject: boolean): Offered[] {
     { label: 'New page', mark: signs.plus(), act: () => (asking.value = { kind: 'new', id: line.id }) },
     { label: 'New discussion', mark: signs.chat(), act: () => (asking.value = { kind: 'new', id: line.id, discussion: true }) },
     ...rename,
+    ...placing,
     ...(document ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) }] : []),
     ...(document ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : []),
     ...newTabLines(tab),
@@ -185,7 +188,7 @@ async function makeShelved(under: string, title: string, discussion: boolean): P
   openTab(tabOfPage(lineOf(made)));
 }
 
-/** Whether any of the pages named is a library's, which nothing is carried to or from. */
+/** Whether any of the pages named is a library's, which nothing is carried to or from but as `libraryLands` says. */
 const shelvedAmong = (ids: (string | null | undefined)[]): boolean => ids.some((id) => id && topics.value.some((one) => one.id === id && isShelved(one)));
 
 /** What a page's menu offers: for whoever may write records, a page under it, it called something else, moved and moved to the Trash; and in a browser, it opened in a tab of its own. */
@@ -353,6 +356,13 @@ const ProjectIcon = () => (
   </span>
 );
 
+/** A library's mark, in the square a page's icon is drawn in. */
+const LibraryIcon = () => (
+  <span class="page-icon plain" style="width:14px;height:14px" aria-hidden="true">
+    <MarkOf mark={MARKS.library} />
+  </span>
+);
+
 /** What a line's fold is, as its button says it. */
 interface Folding {
   'aria-label': string;
@@ -444,13 +454,14 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
   const label = called ?? line.title;
   const acts = (
     <RowActs>
-      {(may || inPlace || (!shelved && mayArrangeTopic()) || (ofProject && mayArrange())) && <More label={`${label}: more`} items={() => pageLines(line, ofProject)} />}
+      {(may || inPlace || ((!shelved || line.kind === 'library') && mayArrangeTopic()) || (ofProject && mayArrange())) && <More label={`${label}: more`} items={() => pageLines(line, ofProject)} />}
     </RowActs>
   );
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
   // Under a project in Resources its icon is its mark, as every line of a project's tree has one (`linemarks.ts`).
   const ownIcon = may && !inProject && line.kind !== 'library' && line.kind !== 'folder';
-  const icon = ofProject ? <ProjectIcon /> : <FieldIcon said={line.icon} size={14} />;
+  // A library placed among the pages has the library's mark: its title says its project (card 1474).
+  const icon = ofProject ? <ProjectIcon /> : line.kind === 'library' ? <LibraryIcon /> : <FieldIcon said={line.icon} size={14} />;
   const renaming = ofProject && line.project && naming.value === line.project ? projects.value.find((one) => one.id === line.project) : undefined;
   const named = (glyph: ComponentChildren) =>
     renaming ? (
@@ -469,7 +480,7 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
     <div
       class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed', shelved && `shelf-${line.kind}`)}
       data-topic={line.id}
-      data-place={shelved && line.kind !== 'document' ? undefined : line.id}
+      data-place={line.kind === 'folder' ? undefined : line.id}
       data-outline={line.id}
     >
       <TreeRow any={any} open={open} current={current} icon={icon} own={ownIcon ? <TreeIcon line={line} /> : null} folding={folding} named={named} acts={acts} />
@@ -546,9 +557,12 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
             return came;
           },
           allows: (node, to) => {
+            const placed = libraryLands(topics.value, node, to.into ?? null, to.before ?? null);
+            if (placed !== null) return placed;
             const shelf = documentLands(topics.value, node, to.into ?? null);
             if (shelf !== null) return may && shelf;
-            return !shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null));
+            const before = to.before ?? null;
+            return !shelvedAmong([node, to.into]) && landsBefore(topics.value, before) && !('refused' in landing(tree, node, to.into ?? null, before));
           },
         }
       : null,
@@ -595,11 +609,12 @@ export function LibraryPages({ project, library }: { project: string; library: s
   const id = libraryPageOf(topics.value, project, library);
   if (!topicsRead.value) return <span class="nav-who faint">Reading the pages</span>;
   if (!id) return null;
-  const { listed } = listedWikis(topics.value, () => null, (line) => line.id === id);
+  // Under the library's own page, wherever it is placed among the pages (card 1474).
+  const pages = pagesUnder(topics.value, id);
   const may = mayMakeTopic();
   return (
     <div class="wikis library-pages" data-library={id}>
-      {(listed[0]?.pages ?? []).map((one) => (
+      {pages.map((one) => (
         <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
       ))}
     </div>

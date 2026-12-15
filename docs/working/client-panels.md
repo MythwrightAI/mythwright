@@ -434,7 +434,7 @@ checks in `client-checks.md`.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
   what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
-  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board and a table unfold into their views (card 929;
+  (`LibraryPages` in `views/wikitree.tsx`, card 734), wherever it is placed among the pages (`pagesUnder`). A board and a table unfold into their views (card 929;
   the owner, 2026-12-04, of a table that unfolded into hundreds of rows; `viewlines.ts` with its cases,
   `views/viewrows.tsx`): the views its page offers, in its order, each a line with its layout's mark and
   its name, which opens the table on that view (`showView`) and unfolds into its rows. A view's rows are

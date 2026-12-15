@@ -12,6 +12,7 @@
 //       or every line of it further in, after an empty line
 //   ![a caption](attachment:<id> "side")   a picture (`pictures.ts`)
 //   [words](topic:<id>)    a link to another page (`pagelinks.ts`)
+//   [words](library:<project>)    a link to a project's library, by its project (`pagelinks.ts`)
 //   words.[^1]   and, on a line of its own,   [^1]: where it comes from   (`cited.ts`)
 //   <span data-color="blue">words</span>   <mark data-bg="amber">words</mark>   a colour of the
 //       palette, the one piece of HTML read, and only so (`inks.ts`)
@@ -31,7 +32,7 @@
 import { inBy, partsOf, wordsOfItemAt } from './codeblocks.ts';
 import { figureOf, PICTURE, pictureOf } from './pictures.ts';
 import type { Picture } from './pictures.ts';
-import { pageLinkOf } from './pagelinks.ts';
+import { libraryLinkOf, pageLinkOf } from './pagelinks.ts';
 import { tableAt } from './tables.ts';
 import type { Align } from './tables.ts';
 import { INKED } from './inks.ts';
@@ -46,6 +47,8 @@ export type Span =
   | { is: 'link'; to: string; inside: Span[]; title?: string; mention?: true }
   // A link to a page of the topics, by its id, or to one of its replies.
   | { is: 'page'; topic: string; reply: number | null; inside: Span[] }
+  // A link to a project's library, by its project and its name where it says one (card 1474).
+  | { is: 'library'; project: string; name: string | null; inside: Span[] }
   // A footnote's marker, by its label.
   | { is: 'cite'; label: string }
   // Words in a colour of the palette (`text`), or on one (`ground`).
@@ -108,7 +111,7 @@ const MARKS = new RegExp(
     '`([^`\\n]+)`', // 1
     // An address of this factory's own, from its top (`/shop/run/web/index.html`), is one wherever the factory is reached.
     // Its title, where it says one, is held with its address (`[words](https://… "title")`, `linkOf`).
-    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:|/(?![/\\\\]))[^)\\s]+(?:[ \\t]+"[^"\\n]*")?)\\)', // 2, 3
+    '\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:|topic:|library:|/(?![/\\\\]))[^)\\s]+(?:[ \\t]+"[^"\\n]*")?)\\)', // 2, 3
     `\\*\\*${within('*')}\\*\\*`, // 4
     `~~${within('~')}~~`, // 5
     `\\+\\+${within('+')}\\+\\+`, // 6
@@ -155,9 +158,11 @@ export function spans(text: string): Span[] {
     else if (match[2] !== undefined) {
       const { to, title } = linkOf(match[3]!);
       const page = to.startsWith('topic:') ? pageLinkOf(to) : undefined;
-      // An address that begins as a page's and names none is left as it was written.
-      if (page === null) plain(match[0]);
+      const library = to.startsWith('library:') ? libraryLinkOf(to) : undefined;
+      // An address that begins as a page's or a library's and names none is left as it was written.
+      if (page === null || library === null) plain(match[0]);
       else if (page) found.push({ is: 'page', ...page, inside: spans(match[2]) });
+      else if (library) found.push({ is: 'library', ...library, inside: spans(match[2]) });
       else found.push({ is: 'link', to, inside: spans(match[2]), ...(title ? { title } : {}) });
     } else if (match[16] !== undefined) found.push({ is: 'cite', label: match[16] });
     else if (match[17] !== undefined) found.push({ is: 'ink', side: 'text', ink: match[17] as Ink, inside: spans(match[18]!) });

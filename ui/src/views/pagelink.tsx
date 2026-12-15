@@ -18,12 +18,14 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { hrefOf } from '../address.ts';
 import { covers } from '../holds.ts';
-import { CANNOT_OPEN, CANNOT_OPEN_WHY } from '../pagelinks.ts';
+import { CANNOT_OPEN, CANNOT_OPEN_LIBRARY, CANNOT_OPEN_LIBRARY_WHY, CANNOT_OPEN_WHY, libraryLineOf } from '../pagelinks.ts';
+import { MARKS } from '../linemarks.ts';
 import { tabOfPage } from '../shelf.ts';
 import { me } from '../store.ts';
 import { topics, topicsRead, wantTopics } from '../topicsread.ts';
 import { showReply } from '../topicshown.ts';
 import { useShownWhilePointed } from './cited.tsx';
+import { MarkOf } from './navtree.tsx';
 import { FieldIcon } from './pageicon.tsx';
 import { PagePreview } from './pagepreview.tsx';
 
@@ -115,5 +117,36 @@ export function PageLink({ topic, reply, children }: { topic: string; reply: num
       </a>
       {card.open && <PagePreview anchor={link} line={page} reply={reply} id={described} onEnter={card.show} onLeave={card.hideSoon} onOpen={open} />}
     </>
+  );
+}
+
+/**
+ * A link to a project's library (`library:shop`, card 1474), drawn with the library's mark and the words written, as a
+ * link that opens the library's page. It is found among the pages the client has read by its project and its name, so
+ * a project renamed or its folder moved changes nothing of where it leads; one the reader cannot read is said to be a
+ * library they cannot open, and nothing more.
+ */
+export function LibraryLink({ project, name, children }: { project: string; name: string | null; children: ComponentChildren }) {
+  const may = mayReadTopics();
+  useEffect(() => {
+    if (may) wantTopics();
+  }, [may]);
+  const line = may && topicsRead.value ? libraryLineOf(topics.value, { project, name }) : null;
+  if (!line) {
+    const known = !may || topicsRead.value;
+    return (
+      <span class="page-link-none" title={known ? CANNOT_OPEN_LIBRARY_WHY : undefined} data-library-none="">
+        {known ? CANNOT_OPEN_LIBRARY : 'a library'}
+      </span>
+    );
+  }
+  const tab = tabOfPage(line);
+  return (
+    <a class="page-link library-link" href={hrefOf(tab)} data-library={line.id} title={line.title}>
+      <span class="page-icon plain" style="width:14px;height:14px" aria-hidden="true">
+        <MarkOf mark={MARKS.library} />
+      </span>
+      {children}
+    </a>
   );
 }

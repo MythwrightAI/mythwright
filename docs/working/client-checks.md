@@ -766,6 +766,7 @@ itself.
 | `librarynote.mjs` | Dated notes of a library in folders inside folders, opened from the side panel, the week's note, an address of before, after a write and a restart (card 1383). |
 | `projectdocs.mjs` | The projects' documents in the Pages panel (card 787, card 1167), read by two people. |
 | `projectrename.mjs` | Rename… on a project's library in the Pages panel renames the project in the line, its id and folder kept (card 1475). |
+| `libraryplaced.mjs` | A page's `library:shop` link drawn with its mark and opening the library; the library placed under a page by Move to… and the pointer, kept as the project is renamed and moved, and back at the foot (card 1474). |
 | `onepage.mjs` | One page view for every page (card 735). |
 | `selected.mjs` | Comments on selected words of a library's document, a page (Comment on the bar over them), marks, the page's margin cards. |
 | `site.mjs` | A library written out as pages and opened from the disk, with contents beside each page. |

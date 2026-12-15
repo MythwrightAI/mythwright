@@ -69,3 +69,17 @@ async fn a_librarys_own_page_has_no_discussion_and_a_document_is_moved_under_ano
     let gone = rig.run(&["page", "show", "shop-docs:guides:releases"]).await;
     assert_ne!(gone.code, 0, "{}", gone.out);
 }
+
+#[tokio::test]
+async fn a_library_is_placed_under_a_page_and_put_back_with_the_libraries_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/docs", "--project", "shop"]).await.ok();
+    rig.run(&["page", "make", "Handbook"]).await.ok();
+    let placed = rig.run(&["page", "move", "library:shop", "--under", "Handbook"]).await.ok();
+    assert!(placed.starts_with("under @-topics-1: "), "{placed}");
+    let listed = rig.run(&["page", "show", "library:shop"]).await.ok();
+    assert!(listed.contains("Shop Docs"), "named by its project: {listed}");
+    let back = rig.run(&["page", "move", "shop-docs", "--top"]).await.ok();
+    assert!(back.starts_with("with the libraries: "), "{back}");
+}

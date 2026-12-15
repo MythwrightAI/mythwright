@@ -8,7 +8,8 @@
 // wikis of the workspace it is of (`holdsTopic`: a page carries its wiki's
 // place, so a page and its wiki are always listed together), each in the
 // order it stands with its pages under it; after them the projects' libraries,
-// gathered by project (`byProject` in `shelf.ts`); the wikis that are closed
+// gathered by project (`byProject` in `shelf.ts`), but for one placed among the
+// pages, which is listed under its page alone (card 1474); the wikis that are closed
 // under a branch of their own. What is here is what the panel lists and finds;
 // what draws it, with the `+` and the menu of each line, is `wikitree.tsx`.
 
@@ -38,8 +39,10 @@ export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; doc
   // A library is its project's: one of a project the page no longer has (forgotten, card 1464) is listed nowhere, as
   // the project is let go of (`project.removed`), whatever a reading of the pages still says of it.
   const known = new Set(projects.value.map((one) => one.id));
+  // So is one placed among the pages (card 1474), which is under a page and no wiki.
+  const lines = topics.value.filter((topic) => !(topic.kind === 'library' && topic.parent && topic.project && !known.has(topic.project)));
   const { tree, listed, closed } = listedWikis(
-    topics.value,
+    lines,
     (topic) => ownerOf(topic),
     (topic) => holdsTopic(held.value, topic, workspaces.value, projects.value) && !(isShelved(topic) && topic.project && !known.has(topic.project)),
   );

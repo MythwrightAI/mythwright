@@ -66,6 +66,71 @@ export function pageAddress(topic: string, reply: number | null = null): string 
   return `${PAGE_LINK}${id}${reply === null ? '' : `#${reply}`}`;
 }
 
+// ---- Links to a project's library (card 1474) ---------------------------------------------------
+//
+//   [Knowledge library](library:systems-design)    the project's library, by the project's id
+//   [Its guides](library:shop/guides)               one of several, by its name
+//
+// A project keeps its id as it is renamed or its folder moved, so neither changes where the link leads.
+// `library:<project>` is its one library, of several the one called `docs`, else the first by name; the
+// daemon reads it the same (`kernel::topics::libraries`), case for case with `librarylinkcases.json`.
+
+/** How the address of a link to a project's library begins. */
+export const LIBRARY_LINK = 'library:';
+
+/** Where a link to a library leads: its project, and the library's name where it says one. */
+export interface LibraryLink {
+  project: string;
+  name: string | null;
+}
+
+const SLUG = /^[A-Za-z0-9-]+$/;
+
+/** Where an address leads, where it is a link to a library: `library:`, a project's id, and `/` and a name where it says one. */
+export function libraryLinkOf(to: string): LibraryLink | null {
+  if (!to.startsWith(LIBRARY_LINK)) return null;
+  const rest = to.slice(LIBRARY_LINK.length);
+  const at = rest.indexOf('/');
+  const project = at < 0 ? rest : rest.slice(0, at);
+  const name = at < 0 ? null : rest.slice(at + 1);
+  if (!SLUG.test(project) || (name !== null && !SLUG.test(name))) return null;
+  return { project, name };
+}
+
+/** Which of a project's libraries (by name) a link naming the project alone leads to: its one, `docs` of several, or the first by name. */
+export function libraryChosen(names: readonly string[]): string | null {
+  if (names.length === 0) return null;
+  if (names.length === 1) return names[0]!;
+  if (names.includes('docs')) return 'docs';
+  return [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[0]!;
+}
+
+/** The address a link to `name` of `project` is written with, `names` its project's libraries: the project alone where that leads to it. */
+export function libraryAddress(project: string, name: string, names: readonly string[]): string {
+  return libraryChosen(names) === name ? `${LIBRARY_LINK}${project}` : `${LIBRARY_LINK}${project}/${name}`;
+}
+
+type Shelved = { id: string; kind?: TopicLine['kind']; project?: string | null; library?: string };
+
+/** The names of a project's libraries among the pages read. */
+const librariesOf = (lines: readonly Shelved[], project: string): string[] => lines.flatMap((line) => (line.kind === 'library' && line.project === project && line.library ? [line.library] : []));
+
+/** The library's page a link leads to, among the pages read: nothing where it is none the reader may read. */
+export function libraryLineOf<T extends Shelved>(lines: readonly T[], link: LibraryLink): T | null {
+  const name = link.name ?? libraryChosen(librariesOf(lines, link.project));
+  return lines.find((line) => line.kind === 'library' && line.project === link.project && line.library === name) ?? null;
+}
+
+/** The address a link to a page is written with: a library's by its project (`library:shop`), any other page's by its id. */
+export function linkAddressOf(page: Shelved, lines: readonly Shelved[]): string {
+  if (page.kind === 'library' && page.project && page.library) return libraryAddress(page.project, page.library, librariesOf(lines, page.project));
+  return pageAddress(page.id);
+}
+
+/** What is drawn in place of a link to a library the reader cannot open: it was removed, or it is not theirs to read. */
+export const CANNOT_OPEN_LIBRARY = 'a library you cannot open';
+export const CANNOT_OPEN_LIBRARY_WHY = 'A link to a library you cannot open: it was removed, or it is not yours to read.';
+
 /**
  * A title as the words of a link: on one line, and with no brackets, which
  * would end the words early (a `]` written `\]` is kept by the editor, but
@@ -87,10 +152,10 @@ export function pageTyping(text: string, caret: number): { from: number; typed: 
 }
 
 /** The text with the `[[` being typed made a link to `page`, and where the caret then is: after it. */
-export function completePage(text: string, caret: number, from: number, page: { id: string; title: string }): { text: string; caret: number } {
+export function completePage(text: string, caret: number, from: number, page: { id: string; title: string; kind?: TopicLine['kind']; project?: string | null; library?: string }, lines: readonly Shelved[] = []): { text: string; caret: number } {
   // What closed it, typed before it was chosen, goes with it.
   const rest = text.slice(caret).replace(/^\]\]/, '');
-  const put = writtenLink(page.title, page.id);
+  const put = `[${linkWords(page.title)}](${linkAddressOf(page, lines)})`;
   return { text: text.slice(0, from) + put + rest, caret: from + put.length };
 }
 

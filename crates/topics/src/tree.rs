@@ -21,6 +21,7 @@
 
 use std::collections::BTreeMap;
 
+use kernel::topics::libraries::{Held, LIBRARIES};
 use kernel::topics::{Landing, Line, PARENT, Place, Refused, TOPICS, Tree};
 use kernel::{Error, Principal, Result, Source};
 use serde_json::{Map, Value, json};
@@ -44,6 +45,7 @@ const CELLS: &[&str] = &[
     kernel::topics::HOME,
     kernel::topics::UNPLACED,
     kernel::topics::branch::OF,
+    kernel::topics::libraries::LIBRARIES,
 ];
 
 /// A page as the tree reads it.
@@ -69,10 +71,13 @@ impl Page {
 
 /// What a write of the tree changes of one page.
 #[derive(Default)]
-struct Change {
-    parent: Option<Option<String>>,
-    position: Option<f64>,
-    place: Option<Place>,
+pub(crate) struct Change {
+    pub parent: Option<Option<String>>,
+    pub position: Option<f64>,
+    pub place: Option<Place>,
+    /// The projects' libraries it holds now (card 1474), and what is said of each that changed, one `topic.library.placed` each.
+    pub libraries: Option<Vec<Held>>,
+    pub said: Vec<Value>,
 }
 
 impl Topics {
@@ -192,11 +197,18 @@ impl Topics {
         before: Option<&str>,
         by: &Principal,
     ) -> Result<Value> {
-        // A library's document is moved as its file is (`carried`); nothing else of a library is carried, nor into one.
-        if let Some(crate::shelf::Shelved::Document(library, record)) = self.shelved(named, by).await? {
-            return self.move_shelved((library, record), under, by).await;
+        // A library's document is moved as its file is (`carried`), and a library is placed among the pages
+        // (`libraryheld`); nothing else of a library is carried, nor into one.
+        match self.shelved(named, by).await? {
+            Some(crate::shelf::Shelved::Document(library, record)) => {
+                return self.move_shelved((library, record), under, by).await;
+            }
+            Some(crate::shelf::Shelved::Library(library)) => {
+                return self.move_library(&library, under, before, by).await;
+            }
+            _ => {}
         }
-        for one in [Some(named), under, before].into_iter().flatten() {
+        for one in [Some(named), under].into_iter().flatten() {
             if let Some(shelved) = self.shelved(one, by).await? {
                 return Err(shelved.refused("carried elsewhere in the tree, nor is anything carried into it"));
             }
@@ -214,16 +226,15 @@ impl Topics {
             }
             None => None,
         };
+        // A page goes before a library placed where it goes as before any page there (card 1474).
         let before = match before {
-            Some(before) => {
-                let found = self.find(before, by).await?;
-                not_moved_part(&found)?;
-                Some(found.id)
-            }
+            Some(before) => Some(self.before_said(before, by).await?),
             None => None,
         };
         let _turn = self.studio.collections.changing(ARRANGING).await;
-        let (pages, lines) = self.pages(&table).await?;
+        let (pages, mut lines) = self.pages(&table).await?;
+        let held = crate::libraryheld::holders(&pages);
+        crate::libraryheld::with_held(&mut lines, &held);
         let tree = Tree::read(&lines);
         let of = |id: &str| pages.iter().find(|page| page.id == id);
         let landed = kernel::topics::landing(&tree, &page, under.as_deref(), before.as_deref())
@@ -233,9 +244,7 @@ impl Topics {
             return Ok(shown(&self.studio.collections.record(&page).await?.1));
         }
         let mut changes: BTreeMap<String, Change> = BTreeMap::new();
-        for (id, position) in positions {
-            changes.entry(id).or_default().position = Some(position);
-        }
+        crate::libraryheld::stand(&mut changes, &pages, &held, positions);
         changes.entry(page.clone()).or_default().parent = Some(under.clone());
         let left = of(&page).and_then(|one| one.text(PARENT));
         let was = of(&page).map(|one| json!({ "parent": one.text(PARENT), "position": one.position }));
@@ -407,7 +416,7 @@ impl Topics {
     /// moved and placed in the write says its `topic.moved` with `placed`,
     /// so that its followers are told once, by the `topic.placed`
     /// (`kernel::topics::tells_followers`).
-    async fn write(
+    pub(crate) async fn write(
         &self,
         table: &Collection,
         changes: BTreeMap<String, Change>,
@@ -420,8 +429,13 @@ impl Topics {
         let turns = collections.changing_all(&[ARRANGING], &ids).await;
         let mut records = Vec::with_capacity(changes.len());
         let mut placed = Vec::new();
+        let mut held_said = Vec::new();
         for (id, change) in changes {
             let (_, mut record) = collections.record(&id).await?;
+            if let Some(held) = &change.libraries {
+                record.data.insert(LIBRARIES.into(), kernel::topics::libraries::kept(held));
+                held_said.push((records.len(), change.said));
+            }
             if let Some(parent) = change.parent {
                 record.data.insert(PARENT.into(), parent.map_or(Value::Null, Value::String));
             }
@@ -472,6 +486,16 @@ impl Topics {
                 data["was"] = json!(was.map(|was| said_place(&was)));
                 said.push((at, Say::new("topic.placed", (source.clone(), data))));
             }
+            // Each library placed under a page, moved there or taken from under it (card 1474), said of that page.
+            for (at, payloads) in held_said {
+                for payload in payloads {
+                    let mut data = about(&written[at]);
+                    if let (Some(data), Value::Object(payload)) = (data.as_object_mut(), payload) {
+                        data.extend(payload);
+                    }
+                    said.push((at, Say::new("topic.library.placed", (source.clone(), data))));
+                }
+            }
             said
         };
         let written = collections.put_many_saying(table, records, said).await?;
@@ -480,7 +504,7 @@ impl Topics {
     }
 
     /// What a move that cannot be made is said as.
-    fn refused(
+    pub(crate) fn refused(
         &self,
         refused: Refused,
         pages: &[Page],
@@ -535,7 +559,7 @@ fn whose(place: &Place) -> String {
 
 /// Where the last page of all stands: a page put at the end stands after it, apart from every wiki there is, as one
 /// made does (`make_in`).
-fn last_of(lines: &[Line]) -> f64 {
+pub(crate) fn last_of(lines: &[Line]) -> f64 {
     lines.iter().map(|line| line.position).fold(0.0_f64, f64::max)
 }
 
@@ -567,7 +591,7 @@ fn not_a_branch(page: &Record, doing: &str) -> Result<()> {
 
 /// Refuses a part's row as the page another goes under, until its project's tree is drawn (card 905, B3): a page under
 /// one would be drawn nowhere.
-fn no_part_above(above: &Record) -> Result<()> {
+pub(crate) fn no_part_above(above: &Record) -> Result<()> {
     not_a_branch(above, "made or moved under it")?;
     match kernel::topics::home_of(&above.data) {
         None => Ok(()),
@@ -579,7 +603,7 @@ fn no_part_above(above: &Record) -> Result<()> {
 }
 
 /// Refuses moving a part's row, or one before it, until its project's tree is drawn (card 905, B3).
-fn not_moved_part(page: &Record) -> Result<()> {
+pub(crate) fn not_moved_part(page: &Record) -> Result<()> {
     not_a_branch(page, "moved in the tree or put elsewhere but with its page")?;
     match kernel::topics::home_of(&page.data) {
         None => Ok(()),

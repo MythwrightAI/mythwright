@@ -27,6 +27,7 @@ mod held;
 mod importmap;
 mod inked;
 mod laid;
+mod librarylinks;
 mod members;
 mod merged;
 mod onarticle;

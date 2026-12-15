@@ -280,6 +280,7 @@ mod leads;
 mod letgo;
 mod library;
 mod librarypages;
+mod libraryplaced;
 mod limited;
 mod listened;
 mod listening;

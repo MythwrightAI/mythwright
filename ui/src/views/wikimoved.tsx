@@ -25,7 +25,7 @@ import { lineOf, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi } from '../topicsread.ts';
 import { Modal, useFocus } from '../ui.tsx';
-import { documentMovesFor, movesFor, ownersFor, subtreeOf, wikiQuestion } from '../wikis.ts';
+import { documentMovesFor, libraryMovesFor, movesFor, ownersFor, subtreeOf, wikiQuestion } from '../wikis.ts';
 import { isShelved, libraryPageOf } from '../shelf.ts';
 import type { Move, Owner } from '../wikis.ts';
 import { spaceOfTopic } from '../workspaces.ts';
@@ -38,6 +38,9 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 
 /** What the top is said as among the places a page could go. */
 const TOP = 'A wiki of its own';
+
+/** What the top is said as for a library: back with the libraries, after the wikis (card 1474). */
+const WITH_LIBRARIES = 'With the libraries';
 
 /**
  * A document moved is its file moved (card 735): a tab open on it follows it there, and so do its folds and those of
@@ -59,15 +62,22 @@ export function WikiMoved({ page, onClose }: { page: TopicLine; onClose: () => v
   const [wrong, setWrong] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useFocus<HTMLInputElement>();
-  const { tree } = topicsListedNow();
+  const { tree, listed } = topicsListedNow();
   const titleOf = (id: string) => topics.value.find((one) => one.id === id)?.title ?? id;
   const words = wordsOf(typed);
   // A library's document goes under a page of its library alone, which moves its file there (`topics::carried`).
   const library = page.kind === 'document' && page.project && page.library ? libraryPageOf(topics.value, page.project, page.library) : null;
   // A wiki's page goes into no library, which the daemon would refuse: none is offered.
   const shelved = new Set(topics.value.filter(isShelved).map((one) => one.id));
-  const moves = library ? documentMovesFor(tree, page.id, library) : movesFor(tree, page.id).filter((move) => move.kind === 'top' || !shelved.has(move.id));
-  const offered = moves.filter((move) => words.length === 0 || says(words, [move.kind === 'top' ? TOP : titleOf(move.id)]));
+  // A library goes under any page of the wikis listed here, or back with the libraries (card 1474).
+  const placing = page.kind === 'library';
+  const top = placing ? WITH_LIBRARIES : TOP;
+  const moves = library
+    ? documentMovesFor(tree, page.id, library)
+    : placing
+      ? libraryMovesFor(tree, page.id, listed.map((one) => one.line.id)).filter((move) => move.kind === 'top' || !shelved.has(move.id))
+      : movesFor(tree, page.id).filter((move) => move.kind === 'top' || !shelved.has(move.id));
+  const offered = moves.filter((move) => words.length === 0 || says(words, [move.kind === 'top' ? top : titleOf(move.id)]));
   const wiki = (tree.above.get(page.id) ?? null) === null;
   const under = Math.max(0, subtreeOf(tree, page.id).length - 1);
   const space = spaceOfTopic(page, workspaces.value, projects.value);
@@ -136,7 +146,7 @@ export function WikiMoved({ page, onClose }: { page: TopicLine; onClose: () => v
               title={move.here ? 'It is here already' : undefined}
               onClick={() => void go(move)}
             >
-              <span class="truncate">{move.kind === 'top' ? TOP : titleOf(move.id)}</span>
+              <span class="truncate">{move.kind === 'top' ? top : titleOf(move.id)}</span>
               {move.here && <span class="nav-hint">here now</span>}
             </button>
           ))}

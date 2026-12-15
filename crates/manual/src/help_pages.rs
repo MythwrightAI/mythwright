@@ -74,6 +74,13 @@ document's history is its file's git history. `move <document> --under <page>`
 moves it under another page of its library, and its file with it: what was
 said on it and the links to it go with it to its new id.
 
+A library is listed after the wikis until it is placed among the pages:
+`move shop-docs --under <page>` puts it under that page, before the page
+`--before` names or at the end, and it is listed there and nowhere else.
+It stays its project's library, moved or copied nowhere, and `move shop-docs
+--top` puts it back with the libraries. It may be named by its project too:
+`library:shop`, or `library:shop/guides` for one of several.
+
 Its replies are nested eight deep (`--to`, the number `show` prints before
 one); a reply to one at the eighth stands beside it. `answer` marks the
 reply that answered the page, which is then answered; `--none` opens it
@@ -97,7 +104,9 @@ A page links another as `[words](topic:<id>)`, or one of its replies as
 the page linked to says it is linked from this one. A library's document
 is linked by its id the same way (`topic:shop-docs:guides:install`); a
 character of an id that is not a letter, a digit or one of `@_.:-` is
-written as its bytes (`%20` for a space). A source is a
+written as its bytes (`%20` for a space). A project's library is linked by
+its project's id, `[the handbook](library:shop)`, which leads to its one
+library or its `docs`; `library:shop/guides` names one of several. A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 

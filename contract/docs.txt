@@ -754,6 +754,7 @@ page events/topic.decided.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
 page events/topic.followed.md
+page events/topic.library.placed.md
 page events/topic.live.here.md
 page events/topic.live.steps.md
 page events/topic.moved.md

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { completePage, linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from './pagelinks.ts';
+import { completePage, libraryAddress, libraryChosen, libraryLineOf, libraryLinkOf, linkAddressOf, linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from './pagelinks.ts';
 import { isBoxLanguage } from './boxes.ts';
 import { read, spans } from './prose.ts';
 import { opened } from './tabsblock.ts';
@@ -86,4 +86,40 @@ test('the pages offered are those whose title starts with what was typed, then t
   assert.deepEqual(offered('fung'), [['Fungi', null], ['Chytrid fungus', 'Amphibians']]);
   assert.deepEqual(offered('FROG'), [['Frog decline', 'Amphibians']]);
   assert.deepEqual(offered('', 'a').map(([title]) => title), ['Chytrid fungus', 'Frog decline', 'Fungi'], 'not the page being written');
+});
+
+const libraries = JSON.parse(readFileSync(new URL('./librarylinkcases.json', import.meta.url), 'utf8')) as {
+  links: [string, string | null, string | null][];
+  chosen: [string[], string | null][];
+  addresses: [string, string, string[], string][];
+};
+
+test('a link to a library names its project and its name where it says one, case for case with the daemon', () => {
+  for (const [said, project, name] of libraries.links) assert.deepEqual(libraryLinkOf(said), project === null ? null : { project, name }, said);
+  for (const [names, chosen] of libraries.chosen) assert.equal(libraryChosen(names), chosen, names.join(','));
+  for (const [project, name, names, address] of libraries.addresses) assert.equal(libraryAddress(project, name, names), address);
+});
+
+test('a link to a library is read among the words as one, and an address that names none is left as written', () => {
+  assert.deepEqual(spans('See [the handbook](library:shop) now.'), [
+    { is: 'text', text: 'See ' },
+    { is: 'library', project: 'shop', name: null, inside: [{ is: 'text', text: 'the handbook' }] },
+    { is: 'text', text: ' now.' },
+  ]);
+  assert.deepEqual(spans('[guides](library:shop/guides)')[0], { is: 'library', project: 'shop', name: 'guides', inside: [{ is: 'text', text: 'guides' }] });
+  assert.deepEqual(spans('[x](library:shop docs)'), [{ is: 'text', text: '[x](library:shop docs)' }]);
+});
+
+test('a link to a library leads to the line of the library read, and a library chosen as a link is written by its project', () => {
+  const line = (id: string, project: string, library: string) => ({ id, kind: 'library' as const, project, library });
+  const lines = [line('shop-docs', 'shop', 'docs'), line('shop-guides', 'shop', 'guides'), line('till-notes', 'till', 'notes')];
+  assert.equal(libraryLineOf(lines, { project: 'shop', name: null })?.id, 'shop-docs');
+  assert.equal(libraryLineOf(lines, { project: 'shop', name: 'guides' })?.id, 'shop-guides');
+  assert.equal(libraryLineOf(lines, { project: 'till', name: null })?.id, 'till-notes');
+  assert.equal(libraryLineOf(lines, { project: 'gone', name: null }), null);
+  assert.equal(linkAddressOf(lines[0]!, lines), 'library:shop');
+  assert.equal(linkAddressOf(lines[1]!, lines), 'library:shop/guides');
+  assert.equal(linkAddressOf({ id: '@-topics-4', project: null }, lines), 'topic:@-topics-4');
+  const typed = completePage('See [[Shop', 10, 4, { id: 'till-notes', title: 'Till Notes', kind: 'library', project: 'till', library: 'notes' }, lines);
+  assert.equal(typed.text, 'See [Till Notes](library:till)');
 });

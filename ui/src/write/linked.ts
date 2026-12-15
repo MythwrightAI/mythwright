@@ -11,7 +11,7 @@ import type { EditorState } from 'prosemirror-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { isBoxLanguage } from '../boxes.ts';
-import { linkWords, pageAddress, pageLinkOf, pagesOffered, pageTyping, writtenLink } from '../pagelinks.ts';
+import { libraryLineOf, libraryLinkOf, linkAddressOf, linkWords, pageLinkOf, pagesOffered, pageTyping } from '../pagelinks.ts';
 import type { Offered } from '../pagelinks.ts';
 import type { SubPaged } from './subpaged.ts';
 import { tabOfPage } from '../shelf.ts';
@@ -45,8 +45,14 @@ function asking(state: EditorState): { from: number; typed: string } | null {
   return found ? { from: $from.start() + found.from, typed: found.typed } : null;
 }
 
-/** Opens what a link to a page leads to: the page, or the page at its reply. */
+/** Opens what a link to a page leads to: the page, or the page at its reply; and a project's library, as its page (card 1474). */
 export function openLinked(href: string): boolean {
+  const library = libraryLinkOf(href);
+  if (library) {
+    const line = libraryLineOf(topics.peek(), library);
+    if (line) openTab(tabOfPage(line));
+    return line !== null;
+  }
   const link = pageLinkOf(href);
   if (!link) return false;
   const line = topics.peek().find((one) => one.id === link.topic);
@@ -75,12 +81,14 @@ export function pageLinks(host: HTMLElement, linking: Linking): Plugin {
     const now = asking(view.state);
     if (!now) return;
     const { page } = offered;
-    const link = schema.marks.link.create({ href: pageAddress(page.id), title: null });
+    // A library is linked by its project (`library:shop`), any other page by its id.
+    const href = linkAddressOf(page, topics.peek());
+    const link = schema.marks.link.create({ href, title: null });
     const at = view.state.selection.from;
     // What closed it, typed before it was chosen, goes with it.
     const closed = view.state.doc.textBetween(at, Math.min(at + 2, view.state.selection.$from.end())) === ']]' ? 2 : 0;
     const tr = inBox(view.state)
-      ? view.state.tr.replaceWith(now.from, at + closed, schema.text(writtenLink(page.title, page.id)))
+      ? view.state.tr.replaceWith(now.from, at + closed, schema.text(`[${linkWords(page.title)}](${href})`))
       : view.state.tr.replaceWith(now.from, at + closed, schema.text(linkWords(page.title), [link])).removeStoredMark(link);
     view.dispatch(tr.scrollIntoView());
     view.focus();
@@ -145,7 +153,7 @@ export function pageLinks(host: HTMLElement, linking: Linking): Plugin {
         // A link to a page, pressed, opens it: words in it are changed from the keyboard, as in a page's mention.
         click(_view, event) {
           if (event.button !== 0) return false;
-          const link = (event.target as Element | null)?.closest?.('a[href^="topic:"]');
+          const link = (event.target as Element | null)?.closest?.('a[href^="topic:"], a[href^="library:"]');
           if (!link || !openLinked(link.getAttribute('href') ?? '')) return false;
           event.preventDefault();
           return true;

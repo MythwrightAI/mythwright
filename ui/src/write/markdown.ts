@@ -3,7 +3,8 @@
 // marker (`[^1]`) and a footnote's source (`[^1]: …` on a line of its own)
 // beside it, so that a topic's sources go through the editor as they were
 // written (`cited.ts` says the form). A link to a page (`[words](topic:…)`,
-// `pagelinks.ts`) is a link as any other and needs nothing here. A table
+// `pagelinks.ts`), or to a project's library (`[words](library:…)`), is a link
+// as any other, kept as it was written. A table
 // (`tables.ts`) is kept as the text it was written as, as a box's block of
 // code is: no editor of tables is built in, and one that read it into cells
 // would write it back laid out its own way. It is edited as its lines.
@@ -315,7 +316,7 @@ export function footnotes(md: MarkdownIt): void {
   md.block.ruler.before('reference', 'footnote_def', source, { alt: ['paragraph'] });
   md.block.ruler.before('paragraph', 'pipe_table', table, { alt: ['paragraph'] });
   const normal = md.normalizeLink.bind(md);
-  md.normalizeLink = (url) => (url.startsWith('topic:') ? url : normal(url));
+  md.normalizeLink = (url) => (url.startsWith('topic:') || url.startsWith('library:') ? url : normal(url));
 }
 
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.

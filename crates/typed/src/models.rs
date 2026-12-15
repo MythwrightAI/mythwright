@@ -243,6 +243,9 @@ pub const TOPIC: Model = Model {
         // The page it is a branch of, and its name (`kernel::topics::branch`, card 1221 P7): the keeper's alone.
         Has { name: kernel::topics::branch::OF, kind: "text", required: false, own: true },
         Has { name: kernel::topics::branch::NAME, kind: "text", required: false, own: true },
+        // The projects' libraries placed under it among the pages, each and where it stands (`kernel::topics::libraries`,
+        // card 1474): the keeper's alone.
+        Has { name: kernel::topics::libraries::LIBRARIES, kind: "list", required: false, own: true },
     ],
     home: None,
     doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
@@ -266,6 +269,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::UNPLACED,
         kernel::topics::branch::OF,
         kernel::topics::branch::NAME,
+        kernel::topics::libraries::LIBRARIES,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(crate::parts::fits),
