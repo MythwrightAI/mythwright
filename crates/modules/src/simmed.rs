@@ -36,6 +36,9 @@ function __sim_touched() { var all = Object.keys(__sim.touched); __sim.touched =
 /// The functions a model is called by.
 const NAMES: &[&str] = &["init", "step", "measures", "__sim_meta", "__sim_holds", "__sim_touched"];
 
+/// A measure its `meta` names: its name, and the least and the most it may be where it says.
+type Measure = (String, Option<f64>, Option<f64>);
+
 /// The most sentences a check says; the rest are counted.
 const MOST_SAID: usize = 12;
 
@@ -133,7 +136,7 @@ pub fn defaults(meta: &Value) -> Result<Map<String, Value>, String> {
 }
 
 /// The measures its `meta` names, each with the least and the most it may be where it says.
-fn named(meta: &Value) -> Result<Vec<(String, Option<f64>, Option<f64>)>, String> {
+fn named(meta: &Value) -> Result<Vec<Measure>, String> {
     let all = meta["measures"].as_array().filter(|all| !all.is_empty()).ok_or_else(|| {
         "`meta.measures` lists what it measures, each with its `name` (and `unit`, `min`, `max` where it has them)"
             .to_string()
@@ -221,7 +224,7 @@ fn done(mut checked: Checked, model: &Model) -> Checked {
 fn run(
     model: &mut Model,
     checked: &mut Checked,
-    measures: &[(String, Option<f64>, Option<f64>)],
+    measures: &[Measure],
     seed: i64,
     steps: u64,
     first: bool,
@@ -291,7 +294,7 @@ fn run(
 
 /// That what `measures` gave back at step `at` is what the contract says: the step, and each measure a number
 /// within what `meta` says of it.
-fn held(checked: &mut Checked, measures: &[(String, Option<f64>, Option<f64>)], measured: &Value, at: u64) {
+fn held(checked: &mut Checked, measures: &[Measure], measured: &Value, at: u64) {
     if !measured.is_object() {
         checked
             .wrong(format!("`measures` gives back its step and its measures by name, and gave {measured}"));
