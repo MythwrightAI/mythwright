@@ -843,6 +843,7 @@ itself.
 | `councilseats.mjs` | A council's drawn seats in the add dialog, what lets each seat see past it on its card, and seat channels under it in the Channels panel (card 1334). |
 | `inbox.mjs` | The inbox place on the rail, under Channels, Pages and Resources, its grey dot while anything waits (no number, never the accent), never orange. |
 | `bell.mjs` | The inbox as the one place anybody is told anything (card 1307). |
+| `unreadsplit.mjs` | The inbox's line of another workspace: Switch to it, its unread split by people and tools, Mark tools' read, and Unread in channels there (card 1478). |
 | `notices.mjs` | Notices are lines of the inbox (card 1307). |
 | `synced.mjs` | A file kept in sync; Smart connect… with Keep in sync approved (card 821). |
 | `retention.mjs` | A table kept to its last days, made through its Form, its round removing the old row to the Trash (card 887). |
@@ -1150,7 +1151,7 @@ itself.
   count with one grey dot, never orange; no Show notifications in the palette and nothing shown by Alt, Shift and N;
   Saved directly under the inbox's box, no Notifications line, and its gear opening System at What you are told; the
   mentions and the told line listed the latest first; a mention opening its channel and read; Mark all as read; what
-  waits in another workspace said on the inbox's place and as a line at the box's head that shows it; at a phone's
+  waits in another workspace said on the inbox's place and as a line at the box's head whose Switch to shows it; at a phone's
   width, the box inside the screen.
 - `notices.mjs`: notices are lines of the inbox (card 1307): empty, the box saying news she chose waits there too;
   turned on from a terminal (`mw inbox on`), a card added from a terminal a notice in the inbox of whoever works in

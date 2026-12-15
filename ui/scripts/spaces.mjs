@@ -852,9 +852,10 @@ try {
   const notices = await showInbox(page);
   const press = notices.locator('.inbox-elsewhere');
   await press.waitFor();
-  const pressed = (await press.innerText()).replace(/\s+/g, ' ').trim();
-  expect(`the line to say where one press goes, got "${pressed}"`, pressed === `${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of Annex Show it`);
-  await press.click();
+  const pressed = (await press.locator('.inbox-elsewhere-count').innerText()).replace(/\s+/g, ' ').trim();
+  expect(`the line to say what waits where, got "${pressed}"`, pressed === `${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of Annex`);
+  // And what one press does (card 1478).
+  await press.getByRole('button', { name: 'Switch to Annex', exact: true }).click();
   await listed(() => showing(notices), 'Annex', 'the panel to be of the workspace where they wait, in one press');
   await listed(keptChoice, kept('annex'), 'the workspace shown so to be kept as the choice');
   await listed(outOfSight, '', 'nothing said to be out of sight once it is in sight');

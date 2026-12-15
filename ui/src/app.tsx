@@ -14,6 +14,8 @@ import { railHidden } from './railshown.ts';
 import { pageOfDrawer } from './views/pagetop.tsx';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
+// What waits unread in each channel is split by who said it from the first message heard (card 1478).
+import './unreadheard.ts';
 import { back, drawerOwner } from './drawerkept.ts';
 import { drawerScope } from './returned.ts';
 import { Returned } from './views/returned.tsx';

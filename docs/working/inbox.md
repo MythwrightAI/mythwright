@@ -1286,8 +1286,15 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 - **The head of the box** has, beside what writes a conversation, a gear (`inbox-told-settings`) that shows System at
   What you are told (`showSettings('told')`, `/system/told`; Notifications before card 1307). At the head of its list,
   a line for each other workspace where something waits unread in a channel (`elsewhere` of `chosen.ts`,
-  `elsewhereSays` in `ui/src/elsewhere.ts`, `inbox-elsewhere`), which shows it (`hold`): the rail's dot counts them, so
+  `elsewhereSays` in `ui/src/elsewhere.ts`, `ElsewhereLine` in `views/unreadhere.tsx`): the rail's dot counts them, so
   the box says where they are. They were the notifications' panel's before card 1307.
+- **A line of another workspace says what pressing it does** (card 1478): Switch to <workspace>, which holds the side
+  panel to it (`hold`) and unfolds there Unread in channels, a part of the box listing that workspace's channels where
+  something waits, the one said in last first, each with its count and its newest line, opening it. Its count is split
+  into what people and agents said and what the factory's tools said (its bot, a conductor, `system`), and Mark
+  tools' read reads the tools' share alone. Unread counts are the page's own, counted as messages come
+  (`unread` of `store.ts`); `unreadheard.ts` puts each on its author's side, its plain values `unreadkinds.ts`.
+  `unreadsplit.mjs` checks it.
 - Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs` (the box with notices, keys and the head), `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
