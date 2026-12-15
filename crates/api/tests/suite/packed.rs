@@ -514,6 +514,7 @@ async fn a_project_moved_to_a_journal_of_its_own_reads_its_packed_runs_back_and_
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     crate::moved::from_before(&data);
+    let begun = rig.mark();
     rig.start().await;
     crate::apart::counter(&rig, "shop").await;
     let mark = rig.mark();
@@ -525,10 +526,17 @@ async fn a_project_moved_to_a_journal_of_its_own_reads_its_packed_runs_back_and_
     let run = thing["id"].as_str().unwrap().to_string();
     let before = rig.read(&format!("/api/runs/{run}")).await;
     assert!(pack_all(&rig, "shop").await.runs >= 1);
+    // What the start began for the project's conductor is over too: with any of it under way the project is left where
+    // it is, and nothing is refused.
+    crate::moved::settled(&rig, "shop", begun, true).await;
     rig.stop().await;
     let factory = data.join("journal.db");
     assert!(crate::apart::rows(&factory, "run_named") >= 1, "the number it heard, named");
-    api::moved::run(&data, None, None, |_| {}).await.unwrap();
+    let mut left = Vec::new();
+    let moved = api::moved::run(&data, None, None, |asked| {
+        left = asked.projects.iter().flat_map(|project| project.in_the_way.clone()).collect();
+    });
+    assert_eq!(moved.await.unwrap().len(), 1, "what was in the way: {left:?}");
     let own = data.join("journals").join("shop.db");
     assert!(crate::apart::rows(&own, "run_named") >= 1);
     rig.start().await;
