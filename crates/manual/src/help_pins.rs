@@ -97,16 +97,20 @@ emoji for taking it instead, where there is one."
             "{cli} decide <message>
 {cli} decide <message> <block> <choice> [--comment WORDS]
 {cli} decide <message> <block> --comment WORDS
+{cli} decide --settings
+{cli} decide --set NAME=VALUE...
 
 A question asked in a channel's message is a `decide` block in its words,
 written as on a page (`{cli} help page`): its choices split by `|` (two
-to sixteen), and
+to the factory's `decide.most`, a hundred where nobody says), lines
+`group: <heading>` putting the choices after them under that heading, and
 `asks:`, `who:` and `many: yes` where one answer is several choices. With
 the message alone, by its id as `{cli} read` lists it, this lists its
 questions, each with its choices, its answer and what was said under it.
 
-With a block's id and a choice (its words or its number; several split by
-`|` where it takes many), it answers it; `--comment` says words of your own,
+With a block's id and a choice (its words, its group's and its words as
+`Colour/Red`, or its number; several split by `|` where it takes many), it
+answers it; `--comment` says words of your own,
 with a choice or alone. Whoever may write in the channel answers, held to
 `who:`: an agent never answers a block for people, only one that says
 `who: anyone` or `who: agents`, and words with no choice answer nothing.
@@ -114,7 +118,14 @@ with a choice or alone. Whoever may write in the channel answers, held to
 An answer changed keeps the ones before it. The message's author, whoever
 the block asks and whoever answered it before are told in their inbox, as
 a page's question is; whoever answered is not. The client draws its choices
-on the message to press."
+on the message to press: under their headings, a group folded past six, and
+with a box to find one past `decide.find_after` (twelve where nobody says).
+
+`--settings` says the factory's settings of every question: `decide.most`,
+`decide.find_after`, and `decide.group_after`, past how many choices under
+no heading the conductor tells an agent that asked how headings would help
+(ten; 0 for never). `--set most=150` changes one, for whoever holds
+`admin`; `--set most=` puts it back to its default."
         ),
         "emoji" => format!(
             "{cli} emoji list

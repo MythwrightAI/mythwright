@@ -1,7 +1,8 @@
 // A page's questions answered where they are written (card 1237): a `decide`
 // block of a page, as the daemon reads it (`kernel::topics::decide`), held to
 // the same cases (`decidecases.json`): its choices, split by `|` or one a
-// line, two to sixteen; `name:`, `asks:`, `who:` and `many:`; the question it stands
+// line, two to the factory's `decide.most` (card 1479), each offered once,
+// put under headings by `group:` lines; `name:`, `asks:`, `who:` and `many:`; the question it stands
 // under, which is the text of the block just above it as the page reads it;
 // and the id it is known by, its name or its question written small, made
 // unique on the page by `-2`, `-3` in the order the blocks stand.
@@ -15,7 +16,14 @@
 
 export const DECIDE = 'decide';
 export const FEWEST = 2;
-export const MOST = 16;
+/** What the factory's settings of its questions are where nobody has said otherwise (`kernel::topics::decide::SETTINGS`). */
+export const LIMITS = { most: 100, find_after: 12 };
+// The most choices a block offers as the factory says it now: set as its settings are read (`decidelimits.ts`).
+let mostNow = LIMITS.most;
+/** Holds every block read from here on to offering `most` choices at most (`decide.most`). */
+export function holdMost(most: number): void {
+  mostNow = most;
+}
 export const LONGEST_CHOICE = 80;
 export const LONGEST_NAME = 40;
 export const LONGEST_COMMENT = 2000;
@@ -24,11 +32,19 @@ export const WHO = ['people', 'agents', 'anyone'] as const;
 /** What `many:` says: several choices are one answer, or one is (the usual); said with nothing after it, `yes`. */
 export const MANY = ['yes', 'no'] as const;
 
+/** A heading a block's choices are put under (`group:`), with its choices in the order they stand. */
+export interface Group {
+  name: string;
+  choices: string[];
+}
+
 /** A `decide` block as it is written. */
 export interface Decide {
   id: string;
   question: string;
   choices: string[];
+  /** The headings its choices are put under, where it says any: a choice before the first is under none. */
+  groups?: Group[];
   asks: string[];
   who: string;
   /** Whether an answer is several of its choices (`many: yes`), not one. */
@@ -51,8 +67,9 @@ export function slug(question: string): string {
 }
 
 /** A block read from its text, under `question`: its id as its own name or question says it, before it is made unique on its page. */
-export function blockOf(text: string, question: string): Decide {
+export function blockOf(text: string, question: string, most: number = mostNow): Decide {
   const choices: string[] = [];
+  const groups: Group[] = [];
   const asks: string[] = [];
   let who: string | null = null;
   let name: string | null = null;
@@ -67,16 +84,28 @@ export function blockOf(text: string, question: string): Decide {
     else if (key === 'asks') asks.push(...value.split(',').map((one) => one.trim()).filter((one) => one.length > 0));
     else if (key === 'who') who = value;
     else if (key === 'many') many = value || MANY[0];
-    else choices.push(...line.split('|').map((one) => one.trim()).filter((one) => one.length > 0));
+    else if (key === 'group') groups.push({ name: value, choices: [] });
+    else {
+      const more = line.split('|').map((one) => one.trim()).filter((one) => one.length > 0);
+      groups[groups.length - 1]?.choices.push(...more);
+      choices.push(...more);
+    }
   }
   const said = who ?? WHO[0];
   if (!(WHO as readonly string[]).includes(said)) wrong = `\`who: ${said}\` is none of ${WHO.join(', ')}`;
   if (many !== null && !(MANY as readonly string[]).includes(many)) wrong = `\`many: ${many}\` is none of ${MANY.join(', ')}`;
-  if (choices.length < FEWEST || choices.length > MOST) wrong = `a \`decide\` block offers ${FEWEST} to ${MOST} choices, split by \`|\`; this one offers ${choices.length}`;
+  const empty = groups.find((one) => one.name.length === 0 || one.choices.length === 0);
+  if (empty) wrong = empty.name.length === 0 ? 'a `group:` names its heading, such as `group: Colour`' : `\`group: ${empty.name}\` offers no choices: write its choices on the lines after it`;
+  const longGroup = groups.find((one) => [...one.name].length > LONGEST_CHOICE);
+  if (longGroup) wrong = `a group's heading is ${LONGEST_CHOICE} characters at most; \`${longGroup.name}\` is longer`;
+  const twice = choices.find((one, at) => choices.slice(0, at).some((before) => before.toLowerCase() === one.toLowerCase()));
+  if (twice !== undefined) wrong = `\`${twice}\` is offered twice: each choice is offered once, whatever group it is under`;
+  if (choices.length < FEWEST || choices.length > most) wrong = `a \`decide\` block offers ${FEWEST} to ${most} choices, split by \`|\`; this one offers ${choices.length}. The most is the factory's setting \`decide.most\``;
   const long = choices.find((one) => [...one].length > LONGEST_CHOICE);
   if (long) wrong = `a choice is ${LONGEST_CHOICE} characters at most; \`${long}\` is longer`;
   const block: Decide = { id: name !== null && nameOk(name) ? name : slug(question), question, choices, asks, who: said, wrong };
   if (many === MANY[0]) block.many = true;
+  if (groups.length) block.groups = groups;
   return block;
 }
 
@@ -128,4 +157,32 @@ export function movedTo(key: string, at: number, count: number, columns: number)
   const to = at + step;
   if (to < 0 || to >= count) return Math.abs(step) === 1 ? Math.min(count - 1, Math.max(0, to)) : at;
   return to;
+}
+
+/** A run of a block's choices drawn together: those under no heading (`name` null), then each group, in the order they stand. */
+export interface Section {
+  name: string | null;
+  choices: string[];
+}
+
+/** A block's choices as they are drawn: one section of them all where it says no group. */
+export function sectionsOf(block: Pick<Decide, 'choices' | 'groups'>): Section[] {
+  const groups = block.groups ?? [];
+  if (!groups.length) return [{ name: null, choices: block.choices }];
+  const grouped = new Set(groups.flatMap((one) => one.choices));
+  const before = block.choices.filter((one) => !grouped.has(one));
+  return [...(before.length ? [{ name: null, choices: before }] : []), ...groups.map((one) => ({ name: one.name, choices: one.choices }))];
+}
+
+/** How many of a group's choices are drawn before it is folded, the rest shown by pressing its More. */
+export const FOLDED_PAST = 6;
+
+/** Whether a choice is found by `words`: each word of them is in its words or its group's heading, whatever their capitals. */
+export function found(choice: string, group: string | null, words: string): boolean {
+  const said = `${group ?? ''} ${choice}`.toLowerCase();
+  return words
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((one) => one.length > 0)
+    .every((one) => said.includes(one));
 }

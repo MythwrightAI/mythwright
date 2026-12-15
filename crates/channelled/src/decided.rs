@@ -1,5 +1,6 @@
 //! A question asked in a message answered where it is said (card 1372), as the routes ask `talk::decided`: a
-//! message's `decide` blocks read with their answers and history, and one answered, each as whoever asks.
+//! message's `decide` blocks read with their answers and history, and one answered, each as whoever asks; and the
+//! factory's settings of every question (card 1479), read by anybody signed in and changed by whoever holds `admin`.
 
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
@@ -13,6 +14,24 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/messages/{message}/decided", get(decided))
         .route("/messages/{message}/decide", post(decide))
+        .route("/decide/settings", get(settings).put(tune))
+}
+
+/// `{ "settings": [{ "name", "value", "default", "least", "most", "sentence" }] }`: `decide.most` and
+/// `decide.find_after` as the factory says them now, for anybody signed in, whose client draws its questions by them.
+async fn settings(State(app): State<App>, Auth(_who): Auth) -> ApiResult<Json<Value>> {
+    let limits = app.studio.channels.decide_limits().await?;
+    Ok(Json(serde_json::json!({ "settings": limits.shown() })))
+}
+
+/// Changes them, each by its name (`most`, or `decide.most`), null for its default; the same answer as reading them.
+async fn tune(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(changes): Json<serde_json::Map<String, Value>>,
+) -> ApiResult<Json<Value>> {
+    let limits = app.studio.channels.decide_tune(changes, &who).await?;
+    Ok(Json(serde_json::json!({ "settings": limits.shown() })))
 }
 
 /// `{ "message", "channel", "blocks": [...] }`: each question of the message in the order it stands, with its answer

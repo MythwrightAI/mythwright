@@ -28,7 +28,7 @@
 use std::collections::HashMap;
 
 use kernel::principal::covers;
-use kernel::topics::decide::{self, Decide};
+use kernel::topics::decide::{self, Decide, Limits};
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use rusqlite::params;
 use serde_json::{Value, json};
@@ -39,6 +39,10 @@ use crate::kept::WRITE;
 
 /// What is said of an answer.
 pub const DECIDED: &str = "channel.decided";
+/// What is said of the factory's settings of its questions changed (card 1479).
+pub const TUNED: &str = "decide.tuned";
+/// Where the factory's settings of its questions are kept: its journal's small durable state, as the search's are.
+const SETTINGS: (&str, &str) = ("decide", "settings");
 /// Why a line of an answer to a message's question is in somebody's box: a page's says `decided`.
 pub const WHY: &str = "message";
 
@@ -123,18 +127,65 @@ fn handed(blocks: &[Decide], kept: &[Answer]) -> Vec<Value> {
             json!({
                 "block": block.id, "question": block.question, "choices": block.choices, "who": block.who,
                 "asks": block.asks, "many": block.many, "wrong": block.wrong, "answer": answer, "history": history,
+                "groups": groups_of(block),
             })
         })
         .collect()
 }
 
+/// A block's groups as they are handed out: `[{ "name", "choices" }]`, none where it puts its choices under none.
+pub fn groups_of(block: &Decide) -> Value {
+    block.groups.iter().map(|one| json!({ "name": one.name, "choices": one.choices })).collect()
+}
+
 impl Channels {
+    /// What the factory says of its questions (`decide.most`, `decide.find_after`), as it is kept: a setting kept
+    /// that this program cannot read is its default.
+    pub async fn decide_limits(&self) -> Result<Limits> {
+        Ok(self.decide_said().await?.map(|said| Limits::read(&said).unwrap_or_default()).unwrap_or_default())
+    }
+
+    async fn decide_said(&self) -> Result<Option<serde_json::Map<String, Value>>> {
+        Ok(self.journal.kv_get(SETTINGS.0, SETTINGS.1).await?.and_then(|said| said.as_object().cloned()))
+    }
+
+    /// Changes the factory's settings of its questions (each by its name, `most` or `decide.most`; one given null
+    /// goes back to its default), as `by`, who holds `admin`: checked, kept and said (`decide.tuned`) in one write.
+    pub async fn decide_tune(
+        &self,
+        changes: serde_json::Map<String, Value>,
+        by: &Principal,
+    ) -> Result<Limits> {
+        by.require("admin")?;
+        let kept = self.decide_said().await?.unwrap_or_default();
+        let now = Limits::changed(&kept, &changes).map_err(Error::invalid)?;
+        let limits = Limits::read(&now).map_err(Error::invalid)?;
+        let (value, source) = (Value::Object(now).to_string(), Source::actor(by.actor()));
+        let data = json!({ "changed": changes, "most": limits.most, "find_after": limits.find_after,
+            "group_after": limits.group_after, "by": by.actor() });
+        self.journal
+            .write(move |writing| {
+                writing.transaction().execute(
+                    "INSERT INTO kv (namespace, key, value) VALUES (?1, ?2, ?3)
+                     ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value",
+                    params![SETTINGS.0, SETTINGS.1, value],
+                )?;
+                writing.say(TUNED, source, data)
+            })
+            .await?;
+        Ok(limits)
+    }
+
     /// The questions of each of these messages that has any, with their answers, by message.
     pub(crate) async fn decided_of(&self, messages: &[Message]) -> Result<HashMap<String, Vec<Value>>> {
+        if !messages.iter().any(|message| may_hold(&message.body)) {
+            return Ok(HashMap::new());
+        }
+        let most = self.decide_limits().await?.most;
         let asked: Vec<(String, Vec<Decide>)> = messages
             .iter()
             .filter(|message| may_hold(&message.body))
-            .map(|message| (message.id.clone(), decide::decides(&message.body)))
+            .map(|message| (message.id.clone(), decide::decides_within(&message.body, most)))
             .filter(|(_, blocks)| !blocks.is_empty())
             .collect();
         if asked.is_empty() {
@@ -173,7 +224,8 @@ impl Channels {
         let comment = decide::asked(!choice.is_empty(), comment).map_err(Error::invalid)?;
         let reader = self.may_read_message(id, by).await?;
         let message = self.message(&reader, id).await?;
-        let wanted = decide::decide_of(&message.body, block)
+        let most = self.decide_limits().await?.most;
+        let wanted = decide::decide_of_within(&message.body, block, most)
             .map_err(|why| Error::invalid(why.replace("the page has", "the message has")))?;
         if let Some(wrong) = &wanted.wrong {
             return Err(Error::invalid(format!("`{block}` cannot be answered as it is written: {wrong}.")));

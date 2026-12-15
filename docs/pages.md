@@ -1243,8 +1243,9 @@ what](#who-sees-what).
 ## Questions answered on the page
 
 A page that asks its readers something can have each question answered where
-it is written. Under the question, a block in the language `decide` holds two
-to sixteen choices, split by `|` or one a line:
+it is written. Under the question, a block in the language `decide` holds from
+two choices to as many as the factory's `decide.most` says (a hundred where
+nobody says), split by `|` or one a line:
 
 ````markdown
 1. Should a change to a blueprint restart what runs on it?
@@ -1267,6 +1268,14 @@ up to eight and three past that.
 - The answer can be changed. **History** lists every answer, the first first.
 - In the `/` menu, **Choices to decide** puts one in, `Yes | No` to write
   over.
+- A line `group: <heading>` puts the choices after it under that heading.
+  Groups are drawn as sections, each folded past six choices with a link to
+  show the rest.
+- Past twelve choices (the factory's `decide.find_after`), a box above them
+  finds a choice as its words are typed. Down goes to the first one found,
+  and Enter chooses it.
+- `mw decide --settings` lists the settings, and `mw decide --set most=150`
+  changes one for whoever may change the factory's settings.
 
 A block may also say, each on its own line:
 

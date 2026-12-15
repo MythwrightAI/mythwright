@@ -498,17 +498,38 @@ pub(crate) fn decided_line(block: &Value) -> String {
     let answer = &block["answer"];
     let chosen =
         |one: &str| list(&answer["chosen"]).iter().any(|chosen| chosen == one) || answer["choice"] == one;
-    let choices: Vec<String> = list(&block["choices"])
-        .iter()
-        .filter_map(Value::as_str)
-        .map(|one| if chosen(one) { format!("[{one}]") } else { one.to_string() })
-        .collect();
+    let marked = |all: &Value| -> String {
+        list(all)
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|one| if chosen(one) { format!("[{one}]") } else { one.to_string() })
+            .collect::<Vec<_>>()
+            .join(" | ")
+    };
+    // Under headings where it puts its choices under any (card 1479): what stands before the first, then each group.
+    let groups = list(&block["groups"]);
+    let choices = match groups.is_empty() {
+        true => marked(&block["choices"]),
+        false => {
+            let grouped: Vec<&Value> = groups.iter().flat_map(|one| list(&one["choices"])).collect();
+            let before: Vec<Value> =
+                list(&block["choices"]).iter().filter(|one| !grouped.contains(one)).cloned().collect();
+            let mut parts: Vec<String> = Vec::new();
+            if !before.is_empty() {
+                parts.push(marked(&Value::Array(before)));
+            }
+            parts.extend(
+                groups.iter().map(|one| format!("{}: {}", text(one, "name"), marked(&one["choices"]))),
+            );
+            parts.join("; ")
+        }
+    };
     let question = match text(block, "question") {
         "" => String::new(),
         question => format!(" {question}"),
     };
     let many = if block["many"] == true { " (one or more)" } else { "" };
-    let mut out = format!("decide {}:{question}  {}{many}", text(block, "block"), choices.join(" | "));
+    let mut out = format!("decide {}:{question}  {choices}{many}", text(block, "block"));
     if let Some(wrong) = block["wrong"].as_str() {
         out.push_str(&format!("  (not answered as written: {wrong})"));
     } else if answer.is_object() {

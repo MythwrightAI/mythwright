@@ -1973,7 +1973,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to sixteen split by `|` (card 1377), with `name:`, `asks:`,
+  `ui/src/decidecases.json`) is a question's choices, two to the factory's `decide.most` split by `|` (card 1479), with `group:`, `name:`, `asks:`,
   `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
   block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
@@ -2020,6 +2020,34 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   first ten keyed 1 to 9 and 0 (`keyOf`, shown in a faint `kbd`), the arrows, Home and End moving among them as
   they are laid out (`movedTo`, the columns read from the grid as drawn). Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
+
+## Long lists of choices (cards 1479, 1480)
+
+- **The factory's settings of its questions** (`kernel::topics::decide::Limits`, kept in the factory journal's `kv`
+  as `decide`/`settings`, `talk::decided`): `decide.most`, the most choices a block offers (100; 2 to 1000);
+  `decide.find_after`, past how many it is drawn with a box to find one (12); `decide.group_after`, past how many
+  choices under no heading the conductor suggests headings (10; 0 for never). `GET /api/decide/settings` for
+  anybody signed in, `PUT` for `admin`, said as `decide.tuned` (heard by anybody); `mw decide --settings`, `--set`.
+- **Read with the setting**: a page's and a message's blocks are read by `decides_within` and `decide_of_within`
+  with `decide.most` as it is kept, so a block past it is `wrong` in a sentence that names the setting. The
+  client reads the settings once and on `decide.tuned` (`ui/src/decidelimits.ts`, `holdMost` in `decide.ts`).
+- **Groups**: a line `group: <heading>` puts the choices after it, to the next, under that heading; one before the
+  first is under none. A group of no choices, or a choice offered twice in a block, is `wrong`. Each block is
+  handed out with `groups` (`[{ name, choices }]`), and a choice is named by its words, its group's and its words
+  (`Colour/Red`, `Decide::choice`) or its number.
+- **Drawn long** (`views/decidelong.tsx`, `sectionsOf`, `found` in `decide.ts`): a block with groups, or with more
+  choices than `decide.find_after`, is drawn as sections under their headings, each a grid, a group folded past
+  six with `N more`; past the setting a box above them finds choices by their words or their group's. The keys 1
+  to 9 and 0 press the first ten shown, the arrows move within a section's grid and on to the next, Home and End
+  go to the ends; in the box, Down goes to the first found and Enter presses it. Checked by the API suite's
+  `msglong.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/decidelong.mjs`.
+- **The conductor's soft rule** (`std/conductor` 6, `behaviours::conducts::grouped`): it hears `channel.message`
+  said by an agent, each in its own turn, in its own place (a project's, or the factory's for a channel of none).
+  Where a block offers more choices under no heading than `decide.group_after`, it answers under the message,
+  addressed to the agent, in its told text `conductor/group-choices.md` (`{agent}`, `{count}`, `{after}`), through
+  `conductor.reply`. The block stands and is answered as posted. Its setting `group_choices` turns it off for one
+  conductor; the factory's `decide.group_after` at 0 turns it off everywhere. 5 is kept; `conductedraced.rs` races
+  6 against 5.
 
 ## A page's tabs (card 1275)
 

@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { blockOf, drawnOf, gridOf, keyOf, movedTo, slug } from './decide.ts';
+import { blockOf, drawnOf, found, gridOf, keyOf, movedTo, sectionsOf, slug } from './decide.ts';
 import { decidesIn, drawnText, readPlaced, tabsDrawnText } from './decideplaced.ts';
 import { parsed } from './write/markdown.ts';
 
 interface Case {
   says: string;
   body: string;
-  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; many?: boolean; wrong?: boolean }[];
+  most?: number;
+  blocks: { id: string; question: string; choices: string[]; asks: string[]; who: string; many?: boolean; wrong?: boolean; groups?: { name: string; choices: string[] }[] }[];
 }
 
 const CASES = JSON.parse(readFileSync(new URL('./decidecases.json', import.meta.url), 'utf8')) as { decides: Case[] };
 
 test('every decide block is read from the page as the daemon reads it from its words', () => {
   for (const one of CASES.decides) {
-    const read = decidesIn(parsed(one.body)).map(({ block }) => {
+    const read = decidesIn(parsed(one.body), one.most).map(({ block }) => {
       const { wrong, ...rest } = block;
       return wrong ? { ...rest, wrong: true } : rest;
     });
@@ -92,8 +93,23 @@ test('more than four choices are a grid of two columns up to eight and three pas
   assert.equal(movedTo('Enter', 2, 12, 3), null);
 });
 
-test('a block of sixteen choices is answered as written, and one of seventeen is not', () => {
-  const letters = Array.from({ length: 17 }, (_, nth) => String.fromCharCode(65 + nth));
-  assert.equal(blockOf(letters.slice(0, 16).join(' | '), 'Which?').wrong, null);
-  assert.match(blockOf(letters.join(' | '), 'Which?').wrong ?? '', /offers 2 to 16 choices/);
+test('a block offers as many choices as the factory says, a hundred where nobody says, and sixteen past sixteen', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, nth) => `Choice ${nth + 1}`).join('\n');
+  assert.equal(blockOf(many(100), 'Which?').wrong, null);
+  assert.match(blockOf(many(101), 'Which?').wrong ?? '', /offers 2 to 100 choices.*`decide\.most`/);
+  assert.equal(blockOf(many(101), 'Which?', 150).wrong, null);
+  assert.match(blockOf(many(17), 'Which?', 16).wrong ?? '', /offers 2 to 16 choices/);
+});
+
+test('a block’s choices are drawn in sections, those under no heading first, and found by their words or their group’s', () => {
+  const block = blockOf('Any\ngroup: Warm\nRed | Orange\ngroup: Cool\nBlue', 'Which colour?');
+  assert.deepEqual(sectionsOf(block), [
+    { name: null, choices: ['Any'] },
+    { name: 'Warm', choices: ['Red', 'Orange'] },
+    { name: 'Cool', choices: ['Blue'] },
+  ]);
+  assert.deepEqual(sectionsOf(blockOf('Yes | No', 'Go?')), [{ name: null, choices: ['Yes', 'No'] }]);
+  assert.ok(found('Orange', 'Warm', 'warm or'));
+  assert.ok(found('Orange', 'Warm', '  '));
+  assert.ok(!found('Blue', 'Cool', 'warm'));
 });

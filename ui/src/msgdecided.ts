@@ -22,6 +22,7 @@ export const AskedIn = createContext<{ message: string; channel: string; blocks:
 export function blockOfDecided(one: Decided): Decide {
   const block: Decide = { id: one.block, question: one.question, choices: one.choices, asks: one.asks, who: one.who, wrong: one.wrong };
   if (one.many) block.many = true;
+  if (one.groups?.length) block.groups = one.groups;
   return block;
 }
 

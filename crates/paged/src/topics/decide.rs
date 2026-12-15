@@ -14,8 +14,10 @@
 //! ````
 //!
 //! **The block** is a fenced block whose language is `decide`. Its lines are
-//! its choices, two to sixteen (card 1377), split by `|` (or one a line), and four keys of
-//! its own, each in small letters: `name:` (letters, digits, `-` and `_`),
+//! its choices, two to as many as the factory's setting `decide.most` says
+//! (100 where nobody says, card 1479), split by `|` (or one a line), each
+//! offered once, and five keys of its own, each in small letters: `group:`
+//! (the choices after it, to the next, are under that heading), `name:` (letters, digits, `-` and `_`),
 //! `asks:` (whoever is told of an answer, beside the page's maker: `@name`,
 //! a name, or an actor, with commas between), `who:` (`people`, the
 //! usual: an agent never answers for a person; `agents`; or `anyone`) and
@@ -48,9 +50,8 @@ use super::tabs::Seen;
 pub const DECIDE: &str = "decide";
 /// What a tabs block's marks are read as here: a rule across the page, which is no question and ends one.
 const TABS_EDGE: &str = "---";
-/// The fewest and the most choices a block offers.
+/// The fewest choices a block offers. The most is the factory's setting ([`Limits`]).
 pub const FEWEST: usize = 2;
-pub const MOST: usize = 16;
 /// The longest a choice, a name and a comment are, in characters.
 pub const LONGEST_CHOICE: usize = 80;
 pub const LONGEST_NAME: usize = 40;
@@ -64,6 +65,124 @@ pub const MANY: &[&str] = &["yes", "no"];
 /// What the choices of one answer are kept and said between, where it has several: a `|` is in no choice's words.
 pub const BETWEEN: &str = " | ";
 
+/// What the factory says of its questions (card 1479), kept as its settings `decide.most`, `decide.find_after` and
+/// `decide.group_after`: the most choices a block offers, past how many its choices are drawn with a box to find one by
+/// its words, and past how many choices under no heading the conductor suggests headings to the agent that asked
+/// (card 1480).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    pub most: usize,
+    pub find_after: usize,
+    pub group_after: usize,
+}
+
+/// Each setting of the factory's questions: its name, what it is where nobody says, the least and the most it may be,
+/// and what it is for.
+pub const SETTINGS: &[(&str, usize, usize, usize, &str)] = &[
+    (
+        "most",
+        100,
+        FEWEST,
+        1000,
+        "The most choices a question's block offers; one that offers more is not answered.",
+    ),
+    (
+        "find_after",
+        12,
+        0,
+        1000,
+        "Past how many choices a question is drawn with a box to find one by its words; 0 draws it on every question.",
+    ),
+    (
+        "group_after",
+        10,
+        0,
+        1000,
+        "Past how many choices under no heading the conductor suggests to an agent that asked that it put them under \
+         headings (`group:`); 0 suggests nothing.",
+    ),
+];
+
+impl Default for Limits {
+    fn default() -> Limits {
+        Limits { most: SETTINGS[0].1, find_after: SETTINGS[1].1, group_after: SETTINGS[2].1 }
+    }
+}
+
+impl Limits {
+    /// The settings as they are kept (each by its name, a whole number), where anything was said; or why not.
+    pub fn read(said: &serde_json::Map<String, serde_json::Value>) -> Result<Limits, String> {
+        let mut limits = Limits::default();
+        for (name, value) in said {
+            let Some((_, _, least, most, _)) = SETTINGS.iter().find(|one| one.0 == name) else {
+                return Err(format!(
+                    "`decide.{name}` is no setting of the factory's questions: they are {}",
+                    SETTINGS.iter().map(|one| format!("`decide.{}`", one.0)).collect::<Vec<_>>().join(", ")
+                ));
+            };
+            let number = value
+                .as_u64()
+                .or_else(|| value.as_str().and_then(|said| said.trim().parse().ok()))
+                .map(|number| number as usize)
+                .filter(|number| (*least..=*most).contains(number))
+                .ok_or_else(|| {
+                    format!("`decide.{name}` is a whole number from {least} to {most}; {value} is not")
+                })?;
+            match name.as_str() {
+                "most" => limits.most = number,
+                "find_after" => limits.find_after = number,
+                _ => limits.group_after = number,
+            }
+        }
+        Ok(limits)
+    }
+
+    /// What is kept once `changes` are made over `kept`: each by its name, one given null going back to its default.
+    pub fn changed(
+        kept: &serde_json::Map<String, serde_json::Value>,
+        changes: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<serde_json::Map<String, serde_json::Value>, String> {
+        let mut now = kept.clone();
+        for (name, value) in changes {
+            let name = name.strip_prefix("decide.").unwrap_or(name).to_string();
+            match value.is_null() {
+                true => now.remove(&name),
+                false => now.insert(name, value.clone()),
+            };
+        }
+        Limits::read(&now)?;
+        Ok(now)
+    }
+
+    /// Each setting as it is now, with its default, its bounds and what it is for.
+    pub fn shown(&self) -> serde_json::Value {
+        let now = [self.most, self.find_after, self.group_after];
+        let all: Vec<serde_json::Value> = SETTINGS
+            .iter()
+            .zip(now)
+            .map(|((name, default, least, most, sentence), value)| {
+                serde_json::json!({
+                    "name": format!("decide.{name}"), "value": value, "default": default, "least": least,
+                    "most": most, "sentence": sentence,
+                })
+            })
+            .collect();
+        serde_json::Value::Array(all)
+    }
+}
+
+/// How many of a block's choices stand under no heading (`group:`).
+pub fn ungrouped(block: &Decide) -> usize {
+    block.choices.iter().filter(|one| !block.groups.iter().any(|group| group.choices.contains(one))).count()
+}
+
+/// A heading a block's choices are put under (`group:`), and its choices in the order they stand.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Group {
+    pub name: String,
+    pub choices: Vec<String>,
+}
+
 /// A `decide` block of a page.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decide {
@@ -71,8 +190,10 @@ pub struct Decide {
     pub id: String,
     /// The question it stands under, as the page reads it: empty where nothing is above it.
     pub question: String,
-    /// Its choices, as they are written.
+    /// Its choices, as they are written, every group's in the order they stand.
     pub choices: Vec<String>,
+    /// The headings its choices are put under, where it says any (`group:`): a choice before the first is under none.
+    pub groups: Vec<Group>,
     /// Who is told of an answer beside the page's maker, each as it is written.
     pub asks: Vec<String>,
     /// Who may answer it: one of [`WHO`].
@@ -85,12 +206,18 @@ pub struct Decide {
 }
 
 impl Decide {
-    /// The choice `asked` names: one of its choices, whatever its capitals, or its number from 1; or why not.
+    /// The choice `asked` names: one of its choices, whatever its capitals, by its words or by its group's and its
+    /// words (`Colour/Red`), or its number from 1; or why not.
     pub fn choice(&self, asked: &str) -> Result<String, String> {
         let asked = asked.trim();
         let by_number = asked.parse::<usize>().ok().and_then(|nth| self.choices.get(nth.checked_sub(1)?));
         let by_words = self.choices.iter().find(|one| one.to_lowercase() == asked.to_lowercase());
-        by_words.or(by_number).cloned().ok_or_else(|| {
+        let by_group = asked.split_once('/').and_then(|(group, words)| {
+            let group =
+                self.groups.iter().find(|one| one.name.to_lowercase() == group.trim().to_lowercase())?;
+            group.choices.iter().find(|one| one.to_lowercase() == words.trim().to_lowercase())
+        });
+        by_words.or(by_group).or(by_number).cloned().ok_or_else(|| {
             format!(
                 "`{asked}` is no choice of `{}`: its choices are {}",
                 self.id,
@@ -197,8 +324,14 @@ pub fn asked(choosing: bool, comment: Option<&str>) -> Result<Option<String>, St
     Ok(comment.map(str::to_string))
 }
 
-/// Every `decide` block of `markdown`, in the order they stand, each with its id.
+/// Every `decide` block of `markdown`, in the order they stand, each with its id, held to what the factory says
+/// where nobody has said otherwise ([`Limits::default`]).
 pub fn decides(markdown: &str) -> Vec<Decide> {
+    decides_within(markdown, Limits::default().most)
+}
+
+/// The same, a block held to offering `most` choices at most (the factory's `decide.most`).
+pub fn decides_within(markdown: &str, most: usize) -> Vec<Decide> {
     let mut found: Vec<Decide> = Vec::new();
     let mut taken: Vec<String> = Vec::new();
     // A tabs block's lines are the page's words (`super::tabs`, card 1275): its marks are read as an edge in their
@@ -229,7 +362,7 @@ pub fn decides(markdown: &str) -> Vec<Decide> {
         }
         if info.split_whitespace().next().is_some_and(|word| word.eq_ignore_ascii_case(DECIDE)) {
             let question = question_above(&lines[..at]);
-            let mut block = read(&inside, question);
+            let mut block = read(&inside, question, most);
             block.id = unique(&block.id, &taken);
             taken.push(block.id.clone());
             found.push(block);
@@ -241,7 +374,12 @@ pub fn decides(markdown: &str) -> Vec<Decide> {
 
 /// The block `id` names in `markdown`, or why there is none.
 pub fn decide_of(markdown: &str, id: &str) -> Result<Decide, String> {
-    let all = decides(markdown);
+    decide_of_within(markdown, id, Limits::default().most)
+}
+
+/// The same, a block held to offering `most` choices at most.
+pub fn decide_of_within(markdown: &str, id: &str, most: usize) -> Result<Decide, String> {
+    let all = decides_within(markdown, most);
     match all.iter().find(|one| one.id == id) {
         Some(one) => Ok(one.clone()),
         None if all.is_empty() => Err(format!("the page has no `{DECIDE}` block, so `{id}` is none")),
@@ -253,9 +391,10 @@ pub fn decide_of(markdown: &str, id: &str) -> Result<Decide, String> {
 }
 
 /// A block read from its lines, its id made of its name or its question.
-fn read(inside: &[&str], question: String) -> Decide {
+fn read(inside: &[&str], question: String, most: usize) -> Decide {
     let (mut choices, mut asks, mut who, mut name, mut wrong) = (Vec::new(), Vec::new(), None, None, None);
     let mut many: Option<String> = None;
+    let mut groups: Vec<Group> = Vec::new();
     for line in inside.iter().map(|line| unquoted(line).trim()).filter(|line| !line.is_empty()) {
         // A key of the block's own, before its first colon: what is no key is words of its choices.
         let keyed = line.find(':').map(|at| (line[..at].trim(), line[at + 1..].trim()));
@@ -266,8 +405,19 @@ fn read(inside: &[&str], question: String) -> Decide {
             }
             Some(("who", value)) => who = Some(value.to_string()),
             Some(("many", value)) => many = Some(value.to_string()),
-            _ => choices
-                .extend(line.split('|').map(str::trim).filter(|one| !one.is_empty()).map(str::to_string)),
+            Some(("group", value)) => groups.push(Group { name: value.to_string(), choices: Vec::new() }),
+            _ => {
+                let more: Vec<String> = line
+                    .split('|')
+                    .map(str::trim)
+                    .filter(|one| !one.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                if let Some(group) = groups.last_mut() {
+                    group.choices.extend(more.iter().cloned());
+                }
+                choices.extend(more);
+            }
         }
     }
     let who = who.unwrap_or_else(|| WHO[0].to_string());
@@ -279,9 +429,33 @@ fn read(inside: &[&str], question: String) -> Decide {
         wrong = Some(format!("`many: {said}` is none of {}", MANY.join(", ")));
     }
     let many = many.as_deref() == Some(MANY[0]);
-    if choices.len() < FEWEST || choices.len() > MOST {
+    if let Some(group) = groups.iter().find(|one| one.name.is_empty() || one.choices.is_empty()) {
+        wrong = Some(match group.name.is_empty() {
+            true => "a `group:` names its heading, such as `group: Colour`".to_string(),
+            false => {
+                format!("`group: {}` offers no choices: write its choices on the lines after it", group.name)
+            }
+        });
+    }
+    if let Some(long) = groups.iter().find(|one| one.name.chars().count() > LONGEST_CHOICE) {
         wrong = Some(format!(
-            "a `{DECIDE}` block offers {FEWEST} to {MOST} choices, split by `|`; this one offers {}",
+            "a group's heading is {LONGEST_CHOICE} characters at most; `{}` is longer",
+            long.name
+        ));
+    }
+    let twice = choices
+        .iter()
+        .enumerate()
+        .find(|(at, one)| choices[..*at].iter().any(|before| before.to_lowercase() == one.to_lowercase()));
+    if let Some((_, twice)) = twice {
+        wrong = Some(format!(
+            "`{twice}` is offered twice: each choice is offered once, whatever group it is under"
+        ));
+    }
+    if choices.len() < FEWEST || choices.len() > most {
+        wrong = Some(format!(
+            "a `{DECIDE}` block offers {FEWEST} to {most} choices, split by `|`; this one offers {}. The most is the \
+             factory's setting `decide.most`",
             choices.len()
         ));
     }
@@ -290,7 +464,7 @@ fn read(inside: &[&str], question: String) -> Decide {
     }
     let named = name.filter(|name| name_ok(name));
     let id = named.unwrap_or_else(|| slug(&question));
-    Decide { id, question, choices, asks, who, many, wrong }
+    Decide { id, question, choices, groups, asks, who, many, wrong }
 }
 
 /// Whether `name` may name a block: letters, digits, `-` and `_`, [`LONGEST_NAME`] at most.

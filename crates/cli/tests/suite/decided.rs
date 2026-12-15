@@ -31,6 +31,35 @@ async fn a_pages_question_is_answered_and_shown_with_its_answer_from_a_terminal(
     assert!(refused.err.contains("`Maybe` is no choice of `restart`"), "{}", refused.err);
 }
 
+/// Card 1479: a question's choices under headings, shown by group and answered by group and words from a terminal;
+/// the factory's settings of its questions read and changed there, a block past `decide.most` refused until it is raised.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_pages_grouped_question_is_answered_by_group_and_words_and_the_settings_are_changed_from_a_terminal() {
+    let rig = Rig::signed_in().await;
+    let tiles: Vec<String> = (1..=101).map(|nth| format!("Tile {nth}")).collect();
+    let body = format!(
+        "Colour?\n\n```decide\nname: colour\nAny\ngroup: Warm\nRed | Orange\ngroup: Cool\nBlue | Green\n```\n\nTile?\n\n\
+         ```decide\nname: tile\n{}\n```\n",
+        tiles.join("\n")
+    );
+    rig.run(&["page", "make", "Plans", "--body", &body]).await.ok();
+    let answered = rig.run(&["page", "decide", "Plans", "colour", "cool/green"]).await.ok();
+    assert!(
+        answered.contains("decide colour: Colour?  Any; Warm: Red | Orange; Cool: Blue | [Green]  chosen by"),
+        "{answered}"
+    );
+    let settings = rig.run(&["decide", "--settings"]).await.ok();
+    assert!(settings.contains("decide.most = 100") && settings.contains("decide.group_after = 10"), "{settings}");
+    let refused = rig.run(&["page", "decide", "Plans", "tile", "Tile 101"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("decide.most"), "{}", refused.err);
+    let raised = rig.run(&["decide", "--set", "most=150"]).await.ok();
+    assert!(raised.contains("decide.most = 150"), "{raised}");
+    rig.run(&["page", "decide", "Plans", "tile", "Tile 101"]).await.ok();
+    let back = rig.run(&["decide", "--set", "most="]).await.ok();
+    assert!(back.contains("decide.most = 100"), "{back}");
+}
+
 /// Card 1290: an agent the question asks replies under it from its terminal with `--comment` and no choice, shown as
 /// a comment of its own and no answer; a choice of its own on a block for people is refused in the same sentence.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

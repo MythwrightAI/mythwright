@@ -252,6 +252,26 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     add(
         registry,
         channels,
+        ActionSpec::new(
+            "decide.settings",
+            "Read what the factory says of its questions (card 1479): the most choices a `decide` block offers, past \
+             how many it is drawn with a box to find one, and past how many choices under no heading the conductor \
+             suggests headings to the agent that asked (card 1480).",
+        )
+        .deciding()
+        .output("most", "the most choices a block offers (`decide.most`)")
+        .output("find_after", "past how many choices a block is drawn with a box to find one (`decide.find_after`)")
+        .output("group_after", "past how many choices under no heading headings are suggested; 0 for never (`decide.group_after`)")
+        .idempotent(),
+        |channels, _cx, _args| async move {
+            let limits = channels.decide_limits().await?;
+            Ok(json!({ "most": limits.most, "find_after": limits.find_after, "group_after": limits.group_after }))
+        },
+    );
+
+    add(
+        registry,
+        channels,
         ActionSpec::new("channel.join", "Take part in a channel as a bot, under a name of its own.")
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")

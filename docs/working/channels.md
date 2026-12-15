@@ -435,6 +435,9 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
   read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
   `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.
+- **Long lists** (cards 1479, 1480): its choices under `group:` headings, as many as the factory's `decide.most`,
+  drawn with a box to find one past `decide.find_after`, and the conductor's note to an agent that asks with more
+  choices under no heading than `decide.group_after`: *Long lists of choices* in `inbox.md`.
 
 ## The Channel tab of the Tools panel
 

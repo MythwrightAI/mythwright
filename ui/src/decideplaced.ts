@@ -22,7 +22,7 @@ function unique(id: string, taken: Set<string>): string {
  * 1486, a `layout_block` of tabs) holds its blocks in its tabs, each where it stands too (`at`); one that is a block of
  * code is read from its text.
  */
-export function decidesIn(doc: Doc): { pos: number; block: Decide; within?: number; at?: number }[] {
+export function decidesIn(doc: Doc, most?: number): { pos: number; block: Decide; within?: number; at?: number }[] {
   const found: { pos: number; block: Decide; within?: number; at?: number }[] = [];
   const taken = new Set<string>();
   let above = '';
@@ -43,7 +43,7 @@ export function decidesIn(doc: Doc): { pos: number; block: Decide; within?: numb
       }
       if (child.type.name === 'code_block') {
         if (isDecide(child.attrs.params)) {
-          const block = blockOf(child.textContent, above);
+          const block = blockOf(child.textContent, above, most);
           block.id = unique(block.id, taken);
           taken.add(block.id);
           const at = tabs === null ? pos : offset === null ? undefined : offset + pos;
