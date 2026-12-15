@@ -22,7 +22,10 @@
 // copies opens that tab. On a second page, Friday, two blocks of the same
 // tabs keep the tab chosen in each apart in her editor; a question in a tab
 // is answered there and kept by the daemon; and tabs inside a tab are shown
-// as their code with why, as the daemon reads them.
+// as their code with why, as the daemon reads them. The row scrolls only across,
+// never up and down, with the open tab's line standing on the rule under the row
+// (card 1484): on Thursday, and on Saturday, a page of twelve tabs that scrolls
+// across on a phone.
 // Judged by what the page shows, never by a longer wait. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
@@ -105,6 +108,10 @@ const FRIDAY = [
   '',
 ].join('\n');
 
+// Twelve tabs, wider together than a phone (card 1484).
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SATURDAY = ['The year.', '', '````tabs', ...MONTHS.flatMap((month) => [`## ${month}`, `What ${month} held.`]), '````', ''].join('\n');
+
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
@@ -120,6 +127,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   const made = JSON.parse((await cli('page', 'make', '--discussion', 'Thursday', '--body', BODY, '--json')).stdout).id;
   const fridayId = JSON.parse((await cli('page', 'make', '--discussion', 'Friday', '--body', FRIDAY, '--json')).stdout).id;
+  const saturdayId = JSON.parse((await cli('page', 'make', '--discussion', 'Saturday', '--body', SATURDAY, '--json')).stdout).id;
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -158,7 +166,7 @@ try {
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await shown(page.locator(`.topic-page[data-topic="${at === 'Thursday' ? made : fridayId}"]`), `the page ${at}`);
+    await shown(page.locator(`.topic-page[data-topic="${{ Thursday: made, Friday: fridayId, Saturday: saturdayId }[at]}"]`), `the page ${at}`);
     return page;
   };
   // Each hold added for what the first piece left (card 1275's second piece) is kept apart: one that misses is said
@@ -276,6 +284,37 @@ try {
     const row = await block(on).locator('[role="tablist"]').first().boundingBox();
     const width = on.viewportSize().width;
     expect(`the row of tabs inside the screen ${what}, got ${JSON.stringify(row)}`, row && row.x >= 0 && row.x + row.width <= width + 1);
+    await rowHeld(on, block(on), what);
+  };
+  /**
+   * The row of `one` scrolls only across, never up and down, with nothing of its own beside its tabs to scroll by
+   * (card 1484: a tab a pixel taller than the row gave it a scrollbar after its last tab); and the open tab's line
+   * stands on the rule under the row, where the row has no scrollbar under its tabs. Says how far it scrolls across.
+   */
+  const rowHeld = async (on, one, what) => {
+    const row = await one.locator('.tabs-row').first().evaluate((at) => {
+      const style = getComputedStyle(at);
+      const top = at.closest('.tabs-top');
+      const rule = top.getBoundingClientRect().bottom - parseFloat(getComputedStyle(top).borderBottomWidth);
+      const chosen = at.querySelector('[role="tab"][aria-selected="true"]')?.getBoundingClientRect();
+      const line = chosen ? parseFloat(getComputedStyle(at.querySelector('[role="tab"][aria-selected="true"]')).borderBottomWidth) : 0;
+      return {
+        overflowY: style.overflowY,
+        upDown: at.scrollHeight - at.clientHeight,
+        beside: at.offsetWidth - at.clientWidth,
+        under: at.offsetHeight - at.clientHeight,
+        across: at.scrollWidth - at.clientWidth,
+        rule,
+        bottom: chosen?.bottom,
+        line,
+      };
+    });
+    expect(`the row scrolling not up and down ${what}, got ${JSON.stringify(row)}`, row.upDown <= 0 && (row.overflowY === 'hidden' || row.overflowY === 'clip'));
+    expect(`no scrollbar beside the row ${what}, got ${JSON.stringify(row)}`, row.beside === 0);
+    if (row.under === 0) {
+      expect(`the open tab's line on the rule ${what}, got ${JSON.stringify(row)}`, row.bottom !== undefined && Math.abs(row.bottom - row.rule) <= 0.5 && row.line >= 2);
+    }
+    return row;
   };
 
   // ── Ada writes it in place: the block is a row of three tabs, Notes open ─
@@ -427,6 +466,29 @@ try {
   // ── Friday: two blocks of the same tabs, a question in a tab, tabs in a tab ──
   await friday(DESK, 'at 1280');
   await friday(PHONE, 'at 390');
+
+  // ── Saturday: twelve tabs, across on a phone and never up and down (card 1484) ──
+  for (const [how, what] of [[DESK, 'at 1280'], [PHONE, 'at 390']]) {
+    await hold(`twelve tabs scrolling only across ${what}`, async () => {
+      // Read, as the owner's day page was: in the editor the drawing's Edit as text stood over the row's end (card 1486).
+      const on = await signedIn({ how, at: 'Saturday', reads: true });
+      await shown(block(on).locator('[role="tab"]').nth(11), `twelve tabs ${what}`);
+      await block(on).scrollIntoViewIfNeeded();
+      const first = await rowHeld(on, block(on), `of twelve tabs ${what}`);
+      if (how === PHONE) expect(`twelve tabs wider than a phone, to scroll across, got ${JSON.stringify(first)}`, first.across > 0);
+      // By the keyboard, which takes the row across to the last tab as it goes there.
+      await tab(on, 'January').focus();
+      await on.keyboard.press('End');
+      await focused(on, 'December', `at the end of twelve ${what}`);
+      await on.keyboard.press('Enter');
+      await shown(block(on).locator('[role="tab"][aria-selected="true"][data-tab="December"]'), `December open ${what}`);
+      const end = await block(on).locator('.tabs-row').evaluate((at) => at.scrollLeft);
+      if (how === PHONE) expect(`the row scrolled across to December, got ${end}`, end > 0);
+      await rowHeld(on, block(on), `of twelve tabs, December open, ${what}`);
+      await laid(on, `on Saturday ${what}`);
+      await on.screenshot({ path: shot(`08-saturday-${what.replace(/\W+/g, '-')}`) });
+    });
+  }
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

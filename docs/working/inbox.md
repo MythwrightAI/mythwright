@@ -2006,7 +2006,8 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - **Drawn** by `proseDrawn` (`tabbed`): each tab's heading counted among the article's (its slug on the tab,
   `data-section`), what is under it drawn as the article's blocks; `Own.tabs` is `views/tabsblock.tsx`, a WAI-ARIA
   tablist (arrows move, Enter or Space choose), every panel drawn and all but one `hidden`, each with its heading
-  `.tabs-printed`, shown only in print (`tabsblock.css`). Where no `tabs` is given (a page on a site,
+  `.tabs-printed`, shown only in print (`tabsblock.css`). The row scrolls across where its tabs are wider than the page and
+  never up and down (card 1484): a tab is as tall as the row, its line under it standing on the rule. Where no `tabs` is given (a page on a site,
   `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
   this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
   names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
