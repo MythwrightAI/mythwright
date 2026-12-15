@@ -43,6 +43,8 @@ impl Factory {
             .args(["--command", &format!("writer={}", dir.join("writer.sh").display())])
             .env_clear()
             .envs(crate::kept_on_windows())
+            // A daemon of a test's, as every one this suite starts is (`as_a_tests`).
+            .envs(crate::as_a_tests())
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("HOME", dir)
             // Where the command line keeps its session, as `run_in` says it: the

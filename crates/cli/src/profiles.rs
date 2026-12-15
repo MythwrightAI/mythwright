@@ -47,7 +47,14 @@ pub async fn list(args: &Args) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let http = link::tls::client();
+    // Every profile's factory is on this device, asked over plain HTTP: no roots for TLS are read for them.
+    let http = match link::tls::for_address("http://127.0.0.1") {
+        Ok(http) => http,
+        Err(err) => {
+            eprintln!("error: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
     let mut listed = Vec::new();
     for factory in &factories {
         listed.push((factory, answering(&http, factory).await));

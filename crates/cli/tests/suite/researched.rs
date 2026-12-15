@@ -4,7 +4,7 @@
 //! the words the agent is told (a setting of the behaviour that asks it),
 //! and the two set side by side.
 
-use api::{Config, Node};
+use api::Node;
 
 use crate::{Rig, soon};
 
@@ -20,16 +20,8 @@ async fn rig(on: &str) -> Rig {
     let answers = ["say", "Sales by day.", "say", "DECISION: answered"];
     let answers = crate::standin::argv(&[&asked[..], &checks[..], &answers[..]].concat());
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some(on.into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
+    config.default_adapter = Some(on.into());
     config.adapters.push(("scholar".into(), answers));
     let node = Node::start(config).await.unwrap();
     let rig = Rig { url: node.url(), node: Some(node), dir, order };

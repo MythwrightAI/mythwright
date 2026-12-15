@@ -6,7 +6,7 @@
 //! page it answers on); the project's tutor makes the visual; and once it
 //! is made the factory says so under the comment, linking to the page.
 
-use api::{Config, Node};
+use api::Node;
 use serde_json::Value;
 
 use crate::fleets::{event_after, now};
@@ -41,16 +41,7 @@ async fn rig() -> Rig {
         "```",
     ];
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     config.adapters.push(("helper".into(), crate::standin::argv(&helper)));
     config.adapters.push(("tutor".into(), crate::standin::argv(&tutor)));
     let node = Node::start(config).await.unwrap();

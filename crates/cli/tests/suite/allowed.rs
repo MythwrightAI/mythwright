@@ -117,16 +117,7 @@ async fn what_an_agent_holds_is_said_whole_from_the_terminal_of_a_new_one_and_of
 async fn an_agent_that_asks_for_a_wall_in_a_factory_that_holds_none_is_said_to_have_none() {
     let dir = crate::scratch("walls-off");
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = api::Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..api::Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     // A program of its own, which nothing here asks to run.
     config.adapters.push(("program".into(), vec!["program".into()]));
     let node = api::Node::start(config).await.unwrap();

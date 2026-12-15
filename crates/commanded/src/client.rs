@@ -335,11 +335,12 @@ impl Client {
             }
             (None, false) => (url, token),
         };
+        let http = link::tls::for_address(&url)?;
         Ok(Client {
             url,
             token,
             json: args.has("json"),
-            http: link::tls::client(),
+            http,
             named,
             agent: as_agent,
             heed: args.heed(),

@@ -61,6 +61,37 @@ pub fn client() -> reqwest::Client {
     }
 }
 
+/// Whether `address` is plain HTTP (`http://`), which no TLS is spoken to.
+pub fn plain(address: &str) -> bool {
+    address.get(..7).is_some_and(|scheme| scheme.eq_ignore_ascii_case("http://"))
+}
+
+/// A client for asking one address: one of plain HTTP reads none of the system's roots, and one over TLS is made as
+/// [`client`] makes one. A command of the command line asks one factory at one address, nearly always the one on this
+/// machine, and read every root for it each time: a third of what a short command took (card 1466), and a command
+/// that panicked on a system with no roots to read. The plain one follows no redirect to TLS, which it could not
+/// check. Where the roots could not be read for one over TLS, that is said.
+pub fn for_address(address: &str) -> Result<reqwest::Client, String> {
+    ready();
+    if !plain(address) {
+        return builder()
+            .build()
+            .map_err(|err| format!("no connection over TLS can be made to {address}, as this system's roots could not be read: {err}"));
+    }
+    let follows = reqwest::redirect::Policy::custom(|attempt| {
+        if plain(attempt.url().as_str()) && attempt.previous().len() < 10 {
+            attempt.follow()
+        } else {
+            attempt.stop()
+        }
+    });
+    reqwest::Client::builder()
+        .tls_certs_only(Vec::new())
+        .redirect(follows)
+        .build()
+        .map_err(|err| format!("no client could be made to ask {address}: {err}"))
+}
+
 /// A client to be built as its caller says.
 pub fn builder() -> reqwest::ClientBuilder {
     ready();

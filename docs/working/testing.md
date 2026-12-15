@@ -59,13 +59,13 @@ the test program in `crates/hosting/standin`.
   `Db::open_unwaited` where a suite opens a journal's file (the runner's
   rig), `Config::disk` for a node in the test's process (the API and CLI
   suites' rigs), and `JOURNAL_DISK=unwaited` for a daemon the CLI suite
-  starts (set where `Daemon` starts one). A daemon that is run is never
+  starts (`as_a_tests` in its `main.rs`, which every start there says). A daemon that is run is never
   told; what a power loss may take depends on the waits
   (`journal::checkpoint`). A test of the disk itself opens with `Db::open`
   (the journal suite), and only a waiting database counts a commit as on
   the disk (`Db::kept_to_the_disk`). A new rig that opens a journal's
   file, or makes a node, says the same.
-- A node the API suite's rig makes is made as a copy (`Config::made`,
+- A node the API and CLI suites' rigs make is made as a copy (`Config::made`,
   `journal::Made::Copied`, `journal::template`): each database it makes
   anew (its own, its search index, a project's journal) is a copy of the
   first of its kind this test program made, which was made by its steps
@@ -82,7 +82,7 @@ the test program in `crates/hosting/standin`.
   every other rig, makes them by their steps.
 - A node a test makes hashes the passwords registered with it with the
   least the hash takes (`Config::hashing`, `people::Hashing::Least`, in
-  the API suite's rig): its owner is registered as each test begins,
+  the API and CLI suites' rigs): its owner is registered as each test begins,
   and hashed as hard as a run factory hashes, that was a twentieth of
   the suite. A test of how a password is kept says `Hard` itself
   (`access.rs`). A daemon that is run is never told.
