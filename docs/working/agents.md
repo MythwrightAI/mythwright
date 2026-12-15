@@ -1402,10 +1402,15 @@ external agent is in a kept channel as a person is.
   `agents:read` and `agents:write`; 1 to 3,650): as a row is added, at most once an hour, rows last written before
   then go to the Trash a window of a thousand at a time (`Collections::expire`), said `agent.requests.expired`. No
   timer: a factory nobody asks anything keeps its old rows until the next ask.
-- **In the client** it is the Members page's third tab, Agent requests (`views/agentrequests.tsx`, `/#/members/requests`),
-  the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views All and
-  By agent, and how long rows are kept under it, changed in place by whoever may change the agents.
-  `agentrequests.mjs` checks it.
+- **In the client** it is Activity's last tab, Agent requests (`views/agentrequests.tsx`, card 1461), beside Processes,
+  Recent runs, Log and History; its address from when it was the Members page's (`/#/members/requests`) opens it there.
+  It is the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views
+  All and By agent, each newest first (`sorts` on `asked_at`, down), and how long rows are kept under it, changed in place
+  by whoever may change the agents.
+- **Asked of it**: each agent's menu (`agentacts.ts`) and where it is read about (`seen.tsx`) open the same table in the
+  drawer fixed to that agent (`Fixed` of `RecordsView`): a window and its count are held by the line `agent:"agent:<name>"`
+  (`?q=`, which `rows/counted` reads too), and a table read whole is narrowed to the agent's rows in the client.
+  `agentrequests.mjs` checks both.
 
 ## The built-in assistant
 

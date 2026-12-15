@@ -1813,7 +1813,8 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
   `labels = { … }`), checked as it is set and declared with its table (`Filled::said`, in
   `settings::fills::declared` and a file's `sources::actions::declared`).
 - Client (`ui/src/described.ts`): the head's tooltip is the column's description, as Notion shows a
-  property's on hovering its name, and its menu has it under the name (`views/describing.tsx`,
+  property's on hovering its name, drawn over the head and never over its rows (card 1461, `views/headtip.tsx`; the
+  browser's own `title` tip sat over the first row), and heard as the head's description, and its menu has it under the name (`views/describing.tsx`,
   `ColumnDescription`: a box for whoever may change its columns, `describedBy`; words for anybody
   else). An option opened from beside it in the column's Options (`HueOpen`) shows its longer name
   and meaning over its colours (`OptionAbout`). A chip (`Tag` with `field`) says the option's longer

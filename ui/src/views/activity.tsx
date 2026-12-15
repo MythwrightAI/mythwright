@@ -1,8 +1,9 @@
 // What is running and what has run, a tab each: Processes, every process
 // as one table rooted at the factory's conductor (`processes.tsx`), recent
 // runs, for the factory as a whole its Log, what it has to say for itself
-// and what its conductors did, and History, everything's history in one
-// place (`histories.tsx`).
+// and what its conductors did, History, everything's history in one
+// place (`histories.tsx`), and Agent requests, every ask of an agent as the
+// factory's table of them (`agentrequests.tsx`, card 1461).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -22,6 +23,7 @@ import { CONDUCTED, conductedLine, conductorActor } from '../conductors.ts';
 import { peopleKnown } from '../peopleknown.ts';
 import { me } from '../store.ts';
 import { HistoryTab } from './histories.tsx';
+import { AgentRequestsTab } from './agentrequests.tsx';
 import { Narrow } from './narrow.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { useKept } from './returned.tsx';
@@ -31,12 +33,13 @@ import { SlideMark } from './slidemark.tsx';
 import { Cardable } from './cardable.tsx';
 
 /** The tabs of the Activity page. */
-type ActivityTab = 'processes' | 'runs' | 'log' | 'history';
+type ActivityTab = 'processes' | 'runs' | 'log' | 'history' | 'requests';
 const TABS: [ActivityTab, string][] = [
   ['processes', 'Processes'],
   ['runs', 'Recent runs'],
   ['log', 'Log'],
   ['history', 'History'],
+  ['requests', 'Agent requests'],
 ];
 
 export function Activity() {
@@ -222,6 +225,9 @@ export function Activity() {
 
         {/* Everything's history, of what the page is narrowed to, as everything else here is. */}
         {showing === 'history' && <HistoryTab />}
+
+        {/* Every ask of an agent: the factory's own table, each row read by whoever may read where it was asked and its agent. */}
+        {showing === 'requests' && <AgentRequestsTab />}
       </div>
     </div>
   );

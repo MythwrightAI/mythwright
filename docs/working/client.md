@@ -430,7 +430,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and is shown as it was left.
 - Every thing has an address: the factory's pages by word (`/system`, `/activity`,
   `/measurements`, `/trash`, `/secrets`, `/releases`, `/profile`), the Members page at its
-  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (no
+  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (its
+  Agent requests' old `/#/members/requests` opens Activity at them, card 1461; no
   project is refused that word: adding one to `kernel::paths::RESERVED` is a daemon change), a channel
   (`/channels/<id>`), a package's page (`/extensions/<name>`), and the start page `/`
   (`addressOf`, `tabAt`). Project things are covered in `client-panels.md`.

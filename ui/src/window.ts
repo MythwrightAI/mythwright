@@ -322,6 +322,8 @@ export interface Asking {
   says: unknown;
   /** Words searched for among its rows, where any are. */
   find?: string | null;
+  /** A line its rows are always held to beside the view's filter, where a table is fixed to one thing (card 1461). */
+  q?: string | null;
 }
 
 /** What tells one asking from another, so that what was read for one is never drawn for the next. */
@@ -329,7 +331,7 @@ export function markOf(asking: Asking): string {
   const find = asking.find?.trim() || null;
   const sorts = sortList(asking.sort);
   const sort = sorts.length > 1 ? sorts.map((one) => [one.field, one.down]) : [sorts[0]?.field ?? null, sorts[0]?.down ?? false];
-  return JSON.stringify([asking.view, ...(Array.isArray(sort[0]) ? [sort] : sort), asking.says ?? null, ...(find ? [find] : []), ...(asking.zone ? [asking.zone] : [])]);
+  return JSON.stringify([asking.view, ...(Array.isArray(sort[0]) ? [sort] : sort), asking.says ?? null, ...(find ? [find] : []), ...(asking.zone ? [asking.zone] : []), ...(asking.q ? [{ q: asking.q }] : [])]);
 }
 
 /** How many rows a band has, where that was counted: of the view gathered by no column, every row it shows. */

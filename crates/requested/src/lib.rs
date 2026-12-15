@@ -50,7 +50,7 @@ const KEEP: &str = "keep";
 
 /// Which declaration of the table this program makes: one more each time what it declares changes, so that a factory
 /// declared by an earlier program is declared again as it starts.
-const DECLARED: u64 = 3;
+const DECLARED: u64 = 4;
 
 /// The cell a removal finds the rows of a comment by.
 pub use rows::SAID_AT;
@@ -121,8 +121,9 @@ fn declared() -> Map<String, Value> {
         "helped",
     ]);
     let views = json!({
-        "all": { "kind": "table", "sort": [{ "field": "asked_at", "desc": true }] },
-        "by agent": { "kind": "table", "group": "agent", "sort": [{ "field": "asked_at", "desc": true }] },
+        // Newest first: a view says what it is sorted by as `sorts`, each column with which way (card 1461).
+        "all": { "kind": "table", "sorts": [{ "field": "asked_at", "down": true }] },
+        "by agent": { "kind": "table", "group": "agent", "sorts": [{ "field": "asked_at", "down": true }] },
     });
     let mut args = Map::new();
     for (key, value) in [

@@ -10,7 +10,7 @@
 // watcher is applied for no project. Held here, by what the page shows and
 // by element boxes:
 //
-//   - Activity's tabs are Processes, Recent runs, Log and History, and
+//   - Activity's tabs are Processes, Recent runs, Log, History and Agent requests, and
 //     Processes is headed so with what it is of;
 //   - the first row is the factory's conductor, at the root; Shop's
 //     conductor and the watcher of no project are under it, set in by one
@@ -132,7 +132,7 @@ try {
 
   // ── Its tabs, and Processes headed with what it is of ──────────────────────
   const tabs = await page.locator('.activity-tabs').getByRole('tab').allInnerTexts();
-  expect(`Activity's tabs, got ${tabs.join(' | ')}`, tabs.join(' | ') === 'Processes | Recent runs | Log | History');
+  expect(`Activity's tabs, got ${tabs.join(' | ')}`, tabs.join(' | ') === 'Processes | Recent runs | Log | History | Agent requests');
   const panel = page.locator('.processes-panel');
   await panel.getByRole('heading', { name: /^Processes/ }).waitFor();
   expect('the panel to say what it is of', ((await panel.locator('.processes-said').innerText()).trim()).startsWith('every process of'));

@@ -194,9 +194,11 @@ test('the Members page is at its People tab by the old way of saying a thing, an
   // The bots have an address of their own under the page's.
   assert.equal(addressOf({ kind: 'members' }, known, { part: 'bots' }), '/#/members/bots');
   assert.deepEqual(tabAt('/#/members/bots', known), { tab: { kind: 'members', at: 'bots' }, shown: {} });
-  // So have the agent requests (card 1245).
-  assert.equal(addressOf({ kind: 'members' }, known, { part: 'requests' }), '/#/members/requests');
-  assert.deepEqual(tabAt('/#/members/requests', known), { tab: { kind: 'members', at: 'requests' }, shown: {} });
+  // The agent requests' address from when they were the Members page's opens Activity at them (cards 1245 and 1461), and
+  // what kept them is Activity.
+  assert.equal(addressOf({ kind: 'members' }, known, { part: 'requests' }), '/#/members');
+  assert.deepEqual(tabAt('/#/members/requests', known), { tab: { kind: 'activity' }, shown: { part: 'requests' } });
+  assert.deepEqual(fromKept('/members/requests'), { kind: 'activity' });
   for (const address of ['/agents/more', '/#/members/more', '/#/members/bots/more', '/#/members/requests/more']) assert.equal(tabAt(address, known), null, address);
   // A project may be called `members`: its page is its own, since the Members page took no word from projects.
   assert.equal(addressOf({ kind: 'project', id: 'members' }, known), '/members');

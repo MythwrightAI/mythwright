@@ -643,7 +643,7 @@ try {
     return (await on.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
   };
   const offeredHelper = await menuOf(page, 'helper');
-  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…');
+  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Asked of it|Stop|Move to project…|Save as template…|Remove…');
   await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
   const moving = page.locator('.modal .agent-move[data-agent="helper"]');
   await moving.getByRole('heading', { name: 'Move helper to another project' }).waitFor();
@@ -797,7 +797,7 @@ try {
   await line(page, 'walls').getByRole('button', { name: 'More that can be done with walls', exact: true }).click();
   await page.getByRole('menu').waitFor();
   const offered = await page.getByRole('menuitem').allInnerTexts();
-  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Stop|Move to project…|Remove…');
+  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Asked of it|Stop|Move to project…|Remove…');
   await page.getByRole('menuitem', { name: 'Stop', exact: true }).click();
   await until('the list to say that it is stopped', async () => (await doing(page, 'walls')) === 'stopped' || (await doing(page, 'walls')));
   const stopped = await asWalls('whoami');
@@ -853,7 +853,7 @@ try {
   await line(less, 'walls').getByRole('button', { name: 'More that can be done with walls', exact: true }).click();
   await less.getByRole('menu').waitFor();
   const lessMay = (await less.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
-  expect(`them to be offered its setup and its history alone, got ${lessMay}`, lessMay.join('|') === 'Edit…|History');
+  expect(`them to be offered its setup and its history alone, got ${lessMay}`, lessMay.join('|') === 'Edit…|History|Asked of it');
   await less.waitForTimeout(200);
   await less.keyboard.press('Escape');
   await less.getByRole('menu').waitFor({ state: 'detached' });

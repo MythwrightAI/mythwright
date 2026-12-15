@@ -629,7 +629,7 @@ itself.
 | `blueprints.mjs` | A project's Blueprints page, opened from its line in the side panel. |
 | `noted.mjs` | A process's Note column in Activity's Processes, its cell red for a failure and amber for a warning by the view's own colours. |
 | `activitypage.mjs` | Activity's page as it is laid out, with sixty processes of Shop (card 1101). |
-| `processes.mjs` | Activity's Processes as one table, its tabs Processes, Recent runs, Log and History (card 858). |
+| `processes.mjs` | Activity's Processes as one table, its tabs Processes, Recent runs, Log, History and Agent requests (cards 858, 1461). |
 | `conductor.mjs` | A conductor's page from the Bots tab's Conductors (the factory's before Shop's) and from its row in Processes (card 859). |
 | `compared.mjs` | Comparing ways of starting something, begun from a terminal, the columns of measurements, ending a comparison, a gradual rollout's shares. |
 | `find.mjs` | Ctrl+F in the code editor over a file read and one being changed. |
@@ -1542,7 +1542,7 @@ itself.
 | `providers.mjs` | Choosing what an agent runs on, and its model. |
 | `modes.mjs` | An agent's approval mode as its program's own, in the dialog that adds one (card 918). |
 | `modelpick.mjs` | An agent's model from a stand-in's list whose usual one names a model. |
-| `agentrequests.mjs` | The Members page's Agent requests (card 1245). |
+| `agentrequests.mjs` | Activity's Agent requests and an agent's Asked of it; a column head's tip over the head (cards 1245, 1461). |
 | `agents.mjs` | The Members page's Agents tab; bands, permissions, history in the drawer, removal. |
 | `teamrow.mjs` | A project's team (cards 1050, 1460): Team in the side panel; each agent naming its row; the counts in the Members drawer's Team, beside Add or invite. |
 | `submenuway.mjs` | A menu's submenu stays while the pointer goes to it slowly, and goes when the pointer stops elsewhere (card 1085). |

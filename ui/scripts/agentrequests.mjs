@@ -1,14 +1,17 @@
-// The Agent requests (card 1245): a tab of the Members page beside the agents, every ask of an agent as the factory's
-// own table of them.
+// The Agent requests (cards 1245 and 1461): a tab of Activity beside Processes, Recent runs, Log and History, every ask
+// of an agent as the factory's own table of them; and each agent's Asked of it, the same table fixed to it.
 //
 //   DAEMON=../target/debug/factory node scripts/agentrequests.mjs [out-dir]
 //
 // Ada owns the factory. Scout, on the built-in assistant, is named in a channel and answers; Ranger is stopped and
-// named, and is not asked. The Members page's tabs are People, Agents, Agent requests and Bots; Agent requests is at
-// its own address (`/#/members/requests`) and draws the factory's table of them: a row for each, Scout's answered and
-// Ranger's not asked with why, read only (no New, no cell to change), with how long they are kept under it, changed
-// there. Gathered by agent from its view's menu, each agent is a band. Nothing of the tab lies over anything else, at
-// 1280 and at a phone's 390. The environment variables are those of walkthrough.mjs.
+// named, and is not asked. The Members page's tabs are People, Agents and Bots. The Agent requests' address from when
+// they were the Members page's (`/#/members/requests`) opens Activity at them, Agent requests chosen: the factory's table
+// of them, newest first (Ranger's, asked last, the first row), Scout's answered and Ranger's not asked with why, read
+// only (no New, no cell to change), with how long they are kept under it, changed there. The Status column's tip, the
+// head pointed at, stands over the head and over none of the rows. Scout's Asked of it, from its line's menu on the
+// Agents tab, is the table in the drawer with Scout's row alone, counted as one; from Scout's row its form goes back to
+// it. Nothing of the tab lies over anything else, at 1280 and at a phone's 390. The environment variables are those of
+// walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -16,7 +19,8 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
-import { sideSettled } from './drawer.mjs';
+import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { openMenu } from './agentmenu.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -75,14 +79,23 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // ── The tab, at its own address ─────────────────────────────────────────
+  // ── The Members page has no Agent requests ───────────────────────────
+  await page.goto(`${url}/#/members`);
+  const members = page.getByRole('tablist', { name: 'Members', exact: true });
+  await shown(members, 'the Members page');
+  const membersTabs = (await members.getByRole('tab').allInnerTexts()).map((one) => one.trim());
+  expect(`the Members tabs to be People, Agents and Bots, got ${membersTabs.join(', ')}`, membersTabs.join() === 'People,Agents,Bots');
+
+  // ── Activity's tab, at the address it had under Members ─────────────────
   await page.goto(`${url}/#/members/requests`);
-  const tabs = page.getByRole('tablist', { name: 'Members', exact: true });
-  await shown(tabs, 'the Members page');
+  const tabs = page.getByRole('tablist', { name: 'Activity', exact: true });
+  await shown(tabs, 'the Activity page, from the old address');
   const called = (await tabs.getByRole('tab').allInnerTexts()).map((one) => one.trim());
-  expect(`the tabs to be People, Agents, Agent requests and Bots, got ${called.join(', ')}`, called.join() === 'People,Agents,Agent requests,Bots');
-  expect('Agent requests chosen', (await tabs.getByRole('tab', { name: 'Agent requests', exact: true }).getAttribute('aria-selected')) === 'true');
-  const panel = page.locator('.members-panel[data-members-tab="requests"]');
+  expect(`Activity's tabs to end with Agent requests, got ${called.join(', ')}`, called.join() === 'Processes,Recent runs,Log,History,Agent requests');
+  await page.waitForFunction(() => document.querySelector('.activity-tab[data-activity-tab="requests"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 15000 }).catch(() => {
+    throw new Error('expected Agent requests chosen, from the old address');
+  });
+  const panel = page.locator('.activity-page .agent-requests-page');
   // Both asks are rows, Scout's answered as the built-in assistant ends its turn: the page follows the table.
   const cell = (words) => panel.getByText(words, { exact: true }).first();
   await shown(cell('@scout which linker is faster?'), "Scout's ask a row");
@@ -90,12 +103,28 @@ try {
   const kept = await rows();
   const of = (words) => kept.find((row) => row.data.words === words)?.data ?? {};
   expect(`Ranger's not asked, as it is stopped, got ${JSON.stringify(of('@ranger are you there?'))}`, of('@ranger are you there?').status === 'not-asked' && of('@ranger are you there?').why === 'it is stopped');
-  await page.waitForFunction(() => [...document.querySelectorAll('.members-panel [role="row"], .members-panel tr')].some((row) => /which linker/.test(row.textContent) && /answered/i.test(row.textContent)));
+  await page.waitForFunction(() => [...document.querySelectorAll('.agent-requests-page tr[data-row]')].some((row) => /which linker/.test(row.textContent) && /answered/i.test(row.textContent)));
+  // Newest first: Ranger was named after Scout.
+  const firstRow = panel.locator('tr[data-row]').first();
+  expect(`Ranger's ask, the newest, the first row, got "${await firstRow.innerText()}"`, /are you there/.test(await firstRow.innerText()));
   expect('no New offered: the rows are the factory\'s', (await panel.getByRole('button', { name: /^\+? ?New$/ }).count()) === 0);
   await shown(panel.locator('.agent-requests-kept'), 'how long they are kept, under the table');
-  const crowded = await pageCrowded(page, '.members-panel');
+  const crowded = await pageCrowded(page, '.activity-page');
   expect(`nothing of the tab over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/agentrequests-01-table${looked}.png` });
+
+  // ── The Status column's tip, over its head and none of the rows ──────────
+  const status = panel.locator('thead th[data-column="status"] .grid-head');
+  await status.hover();
+  const tip = page.locator('.head-tip[role="tooltip"]');
+  await shown(tip, "the Status head's tip, pointed at");
+  expect(`the tip to say what the column is, got "${await tip.innerText()}"`, (await tip.innerText()).trim() === 'How the ask stands');
+  const [tipBox, headBox, rowBox] = [await tip.boundingBox(), await status.boundingBox(), await firstRow.boundingBox()];
+  expect(`the tip above the head, tip ${JSON.stringify(tipBox)} head ${JSON.stringify(headBox)}`, tipBox.y + tipBox.height <= headBox.y + 0.5);
+  expect(`the tip over none of the first row, tip ${JSON.stringify(tipBox)} row ${JSON.stringify(rowBox)}`, tipBox.y + tipBox.height <= rowBox.y);
+  await page.screenshot({ path: `${out}/agentrequests-03-tip${looked}.png` });
+  await page.mouse.move(5, 5);
+  await shown(tip, 'the tip gone, the head left', 'detached');
 
   // ── How long they are kept, changed in place ────────────────────────────
   const days = panel.getByLabel('Days the agent requests are kept');
@@ -105,6 +134,29 @@ try {
   await page.waitForFunction(() => document.querySelector('.agent-requests-kept button')?.disabled === true);
   const said = JSON.parse((await cli('api', 'GET', '/api/agents/requests/kept')).stdout);
   expect(`the factory to keep them 30 days, got ${JSON.stringify(said)}`, said.days === 30);
+
+  // ── Scout's Asked of it, from its line's menu ────────────────────────────
+  await page.goto(`${url}/agents`);
+  await openMenu(page, 'scout');
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Asked of it', exact: true }).click();
+  const drawer = drawerAtRest(page);
+  await shown(drawer.locator('.asked-of-it[data-agent="scout"]'), "Scout's Asked of it in the drawer");
+  await shown(drawer.getByText('@scout which linker is faster?', { exact: true }).first(), "Scout's ask in its Asked of it");
+  const askedRows = drawer.locator('tr[data-row]');
+  await page.waitForFunction(() => document.querySelectorAll('.drawer .asked-of-it tr[data-row]').length === 1, null, { timeout: 15000 }).catch(() => {});
+  expect(`Scout's row alone, got ${await askedRows.count()}`, (await askedRows.count()) === 1 && (await drawer.getByText('@ranger are you there?', { exact: true }).count()) === 0);
+  expect(`counted as one, got "${await drawer.locator('.view-head .muted').first().innerText()}"`, /^1 /.test((await drawer.locator('.view-head .muted').first().innerText()).trim()));
+  expect('no Open as a tab, which would show every agent\'s', (await drawer.getByRole('button', { name: 'Open as a tab', exact: true }).count()) === 0);
+  // Its row's form, and back to Scout's alone.
+  await askedRows.first().hover();
+  await askedRows.first().locator('.grid-open').click();
+  const back = drawer.getByRole('button', { name: '‹ Asked of scout', exact: true });
+  await shown(back, "the way back to Scout's Asked of it, from its row's form");
+  await back.click();
+  await shown(drawerAtRest(page).locator('.asked-of-it[data-agent="scout"] tr[data-row]').first(), "Scout's Asked of it again");
+  const inDrawer = await pageCrowded(page, '.drawer');
+  expect(`nothing of the drawer over anything else: ${inDrawer.join('; ')}`, inDrawer.length === 0);
+  await page.screenshot({ path: `${out}/agentrequests-04-asked-of-it${looked}.png` });
 
   // ── At a phone's width, as a phone opens it ───────────────────────────
   const phone = await browser.newContext({ viewport: { width: 390, height: 800 }, colorScheme: process.env.SCHEME ?? 'dark' });
@@ -119,9 +171,9 @@ try {
   await small.goto(`${url}/#/members/requests`);
   // On a phone the side panel is put away as the page opens: what slides out is gone before anything is looked at.
   await sideSettled(small);
-  const onPhone = small.locator('.members-panel[data-members-tab="requests"]');
+  const onPhone = small.locator('.activity-page .agent-requests-page');
   await shown(onPhone.getByText('@scout which linker is faster?', { exact: true }).first(), "Scout's ask at a phone's width");
-  const narrow = await pageCrowded(small, '.members-panel');
+  const narrow = await pageCrowded(small, '.activity-page');
   expect(`nothing of the tab over anything else at a phone's width: ${narrow.join('; ')}`, narrow.length === 0);
   await small.screenshot({ path: `${out}/agentrequests-02-phone${looked}.png` });
 

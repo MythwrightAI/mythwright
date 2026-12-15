@@ -15,7 +15,12 @@ export const partAsked = signal<{ kind: string; part: string; asked: number } | 
 /** Opens `tab` at its part `part`. */
 export function openPart(tab: Tab, part: string): void {
   openTab(tab);
-  partAsked.value = { kind: tab.kind, part, asked: Date.now() };
+  askPart(tab.kind, part);
+}
+
+/** Asks pages of `kind` for their part `part`: heard where one is drawn, and by the next drawn (an address that says a part). */
+export function askPart(kind: string, part: string): void {
+  partAsked.value = { kind, part, asked: Date.now() };
 }
 
 /** Does `go` with each part asked for of pages of `kind`, as it is asked and as the page is drawn after it was. */
