@@ -23,6 +23,7 @@ mod http;
 mod letgo;
 mod mockups;
 pub mod opened;
+mod removed;
 mod routes;
 mod state;
 mod taken;

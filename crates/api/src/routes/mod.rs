@@ -208,6 +208,7 @@ pub fn router(app: App) -> Router {
         .merge(crate::letgo::routes())
         .merge(crate::aliased::routes())
         .merge(crate::trash::routes())
+        .merge(crate::removed::routes())
         .merge(crate::opened::routes())
         .merge(external::routes())
         .merge(releases::routes())

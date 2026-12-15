@@ -115,6 +115,13 @@ async fn restore(
     if let Some(said) = said {
         answer["said"] = json!(said);
     }
+    // A project removed whole has back what went with it: its channels, and what was applied for it (card 1463).
+    if entry.kind == kernel::trash::Kind::Project && entry.kept["removed"].is_object() {
+        let left = crate::removed::given_back(&app, &at, &entry.kept["removed"], &who).await;
+        if !left.is_empty() {
+            answer["left"] = json!(left);
+        }
+    }
     Ok(Json(answer))
 }
 

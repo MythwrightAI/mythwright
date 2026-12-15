@@ -67,6 +67,19 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
     assert_ne!(taken.code, 0);
     let taken = taken.err;
     assert!(taken.contains("there is already a project Plain (`plain`"), "{taken}");
+    // Removed whole, and given back as one (card 1463).
+    let look = rig.run(&["project", "remove", "plain", "--look"]).await.ok();
+    assert!(
+        look.starts_with("removing plain would take away\n  no running")
+            && look.trim_end().ends_with("nothing was changed"),
+        "{look}"
+    );
+    let removed = rig.run(&["project", "remove", "plain"]).await.ok();
+    let (_, trashed) = removed.split_once("into the Trash as `").unwrap_or_else(|| panic!("{removed}"));
+    let trashed = trashed.split('`').next().unwrap();
+    assert!(!rig.run(&["project", "list"]).await.ok().contains("plain"));
+    rig.run(&["trash", "restore", trashed]).await.ok();
+    assert!(rig.run(&["project", "list"]).await.ok().contains("plain"));
     // Kept for nought days, a project is forgotten as it always was.
     rig.run(&["trash", "--keep", "0"]).await.ok();
     assert_eq!(

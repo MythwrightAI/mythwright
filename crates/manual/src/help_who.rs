@@ -570,6 +570,7 @@ inbox hold neither until they are given it (`{cli} help key`,
         "environment" | "environments" => crate::help_envs::environments(),
         "project" | "projects" => format!(
             "{cli} project list [--who] | project tree <project> | project forget <project>
+{cli} project remove <project> [--look]
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project brief <name> [--brief TEXT]
 {cli} project interview <project> [--blueprint NAME] [--agent NAME]
@@ -593,6 +594,13 @@ and its home folder. Its address is `project:<id>` (`{cli} help resource`).
 `project list --who` says who made each project, when, and through which
 door (the client, the command line, the API, the bot or a blueprint). A
 name that is a project's already is refused, saying which project has it.
+
+`project forget` puts a project in the Trash and stops nothing it runs.
+`project remove` takes all of it away: it stops what runs for it, takes its
+agents away, archives its channels and puts it in the Trash. `--look` says
+what would go and changes nothing. Given back from the Trash, its channels
+come back and its fleet starts again. It takes `projects:remove`, which the
+owner holds and may give; its folder stays on the disk.
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is

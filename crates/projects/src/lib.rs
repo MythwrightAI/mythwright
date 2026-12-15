@@ -426,6 +426,17 @@ impl Projects {
     /// is kept in the Trash, where the factory keeps what is deleted, to
     /// be given back: what it is there is given back.
     pub async fn forget(&self, id: &str, by: &Principal) -> Result<Option<String>> {
+        self.forget_keeping(id, by, None).await
+    }
+
+    /// The same, keeping `removed` with its entry in the Trash (`removed`): what was stopped and archived as it was
+    /// removed whole, which giving it back gives back (card 1463).
+    pub async fn forget_keeping(
+        &self,
+        id: &str,
+        by: &Principal,
+        removed: Option<serde_json::Value>,
+    ) -> Result<Option<String>> {
         by.require("projects:write")?;
         let _use = self.briefly(id, "its being forgotten").await;
         self.dir(id)?;
@@ -451,7 +462,10 @@ impl Projects {
         let written = self.journal.write(move |writing| {
             // Read before its place goes; kept with the channels its going made the workspace's own (card 1483).
             let entry = trashed.as_ref().map(|kept| crate::trashed::project_entry(writing, &lookup, kept));
-            let entry = entry.transpose()?.flatten();
+            let mut entry = entry.transpose()?.flatten();
+            if let (Some(entry), Some(removed)) = (entry.as_mut(), removed) {
+                entry.kept["removed"] = removed;
+            }
             let moved = forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
             entry.map(|entry| crate::trashed::put_project(writing, entry, moved)).transpose()?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;

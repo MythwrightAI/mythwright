@@ -42,6 +42,7 @@ import { newTabLines } from './newtab.tsx';
 import { Turning } from './turning.tsx';
 import { CHANNELS } from '../folds.ts';
 import { TrashProject } from './trash.tsx';
+import { RemoveProject } from './removeproject.tsx';
 import { placed } from '../foldered.ts';
 import type { Placed } from '../foldered.ts';
 import { ProjectsFolder } from './foldered.tsx';
@@ -63,7 +64,9 @@ type Asked =
   | { kind: 'remove'; workspace: Workspace }
   // Asked before something is moved: what it says, and what moves it once somebody says yes.
   | { kind: 'move'; question: Question; move: () => Promise<unknown>; refusal?: (said: string, status: number | null) => string }
-  | { kind: 'trash'; project: Project };
+  | { kind: 'trash'; project: Project }
+  // Removed whole, what runs for it and its agents and channels with it (card 1463).
+  | { kind: 'removing'; project: Project };
 
 /** What is being asked about a workspace or a channel's belonging, until it is answered. */
 const asking = signal<Asked | null>(null);
@@ -117,8 +120,10 @@ function forProject(project: Project): Offered[] {
   // Trusting it, or taking that back, for whoever manages the factory (`trusted.tsx`).
   // Its keys, from its row too (card 939, `projectsecrets.tsx`).
   const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
-  if (!holds('projects:write')) return items;
-  return [...items, moveLine(project), ...forgetLine(project), trashLine(project)];
+  // Removed whole by whoever may (`projects:remove`); moved to the Trash alone, leaving what runs, by whoever may change projects.
+  const away = holds('projects:remove') ? [removeLine(project)] : holds('projects:write') ? [trashLine(project)] : [];
+  if (!holds('projects:write')) return [...items, ...away];
+  return [...items, moveLine(project), ...forgetLine(project), ...away];
 }
 
 /** The line that moves a project to another workspace, or to a new one, for whoever may change projects. */
@@ -133,6 +138,9 @@ function moveLine(project: Project): Offered {
 
 /** Set apart at the foot, as what takes something away: behind a question that says what goes with it (`TrashProject`). */
 const trashLine = (project: Project): Offered => ({ label: 'Move to Trash…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'trash', project }) });
+
+/** Set apart at the foot: removes a project whole, behind a question that says what goes with it (`RemoveProject`). */
+const removeLine = (project: Project): Offered => ({ label: 'Remove…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'removing', project }) });
 
 /** The project a channel is being made for from its group's menu in the Channels panel, while the dialog that makes it is open. */
 export const madeFor = signal<string | null>(null);
@@ -319,6 +327,7 @@ export function AskSpace() {
   if (asked.kind === 'remove') return <RemoveSpace key={asked.workspace.id} workspace={asked.workspace} onClose={close} />;
   if (asked.kind === 'move') return <MoveTo key={asked.question.title} asked={asked} onClose={close} />;
   if (asked.kind === 'trash') return <TrashProject key={asked.project.id} project={asked.project} onClose={close} />;
+  if (asked.kind === 'removing') return <RemoveProject key={asked.project.id} project={asked.project} onClose={close} />;
   return <SpaceName asked={asked} onClose={close} />;
 }
 

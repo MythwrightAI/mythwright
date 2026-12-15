@@ -524,9 +524,10 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 said.join("\n")
             });
         }
+        Some("remove") => return crate::removed::project(client, args).await,
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan, move or forget"
+                "`project {other}` is not a command; try list, create, tree, scan, move, forget or remove"
             ));
         }
     }

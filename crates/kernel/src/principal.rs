@@ -59,6 +59,11 @@ pub const SCOPES: &[(&str, &str)] = &[
          made ready; each step does only what it says, as whoever asks",
     ),
     (
+        "projects:remove",
+        "remove a project whole: stop what runs for it, take its agents away, archive its channels and put it in the \
+         Trash, from where it is given back as one",
+    ),
+    (
         "files:write",
         "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
          files, its own blueprints, nor the application project's files, which take `projects:write`",

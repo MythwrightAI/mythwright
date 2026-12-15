@@ -501,6 +501,17 @@ environment holds.
   naming that project and who made it (`Projects::taken`), by every door. Nothing is made as `name 2`:
   `project.begin`'s `anew` means a new project or none.
 
+## Removing a project whole (card 1463)
+
+- `mw project remove` and the client's Remove… (`removeproject.tsx`) say first what goes
+  (`GET /api/projects/{id}/remove`), then stop what runs for it and take its agents away
+  (`Agents::forget_project`), archive its channels and forget it into the Trash (`crates/api/src/removed.rs`).
+- What was applied for it (but its conductor and what keeps its runs) and the channels archived are kept with
+  its Trash entry (`removed`). Given back, its channels are given back and each is applied again, as whoever
+  gives it back, so its fleet brings its agents up again.
+- It takes `projects:remove`, which the owner holds and may give; whoever holds it holds, while removing, what
+  each part takes. Forgetting a project (below) still stops nothing.
+
 ## A new project's first steps (card 1422)
 
 Six narrow actions carry a new project from its brief to building, each
