@@ -88,7 +88,7 @@ impl Collections {
             .rows(&table.project)
             .db()
             .call(move |connection| {
-                let mut statement = connection.prepare(
+                let mut statement = connection.prepare_cached(
                     "SELECT data -> ?3 FROM records WHERE project = ?1 AND collection = ?2
                      AND json_type(data, ?3) != 'null'",
                 )?;
@@ -126,7 +126,7 @@ impl Collections {
                     .rows(&table.project)
                     .db()
                     .call(move |connection| {
-                        let mut statement = connection.prepare(
+                        let mut statement = connection.prepare_cached(
                             "SELECT id, data -> ?3 FROM records WHERE project = ?1 AND collection = ?2
                              AND json_type(data, ?3) != 'null'
                              AND NOT (json_type(data, ?3) = 'array' AND json_array_length(data, ?3) = 0)",
@@ -197,7 +197,7 @@ impl Collections {
                 .rows(&table.project)
                 .db()
                 .call(move |connection| {
-                    let mut statement = connection.prepare(
+                    let mut statement = connection.prepare_cached(
                         "SELECT id, number FROM records WHERE project = ?1 AND collection = ?2
                          AND json_type(data, ?3) IN ('integer', 'real')",
                     )?;

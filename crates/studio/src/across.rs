@@ -151,7 +151,7 @@ impl Collections {
             let Some(pair) = typed::depends::pair(&table.fields) else { continue };
             let (project, path) = (table.project.clone(), format!("$.{}", pair.by));
             let read = self.rows(&table.project).db().call(move |connection| {
-                let mut asked = connection.prepare(
+                let mut asked = connection.prepare_cached(
                     "SELECT id, json_extract(data, ?2) FROM records WHERE project = ?1 AND collection = ?3",
                 )?;
                 let rows = asked.query_map(rusqlite::params![project, path, BOARD], |row| {

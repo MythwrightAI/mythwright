@@ -141,11 +141,15 @@ impl Db {
         // What a database made for a test is asked to run is kept, for
         // one of its kind to be made by ([`crate::template`]).
         self.asked_to_run(namespace, steps);
+        let making = self.making();
+        // A copy of a database made by these very steps has run them: its thread is not asked again (card 1468).
+        if making.as_ref().is_some_and(|making| making.ran(namespace, steps)) {
+            return Ok(());
+        }
         let within = match self.file() {
             Some(file) => file.display().to_string(),
             None => "a database in memory".to_string(),
         };
-        let making = self.making();
         self.try_call(move |connection| {
             let before = connection.total_changes();
             run(connection, namespace, steps, &within)?;

@@ -207,7 +207,9 @@ impl Collections {
             .db()
             .call(move |connection| {
                 connection
-                    .prepare("SELECT 1 FROM records WHERE id = ?1 AND project = ?2 AND collection = ?3")?
+                    .prepare_cached(
+                        "SELECT 1 FROM records WHERE id = ?1 AND project = ?2 AND collection = ?3",
+                    )?
                     .exists(params![id, project, name])
             })
             .await
