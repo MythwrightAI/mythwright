@@ -723,8 +723,9 @@ try {
     await addDialog.waitFor();
   };
   const band = (of, name) => page.locator(`.agents-of[data-of="${of}"] .agent-line[data-agent="${name}"]`);
-  const head = await page.locator('.agents-listed > .panel-head .muted').innerText();
-  expect(`the head to say agents are added here as from a channel, got "${head}"`, head === 'Add one here or from a channel’s members. Each works from its own slot.');
+  // The head says no words of its own since card 1460 (the owner, 2026-12-14): only its two buttons.
+  const headWords = await page.locator('.agents-listed > .panel-head .muted').count();
+  expect(`the head to hold no words beside its buttons, found ${headWords}`, headWords === 0);
   await openAdding();
   const projectsOffered = await addOf('The project it works in').locator('option').allInnerTexts();
   expect(`no project and the projects of the workspace showing to be offered, and none of another's, got ${projectsOffered}`, projectsOffered.join('|') === 'No project|Shop|Cafe' || projectsOffered.join('|') === 'No project|Cafe|Shop');
@@ -823,7 +824,7 @@ try {
   await agentsOf(less);
   await line(less, 'walls').waitFor();
   expect('somebody who may not add agents to be offered neither adding nor inviting', (await less.getByRole('button', { name: 'Add or invite an agent', exact: true }).count()) === 0);
-  expect(`the head to say nothing of adding to them, got "${await less.locator('.agents-listed > .panel-head .muted').innerText()}"`, (await less.locator('.agents-listed > .panel-head .muted').innerText()) === 'Each works from its own slot.');
+  expect('the head to say nothing of adding to them', (await less.locator('.agents-listed > .panel-head .muted').count()) === 0);
   expect('them still to be shown that it is external', (await runsOn(less, 'walls')) === 'external');
   // Nor beside a channel, where an agent this factory runs and one from outside are both added from Add agent.
   await less.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
