@@ -18,5 +18,7 @@ test('what removing a project takes is said a line a kind, and nothing of a kind
     '1 card on its board',
   ]);
   assert.deepEqual(goingLines({ running: [], agents: [], channels: [], tables: [], cards: 0 }), []);
+  const two = [{ id: 'in_1', blueprint: 'std/fleet@37', key: 'fleet' }, { id: 'in_2', blueprint: 'std/board@3', key: 'board' }];
+  assert.equal(goingLines({ running: two, agents: [], channels: [], tables: [], cards: 2 })[0], '2 running processes: std/fleet, std/board');
   assert.equal(removing('a b'), '/projects/a%20b/remove');
 });
