@@ -58,8 +58,9 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
     assert_eq!(rig.read("/api/workspaces").await["usual"], USUAL);
     // Nothing new is said of a project or a channel where they are
     // listed: what a project says is its own (whose its folder is, and
-    // whether it is a repository, among it), and a project that is added
-    // says where it was put, and what it was set up with (card 1358).
+    // whether it is a repository, and who made it and through which door,
+    // among it), and a project that is added says where it was put, and
+    // what it was set up with (cards 1358, 1462).
     let fields = |one: &Value| one.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
     assert_eq!(
         fields(&made),
@@ -68,6 +69,8 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
             "created",
             "folder",
             "id",
+            "made_by",
+            "made_through",
             "name",
             "path",
             "repository",
@@ -79,7 +82,18 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
     let listed = rig.read("/api/projects").await;
     assert_eq!(
         fields(&listed["projects"][0]),
-        ["brownfield", "created", "folder", "id", "name", "path", "repository", "trusted"]
+        [
+            "brownfield",
+            "created",
+            "folder",
+            "id",
+            "made_by",
+            "made_through",
+            "name",
+            "path",
+            "repository",
+            "trusted"
+        ]
     );
     assert_eq!(fields(&talk), ["created", "id", "members", "name", "project", "topic"]);
     let channels = rig.read("/api/channels").await;

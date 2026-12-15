@@ -494,7 +494,12 @@ async fn the_builtin_assistant_sets_up_a_project_and_then_its_fleet() {
     rig.say("refactor the checkout module").await;
     rig.turns_finished(4).await;
     let transcript = rig.transcript().await;
-    assert_eq!(transcript[6], "helper: there is already a project called `riverside-shop`");
+    // Refused, naming the project that has the name and who made it (card 1462).
+    assert_eq!(
+        transcript[6],
+        "helper: `Riverside Shop` is taken: there is already a project Riverside Shop (`riverside-shop`, made by \
+         agent:helper). Call this one something else, or open that one"
+    );
     assert!(
         transcript[7].contains("I am the built-in assistant")
             && transcript[7].contains("help packages")

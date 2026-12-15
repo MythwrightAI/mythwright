@@ -82,6 +82,12 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     (
+        "ui/src/projectmade.ts",
+        1,
+        "who made a project, said on its page: an agent by its name and a key by its id; anything else, a conductor \
+         (`conductor:<project>`) among it, is said as it is written, and a person as `you` or `somebody else`",
+    ),
+    (
         "crates/folders/src/renamed.rs",
         1,
         "a project's own conductor (`conductor:<project>`) is named by the project's id, so a change of the id \

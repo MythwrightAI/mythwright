@@ -81,12 +81,12 @@ impl Projects {
         if let Some(why) = kernel::paths::refused(&id) {
             return Err(Error::invalid(why));
         }
+        if let Some(other) = self.former(&id) {
+            return Err(Error::conflict(newid::taken_before(&id, &other)));
+        }
         // A name that is taken is refused, saying whose it is: never made into another with a number after it.
         if let Some(why) = self.taken(&id, &name).await? {
             return Err(Error::conflict(why));
-        }
-        if let Some(other) = self.former(&id) {
-            return Err(Error::conflict(newid::taken_before(&id, &other)));
         }
         let dir = match path {
             Some(path) if path.is_absolute() => {
