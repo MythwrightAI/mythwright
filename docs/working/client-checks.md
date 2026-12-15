@@ -148,6 +148,7 @@ itself.
 | `headalign.mjs` | The drawer's head on the line of the page's top row beside it (card 1257). |
 | `webchrome.mjs` | In a browser at 1280 and at a phone's 390, no row of tabs, no bar over the page and no bell (card 1255). |
 | `tabbed.mjs` | Each workspace's own set of open tabs, switched, restored, and forgotten on sign-out. |
+| `projectforgotten.mjs` | A project forgotten leaves the Pages panel, Resources and the Channels panel at once, and comes back as it is given back (card 1464). |
 | `returned.mjs` | Every kind of tab shown again exactly as left. |
 | `clicktype.mjs` | Pressed at the end of a paragraph of a long article and Enter and words at once, as it opens. |
 | `keptbytes.mjs` | A page open in the editor, nothing typed, changed from a terminal. |

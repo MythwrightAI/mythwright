@@ -17,7 +17,7 @@ import { held } from '../chosen.ts';
 import { covers } from '../holds.ts';
 import { narrowed, topicItems } from '../panelsought.ts';
 import type { Found, TopicListed } from '../panelsought.ts';
-import { byProject } from '../shelf.ts';
+import { byProject, isShelved } from '../shelf.ts';
 import type { ProjectDocuments } from '../shelf.ts';
 import { workspaces } from '../spaces.ts';
 import { me, projects } from '../store.ts';
@@ -35,10 +35,13 @@ effect(() => {
 
 /** The wikis the panel lists, of the workspace it is of, with every page under each, and its projects' documents; and the tree they are read as, every workspace's. */
 export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; documents: ProjectDocuments<TopicLine>[]; closed: Drawn<TopicLine>[] } {
+  // A library is its project's: one of a project the page no longer has (forgotten, card 1464) is listed nowhere, as
+  // the project is let go of (`project.removed`), whatever a reading of the pages still says of it.
+  const known = new Set(projects.value.map((one) => one.id));
   const { tree, listed, closed } = listedWikis(
     topics.value,
     (topic) => ownerOf(topic),
-    (topic) => holdsTopic(held.value, topic, workspaces.value, projects.value),
+    (topic) => holdsTopic(held.value, topic, workspaces.value, projects.value) && !(isShelved(topic) && topic.project && !known.has(topic.project)),
   );
   const { wikis, documents } = byProject(listed, (project) => projects.value.find((one) => one.id === project)?.name ?? project);
   return { tree, listed: wikis, documents, closed };

@@ -107,7 +107,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ProjectLine`, `TOPICS.project`, its name opening nothing since no one library is its own), each called by its own
   name (`calledInProject`). Everything else of a line (its id, `data-outline`, menu, carry, keys) is the library's, as it
   was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
-  no line. The panel's box finds a project's documents by the project and by the library, holding a project's line of
+  no line. A library of a project the page no longer has (forgotten, card 1464) is left out by `topicsListedNow`
+  as the store lets go of the project, whatever a reading of the pages says; given back, it is listed again. The panel's box finds a project's documents by the project and by the library, holding a project's line of
   several open (`topicItems`). Nothing moved: a library still cannot be carried into a wiki's tree.
 - **Rename… on a project's one library renames the project** (card 1475): its menu offers Rename… after New
   discussion, for whoever holds `projects:write`, as `mw project rename` does. The name is written in the line itself
