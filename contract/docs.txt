@@ -372,6 +372,7 @@ page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
 page events/after.again.md
+page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
@@ -395,6 +396,7 @@ page events/agent.slot.set_again.md
 page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
+page events/agent.slot.working.md
 page events/agent.turn.again.md
 page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
