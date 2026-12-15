@@ -60,7 +60,7 @@ async fn replies(rig: &Rig) -> (Value, Vec<Value>) {
     (shown, replies)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made_and_linked_from_its_thread()
 {
     let rig = rig().await;

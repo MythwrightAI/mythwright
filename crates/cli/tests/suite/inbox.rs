@@ -17,7 +17,7 @@ fn line_of(listed: &str, words: &str) -> String {
         .to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_terminal() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -103,7 +103,7 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

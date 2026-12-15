@@ -3,7 +3,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_projects_things_are_put_in_folders_by_their_names_from_a_terminal_and_the_arrangement_forgotten() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -64,7 +64,7 @@ async fn a_projects_things_are_put_in_folders_by_their_names_from_a_terminal_and
     assert!(forgot.contains("forgot how it was arranged") && forgot.contains("shown as usual"), "{forgot}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_project_is_called_something_else_from_a_terminal_its_id_as_it_was() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -89,7 +89,7 @@ steps:
       fields: { title: { type: text, required: true } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_table_is_called_something_else_from_a_terminal_and_back_its_name_as_it_was() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -109,7 +109,7 @@ async fn a_table_is_called_something_else_from_a_terminal_and_back_its_name_as_i
     assert!(board.code != 0 && board.err.contains("called what they are"), "{}", board.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unlinked_staying_where_they_belong()
  {
     let rig = Rig::signed_in().await;
@@ -146,7 +146,7 @@ async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unli
     assert!(channels.contains("design"), "the channel is where it was: {channels}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn design_recover_takes_its_retries_as_its_help_says() {
     // `--retries` was read only after the card was asked for, so the first request found it unread and the
     // command refused it (2026-12-03, recovering the storefront's answer): it reaches the card's question now.

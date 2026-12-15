@@ -5,7 +5,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn folders_says_lists_and_takes_off_a_folder_whose_files_are_read() {
     let rig = Rig::signed_in().await;
     let runs = rig.dir.join("runs");

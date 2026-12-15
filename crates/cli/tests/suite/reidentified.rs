@@ -6,7 +6,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_projects_id_is_changed_from_the_terminal_and_its_old_id_answers_for_it() {
     let mut rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();

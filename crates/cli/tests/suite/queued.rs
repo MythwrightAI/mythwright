@@ -3,7 +3,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_stopping_an_agent_does_and_the_order_it_takes_its_work_in_are_said_when_it_is_added_and_when_it_is_stopped()
  {
     let rig = Rig::signed_in().await;

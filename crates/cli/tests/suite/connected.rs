@@ -4,7 +4,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_file_is_connected_from_the_terminal_shown_while_it_waits_and_accepted() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -46,7 +46,7 @@ async fn a_file_is_connected_from_the_terminal_shown_while_it_waits_and_accepted
     assert!(rig.run(&["connect", "list", "shop"]).await.ok().contains("made people: 2 rows"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_file_connected_once_is_kept_in_sync_from_the_terminal_synced_and_paused() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

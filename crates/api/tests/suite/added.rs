@@ -315,7 +315,7 @@ async fn a_fleet_applied_again_keeps_the_columns_somebody_added_to_its_tables_an
     change(&rig, "agents", "worker", json!({ "remarks": "theirs" })).await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn columns_added_side_by_side_with_a_view_saved_an_icon_chosen_and_the_table_declared_are_all_kept() {
     let rig = &Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;

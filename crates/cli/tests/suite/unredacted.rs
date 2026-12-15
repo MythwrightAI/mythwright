@@ -12,7 +12,7 @@ use crate::scratch;
 const SECRET: &str = "sk_live_PLANTED_51Hx9Q";
 const CARD: &str = "4111 1111 1111 1111";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_secret_sent_as_telemetry_is_in_nothing_the_daemon_prints_or_keeps() {
     let mut daemon = Daemon::start("serve").await;
     daemon.run(&["project", "create", "--bare", "Shop"]).await.ok();

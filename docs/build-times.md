@@ -715,7 +715,9 @@ affect everything: tests in half the crates read the notes and examples.
 Held by the same code and `xtask/src/sharing.rs`. On 16 processors or
 more, the gate runs programs side by side on eight threads each, and one
 with more than 64 tests as up to four processes. The gate went from 45 s
-to 16 s with nothing to rebuild.
+to 16 s with nothing to rebuild. On fewer, nothing is shared out and two
+programs run side by side, a thread for each processor each: the CLI
+suite no longer waits for the API's (card 1467).
 
 A program whose tests each start a daemon gets no faster past a dozen
 threads. Every test is in exactly one share, and the gate counts: a

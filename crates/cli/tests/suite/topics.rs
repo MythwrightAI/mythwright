@@ -6,7 +6,7 @@
 use crate::fleets::{event_after, now};
 use crate::{Rig, run_in, scratch};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_topic_is_made_replied_to_under_a_reply_answered_and_moved_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -63,7 +63,7 @@ async fn a_topic_is_made_replied_to_under_a_reply_answered_and_moved_from_a_term
     assert!(none.err.contains("there is no page `Nothing like it`"), "{}", none.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_page_is_made_under_another_moved_under_one_to_the_top_and_shown_where_it_is_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["page", "make", "Handbook"]).await.ok();
@@ -119,7 +119,7 @@ async fn a_page_is_made_under_another_moved_under_one_to_the_top_and_shown_where
     assert!(refused.err.contains("`page make --under`"), "{}", refused.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_page_taken_away_from_a_terminal_takes_the_pages_under_it_into_the_trash_and_back() {
     let rig = Rig::signed_in().await;
     rig.run(&["page", "make", "Handbook"]).await.ok();
@@ -140,7 +140,7 @@ async fn a_page_taken_away_from_a_terminal_takes_the_pages_under_it_into_the_tra
     assert!(shown.starts_with("in Handbook › Deploying\n"), "{shown}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_topic_made_from_a_terminal_has_no_status_until_one_is_said_and_loses_it_when_cleared() {
     let rig = Rig::signed_in().await;
     let made = rig.run(&["page", "make", "Handbook", "--discussion"]).await.ok();
@@ -172,7 +172,7 @@ async fn a_topic_made_from_a_terminal_has_no_status_until_one_is_said_and_loses_
     assert!(listed.contains("standing  Naming branches"), "{listed}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_icon_is_set_to_an_emoji_or_a_name_and_taken_away_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["page", "make", "Handbook"]).await.ok();
@@ -205,7 +205,7 @@ async fn a_pages_icon_is_set_to_an_emoji_or_a_name_and_taken_away_from_a_termina
     assert!(icon().await.contains("\"icon\": \"🚀\""), "{}", icon().await);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_library_and_taken_away_from_a_terminal()
  {
     let rig = Rig::signed_in().await;
@@ -282,7 +282,7 @@ async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_a
     ));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_page_made_from_a_terminal_has_no_discussion_until_it_is_switched_on_and_topic_is_no_command() {
     let rig = Rig::signed_in().await;
     let made = rig.run(&["page", "make", "Naming", "branches"]).await.ok();
@@ -322,7 +322,7 @@ async fn a_page_made_from_a_terminal_has_no_discussion_until_it_is_switched_on_a
     assert!(help.contains("page discussion <page> on | off") && help.contains("New discussion"), "{help}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_page_followed_from_a_terminal_tells_its_follower_of_each_reply_but_their_own_until_unfollowed() {
     let rig = Rig::signed_in().await;
     rig.run(&["tier", "premium"]).await.ok();

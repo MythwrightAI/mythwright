@@ -67,7 +67,7 @@ fn kept(dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_commands_say_its_name() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -225,7 +225,7 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     let _ = std::fs::remove_dir_all(home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_person_and_an_agent_on_one_machine_never_use_each_others_credential() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;

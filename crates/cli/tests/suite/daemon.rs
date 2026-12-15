@@ -294,7 +294,7 @@ impl Daemon {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_daemon_starts_answers_and_stops_when_asked() {
     let mut daemon = Daemon::start("serve").await;
     assert!(
@@ -317,7 +317,7 @@ async fn the_daemon_starts_answers_and_stops_when_asked() {
 /// A daemon has the JavaScript engine its blueprints run on as the build
 /// compiled it, and compiles none of it as it starts: compiling it was
 /// nearly two seconds of every start.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_starts_with_the_javascript_engine_as_the_build_compiled_it() {
     let daemon = Daemon::start("serve").await;
     let measured = daemon.run(&["metrics", "blueprint.engine", "--by", "kind"]).await.ok();
@@ -337,7 +337,7 @@ async fn a_daemon_starts_with_the_javascript_engine_as_the_build_compiled_it() {
 /// once the daemon says it waits for it, so the order is the one that
 /// failed on any machine.
 #[cfg(target_os = "linux")]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_that_stops_waits_for_its_address_to_be_let_go_of_by_a_program_it_was_starting() {
     let mut daemon = Daemon::start("serve").await;
     let pid = daemon.child.id().unwrap();
@@ -370,7 +370,7 @@ async fn a_daemon_that_stops_waits_for_its_address_to_be_let_go_of_by_a_program_
 /// is said after waiting, where a start that did not wait said at once
 /// that something that is not this factory had the address.
 #[cfg(target_os = "linux")]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_started_where_one_was_killed_waits_for_the_address_a_program_it_was_starting_has() {
     let mut daemon = Daemon::start("serve").await;
     let pid = daemon.child.id().unwrap();
@@ -422,7 +422,7 @@ fn listened_with(pid: u32, port: u16) -> Option<std::os::fd::OwnedFd> {
     pidfd_getfd(&pidfd, fd, PidfdGetfdFlags::empty()).ok()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it() {
     let mut daemon = Daemon::start("up").await;
     daemon
@@ -481,7 +481,7 @@ async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it()
 /// it, for as long as the test goes on: a port given by asking the system
 /// for a free one was the system's to give again in that moment, and a
 /// daemon that is run gave its services theirs that way.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_port_a_daemon_gave_a_service_is_kept_from_other_processes_by_it_and_by_the_daemon_that_comes_back()
 {
     // What is played is the service's process, not its wall: the owner's
@@ -540,7 +540,7 @@ async fn a_port_a_daemon_gave_a_service_is_kept_from_other_processes_by_it_and_b
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_put_away_with_its_test_takes_with_it_what_it_hosted_and_what_kept_it_running() {
     // What a test that fails part-way leaves: a daemon that is kept
     // running, hosting a service that stays, with nothing stopped.
@@ -588,7 +588,7 @@ async fn a_daemon_put_away_with_its_test_takes_with_it_what_it_hosted_and_what_k
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_just_started_is_stopped_by_the_terminal_its_first_start_signed_in() {
     // Started to be looked at, with nothing registered: its first start
     // made its owner and signed this terminal in, which puts it away.
@@ -598,7 +598,7 @@ async fn a_daemon_just_started_is_stopped_by_the_terminal_its_first_start_signed
     assert!(soon("the supervisor to exit", daemon.child.wait()).await.unwrap().success());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_daemon_is_stopped_by_its_owner_from_the_command_line_and_is_not_started_again() {
     let mut daemon = Daemon::start("up").await;
     daemon
@@ -627,7 +627,7 @@ async fn the_daemon_is_stopped_by_its_owner_from_the_command_line_and_is_not_sta
 /// found along the path, it could then start nothing; or could start what
 /// it could not stop, and say nothing of it.
 #[cfg(target_os = "linux")]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_with_nothing_on_its_path_starts_a_service_and_stops_it_when_asked() {
     let nothing = scratch("nothing-on-the-path");
     // What is played is the service's process, not its wall: the owner's

@@ -88,7 +88,7 @@ impl Factory {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it_was_handed_is_in_no_file() {
     let dir = scratch("outliving");
     let _ended = crate::Ended(&dir);

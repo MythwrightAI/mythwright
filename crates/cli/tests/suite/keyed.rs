@@ -426,7 +426,7 @@ fn no_program() {
     println!("git's program for serving a repository over http is not on this system: no branch was sent");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_fleet_told_a_key_asks_and_sends_as_the_key_and_never_as_whoever_runs_the_daemon() {
     let factory = Factory::start().await;
     let Some(hosted) = Hosted::serve(&factory.dir.join("hosted"), KEY).await else { return no_program() };
@@ -459,7 +459,7 @@ async fn a_fleet_told_a_key_asks_and_sends_as_the_key_and_never_as_whoever_runs_
     assert!(!events.contains(KEY) && !told.contains(KEY));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_the_remote_will_not_take_sends_nothing_and_nobody_else_is_tried() {
     let factory = Factory::start().await;
     let Some(hosted) = Hosted::serve(&factory.dir.join("hosted"), OWNERS).await else { return no_program() };
@@ -473,7 +473,7 @@ async fn a_key_the_remote_will_not_take_sends_nothing_and_nobody_else_is_tried()
     assert!(!factory.branches().contains("lane/"), "nothing reached the remote");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_a_remote_says_back_of_the_key_it_was_offered_is_written_down_by_the_keys_name() {
     let factory = Factory::start().await;
     let Some(hosted) = Hosted::telling(&factory.dir.join("hosted")).await else { return no_program() };
@@ -494,7 +494,7 @@ async fn what_a_remote_says_back_of_the_key_it_was_offered_is_written_down_by_th
     assert!(!factory.branches().contains("lane/"), "nothing reached the remote");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_the_factory_does_not_keep_sends_nothing_and_says_which_is_missing() {
     let factory = Factory::start().await;
     let Some(hosted) = Hosted::serve(&factory.dir.join("hosted"), OWNERS).await else { return no_program() };
@@ -510,7 +510,7 @@ async fn a_key_the_factory_does_not_keep_sends_nothing_and_says_which_is_missing
     assert!(hosted.asked().is_empty(), "{:?}", hosted.asked());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_is_given_only_to_a_remote_reached_over_https_and_the_branch_is_not_sent_as_somebody_else() {
     let factory = Factory::start().await;
     factory.keeps(KEY).await;

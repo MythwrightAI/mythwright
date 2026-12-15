@@ -77,7 +77,7 @@ async fn shown(rig: &Rig, lines: &[&str]) -> String {
     .await
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_runs_experiment_sets_two_ways_of_asking_side_by_side_from_the_terminal() {
     let rig = rig("scholar").await;
     shop_with_the_experiment(&rig).await;
@@ -124,7 +124,7 @@ async fn the_first_runs_experiment_sets_two_ways_of_asking_side_by_side_from_the
     assert!(swept.contains("body Sales by day."), "{kept}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn on_the_assistant_that_is_built_in_the_experiment_runs_and_says_that_nothing_was_answered() {
     let rig = rig("builtin").await;
     shop_with_the_experiment(&rig).await;
@@ -149,7 +149,7 @@ async fn on_the_assistant_that_is_built_in_the_experiment_runs_and_says_that_not
     assert!(!kept.contains("tags research"), "{kept}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn other_words_loaded_as_a_version_of_its_own_are_what_a_comparison_started_again_asks_in() {
     let rig = rig("scholar").await;
     shop_with_the_experiment(&rig).await;

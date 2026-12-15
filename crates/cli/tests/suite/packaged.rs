@@ -7,7 +7,7 @@
 
 use std::os::unix::fs::PermissionsExt;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_package_from_before_that_brings_blueprints_is_added_saying_they_are_passed_over_and_none_is_run() {
     // A package for a product there is not, as a package was written when
     // it brought behaviours.
@@ -43,7 +43,7 @@ blueprints:
     assert!(gone.err.contains("there is no blueprint called `reach/open`"), "{}", gone.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_package_that_brings_a_behaviour_is_added_and_applied_by_its_name() {
     // A package for a product there is not, which brings one behaviour.
     let rig = crate::Rig::signed_in().await;
@@ -81,7 +81,7 @@ function next(view) { return { end: \"done\", said: { came: \"blueprint\", door:
     assert!(again.contains("\"came\":\"blueprint\""), "the package installed before is as it was: {again}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_package_that_brings_actions_says_which_and_its_behaviour_does_them_from_the_command_line() {
     // A package for a product there is not, whose program is a script.
     let rig = crate::Rig::signed_in().await;

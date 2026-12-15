@@ -98,7 +98,7 @@ fn said<'a>(all: &'a [(String, String)], command: &str) -> &'a str {
     &found.unwrap_or_else(|| panic!("the text no longer has `{command}`")).1
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_of_the_program_runs_the_first_runs_experiment_as_its_commands_are_written() {
     let (made, app) = copied("written");
     // Whoever is asked answers as it is told to: briefly, and sure of it;
@@ -142,7 +142,7 @@ async fn a_copy_of_the_program_runs_the_first_runs_experiment_as_its_commands_ar
     assert!(ended[0].contains("everything goes `careful`"), "{}", ended[0]);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_with_only_the_assistant_that_is_built_in_runs_the_readmes_experiment_as_written() {
     let (_made, app) = copied("written-readme");
     let copy = Started::from(&app.join(crate::places::PROGRAM)).await;
@@ -175,7 +175,7 @@ async fn until(copy: &Started, args: &[&str], wanted: fn(&str) -> bool) -> Strin
     .await
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_of_the_program_compares_two_ways_of_working_cards_as_the_first_runs_commands_are_written() {
     let (made, app) = copied("written-cards");
     // Somebody who can do the work, for when the rows are told of it: it says that it did.
@@ -269,7 +269,7 @@ async fn a_copy_of_the_program_compares_two_ways_of_working_cards_as_the_first_r
     assert!(of("compare end").contains("everything goes `careful`"), "{}", of("compare end"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_of_the_program_puts_cards_under_a_card_as_the_first_runs_commands_are_written() {
     let (_made, app) = copied("written-parts");
     let copy = Started::told(&app.join(crate::places::PROGRAM), &["--walls", "off"]).await;
@@ -304,7 +304,7 @@ async fn a_copy_of_the_program_puts_cards_under_a_card_as_the_first_runs_command
     assert!(added.contains("Epic  A large body of work"), "{added}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_asked_on_a_card_to_plan_it_adds_cards_that_are_part_of_it_and_wait_on_one_another() {
     let (made, app) = copied("written-planned");
     // An architect that does as the words it is asked on a card in say:
@@ -350,7 +350,7 @@ async fn an_agent_asked_on_a_card_to_plan_it_adds_cards_that_are_part_of_it_and_
     assert!(history.contains("shop-architect-1 added it"), "{history}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_of_the_program_puts_cards_in_a_release_as_the_first_runs_commands_are_written() {
     let (_made, app) = copied("written-releases");
     let copy = Started::told(&app.join(crate::places::PROGRAM), &["--walls", "off"]).await;

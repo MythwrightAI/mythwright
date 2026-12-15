@@ -11,7 +11,7 @@ fn stands(name: &str) -> String {
     )
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_made_to_run_one_blueprint_applies_it_from_the_terminal_and_is_refused_another_by_name() {
     let rig = Rig::signed_in().await;
     let dir = scratch("runnamed");

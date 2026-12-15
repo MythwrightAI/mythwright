@@ -16,7 +16,7 @@ async fn api(rig: &Rig, method: &str, path: &str, body: Value) -> Value {
     serde_json::from_str(&said).unwrap_or_else(|_| panic!("{said}"))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_form_is_read_sent_shared_and_what_was_sent_said_from_the_command_line() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

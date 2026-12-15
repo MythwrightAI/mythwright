@@ -263,7 +263,7 @@ steps:
     assert!(!clerk_heard.iter().any(|name| name == "moods"), "{clerk_heard:?}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn icons_chosen_side_by_side_with_a_view_being_saved_are_all_kept() {
     let rig = &Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;

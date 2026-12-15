@@ -27,7 +27,7 @@ steps:
   made: { do: emit, with: { topic: shop.made, id: ${ params.item }, how: well } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_terminal_says_what_a_comparison_counts_of_each_thing_and_shows_it_under_each_way() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -181,7 +181,7 @@ steps:
   made: { do: emit, with: { topic: shop.tuned, way: \"${ params.way }\" } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_terminal_starts_a_comparison_whose_ways_are_named_by_the_start_beside_one_that_shares_them_out()
 {
     let rig = Rig::signed_in().await;
@@ -242,7 +242,7 @@ steps:
   made: { do: emit, with: { topic: shop.made, id: ${ params.item }, how: \"${ params.how }\" } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_terminal_gives_a_comparison_a_rule_its_shares_grow_by_and_says_them_again_with_why() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

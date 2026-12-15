@@ -38,7 +38,7 @@ fn lock_of(pid: u32, data: &std::path::Path) -> Option<OwnedFd> {
     pidfd_getfd(&pidfd, fd, PidfdGetfdFlags::empty()).ok()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn down_is_over_when_the_stop_is_and_an_up_started_meanwhile_says_why_and_answers_once_it_is() {
     let mut daemon = Daemon::start("up").await;
     let keeper = daemon.child.id().unwrap();
@@ -99,7 +99,7 @@ async fn down_is_over_when_the_stop_is_and_an_up_started_meanwhile_says_why_and_
 /// started at once answers. The keeper has let go of the folder by then
 /// (`folder::kept`), which is what a fresh `up` asks; its process may take
 /// a moment more to be gone, ending its runtime.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn down_ends_once_the_daemon_and_its_keeper_have_and_up_at_once_answers() {
     let mut daemon = Daemon::start("up").await;
     let said = daemon.run(&["down"]).await.ok();

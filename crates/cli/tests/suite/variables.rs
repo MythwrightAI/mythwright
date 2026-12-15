@@ -17,7 +17,7 @@ fn outputs(applied: &str) -> &str {
         .unwrap_or_else(|| panic!("no outputs: {applied}"))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_blueprint_reads_what_the_owner_of_each_factory_said_of_its_profile() {
     let home = Home::new("vars");
     // `prod` is stopped and started again where it was, so where that
@@ -128,7 +128,7 @@ async fn said_vars(rig: &crate::Rig) -> serde_json::Value {
     serde_json::from_str::<serde_json::Value>(&read).unwrap()["vars"].clone()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_variable_of_the_profile_is_set_and_unset_from_the_terminal_and_every_other_stays_as_it_was() {
     let rig = crate::Rig::signed_in().await;
     rig.run(&["apply", "std/profile", "--param", r#"vars={"api":"https://api.example","replicas":3}"#])

@@ -828,7 +828,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
     Played { places }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
     let mut cases = cases();
     assert!(!cases.is_empty(), "there are packages whose blueprints are held to their word");

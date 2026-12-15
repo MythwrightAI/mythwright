@@ -24,7 +24,7 @@ steps:
     with: { topic: errand.after }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_step_has_up_start_the_daemon_again_and_its_run_goes_on_in_the_one_that_comes_back() {
     let mut daemon = Daemon::start("up").await;
     daemon

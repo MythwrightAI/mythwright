@@ -704,7 +704,7 @@ steps:
       fields: { title: { type: text, required: true } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_and_by_hand_again() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

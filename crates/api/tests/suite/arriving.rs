@@ -57,7 +57,7 @@ async fn a_copy_with_a_large_project_journal_is_put_in_place_writing_about_what_
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_whose_copy_is_being_put_in_place_answers_every_request_with_how_far_it_has_come() {
     let shared = Shared::new();
     let prod = shared.factory("prod").await;

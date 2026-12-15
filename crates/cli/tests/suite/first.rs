@@ -6,7 +6,7 @@
 
 use crate::{Rig, run_in, scratch};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -67,7 +67,7 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_things_anybody_types_each_have_help_of_their_own() {
     let dir = scratch("first-help");
     let cli = brand::CLI;
@@ -121,7 +121,7 @@ async fn the_first_things_anybody_types_each_have_help_of_their_own() {
 /// one is the system's shell, which is found whatever the path says: run
 /// there, this would open a browser on whoever runs the tests.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn open_says_where_the_client_is_whether_or_not_a_browser_comes_up() {
     let dir = scratch("open");
     let nothing = dir.join("nothing-to-run");

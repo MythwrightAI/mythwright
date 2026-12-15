@@ -78,7 +78,7 @@ fn let_go(pipe: &Path) {
     std::fs::OpenOptions::new().write(true).open(pipe).unwrap().write_all(b"go\n").unwrap();
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_program_that_ends_well_and_one_that_ends_badly_are_each_said_to_have_ended_as_they_did() {
     let dir = scratch("wrapped-ends");
     let _ended = crate::Ended(&dir);
@@ -97,7 +97,7 @@ async fn a_program_that_ends_well_and_one_that_ends_badly_are_each_said_to_have_
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_wrapper_told_that_it_is_handed_a_users_script_has_the_systems_shell_read_it_whole() {
     let dir = scratch("wrapped-script");
     let _ended = crate::Ended(&dir);
@@ -121,7 +121,7 @@ async fn a_wrapper_told_that_it_is_handed_a_users_script_has_the_systems_shell_r
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_program_that_is_not_there_is_said_to_have_ended_as_a_shell_says_it_and_why_is_written_down() {
     let dir = scratch("wrapped-absent");
     let _ended = crate::Ended(&dir);
@@ -133,7 +133,7 @@ async fn a_program_that_is_not_there_is_said_to_have_ended_as_a_shell_says_it_an
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_program_ended_by_a_signal_of_its_own_is_said_to_have_ended_with_what_a_shell_calls_it() {
     let dir = scratch("wrapped-signalled");
     let _ended = crate::Ended(&dir);
@@ -145,7 +145,7 @@ async fn a_program_ended_by_a_signal_of_its_own_is_said_to_have_ended_with_what_
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn asked_to_stop_the_wrapper_stays_until_a_program_that_takes_its_time_has_ended_and_says_how() {
     let dir = scratch("wrapped-stays");
     let _ended = crate::Ended(&dir);
@@ -181,7 +181,7 @@ async fn asked_to_stop_the_wrapper_stays_until_a_program_that_takes_its_time_has
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_a_program_left_behind_it_is_ended_with_its_test_though_its_folder_is_gone_by_then() {
     let dir = scratch("wrapped-left");
     // A program that starts another and ends without it, as the one
@@ -221,7 +221,7 @@ async fn what_a_program_left_behind_it_is_ended_with_its_test_though_its_folder_
     assert!(reads.wait().unwrap().success());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_a_program_prints_of_what_it_was_handed_reaches_its_files_as_the_name_and_never_the_value() {
     let dir = scratch("wrapped-unsaid");
     let _ended = crate::Ended(&dir);
@@ -254,7 +254,7 @@ fn kept(dir: &Path, files: &Files, then: &str, told: &[&Path]) -> (tokio::proces
     (command, at_work)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_program_is_started_only_once_the_moment_it_began_is_written_down_and_reads_what_it_was_handed() {
     let dir = scratch("wrapped-told");
     let _ended = crate::Ended(&dir);
@@ -273,7 +273,7 @@ async fn a_program_is_started_only_once_the_moment_it_began_is_written_down_and_
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_gone_before_it_wrote_down_when_a_program_began_leaves_no_program_at_work() {
     let dir = scratch("wrapped-unsaid-moment");
     let _ended = crate::Ended(&dir);
@@ -292,7 +292,7 @@ async fn a_daemon_gone_before_it_wrote_down_when_a_program_began_leaves_no_progr
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_wrapper_found_again_by_its_files_is_waited_for_by_a_daemon_that_is_not_its_parent() {
     let dir = scratch("wrapped-found");
     let _ended = crate::Ended(&dir);
@@ -317,7 +317,7 @@ async fn a_wrapper_found_again_by_its_files_is_waited_for_by_a_daemon_that_is_no
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_killed_outright_wrapper_and_all_says_nothing_and_is_not_there_to_be_taken_up() {
     let dir = scratch("wrapped-killed");
     let _ended = crate::Ended(&dir);

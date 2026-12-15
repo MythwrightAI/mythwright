@@ -34,7 +34,7 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn waiting_with_nothing_waiting_an_agent_is_printed_the_first_line_told_and_ends_well() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig, "walls-wait-told").await;
@@ -70,7 +70,7 @@ async fn waiting_with_nothing_waiting_an_agent_is_printed_the_first_line_told_an
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn waiting_with_nothing_told_says_so_and_ends_well_when_the_time_runs_out() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig, "walls-wait-none").await;
@@ -95,7 +95,7 @@ async fn waiting_with_nothing_told_says_so_and_ends_well_when_the_time_runs_out(
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn how_long_an_external_agent_stays_connected_after_its_last_stream_is_set_by_whoever_may_change_agents()
  {
     let rig = Rig::signed_in().await;

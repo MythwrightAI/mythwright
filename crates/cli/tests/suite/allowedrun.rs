@@ -28,7 +28,7 @@ agent:
     folder.to_string_lossy().into_owned()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_commands_an_agent_may_run_unasked_are_said_when_it_is_added_and_carried_through_its_teams_file()
 {
     let rig = Rig::signed_in().await;

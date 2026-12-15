@@ -9,7 +9,7 @@ use crate::external::{handed, invitation};
 use crate::fleets::{event_after, now};
 use crate::{Rig, run_in};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_project_and_a_kind_turned_off_is_not()
  {
     let rig = Rig::signed_in().await;

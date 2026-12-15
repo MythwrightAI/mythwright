@@ -84,7 +84,7 @@ impl Drop for Stops<'_> {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_step_and_a_service_that_print_their_secret_have_its_name_written_down_and_its_value_in_no_file() {
     let daemon = Daemon::start("serve").await;
     let _stops = Stops(&daemon);
@@ -177,7 +177,7 @@ outputs:
     assert!(!holding(&kept, MARK).is_empty(), "the looking would have found it");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_service_handed_a_secret_is_stopped_when_its_program_has_ended_and_its_last_words_are_kept() {
     // What is played is the service's process, not its wall: the owner's
     // commands are walled too (`api` suite's `ownwalled.rs`), and what it
@@ -234,7 +234,7 @@ async fn a_service_handed_a_secret_is_stopped_when_its_program_has_ended_and_its
     assert_eq!(holding(&daemon.dir, VALUE), Vec::<String>::new());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_owner_is_told_where_a_secret_is_named_and_what_still_names_one_that_was_taken_away() {
     let daemon = Daemon::start("serve").await;
     let _stops = Stops(&daemon);

@@ -36,7 +36,7 @@ function next(view) {
 }
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_step_in_hand_of_a_run_kept_from_whoever_asks_is_printed_without_what_it_was_handed() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Life"]).await.ok();

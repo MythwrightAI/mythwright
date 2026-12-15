@@ -15,8 +15,10 @@
 //! side, eight threads each, and one with many tests is run as several
 //! processes that each take a share of them. The API suite takes 21 s as
 //! one process on thirty-two threads and 9 s as four on eight, for two
-//! fifths less of the processors' time. On eight processors or fewer
-//! nothing is side by side and nothing is shared out: it is as cargo does.
+//! fifths less of the processors' time. On fewer than sixteen nothing is
+//! shared out, and two programs run side by side, each with a thread for
+//! each processor: the command line's suite beside the API's, which it
+//! waited for whole before (card 1467).
 //!
 //! And each line a program prints is given the time it arrived, which is
 //! what says how long each test took (`xtask::clock`).

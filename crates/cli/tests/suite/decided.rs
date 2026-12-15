@@ -5,7 +5,7 @@
 use crate::external::{handed, invitation};
 use crate::{Rig, run_in, scratch};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_question_is_answered_and_shown_with_its_answer_from_a_terminal() {
     let rig = Rig::signed_in().await;
     let body = "Ship it on Friday?\n\n```decide\nYes | No\n```\n\nRestart?\n\n```decide\nname: restart\nMake the change \
@@ -33,7 +33,7 @@ async fn a_pages_question_is_answered_and_shown_with_its_answer_from_a_terminal(
 
 /// Card 1290: an agent the question asks replies under it from its terminal with `--comment` and no choice, shown as
 /// a comment of its own and no answer; a choice of its own on a block for people is refused in the same sentence.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_asked_agent_replies_under_a_question_from_a_terminal_and_never_chooses_for_a_person() {
     let rig = Rig::signed_in().await;
     let body =
@@ -58,7 +58,7 @@ async fn an_asked_agent_replies_under_a_question_from_a_terminal_and_never_choos
 
 /// Card 1372: an agent asks in a channel's message from its terminal; the person reads the question under the message,
 /// answers it with `decide`, one choice and several, and the agent is told in its inbox and reads every answer.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_question_asked_in_a_message_is_answered_from_a_terminal_and_whoever_asked_is_told() {
     let rig = Rig::signed_in().await;
     let home = scratch("walls-msgdecide");
@@ -101,7 +101,7 @@ async fn a_question_asked_in_a_message_is_answered_from_a_terminal_and_whoever_a
 
 /// Card 1221: `page blocks` lists a page's layout blocks with their ids, kinds and first words, one inside another
 /// under it, and shows one by its id.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_layout_blocks_are_listed_by_their_ids_from_a_terminal() {
     let rig = Rig::signed_in().await;
     let body = "```section\nid: hero\n# Who we are\n```\n\n````columns\n## Fast\n---\n## Cheap\n```button\nid: start\n\
@@ -141,7 +141,7 @@ async fn a_pages_layout_blocks_are_listed_by_their_ids_from_a_terminal() {
 
 /// Card 1221 (P3): `page web` switches a page's Web page on and off, as its Details and its Design panel do; `show` says
 /// it is on, and anything but `on` or `off` is refused with the usage.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_web_page_switch_is_turned_on_and_off_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["page", "make", "Shop", "--body", "```section\nid: hero\n# Who we are\n```\n"]).await.ok();
@@ -165,7 +165,7 @@ async fn a_pages_web_page_switch_is_turned_on_and_off_from_a_terminal() {
 
 /// Card 1221, P7: `page branch` makes a branch of a page (from the page, or from another branch), lists them, and
 /// chooses one, the page's history naming it; `page show` says which a page has and whose a branch is.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pages_branches_are_made_listed_and_chosen_from_a_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["page", "make", "Shop", "--body", "The shop as it is."]).await.ok();

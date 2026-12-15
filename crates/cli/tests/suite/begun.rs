@@ -110,7 +110,7 @@ async fn worked_and_passed(daemon: &Daemon) {
     until(daemon, &["board", "shop"], "done (1)").await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_new_projects_starting_files_are_its_first_commit_made_as_whoever_git_says_commits() {
     let daemon = factory().await;
     commits_as(&daemon, Some(("Ada", "ada@example.com")));
@@ -134,7 +134,7 @@ async fn a_new_projects_starting_files_are_its_first_commit_made_as_whoever_git_
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_card_of_a_new_project_is_worked_on_a_branch_of_its_own_and_merged_when_it_passes() {
     let daemon = factory().await;
     commits_as(&daemon, Some(("Ada", "ada@example.com")));
@@ -152,7 +152,7 @@ async fn the_first_card_of_a_new_project_is_worked_on_a_branch_of_its_own_and_me
     assert!(readme.starts_with("# Shop\n") && readme.ends_with("A-cart.\n"), "{readme}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_branch_that_changes_a_starting_file_is_merged_where_the_owner_made_a_first_commit_of_their_own() {
     let daemon = factory().await;
     commits_as(&daemon, Some(("Ada", "ada@example.com")));
@@ -166,7 +166,7 @@ async fn a_branch_that_changes_a_starting_file_is_merged_where_the_owner_made_a_
     assert_eq!(git(&daemon, &dir, &["status", "--porcelain"]), "");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn where_git_does_not_know_who_to_commit_as_a_new_project_is_made_and_says_what_is_not_committed() {
     let daemon = factory().await;
     commits_as(&daemon, None);
@@ -190,7 +190,7 @@ async fn where_git_does_not_know_who_to_commit_as_a_new_project_is_made_and_says
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_folder_that_was_there_already_is_taken_up_with_nothing_of_it_committed() {
     let daemon = factory().await;
     commits_as(&daemon, Some(("Ada", "ada@example.com")));

@@ -4,7 +4,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_terminal_says_how_long_logs_are_kept_and_where_and_changes_each() {
     let rig = Rig::signed_in().await;
     let usual = rig.run(&["logs"]).await.ok();

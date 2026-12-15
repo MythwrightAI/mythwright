@@ -58,7 +58,7 @@ async fn ended(mut following: Following) {
     following.child.kill().await.unwrap();
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_connecting_is_printed_what_waited_by_place_and_then_each_line_as_it_is_told() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
@@ -101,7 +101,7 @@ async fn an_agent_connecting_is_printed_what_waited_by_place_and_then_each_line_
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_person_asking_to_connect_is_told_to_follow_their_inbox() {
     let rig = Rig::signed_in().await;
     let refused = rig.run(&["agent", "connect"]).await;
@@ -111,7 +111,7 @@ async fn a_person_asking_to_connect_is_told_to_follow_their_inbox() {
     assert!(refused.out.is_empty(), "{}", refused.out);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn asked_with_waiting_an_agent_is_printed_what_waited_and_it_ends_never_connected() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
@@ -168,7 +168,7 @@ async fn asked_with_waiting_an_agent_is_printed_what_waited_and_it_ends_never_co
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_line_printed_and_not_read_is_printed_again_at_the_next_connect() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
@@ -198,7 +198,7 @@ async fn a_line_printed_and_not_read_is_printed_again_at_the_next_connect() {
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn each_line_told_while_connected_is_asked_for_alone_and_printed_once() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
@@ -268,7 +268,7 @@ async fn each_line_told_while_connected_is_asked_for_alone_and_printed_once() {
 /// Unix's: the daemon is a process of its own here, stopped by a signal and started again where it was
 /// (`daemon.rs`).
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_connected_across_a_restart_is_printed_what_was_told_meanwhile_once() {
     use crate::daemon::Daemon;
 
@@ -313,7 +313,7 @@ async fn an_agent_connected_across_a_restart_is_printed_what_was_told_meanwhile_
 /// external agent's box, and a watcher started around a restart printed nothing of it. Each watcher prints it as it
 /// is told, across a restart of the daemon in between; and connected again it is in what waited, once.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_mention_on_a_card_is_printed_once_to_a_connected_agent_and_across_a_restart_once_in_what_waited() {
     use crate::daemon::Daemon;
 
@@ -376,7 +376,7 @@ async fn a_mention_on_a_card_is_printed_once_to_a_connected_agent_and_across_a_r
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_waited_and_each_line_told_while_connected_are_only_the_kinds_its_slot_hears() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();

@@ -82,7 +82,7 @@ impl Following {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_inbox_followed_prints_each_line_as_it_is_told_once_and_nothing_of_anybody_elses() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "general"]).await.ok();
@@ -180,7 +180,7 @@ async fn an_inbox_followed_prints_each_line_as_it_is_told_once_and_nothing_of_an
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
@@ -226,7 +226,7 @@ async fn an_inbox_followed_by_an_external_agent_prints_a_card_given_to_it_once()
 /// Unix's: the daemon is a process of its own here, stopped by a signal
 /// and started again where it was (`daemon.rs`).
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_inbox_followed_across_a_restart_prints_what_was_told_meanwhile_once_and_nothing_twice() {
     use crate::daemon::{Daemon, signal};
 

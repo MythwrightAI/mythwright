@@ -31,7 +31,7 @@ async fn listed(rig: &Rig) -> String {
     line.unwrap_or_else(|| panic!("walls is not listed:\n{listed}")).to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last_was() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig).await;
@@ -59,7 +59,7 @@ async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last
     assert!(listed(&rig).await.contains("joined, away, last connected "));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_external_agent_whose_following_program_is_killed_is_away_without_waiting_for_a_keep_alive() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig).await;

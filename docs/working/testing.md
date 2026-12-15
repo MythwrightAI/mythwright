@@ -86,6 +86,10 @@ the test program in `crates/hosting/standin`.
   and hashed as hard as a run factory hashes, that was a twentieth of
   the suite. A test of how a password is kept says `Hard` itself
   (`access.rs`). A daemon that is run is never told.
+- A test that asks for a runtime of several threads says how many
+  (`worker_threads = 4` in the API and CLI suites): left unsaid, it is a
+  thread for every processor, and on thirty-two that was thirty-two for
+  each such test among the eight a process runs at once (card 1467).
 - Something that decides by what was measured says what it does when
   nothing was measured: absent is never quietly a pass (a canary stage
   that saw no connection emits `slot.unwatched` in `std/slot`).

@@ -23,7 +23,7 @@ fn beside(app: &Path, source: &str) {
     std::fs::write(app.join("extensions/sample/extension.yaml"), source).unwrap();
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_package_that_came_with_the_program_is_taken_in_place_of_the_installed_copy_when_asked() {
     let cli = brand::CLI;
     let (made, app) = copied("updated");
@@ -107,7 +107,7 @@ fn tracker(version: &str) -> String {
     )
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_package_another_needs_is_not_replaced_by_a_version_that_one_does_not_take() {
     let (made, app) = copied("needed");
     let came = app.join("extensions/tracker/extension.yaml");

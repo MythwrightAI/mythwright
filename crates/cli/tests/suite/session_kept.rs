@@ -25,7 +25,7 @@ fn kept(rig: &Rig) -> std::path::PathBuf {
 /// away, made empty or written into where it is. Each of those is a
 /// moment in which a command reading it finds no session.
 #[cfg(target_os = "linux")]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_session_kept_again_is_put_in_place_whole_and_its_file_is_never_without_one() {
     use notify::event::{EventKind, ModifyKind, RenameMode};
     use notify::{RecursiveMode, Watcher};
@@ -81,7 +81,7 @@ async fn a_session_kept_again_is_put_in_place_whole_and_its_file_is_never_withou
 /// side with others that sign in again and so write it, each with a
 /// session that works. None is told to sign in, and none fails to keep
 /// what it signed in with.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn commands_beside_a_sign_in_that_keeps_its_session_again_all_find_a_session() {
     let rig = Rig::signed_in().await;
     let mut failed = Vec::new();
@@ -109,7 +109,7 @@ async fn commands_beside_a_sign_in_that_keeps_its_session_again_all_find_a_sessi
 /// was refused, among them) is answered as the one before it was, each
 /// time, by a daemon that is the real program as a process of its own.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_kept_session_is_taken_by_a_daemon_started_again_from_the_first_command_after_it() {
     let mut daemon = crate::daemon::Daemon::start("serve").await;
     daemon
@@ -133,7 +133,7 @@ async fn a_kept_session_is_taken_by_a_daemon_started_again_from_the_first_comman
 /// second's took the first's place, and the first's next command went
 /// with no credential. It is said for what it is, with the command that
 /// signs in where it was asked.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_session_kept_with_another_daemon_is_said_where_this_one_asks_for_a_sign_in() {
     let first = Rig::signed_in().await;
     assert!(first.run(&["events", "--topics", "slot.*", "--limit", "20"]).await.code == 0);
