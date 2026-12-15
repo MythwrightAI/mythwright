@@ -39,6 +39,20 @@ async fn set(rig: &Rig, card: &str, who: &str, settings: Value) -> Value {
     rig.send(&format!("/api/board/items/{card}/members"), json!({ "who": who, "set": settings })).await
 }
 
+/// Says `words` naming `helper` on `card`, and waits for what heard it to say it did not ask `helper` (`agent.named`).
+async fn not_asked(rig: &Rig, card: &str, words: &str) {
+    let mark = rig.mark();
+    say(rig, card, words).await;
+    let card = format!("{card}#");
+    rig.event("agent.named", move |event| {
+        event.seq > mark
+            && event.data["slot"] == "helper"
+            && event.data["asked"] == false
+            && event.data["at"].as_str().is_some_and(|at| at.starts_with(card.as_str()))
+    })
+    .await;
+}
+
 async fn members(rig: &Rig, card: &str) -> Value {
     rig.read(&format!("/api/board/items/{card}/members")).await
 }
@@ -320,8 +334,9 @@ async fn an_agent_past_its_spend_limit_on_a_card_stops_there_and_the_card_says_s
         lines[3].1.starts_with("helper has had 1 turn on this card, as many as its Members allow"),
         "{lines:?}"
     );
-    say(&rig, &id, "@helper and again?").await;
-    // Asked once more, nothing more is said: the listener has come past it once the next is said.
+    // Asked once more, nothing more is said. Its limit is raised only once the listener has come past this ask
+    // (card 1491): raised before, the ask is read against the raised limit and answered, a second turn.
+    not_asked(&rig, &id, "@helper and again?").await;
     say(&rig, &id, "Thanks.").await;
     let lines = said(&rig, &id, 6).await;
     assert_eq!(lines.iter().filter(|(by, _)| by == "system").count(), 1, "{lines:?}");
