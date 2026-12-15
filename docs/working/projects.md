@@ -489,6 +489,18 @@ environment holds.
   only to whoever may read it, and the command line prints the command that
   ends each.
 
+## Who made a project, and a name that is taken (card 1462)
+
+- A project's row keeps who made it (`made_by`: a person, an agent, a key by its id as `key:<id>`, or a conductor)
+  and through which door (`made_through`), both said by `project.created` as `by` and `through`.
+- The doors are `the client` (its cookie), `the command line` (which sends `x-door`), `the bot`, `the API`
+  (anything else), `blueprint <name>` (`project.begin` in a step) and the factory's own (`api::state::Door`).
+- The project's page says it under its name (`projectmade.ts`), and `mw project list --who` lists it. A project
+  made before this keeps neither, and says so.
+- A name that is a project's already, by its id or its name whatever its capitals, is refused in a sentence
+  naming that project and who made it (`Projects::taken`), by every door. Nothing is made as `name 2`:
+  `project.begin`'s `anew` means a new project or none.
+
 ## A new project's first steps (card 1422)
 
 Six narrow actions carry a new project from its brief to building, each

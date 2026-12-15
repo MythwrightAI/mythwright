@@ -318,6 +318,41 @@ impl FromRequestParts<App> for Said {
     }
 }
 
+/// Through which door a request came, as what it makes keeps it (card 1462): the client, by the cookie it signs in
+/// with; the command line, which says so; the factory's bot, asking as whoever spoke to it; and otherwise the API,
+/// which a script or another application speaks. Nothing it may do rests on this: its credential alone says that.
+pub struct Door(pub String);
+
+impl Door {
+    pub const CLIENT: &str = "the client";
+    pub const BOT: &str = "the bot";
+    pub const COMMAND_LINE: &str = "the command line";
+    pub const API: &str = "the API";
+
+    /// The door `parts` came through.
+    pub fn of(parts: &Parts, app: &App) -> Door {
+        if parts.extensions.get::<crate::commands::Within>().is_some() {
+            return Door(Door::BOT.into());
+        }
+        if carried(parts, &app.place.cookie).is_some_and(|(_, cookie)| cookie) {
+            return Door(Door::CLIENT.into());
+        }
+        let said = parts.headers.get(served::carried::DOOR).and_then(|said| said.to_str().ok());
+        match said {
+            Some(said) if said == served::carried::COMMAND_LINE => Door(Door::COMMAND_LINE.into()),
+            _ => Door(Door::API.into()),
+        }
+    }
+}
+
+impl FromRequestParts<App> for Door {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, Self::Rejection> {
+        Ok(Door::of(parts, app))
+    }
+}
+
 impl FromRequestParts<App> for Auth {
     type Rejection = ApiError;
 

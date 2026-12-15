@@ -485,6 +485,8 @@ impl Client {
         if let Some(token) = self.sent_token() {
             request = request.bearer_auth(token);
         }
+        // Which door it came through, kept with what it makes (card 1462): nothing it may do rests on it.
+        request = request.header(served::carried::DOOR, served::carried::COMMAND_LINE);
         request.send().await.map_err(|err| {
             if err.is_connect() {
                 format!("nothing is answering at {}; start the daemon with `{}`", self.url, self.start_with())

@@ -245,15 +245,28 @@ pub async fn whoami(client: &Client) -> Result<(), String> {
     Ok(())
 }
 
+/// Who made a project, when and through which door, as `project list --who` says it: what was not kept of one made
+/// before it was, said so.
+fn made(project: &Value) -> String {
+    let when = project["created"].as_i64().map(kernel::flags::moment_of).unwrap_or_default();
+    match (text(project, "made_by"), text(project, "made_through")) {
+        ("", _) => format!("made {when}, by whom not kept"),
+        (by, "") => format!("made {when} by {by}"),
+        (by, door) => format!("made {when} by {by}, through {door}"),
+    }
+}
+
 pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") => {
+            // With who made each, when, and through which door (card 1462): read before anything is asked.
+            let who = args.has("who");
             let projects = client.get("/api/projects").await?;
             show(client, &projects, || {
                 let rows: Vec<Vec<String>> = list(&projects["projects"])
                     .iter()
                     .map(|project| {
-                        vec![
+                        let mut row = vec![
                             text(project, "id").into(),
                             text(project, "name").into(),
                             text(project, "path").into(),
@@ -261,7 +274,11 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                             // up as it stood, whose own files do not stand
                             // in for the behaviours that ship.
                             if project["trusted"] == false { "not trusted" } else { "" }.into(),
-                        ]
+                        ];
+                        if who {
+                            row.push(made(project));
+                        }
+                        row
                     })
                     .collect();
                 if rows.is_empty() {

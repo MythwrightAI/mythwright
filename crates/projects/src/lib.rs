@@ -39,6 +39,7 @@ pub use kernel::walked::{IGNORED_DIRS, entry, stamp_now, walk};
 pub mod aliases;
 mod closed;
 pub mod copied;
+mod created;
 pub mod events;
 mod first;
 mod listed;
@@ -63,12 +64,16 @@ pub const SETUP_OWED: &str = "project.setup.owed";
 pub struct Given {
     pub files: Vec<(String, String)>,
     pub owed: Option<serde_json::Value>,
+    /// Through which door it was asked for (`the client`, `the command line`, `the API`, `blueprint std/starter`): kept with its
+    /// row and said as it is made, beside who asked (card 1462).
+    pub through: Option<String>,
 }
 mod using;
 mod writable;
 mod writing;
 pub use aliases::Alias;
 pub use closed::holds;
+pub use created::made_by;
 pub use first::FirstCommit;
 pub use moving::{Moved, Stop};
 pub use newid::{Changed, Noted};
@@ -103,6 +108,12 @@ pub const SCHEMA: &[&str] = &[
     UPDATE projects SET trusted = 1 WHERE brownfield = 0;
 ",
     aliases::STEP,
+    "
+    -- Who made a project (a person, an agent, a key by its id, a conductor)
+    -- and through which door (card 1462): nothing for one made before this.
+    ALTER TABLE projects ADD COLUMN made_by TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN made_through TEXT NOT NULL DEFAULT '';
+",
 ];
 
 /// The files a project's fleet behaviour may be, at its top and in the
@@ -142,6 +153,11 @@ pub struct Project {
     /// its repository is offered for. Looked at each time it is handed out,
     /// as `folder` is, and kept nowhere.
     pub repository: bool,
+    /// Who made it, as an actor (`user:…`, `agent:…`, `key:…`, `conductor:@`): nothing for one made before this was
+    /// kept.
+    pub made_by: String,
+    /// Through which door it was made: nothing where that is not known.
+    pub made_through: String,
 }
 
 /// A project's folder is one whoever added it said: a repository, or
@@ -210,7 +226,7 @@ pub struct Projects {
     pub(crate) parts: Arc<Mutex<Option<String>>>,
 }
 
-pub const PROJECT: &str = "id, name, path, brownfield, created, trusted";
+pub const PROJECT: &str = "id, name, path, brownfield, created, trusted, made_by, made_through";
 
 pub fn read_project(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
     Ok(Project {
@@ -223,6 +239,8 @@ pub fn read_project(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
         // Said by whoever hands the project out, who knows where the factory keeps its own (`Projects::whose`).
         folder: GIVEN,
         repository: false,
+        made_by: row.get(6)?,
+        made_through: row.get(7)?,
     })
 }
 
@@ -344,214 +362,6 @@ impl Projects {
 
     pub(crate) fn dir(&self, id: &str) -> Result<PathBuf> {
         self.dir_of(id).ok_or_else(|| self.missing(id))
-    }
-
-    /// Adds a project. With no `path` it is created under the projects
-    /// directory and given a starting set of files. With a `path` that
-    /// already has files in it, the directory is adopted exactly as it is.
-    pub async fn create(&self, name: &str, path: Option<PathBuf>, by: &Principal) -> Result<Project> {
-        self.create_with(name, path, by, true).await
-    }
-
-    /// The same, saying whether a project that is made here is given its
-    /// first documents (`docs/overview.md`, `docs/architecture.md`): a
-    /// project whoever adds it wants no library for begins without them.
-    pub async fn create_with(
-        &self,
-        name: &str,
-        path: Option<PathBuf>,
-        by: &Principal,
-        documents: bool,
-    ) -> Result<Project> {
-        self.create_in(name, path, by, documents, None).await
-    }
-
-    /// The same, saying which workspace it is to be in, by its id. With
-    /// none said, or one that is not there, it is in the usual one
-    /// (`workspaces`): its place is written with its row.
-    pub async fn create_in(
-        &self,
-        name: &str,
-        path: Option<PathBuf>,
-        by: &Principal,
-        documents: bool,
-        workspace: Option<&str>,
-    ) -> Result<Project> {
-        Ok(self.create_begun(name, path, by, documents, workspace, None).await?.0)
-    }
-
-    /// The same, with what came of committing the files it was started
-    /// with, where the factory made its folder a repository (`first`):
-    /// said to whoever added it, as it is made, and kept nowhere.
-    pub async fn create_begun(
-        &self,
-        name: &str,
-        path: Option<PathBuf>,
-        by: &Principal,
-        documents: bool,
-        workspace: Option<&str>,
-        owed: Option<serde_json::Value>,
-    ) -> Result<(Project, Option<FirstCommit>)> {
-        self.create_given(name, path, by, documents, workspace, Given { owed, ..Given::default() }).await
-    }
-
-    /// The same, with files of the factory's own written beside what a new
-    /// project starts with, where its folder is made (each `(path, text)`,
-    /// in place of a starting file of the same path): in its first commit
-    /// with them.
-    pub async fn create_given(
-        &self,
-        name: &str,
-        path: Option<PathBuf>,
-        by: &Principal,
-        documents: bool,
-        workspace: Option<&str>,
-        given: Given,
-    ) -> Result<(Project, Option<FirstCommit>)> {
-        let Given { files: given, owed } = given;
-        by.require("projects:write")?;
-        if let Some((wrong, _)) = given.iter().find(|(path, _)| !own::is_safe_name(path)) {
-            return Err(Error::invalid(format!("`{wrong}` is not a path within a project's folder")));
-        }
-        let name = name.trim().to_string();
-        let id = kernel::text::slug(&name);
-        if id.is_empty() {
-            return Err(Error::invalid("a project needs a name with at least one letter or digit"));
-        }
-        // Its address is `/<id>`, which is never one of the factory's own (`kernel::paths`).
-        if let Some(why) = kernel::paths::refused(&id) {
-            return Err(Error::invalid(why));
-        }
-        if self.dir_of(&id).is_some() {
-            return Err(Error::conflict(format!("there is already a project called `{id}`")));
-        }
-        if let Some(other) = self.former(&id) {
-            return Err(Error::conflict(newid::taken_before(&id, &other)));
-        }
-        let dir = match path {
-            Some(path) if path.is_absolute() => {
-                // A folder that is already somewhere is whoever's it is:
-                // taking one up puts every file in it within reach of
-                // anyone who may read a project.
-                by.require("admin")?;
-                self.outside_the_factory(&path)?;
-                // Said here, in words: making the folder would only say that something is there.
-                if path.is_file() {
-                    return Err(Error::invalid(format!(
-                        "{} is a file, and a project is a folder. Say the folder it is in, or leave the path \
-                         out and the project is made where the factory keeps projects",
-                        path.display()
-                    )));
-                }
-                path
-            }
-            Some(_) => return Err(Error::invalid("a project's path must be absolute")),
-            None => self.root.join(&id),
-        };
-        let (scaffold_dir, scaffold_name) = (dir.clone(), name.clone());
-        let (holdings, commits) = (self.holdings(), self.commits_first());
-        let (brownfield, first_commit) = blocking(move || {
-            // Before anything is written: a directory that is refused is left as it was.
-            if let Some(holdings) = holdings {
-                holdings.take(&scaffold_dir)?;
-            }
-            std::fs::create_dir_all(&scaffold_dir)?;
-            let has_files = std::fs::read_dir(&scaffold_dir)?.next().is_some();
-            // A folder that has anything in it is somebody's: nothing is
-            // written there, and nothing of theirs is committed for them.
-            if has_files {
-                return Ok((true, None));
-            }
-            let mut written = Vec::new();
-            let mut files = templates::project(&scaffold_name, documents);
-            files.retain(|(path, _)| !given.iter().any(|(own, _)| own == path));
-            files.extend(given);
-            for (path, content) in files {
-                let target = scaffold_dir.join(&path);
-                if let Some(parent) = target.parent() {
-                    std::fs::create_dir_all(parent)?;
-                }
-                std::fs::write(target, content)?;
-                written.push(path);
-            }
-            // A new project is a repository from the start, with what it
-            // was started with as its first commit, so that lanes can
-            // branch it and merge into it (`first`). Not having git is not
-            // an error.
-            let made = kernel::git::git(&scaffold_dir)
-                .args(["init", "--quiet", "--initial-branch=main"])
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status();
-            if !commits || !made.is_ok_and(|made| made.success()) {
-                return Ok((false, None));
-            }
-            Ok((false, Some(first::commit(&scaffold_dir, &scaffold_name, written))))
-        })
-        .await?;
-
-        let project = Project {
-            id: id.clone(),
-            name,
-            path: dir.to_string_lossy().into_owned(),
-            brownfield,
-            // What the factory wrote itself it can stand behind; a folder
-            // that was already there was written by somebody else.
-            trusted: !brownfield,
-            created: self.journal.now_ms(),
-            folder: Self::folder_of(&real(&self.root), &dir),
-            repository: dir.join(".git").exists(),
-        };
-        // A project has a journal of its own from before anything is
-        // said or kept of it, where the factory keeps its projects'
-        // journals apart (`journal::Journal::own`). One whose tables
-        // the factory's own journal holds (a project of a factory from
-        // before, taken away and added again) is given one that keeps
-        // what is run for it and no more: its rows stay where they
-        // are, whole, until its owner has the project moved apart
-        // (`studio::apart::makes`).
-        self.journal.own(&id).await?;
-        // Where it is, and what is there now, are known before it is said to be: whatever hears it finds its
-        // folder, and the first scan reports only what changes after.
-        self.hold_dir(&id, &dir, project.trusted);
-        if let Err(err) = self.snapshot(&id, false).await {
-            self.unmade(&id).await;
-            return Err(err);
-        }
-        let mut data =
-            json!({ "project": id, "name": project.name, "path": project.path, "brownfield": brownfield });
-        if let Some(first) = first_commit.as_ref().filter(|first| !first.commit.is_empty()) {
-            data["committed"] = json!(first.commit);
-        }
-        let (row, placing, asked) = (project.clone(), self.placed.anew(), workspace.map(str::to_string));
-        let placer = Source::actor(by.actor());
-        // Its row and that it was made are one write: a daemon stopped anywhere leaves both or neither, and
-        // whatever hears projects made (a project's conductor, its repository followed, the search of its
-        // files) is never left with one nobody said.
-        let written = self.journal.write(move |writing| {
-            writing.transaction().execute(
-                "INSERT INTO projects (id, name, path, brownfield, created, trusted) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![row.id, row.name, row.path, row.brownfield, row.created, row.trusted],
-            )?;
-            // And its place, with what is said of that: all of it or none (`placed`).
-            placing(writing, &row.id, asked.as_deref(), &placer)?;
-            // And what it is to be given, so that a stop before it is begun leaves it owed (`SETUP_OWED`).
-            if let Some(owed) = &owed {
-                writing.keep(SETUP_OWED, &row.id, owed)?;
-            }
-            writing.say_here("project.created", placer, data)?;
-            Ok(())
-        });
-        if let Err(err) = written.await {
-            self.unmade(&id).await;
-            return Err(match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("{} is already a project", dir.display()))
-                }
-                _ => err,
-            });
-        }
-        Ok((project, first_commit))
     }
 
     /// Refuses a folder to be taken up as a project when it holds the

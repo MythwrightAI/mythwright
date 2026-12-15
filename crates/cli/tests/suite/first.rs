@@ -59,6 +59,14 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
     let back = rig.run(&["trash", "restore", trashed]).await.ok();
     assert!(back.starts_with("gave back project `Plain`"), "{back}");
     assert!(rig.run(&["project", "list"]).await.ok().contains("plain"));
+    // Who made each, through which door, and a name that is taken refused (card 1462).
+    let who = rig.run(&["project", "list", "--who"]).await.ok();
+    let plain = who.lines().find(|line| line.starts_with("plain")).unwrap_or_default();
+    assert!(plain.contains(" by user:") && plain.ends_with("through the command line"), "{who}");
+    let taken = rig.run(&["project", "create", "--bare", "Plain"]).await;
+    assert_ne!(taken.code, 0);
+    let taken = taken.err;
+    assert!(taken.contains("there is already a project Plain (`plain`"), "{taken}");
     // Kept for nought days, a project is forgotten as it always was.
     rig.run(&["trash", "--keep", "0"]).await.ok();
     assert_eq!(

@@ -347,6 +347,8 @@ impl Projects {
             created: kept["created"].as_i64().unwrap_or(entry.at),
             folder: crate::GIVEN,
             repository: false,
+            made_by: text("made_by"),
+            made_through: text("made_through"),
         };
         if project.id.is_empty() || project.path.is_empty() {
             return Err(Error::internal(format!("what is kept of `{}` cannot be read", entry.thing)));
@@ -388,8 +390,17 @@ impl Projects {
         // Its row back and that it was made again are one write, with its leaving the Trash.
         let written = self.journal.write(move |writing| {
             writing.transaction().execute(
-                &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"),
-                params![row.id, row.name, row.path, row.brownfield, row.created, row.trusted],
+                &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"),
+                params![
+                    row.id,
+                    row.name,
+                    row.path,
+                    row.brownfield,
+                    row.created,
+                    row.trusted,
+                    row.made_by,
+                    row.made_through
+                ],
             )?;
             if let Some(placing) = placing {
                 placing(writing, &row.id, workspace.as_deref(), &Source::actor(&actor))?;

@@ -27,6 +27,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("path", String, "where its files are")
             .field("brownfield", Bool, "the folder was there before, with files in it")
             .maybe("committed", String, "its first commit, short: the files the factory started it with, committed as it was made")
+            .maybe("by", String, "who made it, as an actor: a person, an agent, a key by its id (`key:…`) or a conductor")
+            .maybe("through", String, "through which door it was made: `the client`, `the command line`, `the API`, `the bot` or `blueprint <name>`")
             .maybe("restored", Bool, "that it was given back from the Trash, where it was forgotten"),
         EventSpec::new("project.removed", "A project was taken away.").field("project", String, "its id"),
         EventSpec::new(

@@ -141,6 +141,9 @@ export interface Project {
   folder?: 'given' | 'own';
   /** Whether its folder is a git repository of its own, which has a Git page. A daemon from before says nothing of it. */
   repository?: boolean;
+  /** Who made it, as an actor (`user:…`, `agent:…`, `key:…`), and through which door (card 1462): empty for one made before that was kept. */
+  made_by?: string;
+  made_through?: string;
 }
 export interface Entry {
   path: string;

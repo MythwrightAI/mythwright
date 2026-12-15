@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{required, text};
 use crate::handed;
 use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::state::{App, Auth, Door};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -52,6 +52,7 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
 async fn project_create(
     State(app): State<App>,
     Auth(who): Auth,
+    Door(door): Door,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let path = text(&body, "path").map(std::path::PathBuf::from);
@@ -78,8 +79,10 @@ async fn project_create(
     let (name, projects) = (required(&body, "name")?, &app.studio.projects);
     // What it is to be given is written with its row, and owed until it is begun (`setup::owed`, card 1416).
     let owed = asked.as_deref().and_then(|rows| setup::owed::owing(rows, &who));
+    // And through which door it was asked for, kept with whoever asked (card 1462).
+    let given = projects::Given { owed, through: Some(door), ..projects::Given::default() };
     let (project, first_commit) =
-        projects.create_begun(name, path, &who, documents, workspace.as_deref(), owed).await?;
+        projects.create_given(name, path, &who, documents, workspace.as_deref(), given).await?;
     let mut answer = json!(project);
     // Whether what the factory started it with is its first commit, and
     // what to do where it is not.
