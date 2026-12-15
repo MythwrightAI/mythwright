@@ -464,8 +464,9 @@ try {
   await row.click();
   const about = panel.locator('.external-about');
   await about.waitFor();
+  // Nothing follows as it, but it has asked the factory things since (its card's, its comment): working, not away (card 1490).
   const away = await about.locator('.external-presence').innerText();
-  expect(`its card to say it is away and what that means, got "${away}"`, /^Away, last connected .+: nothing answers what is said to it until it connects again$/.test(away));
+  expect(`its card to say it is working and what that means, got "${away}"`, /^Working: it asked the factory something (just now|\dm ago), and reads what is said to it as it works$/.test(away));
   const facts = await about.locator('.context-facts').innerText();
   expect(`it to be said to run outside, with nothing of a wall or a model (the agent here is called walls), and what it works with (card 1346), got "${facts}"`, facts.includes('this factory starts no program for it') && !/\bwall\b|\bmodel\b|May do|Approval mode/i.test(facts) && facts.includes('Works with'));
   expect(`the cards given to it to be listed, got "${await about.locator('.external-cards').innerText()}"`, (await about.locator('.external-cards').innerText()).includes(first) && (await about.locator('.external-cards').innerText()).includes(second));
