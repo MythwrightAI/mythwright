@@ -233,6 +233,23 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
         }));
     }
     let blueprint = said(args, "blueprint").unwrap_or_else(|| INTERVIEW.to_string());
+    // Asked again, the interview begun is found, whether it still runs or ended done, and not begun again: a guided
+    // process ends with its last step (card 1488), and one asked between the two would be begun twice.
+    let filter = runner::ProcessFilter {
+        project: Some(project.clone()),
+        roots_only: true,
+        limit: 1000,
+        ..runner::ProcessFilter::default()
+    };
+    let interviews: Vec<runner::ProcessInfo> =
+        cx.engine().processes(filter).await?.into_iter().filter(|one| one.key == "interview").collect();
+    let live = interviews.iter().find(|one| one.status.is_live());
+    let done = interviews.iter().find(|one| one.status == runner::InstanceStatus::Done);
+    if let Some(had) = live.or(done) {
+        return Ok(
+            json!({ "instance": had.id, "found": true, "started": true, "mode": mode, "blueprint": blueprint }),
+        );
+    }
     let mut params: Map<String, Value> =
         args.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     params.insert("project".into(), json!(project));
@@ -247,7 +264,7 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
         behaviour: blueprint.clone(),
         source: None,
         params,
-        // Asked again, the interview begun is found, not begun twice.
+        // Keyed so that one begun as this asks is found by what asks next.
         key: Some("interview".into()),
         parent: None,
         target: None,
