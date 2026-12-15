@@ -74,6 +74,8 @@ async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made
 {
     let rig = rig().await;
     rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.run(&["project", "mode", "learn", "agent"]).await.ok();
     let body = "# Scaling out\n\n## Load\n\nRequests queue when load rises past what one machine serves.\n";
     let made = rig.run(&["page", "make", "Scaling", "out", "--body", body, "--project", "learn"]).await.ok();
     let id = made.split_whitespace().nth(1).expect(&made).to_string();

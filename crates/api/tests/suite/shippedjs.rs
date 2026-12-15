@@ -36,6 +36,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/agent-reactions", "3"),
     ("std/guided", "1"),
     ("std/guided-step", "1"),
+    ("std/simulate", "1"),
 ];
 
 #[test]

@@ -31,6 +31,20 @@ use crate::Topics;
 /// The blueprint that asks an agent for a visual.
 pub const BEHAVIOUR: &str = "std/visualise";
 
+/// The blueprint that makes a simulation of a project's page, as a guided process (card 1424): it took over
+/// [`BEHAVIOUR`]'s simulations, which keeps a page of no project's, which has no table to sweep into.
+pub const SIMULATE: &str = "std/simulate";
+
+/// What makes a visual of `kind`, of a page of a project run in `mode` (`typed::run_mode`), or of none: a
+/// simulation of a project whose work a guided process runs is [`SIMULATE`]'s, and the rest [`BEHAVIOUR`]'s, the
+/// agent making it in one turn by its own judgment.
+pub fn maker(kind: &str, mode: Option<&str>) -> &'static str {
+    match kind == "simulation" && mode.is_some_and(typed::run_mode::guided) {
+        true => SIMULATE,
+        false => BEHAVIOUR,
+    }
+}
+
 /// The most pages a page is looked for its project above, through the pages it is under.
 const DEEPEST: usize = 64;
 
@@ -175,7 +189,11 @@ impl Topics {
         .await?;
         let one = kept.ok_or_else(|| Error::internal("the visual asked for was not kept"))?;
         // Asked of its agent as whoever asked for it, in the page's project (or none); each asking a key of its own.
-        let mut apply = Apply::new(BEHAVIOUR, asker);
+        let mode = match &project {
+            Some(project) => Some(self.studio.run_mode(project).await?),
+            None => None,
+        };
+        let mut apply = Apply::new(maker(&one.kind, mode), asker);
         apply.project = project.clone();
         apply.key = Some(visual::key_of(&found.id, &one));
         apply.environment = under;
@@ -197,6 +215,12 @@ impl Topics {
             ("asked_at", json!(one.at)),
         ] {
             params.insert(key.into(), value);
+        }
+        // A simulation made as a guided process is asked what a visual is of, and not how it is drawn.
+        if apply.behaviour == SIMULATE {
+            for key in ["kind", "shows"] {
+                params.remove(key);
+            }
         }
         apply.params = params;
         if let Err(not) = engine.apply(apply).await {
@@ -255,14 +279,17 @@ impl Topics {
         let shown = self.came_out(&found.id, id, outcome, by).await?;
         if let Some(engine) = &self.engine {
             let key = visual::key_of(&found.id, &one);
-            let filter = ProcessFilter {
-                live_only: true,
-                project: Some(one.project.clone()).filter(|project| !project.is_empty()),
-                behaviour: Some(BEHAVIOUR.into()),
-                ..ProcessFilter::default()
-            };
-            for running in engine.processes(filter).await?.into_iter().filter(|running| running.key == key) {
-                engine.stop(&running.id).await?;
+            // Whichever made it: the project's mode may have changed since it was asked for.
+            for behaviour in [BEHAVIOUR, SIMULATE] {
+                let filter = ProcessFilter {
+                    live_only: true,
+                    project: Some(one.project.clone()).filter(|project| !project.is_empty()),
+                    behaviour: Some(behaviour.into()),
+                    ..ProcessFilter::default()
+                };
+                for running in engine.processes(filter).await?.into_iter().filter(|running| running.key == key) {
+                    engine.stop(&running.id).await?;
+                }
             }
         }
         Ok(shown)
@@ -289,10 +316,10 @@ impl Topics {
         // whether one is live, and what it ended with where it is over. A key applied twice is live where either is.
         let mut makers: HashMap<String, (bool, Option<String>)> = HashMap::new();
         let projects: BTreeSet<&str> = making.iter().map(|(_, one)| one.project.as_str()).collect();
-        for project in projects {
+        for (project, behaviour) in projects.into_iter().flat_map(|project| [(project, BEHAVIOUR), (project, SIMULATE)]) {
             let filter = ProcessFilter {
                 project: Some(project.to_string()).filter(|project| !project.is_empty()),
-                behaviour: Some(BEHAVIOUR.into()),
+                behaviour: Some(behaviour.into()),
                 limit: EVERY,
                 ..ProcessFilter::default()
             };

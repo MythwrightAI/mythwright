@@ -53,7 +53,7 @@ var meta = {
     { name: "reasons", kind: "list", default: [], says: "What the checks found last, where the step is worked again after `again`." },
     { name: "changes", kind: "text", default: "", says: "What a person asked for last, where the step is worked again after `again`." },
   ],
-  does: ["text.put", "agent.task", "inbox.tell", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked"],
+  does: ["text.put", "agent.task", "inbox.tell", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked", "sim.check"],
   holds: ["agents", "channels", "records", "projects"],
   ends: ["next", "back", "skip", "stop", "again"],
   cases: [
@@ -244,7 +244,7 @@ Steps.prototype.both = function (first, second) {
 var HANDED_ON_AT = 200;
 
 // What each check means, given the step's row and what was read for it; each a sentence a way it fails.
-var CHECKS = ["file", "sections", "tickets", "team"];
+var CHECKS = ["file", "sections", "tickets", "team", "sim"];
 
 // What a step that waits for a person whatever the mode does, as its gate says it.
 var DOES = { spend: "spends", publish: "publishes", "delete": "deletes" };
@@ -326,6 +326,10 @@ function checked(s, step, about, round) {
     } else if (check === "tickets") {
       content = file(check);
       if (content !== null) said("tickets", "tickets.checked", { content: content, milestones: list(step.milestones) });
+    } else if (check === "sim") {
+      // A simulation's model: it keeps to the contract, run headless (`sim.check`, `visuals.md`).
+      content = file(check);
+      if (content !== null) said("sim", "sim.check", { source: content });
     } else if (check === "team") {
       // A project with no fleet has neither table: that it has no team is what the check says.
       var agents = s.tried("agents-" + round, "rows.read", { project: about.project, collection: "agents" });

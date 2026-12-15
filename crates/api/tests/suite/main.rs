@@ -440,6 +440,7 @@ mod shownviews;
 mod shutting;
 mod sidekept;
 mod signins;
+mod simulating;
 mod simulation;
 mod site;
 mod sittings;

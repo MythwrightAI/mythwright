@@ -187,6 +187,10 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("guided/changes.md"),
     shipped!("guided/file.md"),
     shipped!("guided/reasons.md"),
+    // What the steps of a simulation ask its agent (`std/simulate`).
+    shipped!("simulate/brief.md"),
+    shipped!("simulate/model.md"),
+    shipped!("simulate/view.md"),
     // What an agent is asked for a visual of a page in (`std/visualise`).
     ("std/prompts/visualise.md", include_str!("../../../behaviours/std/prompts/visualise.md")),
     (

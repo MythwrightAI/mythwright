@@ -35,7 +35,7 @@ var FIELDS = {
   // An agent by its name, or `role:<role>`: whoever works the step. The process's agent where it says none.
   who: { type: "text" },
   // The checks that hold the step, each a fixed thing with a sentence for each way it fails: `file`, `sections`,
-  // `tickets`, `team`.
+  // `tickets`, `team`, `sim` (its file a simulation's model that keeps to the contract).
   checks: { type: "list" },
   file: { type: "text" },
   // The sections its file is to have (`sections`), and the milestones its plan's tickets may be for (`tickets`).
@@ -73,8 +73,10 @@ var meta = {
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`." },
     { name: "from", kind: "text", default: "", says: "The row it begins at, by its id: where a process handed on goes on. The first step where none is said." },
     { name: "approved", kind: "list", default: [], says: "The steps already approved, by their rows' ids, where a process handed on goes on." },
+    { name: "defaults", kind: "list", default: [], says: "The steps its table is given where it has none, each its cells as a row says them: what a blueprint built on it starts with, which a person then edits." },
+    { name: "changes", kind: "text", default: "", says: "What a person asked for, given to the first step it works: where a process built on it goes back to a step with changes." },
   ],
-  does: ["collection.ensure", "rows.read"],
+  does: ["collection.ensure", "rows.read", "record.add"],
   holds: ["records", "projects", "blueprints"],
   ends: ["done", "stopped"],
   cases: [
@@ -239,6 +241,18 @@ function next(view) {
       name: table, project: about.project, steers: "agents", fields: FIELDS,
       views: (function () { var v = {}; v[table] = { kind: "table" }; return v; })(),
     });
+    // A table with no steps is given the defaults it was handed, once: a person edits them from then on.
+    if ((about.defaults || []).length) {
+      var had = s.need("had", "rows.read", { project: about.project, collection: table });
+      if (!(had.rows || []).length) {
+        var seeded = { key: "seeded", must: true, do: "record.add", with: {}, each: about.defaults.map(function (row) {
+          return { project: about.project, collection: table, fields: row };
+        }) };
+        s.decided.push(seeded);
+        var one = s.done.seeded;
+        if (!one || one.status !== "ended") throw WAIT;
+      }
+    }
     // Where its agent decides or a person directs the work, there is no guided process: it works no step.
     if (!about.mode) {
       var moded = s.tried("mode", "rows.read", { project: about.project, collection: "run-mode" });
@@ -271,6 +285,7 @@ function next(view) {
         channel: about.channel, agent: about.agent, mode: about.mode, rounds: about.rounds, within: about.within,
         waits: about.waits,
       };
+      if (n === 0 && about.changes) given.changes = about.changes;
       if (at && at.went === "again" && at.row === step.id) {
         if (at.reasons && at.reasons.length) given.reasons = at.reasons;
         if (at.changes) given.changes = at.changes;

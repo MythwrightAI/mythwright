@@ -4023,6 +4023,10 @@ withdraws the approval of that step and of every one after it; or Stop.
 The process ends `done` with `approved` and `skipped` (rows' ids), or
 `stopped`.
 
+**A table with no steps** is given the rows its caller hands it
+(`defaults`), once; and a process begun at a step (`from`) may hand that
+step a person's words (`changes`): what `std/simulate` builds on.
+
 **Tested** by the API suite's `guided.rs`: three steps under autopilot with
 no press, a step that publishes waiting under autopilot, each gate pressed
 under guided with changes asked reaching the agent, an agent refused a
@@ -4032,6 +4036,37 @@ ceiling. `guidedplayed.rs` plays three steps under guided stopped at each
 place it is asked to try. `guidedchecked.rs` has a failed check's sentence
 reach the agent's next round and then the person, and the team check fail
 a project with no team and a team with nobody to review.
+
+## As built: a simulation as a guided process (`std/simulate`, card 1424)
+
+A page of a project asked for a simulation of a section has it made by
+`std/simulate` 1, which took over `std/visualise`'s `kind: simulation`
+(spec @-topics-1377, choice 12). `std/visualise` keeps passage explainers,
+a page of no project's simulation, and a simulation of a project run as
+`agent` or `direct`, made in one turn (`topics::visuals::maker`).
+
+- **Its steps are `std/guided`'s**, over a table of its own
+  (`<name>-steps`), given three rows where it has none (`defaults`): the
+  brief (`file`, `sections`: *What it simulates*, *Parameters*, *Measures*),
+  the model (`file`, `sim`) and the view (`file`). Their words are files
+  (`simulate/brief.md`, `model.md`, `view.md`), put together at once.
+- **`sim`** is a check a step's row names (`std/guided-step`): its file
+  read, and held to the simulation contract by `sim.check` (`visuals.md`).
+- **The run** is `sim.sweep` over `seeds` (1, 2 and 3) and each value of
+  `sweep`, `steps` each, at most `most` runs: a row a run in `<name>-runs`,
+  its seed, its parameters and its measures at its last step.
+- **Review** is a gate under the project's `guided`: Approve, Changes asked
+  (back to the model with their words, through `std/guided`'s `from` and
+  `changes`, and swept again) or Stop. Under `autopilot` none is asked.
+- **Publishing is one action**: the page told it is made (`topic.visual`),
+  a page of its findings made under it (each set's mean over its seeds),
+  and made a web page (`page_web`) only where `public` asked, after a
+  person presses Publish whatever the mode.
+
+**Tested** by the API suite's `simulating.rs`; the tests of a one-turn
+simulation (`visualasked.rs`, `docvisual.rs`, `visualunder.rs`,
+`topicvisuals.rs`, the CLI suite's `visualised.rs` and `visualunder.rs`,
+the `visualise` walk) run their project as `agent`.
 
 ## Questions the design left open, answered
 

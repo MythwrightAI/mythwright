@@ -78,7 +78,7 @@ pub const SCRIPTED: &[(&str, &[&str])] = &[
 ];
 
 /// The shipped scripts that declare only a table named by whoever applies them.
-pub const SCRIPTS_GIVEN: &[&str] = &["std/table", "std/fill", "std/council", "std/guided"];
+pub const SCRIPTS_GIVEN: &[&str] = &["std/table", "std/fill", "std/council", "std/guided", "std/simulate"];
 
 /// Each table the program declares itself, outside a behaviour (`Collections::ensure` called from Rust with a name
 /// of its own). The suite reads every call and holds it to this list.
