@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::connected::{PROPOSES, ended, waiting};
+use crate::filled::at_version;
 use crate::simulation::{Came, Place, Play, Scenario, simulate};
 
 const CUSTOMERS: &str = "name,email,joined,plan,age
@@ -288,7 +289,7 @@ async fn a_changed_shape_writes_nothing_until_the_next_version_is_approved_and_t
     assert_eq!((synced["came"].as_str(), synced["changed"].as_u64()), (Some("synced"), Some(2)), "{synced}");
     let fields = table_of(&rig, &table).await["fields"].to_string();
     assert!(fields.contains("\"city\""), "{fields}");
-    assert_eq!(rig.read(&format!("/api/fills/shop/{name}")).await["version"], 2);
+    assert_eq!(at_version(&rig, &format!("/api/fills/shop/{name}"), 2).await["version"], 2);
     // Read again as it is now, the shape approved is the file's: nothing is asked.
     let same = came(&rig, &sync(&rig, &name).await).await;
     assert_eq!(same["came"], "same", "{same}");
@@ -310,7 +311,7 @@ async fn a_file_connected_once_is_kept_in_sync_by_a_field_no_two_rows_share_and_
     let (status, said) = rig.post("/api/fills/shop/Clients/keep", json!({ "key": "nope" })).await;
     refused(status, said, StatusCode::BAD_REQUEST, "is none of the fields Clients writes");
     rig.send("/api/fills/shop/Clients/keep", json!({ "key": "email" })).await;
-    let kept = rig.read("/api/fills/shop/Clients").await;
+    let kept = at_version(&rig, "/api/fills/shop/Clients", 2).await;
     assert_eq!(
         (kept["version"].as_u64(), kept["contract"]["sync"]["key"].as_str()),
         (Some(2), Some("email")),
