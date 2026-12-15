@@ -157,10 +157,10 @@ async fn asked_with_waiting_an_agent_is_printed_what_waited_and_it_ends_never_co
         (&"@walls hang the gate".into(), &"#general".into())
     );
 
-    // It opened no stream: the agent was never connected by it.
+    // It opened no stream: the agent was never connected by it, and having asked, it is working (card 1490).
     let listed = rig.run(&["agent", "list"]).await.ok();
     let line = listed.lines().find(|line| line.starts_with("walls")).unwrap_or_default();
-    assert!(line.contains("joined, away, never connected"), "{listed}");
+    assert!(line.contains("joined, working"), "{listed}");
 
     // A person asking is told to read their own inbox, as connecting is.
     let refused = rig.run(&["agent", "connect", "--waiting"]).await;

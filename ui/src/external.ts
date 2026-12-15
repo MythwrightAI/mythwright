@@ -26,6 +26,10 @@ export interface Standing {
   last_connected?: number | null;
   /** Whether that was until the factory stopped without a word, which is all that is known of when it left. */
   until_stopped?: boolean;
+  /** When it last asked anything under its own credential, where it is working with no stream open (card 1490). */
+  working?: number | null;
+  /** When it last asked anything while it was working, where it is not working now and ever was. */
+  last_worked?: number | null;
 }
 
 /** As much of an agent as this reads. */
@@ -94,26 +98,37 @@ export function within(until: number, now: number): string {
 }
 
 /**
- * Whether one is connected, or when it last was, in a few words: connected says an event stream is open under its
- * own credential and no more (`agents::connected` in the daemon).
+ * Whether one is connected, working, or when it last was either, in a few words: connected says an event stream is
+ * open under its own credential and no more; working, that it asked something under it lately, with none open
+ * (`agents::connected` in the daemon, card 1490).
  */
 export function presenceOf(external: Standing | null | undefined, now: number): string {
   if (external?.connected) return 'connected';
-  const last = external?.last_connected ?? null;
-  if (last === null) return 'away, never connected';
-  return `away, last connected ${ago(last, now)}${external?.until_stopped ? ' until the factory stopped' : ''}`;
+  if (external?.working) return 'working';
+  const connected = external?.last_connected ?? null;
+  const worked = external?.last_worked ?? null;
+  if (worked !== null && (connected === null || worked > connected)) return `away, last working ${ago(worked, now)}`;
+  if (connected === null) return 'away, never connected';
+  return `away, last connected ${ago(connected, now)}${external?.until_stopped ? ' until the factory stopped' : ''}`;
 }
 
 /** What its card says of whether it is connected, where it has joined and is in: what it means for whoever reads it. */
 export function presenceSaid(slot: Outside, now: number): string | null {
   if (!slot.active || !slot.external?.joined) return null;
   if (slot.external.connected) return 'Connected: it is following what the factory tells it';
+  if (slot.external.working) return `Working: it asked the factory something ${ago(slot.external.working, now)}, and reads what is said to it as it works`;
   return `${presenceOf(slot.external, now).replace(/^away/, 'Away')}: nothing answers what is said to it until it connects again`;
 }
 
-/** Whether it is away: joined, in, and with no stream open. */
+/** What a list of who is somewhere marks beside one, where it has joined and is in: away, working with no stream open, or nothing for connected. */
+export function markOf(slot: Outside): 'away' | 'working' | null {
+  if (isAway(slot)) return 'away';
+  return slot.active && slot.external?.joined && !slot.external.connected && slot.external.working ? 'working' : null;
+}
+
+/** Whether it is away: joined, in, with no stream open, and not working. */
 export function isAway(slot: Outside): boolean {
-  return slot.active && !!slot.external?.joined && !slot.external.connected;
+  return slot.active && !!slot.external?.joined && !slot.external.connected && !slot.external.working;
 }
 
 /** How one stands, in a few words: whether it has joined, whether an invitation waits, and whether it is connected. */

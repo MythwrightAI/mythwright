@@ -137,6 +137,7 @@ the session is not sent."
 {cli} agent hears <name> [<kinds>|every]
 {cli} --as <name> [--url ADDRESS] agent connect [--waiting | --wait SECONDS] [--json]
 {cli} agent grace <name> [<duration>|usual]
+{cli} agent active-for [<duration>|usual]
 {cli} agent role <name> [<role>|none]
 {cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
@@ -218,6 +219,15 @@ the channel and in no conversation it is in, is told so in their message's
 thread by the channel's conductor (the factory's bot in a channel of no
 project), once a thread each time it is away: nothing answers for it until
 it connects again, and it sees what was said then.
+
+One that works through this command alone, with no stream open, is
+working: anything it asks with its own credential says so at once, and it
+is away again once `agent active-for` goes by with nothing asked, 15m
+unless said (`0s` for never, a day at most). Connected stands over
+working, and a last stream that closes leaves it working only where it
+asked anything after it closed. Nobody is told in a thread that it is away
+while it works. Whoever may change agents says how long, never an
+external agent; `{cli} agent list` says `working` where it is.
 
 `agent connect`, asked as the agent and kept running, is how it is told as
 it happens. It first prints what waited: every line of its inbox it has

@@ -172,8 +172,10 @@ pub const HERE: &[&str] = &[
     "identity.member.",
     "topic.",
     "code.",
-    // Whether an external agent is connected is kept with its slot, which is the factory's (`agents::connected`).
+    // Whether an external agent is connected or working is kept with its slot, which is the factory's
+    // (`agents::connected`).
     "agent.slot.connected",
+    "agent.slot.working",
     "agent.slot.away",
 ];
 

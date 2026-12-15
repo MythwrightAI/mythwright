@@ -154,7 +154,8 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     let words: Vec<&str> = line.split_whitespace().collect();
     assert_eq!(words[..5], ["walls", "external", "shop", "active", "joined,"], "{listed}");
     assert!(
-        line.ends_with("joined, away, never connected; holds what an agent usually does, and its own inbox"),
+        // Never connected, but working: it asked all of the above (card 1490).
+        line.ends_with("joined, working; holds what an agent usually does, and its own inbox"),
         "{listed}"
     );
 
@@ -168,10 +169,7 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     as_walls(&["board", "shop"]).await.ok();
     assert_eq!(std::fs::read_to_string(&files[0]).unwrap(), token);
     assert!(
-        rig.run(&["agent", "list"])
-            .await
-            .ok()
-            .contains("joined, away, never connected; holds board:read, projects:read")
+        rig.run(&["agent", "list"]).await.ok().contains("joined, working; holds board:read, projects:read")
     );
     // There is nothing of it to try.
     let tried = rig.run(&["agent", "try", "walls"]).await;

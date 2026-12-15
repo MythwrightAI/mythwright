@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { didOf, externalDoing, givenTo, inHand, isAway, isExternal, joinCommand, nameOf, offeredScopes, presenceOf, presenceSaid, standingOf, within } from './external.ts';
+import { didOf, externalDoing, givenTo, inHand, isAway, isExternal, joinCommand, markOf, nameOf, offeredScopes, presenceOf, presenceSaid, standingOf, within } from './external.ts';
 import type { Outside, Said } from './external.ts';
 
 const NOW = Date.UTC(2026, 10, 20, 12, 0, 0);
@@ -159,4 +159,22 @@ test('its card says what being connected or away means for whoever reads it', ()
   assert.equal(presenceSaid(walls({ external: { joined: true, invited_until: null } }), NOW), 'Away, never connected: nothing answers what is said to it until it connects again');
   assert.equal(presenceSaid(walls({ external: { joined: false, invited_until: null } }), NOW), null);
   assert.equal(presenceSaid(walls({ active: false }), NOW), null);
+});
+
+test('one that asks with no stream open reads as working, not away, and says when it last was (card 1490)', () => {
+  const at = (external: Partial<NonNullable<Outside['external']>>) => walls({ external: { joined: true, invited_until: null, connected: null, ...external } });
+  assert.equal(standingOf(at({ working: NOW - 2 * 60_000, last_connected: NOW - 2 * 24 * HOUR }), NOW), 'joined · working');
+  assert.equal(isAway(at({ working: NOW - 2 * 60_000 })), false);
+  assert.equal(presenceSaid(at({ working: NOW - 2 * 60_000 }), NOW), 'Working: it asked the factory something 2m ago, and reads what is said to it as it works');
+  // Connected stands over working: a stream open says more.
+  assert.equal(standingOf(at({ connected: NOW - HOUR, working: NOW - 60_000 }), NOW), 'joined · connected');
+  // Away again, it says when it was last working where that was later than when it was last connected.
+  assert.equal(standingOf(at({ last_worked: NOW - 20 * 60_000, last_connected: NOW - 2 * 24 * HOUR }), NOW), 'joined · away, last working 20m ago');
+  assert.equal(standingOf(at({ last_worked: NOW - 3 * HOUR, last_connected: NOW - HOUR }), NOW), 'joined · away, last connected 1h ago');
+  assert.equal(isAway(at({ last_worked: NOW - 20 * 60_000 })), true);
+  // What a channel's members mark beside it.
+  assert.equal(markOf(at({ working: NOW - 60_000 })), 'working');
+  assert.equal(markOf(at({ last_worked: NOW - 20 * 60_000 })), 'away');
+  assert.equal(markOf(at({ connected: NOW - HOUR, working: NOW - 60_000 })), null);
+  assert.equal(markOf(walls({ active: false })), null);
 });

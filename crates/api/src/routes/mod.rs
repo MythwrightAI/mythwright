@@ -17,6 +17,7 @@
 //! to all of them: signing in, and the event stream.
 
 mod across;
+mod activefor;
 mod agented;
 mod analysed;
 mod appearance;
@@ -130,6 +131,7 @@ pub fn router(app: App) -> Router {
         .merge(agented::routes())
         .merge(calledoff::routes())
         .merge(requested::routes())
+        .merge(activefor::routes())
         .merge(batched::routes())
         // Several reads in one request, each answered by its own route as whoever asked them all (card 1296).
         .merge(together::routes())
@@ -602,7 +604,7 @@ async fn events(
     // stream went on for somebody who was nobody.
     let withdrawn = app.studio.identity.withdrawn();
     let bearing = crate::state::Bearing::of(&parts, &app);
-    let who = crate::state::who(&parts, &app).await?;
+    let who = crate::state::who_as_is(&parts, &app).await?;
     // An external agent asking with its own credential is connected while this is open (`agents::connected`): what
     // says so goes with the stream, however it ends.
     let present = app.agents.connected(&who).await;

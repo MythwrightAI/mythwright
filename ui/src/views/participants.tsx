@@ -18,7 +18,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
-import { isAway, isExternal } from '../external.ts';
+import { isExternal, markOf } from '../external.ts';
 import type { Listed } from '../given.ts';
 import { covers } from '../holds.ts';
 import { hashed, mayAdd } from '../kept.ts';
@@ -61,8 +61,10 @@ function kindOf(member: Member): string {
   if (kind === 'agent') {
     const name = member.actor.slice('agent:'.length);
     const slot = agents.value.find((one) => one.name === name);
-    // Away while it has joined and follows nothing: nothing answers what is said to it here until it connects.
-    if (isExternal(slot)) return slot && isAway(slot) ? 'agent (external) · away' : 'agent (external)';
+    // Away while it has joined, follows nothing and is not at work: nothing answers what is said to it here until it
+    // connects. Working while it asks the factory with no stream open (card 1490).
+    const mark = isExternal(slot) && slot ? markOf(slot) : null;
+    if (isExternal(slot)) return mark ? `agent (external) · ${mark}` : 'agent (external)';
     return ['agent', runsOn(name)].filter(Boolean).join(' · ');
   }
   if (isBot(kind) || kind === 'council') return kind;

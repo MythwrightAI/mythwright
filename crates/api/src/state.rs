@@ -260,8 +260,17 @@ impl Bearing {
     }
 }
 
-/// Who a request is from, if it says, held to how its token came.
+/// Who a request is from, if it says, held to how its token came: and, where it is an external agent asking with its
+/// own credential, it is at work (`agents::connected`, card 1490), which asks only memory.
 pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
+    let who = who_as_is(parts, app).await?;
+    app.agents.worked(&who);
+    Ok(who)
+}
+
+/// Who a request is from, if it says, held to how its token came, and nothing more: for the event stream, whose
+/// being open is being connected and is no request at work.
+pub async fn who_as_is(parts: &Parts, app: &App) -> Result<Principal, Error> {
     // Asked inside the daemon for somebody it had already let in, as they
     // were let in (`crate::commands`). Nothing sent to it can say this.
     if let Some(within) = parts.extensions.get::<crate::commands::Within>() {

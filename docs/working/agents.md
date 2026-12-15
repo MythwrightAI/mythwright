@@ -1127,6 +1127,29 @@ external agent is in a kept channel as a person is.
   connected` or `away, last connected …`. Removing forgets the in-memory count
   before the credential goes (so its stream closing writes nothing) and the
   `kv` row in its write; a copy forgets the namespace.
+- **Working** (`crates/agents/src/connected.rs`, card 1490, decision 0045): an
+  external agent with no stream open is working where it asked anything under
+  its own credential within the factory's `agent.active_for` (15 min unless
+  said, `0s` for never, a day at most; `kv` `agent.settings`/`active_for`,
+  `crates/agents/src/activefor.rs`, `GET`/`PUT
+  /api/agents/presence/active-for`, `mw agent active-for`, by whoever holds
+  `agents:write` and never an external agent; the row and
+  `agent.active_for.set` one write, holding at once). Every request the API
+  lets in is counted (`api::state::who` calls `Agents::worked`, memory only);
+  the event stream is not (`who_as_is`), opening it being connected. The
+  first request of an agent neither connected nor working is one write
+  through the same queue: `kv` `agent.worked`/`<name>` `{ since }` and
+  `agent.slot.working`. One task per working agent (`Presence::watch`) waits
+  on the journal's clock for `agent.active_for` past its last request, again
+  from a later one, then writes `{ since, left }` and `agent.slot.away` with
+  `worked: true`. A stream opened while it works is connected, the work row
+  closed in that write; a last stream whose grace runs out leaves it working
+  (`agent.slot.working` with `left`) only where it asked after that stream
+  closed (`closed` forgets what it asked while connected). A stop
+  in order says it away with the connected; stopping the agent ends it at
+  once. `Standing` says `working` (its last request) and `last_worked`; the
+  client's `presenceOf`, `isAway`, `markOf` and `agentSaid` and `agent list`
+  say `working`. A copy and removing forget `agent.worked`.
 - **Said to whoever names it while it is away** (`crates/agents/src/away.rs`,
   card 1156, E4 of `docs/design/external-agents.md`): where `tell_named` has
   just told it a message names it and nothing is connected under its
@@ -1148,7 +1171,7 @@ external agent is in a kept channel as a person is.
   while it is away is said in its thread with no note after it; and only for
   a message said while this daemon has been counting who is connected (its
   `ts` not before `Presence::began`): a message heard again after a stop gets
-  none. Nor where it is connected, or left after the message was said, or
+  none. Nor where it is connected or working, or left (or last worked) after the message was said, or
   was within its grace then (`Presence::there_at`; the listener may come to
   a message a moment after it was said): it was there to be told. The note names it without `@`, so it tells nobody and asks nobody.
   The client says `away` under it in each `@` list (`under`'s `away`,

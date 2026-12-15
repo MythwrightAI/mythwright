@@ -1,7 +1,8 @@
 //! An agent this factory does not start, as plain values: what one holds unless said (`usual`), why nothing is given
 //! to one (`not_given`), who to bring in and the invitation made (`Invite`, `Invitation`), what joining answers
-//! (`Joined`), how one stands (`Standing`), what is said to whoever names one while it is away (`away_note`), and
-//! whether whoever asks may give what it is to hold (`may_give`).
+//! (`Joined`), how one stands (`Standing`), for how long a request under its credential says it is at work
+//! (`ACTIVE_FOR`, `active_for_said`), what is said to whoever names one while it is away (`away_note`), and whether
+//! whoever asks may give what it is to hold (`may_give`).
 
 use std::time::Duration;
 
@@ -72,6 +73,50 @@ pub struct Joined {
 /// its small durable state (`kv`), which a copy forgets and removing the agent takes away with its slot.
 pub const CONNECTED: &str = "agent.connected";
 
+/// Where the factory keeps, for each external agent by its name, when it last began working with no stream open and
+/// when it stopped: a name in its small durable state (`kv`), which a copy forgets and removing the agent takes away
+/// with its slot (card 1490).
+pub const WORKED: &str = "agent.worked";
+
+/// Where the factory keeps its own settings of external agents: a name in `kv` that a copy keeps.
+pub const SETTINGS: &str = "agent.settings";
+
+/// The setting, in [`SETTINGS`], of how long a request under an external agent's credential says it is at work.
+pub const ACTIVE_FOR_KEY: &str = "active_for";
+
+/// How long after its last request an external agent with no stream open reads as working, unless the factory says
+/// another (`agent.active_for`, card 1490): long enough for an agent thinking between two commands to read as at
+/// work throughout, short enough that one that has gone reads away within the quarter hour.
+pub const ACTIVE_FOR: Duration = Duration::from_secs(15 * 60);
+
+/// The longest `agent.active_for` the factory may say: an agent that has gone reads as working for as long as it lasts.
+pub const ACTIVE_FOR_MOST: Duration = Duration::from_secs(24 * 3_600);
+
+/// What `said` comes to as `agent.active_for`, in milliseconds: a duration as people write it (`15m`, `1h`; `0s` for
+/// presence by a stream alone), at most [`ACTIVE_FOR_MOST`]; `usual` (or nothing) for [`ACTIVE_FOR`].
+pub fn active_for_said(said: &str) -> Result<u64> {
+    let said = said.trim();
+    if said.is_empty() || said.eq_ignore_ascii_case("usual") {
+        return Ok(ACTIVE_FOR.as_millis() as u64);
+    }
+    let ms = kernel::duration::parse(said).map_err(|why| {
+        Error::invalid(format!(
+            "{why}. How long an external agent reads as working after its last request is a duration, as `15m` or \
+             `1h` (`0s` for working never, connected only by a stream), or `usual` for {}",
+            kernel::duration::format(ACTIVE_FOR.as_millis() as u64)
+        ))
+    })?;
+    if ms > ACTIVE_FOR_MOST.as_millis() as u64 {
+        return Err(Error::invalid(format!(
+            "{} is longer than the {} an external agent may read as working after its last request: one that has \
+             gone would read as working for as long as it lasts",
+            kernel::duration::format(ms),
+            kernel::duration::format(ACTIVE_FOR_MOST.as_millis() as u64)
+        )));
+    }
+    Ok(ms)
+}
+
 /// How long an external agent stays connected after its last event stream closes, unless its slot says another
 /// (`Slot::grace`, card 1373): long enough for a program that waits a while, thinks, and waits again
 /// (`agent connect --wait`) to read as connected throughout, short enough that one that has gone reads away soon.
@@ -125,6 +170,18 @@ pub struct Standing {
     pub last_connected: Option<i64>,
     /// Whether it was connected until the factory stopped without a word, which is all that is known of when it left.
     pub until_stopped: bool,
+    /// When it last asked anything under its own credential, where it is working now: no stream is open, and it asked
+    /// within the factory's `agent.active_for` (card 1490).
+    pub working: Option<i64>,
+    /// When it last asked anything while it was working, where it is not working now and ever was.
+    pub last_worked: Option<i64>,
+}
+
+impl Standing {
+    /// When it was last there, where it is away: connected, or working, whichever was later.
+    pub fn last_there(&self) -> Option<i64> {
+        self.last_connected.max(self.last_worked)
+    }
 }
 
 /// How long ago `then` was, from `now`, in a few words.
@@ -139,21 +196,25 @@ pub fn ago(then: i64, now: i64) -> String {
 }
 
 /// What the channel's speaker says, once a thread for each time it is away, to whoever names the external agent
-/// `name` while nothing is connected under its credential (decision 0023; `docs/design/external-agents.md`, §1.6):
-/// the words, and what tells one time away from another, which the note is said once a thread by (`away:<name>:`
-/// and when it last left, or when it connected where the factory stopped without a word, or `never`). It names the
-/// agent without an `@`, so it tells nobody and asks nobody anything.
+/// `name` while nothing is connected under its credential and it is not working (decision 0023 and 0045;
+/// `docs/design/external-agents.md`, §1.6): the words, and what tells one time away from another, which the note is
+/// said once a thread by (`away:<name>:` and when it was last there, connected or working, or when it connected
+/// where the factory stopped without a word, or `never`). It names the agent without an `@`, so it tells nobody and
+/// asks nobody anything.
 pub fn away_note(name: &str, standing: &Standing, active: bool, now: i64) -> (String, String) {
-    let when = standing.last_connected.map_or_else(|| "never".to_string(), |at| at.to_string());
-    let stands = match standing.last_connected {
+    let last = standing.last_there();
+    let when = last.map_or_else(|| "never".to_string(), |at| at.to_string());
+    let worked_last = standing.last_worked.is_some_and(|worked| Some(worked) == last);
+    let stands = match last {
         _ if !active => "is stopped".to_string(),
+        Some(at) if worked_last => format!("is away (last working {})", ago(at, now)),
         Some(at) if standing.until_stopped => {
             format!("is away (last connected {}, until the factory stopped)", ago(at, now))
         }
         Some(at) => format!("is away (last connected {})", ago(at, now)),
         None => "has not connected yet".to_string(),
     };
-    let until = match (active, standing.last_connected) {
+    let until = match (active, last) {
         (false, _) => "until it is let in again",
         (true, Some(_)) => "until it connects again",
         (true, None) => "until it connects",

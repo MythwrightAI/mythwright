@@ -188,11 +188,10 @@ impl Agents {
             )?;
             within
                 .execute("DELETE FROM kv WHERE namespace = ?1 AND key = ?2", params![MODEL_REPORTED, gone])?;
-            // And when it was last connected, which a later agent of the name never was.
-            within.execute(
-                "DELETE FROM kv WHERE namespace = ?1 AND key = ?2",
-                params![crate::connected::CONNECTED, gone],
-            )?;
+            // And when it was last connected or working, which a later agent of the name never was.
+            for kept in [crate::connected::CONNECTED, crate::connected::WORKED] {
+                within.execute("DELETE FROM kv WHERE namespace = ?1 AND key = ?2", params![kept, gone])?;
+            }
             let left = studio::Channels::leave_all(writing, &left)?;
             // And the box of what was addressed to it: a later agent of
             // the name is no heir to it.

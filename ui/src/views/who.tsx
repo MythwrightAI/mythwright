@@ -9,7 +9,7 @@ import type { Member, Slot } from '../api.ts';
 import { handleOf } from '../mentions.ts';
 import { agents, me, permissionModes, projectName, providers, refreshAgents, showAgent, showMember, speaker, working } from '../store.ts';
 import { actorKind, agentState, classes, conductorName, initials, isBot } from '../util.ts';
-import { isAway, isExternal, standingOf } from '../external.ts';
+import { isAway, isExternal, markOf, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
 import { knownBy, listedAs, modelOrDefault, modelSaid, readable } from '../modelsaid.ts';
 import type { Lists } from '../modelsaid.ts';
@@ -71,6 +71,12 @@ export function reads(agent: string): string | null {
 export function awayNow(agent: string): boolean {
   const slot = agents.value.find((one) => one.name === agent);
   return isExternal(slot) && !!slot && isAway(slot);
+}
+
+/** Whether `agent` is one the factory does not start that is working with no stream open: it asked something lately (card 1490). */
+export function workingNow(agent: string): boolean {
+  const slot = agents.value.find((one) => one.name === agent);
+  return isExternal(slot) && !!slot && markOf(slot) === 'working';
 }
 
 /** The providers already asked, in this page, which models they offer. */

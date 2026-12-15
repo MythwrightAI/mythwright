@@ -20,6 +20,7 @@
 //! handed one the factory holds, for the length of that turn ([`signins`]).
 
 mod actions;
+pub mod activefor;
 mod again;
 pub mod allowed;
 mod answer;
@@ -321,7 +322,8 @@ impl Agents {
             let data = json!({ "problem": problem });
             let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
-        let presence = Arc::new(connected::Presence::new(journal.clone()));
+        let active_for = activefor::kept(&journal).await;
+        let presence = Arc::new(connected::Presence::new(journal.clone(), active_for));
         let agents = Agents {
             inner: Arc::new(Inner {
                 journal,

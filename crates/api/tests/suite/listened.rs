@@ -132,12 +132,13 @@ async fn what_a_person_says_naming_nobody_where_an_external_agent_is_the_one_lis
     let mark = rig.mark();
     let asked = say(&rig, &rig.token, &shop, "What kind of editor do I need?", None).await;
     told(&rig, mark, "agent:walls", &asked).await;
+    // The note first: reading its box is asking something, which makes it working from then on (card 1490).
+    noted(&rig, mark, &asked).await;
     let line = line_of(&rig, &walls, &asked).await.expect("a line of the message");
     assert_eq!(
         (&line["kind"], &line["why"], &line["place"]),
         (&json!("named"), &json!("heard"), &json!(shop))
     );
-    noted(&rig, mark, &asked).await;
     let turns = rig.read("/api/agents/walls/turns").await;
     assert_eq!(turns["turns"].as_array().map_or(0, Vec::len), 0, "{turns}");
 
@@ -158,7 +159,8 @@ async fn what_a_person_says_naming_nobody_where_an_external_agent_is_the_one_lis
     let mark = rig.mark();
     let later = say(&rig, &rig.token, &shop, "And it needs tilemaps", None).await;
     told(&rig, mark, "agent:walls", &later).await;
-    // Gone for good, what is said next gets the note in its thread, once.
+    // Gone for good, what is said next gets the note in its thread, once: what it asked while connected leaves it
+    // working for nothing once its grace runs out (card 1490).
     let mut away = rig.follow_after(rig.mark(), "agent.slot.away");
     on(&clock, 10_000);
     soon("walls to be said away", async { while away.next().await.unwrap().data["slot"] != "walls" {} })

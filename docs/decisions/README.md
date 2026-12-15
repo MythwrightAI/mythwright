@@ -111,3 +111,4 @@ index lists every entry with its status and date.
 | [0042](0042-a-design-document-is-a-graph-across-files.md) | A design document is a graph across files | proposed | 2026-12-13 |
 | [0043](0043-mythwright-is-the-only-authority-every-other-layer-acts-with-a-key-it-grants.md) | Mythwright is the only authority; every other layer acts with a key it grants | accepted | 2026-12-13 |
 | [0044](0044-a-process-is-a-blueprint-and-small-ones-are-composed.md) | A process is a blueprint, and small blueprints are composed | accepted | 2026-12-13 |
+| [0045](0045-an-external-agent-is-there-by-an-open-stream-or-by-work.md) | An external agent is there by an open stream, or by work | accepted | 2026-12-14 |

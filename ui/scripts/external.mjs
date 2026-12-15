@@ -305,7 +305,8 @@ try {
   const who = await asWalls('whoami');
   expect(`a command asked as it to be the agent's, got "${who.said}"`, who.ok && who.said.startsWith('walls (agent:walls)'));
   // The page says so with nothing read again.
-  await until('the list to say that it has joined and is away, never having connected', async () => (await doing(page, 'walls')) === 'joined · away, never connected' || (await doing(page, 'walls')));
+  // Never connected, but it asked something as itself: working, not away (card 1490).
+  await until('the list to say that it has joined and is working, never having connected', async () => (await doing(page, 'walls')) === 'joined · working' || (await doing(page, 'walls')));
 
   // ---- connected while it follows as itself, and away the moment that program is killed ----
   const follows = spawn(binary, ['--as', 'walls', 'inbox', '--follow', '--url', url], { cwd: repo, env: theirs, stdio: ['ignore', 'ignore', 'ignore'] });
@@ -487,8 +488,8 @@ try {
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
   // Where those who can be asked are offered, behind an @ typed in the box, it is said to read what is said for itself,
-  // and not to be idle as one that is asked is; and to be away, as nothing follows as it since its follower was killed
-  // above (card 1156).
+  // and not to be idle as one that is asked is; and to be working, not away, though nothing follows as it since its
+  // follower was killed above: it has asked the factory things since (card 1490).
   const typedIn = page.locator('.channel > .split').getByLabel('Message');
   await typedIn.click();
   await typedIn.fill('');
@@ -496,7 +497,7 @@ try {
   const askable = page.locator('.mentions.offered[aria-label="Mention"]');
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
-  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / away · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
+  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / working · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
   await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
   await typedIn.fill('');
@@ -561,7 +562,7 @@ try {
   await offeredUnder(page, { out, expect, inChannel, widths: WIDTHS });
   await nameHere('walls');
   const thereWords = await inChannel.locator('.add-agent-there').innerText();
-  expect(`one from outside that is there to be said as that, got "${thereWords}"`, /^walls is an agent from outside \(joined · away, last connected [^)]+\)\. Adding it brings it into this channel, and nothing else of it changes\.$/.test(thereWords));
+  expect(`one from outside that is there to be said as that, got "${thereWords}"`, /^walls is an agent from outside \(joined · working\)\. Adding it brings it into this channel, and nothing else of it changes\.$/.test(thereWords));
   for (const asked of ['Runs on', 'Model', 'Approval mode', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
     expect(`nothing else to be asked of it, and "${asked}" is`, (await inChannel.locator('label, .field', { hasText: new RegExp(`^${asked.replace(/[()]/g, '\\$&')}`) }).count()) === 0);
   await atWidths(page, 'the channel’s dialog adding one from outside that is there', '11-channel-there');

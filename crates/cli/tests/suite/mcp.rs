@@ -299,8 +299,9 @@ async fn agent_connect_waiting_through_the_door_answers_what_waited_and_ends() {
     assert!(again.contains("@walls hang the gate") && again.contains("@walls and paint it"), "{again}");
     assert!(again.contains("2 lines wait for you"), "{again}");
 
-    // Asking opened no stream, so the agent reached only through the door reads as away.
-    assert!(listed(&rig).await.contains("joined, away, never connected"), "{}", listed(&rig).await);
+    // Asking opened no stream, so the agent reached only through the door is not connected: it is working, having
+    // asked (card 1490).
+    assert!(listed(&rig).await.contains("joined, working"), "{}", listed(&rig).await);
     drop(door.input.take());
     let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
     assert!(ended.success(), "{ended}");

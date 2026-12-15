@@ -423,6 +423,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("leave") => return crate::external::leave(client, args).await,
         Some("hears") => return crate::external::hears(client, args).await,
         Some("grace") => return crate::external::grace(client, args).await,
+        Some("active-for") => return crate::external::active_for(client, args).await,
         Some("role") => return crate::external::role(client, args).await,
         Some("program") => return crate::external::program(client, args).await,
         Some("seats") => return crate::external::seats(client).await,
@@ -477,7 +478,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some(other) => {
             return Err(format!(
                 "`agent {other}` is not a command; try list, adapters, add, set, invite, join, leave, connect, grace, \
-                 try, stop, remove, turns or turn stop"
+                 active-for, try, stop, remove, turns or turn stop"
             ));
         }
     }

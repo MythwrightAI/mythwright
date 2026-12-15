@@ -23,7 +23,7 @@ import { ComposerMore, useComposerFold } from './composerfold.tsx';
 import { actorKind, agentState, classes, isBot } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
 import { signs, whoSign } from './signs.tsx';
-import { awayNow, reads, runsOn } from './who.tsx';
+import { awayNow, reads, runsOn, workingNow } from './who.tsx';
 import { Attaching, Clip, pasted } from './attaching.tsx';
 import { asMessages, toAttach, useAttachQueue } from './attachmany.tsx';
 import { DiscussSend, useAsksToDiscuss } from './discussing.tsx';
@@ -348,7 +348,7 @@ export function Composer({ channel, thread, members, hint, ask, say, wide, onWid
                     <strong class="asked-name">@{one.handle}</strong>
                     <span class="asked-under">
                       {under(one, {
-                        state: one.kind === 'agent' && !reads(one.handle) ? agentState(one.handle in working.value, agents.value.find((slot) => slot.name === one.handle)) : null,
+                        state: one.kind !== 'agent' ? null : !reads(one.handle) ? agentState(one.handle in working.value, agents.value.find((slot) => slot.name === one.handle)) : workingNow(one.handle) ? 'working' : null,
                         on: one.kind === 'agent' ? (reads(one.handle) ?? runsOn(one.handle)) : null,
                         away: one.kind === 'agent' && awayNow(one.handle),
                         takes: speaker.value?.name === one.handle,

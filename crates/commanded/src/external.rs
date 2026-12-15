@@ -105,6 +105,34 @@ pub async fn grace(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `agent active-for [<duration>]`: how long after its last request an external agent with no stream open reads as
+/// working (card 1490), `usual` for the usual and `0s` for never; with none, what it is now. Set by whoever may
+/// change agents.
+pub async fn active_for(client: &Client, args: &Args) -> Result<(), String> {
+    const PATH: &str = "/api/agents/presence/active-for";
+    let said = |answer: &Value| match answer["active_for"].as_u64() {
+        Some(0) => {
+            "an external agent is working never: it is connected while a stream is open, and otherwise away"
+                .to_string()
+        }
+        Some(ms) => format!(
+            "an external agent with no stream open reads as working for {}{} after its last request, and is then \
+             away",
+            kernel::duration::format(ms),
+            if answer["usual"].as_u64() == Some(ms) { ", the usual," } else { "" }
+        ),
+        None => "the factory did not say how long".to_string(),
+    };
+    let Some(asked) = args.word(2) else {
+        let found = client.get(PATH).await?;
+        show(client, &found, || said(&found));
+        return Ok(());
+    };
+    let changed = client.call(reqwest::Method::PUT, PATH, Some(json!({ "active_for": asked }))).await?;
+    show(client, &changed, || format!("{}, from now", said(&changed)));
+    Ok(())
+}
+
 /// `agent role <name> <role>`: the role a seat of a review or a council is given an external agent by (card 1336),
 /// `none` for none; with no role, what it sits in now. Set by whoever may change agents.
 pub async fn role(client: &Client, args: &Args) -> Result<(), String> {
@@ -219,11 +247,22 @@ pub async fn answer(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a joined external agent is connected, or when it last was: connected says an event stream is open under
-/// its credential, and no more (`help invite`).
+/// Whether a joined external agent is connected, working, or when it last was either: connected says an event stream
+/// is open under its credential, and no more; working, that it asked something under it within `agent active-for`
+/// with none open (`help invite`, card 1490).
 fn present(external: &Value, now: i64) -> String {
-    match (external["connected"].as_i64(), external["last_connected"].as_i64()) {
+    let (connected, worked) = (external["last_connected"].as_i64(), external["last_worked"].as_i64());
+    if external["connected"].as_i64().is_none() && external["working"].as_i64().is_none() {
+        match worked {
+            Some(worked) if connected.is_none_or(|connected| worked > connected) => {
+                return format!("away, last working {}", ago(worked, now));
+            }
+            _ => {}
+        }
+    }
+    match (external["connected"].as_i64(), connected) {
         (Some(_), _) => "connected".to_string(),
+        (None, _) if external["working"].as_i64().is_some() => "working".to_string(),
         (None, Some(last)) if external["until_stopped"] == true => {
             format!("away, last connected {} until the factory stopped", ago(last, now))
         }
