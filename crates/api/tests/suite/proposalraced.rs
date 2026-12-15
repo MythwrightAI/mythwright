@@ -174,6 +174,11 @@ async fn played(way: &str) -> Came {
     // Sent back once it has reached done, as a person would: what the board says of that is said first.
     let id = till.clone();
     rig.event("card.finished", move |event| event.seq > mark && event.data["card"] == id.as_str()).await;
+    // And once its proposal has heard it go and ended (card 1492). Sent back before that, the proposal planning
+    // begins for it coming back is the one still open under its key, which the move to done it has yet to hear then
+    // stops: the card is never planned again.
+    let key = format!("proposal-{till}");
+    rig.event("instance.finished", move |event| event.seq > mark && event.data["key"] == key.as_str()).await;
     let mark = rig.mark();
     move_card(&rig, &till, "draft", Some("Too big for one piece.")).await;
     planned(&rig, &till, mark).await;
