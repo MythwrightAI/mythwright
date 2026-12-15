@@ -23,6 +23,7 @@ import { MarkOf } from './navtree.tsx';
 import { forChannel, More } from './grouped.tsx';
 import { offer } from './rowmenu.tsx';
 import { RowActs } from './rowacts.tsx';
+import { takenOut } from './projectplaced.tsx';
 
 /** What each address a tree draws resolved to, for its name and the page it opens; `false` where it is nothing to this reader. */
 const resolved = signal<Record<string, { name: string; open: string; type: string } | false>>({});
@@ -62,6 +63,7 @@ function dropOn(workspace: string, into: string | null) {
       if (!node || node === into) return;
       event.preventDefault();
       event.stopPropagation();
+      void takenOut(node);
       void attempt(() => arrange(workspace, { op: 'move', nodes: [node], into }));
     },
   };
@@ -75,7 +77,7 @@ const dragged = (key: string) => ({
 });
 
 /** The tree of `workspace` as it was arranged; `group` draws one group as it is drawn anywhere. */
-export function WorkspaceTree({ workspace, group, may }: { workspace: string; group: (project: Project) => ComponentChildren; may: boolean }) {
+export function WorkspaceTree({ workspace, group, may, elsewhere, children }: { workspace: string; group: (project: Project) => ComponentChildren; may: boolean; elsewhere: Set<string>; children?: ComponentChildren }) {
   const read = trees.value[workspace];
   if (!read) return null;
   const node = (one: TreeNode): ComponentChildren => {
@@ -83,7 +85,8 @@ export function WorkspaceTree({ workspace, group, may }: { workspace: string; gr
     const key = one.thing;
     if (key.startsWith('project:')) {
       const project = projects.value.find((each) => each.id === key.slice('project:'.length));
-      return project ? (
+      // One put under another project or in a group is drawn there (card 1476, `foldered.ts`).
+      return project && !elsewhere.has(project.id) ? (
         <div key={key} class="tree-node" {...dragged(key)}>
           {group(project)}
         </div>
@@ -94,6 +97,7 @@ export function WorkspaceTree({ workspace, group, may }: { workspace: string; gr
   return (
     <div class="workspace-tree" data-workspace={workspace} {...dropOn(workspace, null)}>
       {read.items.map(node)}
+      {children}
       {may && read.gone.map((key) => <Gone key={key} workspace={workspace} link={key} />)}
     </div>
   );

@@ -15,6 +15,24 @@ projects (`<data>/projects/<id>`, where `mw up` said it keeps its data).
 somewhere else, as it is; that is the factory's owner's to do. `mw project
 list` says where each one is.
 
+## Where a project is in the side panel
+
+A project can be shown under another project, or in a group with a name,
+wherever its folder is on the disk. Everybody sees it there. Drag its line
+onto another project's line, choose **Move to…** in its menu, or say it
+from a terminal:
+
+```sh
+mw project place village --under research
+mw project place village --group Games
+mw project place village --top
+```
+
+It stays a project of its own, with its own board, channels and library,
+and its folder does not move. When the project above it goes to the Trash,
+it is shown at the top again. A project is shown under another only where
+both are in one workspace and you can open both.
+
 ## Moving a folder
 
 You may arrange project folders on the disk however you like, through the

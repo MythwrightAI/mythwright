@@ -131,7 +131,7 @@ export function movedTo(had) {
     // Rested on, it opens what it holds beside it.
     await moveLine().hover();
     await beside().waitFor();
-    expect(`what it opens to be the workspaces, the one it is in marked and nothing to press, and a new one, got "${await lines(beside())}"`, (await lines(beside())) === 'Annex | Shop front ✓ (here) | Works | New workspace…');
+    expect(`what it opens to be the workspaces, the one it is in marked and nothing to press, and a new one, and then where in the panel it is drawn (card 1476), got "${await lines(beside())}"`, (await lines(beside())) === 'Annex | Shop front ✓ (here) | Works | New workspace… | In the side panel | At the top ✓ (here) | New group…');
     expect('what it opens to be a menu called what the line moves it to', (await page.getByRole('menu', { name: 'Move to', exact: true }).count()) === 1);
     expect(`the line to say it is open`, (await moveLine().getAttribute('aria-expanded')) === 'true');
     expect(`nothing of the side panel to have moved`, (await still(page)) === before);

@@ -165,6 +165,18 @@ environment holds.
   `looked.rs` in the studio suite). Something new that writes a project's
   file through the factory holds it the same way.
 
+## Where a project is drawn
+
+- `mw project place`, `POST /api/projects/{id}/place` (`projects::under`,
+  card 1476): under another project, in a named group, or at the top, for
+  everybody, whatever its folder. Kept by the project's id in the factory's
+  durable state (`project.drawn`), in one write with the event of that name.
+- It is never under itself or one under it, checked inside the write. A
+  project forgotten takes its own place with it and leaves what was under
+  it at the top; one given another id keeps both.
+- A reader who does not open the project above is not told of it
+  (`Project::seen_by`), so the event says only what kind of place it is.
+
 ## A project's folder moved
 
 - `mw project move <project> <dir>`, `POST /api/projects/{id}/move` with

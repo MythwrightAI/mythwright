@@ -78,6 +78,24 @@ async fn a_project_is_called_something_else_from_a_terminal_its_id_as_it_was() {
     assert!(refused.err.contains("another project is called DEPOT"), "{}", refused.err);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_project_is_drawn_under_another_or_in_a_group_from_a_terminal_and_at_the_top_again() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Research"]).await.ok();
+    rig.run(&["project", "create", "--bare", "Replay"]).await.ok();
+    let under = rig.run(&["project", "place", "replay", "--under", "research"]).await.ok();
+    assert!(under.contains("`replay` is drawn under `research` in the side panel"), "{under}");
+    let grouped = rig.run(&["project", "place", "replay", "--group", "Games"]).await.ok();
+    assert!(grouped.contains("drawn in the group Games"), "{grouped}");
+    let top = rig.run(&["project", "place", "replay", "--top"]).await.ok();
+    assert!(top.contains("drawn at the top"), "{top}");
+    let neither = rig.run(&["project", "place", "replay"]).await;
+    assert_ne!(neither.code, 0);
+    assert!(neither.err.contains("`--under <project>`, `--group <name>` or `--top`"), "{}", neither.err);
+    let itself = rig.run(&["project", "place", "research", "--under", "research"]).await;
+    assert!(itself.err.contains("cannot be under itself"), "{}", itself.err);
+}
+
 const RUNS: &str = "blueprint: runs
 permissions: [projects]
 steps:

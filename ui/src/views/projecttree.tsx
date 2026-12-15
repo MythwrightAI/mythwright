@@ -38,6 +38,7 @@ import { TrustMark } from './trusted.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
+import { dragProject, dropProject, mayPlace } from './projectplaced.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
@@ -49,7 +50,7 @@ import { refreshCollections, tablesUnread } from '../tablesread.ts';
  * outline where somebody put it there. The arrow beside the name folds
  * all of it away.
  */
-export function ProjectTree({ project, more }: { project: Project; more?: ComponentChildren }) {
+export function ProjectTree({ project, more, inside }: { project: Project; more?: ComponentChildren; inside?: ComponentChildren }) {
   const { id, name } = project;
   const found = useContext(Sought);
   // Its lines carried to another place, by whoever may arrange it (`outlinedrag.tsx`).
@@ -65,7 +66,9 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
   // Whether its tables could not be read (`tablesread.ts`): said under it, with a way to ask again, until they are.
   const unread = id in tablesUnread.value;
   // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and says so unfolded.
-  const any = laid.length > 0 || unread;
+  const any = laid.length > 0 || unread || !!inside;
+  // Dragged onto another project's row, or onto a group's, it is put there; dropped on, what was dragged is put under it (card 1476).
+  const may = mayPlace();
   // Its name opens its page and unfolds it, so that what it has is in view under it: the row stays where it is and
   // what it has comes below it. Its toggle is what folds it again. One with nothing under it is only opened.
   const opened = () => {
@@ -87,11 +90,14 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       more={more}
       onContextMenu={projectMenu(project)}
       under={carried}
+      row={{ ...dragProject(id, may), ...dropProject({ under: id }, may) }}
     >
       {/* Nothing here is gathered under a word for what the project is: one may be a shop's code or the research
           for a book, and its board is of its work whichever it is. */}
       <Laids project={project} laid={laid} />
       {unread && <TablesUnread project={id} />}
+      {/* The projects put under it, each a project of its own drawn as one always is. */}
+      {inside}
     </Line>
   );
 }

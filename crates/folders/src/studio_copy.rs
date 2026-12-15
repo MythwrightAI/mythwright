@@ -170,6 +170,8 @@ pub const KEPT: &[&str] = &[
     // How long an id a project had answers for it (`projects::aliases`), which is how the factory is kept.
     projects::aliases::KEEPS,
     kernel::outline::NAMESPACE,
+    // And where each project is drawn in the side panel: under another, in a group, or at the top (`projects::under`).
+    projects::under::PLACES,
     // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,
     // The resource types people made (card 865, G4; `resources::types`).

@@ -41,6 +41,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("was", String, "what it was called")
         .field("by", String, "who called it so, as an actor"),
         EventSpec::new(
+            "project.drawn",
+            "Where a project is drawn in the side panel was changed, for everybody: under another project, in a \
+             group, or at the top. Its folder is where it was. Which project or group is read with the project, by \
+             whoever opens both. Kept with its row, in the factory's own journal.",
+        )
+        .field("project", String, "its id")
+        .field("to", String, "`under` another project, in a `group`, or at the `top`")
+        .field("was", String, "the same, of where it was")
+        .field("by", String, "who put it there, as an actor"),
+        EventSpec::new(
             "project.id.changing",
             "A project is to be known by another id from the factory's next start, which carries everything that \
              names it: asked by the factory's owner, and written down before anything is changed. Kept with its \

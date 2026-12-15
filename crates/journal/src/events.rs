@@ -154,6 +154,8 @@ pub const HERE: &[&str] = &[
     "project.removed",
     "project.arranged",
     "project.renamed",
+    // Where it is drawn in the side panel, kept in the factory's small durable state (`projects::under`).
+    "project.drawn",
     "project.id.",
     "project.aliases.",
     "project.moving",

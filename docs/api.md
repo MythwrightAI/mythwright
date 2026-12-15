@@ -575,6 +575,9 @@ $ curl -s -H "Authorization: Bearer $KEY" $URL/api/projects
 
 `projects_folder` is where the factory makes projects; a project moved
 into a folder of it (`mw project move`) is listed under that folder.
+`under` and `group` say the project or the group a project is drawn in,
+where `POST /api/projects/{id}/place` put it; each is empty where neither
+is so, or where the key does not open the project it is under.
 
 `POST /api/projects` with `{"name": "stock"}` makes one, set up as `mw
 project create` sets it up (a board, a fleet, a library). It answers the

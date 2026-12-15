@@ -144,6 +144,9 @@ export interface Project {
   /** Who made it, as an actor (`user:…`, `agent:…`, `key:…`), and through which door (card 1462): empty for one made before that was kept. */
   made_by?: string;
   made_through?: string;
+  /** The project it is drawn under in the side panel, and the group it is drawn in, each empty where it is not (card 1476): wherever its folder is. A daemon from before says neither. */
+  under?: string;
+  group?: string;
 }
 export interface Entry {
   path: string;

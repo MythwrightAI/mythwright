@@ -172,6 +172,8 @@ export function Line(props: {
   onContextMenu?: (event: MouseEvent) => void;
   onOpen?: () => void;
   onFiles?: (files: File[]) => void;
+  /** What its row is besides: what a drag of it carries and what is dropped on it (a project put under another, card 1476). */
+  row?: Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
   /** What the tree under it is besides (a carry's handlers), as a `Section` is handed. */
   under?: Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
   children?: ComponentChildren;
@@ -200,7 +202,7 @@ export function Line(props: {
   const naming = !tab && !props.press && folds;
   return (
     <div data-place={props.place} {...props.own}>
-      <div class={classes('nav-row', 'nav-line', 'marked', !props.strong && 'inner', current && 'current')} onContextMenu={props.onContextMenu}>
+      <div {...props.row} class={classes('nav-row', 'nav-line', 'marked', !props.strong && 'inner', current && 'current')} onContextMenu={props.onContextMenu}>
         {folds ? (
           <button class="nav-twist" aria-label={open ? `Fold ${called}` : `Unfold ${called}`} aria-expanded={open} aria-disabled={props.held || undefined} onClick={fold}>
             <Twist open={open} />

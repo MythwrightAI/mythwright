@@ -364,6 +364,7 @@ mod processopened;
 mod profiles;
 mod projectbots;
 mod projectsaid;
+mod projectsplaced;
 mod proposalraced;
 mod provenance;
 mod publicsite;

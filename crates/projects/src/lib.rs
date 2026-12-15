@@ -54,6 +54,7 @@ mod roots;
 pub mod shifted;
 pub mod templates;
 pub mod trashed;
+pub mod under;
 
 /// What a project added owes of its setting up, by its id, in the factory's small durable state: written with its
 /// row, and cleared once what sets it up is begun (`setup::owed`, card 1416).
@@ -80,6 +81,7 @@ pub use newid::{Changed, Noted};
 pub use placed::{Forgetting, Placed, Placing};
 pub use renamed::{LONGEST_NAME, named};
 pub use roots::Roots;
+pub use under::Place;
 pub use using::Use;
 
 pub const SCHEMA: &[&str] = &[
@@ -158,6 +160,10 @@ pub struct Project {
     pub made_by: String,
     /// Through which door it was made: nothing where that is not known.
     pub made_through: String,
+    /// The project it is drawn under in the side panel, and the group it is drawn in, each empty where it is not
+    /// (`under`, card 1476): kept apart from its row, and said of it as it is handed out.
+    pub under: String,
+    pub group: String,
 }
 
 /// A project's folder is one whoever added it said: a repository, or
@@ -241,6 +247,8 @@ pub fn read_project(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
         repository: false,
         made_by: row.get(6)?,
         made_through: row.get(7)?,
+        under: String::new(),
+        group: String::new(),
     })
 }
 
@@ -469,6 +477,8 @@ impl Projects {
             let moved = forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
             entry.map(|entry| crate::trashed::put_project(writing, entry, moved)).transpose()?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;
+            // And where it was drawn, and what was drawn under it is at the top (`under`).
+            crate::under::forgotten(writing.transaction(), &lookup)?;
             writing.say_here("project.removed", forgetter, json!({ "project": lookup }))?;
             Ok(())
         });

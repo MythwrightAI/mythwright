@@ -583,6 +583,7 @@ inbox hold neither until they are given it (`{cli} help key`,
 {cli} project rename <project> <name> [--id <new-id> [--move-folder]]
 {cli} project aliases [--days N]
 {cli} project move <project> <dir>
+{cli} project place <project> --under <project> | --group <name> | --top
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
@@ -725,6 +726,13 @@ refused while something works in the folder (an agent's turn, a running
 service, a step's program), saying what, and inside the factory's own
 data. It takes writing the project, and `admin` outside the factory's own
 place for projects.
+
+`project place` says where a project is drawn in the side panel, for
+everybody: under another project (`--under`), in a group with a name
+(`--group`), or at the top (`--top`). Its folder stays where it is on the
+disk, and it stays a project of its own. A project is never put under
+itself or under one that is under it. Forgotten, what was under it goes to
+the top. It takes writing projects.
 
 `project outline <project>` says how the project's things are arranged in
 the side panel, for everybody who reads it: folders of the arrangement's

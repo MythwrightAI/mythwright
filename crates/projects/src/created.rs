@@ -163,6 +163,8 @@ impl Projects {
             repository: dir.join(".git").exists(),
             made_by: made_by(by),
             made_through: through.unwrap_or_default(),
+            under: String::new(),
+            group: String::new(),
         };
         // A project has a journal of its own from before anything is
         // said or kept of it, where the factory keeps its projects'

@@ -187,6 +187,7 @@ impl Projects {
                         "INSERT OR REPLACE INTO project_aliases (alias, project, at, by) VALUES (?1, ?2, ?3, ?4)",
                         params![alias, project, at, who],
                     )?;
+                    crate::under::renamed(transaction, &alias, &project)?;
                     writing.forget(RENAMING, &alias)?;
                     writing.keep(OWED, &project, &owed)?;
                     writing.say_here("project.id.changed", source, data)?;

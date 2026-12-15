@@ -164,6 +164,7 @@ itself.
 | `tabslide.mjs` | The mark of a row of tabs slides. |
 | `spaces.mjs` | Workspaces in the side panel foot, moving projects and channels, renaming and removing. |
 | `foldered.mjs` | Projects listed under the folders they were moved into on the disk (`project move`). |
+| `projectplaced.mjs` | A project drawn under another or in a group, wherever its folder is (card 1476). |
 | `narrowed.mjs` | Activity, Measurements and Agents narrowed to the panel's workspace or one project. |
 | `sysresources.mjs` | System resources under Measurements: followed, read-only, the factory's and a project's (card 852). |
 | `folding.mjs` | Folds of the Resources and Channels panels, Collapse all and Expand all. |
@@ -319,6 +320,9 @@ itself.
 - `foldered.mjs`: projects listed under the folders they were moved into on the disk (`project
   move`): a folder of them, folded, kept, found by the panel's box, a folder in it, one moved back
   out, at a phone's width.
+- `projectplaced.mjs` (card 1476): a project dragged onto another, put under one from a terminal and in
+  a new group by Move to…, for a second reader too, its folder where it was; at the top again by
+  `--top` and as the project above is forgotten; and the same in a workspace's own arrangement.
 - `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
   project (Processes' Project column by the projects' names).
 - `sysresources.mjs` (card 852): System resources under the factory's Measurements, the machine and the

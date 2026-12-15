@@ -585,6 +585,14 @@ checks in `client-checks.md`.
   box finds a folder by its name (shown as it was left) and carries its name to what is in it, so a
   project found by its own name holds its folder open (`placedItems`, `ofFolder`). A project moved
   (`project.moved`) is read again and drawn where its folder is now.
+- **A project's own place wins over its folder** (card 1476; `placed` in `foldered.ts`,
+  `views/projectplaced.tsx`): one put under another is a line at the end of that project's line, and
+  one in a group is under a folder line named so (`data-group`), for everybody. Set by dragging its
+  row onto a project's or a group's, or by Move to… on its menu (At the top, the groups, New group…,
+  Under a project). One whose parent is not listed here is at the top.
+- In a workspace's own arrangement such projects leave where they were arranged, and groups are drawn
+  after it. Dropped on a place of that arrangement, a project is taken out of the other
+  (`takenOut`). `projectplaced.mjs` checks both.
 - **How what a person arranged fits**: nothing in the panel orders projects by hand; what a person
   arranges is a project's outline (folders of things under one project, kept for everybody), what
   is pinned and recent, workspaces, and channel groups. None of it is changed by folders on the disk:

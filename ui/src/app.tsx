@@ -105,6 +105,7 @@ import { listed as listedIn } from './workspaces.ts';
 import { held } from './chosen.ts';
 import { covers } from './holds.ts';
 import { NewFolderAsk, newFolderFor } from './views/treeview.tsx';
+import { NewGroupAsk } from './views/projectplaced.tsx';
 import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
@@ -197,6 +198,7 @@ export function App() {
       )}
       <AskGroup />
       <NewFolderAsk />
+      <NewGroupAsk />
       <AskSpace />
       <AskToMake />
       <AskDoor />
@@ -674,7 +676,7 @@ function ResourcesSide() {
               }
             >
               {/* Those of the workspace the panel is of, where there is any; and all of them, as they always were, where there is none. */}
-              <ProjectsListed tree={(project, more) => (shows(found, ofProject.project(project.id)) ? <ProjectTree key={project.id} project={project} more={more} /> : null)} />
+              <ProjectsListed tree={(project, more, inside) => (shows(found, ofProject.project(project.id)) ? <ProjectTree key={project.id} project={project} more={more} inside={inside} /> : null)} />
               {projects.value.length === 0 && !searching && (
                 <p class="faint" style="padding:2px 8px;font-size:calc(12px * var(--size))">
                   Projects appear here. Ask an agent to set one up, or add one with +.

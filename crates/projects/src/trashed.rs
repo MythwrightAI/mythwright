@@ -349,6 +349,8 @@ impl Projects {
             repository: false,
             made_by: text("made_by"),
             made_through: text("made_through"),
+            under: String::new(),
+            group: String::new(),
         };
         if project.id.is_empty() || project.path.is_empty() {
             return Err(Error::internal(format!("what is kept of `{}` cannot be read", entry.thing)));

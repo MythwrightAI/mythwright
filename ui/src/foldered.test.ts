@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { foldersIn, foldersOf, ofFolder, placed, placedItems, whereIs } from './foldered.ts';
+import { belowOf, foldersIn, foldersOf, groupsOf, ofFolder, ofGroup, parentsOf, placed, placedItems, whereIs } from './foldered.ts';
 import type { Placed } from './foldered.ts';
 import { narrowed } from './panelsought.ts';
 
@@ -97,4 +97,43 @@ test('the box finds every project of a folder by its name, and holds the folder 
 test('where a folder of projects is, said as the place for projects is written', () => {
   assert.equal(whereIs(ROOT, 'a/b'), `${ROOT}/a/b`);
   assert.equal(whereIs('C:\\data\\projects\\', 'a/b'), 'C:\\data\\projects\\a\\b');
+});
+
+/** What was placed, as names, with what is under a project as `id(…)`. */
+function nested(laid: Placed<{ id: string }>[]): string[] {
+  return laid.map((one) => ('folder' in one ? `${one.name}[${nested(one.under).join(' ')}]` : one.inside.length ? `${one.project.id}(${nested(one.inside).join(' ')})` : one.project.id));
+}
+
+test('a project put under another is drawn in its line wherever its folder is, and one in a group under a line called so', () => {
+  const projects = [
+    { ...at('research', '/home/you/mw-2/research'), group: '' },
+    at('app', '/home/you/mw-2/app'),
+    { ...at('arena', '/home/you/mw-2/arena'), under: 'research' },
+    { ...at('replay', `${ROOT}/games/replay`), under: 'research' },
+    { ...at('sim', `${ROOT}/games/sim`), under: 'arena' },
+    { ...at('cafe', `${ROOT}/cafe`), group: 'Shops' },
+    at('games-left', `${ROOT}/games/left`),
+    { ...at('shop', '/home/you/shop'), group: 'Shops' },
+  ];
+  // Its own place wins over its folder on the disk; what is under a project is in the order they are listed.
+  assert.deepEqual(nested(placed(projects, ROOT)), ['research(arena(sim) replay)', 'app', 'Shops[cafe shop]', 'games[games-left]']);
+  const group = placed(projects, ROOT).find((one) => 'folder' in one && one.name === 'Shops');
+  assert.ok(group && 'folder' in group && group.group === true && group.folder === ofGroup('Shops'), 'a group is no folder on the disk');
+  // What Expand all unfolds has the group, and what the box finds carries what is under a project.
+  assert.deepEqual(foldersIn(placed(projects, ROOT)), [ofGroup('Shops'), 'games']);
+  const items = placedItems(placed(projects, ROOT), (project) => ({ id: project.id, says: [project.id] }));
+  assert.deepEqual(items[0]?.under?.map((one) => one.id), ['arena', 'replay']);
+});
+
+test('a project under one that is not listed, or under one under it, is drawn at the top', () => {
+  const projects = [{ ...at('a', '/x/a'), under: 'b' }, { ...at('b', '/x/b'), under: 'a' }, { ...at('c', '/x/c'), under: 'gone' }, { ...at('d', '/x/d'), under: 'd' }, { ...at('e', '/x/e'), under: 'a' }];
+  assert.deepEqual(nested(placed(projects, null)), ['a(e)', 'b', 'c', 'd']);
+  assert.deepEqual([...parentsOf(projects)], [['e', 'a']]);
+});
+
+test('what a project can be put under is none of what is under it, and the groups are those there are', () => {
+  const projects = [at('top', '/x/top'), { ...at('mid', '/x/mid'), under: 'top' }, { ...at('low', '/x/low'), under: 'mid' }, { ...at('apart', '/x/apart'), group: 'G' }, { ...at('other', '/x/other'), group: 'G' }];
+  assert.deepEqual([...belowOf('top', projects)].sort(), ['low', 'mid']);
+  assert.deepEqual([...belowOf('low', projects)], []);
+  assert.deepEqual(groupsOf(projects), ['G']);
 });

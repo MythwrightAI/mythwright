@@ -480,6 +480,32 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 .await?;
             show(client, &moved, || text(&moved, "said").to_string());
         }
+        Some("place") => {
+            let id = args.need(2, "which project")?;
+            let (under, group, top) = (args.value("under"), args.value("group"), args.has("top"));
+            let body = match (under, group, top) {
+                (Some(under), None, false) => json!({ "under": under }),
+                (None, Some(group), false) => json!({ "group": group }),
+                (None, None, true) => json!({}),
+                _ => {
+                    return Err(format!(
+                        "say one place for `{id}`: `--under <project>`, `--group <name>` or `--top` \
+                         (`{} help project`)",
+                        brand::CLI
+                    ));
+                }
+            };
+            let placed = client.post(&format!("/api/projects/{id}/place"), body).await?;
+            show(client, &placed, || {
+                let (under, group) = (text(&placed, "under"), text(&placed, "group"));
+                let at = match (under.is_empty(), group.is_empty()) {
+                    (false, _) => format!("under `{under}`"),
+                    (true, false) => format!("in the group {group}"),
+                    (true, true) => "at the top".to_string(),
+                };
+                format!("`{id}` is drawn {at} in the side panel, for everybody; its folder is where it was")
+            });
+        }
         Some("outline") => crate::outlined::outline(client, args).await?,
         Some("tree") => {
             let tree = client.get(&format!("/api/projects/{}/tree", args.need(2, "the project")?)).await?;
