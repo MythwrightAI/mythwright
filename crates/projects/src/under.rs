@@ -186,7 +186,7 @@ impl Projects {
 
     /// Where each project is drawn, by its id.
     pub(crate) async fn places(&self) -> Result<HashMap<String, Place>> {
-        Ok(self.journal.db().call(|connection| kept_places(connection)).await?)
+        self.journal.db().call(|connection| kept_places(connection)).await
     }
 
     /// A project as it is handed out, saying where it is drawn.
