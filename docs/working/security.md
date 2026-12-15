@@ -362,6 +362,12 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   no more, so the bot's ceiling holds it without `projects:write`.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
+- `projects:remove` (card 1463) removes a project whole: what runs for it
+  stopped, its agents taken away, its channels archived, the project in the
+  Trash. It is held by its name alone (`BY_NAME_ONLY`): holding `projects`,
+  which every agent does unless its slot says otherwise, does not hold it;
+  `*` does. `/api/meta` says so of the verb (`by_name`), and the client's
+  `covers` asks the same. Tests: the API suite's `projectremoved.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

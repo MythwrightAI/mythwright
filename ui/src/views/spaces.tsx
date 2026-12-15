@@ -25,7 +25,7 @@ import { held, hold } from '../chosen.ts';
 import { hashed } from '../kept.ts';
 import { covers } from '../holds.ts';
 import { pinning } from '../latelykept.ts';
-import { asking as askingMade, me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
+import { asking as askingMade, me, meta, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { forgetWorkspaces, readWorkspaces, spaces, workspaces } from '../spaces.ts';
 import { listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
@@ -71,7 +71,8 @@ type Asked =
 /** What is being asked about a workspace or a channel's belonging, until it is answered. */
 const asking = signal<Asked | null>(null);
 
-const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
+// As the daemon holds it, a scope held by its name alone among it (`projects:remove`).
+const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope, meta.value?.scopes ?? []);
 
 /** Does it, and says in a toast why it could not be done. */
 async function done(work: () => Promise<unknown>): Promise<boolean> {

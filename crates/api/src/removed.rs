@@ -22,7 +22,7 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 /// What removing a project takes.
-pub const SCOPE: &str = "projects:remove";
+pub const SCOPE: &str = kernel::principal::PROJECTS_REMOVE;
 
 /// What whoever removes a project holds while they do, beside what they hold: what each part takes.
 const HOLDS: &[&str] =

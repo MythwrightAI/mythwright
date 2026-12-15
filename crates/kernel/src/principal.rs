@@ -61,7 +61,7 @@ pub const SCOPES: &[(&str, &str)] = &[
     (
         "projects:remove",
         "remove a project whole: stop what runs for it, take its agents away, archive its channels and put it in the \
-         Trash, from where it is given back as one",
+         Trash, from where it is given back as one. Held by this name alone: holding `projects` does not hold it",
     ),
     (
         "files:write",
@@ -270,6 +270,10 @@ impl Area {
 pub struct Verb {
     pub verb: &'static str,
     pub does: &'static str,
+    /// Held by its own name alone, never by holding its area ([`BY_NAME_ONLY`]): said, so that a client asks what
+    /// the daemon asks.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub by_name: bool,
 }
 
 /// Every scope the system checks, by area and in the order they are
@@ -291,7 +295,7 @@ pub fn areas() -> Vec<Area> {
             }
         };
         match verb {
-            Some(verb) => all[at].verbs.push(Verb { verb, does }),
+            Some(verb) => all[at].verbs.push(Verb { verb, does, by_name: BY_NAME_ONLY.contains(scope) }),
             None => all[at].does = Some(does),
         }
     }
@@ -451,9 +455,20 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     }
     let area = scope.split(':').next().unwrap_or(scope);
     let part_of = PART_OF.iter().find(|(part, _)| *part == area).map(|(_, whole)| *whole);
-    held.iter().any(|held| held == "*" || held == scope || held == area)
+    // One held only by its name is not held by holding its area, which every agent holds of projects.
+    let by_area = !BY_NAME_ONLY.contains(&scope);
+    held.iter().any(|held| held == "*" || held == scope || (by_area && held == area))
         || part_of.is_some_and(|whole| covers(held, whole))
 }
+
+/// What removing a project whole takes (card 1463): its processes stopped, its agents taken away, its channels
+/// archived. Held by its name alone ([`BY_NAME_ONLY`]).
+pub const PROJECTS_REMOVE: &str = "projects:remove";
+
+/// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
+/// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given
+/// it by name.
+pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE];
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
