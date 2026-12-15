@@ -307,6 +307,12 @@ the simulation, stopped at each point and restarted.
   A working stage tracks a card by its row; a planning stage has a
   long-lived instance per card while it is in the column. Either way the
   agent is whoever holds the conversation (`plan:<card>`, `lane:<card>`).
+- **A card that leaves a planning column has its proposal stopped there**
+  (`went` of `std/planning`, card 1493), in the card's turn, before what
+  the stage begins as it comes back. The proposal stops itself too, in its
+  own time: a card sent back within a millisecond of done was begun again
+  under the same key while it was open, taken over, then stopped. A card
+  coming back now has a proposal of its own (`planned.rs`).
   Something new done with a card in a column is a word in a row and a
   blueprint of that name, never a second pipeline or Rust.
 - **The stages are Rust behaviours** (`crates/behaviours`: `working.rs`,
@@ -436,7 +442,7 @@ the simulation, stopped at each point and restarted.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 8 and
+- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.

@@ -233,3 +233,53 @@ async fn a_card_is_planned_while_what_is_laid_before_another_cards_plan_is_under
     rig.event("card.planned", move |event| event.data["card"] == first.as_str()).await;
     assert_eq!(given(&rig, ARCHITECT).await.len(), 2);
 }
+
+#[tokio::test]
+async fn a_card_sent_back_within_a_millisecond_of_done_is_planned_again_and_keeps_its_proposal() {
+    let (rig, at) = rig().await;
+    planning(&rig, "").await;
+    says(&at, ARCHITECT, "Two pieces: the drawer, then the screen.", "propose");
+    // Its architect waits at a hold, so that its proposal is in the middle of a round and hears nothing more until
+    // it is let go: the moves are heard by the stage that plans first, whatever the machine's load.
+    let hold = at.join(format!("hold-{ARCHITECT}"));
+    crate::hold(&hold);
+    let mark = rig.mark();
+    let id = add(&rig, "Add a till", &[]).await;
+    let asked = id.clone();
+    rig.event("agent.turn.started", move |event| event.seq > mark && event.data["slot"] == ARCHITECT).await;
+
+    // Done, and sent back at once (card 1493): the second move is asked as soon as the first is answered, before
+    // the proposal open under the card's key has heard the first. Begun again for the card coming back, that one
+    // was taken over and then stopped by the move to done, and the card was never planned again.
+    let mark = rig.mark();
+    let started = std::time::Instant::now();
+    move_card(&rig, &id, "done", None).await;
+    move_card(&rig, &id, "draft", Some("Too big for one piece.")).await;
+    let between = started.elapsed();
+    // The stage that plans has begun what it begins for the card coming back before the proposal hears anything.
+    rig.event("run.finished", move |event| {
+        event.seq > mark && event.data["blueprint"] == "std/planning@9" && event.data["flow"] == "on.begun"
+    })
+    .await;
+    // Whoever waits at the hold goes on now, and so does whoever comes to it next.
+    crate::pass(&hold, 4);
+    let planned = asked.clone();
+    rig.event("card.planned", move |event| event.seq > mark && event.data["card"] == planned.as_str()).await;
+    let told = given(&rig, ARCHITECT).await;
+    let last = told.last().unwrap();
+    assert!(
+        last.starts_with("This card was sent back to you") && last.contains("Too big for one piece."),
+        "sent back {between:?} after done: {told:?}"
+    );
+    assert_eq!(plan_of(&rig, &id).await, "Two pieces: the drawer, then the screen.");
+    // One proposal is open for it, begun as it came back: the one before was stopped as it went, never taken over.
+    let instances = rig.read("/api/processes?project=shop&limit=500").await;
+    let key = format!("proposal-{id}");
+    let open: Vec<&Value> = instances["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["key"] == key.as_str() && one["status"] == "active")
+        .collect();
+    assert_eq!(open.len(), 1, "{instances}");
+}

@@ -24,7 +24,7 @@ pub const NAME: &str = "std/planning";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where something is begun for each card that comes to it, such as a proposal of how to do it.";
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `does`, `role`, `agents` (how many the role has), `pass`, \
@@ -59,11 +59,11 @@ pub fn behaviour() -> Stands {
     Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
-/// The same under the version before, before a card it is not for passed
-/// through (7): a stage begun under it goes on, with what it keeps, under
-/// what it is now.
-pub fn was() -> [Stands; 1] {
-    ["7"].map(|version| {
+/// The same under the versions before, before a card it is not for passed
+/// through (7) and before a card that went stopped its proposal here (8): a
+/// stage begun under one goes on, with what it keeps, under what it is now.
+pub fn was() -> [Stands; 2] {
+    ["7", "8"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -389,10 +389,21 @@ fn after(steps: &mut Steps) -> Option<()> {
     Some(())
 }
 
-/// A card left the column: what was kept of its coming is kept no longer,
-/// but where it has come back by now.
+/// A card left the column: the proposal begun for it here is stopped, and
+/// what was kept of its coming is kept no longer, but where it has come back
+/// by now.
+///
+/// The proposal hears the move too and stops itself, but in its own time:
+/// a card sent back at once (card 1493) was begun again here under the same
+/// key while that proposal was still open, which took the begun one over and
+/// then stopped as it heard the move. Stopped here first, in the card's turn,
+/// what is begun as it comes back is a proposal of its own.
 fn went(steps: &mut Steps) -> Option<()> {
     let id = heard(steps, "/data/id").clone();
+    if *heard(steps, "/data/to") != row(steps, "column") {
+        let key = format!("proposal-{}", shown(&id));
+        steps.must("stopped", "stop", json!({ "instance": key, "missing_ok": true }))?;
+    }
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if *card.at("/status") != row(steps, "column") {
         steps.must("gone", "drop", json!({ "from": "had", "by": "card", "is": id }))?;
