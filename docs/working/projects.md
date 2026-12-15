@@ -502,7 +502,7 @@ registered by `setup::started` and done by the runner as whoever asks.
 | `team.propose` | The team file written as a draft (`<product>/drafts/teams/`), changing nothing | the project's files |
 | `team.apply` | Its fleet given where it has none, then the draft applied as its team file | `std/project`'s `fleet`, `Settings::apply` |
 | `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
-| `build.start` | The first column's cards that wait on nothing still open moved to `ready` | `board.list`, `board.move` |
+| `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
 
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|

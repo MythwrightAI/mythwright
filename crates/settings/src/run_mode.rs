@@ -15,7 +15,8 @@ pub async fn given(studio: &Studio, project: &str) -> Result<String> {
     let system = Principal::system();
     if studio.collections.find(project, TABLE).await?.is_none() {
         let table = run_mode::table();
-        let declared = table.as_object().ok_or_else(|| Error::internal("the table of a run mode is no object"))?;
+        let declared =
+            table.as_object().ok_or_else(|| Error::internal("the table of a run mode is no object"))?;
         let spec = studio::declared(declared, "settings")?;
         studio.collections.ensure(project, TABLE, spec, None, &system).await?;
     }

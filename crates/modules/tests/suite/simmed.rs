@@ -57,8 +57,15 @@ fn a_model_that_keeps_to_the_contract_passes_and_replays_its_seed_across_an_engi
 #[test]
 fn a_model_that_reads_the_clock_or_draws_math_random_fails_with_a_sentence_saying_which() {
     let clock = checked(&with("s.step += 1;", "s.step += 1 + Date.now() * 0;"), Asked::default());
-    assert!(clock.reasons.iter().any(|why| why.contains("it reads the clock (`Date.now`)")), "{:?}", clock.reasons);
-    let random = checked(&with("var a = draw(s);", "var a = { seed: s.seed, value: Math.random() };"), Asked::default());
+    assert!(
+        clock.reasons.iter().any(|why| why.contains("it reads the clock (`Date.now`)")),
+        "{:?}",
+        clock.reasons
+    );
+    let random = checked(
+        &with("var a = draw(s);", "var a = { seed: s.seed, value: Math.random() };"),
+        Asked::default(),
+    );
     assert!(random.reasons.iter().any(|why| why.contains("`Math.random`")), "{:?}", random.reasons);
 }
 
@@ -74,10 +81,22 @@ fn a_model_that_keeps_state_of_its_own_fails_with_a_sentence() {
 fn measures_out_of_their_range_and_what_must_hold_and_does_not_fail_with_a_sentence() {
     let negative = with("s.waiting -= 1;", "s.waiting -= 2;");
     let done = checked(&negative, Asked::default());
-    assert!(done.reasons.iter().any(|why| why.starts_with("`waiting` is at least 0, and at step")), "{:?}", done.reasons);
-    assert!(done.reasons.iter().any(|why| why.contains("every request that arrived is waiting or served")), "{:?}", done.reasons);
+    assert!(
+        done.reasons.iter().any(|why| why.starts_with("`waiting` is at least 0, and at step")),
+        "{:?}",
+        done.reasons
+    );
+    assert!(
+        done.reasons.iter().any(|why| why.contains("every request that arrived is waiting or served")),
+        "{:?}",
+        done.reasons
+    );
     let missing = checked(&with("served: state.served }", "}"), Asked::default());
-    assert!(missing.reasons.iter().any(|why| why.contains("`measures` says `served` as a number")), "{:?}", missing.reasons);
+    assert!(
+        missing.reasons.iter().any(|why| why.contains("`measures` says `served` as a number")),
+        "{:?}",
+        missing.reasons
+    );
 }
 
 #[test]
@@ -105,7 +124,10 @@ fn a_sweep_runs_each_seed_of_each_set_of_parameters_once_and_the_same_twice() {
     let asked = Asked { seeds: vec![1, 2, 3], steps: 50, ..Asked::default() };
     let swept = modules::simmed::sweep(QUEUE, &asked, &sweep, 100).unwrap();
     assert_eq!(swept.rows.len(), 6, "a row for each seed of each set");
-    assert_eq!((swept.rows[0]["params"]["arrive"].clone(), swept.rows[0]["seed"].clone()), (0.2.into(), 1.into()));
+    assert_eq!(
+        (swept.rows[0]["params"]["arrive"].clone(), swept.rows[0]["seed"].clone()),
+        (0.2.into(), 1.into())
+    );
     assert_eq!(swept.rows[5]["measures"]["step"], 50);
     let again = modules::simmed::sweep(QUEUE, &asked, &sweep, 100).unwrap();
     assert_eq!(again.rows, swept.rows, "the same seeds give the same table");

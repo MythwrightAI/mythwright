@@ -4068,6 +4068,32 @@ simulation (`visualasked.rs`, `docvisual.rs`, `visualunder.rs`,
 `topicvisuals.rs`, the CLI suite's `visualised.rs` and `visualunder.rs`,
 the `visualise` walk) run their project as `agent`.
 
+## As built: a gate for each release (`std/milestone`, card 1425)
+
+`std/milestone` 1 is started once for a release of a board (a row of its
+`releases`), and starts the next: a build of many cards is a dozen gates a
+person sees, not every card (spec @-topics-1377).
+
+- **It waits** until every card of its release is done: the board read and
+  the cards asked of `items.passed`, then `board.item.moved` of the project
+  waited for, or `every` (an hour), and read again. Past forty reads in a
+  run it hands the rest on to a call of itself.
+- **Its check** is the application's command (`command`, a program and its
+  arguments, run by `shell` with no shell between), where it has one.
+- **Its gate** asks a person on a short demo (`demo`) under the project's
+  `guided`, and under any mode where the check did not pass. Changes asked
+  are cards of the release, a line each, with the words as their reason,
+  and it waits for them too. Under `autopilot` a passed release goes on.
+- **Passed**, the release is said `released`, the next planned release (by
+  `target`, or `next`) has its free cards made ready (`build.start` with
+  its `release`), and its milestone is started (`milestone-<release>`).
+  Under `agent` and `direct` it ends `stopped` and does nothing.
+
+What a release's row adds to the check is not in it yet: the release has no
+field for a command, and giving it one is a new version of `std/board`.
+
+**Tested** by the API suite's `milestoned.rs`.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

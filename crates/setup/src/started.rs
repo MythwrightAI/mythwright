@@ -144,6 +144,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         )
         .required("project", T::String, "the project")
         .arg("to", T::String, "the column they go to; `ready` where nothing says")
+        .arg("release", T::String, "only the cards of this release of the board, by its row's id: what a milestone passed starts")
         .output("moved", "the cards moved, by their ids")
         .output("waiting", "the cards left, each waiting on a card not yet done"),
     );
@@ -257,7 +258,9 @@ async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fiel
         environment: Some(String::new()),
     };
     let applied = cx.engine().apply(apply).await?;
-    Ok(json!({ "instance": applied.instance, "found": !applied.created, "started": true, "mode": mode, "blueprint": blueprint }))
+    Ok(
+        json!({ "instance": applied.instance, "found": !applied.created, "started": true, "mode": mode, "blueprint": blueprint }),
+    )
 }
 
 /// Where a project's draft of a settings file of `kind` is kept, from the top
@@ -399,7 +402,12 @@ async fn build(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
     let items = board["items"].as_array().cloned().unwrap_or_default();
     let done = |id: &str| items.iter().any(|item| item["id"] == id && item["status"] == last);
     let (mut moved, mut waiting) = (Vec::new(), Vec::new());
-    for item in items.iter().filter(|item| item["status"] == first) {
+    let release = said(args, "release");
+    let ours = |item: &&Value| {
+        let of = item.get("release").filter(|one| !one.is_null()).or_else(|| item["more"].get("release"));
+        release.as_deref().is_none_or(|release| of.and_then(Value::as_str) == Some(release))
+    };
+    for item in items.iter().filter(|item| item["status"] == first).filter(ours) {
         let after = item.get("after").or_else(|| item["more"].get("after")).and_then(Value::as_array);
         let open: Vec<&str> =
             after.into_iter().flatten().filter_map(Value::as_str).filter(|id| !done(id)).collect();

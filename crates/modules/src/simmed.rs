@@ -123,9 +123,10 @@ impl Model {
 pub fn defaults(meta: &Value) -> Result<Map<String, Value>, String> {
     let mut params = Map::new();
     for param in meta["params"].as_array().into_iter().flatten() {
-        let name = param["name"].as_str().filter(|name| !name.is_empty()).ok_or_else(|| {
-            format!("each of `meta.params` says its `name`, and {param} does not")
-        })?;
+        let name = param["name"]
+            .as_str()
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| format!("each of `meta.params` says its `name`, and {param} does not"))?;
         params.insert(name.to_string(), param.get("default").cloned().unwrap_or(Value::Null));
     }
     Ok(params)
@@ -140,7 +141,8 @@ fn named(meta: &Value) -> Result<Vec<(String, Option<f64>, Option<f64>)>, String
     all.iter()
         .map(|one| {
             let name = one["name"].as_str().filter(|name| !name.is_empty());
-            let name = name.ok_or_else(|| format!("each of `meta.measures` says its `name`, and {one} does not"))?;
+            let name =
+                name.ok_or_else(|| format!("each of `meta.measures` says its `name`, and {one} does not"))?;
             Ok((name.to_string(), one["min"].as_f64(), one["max"].as_f64()))
         })
         .collect()
@@ -252,7 +254,9 @@ fn run(
                     checked.wrong(format!("at step {at} of seed {seed} it does not hold that {one}"));
                 }
             }
-            Ok(other) => checked.wrong(format!("`holds` gives back a list of what does not hold, and gave {other}")),
+            Ok(other) => {
+                checked.wrong(format!("`holds` gives back a list of what does not hold, and gave {other}"))
+            }
             Err(why) => checked.wrong(why),
         }
         said.push(measured);
@@ -289,7 +293,8 @@ fn run(
 /// within what `meta` says of it.
 fn held(checked: &mut Checked, measures: &[(String, Option<f64>, Option<f64>)], measured: &Value, at: u64) {
     if !measured.is_object() {
-        checked.wrong(format!("`measures` gives back its step and its measures by name, and gave {measured}"));
+        checked
+            .wrong(format!("`measures` gives back its step and its measures by name, and gave {measured}"));
         return;
     }
     if !measured["step"].is_number() {
@@ -297,8 +302,13 @@ fn held(checked: &mut Checked, measures: &[(String, Option<f64>, Option<f64>)], 
     }
     for (name, least, most) in measures {
         match measured[name].as_f64().filter(|value| value.is_finite()) {
-            None => checked.wrong(format!("`measures` says `{name}` as a number, and at step {at} said {}", measured[name])),
-            Some(value) if least.is_some_and(|least| value < least) || most.is_some_and(|most| value > most) => {
+            None => checked.wrong(format!(
+                "`measures` says `{name}` as a number, and at step {at} said {}",
+                measured[name]
+            )),
+            Some(value)
+                if least.is_some_and(|least| value < least) || most.is_some_and(|most| value > most) =>
+            {
                 let within = match (least, most) {
                     (Some(least), Some(most)) => format!("from {least} to {most}"),
                     (Some(least), None) => format!("at least {least}"),
@@ -321,13 +331,15 @@ pub struct Swept {
 
 /// Every set of parameters `sweep` names (each parameter with the values it takes), over `base`: one where it names
 /// none.
-pub fn grid(base: &Map<String, Value>, sweep: &Map<String, Value>) -> Result<Vec<Map<String, Value>>, String> {
+pub fn grid(
+    base: &Map<String, Value>,
+    sweep: &Map<String, Value>,
+) -> Result<Vec<Map<String, Value>>, String> {
     let mut sets = vec![base.clone()];
     for (name, values) in sweep {
-        let values = values
-            .as_array()
-            .filter(|values| !values.is_empty())
-            .ok_or_else(|| format!("`{name}` of the sweep is a list of the values it takes, and is {values}"))?;
+        let values = values.as_array().filter(|values| !values.is_empty()).ok_or_else(|| {
+            format!("`{name}` of the sweep is a list of the values it takes, and is {values}")
+        })?;
         sets = sets
             .into_iter()
             .flat_map(|set| {
@@ -372,7 +384,9 @@ pub fn sweep(source: &str, asked: &Asked, sweep: &Map<String, Value>, most: usiz
     }
     let touched = model.touched()?;
     if let Some(what) = touched.first() {
-        return Err(format!("it reads {what}, so a sweep of it would not replay: check it first (`sim.check`)"));
+        return Err(format!(
+            "it reads {what}, so a sweep of it would not replay: check it first (`sim.check`)"
+        ));
     }
     Ok(Swept { rows, meta, calls: model.calls })
 }

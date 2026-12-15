@@ -287,7 +287,9 @@ impl Topics {
                     behaviour: Some(behaviour.into()),
                     ..ProcessFilter::default()
                 };
-                for running in engine.processes(filter).await?.into_iter().filter(|running| running.key == key) {
+                for running in
+                    engine.processes(filter).await?.into_iter().filter(|running| running.key == key)
+                {
                     engine.stop(&running.id).await?;
                 }
             }
@@ -316,7 +318,9 @@ impl Topics {
         // whether one is live, and what it ended with where it is over. A key applied twice is live where either is.
         let mut makers: HashMap<String, (bool, Option<String>)> = HashMap::new();
         let projects: BTreeSet<&str> = making.iter().map(|(_, one)| one.project.as_str()).collect();
-        for (project, behaviour) in projects.into_iter().flat_map(|project| [(project, BEHAVIOUR), (project, SIMULATE)]) {
+        for (project, behaviour) in
+            projects.into_iter().flat_map(|project| [(project, BEHAVIOUR), (project, SIMULATE)])
+        {
             let filter = ProcessFilter {
                 project: Some(project.to_string()).filter(|project| !project.is_empty()),
                 behaviour: Some(behaviour.into()),

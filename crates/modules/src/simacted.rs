@@ -94,7 +94,10 @@ pub fn asked(args: &Fields) -> Result<(String, Asked), ActionError> {
     if let Some(seeds) = args.get("seeds").and_then(Value::as_array) {
         asked.seeds = seeds
             .iter()
-            .map(|seed| seed.as_i64().ok_or_else(|| ActionError::new(format!("a seed is a whole number, and {seed} is not"))))
+            .map(|seed| {
+                seed.as_i64()
+                    .ok_or_else(|| ActionError::new(format!("a seed is a whole number, and {seed} is not")))
+            })
             .collect::<Result<_, _>>()?;
     }
     if let Some(steps) = args.get("steps").and_then(Value::as_u64) {

@@ -16,7 +16,8 @@ async fn mode(rig: &Rig) -> Value {
 }
 
 async fn say(rig: &Rig, mode: &str) -> (StatusCode, Value) {
-    rig.call(Method::PUT, "/api/projects/shop/run-mode", Some(&rig.token), Some(json!({ "mode": mode }))).await
+    rig.call(Method::PUT, "/api/projects/shop/run-mode", Some(&rig.token), Some(json!({ "mode": mode })))
+        .await
 }
 
 /// A process started with no mode of its own: the project's.
@@ -30,7 +31,8 @@ async fn a_new_projects_mode_is_autopilot_and_it_is_said_by_its_route_and_its_se
     shop(&rig).await;
     let read = rig.read("/api/projects/shop/run-mode").await;
     assert_eq!(read["mode"], "autopilot", "{read}");
-    let said: Vec<&str> = read["modes"].as_array().unwrap().iter().filter_map(|one| one["said"].as_str()).collect();
+    let said: Vec<&str> =
+        read["modes"].as_array().unwrap().iter().filter_map(|one| one["said"].as_str()).collect();
     assert_eq!(said, ["Guided", "Autopilot", "Agent decides", "You direct"]);
     let (status, now) = say(&rig, "guided").await;
     assert_eq!((status, now["mode"].clone()), (StatusCode::OK, json!("guided")), "{now}");
@@ -46,7 +48,12 @@ async fn a_new_projects_mode_is_autopilot_and_it_is_said_by_its_route_and_its_se
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let wrong = text.replace("mode = \"guided\"", "mode = \"sometimes\"");
     let (status, refused) = rig
-        .call(Method::POST, "/api/projects/shop/settings/process/apply", Some(&rig.token), Some(json!({ "text": wrong })))
+        .call(
+            Method::POST,
+            "/api/projects/shop/settings/process/apply",
+            Some(&rig.token),
+            Some(json!({ "text": wrong })),
+        )
         .await;
     assert!(!status.is_success() && refused.to_string().contains("`mode`"), "{refused}");
     assert_eq!(mode(&rig).await, "direct");
@@ -67,7 +74,11 @@ async fn a_running_guided_process_follows_a_mode_changed_while_it_waits_at_its_n
     say(&rig, "autopilot").await;
     press(&rig, &first, "Approve", None).await;
     let ended = crate::guided::ended(&rig, &run).await;
-    assert_eq!((ended["status"].clone(), ended["outputs"]["approved"].clone()), (json!("ok"), json!(ids)), "{ended}");
+    assert_eq!(
+        (ended["status"].clone(), ended["outputs"]["approved"].clone()),
+        (json!("ok"), json!(ids)),
+        "{ended}"
+    );
     assert_eq!(gates(&rig).await.len(), 1, "only the gate pressed under guided was asked");
 }
 
@@ -83,7 +94,11 @@ async fn under_agent_decides_and_you_direct_no_guided_process_works_a_step_and_n
         let came = rig.send("/api/apply", body).await;
         assert_eq!(came["finished"]["outputs"]["unguided"], asked, "{came}");
         let begun = rig.send("/api/begin/interview.start", json!({ "project": "shop" })).await;
-        assert_eq!((begun["started"].clone(), begun["mode"].clone()), (json!(false), json!(asked)), "{begun}");
+        assert_eq!(
+            (begun["started"].clone(), begun["mode"].clone()),
+            (json!(false), json!(asked)),
+            "{begun}"
+        );
     }
     assert_eq!(rig.count_of("agent.turn.queued").await, 0, "no step was worked");
     // The record stays on: what was said of the mode, and of each run, is there.

@@ -25,7 +25,13 @@ const ANSWER: &[&str] = &[
 async fn page(rig: &Rig) -> String {
     rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
-    rig.call(reqwest::Method::PUT, "/api/projects/learn/run-mode", Some(&rig.token), Some(json!({ "mode": "agent" }))).await;
+    rig.call(
+        reqwest::Method::PUT,
+        "/api/projects/learn/run-mode",
+        Some(&rig.token),
+        Some(json!({ "mode": "agent" })),
+    )
+    .await;
     let made = rig
         .send("/api/pages", json!({ "title": "Linear maps", "body": "A matrix moves every point of the plane.", "project": "learn" }))
         .await;
@@ -628,7 +634,13 @@ async fn a_blueprint_asks_for_a_simulation_of_a_section_by_its_heading_and_a_vis
     let rig = Rig::owned(rig).await;
     rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
     // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
-    rig.call(reqwest::Method::PUT, "/api/projects/learn/run-mode", Some(&rig.token), Some(json!({ "mode": "agent" }))).await;
+    rig.call(
+        reqwest::Method::PUT,
+        "/api/projects/learn/run-mode",
+        Some(&rig.token),
+        Some(json!({ "mode": "agent" })),
+    )
+    .await;
     let body = "# Caching\n\nKeep what is read often.\n\n## Write **back**\n\nA write lands in the cache first, and \
                 later in memory.\n\n```python\n# not a heading\n```\n\n## Write through\n\nA write lands in both.";
     let made = rig.send("/api/pages", json!({ "title": "Caching", "body": body, "project": "learn" })).await;

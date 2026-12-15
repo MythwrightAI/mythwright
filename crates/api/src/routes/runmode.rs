@@ -15,7 +15,10 @@ use crate::state::{App, Auth};
 /// What each mode does, in a line, where a person chooses one.
 const DOES: &[(&str, &str)] = &[
     ("guided", "steps are checked, and you approve each gate"),
-    ("autopilot", "steps are checked, and a gate passes as its checks pass; you are asked when a step runs out of rounds, or spends, publishes or deletes"),
+    (
+        "autopilot",
+        "steps are checked, and a gate passes as its checks pass; you are asked when a step runs out of rounds, or spends, publishes or deletes",
+    ),
     ("agent", "its agent decides the next step by its own judgment"),
     ("direct", "you direct it, step by step in the channel"),
 ];
@@ -37,7 +40,11 @@ fn answer(mode: &str) -> Value {
 }
 
 /// `GET /api/projects/<project>/run-mode`: the mode it runs in, and each it may.
-async fn said(State(app): State<App>, Auth(who): Auth, Path(project): Path<String>) -> ApiResult<Json<Value>> {
+async fn said(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
     app.studio.projects.get(&project).await?;
     Ok(Json(answer(app.studio.run_mode(&project).await?)))

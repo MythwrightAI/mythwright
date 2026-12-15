@@ -33,9 +33,13 @@ const VIEW: &str = "<!doctype html><title>The night</title><p>The queue.</p>";
 
 /// A factory whose tutor writes the brief, the model and the view of `stem` (the view's file, less `.html`) each turn.
 async fn simulating(label: &str, stem: &str) -> Rig {
-    let (brief, model, view) = (format!("{stem}.brief.md"), format!("{stem}.model.js"), format!("{stem}.html"));
+    let (brief, model, view) =
+        (format!("{stem}.brief.md"), format!("{stem}.model.js"), format!("{stem}.html"));
     let rig = Rig::with(label, |config, _| {
-        let does = ["swallow", "write", &brief, BRIEF, "write", &model, MODEL, "write", &view, VIEW, "say", "Written."];
+        let does = [
+            "swallow", "write", &brief, BRIEF, "write", &model, MODEL, "write", &view, VIEW, "say",
+            "Written.",
+        ];
         config.adapters.push(("tutor".into(), crate::standin::argv(&does)));
     })
     .await;
@@ -49,7 +53,10 @@ async fn simulating(label: &str, stem: &str) -> Rig {
 
 /// The rows of `table` of night.
 async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
-    rig.read(&format!("/api/collections/night/{table}/records")).await["records"].as_array().cloned().unwrap_or_default()
+    rig.read(&format!("/api/collections/night/{table}/records")).await["records"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// `std/simulate` applied to night with `more`, waited for where `wait`: what it came to.
@@ -66,13 +73,18 @@ async fn simulate(rig: &Rig, key: &str, more: Value, wait: bool) -> Value {
 async fn a_page_asked_for_a_simulation_is_made_by_std_simulate_and_an_explainer_still_by_std_visualise() {
     let rig = simulating("api-simulated-page", "visuals/the-night-1").await;
     let body = "# The night\n\n## The queue\n\nRequests wait in a queue at midnight, and are served one at a time.\n";
-    let page = rig.send("/api/pages", json!({ "title": "The night", "body": body, "project": "night" })).await;
+    let page =
+        rig.send("/api/pages", json!({ "title": "The night", "body": body, "project": "night" })).await;
     let page = page["id"].as_str().unwrap().to_string();
     let visuals = format!("/api/pages/{page}/visuals");
     rig.send(&visuals, json!({ "kind": "simulation", "heading": "The queue" })).await;
     let made = rig.event("topic.visual", |event| event.data["status"] == "made").await;
     assert_eq!(made.data["visual"], "v1", "{:?}", made.data);
-    let started = rig.event("instance.started", |event| event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/simulate@"))).await;
+    let started = rig
+        .event("instance.started", |event| {
+            event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/simulate@"))
+        })
+        .await;
     assert_eq!(started.data["project"], "night");
     // Its three steps worked and checked, its model swept from three seeds, and its findings a page under the page.
     assert_eq!(rows(&rig, "the-night-v1-steps").await.len(), 3);
@@ -83,7 +95,8 @@ async fn a_page_asked_for_a_simulation_is_made_by_std_simulate_and_an_explainer_
     let mark = rig.mark();
     rig.send(&visuals, json!({ "passage": "Requests wait in a queue at midnight" })).await;
     rig.event("instance.started", |event| {
-        event.seq > mark && event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/visualise@"))
+        event.seq > mark
+            && event.data["blueprint"].as_str().is_some_and(|one| one.starts_with("std/visualise@"))
     })
     .await;
 }
@@ -98,12 +111,17 @@ async fn a_sweep_writes_one_row_for_each_seed_of_each_set_of_parameters() {
     let rows = rows(&rig, "queue-runs").await;
     let mut seen: Vec<(String, i64)> = rows
         .iter()
-        .map(|row| (row["data"]["params"].as_str().unwrap().to_string(), row["data"]["seed"].as_i64().unwrap()))
+        .map(|row| {
+            (row["data"]["params"].as_str().unwrap().to_string(), row["data"]["seed"].as_i64().unwrap())
+        })
         .collect();
     seen.sort();
     assert_eq!(seen.len(), 4);
     assert!(seen[0].0.contains("\"arrive\":0.2") && seen[3].0.contains("\"arrive\":0.6"), "{seen:?}");
-    assert!(rows.iter().all(|row| row["data"]["waiting"].is_number() && row["data"]["served"].is_number()), "{rows:?}");
+    assert!(
+        rows.iter().all(|row| row["data"]["waiting"].is_number() && row["data"]["served"].is_number()),
+        "{rows:?}"
+    );
     // The findings, a page of the project, is no web page: it was not asked to be public.
     let findings = came["finished"]["outputs"]["findings"].as_str().unwrap();
     let page = rig.read(&format!("/api/pages/{findings}")).await;
@@ -122,7 +140,11 @@ async fn publishing_asks_a_person_whatever_the_mode_and_makes_the_findings_a_web
     assert!(asked.2.contains("ready to publish as a web page"), "{}", asked.2);
     press(&rig, &asked, "Publish", None).await;
     let ended = crate::guided::ended(&rig, &run).await;
-    assert_eq!((ended["status"].clone(), ended["outputs"]["published"].clone()), (json!("ok"), json!(true)), "{ended}");
+    assert_eq!(
+        (ended["status"].clone(), ended["outputs"]["published"].clone()),
+        (json!("ok"), json!(true)),
+        "{ended}"
+    );
     let findings = ended["outputs"]["findings"].as_str().unwrap();
     let page = rig.read(&format!("/api/pages/{findings}")).await;
     assert_eq!(page["page"]["data"]["page_web"], true, "{page}");

@@ -38,7 +38,9 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &begun, || match (begun["started"] == false, begun["found"] == true) {
                 (true, _) => format!("not begun: {}", text(&begun, "why")),
                 (false, true) => format!("begun already: {}", text(&begun, "instance")),
-                (false, false) => format!("begun, as you: {} ({})", text(&begun, "instance"), text(&begun, "blueprint")),
+                (false, false) => {
+                    format!("begun, as you: {} ({})", text(&begun, "instance"), text(&begun, "blueprint"))
+                }
             });
         }
         Some("mode") => {
@@ -53,7 +55,12 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                     .iter()
                     .map(|one| {
                         let chosen = if one["mode"] == now["mode"] { "*" } else { " " };
-                        format!("{chosen} {:<10} {}: {}", text(one, "mode"), text(one, "said"), text(one, "does"))
+                        format!(
+                            "{chosen} {:<10} {}: {}",
+                            text(one, "mode"),
+                            text(one, "said"),
+                            text(one, "does")
+                        )
                     })
                     .collect();
                 lines.join("\n")

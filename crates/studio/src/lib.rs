@@ -49,10 +49,10 @@ pub mod icons;
 mod indexed;
 pub mod indexes;
 mod keeping;
-mod moded;
 pub mod laid;
 mod left;
 pub mod mockups;
+mod moded;
 pub mod named;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is

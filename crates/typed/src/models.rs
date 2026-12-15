@@ -448,8 +448,19 @@ pub const FILL: Model = Model {
 };
 
 /// Every model there is.
-pub const MODELS: &[Model] =
-    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, RUNS_KEPT, RUN_MODE, AUTOMATION, FILL];
+pub const MODELS: &[Model] = &[
+    CARD,
+    ACTION,
+    TOPIC,
+    REQUEST,
+    RESPONSE,
+    PAGE_VISUALS,
+    COMMAND_WALL,
+    RUNS_KEPT,
+    RUN_MODE,
+    AUTOMATION,
+    FILL,
+];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.
