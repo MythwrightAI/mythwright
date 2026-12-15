@@ -55,6 +55,7 @@ page actions/channel.join.md
 page actions/channel.leave.md
 page actions/channel.may_bring.md
 page actions/channel.post.md
+page actions/channel.said.md
 page actions/channel.thread.md
 page actions/collection.ensure.md
 page actions/collection.history.md

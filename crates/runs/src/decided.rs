@@ -26,9 +26,24 @@ struct Kept {
     /// hand is in already and still has its ending to write.
     settled: std::collections::BTreeSet<String>,
     ended: Option<(String, Value)>,
+    /// Where in the journals a wait for an event decided with others took its place, as it was begun: before
+    /// anything decided after it is begun, so that what that says is heard however late the wait's own task starts
+    /// (card 1487). Taken by the wait as it begins.
+    placed: BTreeMap<String, Value>,
 }
 
 impl Decided {
+    /// Keeps where in the journals the wait `step` is to listen from (`journal::Places::kept`), taken as it is
+    /// begun and before whatever is decided after it is.
+    pub fn place(&self, step: &str, cursor: Value) {
+        self.0.lock().expect("decided lock").placed.insert(step.to_string(), cursor);
+    }
+
+    /// Where the wait `step` was placed as it was begun, once: nothing where it was not.
+    pub fn placed(&self, step: &str) -> Option<Value> {
+        self.0.lock().expect("decided lock").placed.remove(step)
+    }
+
     /// What the step `step` was decided as, where a behaviour decided it.
     pub fn of(&self, step: &str) -> Option<Value> {
         self.0.lock().expect("decided lock").decisions.get(step).cloned()

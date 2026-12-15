@@ -351,7 +351,9 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             // event of nobody's is kept in the factory's journal, whatever
             // project the run is of, and its number is a number there.
             let begun = || {
-                let mut now = every.now();
+                // From where it was placed as it was begun, beside what was decided with it (`crate::asked`).
+                let placed = cx.decided.placed(call.step).and_then(|kept| journal::Places::from_kept(&kept));
+                let mut now = placed.unwrap_or_else(|| every.now());
                 let after = match args.get("after") {
                     Some(Value::Object(place)) => place
                         .get("seq")

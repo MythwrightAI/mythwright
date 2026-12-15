@@ -530,6 +530,13 @@ fn begin(
     prior: Option<StepInfo>,
 ) {
     let step = runs::asked::step_of(decision);
+    // A wait for an event begun anew has its place in the journals now, before what is decided after it is begun:
+    // the steps of an answer are tasks begun side by side, and what the next says (a question in a channel whose
+    // answer it waits for) may come before the wait's own task has started (card 1487).
+    let waits = decision.does == "wait" && decision.with.get("event").is_some();
+    if prior.is_none() && waits {
+        cx.decided.place(&decision.key, cx.engine.inner.factory.now().kept());
+    }
     let mut scope = cx.scope(&Fields::new());
     // A decision over a list is handed its items beside what a step is.
     if let Some(items) = behaviour::each::items(decision) {

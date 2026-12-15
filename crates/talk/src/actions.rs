@@ -227,7 +227,6 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             "Read what people said in a channel, in it and in its threads, since the instance began or after a message: \
              what a process hands its agent to judge before it goes on (card 1487).",
         )
-        .deciding()
         .required("channel", T::String, "the channel's name or id")
         .arg("after", T::String, "the message read last: what was said after it; since the instance began where none is named")
         .capability("channels:read")

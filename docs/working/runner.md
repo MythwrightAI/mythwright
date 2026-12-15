@@ -444,6 +444,15 @@ happens when the daemon stops in the middle of any of this is in
 
 ## Step and run records
 
+- The decisions of one answer are begun side by side, each a task of its
+  own, so the order they are written in is no order they start in. A
+  `wait` for an event begun anew therefore has its place in the journals
+  taken as it is begun (`Decided::place`, in `crates/runner/src/asked.rs`),
+  before anything decided after it: what that says (a question posted, whose
+  answer is waited for) is heard however late the wait's own task starts
+  (card 1487, found crowding the guided process's play: 5 of 32 runs missed
+  a press).
+
 - A passed-over step (its `when` failed, or its run ended first) has no
   write and no journal place of its own (`RunCx::pass_over`). Its record is
   held and written with the run's next write, held only while no other step
