@@ -152,14 +152,15 @@ fn whom_a_block_is_for_is_asked_of_people_agents_and_anyone_alike_and_words_alon
 }
 
 #[test]
-fn a_block_takes_up_to_sixteen_choices_one_a_line_or_split_and_several_of_them_where_it_says_many() {
+fn a_block_held_to_sixteen_takes_sixteen_choices_one_a_line_or_split_and_several_of_them_where_it_says_many()
+{
     let letters: Vec<String> = (b'A'..=b'Q').map(|one| char::from(one).to_string()).collect();
     let body = format!(
         "Which?\n\n```decide\n{}\nmany: yes\n```\n\nToo many?\n\n```decide\n{}\n```\n",
         letters[..16].join("\n"),
         letters.join(" | ")
     );
-    let blocks = decide::decides(&body);
+    let blocks = decide::decides_within(&body, 16);
     assert_eq!((blocks[0].choices.len(), &blocks[0].wrong), (16, &None));
     let asked: Vec<String> = ["16", "10", "a"].iter().map(|one| one.to_string()).collect();
     assert_eq!(blocks[0].chosen(&asked).unwrap(), ["A", "J", "P"]);

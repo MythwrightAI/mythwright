@@ -46,3 +46,5 @@
 .decide-more { justify-self: start; font-size: calc(12px * var(--size)); }
 .decide-none { margin: 0; font-size: calc(12px * var(--size)); }
 .decide-long .decide-choices.decide-grid { width: 100%; }
+/* Beside a long list, what stands in its row (Comment, who chose and when) is at its foot, not half way down it. */
+.decide-row:has(> .decide-long) { align-items: flex-end; }

@@ -138,7 +138,7 @@ try {
   await marked(colour, 'Warm 3', 'the colour, by its key');
   await page.keyboard.press('ArrowDown');
   const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-choice'));
-  expect(`the arrow moving down a row of Warm: ${focused}`, focused === 'Warm 6');
+  expect(`the arrow moving down a row of Warm, two columns of six: ${focused}`, focused === 'Warm 5');
 
   // ── The rest of a group, and a choice by its group and words ────────────
   await colour.locator('.decide-section[data-group="Cool"] .decide-more').click();

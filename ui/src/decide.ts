@@ -174,7 +174,7 @@ export function sectionsOf(block: Pick<Decide, 'choices' | 'groups'>): Section[]
   return [...(before.length ? [{ name: null, choices: before }] : []), ...groups.map((one) => ({ name: one.name, choices: one.choices }))];
 }
 
-/** How many of a group's choices are drawn before it is folded, the rest shown by pressing its More. */
+/** How many of a group's choices are drawn before it is folded, the rest shown by pressing its `N more`; choices under no heading are never folded. */
 export const FOLDED_PAST = 6;
 
 /** Whether a choice is found by `words`: each word of them is in its words or its group's heading, whatever their capitals. */

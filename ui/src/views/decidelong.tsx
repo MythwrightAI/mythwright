@@ -1,7 +1,7 @@
 // A question's long list of choices (card 1479), drawn where its block puts
 // its choices under headings (`group:`) or offers more than the factory's
 // `decide.find_after` (12 where nobody says): each group a section under its
-// heading, folded past a few with More to show the rest; past the setting, a
+// heading, folded past a few with `N more` to show the rest; past the setting, a
 // box above them to find a choice by its words (or its group's), narrowing as
 // it is typed. The keys are those of a grid of choices: 1 to 9 and 0 press the
 // first ten shown, the arrows move among them as they are laid out (across
@@ -32,8 +32,9 @@ export function LongChoices({ block, called, chosen, many, can, finds, press, ho
   const [open, setOpen] = useState<Set<number>>(new Set());
   const sections = sectionsOf(block).map((section, nth) => {
     const shown = section.choices.filter((choice) => !words.trim() || found(choice, section.name, words));
-    // Folded past a few, but where something is being found, where it is opened, or for a choice made beyond the fold.
-    const folds = !words.trim() && !open.has(nth) && shown.length > FOLDED_PAST + 1;
+    // A group is folded past a few, but where something is being found, where it is opened, or for a choice made
+    // beyond the fold; what is under no heading is drawn whole, the box above it there to find one.
+    const folds = section.name !== null && !words.trim() && !open.has(nth) && shown.length > FOLDED_PAST + 1;
     const drawn = folds ? shown.filter((choice, at) => at < FOLDED_PAST || chosen.includes(choice)) : shown;
     return { ...section, nth, shown, drawn, hidden: shown.length - drawn.length };
   });
