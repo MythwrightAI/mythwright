@@ -644,6 +644,28 @@ own work and the journal's databases. The copies' part was not measured
 apart. The router built for each node (2.7% of the samples) is still so:
 its layers are set route by route, around the routes and not the fallback.
 
+### Two trials that did not pay, 2026-12-15
+
+Two more changes of the same audit were tried on the offline gate, held to
+four processors, one run at a time and interleaved. Both were taken out.
+
+- **The hot outside crates optimised** in the dev profile (card 1469):
+  serde, axum, hyper and their family, rustls's, wasmtime's runtime parts,
+  hashbrown and indexmap at `opt-level` 3. Most of them are generic, and
+  generic code is compiled in the crate that uses it, at that crate's level.
+- **A stopped play looked at only when quiet** (card 1470): `came_to` asked
+  once the databases were still for a lull, not in every lull of 40 ms.
+
+| Three runs each | Gate | Mean | Processor, mean | Load as each began |
+|---|---|---|---|---|
+| Before | 812, 1,015, 883 s | 903 s | 2,880 s | 3, 11, 13 |
+| Crates optimised | 898, 908, 898 s | 901 s | 2,994 s | 14, 36, 17 |
+| Looked at when quiet | 842, 943, 923 s | 903 s | 3,033 s | 16, 30, 12 |
+
+Two runs of one build differed by 203 s, so a saving of a few percent
+could not have been seen; none showed. The trial was stopped at nine runs,
+before the clean build and the restart faults were measured.
+
 ## A cached reload
 
 A reload in the desktop window or a browser kept the loading screen up
