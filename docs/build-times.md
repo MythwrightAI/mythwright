@@ -608,6 +608,42 @@ daemon gains the same once per start: three clients' roots and every text
 it loads. What is left is the behaviours' own work: running JavaScript
 (each call a fresh instance) and the journal's databases.
 
+## The offline gate on four processors, 2026-12-14
+
+The owner's run of the offline gate took 944.5 s on a machine of fewer
+than sixteen processors, the API and CLI suites one after the other. An
+audit of it led to three cards, measured here (cards 1466 to 1468).
+
+- **The CLI suite's processes** (card 1466). A command read every root
+  for TLS to ask the factory on this machine over plain HTTP: 25 ms and
+  11.5 ms of processor a command before, 14 ms and 2.9 ms after.
+- Its nodes are made as copies and hash with the least, its daemons wait
+  for no disk and make no workspace, and its two longest tests ask
+  several things at once.
+- **Once a process** (card 1468). A copy of a test's database is written
+  from an image, outside the lock every kind shared, and asks nothing of
+  its steps again.
+- **Two programs side by side** under sixteen processors, the scenarios
+  begun first, and four threads for each runtime a test asks for (1467).
+
+| Run, `--only offline` on 4 processors | Load | Gate | API | CLI | Processor |
+|---|---|---|---|---|---|
+| Before (480b68409) | 15 to 17 | 963 s | 852 s | 110 s | 3,346 s |
+| Cards 1466 and 1468, one program at a time | 14 to 16 | 871 s | 792 s | 78 s | 2,950 s |
+| And 1467, two side by side | 9 to 13 | 827 s | 827 s | 122 s | 2,860 s |
+| Before again | 11 to 12 | 843 s | 752 s | 90 s | 2,909 s |
+| Before, beside the next at once | 17 to 18 | 918 s | 823 s | 94 s | 3,216 s |
+| After, beside the one before | 17 to 18 | 885 s | 885 s | 115 s | 3,099 s |
+
+Two runs of the same build differed by 120 s at loads five apart, more
+than the cards saved. Run at once, at the same load, the gate took 4% less
+and its processor time 4% less; the CLI suite alone took a quarter less.
+
+The audit's larger figures did not hold: what is left is the behaviours'
+own work and the journal's databases. The copies' part was not measured
+apart. The router built for each node (2.7% of the samples) is still so:
+its layers are set route by route, around the routes and not the fallback.
+
 ## A cached reload
 
 A reload in the desktop window or a browser kept the loading screen up
@@ -869,6 +905,12 @@ It takes none of these for a pass: a name that is no test (name it whole,
 with its module), a run that ran no test, or a run past its time
 (`--limit`, ten minutes by default). Each run is told which it is
 (`CROWD_RUN`), and a test's waits say what there was when they ran out.
+
+Where crowding alone does not bring a failure about, hold back the part of
+the daemon the test reads behind, in a copy built for that and never
+committed. A pipeline's version read once as 1 passed 124 crowded runs; with
+the keeper of histories held back 150 ms an event it failed every time
+(card 1448).
 
 ## Checked for other systems, from this one
 
