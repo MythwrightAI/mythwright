@@ -225,6 +225,8 @@ impl Studio {
         projects
             .placed()
             .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
+        // And given back from the Trash with the channels its forgetting made the workspace's own (card 1483).
+        projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
         Ok(Studio {
             identity,
             themes,

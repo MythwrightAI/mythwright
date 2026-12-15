@@ -149,6 +149,8 @@ pub struct Settled {
 pub const TREE: &str = "workspace.tree";
 
 pub mod members;
+mod restored;
+pub use restored::restore_channels;
 
 const USUAL: &str = "SELECT id FROM workspaces ORDER BY created, rowid LIMIT 1";
 
@@ -169,7 +171,7 @@ const MAKE: &str = "INSERT INTO workspaces (id, name, created) VALUES (?1, ?2, ?
 /// What hearing of a channel takes: nothing for an open one, and being a
 /// member for one that is kept to its members, as everything said of
 /// such a channel is said.
-fn takes(channel: &str, kept: bool) -> Option<String> {
+pub(crate) fn takes(channel: &str, kept: bool) -> Option<String> {
     kept.then(|| format!("{MEMBER}{channel}"))
 }
 
@@ -229,13 +231,18 @@ fn place_made(
 /// is gone is neither. Where the factory has no workspace (nobody owns
 /// it) its channels are left saying it, and are placed when the factory
 /// is settled.
-pub fn forget_project(writing: &mut Writing<'_>, project: &str, by: &Source) -> rusqlite::Result<()> {
+pub fn forget_project(
+    writing: &mut Writing<'_>,
+    project: &str,
+    by: &Source,
+) -> rusqlite::Result<Vec<String>> {
     let transaction = writing.transaction();
     let was: Option<String> = optional(transaction.query_row(OF_PROJECT, [project], |row| row.get(0)))?;
     let into = match was {
         Some(was) => Some(was),
         None => usual(transaction)?,
     };
+    let mut moved = Vec::new();
     if let Some(into) = into {
         let channels: Vec<(String, String, bool)> = transaction
             .prepare("SELECT id, name, kept FROM channels WHERE project = ?1 ORDER BY name")?
@@ -246,10 +253,11 @@ pub fn forget_project(writing: &mut Writing<'_>, project: &str, by: &Source) -> 
             transaction.execute(PLACE_CHANNEL, params![channel, into])?;
             let source = by.clone().taking(takes(&channel, kept).as_deref());
             writing.say_here("channel.placed", source, placed(&channel, &name, &into))?;
+            moved.push(channel);
         }
     }
     transaction.execute("DELETE FROM workspace_projects WHERE project = ?1", [project])?;
-    Ok(())
+    Ok(moved)
 }
 
 /// What somebody is told who says a channel belongs to nothing.

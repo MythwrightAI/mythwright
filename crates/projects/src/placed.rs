@@ -31,8 +31,16 @@ pub type Placing =
 /// What is done, in the write that forgets a project, with what was
 /// placed by it: the project is taken out of its workspace, and its
 /// channels are said to be somewhere. It is handed the write, the
-/// project and who forgets it.
-pub type Forgetting = dyn Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Result<()> + Send + Sync;
+/// project and who forgets it, and answers the channels it made the
+/// workspace's own, by their ids: what the Trash keeps to give back.
+pub type Forgetting = dyn Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Result<Vec<String>> + Send + Sync;
+
+/// What is done, in the write that gives a project back from the Trash,
+/// with the channels its forgetting made the workspace's own (card 1483):
+/// each that is still there and still no project's is the project's
+/// again, as it was. It is handed the write, the project, those channels
+/// and who gives it back.
+pub type Restoring = dyn Fn(&mut Writing<'_>, &str, &[String], &Source) -> rusqlite::Result<()> + Send + Sync;
 
 /// The two, each said once by whatever keeps where things belong; a
 /// second saying is not taken. With neither said a project is made and
@@ -41,6 +49,7 @@ pub type Forgetting = dyn Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Resul
 pub struct Placed {
     making: Arc<OnceLock<Arc<Placing>>>,
     forgetting: Arc<OnceLock<Arc<Forgetting>>>,
+    restoring: Arc<OnceLock<Arc<Restoring>>>,
 }
 
 impl crate::Projects {
@@ -58,6 +67,14 @@ impl Placed {
 
     pub fn forgets_with(&self, forgetting: Arc<Forgetting>) {
         let _ = self.forgetting.set(forgetting);
+    }
+
+    pub fn restores_with(&self, restoring: Arc<Restoring>) {
+        let _ = self.restoring.set(restoring);
+    }
+
+    pub(crate) fn restoring(&self) -> Option<Arc<Restoring>> {
+        self.restoring.get().cloned()
     }
 
     pub(crate) fn making(&self) -> Option<Arc<Placing>> {
@@ -88,7 +105,8 @@ impl Placed {
     /// said nothing of where it keeps its own behaviours.
     pub(crate) fn forgotten(
         &self,
-    ) -> impl Fn(&mut Writing<'_>, &str, &Source, bool) -> rusqlite::Result<()> + Send + 'static {
+    ) -> impl Fn(&mut Writing<'_>, &str, &Source, bool) -> rusqlite::Result<Vec<String>> + Send + 'static
+    {
         let forgetting = self.forgetting();
         move |writing, project, by, for_good| {
             if for_good {
@@ -96,7 +114,7 @@ impl Placed {
                 writing.forget(kernel::outline::NAMESPACE, project)?;
                 writing.forget(kernel::topics::PARTS, project)?;
             }
-            forgetting.as_ref().map_or(Ok(()), |forgetting| forgetting(writing, project, by))
+            forgetting.as_ref().map_or(Ok(Vec::new()), |forgetting| forgetting(writing, project, by))
         }
     }
 }

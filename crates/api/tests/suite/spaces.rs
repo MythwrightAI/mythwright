@@ -383,6 +383,51 @@ async fn a_project_forgotten_leaves_its_channels_to_its_workspace_and_what_is_ma
     assert!(usual["channels"].as_array().unwrap().contains(&plans["id"]), "{usual}");
 }
 
+// Giving a forgotten project back undoes what forgetting it did to its channels, as one (card 1483): those its forgetting
+// made the workspace's own are its own again, and one removed in between stays in the Trash.
+#[tokio::test]
+async fn a_project_given_back_from_the_trash_has_its_channels_back_and_one_removed_since_stays_in_the_trash()
+{
+    let rig = Rig::new().await;
+    laid_out(&rig).await;
+    let ops = rig.send("/api/channels", json!({ "name": "shop-ops", "project": "shop" })).await;
+    rig.send("/api/channels", json!({ "name": "shop-old", "project": "shop" })).await;
+    let talk = rig.read("/api/channels/shop-talk").await;
+    let (status, gone) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let trash = gone["trash"].as_str().expect("what the project is in the Trash").to_string();
+    assert_eq!(
+        workspace(&rig, "front").await["channels"].as_array().unwrap().len(),
+        4,
+        "its three and plans"
+    );
+    let (status, removed) = rig.call(Method::DELETE, "/api/channels/shop-old", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{removed}");
+    let mark = rig.mark();
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    // Both are the project's again, and the workspace's own no more: the project is where it was, with them.
+    for (name, id) in [("shop-talk", &talk["id"]), ("shop-ops", &ops["id"])] {
+        let now = rig.read(&format!("/api/channels/{name}")).await;
+        assert_eq!((&now["project"], &now["id"]), (&json!("shop"), id), "{now}");
+        let id = id.as_str().unwrap().to_string();
+        let placed =
+            rig.event("channel.placed", move |event| event.seq > mark && event.data["channel"] == id).await;
+        assert_eq!((&placed.data["project"], &placed.data["workspace"]), (&json!("shop"), &Value::Null));
+    }
+    let (front, plans) = (workspace(&rig, "front").await, rig.read("/api/channels/plans").await);
+    assert_eq!(
+        (&front["projects"], &front["channels"]),
+        (&json!(["shop"]), &json!([plans["id"]])),
+        "{front}"
+    );
+    // The one removed in between is still in the Trash, to be given back on its own.
+    let (status, _) = rig.call(Method::GET, "/api/channels/shop-old", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let kept = rig.read("/api/trash").await;
+    let entries = kept["trash"].as_array().cloned().unwrap_or_default();
+    assert!(entries.iter().any(|one| one["kind"] == "channel" && one["called"] == "#shop-old"), "{kept}");
+}
+
 /// What the bot answered to the message `id`.
 async fn answer_to(rig: &Rig, id: &str) -> String {
     let id = id.to_string();

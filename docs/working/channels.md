@@ -89,7 +89,10 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   it belongs where it did and nothing of it changes; whoever may not read it
   is handed no link to it.
 - A forgotten project leaves its channels to its workspace, in the forgetting
-  write (`forget_project`).
+  write (`forget_project`), and its entry in the Trash keeps which (`channels`).
+- Given back from the Trash, it takes those channels back in the same write
+  (`restore_channels`, card 1483): each still there and no project's is its own
+  again. One removed in between stays in the Trash; one given to another project stays there.
 - The rule is enforced in one place, `Workspaces::settle` (via
   `Studio::settle`): it makes a missing workspace, puts unplaced projects and
   ownerless channels in the usual one, and emits each as the system; with

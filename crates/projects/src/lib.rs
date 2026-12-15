@@ -639,10 +639,11 @@ impl Projects {
         let trusted = self.trusted.lock().expect("projects lock").remove(id);
         // Its row going and that it went are one write, as its making is.
         let written = self.journal.write(move |writing| {
-            if let Some(trashed) = &trashed {
-                crate::trashed::put_project(writing, &lookup, trashed)?;
-            }
-            forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
+            // Read before its place goes; kept with the channels its going made the workspace's own (card 1483).
+            let entry = trashed.as_ref().map(|kept| crate::trashed::project_entry(writing, &lookup, kept));
+            let entry = entry.transpose()?.flatten();
+            let moved = forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
+            entry.map(|entry| crate::trashed::put_project(writing, entry, moved)).transpose()?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;
             writing.say_here("project.removed", forgetter, json!({ "project": lookup }))?;
             Ok(())

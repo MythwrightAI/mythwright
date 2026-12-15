@@ -24,13 +24,14 @@ pub fn place_new_with(
 }
 
 /// [`crate::forget_project`], with the project in no workspace for who opens it: what `studio` hands its projects.
+/// It answers the channels it made the workspace's own.
 pub fn forget_with(
     membered: Membered,
-) -> impl Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Result<()> + Send + Sync + 'static {
+) -> impl Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Result<Vec<String>> + Send + Sync + 'static {
     move |writing, project, by| {
-        crate::forget_project(writing, project, by)?;
+        let moved = crate::forget_project(writing, project, by)?;
         membered.forgot(writing, project);
-        Ok(())
+        Ok(moved)
     }
 }
 

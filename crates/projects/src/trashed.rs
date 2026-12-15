@@ -382,6 +382,8 @@ impl Projects {
             "brownfield": project.brownfield, "restored": true,
         });
         let (row, placing, out) = (project.clone(), self.placed.making(), entry.clone());
+        // The channels its forgetting made the workspace's own, given back with it as one undo (card 1483).
+        let (restoring, channels) = (self.placed.restoring(), channels_kept(entry));
         let actor = by.actor();
         // Its row back and that it was made again are one write, with its leaving the Trash.
         let written = self.journal.write(move |writing| {
@@ -391,6 +393,9 @@ impl Projects {
             )?;
             if let Some(placing) = placing {
                 placing(writing, &row.id, workspace.as_deref(), &Source::actor(&actor))?;
+            }
+            if let Some(restoring) = restoring.filter(|_| !channels.is_empty()) {
+                restoring(writing, &row.id, &channels, &Source::actor(&actor))?;
             }
             take_out(writing, &out, "trash.restored", &actor, json!({}))?;
             writing.say_here("project.created", Source::actor(&actor), data)?;
@@ -413,11 +418,11 @@ impl Projects {
 /// Puts a project that is being forgotten into the Trash, in the write
 /// that forgets it (`Projects::forget`): its row, and the workspace it was
 /// in, read before either goes.
-pub(crate) fn put_project(
+pub(crate) fn project_entry(
     writing: &mut Writing<'_>,
     project: &str,
     (id, at, by): &(String, i64, String),
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Option<Trashed>> {
     let transaction = writing.transaction();
     let Some(row) = optional(transaction.query_row(
         &format!("SELECT {PROJECT} FROM projects WHERE id = ?1"),
@@ -425,7 +430,7 @@ pub(crate) fn put_project(
         read_project,
     ))?
     else {
-        return Ok(());
+        return Ok(None);
     };
     let workspace: Option<String> = optional(transaction.query_row(
         "SELECT workspace FROM workspace_projects WHERE project = ?1",
@@ -435,7 +440,26 @@ pub(crate) fn put_project(
     let mut entry = Trashed::new(id.clone(), Kind::Project, project, project, by, *at);
     entry.called = row.name.clone();
     entry.kept = json!({ "project": row, "workspace": workspace });
+    Ok(Some(entry))
+}
+
+/// Puts a project forgotten in the Trash, as [`project_entry`] read it, with the channels its forgetting made the
+/// workspace's own, by their ids (`channels`): what giving it back makes its own again (card 1483).
+pub(crate) fn put_project(
+    writing: &mut Writing<'_>,
+    mut entry: Trashed,
+    channels: Vec<String>,
+) -> rusqlite::Result<()> {
+    if !channels.is_empty() {
+        entry.kept["channels"] = json!(channels);
+    }
     put_in(writing, &entry)
+}
+
+/// The channels a project's forgetting made the workspace's own, as its entry in the Trash keeps them.
+fn channels_kept(entry: &Trashed) -> Vec<String> {
+    let kept = entry.kept["channels"].as_array();
+    kept.into_iter().flatten().filter_map(|one| one.as_str().map(str::to_string)).collect()
 }
 
 /// What is in the Trash of `journal`, the latest first, with nothing of
