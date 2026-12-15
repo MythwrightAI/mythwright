@@ -502,6 +502,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("ui/src/tryroute.ts", 1, NOT_AN_ACTOR),
     (
+        "ui/src/unreadkinds.ts",
+        2,
+        "counts a conductor among the factory's tools beside its bot and what the factory wrote (`isBot`), never \
+         among people and agents (card 1478)",
+    ),
+    (
         "ui/src/util.ts",
         7,
         "`actorKind` itself, which reads `conductor:` as `conductor`; `isBot`, which takes it as a \
