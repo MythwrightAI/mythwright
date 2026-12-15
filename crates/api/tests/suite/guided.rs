@@ -271,3 +271,72 @@ async fn twenty_steps_come_nowhere_near_the_decisions_a_run_may_make() {
     assert!(decided <= 2 * 20 + 2, "the process's own run decided {decided}: {run}");
     assert!(decided < behaviour::MOST_DECIDED / 4, "{decided}");
 }
+
+#[tokio::test]
+async fn what_a_person_writes_while_a_step_is_worked_holds_its_gate_until_the_agent_has_judged_it() {
+    let mut gate = std::path::PathBuf::new();
+    let rig = Rig::with("api-guided-heard", |config, dir| {
+        gate = dir.join("gate-scribe");
+        crate::hold(&gate);
+        // Each turn waits at the gate, writes the spec, and answers with what `reply.md` says where it is there.
+        let does = [
+            "swallow",
+            "held",
+            &gate.to_string_lossy(),
+            "scribe",
+            "write",
+            "spec.md",
+            "# Spec",
+            "says",
+            "reply.md",
+            "say",
+            "Done.",
+        ];
+        config.adapters.push(("writer".into(), crate::standin::argv(&does)));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    shop(&rig).await;
+    step(&rig, json!({ "title": "Spec", "order": 1, "learn": "Write the spec.", "checks": ["file"], "file": "spec.md" })).await;
+    let folder = rig.read("/api/projects/shop").await["path"].as_str().unwrap().to_string();
+    std::fs::write(std::path::Path::new(&folder).join("reply.md"), "AGAIN\nI will make it azure.\n").unwrap();
+    let run = started(&rig, "brief", "autopilot").await;
+
+    // Said while its agent works the step, after its question: its checks pass, and its gate waits all the same.
+    let mark = rig.mark();
+    rig.event("agent.turn.started", |event| event.seq > mark).await;
+    rig.send(&format!("/api/channels/{TALK}/messages"), json!({ "body": "make it azure" })).await;
+    crate::let_go("the step's agent to be working it", &gate).await;
+    // Handed to its agent to judge, which acts on it and works the step again in the person's words.
+    let asked = |what: &'static str| {
+        move |event: &kernel::Event| {
+            event.seq > mark && event.data["asking"].as_str().is_some_and(|asking| asking.ends_with(what))
+        }
+    };
+    rig.event("agent.turn.queued", asked("-judged-1")).await;
+    assert!(!ended_already(&rig, &run).await, "the gate waits for the agent's judging");
+    crate::let_go("the step's agent to judge what was said", &gate).await;
+    rig.event("agent.turn.queued", asked("-2")).await;
+    assert!(!ended_already(&rig, &run).await, "the gate waits for the round its words asked for");
+    std::fs::remove_file(std::path::Path::new(&folder).join("reply.md")).unwrap();
+    crate::let_go("the step's agent to work it again", &gate).await;
+    let ended = ended(&rig, &run).await;
+    assert_eq!(ended["status"], "ok", "{ended}");
+    assert_eq!(ended["outputs"]["approved"].as_array().map(Vec::len), Some(1), "{ended}");
+    let said = rig.read(&format!("/api/channels/{TALK}/messages")).await.to_string();
+    assert!(said.contains("I will make it azure."), "the agent's answer is said in the channel: {said}");
+    let turns = rig.read("/api/agents/scribe/turns").await;
+    let prompts: Vec<String> = turns["turns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["prompt"].as_str().unwrap_or_default().to_string())
+        .collect();
+    assert_eq!(prompts.len(), 3, "worked, judged, worked again: {prompts:?}");
+    assert_eq!(prompts.iter().filter(|prompt| prompt.contains("make it azure")).count(), 2, "{prompts:?}");
+}
+
+/// Whether the run `run` has ended already.
+async fn ended_already(rig: &Rig, run: &str) -> bool {
+    rig.read(&format!("/api/runs/{run}")).await["status"] != "running"
+}

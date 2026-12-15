@@ -45,7 +45,7 @@ var meta = {
     { name: "sweep", kind: "table", default: {}, says: "Each parameter swept, with the list of values it takes; none, its defaults alone." },
     { name: "steps", kind: "number", default: 200, says: "How many steps each run of the sweep takes." },
     { name: "most", kind: "number", default: 1000, says: "The most runs a sweep makes." },
-    { name: "fuel", kind: "number", default: 0, says: "How much one call of the model may spend in its sweep; the engine's usual where none is said. A model that plays much of its world in a step needs more." },
+    { name: "fuel", kind: "number", default: 0, says: "How much one call of the model may spend in its sweep, and in its check at its step; the engine's usual where none is said. A model that plays much of its world in a step needs more." },
     { name: "public", kind: "flag", default: false, says: "Whether its findings are published as a web page: asked of a person whatever the mode." },
     { name: "within", kind: "text", default: "", says: "How long one turn of a step may take, as `30m`." },
   ],
@@ -260,10 +260,13 @@ function next(view) {
     ];
     var from = "", changes = about.again ? about.asked : "";
     for (var n = 0; n < 16; n++) {
-      var guided = s.need("guided-" + n, "call", { blueprint: "std/guided", as: "guided-" + n, with: {
+      var process = {
         project: about.project, title: title, table: name + "-steps", channel: about.channel, agent: about.agent || "role:tutor",
         mode: about.mode, within: about.within, from: from, changes: changes, defaults: defaults,
-      } });
+      };
+      // Its model's check at its step may spend what its sweep may (card 1489).
+      if (about.fuel > 0) process.fuel = about.fuel;
+      var guided = s.need("guided-" + n, "call", { blueprint: "std/guided", as: "guided-" + n, with: process });
       if (guided.stopped) {
         told(s, about, "failed", "It was stopped at one of its steps.");
         return { end: "stopped", said: { stopped: guided.stopped } };

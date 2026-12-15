@@ -222,6 +222,37 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
     add(
         registry,
         channels,
+        ActionSpec::new(
+            "channel.said",
+            "Read what people said in a channel, in it and in its threads, since the instance began or after a message: \
+             what a process hands its agent to judge before it goes on (card 1487).",
+        )
+        .deciding()
+        .required("channel", T::String, "the channel's name or id")
+        .arg("after", T::String, "the message read last: what was said after it; since the instance began where none is named")
+        .capability("channels:read")
+        .output("said", "each message a person said, oldest first: its `id`, who (`author`, an actor, and `name`), what (`body`) and when (`at`)")
+        .output("last", "the newest of them, by its id; the message named, or nothing, where nobody said anything")
+        .idempotent(),
+        |channels, cx, args| async move {
+            let channel = text(&args, "channel").unwrap_or_default();
+            let after = text(&args, "after");
+            // Read as whoever the instance runs as: a channel kept from them is none.
+            let reader = channels.may_read(&channel, cx.principal()).await?;
+            let since = cx.engine().process(cx.process()).await.map(|one| one.created).unwrap_or(0);
+            let found = channels.said_by_people(&reader, &channel, after.as_deref(), since).await?;
+            let last = found.last().map(|one| one.id.clone()).or(after).unwrap_or_default();
+            let said: Vec<Value> = found
+                .into_iter()
+                .map(|one| json!({ "id": one.id, "author": one.author, "name": one.author_name, "body": one.body, "at": one.created }))
+                .collect();
+            Ok(json!({ "said": said, "last": last }))
+        },
+    );
+
+    add(
+        registry,
+        channels,
         ActionSpec::new("channel.join", "Take part in a channel as a bot, under a name of its own.")
             .making("a bot", "name")
             .required("channel", T::String, "the channel's name or id")

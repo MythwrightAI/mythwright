@@ -7,7 +7,8 @@
 // called (`title`), what is to be done or learnt there (`learn`), who works it
 // (`who`: an agent by its name, or `role:<role>`; the process's agent where it
 // says none), which checks hold it (`checks`, as `file`) and the file it makes
-// (`file`), whether a person gates it under `guided` (`gate`), whether it
+// (`file`), whether a person gates it under `guided` (`gate`), whether what a person
+// writes while it is worked is judged by its agent before its gate (`judges_words`), whether it
 // spends, publishes or deletes and so waits for a person whatever the mode
 // (`asks`), whether a person may skip it (`optional`) and how many rounds it is
 // given (`rounds`):
@@ -48,6 +49,9 @@ var FIELDS = {
   asks: { type: "choice", of: ["spend", "publish", "delete"] },
   optional: { type: "flag" },
   rounds: { type: "number" },
+  // Whether what a person writes in the channel while the step is worked is handed to its agent to judge before its
+  // gate (card 1487): yes where it says nothing.
+  judges_words: { type: "flag" },
 };
 
 // The rows the cases are shown: three steps, the last optional.
@@ -75,6 +79,7 @@ var meta = {
     { name: "approved", kind: "list", default: [], says: "The steps already approved, by their rows' ids, where a process handed on goes on." },
     { name: "defaults", kind: "list", default: [], says: "The steps its table is given where it has none, each its cells as a row says them: what a blueprint built on it starts with, which a person then edits." },
     { name: "changes", kind: "text", default: "", says: "What a person asked for, given to the first step it works: where a process built on it goes back to a step with changes." },
+    { name: "fuel", kind: "number", default: 0, says: "How much one call of a model may spend where a step checks one (`sim`); the engine's usual where none is said. A process that makes a simulation hands on the fuel its sweep is given." },
   ],
   does: ["collection.ensure", "rows.read", "record.add"],
   holds: ["records", "projects", "blueprints"],
@@ -152,11 +157,11 @@ function ended(key, does, output) {
 }
 function tableOf() {
   return { key: "table", must: true, do: "collection.ensure", with: {
-    name: "steps", project: "shop", steers: "agents", fields: FIELDS, views: { steps: { kind: "table" } },
+    name: "steps", project: "shop", steers: "agents", fields: FIELDS, views: { steps: { kind: "table" } }, holds: false,
   } };
 }
 function readOf(n) {
-  return { key: "rows-" + n, must: true, do: "rows.read", with: { project: "shop", collection: "steps", fill: { gate: true } } };
+  return { key: "rows-" + n, must: true, do: "rows.read", with: { project: "shop", collection: "steps", fill: { gate: true, judges_words: true } } };
 }
 function stepOf(n, id, place, earlier, rows) {
   var row = cells((rows || ROWS).filter(function (one) { return one.id === id; })[0]);
@@ -240,6 +245,8 @@ function next(view) {
     s.need("table", "collection.ensure", {
       name: table, project: about.project, steers: "agents", fields: FIELDS,
       views: (function () { var v = {}; v[table] = { kind: "table" }; return v; })(),
+      // Its steps are worked as it goes, and it ends with its last: it is not kept running for its table (card 1488).
+      holds: false,
     });
     // A table with no steps is given the defaults it was handed, once: a person edits them from then on.
     if ((about.defaults || []).length) {
@@ -264,7 +271,7 @@ function next(view) {
     var before = [];
     var at = null;
     for (var n = 0; ; n++) {
-      var rows = ordered(s.need("rows-" + n, "rows.read", { project: about.project, collection: table, fill: { gate: true } }).rows);
+      var rows = ordered(s.need("rows-" + n, "rows.read", { project: about.project, collection: table, fill: { gate: true, judges_words: true } }).rows);
       var step;
       if (n === 0) step = about.from ? rows[placeOf(rows, about.from)] || null : rows[0] || null;
       else if (at.went === "back") step = rows[placeOf(rows, at.to)] || null;
@@ -275,6 +282,7 @@ function next(view) {
         var rest = s.need("rest", "call", { blueprint: "std/guided", as: "rest", with: {
           project: about.project, title: about.title, table: table, channel: about.channel, agent: about.agent,
           mode: about.mode, rounds: about.rounds, within: about.within, waits: about.waits, from: step.id, approved: approved,
+          fuel: about.fuel || 0,
         } });
         return { end: rest.stopped ? "stopped" : "done", said: rest };
       }
@@ -286,6 +294,8 @@ function next(view) {
         waits: about.waits,
       };
       if (n === 0 && about.changes) given.changes = about.changes;
+      // What a model's check may spend, where the process was told (card 1489).
+      if (about.fuel > 0) given.fuel = about.fuel;
       if (at && at.went === "again" && at.row === step.id) {
         if (at.reasons && at.reasons.length) given.reasons = at.reasons;
         if (at.changes) given.changes = at.changes;

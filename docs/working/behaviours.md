@@ -3953,7 +3953,7 @@ names a later Rust one would keep.
 - **`std/guided` 1** reads its steps from a table (`steps` unless `table`
   says another), made with its fields where there is none: `title`,
   `order`, `learn`, `who`, `checks`, `file`, `gate`, `asks`, `optional`,
-  `rounds`. A person edits the rows in the client, with `mw record` or
+  `rounds`, `judges_words`. A person edits the rows in the client, with `mw record` or
   from an application; the next step reads them as they stand then.
 - **`std/guided-step` 1** works one step to its end, and is called once
   for each step the process comes to (`step-<n>`). So the process decides
@@ -3961,6 +3961,9 @@ names a later Rust one would keep.
   some forty decisions of the 256 one run may make. Past a hundred steps
   a process hands the rest on to a call of itself (`rest`), with what was
   approved; a step near 200 decisions ends `again`, and is called anew.
+- **It ends with its last step** (card 1488): its table is declared with
+  `collection.ensure`'s `holds` off, so the process is not kept running
+  for it, and one another blueprint calls ends with its call.
 - **A step is pinned by its row's id**, never its place. The next is the
   one after it as the rows stand once it ends; where its row was taken
   away, the first after it of those read before that are left.
@@ -3974,6 +3977,16 @@ then run; one that fails goes back with its sentence, up to the row's
 person is asked in every mode: Try again (their words are the next
 round's), Skip where the step is optional, Back to an earlier step, or
 Stop. A process never fails for a step's checks.
+
+**What a person said is judged before the gate** (card 1487). Once a
+step's checks pass, what people wrote in the process's channel since the
+step began (`channel.said`, read after the message read last) is handed
+to its agent in the words of `guided/heard.md`, and the gate waits for
+its answer, under Autopilot as under Guided. An answer that begins
+`AGAIN` works the step again with their words as its changes; `ANSWERED`
+or `ON` goes on to the gate. The rest of the answer is said in the
+channel, and the step's `said` lists each verdict (`judged`). A row's
+`judges_words` set off reads nothing; unset, it is on.
 
 **External agents and steps that end on something made** (card 1421). A
 round's turn is `agent.task` with `external`, so an agent outside the
@@ -4051,7 +4064,9 @@ a page of no project's simulation, and a simulation of a project run as
   the model (`file`, `sim`) and the view (`file`). Their words are files
   (`simulate/brief.md`, `model.md`, `view.md`), put together at once.
 - **`sim`** is a check a step's row names (`std/guided-step`): its file
-  read, and held to the simulation contract by `sim.check` (`visuals.md`).
+  read, and held to the simulation contract by `sim.check` (`visuals.md`),
+  each call held to the `fuel` the simulation was given, as its sweep is
+  (card 1489: `std/guided`'s and `std/guided-step`'s `fuel`).
 - **The run** is `sim.sweep` over `seeds` (1, 2 and 3) and each value of
   `sweep`, `steps` each, at most `most` runs: a row a run in `<name>-runs`,
   its seed, its parameters and its measures at its last step. A model

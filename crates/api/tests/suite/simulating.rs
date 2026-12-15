@@ -132,6 +132,17 @@ async fn a_sweep_writes_one_row_for_each_seed_of_each_set_of_parameters() {
     let page = rig.read(&format!("/api/pages/{findings}")).await;
     assert_ne!(page["page"]["data"]["page_web"], true, "{page}");
     assert!(page.to_string().contains("| arrive |"), "{page}");
+    // What it called ended with each call (card 1488): no guided process of it, nor any step, is listed as active.
+    let listed = rig.read("/api/processes?project=night&live=true").await;
+    let left: Vec<String> = listed["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|one| one["blueprint"].as_str())
+        .filter(|blueprint| blueprint.starts_with("std/guided"))
+        .map(str::to_string)
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
 }
 
 #[tokio::test]
@@ -157,19 +168,47 @@ async fn publishing_asks_a_person_whatever_the_mode_and_makes_the_findings_a_web
 
 #[tokio::test]
 async fn a_sweep_that_cannot_run_is_said_in_its_channel_and_on_its_page_and_ends_it() {
-    // Each step spends more than the sweep lets a call spend, and less than its check does.
-    let heavy = MODEL.replace(
-        "s.step += 1; return s;",
-        "for (var i = 0; i < 20000; i++) s.step += 0; s.step += 1; return s;",
-    );
-    let rig = simulating_with("api-simulated-fuel", "sim/heavy", &heavy).await;
-    let more = json!({ "seeds": [1], "channel": "night", "fuel": 3000000 });
-    let came = simulate(&rig, "heavy", more, true).await;
+    // More runs than it may make. A model that spends more than a call may is no sweep's to fail alone any more: its
+    // check at its step is held to the same fuel (card 1489).
+    let rig = simulating("api-simulated-most", "sim/many").await;
+    let more = json!({ "seeds": [1, 2], "channel": "night", "most": 1 });
+    let came = simulate(&rig, "many", more, true).await;
     assert_eq!(
-        came["finished"]["outputs"]["why"].as_str().map(|why| why.contains("ran out of fuel")),
+        came["finished"]["outputs"]["why"].as_str().map(|why| why.contains("more than the 1 it may be")),
         Some(true),
         "{came}"
     );
     let said = rig.read("/api/channels/night/messages").await.to_string();
     assert!(said.contains("its sweep did not run, and it ends here"), "{said}");
+}
+
+#[tokio::test]
+async fn a_models_check_at_its_step_spends_the_fuel_its_simulation_was_given() {
+    // Its start spends more than a call is given where nothing says more, and less than this simulation gives one.
+    let heavy = MODEL.replace(
+        "function init(params, seed) { return {",
+        "function init(params, seed) { var s = { step: 0 }; for (var i = 0; i < 400000; i++) s.step += 0; return {",
+    );
+    let rig = simulating_with("api-simulated-checkfuel", "sim/start", &heavy).await;
+    let more = json!({ "seeds": [1], "channel": "night", "fuel": 4_000_000_000_u64 });
+    let came = simulate(&rig, "start", more, false).await;
+    let run = came["run"].as_str().unwrap().to_string();
+    // Ended, or asked of a person once its model's check ran out of fuel in every round (card 1489).
+    let asked = run.clone();
+    let over = rig
+        .event("**", move |event| {
+            (event.topic == "run.finished" && event.source.run.as_deref() == Some(asked.as_str()))
+                || (event.topic == "channel.message"
+                    && event.data["body"]
+                        .as_str()
+                        .is_some_and(|body| body.contains("did not pass its checks")))
+        })
+        .await;
+    assert_eq!(over.topic, "run.finished", "{:?}", over.data);
+    let ended = crate::guided::ended(&rig, &run).await;
+    assert_eq!(
+        (ended["status"].clone(), ended["outputs"]["runs"].clone()),
+        (json!("ok"), json!(1)),
+        "{ended}"
+    );
 }

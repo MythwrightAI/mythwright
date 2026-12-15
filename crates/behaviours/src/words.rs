@@ -186,6 +186,8 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("guided.md"),
     shipped!("guided/changes.md"),
     shipped!("guided/file.md"),
+    // What a person said while a step was worked, handed to its agent to judge before its gate (card 1487).
+    shipped!("guided/heard.md"),
     shipped!("guided/reasons.md"),
     // What the steps of a simulation ask its agent (`std/simulate`).
     shipped!("simulate/brief.md"),

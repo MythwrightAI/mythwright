@@ -17,6 +17,11 @@
 // (`page:<id>`, `file:<path>`) tells its agent in its box and goes on as that is
 // changed, with no answer asked of the agent (card 1421).
 //
+// Before a step whose checks pass is gated, whatever a person wrote in the process's channel since the step began
+// (or since it was last judged) is handed to its agent to judge (`guided/heard.md`, card 1487): it answers them
+// (`ANSWERED`), works the step again with their words (`AGAIN`), or goes on at their word (`ON`), and the gate waits
+// for that. Its row's `judges_words` set off turns this off; it is on where the row says nothing.
+//
 // When the rounds run out, the person is asked what to do, in every mode: try
 // again, skip an optional step, go back, or stop. A step whose checks pass is
 // gated as the project's mode says: under `guided` a person presses each gate;
@@ -40,7 +45,7 @@ var meta = {
     { name: "project", kind: "text", says: "The project whose process this is." },
     { name: "process", kind: "text", default: "", says: "What the process is called, as its agent and its gates say it." },
     { name: "row", kind: "text", says: "The step's row, by its id: what the process knows the step by." },
-    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `sections`, `milestones`, `ends`, `gate`, `asks`, `optional`, `rounds`." },
+    { name: "step", kind: "table", says: "The step's row as it was read: `title`, `learn`, `who`, `checks`, `file`, `sections`, `milestones`, `ends`, `gate`, `asks`, `optional`, `rounds`, `judges_words`." },
     { name: "place", kind: "number", default: 1, says: "Where the step stands among the process's steps, from 1." },
     { name: "of", kind: "number", default: 1, says: "How many steps the process has." },
     { name: "earlier", kind: "list", default: [], says: "The steps before this one, each its `id` and `title`: those a person may go back to." },
@@ -52,8 +57,9 @@ var meta = {
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`; it is reminded once before that runs out." },
     { name: "reasons", kind: "list", default: [], says: "What the checks found last, where the step is worked again after `again`." },
     { name: "changes", kind: "text", default: "", says: "What a person asked for last, where the step is worked again after `again`." },
+    { name: "fuel", kind: "number", default: 0, says: "How much one call of a model may spend in its check (`sim`); the engine's usual where none is said." },
   ],
-  does: ["text.put", "agent.task", "inbox.tell", "fs.read", "channel.post", "rows.read", "sections.checked", "tickets.checked", "team.checked", "sim.check"],
+  does: ["text.put", "agent.task", "inbox.tell", "fs.read", "channel.post", "channel.said", "rows.read", "sections.checked", "tickets.checked", "team.checked", "sim.check"],
   holds: ["agents", "channels", "records", "projects"],
   ends: ["next", "back", "skip", "stop", "again"],
   cases: [
@@ -110,12 +116,27 @@ var meta = {
       ] },
     },
     {
+      name: "a model's check spends what its process was told one call may",
+      view: {
+        about: about({ fuel: 90000000, step: { checks: ["sim"] } }), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "var meta = {};" }),
+        ],
+      },
+      answer: { do: [
+        asksOf(1, "", ""), turnOf(1), fileOf(1),
+        { key: "sim-1", must: true, do: "sim.check", with: { source: "var meta = {};", fuel: 90000000 } },
+      ] },
+    },
+    {
       name: "under autopilot a step whose checks pass goes on to the next with no press",
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
           ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }),
         ],
       },
       answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [] } },
@@ -127,9 +148,10 @@ var meta = {
         done: [
           ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }),
         ],
       },
-      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1)].concat(gateOf(1, "Done.", false)) },
+      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false)) },
     },
     {
       name: "under autopilot a step that publishes still waits for a person",
@@ -138,9 +160,76 @@ var meta = {
         done: [
           ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }),
         ],
       },
-      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1)].concat(gateOf(1, "Done.", true)) },
+      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", true)) },
+    },
+    {
+      name: "what a person wrote while the step was worked is handed to its agent to judge before its gate",
+      view: {
+        about: about({}), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "make it azure" }], last: "m1" }),
+        ],
+      },
+      answer: { do: [
+        asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, ""),
+        { key: "judging-1", must: true, do: "text.put", with: { parts: [{ from: "guided/heard.md", with: {
+          process: "Brief", place: 2, of: 3, step: "Spec", said: "> Ada: make it azure",
+        } }] } },
+      ] },
+    },
+    {
+      name: "an agent that acts on what was said works the step again in the person's words, and the gate waits",
+      view: {
+        about: about({}), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "make it azure" }], last: "m1" }),
+          ended("judging-1", "text.put", { text: "Judge it." }),
+          ended("judged-1", "agent.task", { available: true, reply: "AGAIN\nI will make it azure." }),
+          ended("answer-1", "channel.post", { id: "m2" }),
+        ],
+      },
+      answer: { do: [
+        asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, ""),
+        { key: "judging-1", must: true, do: "text.put", with: { parts: [{ from: "guided/heard.md", with: {
+          process: "Brief", place: 2, of: 3, step: "Spec", said: "> Ada: make it azure",
+        } }] } },
+        judgedOf(1),
+        { key: "answer-1", must: true, do: "channel.post", with: { channel: "shop", body: "Brief, step 2 of 3: **Spec**: I will make it azure." } },
+        asksOf(2, "", "Ada: make it azure"),
+      ] },
+    },
+    {
+      name: "an agent that answered what was said lets the gate pass, and what is said after is judged next",
+      view: {
+        about: about({}), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "is it blue?" }], last: "m1" }),
+          ended("judging-1", "text.put", { text: "Judge it." }),
+          ended("judged-1", "agent.task", { available: true, reply: "ANSWERED\nIt is blue." }),
+          ended("answer-1", "channel.post", { id: "m2" }),
+        ],
+      },
+      answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [], judged: ["answered"] } },
+    },
+    {
+      name: "a step whose row says not to judge what was said reads nothing of the channel",
+      view: {
+        about: about({ step: { judges_words: false } }), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+        ],
+      },
+      answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [] } },
     },
     {
       name: "a press of Back to an earlier step goes back to it",
@@ -149,6 +238,7 @@ var meta = {
         done: [
           ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }),
           ended("wait-1", "wait", { timed_out: false, event: { data: { choice: "Back to Purpose", by: "user:ada" } } }),
           ended("gate-1", "channel.post", { id: "msg-1" }),
         ],
@@ -186,6 +276,15 @@ function turnOf(round) {
   return { key: "turn-" + round, do: "agent.task", with: {
     slot: "", role: "writer", prompt: "Write it.", if_available: true, asking: "guided-in_s1-" + round, within: "30m",
     thread: "guided:in_s1", external: true, waits: "1d", work: "work step 2 of 3 of Brief, Spec",
+  } };
+}
+function heardOf(round, after) {
+  return { key: "heard-" + round, do: "channel.said", with: after ? { channel: "shop", after: after } : { channel: "shop" } };
+}
+function judgedOf(round) {
+  return { key: "judged-" + round, do: "agent.task", with: {
+    slot: "", role: "writer", prompt: "Judge it.", if_available: true, asking: "guided-in_s1-judged-" + round, within: "30m",
+    thread: "guided:in_s1", external: true, waits: "1d", work: "judge what was said at step 2 of 3 of Brief, Spec",
   } };
 }
 function fileOf(round) {
@@ -329,7 +428,8 @@ function checked(s, step, about, round) {
     } else if (check === "sim") {
       // A simulation's model: it keeps to the contract, run headless (`sim.check`, `visuals.md`).
       content = file(check);
-      if (content !== null) said("sim", "sim.check", { source: content });
+      // As much as its process was told one call may spend (card 1489), so a model need not be cheap at its first steps.
+      if (content !== null) said("sim", "sim.check", about.fuel > 0 ? { source: content, fuel: about.fuel } : { source: content });
     } else if (check === "team") {
       // A project with no fleet has neither table: that it has no team is what the check says.
       var agents = s.tried("agents-" + round, "rows.read", { project: about.project, collection: "agents" });
@@ -384,11 +484,32 @@ function backs(about) {
   return (about.earlier || []).slice(-12).map(function (one) { return "Back to " + one.title; });
 }
 
-function ending(how, rounds, pressed, reasons) {
+function ending(how, rounds, pressed, reasons, judged) {
   var said = { went: how.went, rounds: rounds, pressed: pressed, reasons: reasons };
   if (how.to) said.to = how.to;
   if (how.changes) said.changes = how.changes;
+  if (judged && judged.length) said.judged = judged;
   return { end: how.went, said: said };
+}
+
+// Whether what a person writes while the step is worked is judged before its gate: yes where its row says nothing.
+function judges(step) {
+  return step.judges_words !== false;
+}
+
+// What the agent judged of what was said, by the word its answer begins with, and the rest of its answer: anything
+// it did not judge as asked is taken as answered, so the gate goes on as it would have.
+function verdictOf(reply) {
+  var text = (reply || "").trim();
+  var first = (text.split(/\s/)[0] || "").replace(/[^A-Za-z]/g, "").toLowerCase();
+  var word = ["answered", "again", "on"].indexOf(first) >= 0 ? first : "answered";
+  var rest = word === first ? text.slice(text.split(/\s/)[0].length).trim() : text;
+  return { word: word, rest: rest };
+}
+
+// What people said, as the agent is shown it (`> Ada: …`) and as the step's changes say it (`Ada: …`).
+function saidLines(said, quoted) {
+  return said.map(function (one) { return (quoted ? "> " : "") + (one.name || one.author || "Somebody") + ": " + (one.body || "").trim(); }).join("\n");
 }
 
 function next(view) {
@@ -407,6 +528,10 @@ function next(view) {
     var tries = 0;
     var gates = 0;
     var pressed = false;
+    // The message of the channel read last for what people said, and what the agent judged each time (card 1487).
+    var seen = "";
+    var judged = [];
+    var talk = about.channel || about.project;
     for (var round = 1; ; round++) {
       if (s.count >= HANDED_ON_AT) return ending({ went: "again", changes: changes }, round - 1, pressed, reasons);
       var asks = s.need("asks-" + round, "text.put", { parts: [{ from: "guided.md", with: {
@@ -425,11 +550,36 @@ function next(view) {
       else if (!turn.available) reasons = [turn.why || "No agent could be asked to work the step: name one in its row's `who`, or give the project one of the role."];
       else reasons = checked(s, step, about, round);
       var asked = !!DOES[step.asks];
+      if (!reasons.length && judges(step)) {
+        // What people wrote since the step began, or since it was last judged, is judged before the gate.
+        var heard = s.tried("heard-" + round, "channel.said", seen ? { channel: talk, after: seen } : { channel: talk });
+        var words = heard.failed ? [] : heard.said || [];
+        seen = heard.last || seen;
+        if (words.length) {
+          var judging = s.need("judging-" + round, "text.put", { parts: [{ from: "guided/heard.md", with: {
+            process: about.process || "", place: about.place, of: about.of, step: title, said: saidLines(words, true),
+          } }] });
+          var verdict = s.tried("judged-" + round, "agent.task", {
+            slot: who.slot, role: who.role, prompt: judging.text, if_available: true, asking: "guided-" + me + "-judged-" + round,
+            within: about.within || "", thread: "guided:" + me, external: true, waits: about.waits || "1d",
+            work: "judge what was said at step " + about.place + " of " + about.of + (about.process ? " of " + about.process : "") + ", " + title,
+          });
+          var judgedNow = verdictOf(verdict.failed || !verdict.available ? "" : verdict.reply);
+          judged.push(judgedNow.word);
+          if (judgedNow.rest) s.need("answer-" + round, "channel.post", { channel: talk, body: where + ": " + judgedNow.rest });
+          if (judgedNow.word === "again") {
+            // Acted on: the step is worked again with their words, and its gate waits for that round's checks.
+            changes = saidLines(words, false);
+            tries = 0;
+            continue;
+          }
+        }
+      }
       if (!reasons.length) {
         // The project's mode, read again at each gate: a mode changed while the step was worked holds from here.
         var mode = about.mode || modeOf(s.tried("mode-" + round, "rows.read", { project: about.project, collection: "run-mode" }));
-        if (mode === "agent" || mode === "direct") return ending({ went: "stop" }, round, pressed, ["The project's mode is now `" + mode + "`, so no guided process works its steps."]);
-        if ((mode !== "guided" || step.gate === false) && !asked) return ending({ went: "next" }, round, pressed, reasons);
+        if (mode === "agent" || mode === "direct") return ending({ went: "stop" }, round, pressed, ["The project's mode is now `" + mode + "`, so no guided process works its steps."], judged);
+        if ((mode !== "guided" || step.gate === false) && !asked) return ending({ went: "next" }, round, pressed, reasons, judged);
         gates++;
         var why = asked && mode !== "guided" ? " It " + DOES[step.asks] + ", so it waits for a person whatever the mode." : "";
         var body = (about.process ? about.process + ", " : "") + "step " + about.place + " of " + about.of + ": **" + title +
@@ -438,7 +588,7 @@ function next(view) {
         var press = gate(s, about, me, gates, body, choices);
         pressed = true;
         var how = went(press.choice, press.comment, about);
-        if (how.went !== "again") return ending(how, round, pressed, reasons);
+        if (how.went !== "again") return ending(how, round, pressed, reasons, judged);
         changes = how.changes || "";
         reasons = [];
         tries = 0;
@@ -454,7 +604,7 @@ function next(view) {
       var choice = gate(s, about, me, gates, out, asked2);
       pressed = true;
       var then = went(choice.choice, choice.comment, about);
-      if (then.went !== "again") return ending(then, round, pressed, reasons);
+      if (then.went !== "again") return ending(then, round, pressed, reasons, judged);
       changes = then.changes || "";
       tries = 0;
     }
