@@ -517,6 +517,29 @@ step needs. `std/conductor` is not changed: it stays a supervisor.
 **Tested** by the API suite's `firststeps.rs` and the CLI suite's
 `firststeps.rs`.
 
+## How a project's work is run (card 1426)
+
+A project runs its work in one of four modes, Autopilot until it is said
+(spec @-topics-1377). It is the one row of its table `run-mode`, given as
+it is first said, and the record is kept in every mode.
+
+| Mode | Who decides the next step |
+|---|---|
+| `guided` | A guided process, and a person approves each gate |
+| `autopilot` | A guided process; a gate passes as its checks pass, and a person is asked when rounds run out, or for spending, publishing or deleting |
+| `agent` | The agent, by its own judgment, with `mw` as its tools |
+| `direct` | The person, step by step in the channel |
+
+It is changed at every door alike: the palette's *How its work is run*
+(`ui/src/views/runmode.tsx`), `mw project mode <project> <mode>`,
+`PUT /api/projects/<project>/run-mode`, a cell, and its `process` settings
+file. The conductor keeps nothing of it. `interview.start` begins nothing
+under `agent` or `direct`, and a page's simulation is made by
+`std/simulate` under the first two and by `std/visualise`, in one turn of
+its agent, under the last two (`topics::visuals::maker`).
+
+**Tested** by the API suite's `runmode.rs`.
+
 ## Pipelines and triggers
 
 - A pipeline's steps run behind the wall, as whoever applied

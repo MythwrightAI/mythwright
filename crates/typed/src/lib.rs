@@ -62,6 +62,7 @@ pub mod placed;
 pub mod queried;
 pub mod reshaped;
 pub mod rows;
+pub mod run_mode;
 pub mod runs_kept;
 pub mod shipped;
 pub mod shown;

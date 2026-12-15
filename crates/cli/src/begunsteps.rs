@@ -1,7 +1,7 @@
 //! `project brief`, `project interview`, `project team`, `project workspace`
 //! and `project build`: a new project's first steps (card 1422), each asked of
 //! the daemon's route for it (`/api/begin/<step>`), as the factory's bot and a
-//! process ask the same.
+//! process ask the same; and `project mode`, how its work is run (card 1426).
 
 use serde_json::{Value, json};
 
@@ -35,11 +35,28 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let project = named(2, "the project")?;
             let body = json!({ "project": project, "blueprint": args.value("blueprint"), "agent": args.value("agent") });
             let begun = step("interview.start", body).await?;
-            show(client, &begun, || match begun["found"] == true {
-                true => format!("begun already: {}", text(&begun, "instance")),
-                false => {
-                    format!("begun, as you: {} ({})", text(&begun, "instance"), text(&begun, "blueprint"))
-                }
+            show(client, &begun, || match (begun["started"] == false, begun["found"] == true) {
+                (true, _) => format!("not begun: {}", text(&begun, "why")),
+                (false, true) => format!("begun already: {}", text(&begun, "instance")),
+                (false, false) => format!("begun, as you: {} ({})", text(&begun, "instance"), text(&begun, "blueprint")),
+            });
+        }
+        Some("mode") => {
+            let project = named(2, "the project")?;
+            let path = format!("/api/projects/{}/run-mode", crate::client::encode(&project));
+            let now = match args.word(3) {
+                Some(mode) => client.call(reqwest::Method::PUT, &path, Some(json!({ "mode": mode }))).await?,
+                None => client.get(&path).await?,
+            };
+            show(client, &now, || {
+                let lines: Vec<String> = list(&now["modes"])
+                    .iter()
+                    .map(|one| {
+                        let chosen = if one["mode"] == now["mode"] { "*" } else { " " };
+                        format!("{chosen} {:<10} {}: {}", text(one, "mode"), text(one, "said"), text(one, "does"))
+                    })
+                    .collect();
+                lines.join("\n")
             });
         }
         Some("team") => {

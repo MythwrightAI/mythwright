@@ -577,6 +577,7 @@ inbox hold neither until they are given it (`{cli} help key`,
 {cli} project team <project> apply
 {cli} project workspace <project> <file>
 {cli} project build <project>
+{cli} project mode <project> [guided|autopilot|agent|direct]
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name> [--id <new-id> [--move-folder]]
 {cli} project aliases [--days N]
@@ -649,6 +650,14 @@ nothing more, and is done as you, credited to you:
 
 An environment and a pipeline run commands, so they take what they take by
 hand; the rest is done holding what its step needs.
+
+`project mode` says how a project's work is run, and with a mode changes
+it (`projects:write`): `guided`, a person approves each gate of a guided
+process; `autopilot`, the default, a gate passes as its checks pass, and a
+person is asked when a step runs out of rounds or spends, publishes or
+deletes; `agent`, its agent decides; `direct`, you direct it in the
+channel. Under the last two no guided process works its steps. The record
+is kept in every mode. It is the project's `process` settings file too.
 
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none

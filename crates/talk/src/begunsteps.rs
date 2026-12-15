@@ -54,6 +54,9 @@ pub(crate) async fn run(
                 "project": project, "blueprint": said.flag("blueprint"), "agent": said.flag("agent"),
             });
             let begun = step("interview.start", body).await?;
+            if begun["started"] == false {
+                return Ok(format!("No interview is begun: {}.", text(&begun, "why")));
+            }
             match begun["found"] == true {
                 true => {
                     format!("The interview of `{project}` is begun already: `{}`.", text(&begun, "instance"))

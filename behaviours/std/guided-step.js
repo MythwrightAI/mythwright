@@ -46,7 +46,7 @@ var meta = {
     { name: "earlier", kind: "list", default: [], says: "The steps before this one, each its `id` and `title`: those a person may go back to." },
     { name: "channel", kind: "text", default: "", says: "The channel its gates and questions are asked in; the project's where none is named." },
     { name: "agent", kind: "text", default: "", says: "The agent that works the step where its row names none: an agent by its name, or `role:<role>`." },
-    { name: "mode", kind: "text", default: "autopilot", says: "How the project runs its work: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass." },
+    { name: "mode", kind: "text", default: "", says: "How its gate is pressed, where it is not the project's mode (`run-mode`), which is read at each gate: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass. Under the project's `agent` or `direct` it stops at its gate." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
     { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`; it is reminded once before that runs out." },
@@ -202,6 +202,13 @@ function gateOf(nth, reply, asked) {
 }
 
 var WAIT = {};
+
+// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+function modeOf(read) {
+  var rows = read && !read.failed ? read.rows || [] : [];
+  var mode = rows.length ? rows[0].mode : "";
+  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+}
 
 // What has been decided so far, a step at a time: each decided again in every answer, and the next only once the
 // one before it has ended.
@@ -415,9 +422,12 @@ function next(view) {
       else reasons = checked(s, step, about, round);
       var asked = !!DOES[step.asks];
       if (!reasons.length) {
-        if ((about.mode !== "guided" || step.gate === false) && !asked) return ending({ went: "next" }, round, pressed, reasons);
+        // The project's mode, read again at each gate: a mode changed while the step was worked holds from here.
+        var mode = about.mode || modeOf(s.tried("mode-" + round, "rows.read", { project: about.project, collection: "run-mode" }));
+        if (mode === "agent" || mode === "direct") return ending({ went: "stop" }, round, pressed, ["The project's mode is now `" + mode + "`, so no guided process works its steps."]);
+        if ((mode !== "guided" || step.gate === false) && !asked) return ending({ went: "next" }, round, pressed, reasons);
         gates++;
-        var why = asked && about.mode !== "guided" ? " It " + DOES[step.asks] + ", so it waits for a person whatever the mode." : "";
+        var why = asked && mode !== "guided" ? " It " + DOES[step.asks] + ", so it waits for a person whatever the mode." : "";
         var body = (about.process ? about.process + ", " : "") + "step " + about.place + " of " + about.of + ": **" + title +
           "** passed its checks in round " + round + "." + why + "\n\n> " + said(turn.reply) + "\n\nApprove it, or ask for changes in your own words.";
         var choices = ["Approve", "Changes asked"].concat(step.optional ? ["Skip"] : [], backs(about), ["Stop"]);

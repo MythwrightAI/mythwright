@@ -49,6 +49,7 @@ pub mod icons;
 mod indexed;
 pub mod indexes;
 mod keeping;
+mod moded;
 pub mod laid;
 mod left;
 pub mod mockups;

@@ -4009,6 +4009,13 @@ before it, so a press cannot come between them.
 |---|---|
 | `guided` | Waits for a press, unless its row says `gate` false |
 | `autopilot` (the default) | Goes on at once, unless its row `asks` to spend, publish or delete |
+| `agent`, `direct` | No guided process works a step: `std/guided` ends `stopped` with `unguided` as it begins, and a step stops at its gate |
+
+**The mode is the project's** (card 1426): the one row of its table
+`run-mode` (`typed::run_mode`), read as a process begins and again at
+each gate (`mode-<round>`), so a mode changed while a step is worked holds
+from its next gate. A process applied with `mode` of its own keeps it,
+as the suite's plays do. `projects.md` says how a person changes it.
 
 A press says where the process goes: Approve, the next step; Changes
 asked, another round in the person's words; Skip; Back to a step, which

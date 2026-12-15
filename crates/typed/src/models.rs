@@ -391,6 +391,22 @@ pub const RUNS_KEPT: Model = Model {
     holds: None,
 };
 
+/// How a project runs its work (`crate::run_mode::TABLE`, card 1426): the one row a guided process reads at each gate
+/// and whatever begins one reads first, checked at every door that writes it (a cell, a settings file, `project
+/// mode`).
+pub const RUN_MODE: Model = Model {
+    name: crate::run_mode::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "mode", kind: "choice", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::run_mode::fits),
+    holds: None,
+};
+
 /// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
 /// done, read in the write of every row of that table and checked at every door that writes one.
 pub const AUTOMATION: Model = Model {
@@ -433,7 +449,7 @@ pub const FILL: Model = Model {
 
 /// Every model there is.
 pub const MODELS: &[Model] =
-    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, RUNS_KEPT, AUTOMATION, FILL];
+    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, RUNS_KEPT, RUN_MODE, AUTOMATION, FILL];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

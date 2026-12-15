@@ -403,6 +403,7 @@ mod rounds;
 mod routed;
 mod rowpages;
 mod rows;
+mod runmode;
 mod ruled;
 mod runnamed;
 mod running;

@@ -67,7 +67,7 @@ var meta = {
     { name: "table", kind: "text", default: "steps", says: "The table of its steps, made with its fields where there is none." },
     { name: "channel", kind: "text", default: "", says: "The channel its gates and questions are asked in; the project's where none is named." },
     { name: "agent", kind: "text", default: "", says: "The agent that works a step whose row names none: an agent by its name, or `role:<role>`." },
-    { name: "mode", kind: "text", default: "autopilot", says: "How the project runs its work: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass and a person is asked only when rounds run out or for spending, publishing or deleting." },
+    { name: "mode", kind: "text", default: "", says: "How its gates are pressed, where it is not the project's mode (`run-mode`, read as it begins and at each gate): `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass and a person is asked only when rounds run out or for spending, publishing or deleting. Under the project's `agent` or `direct` it works no step." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
     { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`." },
@@ -167,6 +167,13 @@ function stepOf(n, id, place, earlier, rows) {
 
 var WAIT = {};
 
+// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+function modeOf(read) {
+  var rows = read && !read.failed ? read.rows || [] : [];
+  var mode = rows.length ? rows[0].mode : "";
+  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+}
+
 function Steps(view) {
   var done = (this.done = {});
   (view.done || []).forEach(function (one) { done[one.key] = one; });
@@ -177,6 +184,14 @@ Steps.prototype.need = function (key, does, given) {
   var one = this.done[key];
   if (!one || one.status !== "ended") throw WAIT;
   return one.output || {};
+};
+// One that may fail, its failure read as what it says: `{ failed: why }`.
+Steps.prototype.tried = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given });
+  var one = this.done[key];
+  if (!one || one.status === "in hand") throw WAIT;
+  if (one.status === "ended") return one.output || {};
+  return { failed: one.why || "it failed" };
 };
 
 // How many steps one run comes to before it hands the rest on: two decisions each, well under 256.
@@ -224,6 +239,12 @@ function next(view) {
       name: table, project: about.project, steers: "agents", fields: FIELDS,
       views: (function () { var v = {}; v[table] = { kind: "table" }; return v; })(),
     });
+    // Where its agent decides or a person directs the work, there is no guided process: it works no step.
+    if (!about.mode) {
+      var moded = s.tried("mode", "rows.read", { project: about.project, collection: "run-mode" });
+      var mode = modeOf(moded);
+      if (mode === "agent" || mode === "direct") return { end: "stopped", said: { approved: [], skipped: [], steps: 0, unguided: mode } };
+    }
     var approved = (about.approved || []).slice();
     var skipped = [];
     var before = [];

@@ -43,6 +43,7 @@ pub mod printed_connect;
 pub mod ran;
 pub mod reports;
 pub mod retained;
+pub mod run_mode;
 pub mod runs_kept;
 pub mod versions;
 

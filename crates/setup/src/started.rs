@@ -89,7 +89,9 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         .arg("params", T::Object, "what else the blueprint is handed")
         .output("instance", "the interview, by its instance")
         .output("found", "whether it was begun already")
-        .output("blueprint", "what runs it"),
+        .output("blueprint", "what runs it")
+        .output("started", "whether it runs: not where the project's mode leaves its steps to its agent or to you")
+        .output("mode", "the project's mode (`guided`, `autopilot`, `agent`, `direct`)"),
     );
     add(
         registry,
@@ -160,7 +162,7 @@ async fn stepped(cx: &ActionCx, studio: &Studio, name: &str, args: &Fields) -> A
     let held = holding(&who, name);
     let done = match name {
         "project.brief" => brief(cx, &held, args).await?,
-        "interview.start" => interview(cx, &held, args).await?,
+        "interview.start" => interview(cx, studio, &held, args).await?,
         "team.propose" => propose(cx, studio, &held, args).await?,
         "team.apply" => apply(cx, studio, &held, args).await?,
         "workspace.set_up" => workspace(cx, studio, &who, &held, args).await?,
@@ -219,8 +221,16 @@ async fn brief(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
     }))
 }
 
-async fn interview(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
+async fn interview(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) -> ActionResult {
     let project = said(args, "project").unwrap_or_default();
+    // Where its agent decides or a person directs the work, no guided process is begun (card 1426).
+    let mode = studio.run_mode(&project).await?;
+    if !typed::run_mode::guided(mode) {
+        return Ok(json!({
+            "instance": null, "found": false, "started": false, "mode": mode,
+            "why": format!("`{project}` is run as `{mode}`: its agent or you decide its steps, and no interview is begun"),
+        }));
+    }
     let blueprint = said(args, "blueprint").unwrap_or_else(|| INTERVIEW.to_string());
     let mut params: Map<String, Value> =
         args.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
@@ -247,7 +257,7 @@ async fn interview(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResu
         environment: Some(String::new()),
     };
     let applied = cx.engine().apply(apply).await?;
-    Ok(json!({ "instance": applied.instance, "found": !applied.created, "blueprint": blueprint }))
+    Ok(json!({ "instance": applied.instance, "found": !applied.created, "started": true, "mode": mode, "blueprint": blueprint }))
 }
 
 /// Where a project's draft of a settings file of `kind` is kept, from the top

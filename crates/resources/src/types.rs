@@ -86,6 +86,7 @@ pub const DECLARED_IN_RUST: &[&str] = &[
     kernel::fenced::TABLE,
     kernel::topics::visual::TABLE,
     typed::runs_kept::TABLE,
+    typed::run_mode::TABLE,
     topics::designs::PINS,
     typed::BOARD,
     behaviours::board::KINDS,

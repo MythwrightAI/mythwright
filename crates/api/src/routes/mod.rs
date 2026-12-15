@@ -42,6 +42,7 @@ mod external;
 mod files;
 mod filled;
 mod firststeps;
+mod runmode;
 mod fleet;
 mod fleetheld;
 mod forms;
@@ -156,6 +157,7 @@ pub fn router(app: App) -> Router {
         .merge(reviewed::routes())
         .merge(begun::routes())
         .merge(firststeps::routes())
+        .merge(runmode::routes())
         .merge(themes::routes())
         .merge(parts::routes())
         .merge(arranged::routes())

@@ -47,6 +47,7 @@ import { inboxLineAt, inboxLineSaved, messageAct, messageMoved } from './message
 import { inPlace } from './inplace.ts';
 import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
+import { runModeInFront } from './views/runmode.tsx';
 import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
@@ -362,6 +363,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets' | 'appliesAt
     offered: () => !!me.value?.elevation && me.value.elevation.until > Date.now(),
   },
   'visuals.picked': { run: visualsSettingInFront, offered: () => projectInFront() !== null },
+  'project.mode': { run: runModeInFront, offered: () => projectInFront() !== null },
   'colour.light': { run: colour('light') },
   'colour.dark': { run: colour('dark') },
   'colour.automatic': { run: colour('automatic') },
