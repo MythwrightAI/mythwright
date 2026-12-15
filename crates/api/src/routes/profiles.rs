@@ -13,7 +13,7 @@ use axum::http::HeaderMap;
 use axum::http::header::HOST;
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use folders::reached::{FORWARDING, Reached, way_to};
+use folders::reached::{Reached, forwarded, way_to};
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -81,7 +81,7 @@ async fn profiles(State(app): State<App>, Auth(who): Auth, headers: HeaderMap) -
     who.require("fleet:read")?;
     let reached = Reached {
         host: headers.get(HOST).and_then(|host| host.to_str().ok()),
-        forwarded: FORWARDING.iter().any(|name| headers.contains_key(*name)),
+        forwarded: forwarded(headers.keys().map(|name| name.as_str())),
     };
     let registry = app.place.registry.clone();
     let mut factories = match registry {

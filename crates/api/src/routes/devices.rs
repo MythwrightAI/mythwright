@@ -6,11 +6,10 @@
 //! a device proving its key, or it is refused (`link::sealed`).
 
 use std::convert::Infallible;
-use std::net::SocketAddr;
 use std::time::Duration;
 
 use axum::body::Bytes;
-use axum::extract::{ConnectInfo, Path, State};
+use axum::extract::{Path, State};
 use axum::http::header::{CONTENT_TYPE, HOST, RETRY_AFTER};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
@@ -157,27 +156,19 @@ fn sealed(bytes: Vec<u8>) -> Response {
 
 /// A device's first message of the handshake; the answer is this hub's.
 /// Whether the device is let in is said inside the answer, sealed for it.
-async fn hello(
-    State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<SocketAddr>,
-    body: Bytes,
-) -> ApiResult<Response> {
+async fn hello(State(app): State<App>, came: served::came::Came, body: Bytes) -> ApiResult<Response> {
     if app.engine.is_halting() {
         return Ok(restarting());
     }
-    answered(app.gateway.hello(&body, from.ip()).await)
+    answered(app.gateway.hello(&body, came.place).await)
 }
 
 /// The same in version 2, the hybrid handshake (card 969).
-async fn hello2(
-    State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<SocketAddr>,
-    body: Bytes,
-) -> ApiResult<Response> {
+async fn hello2(State(app): State<App>, came: served::came::Came, body: Bytes) -> ApiResult<Response> {
     if app.engine.is_halting() {
         return Ok(restarting());
     }
-    answered(app.gateway.hello2(&body, from.ip()).await)
+    answered(app.gateway.hello2(&body, came.place).await)
 }
 
 /// What is sent back for a first message: the sealed answer, or words where nothing can be sealed.

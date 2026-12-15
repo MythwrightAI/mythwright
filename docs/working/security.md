@@ -1477,6 +1477,19 @@ session. So whoever could have a command run could be the owner.
 
 ## HTTP and the client
 
+- **A request a proxy brings is not from this machine** (card 1509, `served::came`). What stands in
+  front of the daemon asks from 127.0.0.1 for somebody who may be anywhere. A request is from here
+  only where its connection is, no forwarding header is there (`folders::reached::FORWARDING`), and it
+  was asked at a local address or `localhost`.
+- A route takes `Came` and never reads the connection's address itself; the API suite's `proxied.rs`
+  reads the sources for it. It decides whose count a wrong password is in, whether the data folder is
+  told, who may make the first account or stop a factory nobody owns, and which place a refused
+  device is put off by.
+- A proxy that says nothing of itself and names the daemon by its local address cannot be told from a
+  program here. So being here opens nothing more than the above.
+- Over HTTPS (`over_https`, as the proxy or the browser's `Origin` says) the session's cookie is
+  `Secure`.
+
 - A request is answered only when addressed to an IP address,
   `localhost`, or a name the daemon was told (`crates/served/src/guard.rs`).
   A test that uses another name registers it first (`/api/system/names`).

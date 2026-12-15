@@ -12,7 +12,9 @@ pub fn sent<'a>(header: Option<&'a str>, name: &str) -> Option<&'a str> {
 
 /// The `Set-Cookie` that keeps `value` as the cookie `name` for `days`: sent
 /// with every path of this address, never read by a script and never sent
-/// with a request another site makes.
-pub fn kept(name: &str, value: &str, days: u64) -> String {
-    format!("{name}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}", days * 24 * 3600)
+/// with a request another site makes; and where its page is served over
+/// HTTPS (`secure`), never sent over anything else.
+pub fn kept(name: &str, value: &str, days: u64, secure: bool) -> String {
+    let only = if secure { "; Secure" } else { "" };
+    format!("{name}={value}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}{only}", days * 24 * 3600)
 }

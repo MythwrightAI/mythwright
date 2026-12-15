@@ -367,6 +367,7 @@ mod projectsaid;
 mod projectsplaced;
 mod proposalraced;
 mod provenance;
+mod proxied;
 mod publicsite;
 mod queried;
 mod quiet;

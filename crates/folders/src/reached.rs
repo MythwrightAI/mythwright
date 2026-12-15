@@ -18,9 +18,25 @@ pub struct Reached<'a> {
     pub forwarded: bool,
 }
 
-/// Headers a proxy adds to what it passes on.
-pub const FORWARDING: &[&str] =
-    &["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "via"];
+/// Headers a proxy adds to what it passes on: those written down for it, and those the common ones add of their own.
+pub const FORWARDING: &[&str] = &[
+    "forwarded",
+    "via",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-forwarded-port",
+    "x-forwarded-proto",
+    "x-forwarded-server",
+    "x-real-ip",
+    "x-client-ip",
+    "true-client-ip",
+    "cf-connecting-ip",
+];
+
+/// Whether one of the headers `named` of a request says that something passed it on.
+pub fn forwarded<'a>(mut named: impl Iterator<Item = &'a str>) -> bool {
+    named.any(|name| FORWARDING.iter().any(|one| name.eq_ignore_ascii_case(one)))
+}
 
 /// A `Host` as its name and its port, the port being 80 when it has none:
 /// the daemon is asked over plain HTTP.

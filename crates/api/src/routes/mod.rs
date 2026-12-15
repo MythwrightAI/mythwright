@@ -92,7 +92,7 @@ mod work;
 use std::convert::Infallible;
 use std::time::Duration;
 
-use axum::extract::{ConnectInfo, Query, State};
+use axum::extract::{Query, State};
 use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
@@ -108,6 +108,7 @@ use studio::SignedIn;
 
 use crate::http::{ApiResult, measure};
 use crate::state::{App, Auth};
+use served::came::{Came, over_https};
 
 pub fn router(app: App) -> Router {
     let api = Router::new()
@@ -445,7 +446,7 @@ pub(crate) async fn signed_in(
     let cookies = headers.get(axum::http::header::COOKIE).and_then(|sent| sent.to_str().ok());
     let signed =
         app.studio.identity.for_page(signed, kernel::cookie::sent(cookies, &app.place.cookie)).await?;
-    let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30);
+    let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30, over_https(headers));
     // With its key, what the page says in the address of what its browser
     // fetches by itself (`served::carried::SHOWN`).
     let shows = signed.page.as_deref().map(studio::Identity::shows);
@@ -464,7 +465,7 @@ async fn shows(Auth(_): Auth, headers: HeaderMap) -> ApiResult<Json<Value>> {
 
 async fn register(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: Came,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
@@ -476,9 +477,9 @@ async fn register(
             required(&body, "name")?,
             required(&body, "password")?,
             text(&body, "invite"),
-            // Where the connection came from, which nothing in the request
-            // can change: the first account is made on this machine.
-            from.ip().is_loopback(),
+            // The first account is made on this machine, and not through
+            // what a proxy brings to it.
+            came.here,
         )
         .await?;
     // A factory has a workspace from when somebody owns it, called after
@@ -492,14 +493,14 @@ async fn register(
 
 async fn login(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: Came,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
     let (email, password) = (required(&body, "email")?, required(&body, "password")?);
-    // Where the connection came from, which nothing in the request can
-    // change: tries from this machine are counted apart from all others.
-    let signed = app.studio.identity.sign_in_from(email, password, from.ip().is_loopback()).await?;
+    // Tries from this machine are counted apart from all others, and those
+    // a proxy on it brings are all others' (`served::came`).
+    let signed = app.studio.identity.sign_in_from(email, password, came.here).await?;
     signed_in(&app, signed, &body, &headers).await
 }
 
@@ -510,6 +511,7 @@ async fn login(
 /// withdrawn by its own name.
 async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiResult<Response> {
     let (parts, body) = request.into_parts();
+    let secure = over_https(&parts.headers);
     let asked: Value = axum::body::to_bytes(body, 4096)
         .await
         .ok()
@@ -537,7 +539,7 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     } else if let Some(token) = crate::state::token_of(&parts, &app.place.cookie) {
         app.studio.identity.sign_out(&token).await?;
     }
-    let expired = kernel::cookie::kept(&app.place.cookie, "", 0);
+    let expired = kernel::cookie::kept(&app.place.cookie, "", 0, secure);
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
 }
 

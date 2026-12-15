@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use axum::extract::{ConnectInfo, Path, Query, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use journal::MetricQuery;
@@ -58,7 +58,7 @@ pub fn routes() -> Router<App> {
 /// so that a daemon started to be looked at can be put away again.
 async fn stop(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: served::came::Came,
     who: Result<Auth, ApiError>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
@@ -67,7 +67,7 @@ async fn stop(
             who.require("admin")?;
             Source::actor(who.actor())
         }
-        Err(_) if from.ip().is_loopback() && app.studio.identity.needs_setup().await? => Source::default(),
+        Err(_) if came.here && app.studio.identity.needs_setup().await? => Source::default(),
         Err(refused) => return Err(refused),
     };
     let body = body.map(|Json(body)| body).unwrap_or_default();
