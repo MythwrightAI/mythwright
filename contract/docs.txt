@@ -67,6 +67,7 @@ page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
 page actions/conductor.ensure.md
+page actions/conductor.reply.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
 page actions/conductor.tell.md
@@ -87,6 +88,7 @@ page actions/council.carried.md
 page actions/council.seated.md
 page actions/council.tally.md
 page actions/day.after.md
+page actions/decide.settings.md
 page actions/design.brief.md
 page actions/design.check.md
 page actions/design.init.md
@@ -497,6 +499,7 @@ page events/comment.edited.md
 page events/comment.reacted.md
 page events/comment.redacted.md
 page events/comment.settled.md
+page events/decide.tuned.md
 page events/design.live.here.md
 page events/design.restored.md
 page events/design.versioned.md

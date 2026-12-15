@@ -50,8 +50,11 @@ with more authority than whoever asked for it.
 - A conductor (`std/conductor`, `conducting`) runs as a principal of the
   kind `Bot` (`kernel::Principal::conductor`): `conductor:<project>`, or
   `conductor:@` for the factory's, its actor its id whole. It holds only
-  `blueprints:run`, `blueprints:read` and `projects:read`
-  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more:
+  `blueprints:run`, `blueprints:read`, `projects:read` and `channels:read`
+  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more.
+  It reads channels to hear what an agent asks (card 1480), and writes in
+  none but through its own action, `conductor.reply`, under an agent's
+  message of its place:
   every action's capability is asked of what applies it. Unlike `System`
   it is walled like anybody, finds only its own in the Trash and is never
   what an unreadable principal is read as. What it changes is an action

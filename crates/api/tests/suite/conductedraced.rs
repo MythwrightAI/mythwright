@@ -4,7 +4,10 @@
 //! raced against 3: 4 is 3 that looks again at what it owes once it
 //! listens, and is to do here what 3 did. And 5 raced against 4: 5 is 4
 //! that keeps its place's runs (`std/runs-kept`, card 1041), and is to do
-//! here what 4 did and that besides.
+//! here what 4 did and that besides. And 6 raced against 5: 6 is 5 that
+//! answers an agent's long list of choices under no heading (card 1480,
+//! played by `msglong.rs`), and is to do here, where no agent asks, what 5
+//! did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -139,7 +142,7 @@ async fn version_four_does_what_version_three_did() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besides() {
     let four = played("api-conducted-4", Some(behaviours::conducts::FOURTH)).await;
-    let five = played("api-conducted-5", None).await;
+    let five = played("api-conducted-5", Some(behaviours::conducts::FIFTH)).await;
     assert_eq!(four["versions"], json!(["4", "4"]), "{four}");
     assert_eq!(five["versions"], json!(["5", "5"]), "{five}");
     assert_eq!((four["keeps its runs"].as_u64(), five["keeps its runs"].as_u64()), (Some(0), Some(1)));
@@ -150,4 +153,17 @@ async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besid
         each.remove("keeps its runs");
     }
     assert_eq!(four, five, "4 came to {four}, 5 to {five}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_six_does_what_version_five_did_where_no_agent_asks() {
+    let five = played("api-conducted-5", Some(behaviours::conducts::FIFTH)).await;
+    let six = played("api-conducted-6", None).await;
+    assert_eq!(five["versions"], json!(["5", "5"]), "{five}");
+    assert_eq!(six["versions"], json!(["6", "6"]), "{six}");
+    let (mut five, mut six) = (five, six);
+    for each in [&mut five, &mut six] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(five, six, "5 came to {five}, 6 to {six}");
 }

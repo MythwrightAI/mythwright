@@ -209,6 +209,7 @@ mod leaks;
 mod metasaid;
 mod milestoned;
 mod msgdecided;
+mod msglong;
 mod nested;
 mod onestep;
 mod opening;

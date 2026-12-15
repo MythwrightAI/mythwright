@@ -472,8 +472,10 @@ pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE];
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
-/// What a conductor holds ([`Principal::conductor`]).
-pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
+/// What a conductor holds ([`Principal::conductor`]): and reading channels, to hear what an agent asks there and
+/// answer it under its message (card 1480), never to write in one but through its own action (`conductor.reply`).
+pub const CONDUCTOR_SCOPES: &[&str] =
+    &["blueprints:run", "blueprints:read", "projects:read", "channels:read"];
 
 impl Principal {
     pub fn system() -> Self {

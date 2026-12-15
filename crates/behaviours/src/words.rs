@@ -29,6 +29,10 @@ pub const WORDS: &[(&str, &str)] = &[
         include_str!("../../../behaviours/std/prompts/conductor/greeting.md"),
     ),
     ("std/prompts/conductor/note.md", include_str!("../../../behaviours/std/prompts/conductor/note.md")),
+    (
+        "std/prompts/conductor/group-choices.md",
+        include_str!("../../../behaviours/std/prompts/conductor/group-choices.md"),
+    ),
     // What the factory's conductor says as a channel to make an extension in opens, and tells its agent (card 1123),
     // read by `channelled` and by no behaviour.
     (
