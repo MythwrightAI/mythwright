@@ -59,8 +59,9 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
     // Nothing new is said of a project or a channel where they are
     // listed: what a project says is its own (whose its folder is, and
     // whether it is a repository, and who made it and through which door,
-    // among it), and a project that is added says where it was put, and
-    // what it was set up with (cards 1358, 1462).
+    // among it; and what it is drawn under or in, in the side panel),
+    // and a project that is added says where it was put, and what it was
+    // set up with (cards 1358, 1462, 1476).
     let fields = |one: &Value| one.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
     assert_eq!(
         fields(&made),
@@ -68,6 +69,7 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
             "brownfield",
             "created",
             "folder",
+            "group",
             "id",
             "made_by",
             "made_through",
@@ -76,6 +78,7 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
             "repository",
             "set_up",
             "trusted",
+            "under",
             "workspace"
         ]
     );
@@ -86,13 +89,15 @@ async fn a_factory_with_its_owners_workspace_alone_answers_for_its_projects_and_
             "brownfield",
             "created",
             "folder",
+            "group",
             "id",
             "made_by",
             "made_through",
             "name",
             "path",
             "repository",
-            "trusted"
+            "trusted",
+            "under"
         ]
     );
     assert_eq!(fields(&talk), ["created", "id", "members", "name", "project", "topic"]);

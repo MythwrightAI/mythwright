@@ -626,6 +626,7 @@ page events/project.connect.proposed.md
 page events/project.connect.removed.md
 page events/project.connect.synced.md
 page events/project.created.md
+page events/project.drawn.md
 page events/project.environment.changed.md
 page events/project.environment.down.md
 page events/project.environment.failed.md

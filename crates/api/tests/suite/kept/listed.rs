@@ -173,6 +173,13 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/api/src/routes/fleetheld.rs",
+        "for event in app.journal.read_every(asked).await? {",
+        1,
+        "which agents open more than whoever made them (card 1517): asked by `admin` alone, it reads that an agent was \
+         brought in (`agent.slot.created`), takes the agent's name and who brought it in, and hands on no event",
+    ),
+    (
         "crates/api/src/granted.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
         1,

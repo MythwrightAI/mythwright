@@ -186,8 +186,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/api/src/routes/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/api/src/routes/fleetheld.rs",
-        2,
-        "the board's work is held for a person and for an agent; a conductor is neither, and is held to nothing here",
+        4,
+        "the board's work is held for a person and for an agent; a conductor is neither, and is held to nothing here. An agent \
+         a conductor brought in is left out of those that open more than their maker (card 1517): a conductor is nobody \
+         whose reach says who asked for it",
     ),
     (
         "crates/api/src/routes/outside.rs",
