@@ -446,6 +446,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "give"),
     // A grant given (`grant give`), beside giving a person a scope (`give`).
     ("grant", "give"),
+    // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
+    ("project", "workspace"),
     ("board", "history"),
     ("channel", "docs"),
     // A channel's invitations (`channel invite`, card 278), beside an invitation to register (`invite`).
