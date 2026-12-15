@@ -34,7 +34,9 @@
 // tab keeping its own words; undo takes back what she typed in a tab and
 // nothing else; the empty Tasks offers a line she writes in; Edit as text
 // shows the block whole, beside the row and over none of its tabs; and two
-// windows of hers writing in two tabs at once both keep their words.
+// windows of hers writing in two tabs at once both keep their words. Under
+// Articles she writes `## Ideas` and Enter: Ideas is a tab of its own at once,
+// chosen, between Articles and Tasks, with what she types next, and saved so.
 // Judged by what the page shows, never by a longer wait. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
@@ -606,6 +608,36 @@ try {
     const both = await said();
     expect(`both windows' words kept by the daemon, got ${JSON.stringify(both)}`, both.includes('First note. Typed here. From one.') && both.includes('Water the plants. From two.'));
     await other.screenshot({ path: shot('09-sunday-two') });
+  });
+
+  // ── A `##` heading typed in a tab is a new tab at once (card 1486) ─────
+  await hold('a heading typed in a tab a tab of its own', async () => {
+    const on = await signedIn({ at: 'Sunday' });
+    await shown(block(on).locator('[role="tab"]').nth(2), 'the three tabs of Sunday');
+    await tab(on, 'Articles').click();
+    await block(on).getByText('An article.', { exact: true }).click();
+    await on.keyboard.press('End');
+    await on.keyboard.press('Enter');
+    await on.keyboard.type('## Ideas');
+    // While its words are typed it is a heading in Articles, and the row is as it was.
+    expect('no new tab while the heading is typed', (await block(on).getByRole('tab').count()) === 3);
+    await on.keyboard.press('Enter');
+    await on.keyboard.type('First idea.');
+    await shown(block(on).locator('[role="tab"][aria-selected="true"][data-tab="Ideas"]'), 'Ideas a tab of its own, chosen, as Enter leaves its heading');
+    const names = (await block(on).getByRole('tab').allInnerTexts()).map((one) => one.trim());
+    expect(`the tabs Notes, Articles, Ideas and Tasks, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Notes', 'Articles', 'Ideas', 'Tasks']));
+    await shown(block(on).locator('.tabs-panel:not([hidden])').getByText('First idea.', { exact: true }), 'the words typed under it in Ideas');
+    expect('no heading of Ideas left in its words', (await block(on).locator('.tabs-panel h2').count()) === 0);
+    // Saved by whichever of her windows saves for them all: somebody who reads the page sees Ideas a tab with its words.
+    const reader = await signedIn({ at: 'Sunday', reads: true });
+    await shown(block(reader).locator('[role="tab"][data-tab="Ideas"]'), 'Ideas a tab for somebody who reads the page, once saved');
+    await shown(block(reader).getByText('First idea.', { exact: true }), 'its words, read', 'attached');
+    const body = JSON.parse((await cli('page', 'show', 'Sunday', '--json')).stdout).page?.data?.body ?? '';
+    expect(`Ideas saved as a tab between Articles and Tasks, got ${JSON.stringify(body)}`, /## Articles\nAn article\.\n## Ideas\nFirst idea\.\n## Tasks\n/.test(body));
+    await tab(on, 'Articles').click();
+    await shown(block(on).locator('.tabs-panel:not([hidden])').getByText('An article.', { exact: true }), 'Articles with its own words alone');
+    await laid(on, 'on Sunday with Ideas at 1280');
+    await on.screenshot({ path: shot('10-sunday-heading-a-tab') });
   });
 
   await browser.close();

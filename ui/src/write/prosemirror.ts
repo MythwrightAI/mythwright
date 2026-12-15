@@ -32,6 +32,7 @@ import { drawnAsRead } from './drawn.ts';
 import { blocksById } from './blockmarked.ts';
 import { laidBlockView, laidPartView } from './laidview.ts';
 import { tabsFollowed } from './tabsview.ts';
+import { tabsSplitting } from './tabsplit.ts';
 import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
@@ -483,6 +484,8 @@ export function createWriter(options: {
         dropCursor(),
         gapCursor(),
         hint,
+        // A `##` heading written in a tab is a tab of its own as the caret leaves it (card 1486).
+        tabsSplitting(),
         tabsFollowed(),
       ],
     }),

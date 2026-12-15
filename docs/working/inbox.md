@@ -2026,6 +2026,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   and the empty lines it ended with, byte for byte (`write/tabstyped.test.ts`). A tabs block in a part (in a
   column), or in a tab, stays a block of code; one in a tab is drawn as its code with why (`tabsPlaced`'s `nested`).
   A question in a typed tab is found where it stands (`decidesIn`'s `at`) and read by the page as before.
+- **A `##` heading written in a tab is a tab** at once (`write/tabsplit.ts`, `tabsSplitting`): in the text every
+  second-level heading of a tabs block begins a tab, so once its words are written and the caret leaves it (Enter, a
+  click, a paste) the tab is split there, the heading the new tab's name and what stood under it its words. Nothing
+  moves while it is typed; an empty one stays; another writer's change splits nothing (`write/tabsplit.test.ts`).
 - **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
   handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
   in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.
