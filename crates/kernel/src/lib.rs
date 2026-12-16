@@ -7,7 +7,7 @@
 
 // Split out to keep this crate under its size, offered under the names they always had.
 pub use work::{
-    cards, discussed, gathered, named, nested, parted, pool, pressed, queues, remembered, tickets,
+    cards, discussed, gathered, guarded, named, nested, parted, pool, pressed, queues, remembered, tickets,
 };
 pub mod added;
 pub mod addressed;

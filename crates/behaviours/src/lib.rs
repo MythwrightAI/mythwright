@@ -243,7 +243,9 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(round::behaviour()));
-    into.add(Arc::new(round::was()));
+    for was in round::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));

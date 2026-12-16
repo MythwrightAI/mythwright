@@ -2,6 +2,7 @@
 //! through whoever looks at the card after it, and a card's own agent says nothing of whether they passed. Played
 //! with stand-ins for the agents, one of which says every test passes whatever came of them.
 
+use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -72,4 +73,107 @@ async fn a_card_whose_row_before_review_passes_waits_for_a_person_where_nobody_o
     assert!(waits.data["why"].as_str().unwrap_or_default().contains("waits for a person"), "{}", waits.data);
     assert_eq!(begun(&rig, "std/run").await, 1, "its tests were run before it waits");
     assert_eq!(card(&rig, &id).await["status"], "review");
+}
+
+/// A row that runs the project's tests where cards are worked and guards the column a worked card is handed on to.
+fn gate_row(run: &str, more: Value) -> Value {
+    let mut row = json!({
+        "title": "Tests", "stage": "work", "order": 25, "does": "std/run", "command": run, "guards": "review",
+        "closes": ["not-planned", "duplicate"],
+    });
+    for (name, value) in more.as_object().into_iter().flatten() {
+        row[name] = value.clone();
+    }
+    row
+}
+
+/// The credential an agent of the fleet works with.
+fn agents_own(rig: &Rig, agent: &str) -> String {
+    std::fs::read_to_string(rig.dir.join(format!("data/slots/{agent}/token"))).unwrap().trim().to_string()
+}
+
+/// Moves a card with a credential and closing, as the client does: the answer's status and body.
+async fn moves(rig: &Rig, token: &str, id: &str, body: Value) -> (StatusCode, Value) {
+    rig.call(Method::PATCH, &format!("/api/board/items/{id}"), Some(token), Some(body)).await
+}
+
+#[tokio::test]
+async fn a_cards_own_agent_cannot_move_it_past_the_gate_and_is_told_what_to_do() {
+    let rig = boasting(0).await;
+    add_row(&rig, "segments", gate_row("exit 1", json!({}))).await;
+    let token = agents_own(&rig, "shop-worker-1");
+    let id = add(&rig, "Add a cart", &[]).await;
+    for to in ["review", "done"] {
+        let (status, answer) = moves(&rig, &token, &id, json!({ "status": to, "title": "Changed" })).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{to}: {answer}");
+        let said = answer["error"]["message"].as_str().unwrap_or_default().to_string();
+        assert!(said.contains("only past Tests") && said.contains("who=agent:shop-worker-1"), "{said}");
+    }
+    let card = card(&rig, &id).await;
+    assert_eq!((card["status"].clone(), card["title"].clone()), (json!("draft"), json!("Add a cart")));
+}
+
+#[tokio::test]
+async fn a_person_is_held_by_the_gate_too_unless_its_row_names_them_and_then_the_move_says_who_let_it_by() {
+    let rig = boasting(0).await;
+    let row = add_row(&rig, "segments", gate_row("exit 1", json!({}))).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let (status, answer) = moves(&rig, &rig.token, &id, json!({ "status": "review" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    let gate = crate::fleets::row(&rig, "segments", "Tests").await;
+    crate::fleets::change(
+        &rig,
+        "segments",
+        "Tests",
+        json!({ "who": ["person"], "because": "tested by hand" }),
+    )
+    .await;
+    let before = rig.mark();
+    let (status, answer) = moves(&rig, &rig.token, &id, json!({ "status": "review" })).await;
+    assert_eq!(status, StatusCode::OK, "{answer} {row}");
+    let its = id.clone();
+    let moved = rig
+        .event("board.item.moved", move |event| event.seq > before && event.data["id"] == its.as_str())
+        .await;
+    assert_eq!(
+        moved.data["let_past"],
+        json!([{ "row": gate, "title": "Tests", "by": "person", "because": "tested by hand" }])
+    );
+}
+
+#[tokio::test]
+async fn closing_a_card_as_not_planned_passes_the_gate_and_closing_it_as_done_does_not() {
+    let rig = boasting(0).await;
+    add_row(&rig, "segments", gate_row("exit 1", json!({}))).await;
+    let token = agents_own(&rig, "shop-worker-1");
+    let (done, not) = (add(&rig, "Add a cart", &[]).await, add(&rig, "Add a till", &[]).await);
+    let (status, answer) = moves(&rig, &token, &done, json!({ "status": "done" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    let (status, answer) =
+        moves(&rig, &token, &not, json!({ "status": "done", "closed_as": "not-planned" })).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn a_card_added_straight_past_a_guarded_column_is_held_as_a_move_is() {
+    let rig = boasting(0).await;
+    add_row(&rig, "segments", gate_row("exit 1", json!({}))).await;
+    let token = agents_own(&rig, "shop-worker-1");
+    let card = json!({ "title": "Add a cart", "status": "review" });
+    let (status, answer) = rig.call(Method::POST, "/api/board/shop/items", Some(&token), Some(card)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    assert!(answer["error"]["message"].as_str().unwrap_or_default().starts_with("A new card goes to review"));
+}
+
+#[tokio::test]
+async fn the_round_that_ran_the_gate_hands_its_card_on_past_it_and_a_failing_card_goes_back_to_its_worker() {
+    let rig = boasting(0).await;
+    let fails_once = crate::standin::line(&["fewer", "CHANGES.md", "2", "3 of 85 failed"]);
+    add_row(&rig, "segments", gate_row(&fails_once, json!({}))).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    moved(&rig, &id, "review", 0).await;
+    let worked = crate::fleets::given(&rig, "shop-worker-1").await;
+    assert_eq!(worked.len(), 2, "given back once");
+    assert!(worked[1].contains("3 of 85 failed"), "{}", worked[1]);
 }

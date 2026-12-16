@@ -86,12 +86,30 @@ impl Board {
         self.moved(id, status, Moving { before, note, ..Moving::default() }, by, through, (None, None)).await
     }
 
-    /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written.
-    pub async fn may_move(&self, id: &str, status: &str, by: &Principal) -> Result<()> {
+    /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written: said as `said`
+    /// where a key moves it, and closed as `closing` says where it goes to the last column. A column a row guards
+    /// is asked here too, so that a move refused leaves the card as it was.
+    pub async fn may_move(
+        &self,
+        id: &str,
+        status: &str,
+        by: &Principal,
+        said: Option<&str>,
+        closing: Option<&Closing>,
+    ) -> Result<()> {
         by.require("board:write")?;
-        let (board, _) = self.card(id).await?;
+        let (board, record) = self.card(id).await?;
         check_status(&columns_of(&board), status)?;
-        self.collections.steered(&board, by).await
+        self.collections.steered(&board, by).await?;
+        let card = Card::read(record.data);
+        if card.status == status {
+            return Ok(());
+        }
+        let (closed_as, _) = self.closed(&board, id, (&card, status), closing).await?;
+        let closed = closed_as.as_deref();
+        let moving =
+            super::guarded::Move { card: id, from: Some(&card.status), to: status, closed_as: closed };
+        self.guarded(&board, moving, by, (None, said)).await.map(|_| ())
     }
 
     pub async fn moved(
@@ -155,6 +173,16 @@ impl Board {
             record.data = card.data();
             return Ok((item(record), status.to_string()));
         }
+        // Past a column a row guards only as the row lets it (`guarded`): asked of a move to another column alone.
+        let lets = match from == status {
+            true => Vec::new(),
+            false => {
+                let closed = closed_as.as_deref();
+                let moving =
+                    super::guarded::Move { card: id, from: Some(&from), to: status, closed_as: closed };
+                self.guarded(&board, moving, by, (through, said)).await?
+            }
+        };
         // Where it goes is asked of its column alone: the card it is to
         // go above, by its id, and the one above that.
         let below = match before.filter(|before| *before != id) {
@@ -231,6 +259,9 @@ impl Board {
             }
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);
+            }
+            if let Some(past) = super::guarded::let_past(&lets) {
+                data["let_past"] = past;
             }
             let source = match (through, said) {
                 (None, Some(said)) => (Source::actor(said), data),

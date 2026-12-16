@@ -583,9 +583,10 @@ async fn item_change(
             .ok_or_else(|| {
                 Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
             })?;
-            app.studio.board.may_move(&id, status, &who).await?;
             // Why it is closed goes with the move to the last column, in its write (`typed::closing`).
-            Some((status, give, typed::closing::Closing::taken(&mut changes.more)))
+            let closing = typed::closing::Closing::taken(&mut changes.more);
+            app.studio.board.may_move(&id, status, &who, Some(&actor), Some(&closing)).await?;
+            Some((status, give, closing))
         }
         None => None,
     };

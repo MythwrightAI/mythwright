@@ -649,7 +649,10 @@ command_events = 248
 command_stored = 72
 command_instances = 11
 command_runs = 29
-command_done = 669
+# Raised on 2026-12-16 for the columns a gate guards: every move of a card reads its project's `segments` rows
+# for the columns they guard (`studio::board::guarded`), three pieces of work a move. A card with a row laid
+# into its round came to 677 done where the same card came to 665 before; the room above it is kept as it was.
+command_done = 681
 command_writes = 225
 command_commits = 225
 command_frames = 1036

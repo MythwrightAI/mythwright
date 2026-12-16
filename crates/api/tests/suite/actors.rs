@@ -401,6 +401,13 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/typed/src/documents.rs", 2, NOT_AN_ACTOR),
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
+    (
+        "crates/work/src/guarded.rs",
+        2,
+        "a gate's `who` names movers by kind: `person`, `agent` and `key` are a person, an agent or a key moving a \
+         card themselves, so a conductor is none of them and passes a gate only where the row names it whole \
+         (`conductor:<project>`)",
+    ),
     ("crates/work/src/named.rs", 1, NO_AGENT),
     (
         "ui/src/actornamed.ts",

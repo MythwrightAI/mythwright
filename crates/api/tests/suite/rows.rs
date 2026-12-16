@@ -210,7 +210,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     // the others is a row in ready that says it waits and what for, and a
     // name in the pool's list, in the order they became ready.
     let mut with_the_round = before.clone();
-    with_the_round.push(("std/lane-round@17".to_string(), format!("round-{first}")));
+    with_the_round.push(("std/lane-round@18".to_string(), format!("round-{first}")));
     with_the_round.push(("std/work@13".to_string(), format!("segment-{first}-1")));
     with_the_round.push(("std/turn@11".to_string(), format!("turn-{first}")));
     with_the_round.sort();

@@ -123,6 +123,12 @@ pub fn events() -> Vec<EventSpec> {
                  saying it (`board.settle`)",
             )
             .maybe("restored", Bool, "that it was given back from the Trash, where it was in its column before")
+            .maybe(
+                "let_past",
+                List,
+                "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
+                 the entry that let it `by`, and the row's `because`",
+            )
             .maybe("through", String, through)
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing),
@@ -135,6 +141,12 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("moves", Int, "which of its moves this is, by how many times it has been moved between columns, this one counted, where its row keeps that (`moved`): what tells a round begun before the move from one begun after it")
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
             .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
+            .maybe(
+                "let_past",
+                List,
+                "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
+                 the entry that let it `by`, and the row's `because`",
+            )
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")

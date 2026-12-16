@@ -29,7 +29,7 @@ pub const NAME: &str = "std/lane-round";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "One round of a card where it is worked: each thing its stage does with it, one after another.";
-pub const VERSION: &str = "17";
+pub const VERSION: &str = "18";
 
 pub fn behaviour() -> Stands {
     let (text, int, flag) = (
@@ -138,12 +138,16 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before whatever asks for a round could say
-/// what its agent ends with itself (16): asked for under it, it is as now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "16".into();
-    was
+/// The same under the versions before whatever asks for a round could say
+/// what its agent ends with itself (16), and before it said, as it hands its
+/// card on, the stage whose list it went through (17, which its stage's
+/// guards let by): asked for under either, it is as now.
+pub fn was() -> [Stands; 2] {
+    ["16", "17"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -249,7 +253,10 @@ fn round(steps: &mut Steps) -> Option<Value> {
         if now.ok {
             let mine = steps.must("mine", "work.held", held(&now))?;
             if mine.at("/came").as_str() == Some("mine") {
-                steps.must("review", "board.move", json!({ "id": item, "to": steps.text("to") }))?;
+                // It went through its stage's list to its end: said, so that the stage's guards let it by.
+                let listed = steps.about("of").get("stage").cloned().unwrap_or(Value::Null);
+                let moved = json!({ "id": item, "to": steps.text("to"), "listed": listed });
+                steps.must("review", "board.move", moved)?;
             }
         }
     }

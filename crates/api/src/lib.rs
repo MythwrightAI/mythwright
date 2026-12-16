@@ -320,6 +320,8 @@ impl Node {
         let mut registry = Registry::new();
         hosting.register(&mut registry);
         acting::register(&mut registry, &studio);
+        // Only the program's own steps that go through a stage's list say they did, and pass that stage's guards.
+        studio.board.lists_gone_through_by(&[behaviours::round::NAME, behaviours::reviewing::NAME]);
         agents.register(&mut registry);
         gateway.register(&mut registry);
         comparisons::register(&mut registry);

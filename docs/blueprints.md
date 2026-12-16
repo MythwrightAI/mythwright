@@ -562,7 +562,7 @@ step by step.
 
 A blueprint of yours may also do what ships and something more. A round
 of your own can say something in the channel, then call
-`std/lane-round@17` with what it was given, and end with what that said.
+`std/lane-round@18` with what it was given, and end with what that said.
 The version is the one `mw blueprint show std/lane-round` says.
 
 ## Racing two ways on real work

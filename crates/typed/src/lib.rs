@@ -49,6 +49,7 @@ pub mod eased;
 pub mod fields;
 pub mod fieldsaid;
 pub mod forms;
+pub mod guards;
 pub mod guessed;
 pub mod held;
 pub mod hues;

@@ -451,6 +451,27 @@ pub const FILL: Model = Model {
     holds: None,
 };
 
+/// A row that guards a column (`crate::guards`): a row of a project's `segments`, which the board reads at every
+/// move to know which columns a card passes only by its stage's list, who else a row lets by, and in what words a
+/// move is refused. Safety, not policy: the cells are the row's, and nothing here names a column.
+pub const GUARD: Model = Model {
+    name: crate::guards::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "stage", kind: "text", required: false, own: false },
+        Has { name: crate::guards::GUARDS, kind: "text", required: false, own: false },
+        Has { name: crate::guards::WHO, kind: "list", required: false, own: false },
+        Has { name: crate::guards::CLOSES, kind: "list", required: false, own: false },
+        Has { name: crate::guards::BECAUSE, kind: "text", required: false, own: false },
+        Has { name: crate::guards::REFUSED, kind: "text", required: false, own: false },
+    ],
+    home: Some(crate::guards::HOME),
+    doors: "nothing",
+    aside: &[],
+    fits: None,
+    holds: None,
+};
+
 /// Every model there is.
 pub const MODELS: &[Model] = &[
     CARD,
@@ -464,6 +485,7 @@ pub const MODELS: &[Model] = &[
     RUN_MODE,
     AUTOMATION,
     FILL,
+    GUARD,
 ];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps

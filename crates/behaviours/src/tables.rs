@@ -242,6 +242,15 @@ pub fn segments(project: &Value) -> Value {
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },
+            // A row that is a gate guards a column (`typed::guards`): a card is taken from before it to it or past
+            // it only by its stage's list gone through to its end, by whoever `who` names, or closed for a reason
+            // `closes` names; `because` is said with it, and `refused` is what a move it holds is told. Each is the
+            // row's to say: nothing names a column.
+            "guards": { "type": "text" },
+            "who": { "type": "list" },
+            "closes": { "type": "list" },
+            "because": { "type": "text" },
+            "refused": { "type": "text" },
         },
         "views": { "segments": { "kind": "table" } },
         "history": history(true),

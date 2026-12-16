@@ -848,12 +848,40 @@ the command where the card was worked:
 - If it fails, the card is given to whoever worked it again, with the end
   of what was printed. It is counted as a card sent back is, and nobody
   is asked to look.
+- With `with=fails=left`, a failing card is left in the column for a
+  person instead, and the channel says why.
 
 A row can sit before a review as well (`stage=review order=5`). It is
 gone through also where nobody of the fleet reviews: the card waits for
 a person only once the row has passed it.
-- With `with=fails=left`, a failing card is left in the column for a
-  person instead, and the channel says why.
+
+### A gate that guards a column
+
+A row that says `guards` makes its stage's list the only way past that
+column. Nobody else may move a card from before it to it or beyond, a
+card's own agent and a person included, unless the row names them:
+
+```sh
+mw record set shop-segments-1 guards=review closes=not-planned,duplicate
+mw record set shop-segments-1 who=person because='we test by hand on Fridays'
+```
+
+- `guards`: the column. The board's order of columns says what is before
+  it and what is past it.
+- `who`: who else may move a card past it. `person`, `agent`, `key` or
+  `blueprint` for any of those, or one by name (`user:<id>`,
+  `agent:<name>`, `key:<id>`, `blueprint:<name>`). The move says who let
+  it by, with `because`, in the card's history.
+- `closes`: the reasons a card may be closed for past it, such as
+  `not-planned` and `duplicate`.
+- `refused`: what a refused move is told, with `{card}`, `{column}`,
+  `{title}`, `{stage}`, `{row}`, `{mover}`, `{cli}` and `{because}` filled
+  in. Left empty, it says how the card goes on and the one command that
+  lets the mover by.
+
+A project's own round passes no gate by being its own. Only the steps
+of the program's own round and review stage say they went through the
+list.
 
 `std/run` keeps nothing as it goes. If the daemon stops while the
 command runs, the command runs again from its start once the daemon is

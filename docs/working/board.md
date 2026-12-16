@@ -515,6 +515,29 @@ reviews, segments and its tables) is in `fleet.md`.
   (`views/boardkeys.tsx`); `a` gives it from a menu of whom its drawer
   offers. *Keys everywhere* in `client.md` has the rest.
 
+## Columns a gate guards
+
+- A row of a project's `segments` that says `guards` is a gate on that
+  column (the `guard` model, `typed::guards`). A move or add that takes a
+  card from before it to it or past it is refused, by the board's order
+  of columns (`kernel::guarded`, with cases). Nothing knows a column by
+  its name.
+- It passes three ways. The step that went through the row's stage's
+  list to its end says so (`listed` of `board.move`), believed only of the
+  blueprints the daemon names (`lists_gone_through_by`: the shipped round
+  and review stage). A mover the row's `who` names passes, said as
+  `let_past` with the row's `because`. A closing the row's `closes` names
+  passes too.
+- It is safety, not policy: the cells are the row's, read at every move,
+  and the refusal is the row's `refused` with its holes filled. It is
+  asked in the move's turn (`moved_here`), in `may_move` before a change
+  is written, and as a card is added. A project with no such row reads its
+  tables once and is held to nothing.
+- A project's own round passes no gate by being its own: its step's
+  `listed` is not believed. What is not kept out is a blueprint of the
+  program's own applied by hand for a card: it goes through the stage's
+  list, the gate included, so its hand-on is what the gate allows.
+
 ## Sending a card back
 
 - Where a card that is sent back goes is said by a row, and nothing else

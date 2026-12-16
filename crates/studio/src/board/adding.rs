@@ -95,6 +95,9 @@ impl Board {
             }
             None => columns.first().cloned().unwrap_or_default(),
         };
+        // Added past a column a row guards only as the row lets it, as a move from before every column is.
+        let moving = super::guarded::Move { card: "A new card", from: None, to: &status, closed_as: None };
+        let lets = self.guarded(&board, moving, by, (through, said)).await?;
         // The bottom of its column, asked of the column alone.
         let position = lowest(self.collections.highest_in(&board, &status, None, None).await?);
         if let Some(own) = more
@@ -112,6 +115,9 @@ impl Board {
             let mut data =
                 json!({ "id": item.id, "project": item.project, "title": item.title, "status": item.status });
             crate::left::mark(through, &mut data);
+            if let Some(past) = super::guarded::let_past(&lets) {
+                data["let_past"] = past;
+            }
             vec![Say::new("board.item.created", told_as(by, through, said, data))]
         };
         Ok(item(self.collections.add_saying(&board, card.data(), position, by, created).await?))

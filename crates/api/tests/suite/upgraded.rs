@@ -156,7 +156,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/chain@3", 1),
         ("std/docs@3", 1),
         ("std/fleet@37", 1),
-        ("std/lane-round@17", 2),
+        ("std/lane-round@18", 2),
         ("std/pool@10", 2),
         ("std/review@14", 1),
         ("std/reviewing@22", 1),

@@ -488,7 +488,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     })
     .await;
     let rounds = rig.read("/api/processes?project=shop").await;
-    let round = |i: &&Value| i["blueprint"] == "std/lane-round@17";
+    let round = |i: &&Value| i["blueprint"] == "std/lane-round@18";
     let round_count = rounds["instances"].as_array().unwrap().iter().filter(round).count();
     assert_eq!(round_count, 1, "one attempt, not a loop");
     let said = transcript(&rig, "shop").await;

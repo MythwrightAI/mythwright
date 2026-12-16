@@ -1830,6 +1830,14 @@ session. So whoever could have a command run could be the owner.
   page's own words or the pages round it (`topics::onarticle`): it learns
   nothing of the page it could not read already, and is offered no command.
 
+- A column a gate guards is passed only as its row says (`kernel::guarded`,
+  asked in the board's move and add; `board.md`, *Columns a gate guards*).
+  A card's own agent cannot move it past its tests, and neither can a
+  person whom the row does not name. The step's word that it went through
+  the stage's list is believed only of the program's own round and review
+  stage. Writing the row takes what writing `segments` takes
+  (`agents:write`), which a fleet's agents do not hold.
+
 ## Across the layers
 
 Decision 0043. Mythwright is the only authority: it alone decides who may

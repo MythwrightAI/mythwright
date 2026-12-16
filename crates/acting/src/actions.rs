@@ -215,6 +215,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and the card is told what it was last sent back with")
             .arg("closed_as", T::String, "moved to the board's last column, why it is closed: `completed` (said of none), `not planned` or `duplicate`; refused of a move anywhere else, where a card is open")
             .arg("duplicate_of", T::String, "closed as a duplicate, the card of the board it duplicates")
+            .arg("listed", T::String, "the stage whose list this step went through to its end before it hands the card on: it passes that stage's guards, and is taken only of a blueprint that goes through a stage's list as the program's own round does")
             .capability("board:write")
             .output("status", "the column it is now in")
             .idempotent(),
@@ -223,7 +224,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let decided = text(&args, "decided").filter(|by| by.strip_prefix("agent:").is_some_and(|name| !name.is_empty()));
             let had = args.get("had").and_then(Value::as_u64);
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
-            let (note, through) = (text(&args, "note"), studio::board::Through { decided, had, uncounted, ..through(&cx) });
+            let listed = text(&args, "listed").filter(|stage| !stage.is_empty());
+            let through = studio::board::Through { decided, had, uncounted, listed, ..through(&cx) };
+            let note = text(&args, "note");
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
             let closing = typed::closing::Closing::taken(&mut args.clone());
             let moving = studio::board::Moving { note: note.as_deref(), give, closing: Some(&closing), ..Default::default() };

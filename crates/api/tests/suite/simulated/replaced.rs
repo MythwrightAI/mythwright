@@ -56,7 +56,7 @@ impl Which {
     /// What is under way for the first card when the own is loaded.
     fn in_hand(self) -> &'static str {
         match self {
-            Which::Round => "std/lane-round@17",
+            Which::Round => "std/lane-round@18",
             Which::Work => "std/work@13",
             Which::Review | Which::Stage => "std/review@14",
         }
