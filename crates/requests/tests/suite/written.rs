@@ -31,13 +31,19 @@ fn a_path_is_one_of_the_factorys_api_and_says_no_query_or_address() {
 }
 
 #[test]
-fn an_address_outside_the_factory_is_written_whole_over_plain_http() {
-    for good in ["http://127.0.0.1:8080/health", "http://example.test/a?b=c", "{{base}}/health"] {
+fn an_address_outside_the_factory_is_written_whole_over_plain_http_or_tls() {
+    for good in [
+        "http://127.0.0.1:8080/health",
+        "http://example.test/a?b=c",
+        "https://example.test/health",
+        "{{base}}/health",
+    ] {
         assert_eq!(path(good).unwrap(), Goes::Outside, "{good}");
     }
     assert!(is_address("http://x") && is_address("{{base}}/x") && !is_address("/api/meta"));
     for (wrong, says) in [
-        ("https://example.test/health", "built with no TLS"),
+        ("ftp://example.test/health", "neither a path of the API"),
+        ("https://", "empty host"),
         ("http://", "empty host"),
         ("http://example.test/a b", "is not an address as it is sent"),
         ("http://example.test/a#part", "says a fragment"),
@@ -49,7 +55,7 @@ fn an_address_outside_the_factory_is_written_whole_over_plain_http() {
     // What a `{{name}}` fills is checked once it is.
     assert_eq!(filled("http://127.0.0.1:9/x").unwrap(), Goes::Outside);
     assert_eq!(filled("/api/meta").unwrap(), Goes::Own);
-    assert!(filled("https://example.test/").unwrap_err().message.contains("no TLS"));
+    assert_eq!(filled("https://example.test/").unwrap(), Goes::Outside);
     assert!(filled("/api/x/../accounts").is_err());
     assert_eq!(address("http://127.0.0.1:9/x?y=1").unwrap().port(), Some(9));
 }
