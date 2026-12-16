@@ -692,6 +692,14 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
          whoever applied that",
     ),
     (
+        "crates/runner/src/action.rs",
+        "let source = Source { actor: Some(\"system\".to_string()), ..self.source() };",
+        1,
+        "an action saying an event the factory itself says for the blueprint that asked it \
+         (`ActionCx::emit_as_the_factory`, `triggers.due`, card 1573): what only the factory knows, such as that a \
+         time came, and nothing a run was handed",
+    ),
+    (
         "crates/runner/src/carry.rs",
         "Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };",
         1,

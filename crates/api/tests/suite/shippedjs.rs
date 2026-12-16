@@ -27,7 +27,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/chain-wait", "6"),
     ("std/plan", "7"),
     ("std/proposal", "7"),
-    ("std/proposal-round", "8"),
+    ("std/proposal-round", "9"),
     ("std/connect", "3"),
     ("std/synced", "3"),
     ("std/retain", "1"),
@@ -101,4 +101,55 @@ fn everything_a_blueprint_that_ships_holds_or_requires_the_factorys_owner_holds(
         }
     }
     assert!(wanting.is_empty(), "the factory's owner does not hold: {}", wanting.join("; "));
+}
+
+/// Every topic a decision of `answer` says: an `emit`'s, of each of a list too, and what a `wait` says once it listens.
+fn said_in(answer: &serde_json::Value, into: &mut std::collections::BTreeSet<String>) {
+    for decision in answer["do"].as_array().into_iter().flatten() {
+        let with = &decision["with"];
+        let topics = match decision["do"].as_str() {
+            Some("emit") => {
+                let each = decision["each"].as_array().into_iter().flatten().map(|one| &one["topic"]);
+                std::iter::once(&with["topic"]).chain(each).collect::<Vec<_>>()
+            }
+            Some("wait") => vec![&with["say"]["topic"]],
+            _ => Vec::new(),
+        };
+        into.extend(topics.into_iter().filter_map(serde_json::Value::as_str).map(str::to_string));
+    }
+}
+
+/// Every blueprint that ships as JavaScript, played as its own cases say, says nothing that a key holding just what
+/// its meta says may not say (card 1573): each topic it emits is among what it `requires` of whoever applies it, so
+/// that a key without it is refused as it is applied, by name, and one holding just that is let in. What a time of
+/// day coming says is the factory's own (`triggers.due`), and asks nothing.
+#[test]
+fn every_topic_a_blueprint_that_ships_says_in_its_cases_is_what_it_requires_of_whoever_applies_it() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    let mut wanting = Vec::new();
+    let mut emitting = 0;
+    for (name, _) in SCRIPTS {
+        let meta = scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone();
+        let mut said = std::collections::BTreeSet::new();
+        for case in &meta.cases {
+            said_in(&case.answer, &mut said);
+        }
+        for entry in meta.on_fail.iter().chain(&meta.on_success).chain(&meta.on_finish) {
+            said_in(&serde_json::json!({ "do": [entry] }), &mut said);
+        }
+        emitting += usize::from(!said.is_empty());
+        let held: Vec<String> = meta.requires.clone();
+        for topic in said {
+            if !kernel::principal::covers(&held, &format!("emit:{topic}")) {
+                wanting.push(format!("`{name}` {} says `{topic}`", meta.version));
+            }
+        }
+    }
+    assert!(emitting >= 2, "the cases were not read for what they say: {emitting} said anything");
+    assert!(
+        wanting.is_empty(),
+        "these say what they do not require of whoever applies them (`requires: [\"emit:<topic>\"]`), so a key \
+         without it is let in and refused only as the topic is said:\n{}",
+        wanting.join("\n")
+    );
 }

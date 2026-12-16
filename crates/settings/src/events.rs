@@ -4,7 +4,9 @@
 //! other. Each is said in the journal that keeps the project's records,
 //! in the write that keeps which version of the rows the file says, and
 //! heard by whoever may read records. None carries a row: what a row
-//! says is told by its own `record.*`, in the same write.
+//! says is told by its own `record.*`, in the same write. Beside them,
+//! the factory's own saying that a row of a project's triggers is due
+//! (`pipeline.due`, [`crate::due`]), heard by whoever may read blueprints.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -93,6 +95,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("rows", Int, "how many rows went")
         .maybe("trash", String, "the entry of the Trash they are in; not said where they went for good")
         .maybe("doing", String, "which of the things done under its step's name sent them"),
+        EventSpec::new(
+            crate::due::DUE,
+            "The time of day a row of a project's triggers goes by came, said by the factory itself \
+             (`triggers.due`, asked by `std/pipeline-at`), for what started that to run the row's pipeline \
+             (`std/pipeline`, `std/synced`, `std/retain`, each hearing its own). A time that came while the factory \
+             was stopped is said once, as it is back.",
+        )
+        .field("project", String, "the project whose triggers the row is of")
+        .field("row", String, "the row, by its id")
+        .maybe("at", Any, "when it came, as the time of day it waited for said"),
     ];
     behaviour::events::heard(
         all,
@@ -100,6 +112,7 @@ pub fn events() -> Vec<EventSpec> {
             ("settings", "records:read"),
             (crate::expiring::EXPIRED, "records:read"),
             (crate::retained::RETAINED, "records:read"),
+            (crate::due::DUE, "blueprints:read"),
         ],
     )
 }

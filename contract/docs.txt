@@ -246,6 +246,7 @@ page actions/timed.read.md
 page actions/topic.visual.before.md
 page actions/topic.visual.md
 page actions/topic.visualise.md
+page actions/triggers.due.md
 page actions/triggers.fired.md
 page actions/triggers.refused.md
 page actions/triggers.timed.md
@@ -607,6 +608,7 @@ page events/part.tools.md
 page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md
+page events/pipeline.due.md
 page events/poll.failed.md
 page events/process.adopted.md
 page events/process.let_be.md

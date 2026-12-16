@@ -18,9 +18,10 @@ off, and what it writes or runs. `build.ran → build-times` fills a table from
 what a script says happened; `as main moves → gates` runs a blueprint of
 the project's own as a row of its `triggers` says (`{cli} record add <project>
 triggers pipeline=gates on=branch branch=main`; by hand, as a branch moves,
-as a card comes to a column, every so long, or at a time of day). `list`
-lists both, each so, those that fill a table with their steps; the rest of
-these are of those that fill.
+as a card comes to a column, every so long, or at a time of day). A row of
+the clock that comes due and runs nothing is told in the inbox of whoever
+started the project's pipelines. `list` lists both, each so, those that
+fill a table with their steps; the rest of these are of those that fill.
 
 One that fills a table says where its rows come from, and the factory fills
 them: a build wrapper, a CI job or a deploy script says what happened (`{cli}

@@ -607,13 +607,22 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
   (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
   project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
-- Whoever applies `std/pipeline` holds `emit` (`std/pipeline` 8, card 1570): it, its pool and what
-  waits for a time of day say their events as them (`pipeline.fired`, `pool.asked`, `pipeline.due`, …).
-  It `requires` it, so applying is refused at once, naming the scope and the command that gives it,
-  never first as a row comes due. What it holds for what it calls names `secrets:use`, a scope there
-  is; it named `secrets`, which nobody holds whole, so applying it over another's was refused to the
-  owner too. An instance on 7 is answered by 8. Tested by the API suite's `pipelines.rs` and
-  `shippedjs.rs` (what every shipped blueprint holds or requires, the owner holds).
+- Whoever applies `std/pipeline` is asked as they apply it for what it and its children say as them,
+  each topic by its name (`std/pipeline` 9, cards 1570, 1573): `emit:pipeline.fired`, `.refused`,
+  `emit:pool.asked` and the rest its pool says, `emit:later.over`, and `inbox:write`. A key holding
+  just those is let in; one without one is refused at once, naming each and the command that gives it.
+- That a row's time of day came is the factory's own saying (`triggers.due`, `settings::due`, asked by
+  `std/pipeline-at` 4): `pipeline.due` is said as `system`, of the step's instance, so only what started
+  it hears it (`scope: own`), and asks no `emit` of anybody. What the pipeline then runs is still held
+  to what whoever applied the triggers may do, and its own topics are theirs to hold.
+- A row of the clock that comes due and runs nothing is told in the inbox of whoever applied
+  `std/pipeline` (why `missed`): one whose pipeline cannot be run, about its row; and a failed run
+  of what keeps the clock's rows (`std/pipeline-at`, `std/later`, its own `due`, `waited`, `first`,
+  `started` and `changed`), about the process, heard as `run.failed` of its own (`slipped`).
+- What it holds for what it calls names `secrets:use`, a scope there is (8). An instance on 7 or 8
+  is answered by 9, one of `std/pipeline-at` 3 by 4. Tested by the API suite's `pipelinesheld.rs`
+  and `shippedjs.rs` (what every shipped blueprint holds or requires, the owner holds; what each
+  says in its cases, it requires).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,

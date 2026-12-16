@@ -27,6 +27,11 @@
 // each row of the clock is a decision of its own, since a start is the
 // run's own and never one of a list: those are begun sixteen at a time,
 // as many as a run may have in hand, the next as each before has begun.
+//
+// A row that goes by the clock and runs nothing as it comes due is told in
+// the inbox of whoever applied this, and not only said among failed runs:
+// one whose pipeline cannot be run (`missed`), and a run of what keeps the
+// clock's rows that failed (`slipped`).
 
 // What the cases are given: twenty rows that go by the clock, and what
 // waits for one of them.
@@ -38,12 +43,21 @@ function later(one, n) {
   } };
 }
 
+// What it says (`pipeline.*`, and asking its pool for a place and giving it back), what its pool says (`std/pool`) and
+// what waits for a row of `every` says as it is over (`std/later`), each as whoever applied it.
+var SAYS = [
+  "pipeline.fired", "pipeline.refused", "pool.asked", "pool.released",
+  "pool.granted", "pool.waiting", "pool.listening", "pool.paused", "pool.open", "pool.fill", "later.over",
+];
+
 var meta = {
   name: "std/pipeline",
   // 7: each field of `triggers` said in words, shown only where how it runs needs it, and the table declared again as
   // the instance comes up, so a factory from before reads it so (card 1092). 8: it requires `emit` of whoever applies
-  // it, and holds `secrets:use`, a scope there is, in place of `secrets` (card 1570).
-  version: "8",
+  // it, and holds `secrets:use`, a scope there is, in place of `secrets` (card 1570). 9: what comes due is said by the
+  // factory (`std/pipeline-at` 4), it requires each topic it and its children say and not the whole of `emit`, and a
+  // row of the clock that runs nothing as it comes due is told whoever applied it (card 1573).
+  version: "9",
   // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
   labels: ["keeper"],
   process_name: "Runs the pipelines of its triggers",
@@ -75,16 +89,19 @@ var meta = {
     { name: "waited", on: "instance.finished", scope: "own", where: { status: "done" } },
     // A run's turn has come, by its key.
     { name: "go", on: "pipeline.fired", scope: "own", turn: "${event.data.key}" },
+    // A run of its own or of what it started failed: one of what goes by the clock is told whoever applied this.
+    { name: "slipped", on: "run.failed", scope: "own" },
   ],
   does: [
     "collection.ensure", "rows.read", "triggers.fired", "triggers.timed", "triggers.refused", "actor.holds",
     "inbox.tell", "branches.follow", "approval.ask",
   ],
   holds: ["board", "channels", "agents", "shell", "projects", "secrets:use", "blueprints", "records", "fleet", "inbox"],
-  // What it, the pool it asks and what it starts for a time of day say (`pipeline.fired`, `pipeline.due`, `pool.asked`,
-  // …) is said as whoever applied it, so they hold `emit`: asked as it is applied, and refused there by name, and
-  // never first found wanting as a row comes due (card 1570).
-  requires: ["emit"],
+  // What it, the pool it asks and its timers say is said as whoever applied it, so they hold each topic, and may put a
+  // line in their own inbox (what is refused them and what comes due and runs nothing): asked as it is applied, and
+  // refused there by name, never first found wanting as a row comes due (card 1570). Each topic by its name, so a key
+  // that holds just those is let in (card 1573); that the time of day came is the factory's own (`triggers.due`).
+  requires: SAYS.map(function (topic) { return "emit:" + topic; }).concat(["inbox:write"]),
   ends: ["done"],
   cases: [
     {
@@ -204,6 +221,56 @@ var meta = {
       ].concat(EVERY.slice(0, 17).map(later)) },
     },
     {
+      name: "a row of the clock that comes due and cannot run is told whoever applied this, about its row",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: { topic: "pipeline.due", data: { project: "shop", row: "r1" } },
+        done: [
+          { key: "rows", do: "rows.read", status: "ended", output: { rows: [] } },
+          { key: "fired", do: "triggers.fired", status: "ended", output: {
+            fires: [], refused: [{ row: "r1", says: "there is no pipeline called `pipelines/gone` that may be run here" }],
+          } },
+        ],
+      },
+      answer: { do: [
+        { key: "rows", do: "rows.read", with: { project: "shop", collection: "triggers" } },
+        { key: "fired", do: "triggers.fired", with: { rows: [], on: "due", row: "r1" } },
+        { key: "refused", do: "emit", with: { topic: "pipeline.refused", project: "shop" }, each: [
+          { row: "r1", says: "there is no pipeline called `pipelines/gone` that may be run here" },
+        ] },
+        { key: "missed", do: "inbox.tell", with: { to: "applier", why: "missed" }, each: [{
+          about: "r1",
+          says: "A row of shop's triggers came due and ran nothing: there is no pipeline called `pipelines/gone` " +
+            "that may be run here.",
+        }] },
+      ] },
+    },
+    {
+      name: "what says a time of day came failing is told whoever applied this",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: {
+          topic: "run.failed", source: { instance: "in_9" },
+          data: { blueprint: "std/pipeline-at@4", flow: "on.came", error: "step due: No.", reason: "No" },
+        },
+      },
+      answer: { do: [{ key: "told", do: "inbox.tell", with: {
+        to: "applier", why: "missed", about: "in_9",
+        says: "A row of shop's triggers that goes by the clock ran nothing: saying that its time of day came failed: No.",
+      } }] },
+    },
+    {
+      name: "a pipeline that failed as it ran is passed by, since it says its own",
+      view: {
+        about: { project: "shop", at_once: 2 },
+        heard: {
+          topic: "run.failed", source: { instance: "in_7" },
+          data: { blueprint: "pipelines/gates@abc", flow: "main", error: "No." },
+        },
+      },
+      answer: { end: "done", said: {} },
+    },
+    {
       name: "a run asks its place first",
       view: {
         about: { project: "shop", at_once: 2 },
@@ -318,6 +385,8 @@ function next(view) {
       return waited(steps, project, data);
     case "pipeline.fired":
       return go(steps, project, data);
+    case "run.failed":
+      return slipped(steps, project, heard);
     default:
       if (/^record\./.test(heard.topic || "")) return timed(steps, project, data.id || "", "t") || ended();
       return ended();
@@ -393,6 +462,13 @@ function fired(steps, project, asked) {
   var waiting = fire(steps, project, fired.fires, null);
   var refused = (fired.refused || []).map(function (one) { return { row: one.row, says: one.says }; });
   if (said(steps, "refused", { topic: "pipeline.refused", project: project }, refused)) waiting = true;
+  // A row of the clock whose time came and that cannot run is told whoever applied this, each about its row.
+  if (asked.on === "due" && refused.length > 0) {
+    var told = refused.map(function (one) {
+      return { about: one.row, says: "A row of " + project + "'s triggers came due and ran nothing: " + one.says + "." };
+    });
+    if (!steps.decide("missed", "inbox.tell", { to: "applier", why: "missed" }, told)) waiting = true;
+  }
   steps.fired = fired;
   return waiting ? steps.answer() : null;
 }
@@ -459,6 +535,32 @@ function asked(steps, project, heard) {
   };
   if (!steps.need("refused", "emit", refused)) return steps.answer();
   if (!steps.decide("told", "inbox.tell", { to: by, says: why.says, why: "refused" })) return steps.answer();
+  return ended();
+}
+
+// Which runs that failed are of what goes by the clock, by the blueprint and the handler: what says a time of day came
+// and what waits for a row of `every`, and its own runs that fire them or set them going.
+var CLOCKWISE = {
+  "std/pipeline-at": "saying that its time of day came",
+  "std/later": "waiting for its time to come round",
+  "on.due": "running it as its time came",
+  "on.waited": "running it as its time came round",
+  "on.first": "setting going what runs it by the clock",
+  "on.started": "setting going what runs it by the clock",
+  "on.changed": "setting going what runs it by the clock",
+};
+
+// A run of its own or of what it started failed: where it was of what goes by the clock, whoever applied this is told,
+// about the process that failed; any other is passed by (the pipelines it runs say their own, as by hand).
+function slipped(steps, project, heard) {
+  var data = heard.data || {};
+  var blueprint = String(data.blueprint || "").split("@")[0];
+  var doing = blueprint === "std/pipeline" ? CLOCKWISE[data.flow] : CLOCKWISE[blueprint];
+  if (!doing) return ended();
+  var says = "A row of " + project + "'s triggers that goes by the clock ran nothing: " + doing + " failed: " +
+    (data.reason || data.error || "it said nothing of why") + ".";
+  var told = { to: "applier", why: "missed", says: says, about: (heard.source || {}).instance || project };
+  if (!steps.need("told", "inbox.tell", told)) return steps.answer();
   return ended();
 }
 

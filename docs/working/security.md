@@ -22,6 +22,9 @@ with more authority than whoever asked for it.
   - a table a blueprint acts on says `takes` (`studio::declared`, and
     `Collection::may_change` wherever a record is changed);
   - an event is emitted with `emit:<topic>`, from a step as from outside;
+    what only the factory knows is said by an action as the factory itself
+    (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
+    1573), of the step's instance, so only its own hear it, and asks nothing;
   - a handler that counts what its own children emit says `scope: own`;
   - giving an agent work takes holding what it holds
     (`agents::actions::pick`), naming one on a card among it

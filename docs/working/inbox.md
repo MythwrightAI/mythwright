@@ -2145,6 +2145,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   Whatever tells the same thing from two places at once makes them take turns,
   as `std/told` does (`one_at_a_time`).
 
+- `std/pipeline` 9 tells whoever applied it, why `missed`, of a row of the clock that came due and
+  ran nothing (card 1573): about the row where its pipeline cannot be run, about the process where
+  what keeps the clock failed (its own `run.failed`, `slipped`). It requires `inbox:write` as it is
+  applied, so the telling is never what is refused.
+
 ### A fleet's telling: `std/told`
 
 - `std/told` ships as a JavaScript behaviour (`behaviours/std/told.js`,

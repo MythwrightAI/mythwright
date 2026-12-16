@@ -312,6 +312,15 @@ impl ActionCx {
         self.inner.engine.kept_in(&data).emit(topic, self.source(), data).await.map(|_| ())
     }
 
+    /// Publishes an event of this step that the factory itself says (`system`), and not whoever applied its
+    /// behaviour: for an action that says what only the factory knows, such as that a time came. It is still of this
+    /// step's instance, so a handler that hears its own (`scope: own`) hears it, and it takes nothing of whoever
+    /// applied it: no `emit` is asked of them for it.
+    pub async fn emit_as_the_factory(&self, topic: &str, data: Value) -> kernel::Result<()> {
+        let source = Source { actor: Some("system".to_string()), ..self.source() };
+        self.inner.engine.kept_in(&data).emit(topic, source, data).await.map(|_| ())
+    }
+
     /// How long the step is given, where it says (`timeout`). The runner
     /// holds the step to it while it runs; an action whose work goes on
     /// while no runner is there holds what it started to the same.

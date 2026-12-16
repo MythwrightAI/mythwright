@@ -345,6 +345,7 @@ mod pieces;
 mod pinnedtabs;
 mod pipelined;
 mod pipelines;
+mod pipelinesheld;
 mod placed;
 mod plain;
 mod planned;

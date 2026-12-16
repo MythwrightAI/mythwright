@@ -19,7 +19,9 @@
 
 var meta = {
   name: "std/proposal-round",
-  version: 8,
+  // 9: it requires each topic it says of whoever applies it, by its name, so a key without one is refused as it is
+  // applied and not first as its agent asks or plans (card 1573). What it does is 8's.
+  version: 9,
   description: "One round of a card's proposal: its agent asks what it needs to know, says how the card would be done, or leaves it as it is.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
@@ -49,6 +51,7 @@ var meta = {
   ],
   does: ["board.get", "text.put", "channel.post", "board.update", "board.move"],
   holds: ["board", "channels", "agents", "blueprints"],
+  requires: ["emit:card.asked", "emit:card.planned", "emit:stage.came"],
   ends: ["on"],
   cases: [
     {

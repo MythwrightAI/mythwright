@@ -31,6 +31,7 @@
 //! in its pipelines file beside its triggers, and run as [`fills`] says.
 
 pub mod connected;
+pub mod due;
 pub mod events;
 pub mod expiring;
 pub mod file;
@@ -52,11 +53,13 @@ pub use followed::{Following, NEVER, allowed};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 
-/// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]) and keep one ([`retained`]).
+/// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]) and keep one ([`retained`]),
+/// and the factory's saying that a row's time of day came ([`due`]).
 /// `began` is when the daemon began, by its clock: a retention pipeline's round due before then was due while it was
 /// stopped, and says so (`retained`).
 pub fn register(registry: &mut runner::Registry, studio: &studio::Studio, began: i64) {
     registry.emits(events::events());
     fills::register(registry, studio);
     retained::register(registry, studio, began);
+    due::register(registry);
 }
