@@ -291,6 +291,9 @@ impl Node {
         setup::fenced::wall_commands(&hosting, &studio, data, config.user_home.as_deref());
         if config.stands_between {
             hosting.stands_between();
+        } else {
+            // What the factory starts is held to a share of the machine's memory (`hosting::memory`).
+            hosting.holds_memory().await;
         }
         let agent_config = agents::Config {
             api_url: own_url(addr),

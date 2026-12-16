@@ -175,12 +175,15 @@ async fn conductors(engine: &Engine, narrowed: ProcessFilter) -> Result<Vec<Proc
 /// starts.
 pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, after: journal::Places) {
     let (answer, speaker) = (&conducting.answer, &conducting.channels.speaker);
-    let topics =
-        "instance.started,instance.finished,instance.stopped,project.created,project.renamed,project.removed";
+    let topics = "instance.started,instance.finished,instance.stopped,project.created,project.renamed,project.removed,\
+                  memory.ended";
     let mut follow = journal.follow_every(after, topics);
     while let Ok(event) = follow.next().await {
         let project = event.data["project"].as_str();
         match (event.topic.as_str(), event.source.instance.clone()) {
+            ("memory.ended", _) => {
+                let _ = short_of_memory(&conducting, &event).await;
+            }
             ("project.created" | "project.renamed", _) => {
                 if let (Some(project), Some(name)) = (project, event.data["name"].as_str()) {
                     speaker.project_called(project, Some(name));
@@ -215,6 +218,27 @@ pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, af
             _ => {}
         }
     }
+}
+
+/// Tells the factory's owner's inbox, as a notice, of a program ended for lack of memory (`hosting::memory`): once an
+/// hour for one thing that was started, however many of its programs were, since one that goes on starting more ends
+/// as many a second.
+async fn short_of_memory(conducting: &crate::Conducting, event: &kernel::Event) -> kernel::Result<()> {
+    let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
+    let of = |name: &str| event.data[name].as_str().unwrap_or_default().to_string();
+    let about = format!("{} {}", of("part"), of("name"));
+    let telling = talk::telling::Telling {
+        to: vec![owner],
+        says: format!("{}.", of("said").trim_end_matches('.')),
+        why: "failed".into(),
+        place: about.clone(),
+        said_by: format!("once memory {about} {}", event.ts / 3_600_000),
+        about,
+        parts: Vec::new(),
+        agent: String::new(),
+        notice: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+    };
+    conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }
 
 /// Tells the factory's owner's inbox, as a notice, of the factory's conductor `id`

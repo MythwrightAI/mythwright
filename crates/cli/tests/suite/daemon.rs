@@ -77,6 +77,10 @@ pub(crate) fn alive(pid: u32) -> bool {
     }
 }
 
+/// Said among what a daemon is told as it is started, and no word of the command line's: this one holds what it starts
+/// to a limit on memory, as a daemon that is run does.
+pub(crate) const HOLDS_MEMORY: &str = "holds-memory";
+
 impl Daemon {
     /// Starts `serve` or `up` on a port that is this rig's and waits until
     /// it says it is running.
@@ -148,7 +152,7 @@ impl Daemon {
                 "builtin",
             ])
             .args(named.iter().flatten())
-            .args(extra)
+            .args(extra.iter().filter(|word| *word != HOLDS_MEMORY))
             .env_clear()
             .envs(crate::kept_on_windows())
             .env("PATH", path.unwrap_or(&own))
@@ -167,6 +171,13 @@ impl Daemon {
             // and what one that is killed had written is the system's
             // to keep. A daemon that is run is never told this.
             .env("JOURNAL_DISK", "unwaited")
+            // Nor does it ask the service manager of whoever runs the tests
+            // to hold what it starts (`hosting::memory`; `heldmemory.rs`
+            // does, which is said after this).
+            .env(
+                "MEMORY_LIMITS",
+                if extra.iter().any(|word| word == HOLDS_MEMORY) { "held" } else { "unheld" },
+            )
             // And it is given no workspace of the factory's own parts, as a
             // factory a command starts here is not (`command_in`): making
             // them was two seconds of every start, and of every start

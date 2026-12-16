@@ -59,6 +59,7 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod memory;
 mod nested;
 mod noted;
 mod offered;
@@ -167,6 +168,7 @@ pub fn router(app: App) -> Router {
         .merge(views::routes())
         .merge(forms::routes())
         .merge(across::routes())
+        .merge(memory::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())

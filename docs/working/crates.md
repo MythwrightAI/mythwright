@@ -381,8 +381,9 @@ ceilings, one test binary per crate) are at the end.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
   file watching (`hosting::Watch`), routers and rollouts, this device
-  measured as the daemon runs (`hosting::sampled`, `device.sample`), and a
-  command run and measured for `measure` (`hosting::measured`, with the
+  measured as the daemon runs (`hosting::sampled`, `device.sample`), the
+  limits on the memory of what is started (`hosting::memory`; what they
+  come to is `kernel::memory`'s), and a command run and measured for `measure` (`hosting::measured`, with the
   test counts read from its output in `hosting::tested`, which came here
   because `kernel` and `cli` were at their ceilings).
 - **`studio`**: a project's tables, records, histories, board, views,

@@ -34,28 +34,41 @@ use std::time::Duration;
 
 use serde_json::json;
 
+use crate::memory::Memory;
 use crate::proc::Proc;
 use crate::watch::{Changes, Watch};
 use crate::wrapped::{Asked, Wraps};
 
 /// Where one such program's files are: in `dir`, each called `tag` and
 /// what it is.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Files {
     dir: PathBuf,
     tag: String,
     /// What wraps the program that is started under them.
     wraps: Wraps,
+    /// The limits its memory is held to.
+    memory: Memory,
 }
 
 impl Files {
     pub fn new(dir: impl Into<PathBuf>, tag: &str) -> Files {
-        Files { dir: dir.into(), tag: tag.replace(['/', '\\', ':'], "_"), wraps: Wraps::Program }
+        Files {
+            dir: dir.into(),
+            tag: tag.replace(['/', '\\', ':'], "_"),
+            wraps: Wraps::Program,
+            memory: Memory::default(),
+        }
     }
 
     /// The same, for a program that is wrapped as `wraps` says.
     pub fn wrapped(self, wraps: Wraps) -> Files {
         Files { wraps, ..self }
+    }
+
+    /// The same, for a program whose memory is held to the limits of `memory`.
+    pub fn within(self, memory: &Memory) -> Files {
+        Files { memory: memory.clone(), ..self }
     }
 
     /// What the wrapper of the program started under these is asked.
@@ -204,6 +217,7 @@ pub fn begin(
             };
             let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
             let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid)?;
+            files.memory.place(started.pid);
             // By what a later factory in this process finds it.
             fs::write(files.path("pid"), started.pid.to_string())?;
             fs::write(files.path("at"), started.started.to_string())?;
@@ -257,6 +271,8 @@ impl KeptProgram {
         // With its number, the moment it was started is what says a
         // process found later is this one and not another with its number.
         fs::write(files.path("at"), at.to_string()).ok()?;
+        // Held to its limits before it starts anything, which is in them then.
+        files.memory.place(pid);
         // Said at once and not waited on: a word into a pipe nobody has
         // written to. Whatever stops the daemon between the two leaves the
         // pipe closed with nothing said.
@@ -312,6 +328,11 @@ impl KeptProgram {
     pub fn is_there(&self) -> bool {
         let alive = self.is_alive();
         self.has_ended() || alive
+    }
+
+    /// Why something of it was ended for lack of memory, where it was.
+    pub fn ended_for_memory(&self) -> Option<String> {
+        self.files.memory.ended(self.proc.pid)
     }
 
     /// Waits for it to end: the code it ended with, or `None` where it was

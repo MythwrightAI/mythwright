@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS = [
   'elevated',
   'grants',
   'devices',
+  'memory',
   'secrets',
   'credentials',
   'logs',

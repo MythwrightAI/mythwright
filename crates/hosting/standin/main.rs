@@ -49,6 +49,7 @@
 //! | `held AT WHO` | waits to be told: see below |
 //! | `tell AT TEXT` | says a line to whoever listens there, and goes on |
 //! | `idle` | does nothing until it is stopped, and for ten minutes at most: one a test left behind ends by itself |
+//! | `hoards FILE MB` | takes that much memory and holds it, half of it its own and half shared (the file, which is to be in a folder kept in memory) |
 //! | `also ( ... )` | starts a copy of itself that does what is in the brackets and goes on alone |
 //! | `run ( PROGRAM ... )` | starts that program with those arguments, where it is, and waits for it, however it ends |
 //! | `unset NAME` | what it starts from here on is not told that variable |
@@ -288,6 +289,23 @@ impl Knows {
                     if let Some(mut stream) = listens(&at).and_then(|at| TcpStream::connect(at).ok()) {
                         let _ = stream.write_all(format!("{text}\n").as_bytes());
                     }
+                }
+                "hoards" => {
+                    let (file, most) = (next("a file and how many MB")?, next("how many MB")?);
+                    let most: usize = most.parse().map_err(|_| format!("`{most}` is no number of MB"))?;
+                    const PART: usize = 4 << 20;
+                    let mut shared = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(&file)
+                        .map_err(|err| format!("{file}: {err}"))?;
+                    let mut own = Vec::new();
+                    while (own.len() * 2 * PART) >> 20 < most {
+                        // Written to, or the system gives none of it.
+                        own.push(vec![1u8; PART]);
+                        shared.write_all(&own[0]).map_err(|err| format!("{file}: {err}"))?;
+                    }
+                    std::mem::forget(own);
                 }
                 "idle" => {
                     // For ten minutes and no longer. A daemon leaves what it

@@ -59,7 +59,11 @@ the test program in `crates/hosting/standin`.
   `Db::open_unwaited` where a suite opens a journal's file (the runner's
   rig), `Config::disk` for a node in the test's process (the API and CLI
   suites' rigs), and `JOURNAL_DISK=unwaited` for a daemon the CLI suite
-  starts (`as_a_tests` in its `main.rs`, which every start there says). A daemon that is run is never
+  starts (`as_a_tests` in its `main.rs`, which every start there says).
+  There too, `MEMORY_LIMITS=unheld` has it hold no limit on memory, which
+  would ask the service manager of whoever runs the tests for a unit; the
+  API suite's nodes hold none (`Config::stands_between`). The test of the
+  limits (`heldmemory.rs`) says `HOLDS_MEMORY`, and skips where none is held. A daemon that is run is never
   told; what a power loss may take depends on the waits
   (`journal::checkpoint`). A test of the disk itself opens with `Db::open`
   (the journal suite), and only a waiting database counts a commit as on

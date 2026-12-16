@@ -51,6 +51,7 @@ mod formed;
 mod granted;
 mod guarded;
 mod hearing;
+mod heldmemory;
 mod histories;
 mod inbox;
 mod inhand;
@@ -377,9 +378,15 @@ pub fn kept_on_windows() -> Vec<(&'static str, String)> {
 /// What a daemon this suite starts as a process of its own is told, however it is started: no test takes the power
 /// away, so it waits for the disk nowhere (`journal::disk`), and it is given no workspace of the factory's own parts,
 /// whose making was two seconds of every start (`parted.rs` plays them, and a test of them says `--workspace on`,
-/// which is heard before this). A daemon that is run is never told either.
-pub(crate) fn as_a_tests() -> [(String, &'static str); 2] {
-    [("JOURNAL_DISK".to_string(), "unwaited"), (brand::env_var("WORKSPACE"), "off")]
+/// which is heard before this). Nor does it hold what it starts to a limit on memory (`hosting::memory`), which would ask
+/// the service manager of whoever runs the tests for a unit of each (`heldmemory.rs` does). A daemon that is run is never
+/// told any of it.
+pub(crate) fn as_a_tests() -> [(String, &'static str); 3] {
+    [
+        ("JOURNAL_DISK".to_string(), "unwaited"),
+        (brand::env_var("WORKSPACE"), "off"),
+        ("MEMORY_LIMITS".to_string(), "unheld"),
+    ]
 }
 
 /// The binary, about to be run with a home of its own, so nothing is read

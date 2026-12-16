@@ -1778,7 +1778,7 @@ session. So whoever could have a command run could be the owner.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the
-  daemon; held to the system's limits of memory, the processor and a
+  daemon; held to limits of its own on memory, the processor and a
   file's size, and stopped by the daemon at its time. Running one takes
   `extensions:<package>` of the package that says the runners, and
   reading the page; a run is heard by whoever may read the page, or by

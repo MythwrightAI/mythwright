@@ -39,6 +39,7 @@ pub mod granted;
 pub mod inbox;
 pub mod invited;
 pub mod joined;
+pub mod memory;
 pub mod noted;
 pub mod noticed;
 pub mod pinned;

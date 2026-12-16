@@ -696,6 +696,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/projects/{project}/runs-deleted` | `projects:read` | As `runs-whole`, and `deleted`: after how many days its packed runs are deleted through the Trash (`days`, null for never), what the project said itself (`own`) and the factory's span (`factory`). |
 | `POST /api/projects/{project}/runs-deleted` | `projects:write` | Says after how many days the project's packed runs are deleted: `days` (a number, `never`, or `usual` to go by the factory's); a span shorter than the factory's counts only where its owner says it. |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
+| `GET /api/system/memory` | `admin` | How much memory what the factory starts may use: what was said, what is held, what is used now, and what was ended for lack of it. |
+| `PUT /api/system/memory` | `admin` | Sets that, held at once: `all` and `each`, an amount (`12 GB`), `usual` or `none`. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
 | `PUT /api/experiments/{name}` | `admin` | Turns one on or off: `on`. |

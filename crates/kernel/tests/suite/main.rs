@@ -29,6 +29,7 @@ mod inked;
 mod laid;
 mod librarylinks;
 mod members;
+mod memory;
 mod merged;
 mod onarticle;
 mod opens;

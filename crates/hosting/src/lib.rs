@@ -19,6 +19,7 @@ mod here;
 pub mod kept;
 pub mod machine;
 pub mod measured;
+pub mod memory;
 pub mod named;
 pub mod outlives;
 pub mod owned;
@@ -111,6 +112,8 @@ struct Inner {
     /// What System resources keeps: whose each program is, the sample
     /// before, who follows ([`spent`]).
     spent: spent::Spent,
+    /// The limits on the memory of what is started here ([`memory`]).
+    memory: memory::Memory,
 }
 
 /// Adds the two blocks of a rollout (`rollout.next`, `rollout.watched`)
@@ -155,6 +158,7 @@ impl Hosting {
                 rules: OnceLock::new(),
                 held: Mutex::default(),
                 spent: spent::Spent::default(),
+                memory: memory::Memory::default(),
             }),
         })
     }
@@ -319,7 +323,19 @@ impl Hosting {
     /// Where the files of a program that goes on without the daemon are
     /// kept, under `tag`: in the folder of everything the daemon runs.
     pub fn kept(&self, tag: &str) -> kept::Files {
-        kept::Files::new(self.run_dir(), tag).wrapped(self.wraps())
+        kept::Files::new(self.run_dir(), tag).wrapped(self.wraps()).within(self.memory())
+    }
+
+    /// The limits on the memory of what is started here.
+    pub fn memory(&self) -> &memory::Memory {
+        &self.inner.memory
+    }
+
+    /// Holds what is started here, from now on, to the limits that were said
+    /// and kept ([`memory`]). Said by the factory's own program, before
+    /// anything is started; a factory that is its own test holds none.
+    pub async fn holds_memory(&self) {
+        self.inner.memory.begin(&self.inner.journal, &self.inner.watch, &self.inner.run_dir).await;
     }
 
     pub(crate) fn run_dir(&self) -> PathBuf {
@@ -381,6 +397,7 @@ impl Hosting {
         for service in self.inner.services.lock().expect("hosting lock").values() {
             service.let_go();
         }
+        self.inner.memory.halt();
         // Whoever followed a file has just been stopped: the system's
         // notifications are given back with them.
         self.inner.watch.close();

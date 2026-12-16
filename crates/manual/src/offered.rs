@@ -40,6 +40,7 @@ const OFFERED: &[&str] = &[
     "runs",
     "run",
     "logs",
+    "memory",
     "actions",
     "example",
     "examples",

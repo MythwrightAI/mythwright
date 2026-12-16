@@ -704,6 +704,14 @@ Only Linux has a program to hold one today. [places.md](places.md) is the
 design for the rest: containers or small virtual machines a package
 declares.
 
+**How much memory is not the wall's.** It is held beside it, with a wall or
+without (`hosting::memory`, card 1519): one limit for everything the factory
+starts, and one for each turn, step, service and block of code with all it
+starts in turn. On Linux each is a control group in a unit the user's own
+service manager hands over (`Delegate`). Past a limit the system ends what
+uses the most there, and never the daemon, which is in none of them. Where a
+system has no such thing, nothing is held, and System and `mw memory` say so.
+
 ## Being told, not looking
 
 The daemon follows things other programs change: the output of everything

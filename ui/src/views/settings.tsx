@@ -32,6 +32,7 @@ import { KeysPanel } from './keys.tsx';
 import { CodePanel } from './codepanel.tsx';
 import { IconsPanel } from './iconspanel.tsx';
 import { LogsPanel } from './logskept.tsx';
+import { MemoryPanel } from './memorypanel.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
 import { ProfileVariables } from './profilevars.tsx';
@@ -186,6 +187,7 @@ export function System() {
             key: 'credentials',
             name: 'Credentials',
             sign: 'key' as const,
+          { key: 'memory', name: 'Memory', sign: 'bars' as const, group: 'This machine', draw: () => <MemoryPanel /> },
             group: 'Security',
             draw: () => <CredentialsPanel />,
           },

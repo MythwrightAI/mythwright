@@ -16,7 +16,8 @@ use manual::args;
 // names they had.
 use commanded::{
     answered, behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions,
-    external, flagged, follows, granted, inbox, noted, profiled, ran, reacted, signins, topics, workspaces,
+    external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted, signins, topics,
+    workspaces,
 };
 mod asked;
 mod attached;
@@ -94,6 +95,10 @@ fn main() -> ExitCode {
     if raw.next().is_some_and(|word| word == hosting::wrapped::WRAPS) {
         let words: Vec<std::ffi::OsString> = raw.collect();
         return ExitCode::from(hosting::wrapped::wraps(&words).clamp(0, 255) as u8);
+    }
+    // Or as what keeps the factory's unit of the system's service manager there (`hosting::memory`).
+    if std::env::args_os().nth(1).is_some_and(|word| word == hosting::memory::HOLDS) {
+        return ExitCode::from(hosting::memory::holds().clamp(0, 255) as u8);
     }
     // And so whatever this process starts from here on may be wrapped by
     // this program started again.
@@ -302,6 +307,7 @@ async fn act(args: &Args) -> ExitCode {
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
         "logs" => ran::logs(&client, args).await,
+        "memory" => memory::run(&client, args).await,
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,

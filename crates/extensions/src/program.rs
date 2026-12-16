@@ -105,11 +105,15 @@ pub async fn run(
     mut command: tokio::process::Command,
     cancel: &Cancel,
     line: &(dyn Fn(char, &str) + Send + Sync),
+    started: &(dyn Fn(u32) + Send + Sync),
 ) -> Result<Ran, Trouble> {
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     // A group of its own, so that what it starts can be stopped with it.
     hosting::group::leads(command.as_std_mut());
     let mut child = adapter::try_spawn(&mut command).await.map_err(Trouble::NotStarted)?;
+    if let Some(pid) = child.id() {
+        started(pid);
+    }
     // Dropped on every way out of here but the last, which is the one
     // where the program has been seen to end.
     let group = adapter::Group::of(&child);

@@ -77,6 +77,9 @@ pub(crate) struct Launch {
     /// owner's ([`crate::fenced`]): what holds it, said before the
     /// program, and the home it is told it has.
     pub walled: Option<crate::fenced::Held>,
+    /// The limits its memory is held to, and whose it is there.
+    pub memory: crate::memory::Memory,
+    pub owner: kernel::spent::Owner,
 }
 
 pub(crate) struct Proc {
@@ -376,6 +379,8 @@ impl Launch {
                 (started.pid, started.started, Held::Here(started.how))
             }
         };
+        self.memory.place(pid);
+        self.memory.owns(pid, &self.owner);
         Ok(Proc { pid, started, out, err, exit, held, changes: None, stopping: false })
     }
 }

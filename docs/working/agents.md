@@ -604,9 +604,10 @@ the stand-in program (`crates/hosting/standin`).
 
 | File | Told | Blanks |
 |---|---|---|
-| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `docs` `allowed` `steps` `standing` |
+| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `memory` `docs` `allowed` `steps` `standing` |
 | `brief/place.md`, `brief/place-project.md` | where it works | `cwd` `project`; `project` |
 | `brief/keys.md` | the keys it is handed, by variable | `keys` |
+| `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
@@ -730,6 +731,15 @@ the stand-in program (`crates/hosting/standin`).
   wrapper work goes before that wait.
 - Whether such a program can be taken up is decided in one place
   (`kept::KeptProgram::is_there`): alive first, then how it ended.
+
+**What a program may use of memory** (`hosting::memory`, card 1519). Every
+program started is placed in a group of its own before it starts anything:
+a kept one by its wrapper before it is told to go (`KeptProgram::started`),
+any other as it is started, with what it started in that moment. New code
+that starts a program calls `Memory::place` with its number and says whose it
+is (`Hosting::owns`). `Memory::ended` says why one was ended, for whoever says
+how it ended. A service's health check and the factory's own git are not
+placed. A turn's brief says its limit (`brief/memory.md`).
 
 ## Git
 

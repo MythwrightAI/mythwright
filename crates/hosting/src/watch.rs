@@ -188,6 +188,16 @@ impl Watch {
         self.folder(folder);
     }
 
+    /// Follows a folder no more: one that is gone, whose name is not used again.
+    pub fn leave(&self, folder: &Path) {
+        let known = self.inner.folders.lock().expect("watch lock").remove(folder);
+        if let Some(Some(real)) = known
+            && let Some(watcher) = self.inner.watcher.lock().expect("watch lock").as_mut()
+        {
+            let _ = watcher.unwatch(&real);
+        }
+    }
+
     /// How many of what this watch handed out look at files on a timer now, because the system will not say when they
     /// change ([`Changes::or_looking`], [`Changes::or_looking_slowly`]). Nothing does in a daemon at rest where the
     /// system notifies: a look nobody needs is a wake of the daemon a second for as long as it runs (card 956).
