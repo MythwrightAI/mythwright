@@ -251,7 +251,7 @@ try {
   };
   // What the menu does beside choosing: a new one, and at its foot System and Log out. Calling the one showing
   // something else and taking it away are in Settings, whatever it is called and however many there are.
-  const done = () => ['New workspace…', 'System', 'Log out'].join(' | ');
+  const done = () => ['New workspace…', 'System', 'Invite members', 'Log out'].join(' | ');
   const { part, removal, named, settingsOf, closeSettings, partBoxes, atTheFoot, typedName, questionBoxes } = workspacePart({ page, expect, listed, footDoes });
   const moves = movedTo({ browser, page, url, out, expect, listed, problems });
   // What is asked of the daemon to call a workspace something else, as it is asked.
@@ -358,7 +358,7 @@ try {
   expect('no branch to be drawn over the projects', (await resources.locator('.spaced').count()) === 0);
   await listed(() => showing(resources), 'Ada\'s workspace', 'the foot to say the workspace made for the factory\'s owner');
   await listed(keptChoice, kept(USUAL), 'what the panel is of to be kept as soon as it is known');
-  await listed(() => offers(resources), `Ada's workspace* || ${done()}`, 'the foot to offer the one workspace, a new one, System and Log out');
+  await listed(() => offers(resources), `Ada's workspace* || ${done()}`, 'the foot to offer the one workspace, a new one, System, Invite members (the owner may invite) and Log out');
   expect('nothing anywhere to say no workspace', !/no workspace/i.test(await page.locator('.sidebar').innerText()));
   // With no other there, nothing takes it away: a factory always has one. Settings says so, and offers nothing that would.
   await settingsOf(resources, 'Ada\'s workspace');
