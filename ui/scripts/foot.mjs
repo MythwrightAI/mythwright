@@ -403,12 +403,12 @@ try {
     `S Shop front 2 workspaces | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
     'the menu to say the workspace with what it holds and who is signed in, to offer what is done, and each workspace',
   );
-  // Settings and signing out are set apart at the foot of the menu: a line is drawn over Settings, and none between it and Log out.
+  // System, inviting and signing out are set apart at the foot of the menu: a line is drawn over System, and none between them.
   await openSpace(resources);
   const apart = await spaceMenu.getByRole('menuitem').evaluateAll((all) => all.filter((one) => one.classList.contains('apart')).map((one) => one.innerText.trim()).join(' | '));
-  expect(`System alone to be set apart, with Log out under it, got "${apart}"`, apart === 'System');
-  const last = await spaceMenu.evaluate((drawn) => [...drawn.children].slice(-2).map((one) => one.innerText.trim()).join(' | '));
-  expect(`System and Log out to be the menu's last two lines, got "${last}"`, last === 'System | Log out');
+  expect(`System alone to be set apart, with the rest under it, got "${apart}"`, apart === 'System');
+  const last = await spaceMenu.evaluate((drawn) => [...drawn.children].slice(-3).map((one) => one.innerText.trim()).join(' | '));
+  expect(`System, Invite members and Log out to be the menu's last lines, got "${last}"`, last === 'System | Invite members | Log out');
   await page.keyboard.press('Escape');
   await spaceMenu.waitFor({ state: 'detached' });
   await overhead('Resources', pick(resources), spaceMenu, 'at the usual width', 'foot-05-the-workspace-opened.png');

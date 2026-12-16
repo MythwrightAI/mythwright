@@ -140,7 +140,9 @@ try {
 
   // ── At a phone's width, nothing crowded ──
   await page.setViewportSize({ width: 390, height: 844 });
-  // At a phone's width the side panel starts put away: the inbox is brought back as a person would.
+  // At a phone's width the side panel is put away, once the page has taken the width in: the inbox is brought back then, as
+  // a person would.
+  await inbox.waitFor({ state: 'hidden' });
   await showInbox(page);
   await rows.first().waitFor();
   const [row, name, count] = await Promise.all([rows.first().boundingBox(), rows.first().locator('.inbox-unread-name').boundingBox(), rows.first().locator('.inbox-unread-count').boundingBox()]);
