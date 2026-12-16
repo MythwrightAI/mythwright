@@ -24,6 +24,10 @@ async fn a_theme_is_made_changed_worn_offered_and_removed_and_the_appearance_set
     rig.run(&["theme", "change", &id, "--name", "Late shift"]).await.ok();
     let listed = rig.run(&["theme", "list"]).await.ok();
     assert!(listed.contains("Late shift"), "{listed}");
+    rig.run(&["theme", "change", &id, "--looks", r#"{"size": "larger"}"#]).await.ok();
+    let kept: Value = serde_json::from_str(&rig.run(&["theme", "list", "--json"]).await.ok()).unwrap();
+    let mine = &kept["own"][0];
+    assert!(mine["name"] == "Late shift" && mine["look"]["size"] == "larger", "the rest kept: {kept}");
     let dim = NIGHT.replace("#e8e8e8", "#151a1e");
     let unread = rig.run(&["theme", "change", &id, "--colours", &dim]).await;
     assert!(unread.code != 0 && unread.err.contains("too near the ground"), "{}", unread.err);

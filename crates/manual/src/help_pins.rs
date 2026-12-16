@@ -173,8 +173,8 @@ saved as you type."
         ),
         "theme" | "themes" | "appearance" => format!(
             "{cli} theme [list]
-{cli} theme make <name...> --colours <json> [--light <json>] [--look <json>]
-{cli} theme change <theme> [--name N] [--colours <json>] [--light <json>] [--look <json>]
+{cli} theme make <name...> --colours <json> [--light <json>] [--looks <json>]
+{cli} theme change <theme> [--name N] [--colours <json>] [--light <json>] [--looks <json>]
 {cli} theme remove <theme>
 {cli} theme wear <theme> | usual
 {cli} theme offer <theme> [--withdraw]

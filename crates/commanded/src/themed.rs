@@ -23,7 +23,7 @@ pub async fn theme(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("make") => {
             let (colours, light, look) =
-                (json_of(args, "colours")?, json_of(args, "light")?, json_of(args, "look")?);
+                (json_of(args, "colours")?, json_of(args, "light")?, json_of(args, "looks")?);
             let name = args.rest(2);
             if name.is_empty() {
                 return Err(format!("say what it is called: `{cli} theme make <name> --colours <json>`"));
@@ -42,7 +42,7 @@ pub async fn theme(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("change") => {
             let (colours, light, look) =
-                (json_of(args, "colours")?, json_of(args, "light")?, json_of(args, "look")?);
+                (json_of(args, "colours")?, json_of(args, "light")?, json_of(args, "looks")?);
             let name = args.value("name");
             let id = args.need(2, "the theme, by its id as `theme list` says it")?;
             let kept = client.get("/api/themes").await?;
