@@ -238,7 +238,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("offered", Bool, "whether it was offered to everybody"),
         EventSpec::new("theme.chosen", "Somebody chose another theme: heard by them alone.")
             .field("owner", String, "who chose, as an actor")
-            .field("theme", Any, "the theme's id, or nothing for the usual one"),
+            .maybe("theme", Any, "the theme's id, or nothing for the usual one"),
         EventSpec::new("theme.offered", "A theme was offered to everybody, beside the ones that ship.")
             .field("owner", String, "whose theme it is, as an actor")
             .field("theme", Object, "the theme as it now is")

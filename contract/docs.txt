@@ -268,6 +268,7 @@ page commands/actions.md
 page commands/agent.md
 page commands/apart.md
 page commands/api.md
+page commands/appearance.md
 page commands/apply.md
 page commands/approve.md
 page commands/ask.md
@@ -365,6 +366,7 @@ page commands/store.md
 page commands/study.md
 page commands/table.md
 page commands/telemetry.md
+page commands/theme.md
 page commands/to.md
 page commands/tour.md
 page commands/trash.md
@@ -904,6 +906,7 @@ page help/steps.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/theme.md
 page help/told.md
 page help/trash.md
 page help/tree.md

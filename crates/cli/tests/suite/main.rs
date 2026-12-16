@@ -130,6 +130,7 @@ mod telemetrykeys;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
+mod themed;
 mod threads;
 mod topics;
 mod trashed;

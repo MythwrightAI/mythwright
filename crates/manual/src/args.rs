@@ -66,6 +66,10 @@ const TAKES_VALUE: &[&str] = &[
     "capture-bytes",
     "redaction",
     "signal",
+    // A theme's colours, its light version's and its look, as JSON (`theme make --colours …`).
+    "colours",
+    "light",
+    "look",
     // The relation whose rows name a row (`record named <record> --table … --field …`).
     "table",
     "duplicate-of",

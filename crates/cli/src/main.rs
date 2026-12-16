@@ -381,6 +381,8 @@ async fn act(args: &Args) -> ExitCode {
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
+        "theme" | "themes" => commanded::themed::theme(&client, args).await,
+        "appearance" => commanded::themed::appearance(&client, args).await,
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
         "resource" | "resources" => resourced::resource(&client, args).await,

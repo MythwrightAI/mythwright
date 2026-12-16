@@ -502,6 +502,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("page", "follow"),
     // A page's question answered (`page decide`, card 1237), as a message's is (`decide`, card 1372).
     ("page", "decide"),
+    // A theme offered to everybody (`theme offer`), as the client's Offer to everybody says it, beside a message's offer.
+    ("theme", "offer"),
 ];
 
 #[tokio::test]

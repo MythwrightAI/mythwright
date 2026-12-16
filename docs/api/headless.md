@@ -83,20 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 9. Themes and appearance
-
-| Route | What it is for |
-|---|---|
-| `GET /api/themes` | A person's themes. |
-| `POST /api/themes` | A theme made. |
-| `PUT /api/themes/{id}` | A theme changed. |
-| `DELETE /api/themes/{id}` | A theme removed. |
-| `PUT /api/themes/chosen` | The theme one wears. |
-| `POST /api/themes/{id}/offer` | A theme offered to everybody. |
-| `DELETE /api/themes/{id}/offer` | The same, taken back. |
-| `GET /api/appearance` | How what one reads looks. |
-| `PUT /api/appearance` | The same, changed. |
-
 ### 10. Saving an API request
 
 | Route | What it is for |

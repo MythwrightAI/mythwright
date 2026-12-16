@@ -171,6 +171,35 @@ Nothing said when a note changes carries its words, and only its writer
 hears it. The client shows it as Private note on a member's details,
 saved as you type."
         ),
+        "theme" | "themes" | "appearance" => format!(
+            "{cli} theme [list]
+{cli} theme make <name...> --colours <json> [--light <json>] [--look <json>]
+{cli} theme change <theme> [--name N] [--colours <json>] [--light <json>] [--look <json>]
+{cli} theme remove <theme>
+{cli} theme wear <theme> | usual
+{cli} theme offer <theme> [--withdraw]
+{cli} appearance
+{cli} appearance set <setting>=<word>...
+{cli} appearance usual
+
+What you wear in the client, kept with your account and worn wherever
+you sign in, as its Appearance has it. A theme is a name, its eight
+colours by what each is for (`{{\"ground\": \"#1d1f21\", ...}}`, as a
+theme the client exports says them), a light version's eight where it
+has one, worn where the system asks for light, and its look: what it says
+of the settings below. `theme list` says yours, those offered to
+everybody, and which you wear; `change` keeps what it does not say;
+`wear usual` goes back to the usual one. Offering one to everybody, and
+taking it back, takes managing the factory (`admin`).
+
+`appearance` says how what you read looks: `text` (its size), `width`,
+`colour` (light, dark or automatic), `contents`, `typeface`, `folds`,
+`page`, `rows`, `writing`, `links` and `attaching`. `set` changes those
+said and keeps the rest; a word a setting does not take is refused with
+the words it does. `usual` puts every one back as usual. Each takes
+`themes:read` or `themes:write`, which a person holds; an agent or a
+device keeps none."
+        ),
         _ => return None,
     })
 }
