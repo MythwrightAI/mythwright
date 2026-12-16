@@ -568,10 +568,12 @@ inbox hold neither until they are given it (`{cli} help key`,
             cli = brand::CLI
         ),
         "environment" | "environments" => crate::help_envs::environments(),
-        "project" | "projects" => format!(
+        "project" | "projects" | "setup" | "setups" => format!(
             "{cli} project list [--who] | project tree <project> | project forget <project>
 {cli} project remove <project> [--look]
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project add <project> <row>...
+{cli} setup list | setup starts [--setup NAME] | setup save <name> <file|->
 {cli} project brief <name> [--brief TEXT]
 {cli} project interview <project> [--blueprint NAME] [--agent NAME]
 {cli} project team <project> propose <file>
@@ -642,6 +644,14 @@ starts with: what is listed above is what ships, and a factory may keep
 setups of its own, saved from the dialog that adds a project, one of them
 its default. `--setup NAME` sets it up as the setup the factory keeps
 under that name, `--with` and `--without` naming rows of it.
+
+`setup list` says the usual rows and each setup kept, by the rows each
+gives; with `--json`, each row whole. `setup save` keeps the rows of a
+JSON file (as `--json` says them) under a name, or as `default`;
+`setup starts` says what each row's blueprint may be handed. `project add`
+gives a project that is there rows of the usual setup by their names, as
+the Details of one of its pages do: what it has already is said to be
+there, and what is left out says why.
 
 A new project's first steps are each one command, and the same asked of
 the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by

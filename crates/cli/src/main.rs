@@ -295,6 +295,7 @@ async fn act(args: &Args) -> ExitCode {
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
+        "setup" | "setups" => commanded::setupkept::setup(&client, args).await,
         "profile" => profiles::change(&client, args).await,
         "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,

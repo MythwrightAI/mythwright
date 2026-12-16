@@ -289,6 +289,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("environment" | "environments") => return crate::environs::run(client, args).await,
+        Some("add") => return commanded::setupkept::project_add(client, args).await,
         Some("branches") => return crate::environs::branches(client, args).await,
         Some("git") => return crate::gitseen::run(client, args).await,
         Some("brief" | "interview" | "team" | "workspace" | "build" | "mode") => {
@@ -553,7 +554,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         Some("remove") => return crate::removed::project(client, args).await,
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan, move, forget or remove"
+                "`project {other}` is not a command; try list, create, add, tree, scan, move, forget or remove"
             ));
         }
     }

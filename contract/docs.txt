@@ -359,6 +359,7 @@ page commands/secret.md
 page commands/serve.md
 page commands/services.md
 page commands/settings.md
+page commands/setup.md
 page commands/signin.md
 page commands/site.md
 page commands/status.md

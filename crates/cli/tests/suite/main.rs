@@ -112,6 +112,7 @@ mod savedpinned;
 mod seated;
 mod securely;
 mod session_kept;
+mod setupkept;
 mod shifted;
 mod signins;
 mod sited;

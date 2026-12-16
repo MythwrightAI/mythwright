@@ -496,6 +496,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("project", "tree"),
     // A resource type kept from its file or a table (`type save`), beside a message saved to come back to (`save`).
     ("type", "save"),
+    // A setup saved (`setup save`), as the dialog that adds a project saves one.
+    ("setup", "save"),
     ("settings", "apply"),
     ("settings", "follow"),
     ("site", "serve"),

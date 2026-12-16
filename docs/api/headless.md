@@ -83,15 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 11. Setups and starts
-
-| Route | What it is for |
-|---|---|
-| `GET /api/setups` | The setups kept. |
-| `PUT /api/setups/{name}` | A setup saved. |
-| `GET /api/starts` | What each row of a setup takes. |
-| `POST /api/projects/{id}/starts` | A setup's rows added to a project that exists. |
-
 ### 12. Cards across boards
 
 | Route | What it is for |
