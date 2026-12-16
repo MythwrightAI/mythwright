@@ -53,6 +53,8 @@ const TAKES_VALUE: &[&str] = &[
     // A table's history held to a span and a row (`table activity --until … --record …`).
     "until",
     "record",
+    // How many of a service's last lines are read (`services log --tail`).
+    "tail",
     // The relation whose rows name a row (`record named <record> --table … --field …`).
     "table",
     "duplicate-of",

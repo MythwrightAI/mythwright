@@ -1,6 +1,7 @@
 //! `search`: what the factory's index finds for some words, held to the
 //! filters they say (and a kind and a project where asked), and the
-//! search's settings, read and changed.
+//! search's settings, read and changed; and how far its index is, or it read
+//! again (`--index`, `--reindex`).
 
 use reqwest::Method;
 use serde_json::{Map, Value};
@@ -14,6 +15,14 @@ fn list(value: &serde_json::Value) -> &[serde_json::Value] {
 }
 
 pub async fn search(client: &Client, args: &Args) -> Result<(), String> {
+    // How far the index is, or it read again (`commanded::watched`).
+    let (index, reindex) = (args.has("index"), args.has("reindex"));
+    if reindex {
+        return commanded::watched::reindex(client).await;
+    }
+    if index {
+        return commanded::watched::index(client).await;
+    }
     if args.has("settings") {
         return settings(client, &client.get("/api/search/settings").await?);
     }

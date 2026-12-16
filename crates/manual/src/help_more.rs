@@ -426,6 +426,8 @@ pub fn search() -> String {
         "{cli} search <words...> [--kind KIND] [--project P] [--in P] [--limit N]
 {cli} search --settings
 {cli} search --set NAME=VALUE [--set NAME=VALUE]...
+{cli} search --index
+{cli} search --reindex
 
 Searches everything you may read, on this machine: files, documents of a
 library, messages, cards, rows of every table, topics and what was said on
@@ -464,6 +466,12 @@ counts (`kind.card`, ...), what the project looked at counts
 (`recent.weight`, `recent.half_life`), whether words typed wrong are tried
 as near ones (`typos`), and how far a search reads to fill a page for
 somebody who may read little (`most_read`).
+
+`--index` says how far the index is: up to date, or how much of what
+there is it has read; how many things it holds is said only to whoever
+manages the factory. `--reindex` reads everything for search again from
+the start, and returns at once (that takes `search`); a search meanwhile
+finds what has been read so far.
 
   {cli} search checkout kind:card label:ui
   {cli} search --set weight.title=8 --set kind.message=0.5"

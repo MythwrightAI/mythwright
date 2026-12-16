@@ -84,14 +84,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 5. A service's log and the search index
-
-| Route | What it is for |
-|---|---|
-| `GET /api/services/{name}/log` | What a service printed. |
-| `GET /api/search/status` | How far the search index is. |
-| `POST /api/search/reindex` | Everything read for search again. |
-
 ### 6. A project's telemetry
 
 | Route | What it is for |

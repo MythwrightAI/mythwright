@@ -142,6 +142,7 @@ mod variables;
 mod visualised;
 mod visualunder;
 mod waited;
+mod watched;
 mod wrapped;
 mod written;
 

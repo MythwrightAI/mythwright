@@ -353,7 +353,14 @@ async fn act(args: &Args) -> ExitCode {
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,
-        "services" => collab::services(&client).await,
+        "services" => match args.word(1) {
+            Some("log") => commanded::watched::log(&client, args).await,
+            None => collab::services(&client).await,
+            Some(other) => Err(format!(
+                "`services {other}` is not a command: `services` lists what runs, and `services log <name>` says \
+                 what one printed"
+            )),
+        },
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,
         "package" | "packages" => extensions::extension(&client, args).await,

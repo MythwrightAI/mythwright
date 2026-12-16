@@ -169,6 +169,9 @@ outputs:
     })
     .await;
     assert!(events.contains(MARK) && !events.contains(VALUE), "{events}");
+    // What it printed, read from the terminal as the client's Services page reads it.
+    let log = daemon.run(&["services", "log", "checkout"]).await.ok();
+    assert!(log.contains(&serving) && !log.contains(VALUE) && log.contains("(read on: --after "), "{log}");
 
     // And nothing the factory keeps, or the command line beside it, holds
     // the value as it is: where it is kept it is sealed.
