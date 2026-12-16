@@ -653,8 +653,10 @@ try {
     };
     const openIs = (name) => shown(block(on).locator(`[role="tab"][aria-selected="true"][data-tab="${name}"]`), `${name} open`);
     const line = () => block(on).locator('.tabs-rename');
-    const saysNow = async (what, holds) => {
-      await on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+    /** What the daemon keeps once somebody who only reads the page sees `first` its first tab: whichever of her windows saves for them all has. */
+    const saysNow = async (what, first, holds) => {
+      const reader = await signedIn({ at: 'Sunday', reads: true });
+      await shown(block(reader).locator(`[role="tab"]:first-child[data-tab="${first}"]`), `${first} the first tab for somebody who reads the page, once saved`);
       const body = JSON.parse((await cli('page', 'show', 'Sunday', '--json')).stdout).page?.data?.body ?? '';
       expect(`${what}, got ${JSON.stringify(body)}`, holds(body));
     };
@@ -723,7 +725,7 @@ try {
     await on.screenshot({ path: shot('11-sunday-dragging') });
     await on.mouse.up();
     await are('dragged first', 'Tasks, Notes, Reading');
-    await saysNow('the page with its tabs so, each with its words', (body) => /## Tasks\nWater the plants\. From two\.\n+## Notes\nFirst note\. Typed here\. From one\.\n+## Reading\nAn article\.\n/.test(body) && !body.includes('Ideas'));
+    await saysNow('the page with its tabs so, each with its words', 'Tasks', (body) => /## Tasks\nWater the plants\. From two\.\n+## Notes\nFirst note\. Typed here\. From one\.\n+## Reading\nAn article\.\n/.test(body) && !body.includes('Ideas'));
     await laid(on, 'on Sunday with its tabs changed');
     // On a phone the + is there with nothing pointing, and over nothing.
     const phone = await signedIn({ how: PHONE, at: 'Sunday' });

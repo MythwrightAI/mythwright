@@ -301,6 +301,9 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
   const firstLine = (begins: number): number => {
     const v = view!;
     const node = v.state.doc.nodeAt(begins)!;
+    // A tabs block is beside its row of tabs: its first words may be a tab's that is not shown.
+    const row = (v.nodeDOM(begins) as HTMLElement | null)?.querySelector?.(':scope > .writer-tabs-block > .tabs-top')?.getBoundingClientRect();
+    if (row) return (row.top + row.bottom) / 2;
     let inside: number | null = node.isTextblock ? begins + 1 : null;
     if (inside === null)
       node.descendants((child, offset) => {
