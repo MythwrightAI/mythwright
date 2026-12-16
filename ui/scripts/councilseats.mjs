@@ -11,7 +11,8 @@
 // panel says per seat what lets each agent see past its seat: ann and bo read #shop and have no wall; cy holds
 // private:councils and has no wall. Two channels kept to her, called as the council's seat channels are
 // (`@review in #shop · ann`, `· bo`), are drawn under the council in the Channels panel, each by its agent with
-// its lock, and not among the project's channels; pressed, one opens; a kept channel of another name stays among
+// its lock, one line of the tree running down to them from the council's name (card 1565), and not among the
+// project's channels; pressed, one opens; a kept channel of another name stays among
 // them. Nothing of the dialog lies over anything else at the desk's width or a phone's. The environment variables
 // are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -164,6 +165,32 @@ try {
     return !!seats && !!council && council.parentElement === seats.parentElement && council.nextElementSibling === seats;
   });
   expect('the seat channels drawn just under the council', nested);
+  // One line of the tree runs down from the council's name to its first seat, not two side by side (card 1565): the
+  // lines are the tree's rules (a pseudo-element's left border), counted by their boxes where they pass between the
+  // middle of the council's line and the middle of its first seat's, right of the line that comes to the council.
+  const linesOf = (at) => at.evaluate(() => {
+    const council = [...document.querySelectorAll('.nav .nav-who.council')].find((one) => one.textContent?.includes('review'));
+    const seat = document.querySelector('.nav .seat-channels .seat-channel');
+    if (!council || !seat) return [];
+    const from = council.getBoundingClientRect();
+    const to = seat.getBoundingClientRect();
+    const [top, bottom] = [from.top + from.height / 2 + 1, to.top + to.height / 2 - 1];
+    const found = new Set();
+    for (const one of document.querySelectorAll('.nav *')) {
+      for (const pseudo of ['::before', '::after']) {
+        const style = getComputedStyle(one, pseudo);
+        if (style.content === 'none' || style.position !== 'absolute' || !(parseFloat(style.borderLeftWidth) > 0)) continue;
+        const box = one.getBoundingClientRect();
+        const x = box.left + parseFloat(style.left);
+        const y = box.top + parseFloat(style.top);
+        const height = parseFloat(style.height);
+        if (y < bottom && y + height > top && x > from.left - 12 && x < to.left) found.add(Math.round(x));
+      }
+    }
+    return [...found];
+  });
+  const desk = await linesOf(page);
+  await page.locator('.nav').screenshot({ path: `${out}/councilseats-3-lines-desk.png` });
   expect('no seat channel among the project’s channels', (await page.locator('.nav').getByText('@review in #shop · ann', { exact: true }).count()) === 0);
   await page.locator('.nav').getByText('Pay review', { exact: true }).first().waitFor();
   await page.screenshot({ path: `${out}/councilseats-3-side-panel.png` });
@@ -178,6 +205,26 @@ try {
   await small.locator('.add-council .council-drawn').waitFor();
   await apart(phone, '.modal', "in the dialog at a phone's width");
   await phone.screenshot({ path: `${out}/councilseats-4-phone.png` });
+  // The same lines at a phone's width, in the side panel brought back over the page.
+  await phone.keyboard.press('Escape');
+  await small.waitFor({ state: 'detached' });
+  if (!(await phone.locator('.rail').isVisible())) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
+  await sideSettled(phone);
+  await phone.locator('.nav .seat-channels .seat-channel').first().waitFor();
+  await phone.locator('.nav .seat-channels').scrollIntoViewIfNeeded();
+  // A card about whoever the press came to rest over is put away first, so that the picture is of the tree.
+  await phone.mouse.move(1, 1);
+  await phone.locator('.who-card').waitFor({ state: 'detached' });
+  const small390 = await linesOf(phone);
+  // The council's group, from its fold to its last seat, as a picture of its own.
+  const around = await phone.evaluate(() => {
+    const nav = document.querySelector('.nav').getBoundingClientRect();
+    const seats = document.querySelector('.nav .seat-channels').getBoundingClientRect();
+    return { x: nav.left, y: Math.max(0, seats.top - 90), width: nav.width, height: seats.bottom - seats.top + 100 };
+  });
+  await phone.screenshot({ path: `${out}/councilseats-5-lines-phone.png`, clip: around });
+  expect(`one line from the council to its first seat at the desk, got ${desk.length} at ${desk}`, desk.length === 1);
+  expect(`one line from the council to its first seat at a phone's width, got ${small390.length} at ${small390}`, small390.length === 1);
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

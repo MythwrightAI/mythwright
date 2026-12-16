@@ -468,16 +468,25 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
     if (members.length === 0 && (kind === 'bot' || kind === 'council')) return null;
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
-        {members.map((member) => (
-          <Fragment key={member.actor}>
+        {members.map((member) => {
+          const who = (
             <Who member={member} class={classes('nav-who', kind)}>
               {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
               <span class="truncate">{member.name}</span>
               {member.actor === me.value?.actor && <span class="faint">you</span>}
             </Who>
-            {kind === 'council' && <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />}
-          </Fragment>
-        ))}
+          );
+          // A council and its seat channels are one place of the tree, as a channel and what is folded under it are: the
+          // seats' own tree draws the line down from the council's name, and the fold's goes on past them only to a
+          // council after it. Side by side in the fold's tree, each drew a line of its own (card 1565).
+          if (kind !== 'council') return <Fragment key={member.actor}>{who}</Fragment>;
+          return (
+            <div key={member.actor} class="council-place">
+              {who}
+              <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />
+            </div>
+          );
+        })}
         {members.length === 0 && <span class="nav-who faint">nobody yet</span>}
       </Fold>
     );
