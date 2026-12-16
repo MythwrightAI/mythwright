@@ -84,6 +84,7 @@ pub fn field(one: &Field) -> Map<String, Value> {
         (!one.takes.is_empty()).then(|| json!(one.takes.scopes()))
     };
     put("takes", takes);
+    put("eases", one.eases.as_ref().map(|eases| json!(eases)));
     let unsaid = match one.unsaid.as_slice() {
         [] => None,
         [word] if one.kind == "choice" => Some(json!(word)),

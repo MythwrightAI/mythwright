@@ -3950,12 +3950,12 @@ as the project's mode says (decision 0044, spec @-topics-1377). It is two
 small blueprints in JavaScript, proved there before any Rust, under the
 names a later Rust one would keep.
 
-- **`std/guided` 1** reads its steps from a table (`steps` unless `table`
+- **`std/guided` 2** reads its steps from a table (`steps` unless `table`
   says another), made with its fields where there is none: `title`,
   `order`, `learn`, `who`, `checks`, `file`, `gate`, `asks`, `optional`,
   `rounds`, `judges_words`. A person edits the rows in the client, with `mw record` or
   from an application; the next step reads them as they stand then.
-- **`std/guided-step` 1** works one step to its end, and is called once
+- **`std/guided-step` 2** works one step to its end, and is called once
   for each step the process comes to (`step-<n>`). So the process decides
   two things a step (the rows read, and the call), and twenty steps are
   some forty decisions of the 256 one run may make. Past a hundred steps
@@ -4003,7 +4003,7 @@ that only decides; a step's row names which hold it, with what they need.
 
 | Check | What it holds the step to | Asked as |
 |---|---|---|
-| `file` | The row's `file` is there | `fs.read`, as it is |
+| `file` | The row's `file` is there, and was changed since the step was given to be worked | `fs.read`, as it is (`was-<round>` before, `file-<round>` after) |
 | `sections` | The file has each section the row's `sections` lists, each saying something | `sections.checked` |
 | `tickets` | Its tickets hold together: none waits on itself or on none, no ring, `part_of` known, a `milestone` among the row's `milestones` | `tickets.checked` (`work::tickets::checked`) |
 | `team` | The project's `agents` and `stages` cover its work: every stage's role has an agent, and somebody reviews | `team.checked` |
@@ -4018,6 +4018,27 @@ channel, named `g-<instance>-<n>`, for people only: no agent approves its
 own work. The wait on `channel.decided` is decided with the post that asks,
 before it, so a press cannot come between them.
 
+**What opens one** (card 1550, decision 0047) is Approve, by a person, on the
+message the step posted itself. The gate is one piece of script (`Gate`), the
+same in `std/guided-step`, `std/simulate` and `std/milestone`, the only
+blueprints that wait on `channel.decided`; the behaviours suite's `gates.rs`
+holds the three to be the same. What it hears that is no answer is passed
+over, and waited past from just after it (`wait-<n>-<m>`, `after`).
+
+Words with no choice leave it standing. In a step they are handed to its agent
+in the words of `guided/asked.md`: `AGAIN` works the step again with them, and
+anything else is said and the gate still waits. A release's gate and a
+simulation's say once, under the gate, that words alone choose nothing.
+
+A file that was there before passes no check: every check that reads the
+step's file holds it to have been written since the step was given to its
+agent, or since a person asked for changes. A round given for another check's
+sake need not write it again.
+
+Versions 1 of `std/guided`, `std/guided-step`, `std/simulate` and
+`std/milestone` are answered by 2 (`behaviours::WAS`): whatever waited at a
+gate of 1's goes on waiting there, and is heard as 2 hears it.
+
 | Mode | A step whose checks pass |
 |---|---|
 | `guided` | Waits for a press, unless its row says `gate` false |
@@ -4027,8 +4048,8 @@ before it, so a press cannot come between them.
 **The mode is the project's** (card 1426): the one row of its table
 `run-mode` (`typed::run_mode`), read as a process begins and again at
 each gate (`mode-<round>`), so a mode changed while a step is worked holds
-from its next gate. A process applied with `mode` of its own keeps it,
-as the suite's plays do. `projects.md` says how a person changes it.
+from its next gate. A process applied with `mode` of its own has more people
+asked than its project's, and never fewer: under `guided` it is guided. `projects.md` says how a person changes it.
 
 A press says where the process goes: Approve, the next step; Changes
 asked, another round in the person's words; Skip; Back to a step, which
@@ -4053,7 +4074,7 @@ a project with no team and a team with nobody to review.
 ## As built: a simulation as a guided process (`std/simulate`, card 1424)
 
 A page of a project asked for a simulation of a section has it made by
-`std/simulate` 1, which took over `std/visualise`'s `kind: simulation`
+`std/simulate` 2, which took over `std/visualise`'s `kind: simulation`
 (spec @-topics-1377, choice 12). `std/visualise` keeps passage explainers,
 a page of no project's simulation, and a simulation of a project run as
 `agent` or `direct`, made in one turn (`topics::visuals::maker`).
@@ -4087,7 +4108,7 @@ the `visualise` walk) run their project as `agent`.
 
 ## As built: a gate for each release (`std/milestone`, card 1425)
 
-`std/milestone` 1 is started once for a release of a board (a row of its
+`std/milestone` 2 is started once for a release of a board (a row of its
 `releases`), and starts the next: a build of many cards is a dozen gates a
 person sees, not every card (spec @-topics-1377).
 

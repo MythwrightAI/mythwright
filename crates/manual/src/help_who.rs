@@ -672,6 +672,18 @@ deletes; `agent`, its agent decides; `direct`, you direct it in the
 channel. Under the last two no guided process works its steps. The record
 is kept in every mode. It is the project's `process` settings file too.
 
+Having fewer people asked takes `gates:write`, which the owner and members
+hold, and an agent only where a person gave it: `guided` to any other mode,
+any to `agent`, a step's `gate` off, what a step `asks` cleared. Asking more
+takes no more than changing the row does.
+
+Under `autopilot` nobody is asked before an agent's program is started for
+a step, again for each of its rounds, or before it writes in the project's
+own folder. What it spends cannot be taken back, and neither can what it
+does to files there, unless they are in git and were committed before. A
+step that spends, publishes or deletes is asked of a person only where its
+row says so (`asks`).
+
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none
 said it is in the usual one, the workspace that was made first.

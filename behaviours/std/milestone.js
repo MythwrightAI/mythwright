@@ -10,7 +10,8 @@
 // channel under the project's `guided`, or under any mode where a check
 // failed; under `autopilot` a release whose checks pass goes on with no press.
 // Changes asked are cards of the release, a line each, with the person's words
-// as their reason, and it waits for those too.
+// as their reason, and it waits for those too. Only Approve releases it: words
+// with no choice leave its gate standing.
 //
 // Passed, the release is said released, the next planned release's cards that
 // wait on nothing still open are made ready (`build.start`), and the next
@@ -35,14 +36,14 @@ var BOARD = {
 
 var meta = {
   name: "std/milestone",
-  version: 1,
+  version: 2,
   description: "A gate for one release of a project's board: it waits until the release's cards are done, runs its checks, asks a person where the mode says, and starts the next release.",
   takes: [
     { name: "project", kind: "text", says: "The project whose board it is." },
     { name: "release", kind: "text", says: "The release, by its row's id in the board's `releases`." },
     { name: "title", kind: "text", default: "", says: "What the release is called, as its gate says it; its row's title where none is said." },
     { name: "channel", kind: "text", default: "", says: "Where its gate is asked; the project's own channel where none is named." },
-    { name: "mode", kind: "text", default: "", says: "How its gate is pressed, where it is not the project's mode (`run-mode`): `guided`, a person presses it; `autopilot`, it passes as its checks pass." },
+    { name: "mode", kind: "text", default: "", says: "How its gate is pressed, where it is not the project's mode (`run-mode`): `guided`, a person presses it; `autopilot`, it passes as its checks pass. It asks more people than the project's mode and never fewer: under the project's `guided` a person presses, whatever it says." },
     { name: "command", kind: "list", default: [], says: "The application's check command, a program and its arguments, run with no shell where the release's cards are done; none, no command." },
     { name: "demo", kind: "text", default: "", says: "How a person sees the release working, said with its gate: a short demo." },
     { name: "next", kind: "text", default: "", says: "The release after it, by its row's id; the first planned release after it, by its target, where none is said." },
@@ -63,9 +64,9 @@ var meta = {
         ended("mode", "rows.read", { rows: [] }), ended("releases", "rows.read", { rows: RELEASES }),
         ended("board-0", "board.list", BOARD), ended("passed-0", "items.passed", { came: "waiting", waiting: ["shop-2"] }),
       ] },
-      answer: { do: [modeOf_(), releasesOf(), boardOf(0), passedOf(0), {
+      answer: { do: [modeOf_(), releasesOf(), {
         key: "moved-0", must: true, do: "wait", with: { event: "board.item.moved", where: "event.data.project == 'shop'", timeout: "1h" },
-      }] },
+      }, boardOf(0), passedOf(0)] },
     },
   ],
 };
@@ -123,11 +124,75 @@ Steps.prototype.both = function (first, second) {
   return a.output || {};
 };
 
-// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+// A question only a person answers, by pressing one of its choices (decision 0047): a `decide` block of a message of the
+// run's own. The press is listened for before it is asked for; what is heard is held to that message, so a block of the
+// same name in another message answers nothing; and it is held to a person, whatever the message says of who may.
+// Words with no choice answer nothing either: they are handed back as they are said (`said`), or passed over (`pressed`),
+// and the question stands. The same in `std/guided-step`, `std/milestone` and `std/simulate`, held so by a test.
+function Gate(s, nth, name, channel, body, choices) {
+  this.s = s;
+  this.nth = nth;
+  this.choices = choices;
+  this.channel = channel;
+  this.heard = 0;
+  this.where = "event.data.block == '" + name + "' && starts_with(event.data.by ?? '', 'user:')";
+  this.wait = { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: this.where } };
+  this.post = { key: "gate-" + nth, must: true, do: "channel.post", with: {
+    channel: channel, body: body + "\n\n```decide\n" + choices.join(" | ") + "\nname: " + name + "\nwho: people\n```",
+  } };
+}
+// What a person says of it next: `choice`, one of those it offers, with their `comment`; or `comment` alone.
+Gate.prototype.said = function () {
+  for (;;) {
+    var out;
+    if (!this.heard) {
+      out = this.s.both(this.wait, this.post);
+      this.id = (this.s.done[this.post.key].output || {}).id || "";
+    } else {
+      var next = { event: "channel.decided", where: this.where + " && event.data.id == '" + this.id + "'" };
+      if (this.place) next.after = this.place;
+      out = this.s.need("wait-" + this.nth + "-" + (this.heard + 1), "wait", next);
+    }
+    this.heard++;
+    this.place = out.place;
+    var data = (out.event || {}).data || {};
+    if (!this.id || data.id !== this.id || String(data.by || "").indexOf("user:") !== 0) continue;
+    if (data.choice && this.choices.indexOf(data.choice) < 0) continue;
+    if (data.choice || data.comment) return { choice: data.choice || "", comment: data.comment || "", who: data.by_name || "Somebody" };
+  }
+};
+// Says once, under it, that words alone leave it as it was.
+Gate.prototype.stands = function () {
+  if (this.told) return;
+  this.told = true;
+  this.s.tried("stands-" + this.nth, "channel.post", {
+    channel: this.channel, thread: this.id, body: "This still waits: words alone choose nothing. Choose one of: " + this.choices.join(", ") + ".",
+  });
+};
+// The choice a person presses, whatever is written before it.
+Gate.prototype.pressed = function () {
+  for (;;) {
+    var said = this.said();
+    if (said.choice) return said;
+    this.stands();
+  }
+};
+
+// The project's mode, as its rows say it where it has any (`run-mode`); `autopilot` where it has none. Guided where any
+// of them says so: a row added beside the project's never has fewer people asked (decision 0047).
 function modeOf(read) {
   var rows = read && !read.failed ? read.rows || [] : [];
+  if (rows.some(function (row) { return row.mode === "guided"; })) return "guided";
   var mode = rows.length ? rows[0].mode : "";
-  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+  return ["autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+}
+
+// The mode a gate is pressed under: what the process was handed (`own`), which asks more people than its project's does
+// and never fewer (decision 0047). `read` gives the project's, and is asked only where what was handed leaves it open.
+function modeUnder(own, read) {
+  if (own === "guided") return own;
+  var mode = modeOf(read());
+  return mode === "guided" ? mode : own || mode;
 }
 
 // The most times one run reads the board before it hands the rest on: four decisions each, well under 256.
@@ -156,7 +221,7 @@ function next(view) {
   var about = view.about || {};
   var me = (view.instance || {}).id || "milestone";
   try {
-    var mode = about.mode || modeOf(s.tried("mode", "rows.read", { project: about.project, collection: "run-mode" }));
+    var mode = modeUnder(about.mode, function () { return s.tried("mode", "rows.read", { project: about.project, collection: "run-mode" }); });
     if (mode === "agent" || mode === "direct") return { end: "stopped", said: { unguided: mode } };
     var releases = s.need("releases", "rows.read", { project: about.project, collection: "releases" }).rows || [];
     var row = releases.filter(function (one) { return one.id === about.release; })[0] || {};
@@ -169,6 +234,9 @@ function next(view) {
           var rest = s.need("rest", "call", { blueprint: "std/milestone", as: "rest", with: about });
           return { end: rest.stopped ? "stopped" : "released", said: rest };
         }
+        // A card moved is listened for before the board is read, so one that moves in between is heard.
+        var moved = { key: "moved-" + n, must: true, do: "wait", with: { event: "board.item.moved", where: "event.data.project == '" + about.project + "'", timeout: about.every || "1h" } };
+        s.decided.push(moved);
         board = s.need("board-" + n, "board.list", { project: about.project });
         cards = (board.items || []).filter(function (item) { return releaseOf(item) === about.release; });
         if (!cards.length) break;
@@ -177,7 +245,7 @@ function next(view) {
           items: cards.map(function (card) { return card.id; }), rows: cards, passes: board.last, waits: waits,
         });
         if (passed.came === "passed") break;
-        s.need("moved-" + n, "wait", { event: "board.item.moved", where: "event.data.project == '" + about.project + "'", timeout: about.every || "1h" });
+        if ((s.done[moved.key] || {}).status !== "ended") throw WAIT;
       }
       // Its checks: the application's check command, where it has one.
       var reasons = [];
@@ -190,18 +258,13 @@ function next(view) {
       var body = "The release **" + title + "** has every card done (" + cards.length + ")" +
         (reasons.length ? ", and its checks did not pass:\n\n- " + reasons.join("\n- ") : ", and its checks passed.") +
         (about.demo ? "\n\nSee it working: " + about.demo : "") +
-        "\n\nApprove it, or ask for changes, a line each: each becomes a card of the release with your words.";
+        "\n\nApprove it, or choose Changes asked and write them, a line each: each becomes a card of the release with your words.";
       var name = "m-" + me + "-" + (round + 1);
-      var heard = s.both(
-        { key: "wait-" + round, must: true, do: "wait", with: { event: "channel.decided", where: "event.data.block == '" + name + "'" } },
-        { key: "gate-" + round, must: true, do: "channel.post", with: { channel: about.channel || about.project,
-          body: body + "\n\n```decide\nApprove | Changes asked | Stop\nname: " + name + "\nwho: people\n```" } }
-      );
-      var data = (heard.event || {}).data || {};
-      if (data.choice === "Stop") return { end: "stopped", said: { release: about.release, stopped: true } };
-      if (data.choice !== "Changes asked") break;
+      var press = new Gate(s, round, name, about.channel || about.project, body, ["Approve", "Changes asked", "Stop"]).pressed();
+      if (press.choice === "Stop") return { end: "stopped", said: { release: about.release, stopped: true } };
+      if (press.choice === "Approve") break;
       // Changes asked come back as cards of the release, each with the person's words as its reason.
-      var lines = String(data.comment || "").split("\n").map(function (line) { return line.replace(/^[-*\s]+/, "").trim(); }).filter(Boolean);
+      var lines = press.comment.split("\n").map(function (line) { return line.replace(/^[-*\s]+/, "").trim(); }).filter(Boolean);
       if (!lines.length) lines = ["Changes asked at the release " + title];
       s.need("changes-" + round, "board.add", {}, lines.map(function (line) {
         return { project: about.project, title: line.slice(0, 120), body: "Asked at the milestone of " + title + ": " + line, fields: { release: about.release } };

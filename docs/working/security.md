@@ -371,6 +371,15 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   which every agent does unless its slot says otherwise, does not hold it;
   `*` does. `/api/meta` says so of the verb (`by_name`), and the client's
   `covers` asks the same. Tests: the API suite's `projectremoved.rs`.
+- `gates:write` (card 1550, decision 0047) has fewer people asked: a project's
+  mode away from Guided or to Agent decides, a step's `gate` off, what it
+  `asks` cleared, and such a row or its table taken away. Members hold it
+  (`MEMBER_SCOPES`), no agent does unless given it by name. A field says which
+  way it goes (`eases`, `typed::eased`), asked wherever a cell is written
+  (`fields::may_set`), a row or a table removed, or a table declared again.
+  Asking more takes what changing the row does. Not closed by it: a project's
+  own blueprint standing in for `std/guided-step`, which `projects:write`
+  writes. Tests: the API suite's `gatesopened.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

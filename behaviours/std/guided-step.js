@@ -7,7 +7,8 @@
 // words of `guided.md`, in a conversation of the step's own, with what the
 // last round's checks found and what a person asked for. As its turn ends,
 // the checks its row names are run, each a fixed thing with a sentence for
-// each way it fails (`file`: the file the row names is there). A round whose
+// each way it fails (`file`: the file the row names is there, and was changed
+// since the step was given to its agent to work). A round whose
 // checks fail goes back to the agent with their sentences, up to the row's
 // most (`rounds`, the process's where it says none).
 //
@@ -29,7 +30,10 @@
 // publishes or deletes (`asks`) still waits for a person. A press is a choice
 // of a `decide` block in the process's channel, for people only, so no agent
 // approves its own work: Approve, Changes asked (their words are the next
-// round's), Skip, Back to an earlier step, or Stop.
+// round's), Skip, Back to an earlier step, or Stop. Only Approve approves:
+// words with no choice leave the gate standing, and are handed to the step's
+// agent to judge (`guided/asked.md`), which answers them or works the step
+// again with them, and never passes it.
 //
 // One run of a blueprint makes at most 256 decisions. A step whose rounds and
 // presses would come near that ends saying `again`, with what it was given
@@ -39,7 +43,7 @@
 
 var meta = {
   name: "std/guided-step",
-  version: 1,
+  version: 2,
   description: "One step of a guided process, worked in rounds by its agent, checked, and gated as the project's mode says.",
   takes: [
     { name: "project", kind: "text", says: "The project whose process this is." },
@@ -51,7 +55,7 @@ var meta = {
     { name: "earlier", kind: "list", default: [], says: "The steps before this one, each its `id` and `title`: those a person may go back to." },
     { name: "channel", kind: "text", default: "", says: "The channel its gates and questions are asked in; the project's where none is named." },
     { name: "agent", kind: "text", default: "", says: "The agent that works the step where its row names none: an agent by its name, or `role:<role>`." },
-    { name: "mode", kind: "text", default: "", says: "How its gate is pressed, where it is not the project's mode (`run-mode`), which is read at each gate: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass. Under the project's `agent` or `direct` it stops at its gate." },
+    { name: "mode", kind: "text", default: "", says: "How its gate is pressed, where it is not the project's mode (`run-mode`), which is read at each gate: `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass. It asks more people than the project's mode and never fewer: under the project's `guided` a person presses, whatever it says. Under the project's `agent` or `direct` it stops at its gate." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
     { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`; it is reminded once before that runs out." },
@@ -70,21 +74,35 @@ var meta = {
     },
     {
       name: "asked, the agent works the step in a conversation of the step's own",
-      view: { about: about({}), instance: { id: "in_s1" }, done: [ended("asks-1", "text.put", { text: "Write it." })] },
-      answer: { do: [asksOf(1, "", ""), turnOf(1)] },
+      view: { about: about({}), instance: { id: "in_s1" }, done: [ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" })] },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1)] },
     },
     {
       name: "a file the step names that is not there goes back to the agent with why",
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: false }),
         ],
       },
       answer: { do: [
-        asksOf(1, "", ""), turnOf(1), fileOf(1),
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1),
         asksOf(2, "- `spec.md` is not there: the step is to make it.", ""),
+      ] },
+    },
+    {
+      name: "a file that was there before and is as it was goes back to the agent with why",
+      view: {
+        about: about({}), instance: { id: "in_s1" },
+        done: [
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: true, content: "# Last month", written: 5 }),
+          ended("turn-1", "agent.task", { available: true, reply: "Done." }), ended("file-1", "fs.read", { exists: true, content: "# Last month", written: 5 }),
+        ],
+      },
+      answer: { do: [
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1),
+        asksOf(2, "- `spec.md` was not changed: it is as it was before the step was worked.", ""),
       ] },
     },
     {
@@ -92,13 +110,13 @@ var meta = {
       view: {
         about: about({ step: { checks: ["sections"], sections: ["Purpose"] } }), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
           ended("sections-1", "sections.checked", { passed: false, reasons: ["it has no section `Purpose`: add a heading `## Purpose` and what it says"] }),
         ],
       },
       answer: { do: [
-        asksOf(1, "", ""), turnOf(1), fileOf(1),
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1),
         { key: "sections-1", must: true, do: "sections.checked", with: { content: "# Spec", required: ["Purpose"] } },
         asksOf(2, "- It has no section `Purpose`: add a heading `## Purpose` and what it says.", ""),
       ] },
@@ -120,12 +138,12 @@ var meta = {
       view: {
         about: about({ fuel: 90000000, step: { checks: ["sim"] } }), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "var meta = {};" }),
         ],
       },
       answer: { do: [
-        asksOf(1, "", ""), turnOf(1), fileOf(1),
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1),
         { key: "sim-1", must: true, do: "sim.check", with: { source: "var meta = {};", fuel: 90000000 } },
       ] },
     },
@@ -134,9 +152,9 @@ var meta = {
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
-          ended("heard-1", "channel.said", { said: [], last: "" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }), ended("mode-1", "rows.read", { rows: [] }),
         ],
       },
       answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [] } },
@@ -146,37 +164,37 @@ var meta = {
       view: {
         about: about({ mode: "guided" }), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
           ended("heard-1", "channel.said", { said: [], last: "" }),
         ],
       },
-      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false)) },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false)) },
     },
     {
       name: "under autopilot a step that publishes still waits for a person",
       view: {
         about: about({ step: { asks: "publish" } }), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
-          ended("heard-1", "channel.said", { said: [], last: "" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }), ended("mode-1", "rows.read", { rows: [] }),
         ],
       },
-      answer: { do: [asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", true)) },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, ""), modeRead(1)].concat(gateOf(1, "Done.", true)) },
     },
     {
       name: "what a person wrote while the step was worked is handed to its agent to judge before its gate",
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
           ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "make it azure" }], last: "m1" }),
         ],
       },
       answer: { do: [
-        asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, ""),
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, ""),
         { key: "judging-1", must: true, do: "text.put", with: { parts: [{ from: "guided/heard.md", with: {
           process: "Brief", place: 2, of: 3, step: "Spec", said: "> Ada: make it azure",
         } }] } },
@@ -187,7 +205,7 @@ var meta = {
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
           ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "make it azure" }], last: "m1" }),
           ended("judging-1", "text.put", { text: "Judge it." }),
@@ -196,7 +214,7 @@ var meta = {
         ],
       },
       answer: { do: [
-        asksOf(1, "", ""), turnOf(1), fileOf(1), heardOf(1, ""),
+        asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, ""),
         { key: "judging-1", must: true, do: "text.put", with: { parts: [{ from: "guided/heard.md", with: {
           process: "Brief", place: 2, of: 3, step: "Spec", said: "> Ada: make it azure",
         } }] } },
@@ -210,12 +228,12 @@ var meta = {
       view: {
         about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
           ended("heard-1", "channel.said", { said: [{ id: "m1", author: "user:ada", name: "Ada", body: "is it blue?" }], last: "m1" }),
           ended("judging-1", "text.put", { text: "Judge it." }),
           ended("judged-1", "agent.task", { available: true, reply: "ANSWERED\nIt is blue." }),
-          ended("answer-1", "channel.post", { id: "m2" }),
+          ended("answer-1", "channel.post", { id: "m2" }), ended("mode-1", "rows.read", { rows: [] }),
         ],
       },
       answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [], judged: ["answered"] } },
@@ -225,25 +243,48 @@ var meta = {
       view: {
         about: about({ step: { judges_words: false } }), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
-          ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("file-1", "fs.read", { exists: true, content: "# Spec" }), ended("mode-1", "rows.read", { rows: [] }),
         ],
       },
       answer: { end: "next", said: { went: "next", rounds: 1, pressed: false, reasons: [] } },
     },
     {
       name: "a press of Back to an earlier step goes back to it",
+      view: { about: about({ mode: "guided" }), instance: { id: "in_s1" }, done: gated().concat([saidOf(1, 7, { id: "msg-1", choice: "Back to Purpose", by: "user:ada" })]) },
+      answer: { end: "back", said: { went: "back", to: "r1", rounds: 1, pressed: true, reasons: [] } },
+    },
+    {
+      name: "Approve pressed by a person on its own message passes the step",
+      view: { about: about({ mode: "guided" }), instance: { id: "in_s1" }, done: gated().concat([saidOf(1, 7, { id: "msg-1", choice: "Approve", by: "user:ada" })]) },
+      answer: { end: "next", said: { went: "next", rounds: 1, pressed: true, reasons: [] } },
+    },
+    {
+      name: "an answer to a block of the same name in another message passes nothing, and the gate goes on waiting",
+      view: { about: about({ mode: "guided" }), instance: { id: "in_s1" }, done: gated().concat([saidOf(1, 7, { id: "msg-9", choice: "Approve", by: "user:ada" })]) },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false), [waitOf(1, 2, 7)]) },
+    },
+    {
+      name: "what an agent says on it passes nothing",
+      view: { about: about({ mode: "guided" }), instance: { id: "in_s1" }, done: gated().concat([saidOf(1, 7, { id: "msg-1", choice: null, comment: "It reads well.", by: "agent:scribe" })]) },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false), [waitOf(1, 2, 7)]) },
+    },
+    {
+      name: "a person's words with no choice are handed to the step's agent to judge, and the gate stands",
+      view: { about: about({ mode: "guided" }), instance: { id: "in_s1" }, done: gated().concat([saidOf(1, 7, { id: "msg-1", choice: null, comment: "Not yet: it has no prices.", by: "user:ada", by_name: "Ada" })]) },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, "")].concat(gateOf(1, "Done.", false), [wordedOf()]) },
+    },
+    {
+      name: "a process handed autopilot is still asked of a person where its project is guided",
       view: {
-        about: about({ mode: "guided" }), instance: { id: "in_s1" },
+        about: about({}), instance: { id: "in_s1" },
         done: [
-          ended("asks-1", "text.put", { text: "Write it." }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+          ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
           ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
-          ended("heard-1", "channel.said", { said: [], last: "" }),
-          ended("wait-1", "wait", { timed_out: false, event: { data: { choice: "Back to Purpose", by: "user:ada" } } }),
-          ended("gate-1", "channel.post", { id: "msg-1" }),
+          ended("heard-1", "channel.said", { said: [], last: "" }), ended("mode-1", "rows.read", { rows: [{ mode: "guided" }] }),
         ],
       },
-      answer: { end: "back", said: { went: "back", to: "r1", rounds: 1, pressed: true, reasons: [] } },
+      answer: { do: [asksOf(1, "", ""), wasOf(1), turnOf(1), fileOf(1), heardOf(1, ""), modeRead(1)].concat(gateOf(1, "Done.", false)) },
     },
   ],
 };
@@ -287,26 +328,65 @@ function judgedOf(round) {
     thread: "guided:in_s1", external: true, waits: "1d", work: "judge what was said at step 2 of 3 of Brief, Spec",
   } };
 }
+function wasOf(round) {
+  return { key: "was-" + round, must: true, do: "fs.read", with: { path: "spec.md", missing_ok: true } };
+}
 function fileOf(round) {
   return { key: "file-" + round, must: true, do: "fs.read", with: { path: "spec.md", missing_ok: true } };
+}
+function modeRead(round) {
+  return { key: "mode-" + round, do: "rows.read", with: { project: "shop", collection: "run-mode" } };
+}
+// The waits of a gate after its first, each held to the message it said and begun just after the one before.
+function waitOf(nth, again, seq) {
+  return { key: "wait-" + nth + "-" + again, must: true, do: "wait", with: {
+    event: "channel.decided", after: { in: "shop", seq: seq },
+    where: "event.data.block == 'g-in_s1-" + nth + "' && starts_with(event.data.by ?? '', 'user:') && event.data.id == 'msg-1'",
+  } };
+}
+function saidOf(nth, seq, data) {
+  return ended("wait-" + nth, "wait", { timed_out: false, place: { in: "shop", seq: seq }, event: { data: data } });
+}
+function gated() {
+  return [
+    ended("asks-1", "text.put", { text: "Write it." }), ended("was-1", "fs.read", { exists: false, content: "" }), ended("turn-1", "agent.task", { available: true, reply: "Done." }),
+    ended("file-1", "fs.read", { exists: true, content: "# Spec" }),
+    ended("heard-1", "channel.said", { said: [], last: "" }),
+    ended("gate-1", "channel.post", { id: "msg-1" }),
+  ];
+}
+function wordedOf() {
+  return { key: "judging-g1-1", must: true, do: "text.put", with: { parts: [{ from: "guided/asked.md", with: {
+    process: "Brief", place: 2, of: 3, step: "Spec", said: "> Ada: Not yet: it has no prices.",
+  } }] } };
 }
 function gateOf(nth, reply, asked) {
   var why = asked ? " It publishes, so it waits for a person whatever the mode." : "";
   return [
-    { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: "event.data.block == 'g-in_s1-" + nth + "'" } },
+    { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: "event.data.block == 'g-in_s1-" + nth + "' && starts_with(event.data.by ?? '', 'user:')" } },
     { key: "gate-" + nth, must: true, do: "channel.post", with: { channel: "shop", body:
-      "Brief, step 2 of 3: **Spec** passed its checks in round 1." + why + "\n\n> " + reply + "\n\nApprove it, or ask for changes in your own words.\n\n" +
+      "Brief, step 2 of 3: **Spec** passed its checks in round 1." + why + "\n\n> " + reply + "\n\nApprove it, or choose Changes asked and say what to change.\n\n" +
       "```decide\nApprove | Changes asked | Back to Purpose | Stop\nname: g-in_s1-" + nth + "\nwho: people\n```" } },
   ];
 }
 
 var WAIT = {};
 
-// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+// The project's mode, as its rows say it where it has any (`run-mode`); `autopilot` where it has none. Guided where any
+// of them says so: a row added beside the project's never has fewer people asked (decision 0047).
 function modeOf(read) {
   var rows = read && !read.failed ? read.rows || [] : [];
+  if (rows.some(function (row) { return row.mode === "guided"; })) return "guided";
   var mode = rows.length ? rows[0].mode : "";
-  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+  return ["autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+}
+
+// The mode a gate is pressed under: what the process was handed (`own`), which asks more people than its project's does
+// and never fewer (decision 0047). `read` gives the project's, and is asked only where what was handed leaves it open.
+function modeUnder(own, read) {
+  if (own === "guided") return own;
+  var mode = modeOf(read());
+  return mode === "guided" ? mode : own || mode;
 }
 
 // What has been decided so far, a step at a time: each decided again in every answer, and the next only once the
@@ -393,9 +473,9 @@ function made(s, step, about, who, prompt, round) {
 
 // The checks the row names, run on what the round left: the sentence of each way it failed, none where it passed.
 // What each means is Rust with a table of cases (`crates/deciding`, `checked`); a file is read once a round for all.
-function checked(s, step, about, round) {
+function checked(s, step, about, round, was) {
   var reasons = [];
-  var read = null;
+  var read = null, stale = false;
   function file(check) {
     if (!step.file) {
       reasons.push("The step checks `" + check + "` of its file and names none: say which in its row's `file`.");
@@ -404,6 +484,12 @@ function checked(s, step, about, round) {
     if (!read) read = s.need("file-" + round, "fs.read", { path: step.file, missing_ok: true });
     if (!read.exists) {
       reasons.push("`" + step.file + "` is not there: the step is to make it.");
+      return null;
+    }
+    // One that was there before passes nothing by being there: what is checked is this step's work.
+    if (was && was.exists && was.written === read.written && was.content === read.content) {
+      if (!stale) reasons.push("`" + step.file + "` was not changed: it is as it was before the step was worked.");
+      stale = true;
       return null;
     }
     return read.content || "";
@@ -446,6 +532,11 @@ function checked(s, step, about, round) {
   return reasons;
 }
 
+// Whether a check of the step's reads its file.
+function reads(step) {
+  return !!step.file && list(step.checks).some(function (check) { return check !== "team" && CHECKS.indexOf(check) >= 0; });
+}
+
 // A check's words as a sentence: begun with a capital and ended with a stop.
 function sentence(words) {
   var text = (words || "").trim();
@@ -454,17 +545,68 @@ function sentence(words) {
   return /[.!?]$/.test(text) ? text : text + ".";
 }
 
-// A gate: the press is listened for before it is asked for, by the block's name, which is this step's alone.
-function gate(s, about, me, nth, body, choices) {
-  var name = "g-" + me + "-" + nth;
-  var wait = { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: "event.data.block == '" + name + "'" } };
-  var post = { key: "gate-" + nth, must: true, do: "channel.post", with: {
-    channel: about.channel || about.project,
-    body: body + "\n\n```decide\n" + choices.join(" | ") + "\nname: " + name + "\nwho: people\n```",
+// A question only a person answers, by pressing one of its choices (decision 0047): a `decide` block of a message of the
+// run's own. The press is listened for before it is asked for; what is heard is held to that message, so a block of the
+// same name in another message answers nothing; and it is held to a person, whatever the message says of who may.
+// Words with no choice answer nothing either: they are handed back as they are said (`said`), or passed over (`pressed`),
+// and the question stands. The same in `std/guided-step`, `std/milestone` and `std/simulate`, held so by a test.
+function Gate(s, nth, name, channel, body, choices) {
+  this.s = s;
+  this.nth = nth;
+  this.choices = choices;
+  this.channel = channel;
+  this.heard = 0;
+  this.where = "event.data.block == '" + name + "' && starts_with(event.data.by ?? '', 'user:')";
+  this.wait = { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: this.where } };
+  this.post = { key: "gate-" + nth, must: true, do: "channel.post", with: {
+    channel: channel, body: body + "\n\n```decide\n" + choices.join(" | ") + "\nname: " + name + "\nwho: people\n```",
   } };
-  var heard = s.both(wait, post);
-  var data = (heard.event || {}).data || {};
-  return { choice: data.choice || "", comment: data.comment || "", by: data.by || "" };
+}
+// What a person says of it next: `choice`, one of those it offers, with their `comment`; or `comment` alone.
+Gate.prototype.said = function () {
+  for (;;) {
+    var out;
+    if (!this.heard) {
+      out = this.s.both(this.wait, this.post);
+      this.id = (this.s.done[this.post.key].output || {}).id || "";
+    } else {
+      var next = { event: "channel.decided", where: this.where + " && event.data.id == '" + this.id + "'" };
+      if (this.place) next.after = this.place;
+      out = this.s.need("wait-" + this.nth + "-" + (this.heard + 1), "wait", next);
+    }
+    this.heard++;
+    this.place = out.place;
+    var data = (out.event || {}).data || {};
+    if (!this.id || data.id !== this.id || String(data.by || "").indexOf("user:") !== 0) continue;
+    if (data.choice && this.choices.indexOf(data.choice) < 0) continue;
+    if (data.choice || data.comment) return { choice: data.choice || "", comment: data.comment || "", who: data.by_name || "Somebody" };
+  }
+};
+// Says once, under it, that words alone leave it as it was.
+Gate.prototype.stands = function () {
+  if (this.told) return;
+  this.told = true;
+  this.s.tried("stands-" + this.nth, "channel.post", {
+    channel: this.channel, thread: this.id, body: "This still waits: words alone choose nothing. Choose one of: " + this.choices.join(", ") + ".",
+  });
+};
+// The choice a person presses, whatever is written before it.
+Gate.prototype.pressed = function () {
+  for (;;) {
+    var said = this.said();
+    if (said.choice) return said;
+    this.stands();
+  }
+};
+
+// What a person answers a gate with: a choice; or, of words alone that its agent works the step again with, those words
+// as changes asked, `worded` by nobody's press.
+function answered(gate, judge) {
+  for (;;) {
+    var said = gate.said();
+    if (said.choice) return said;
+    if (judge(gate, said) === "again") return { choice: "Changes asked", comment: said.who + ": " + said.comment.trim(), worded: true };
+  }
 }
 
 // What a press says to do, as the step ends or goes on.
@@ -476,7 +618,9 @@ function went(choice, comment, about) {
   if (choice === "Skip") return { went: "skip" };
   if (choice === "Stop") return { went: "stop" };
   if (choice === "Changes asked" || choice === "Try again") return { went: "again", changes: comment };
-  return { went: "next" };
+  if (choice === "Approve") return { went: "next" };
+  // A gate answers with a choice it offers: anything else passes nothing.
+  return { went: "stop" };
 }
 
 // The choices a gate offers: the earlier steps the last twelve, so that a block has at most sixteen.
@@ -526,12 +670,37 @@ function next(view) {
     var reasons = list(about.reasons);
     var changes = about.changes || "";
     var tries = 0;
+    var was = null;
     var gates = 0;
     var pressed = false;
     // The message of the channel read last for what people said, and what the agent judged each time (card 1487).
     var seen = "";
     var judged = [];
     var talk = about.channel || about.project;
+    // What the step's agent makes of what people said, in the words of `from`: answered, or worked again with it.
+    var made_of = function (key, from, words) {
+      var judging = s.need("judging-" + key, "text.put", { parts: [{ from: from, with: {
+        process: about.process || "", place: about.place, of: about.of, step: title, said: saidLines(words, true),
+      } }] });
+      var verdict = s.tried("judged-" + key, "agent.task", {
+        slot: who.slot, role: who.role, prompt: judging.text, if_available: true, asking: "guided-" + me + "-judged-" + key,
+        within: about.within || "", thread: "guided:" + me, external: true, waits: about.waits || "1d",
+        work: "judge what was said at step " + about.place + " of " + about.of + (about.process ? " of " + about.process : "") + ", " + title,
+      });
+      var made = verdictOf(verdict.failed || !verdict.available ? "" : verdict.reply);
+      judged.push(made.word);
+      return made;
+    };
+    // What its agent makes of words said at a gate with no choice: `again`, or the gate stands.
+    var judge = function (gate, said) {
+      if (!judges(step)) return gate.stands();
+      var key = "g" + gate.nth + "-" + gate.heard;
+      var made = made_of(key, "guided/asked.md", [{ name: said.who, body: said.comment }]);
+      if (made.word !== "again" && !made.rest) return gate.stands();
+      s.need("answer-" + key, "channel.post", { channel: talk, body: where + ": " + (made.rest ? made.rest + "\n\n" : "") +
+        (made.word === "again" ? "It is worked again with what was said, and asked afresh after." : "The question still waits for one of its choices.") });
+      return made.word;
+    };
     for (var round = 1; ; round++) {
       if (s.count >= HANDED_ON_AT) return ending({ went: "again", changes: changes }, round - 1, pressed, reasons);
       var asks = s.need("asks-" + round, "text.put", { parts: [{ from: "guided.md", with: {
@@ -540,6 +709,9 @@ function next(view) {
         reasons: reasons.length ? [{ from: "guided/reasons.md", with: { round: round, reasons: "- " + reasons.join("\n- ") } }] : [],
         changes: changes ? [{ from: "guided/changes.md", with: { changes: changes } }] : [],
       } }] });
+      // Its file as it stands before it is worked, and again where a person asked for changes: what its checks hold it to
+      // have changed since. A round given for another check's sake need not write it again. One asked by version 1 read none.
+      if (!tries) was = reads(step) && (s.done["was-" + round] || !s.done["turn-" + round]) ? s.need("was-" + round, "fs.read", { path: step.file, missing_ok: true }) : null;
       var turn = ends ? made(s, step, about, who, asks.text, round) : s.tried("turn-" + round, "agent.task", {
         slot: who.slot, role: who.role, prompt: asks.text, if_available: true, asking: "guided-" + me + "-" + round,
         within: about.within || "", thread: "guided:" + me, external: true, waits: about.waits || "1d",
@@ -548,7 +720,7 @@ function next(view) {
       tries++;
       if (turn.failed) reasons = [turn.failed];
       else if (!turn.available) reasons = [turn.why || "No agent could be asked to work the step: name one in its row's `who`, or give the project one of the role."];
-      else reasons = checked(s, step, about, round);
+      else reasons = checked(s, step, about, round, was);
       var asked = !!DOES[step.asks];
       if (!reasons.length && judges(step)) {
         // What people wrote since the step began, or since it was last judged, is judged before the gate.
@@ -556,16 +728,7 @@ function next(view) {
         var words = heard.failed ? [] : heard.said || [];
         seen = heard.last || seen;
         if (words.length) {
-          var judging = s.need("judging-" + round, "text.put", { parts: [{ from: "guided/heard.md", with: {
-            process: about.process || "", place: about.place, of: about.of, step: title, said: saidLines(words, true),
-          } }] });
-          var verdict = s.tried("judged-" + round, "agent.task", {
-            slot: who.slot, role: who.role, prompt: judging.text, if_available: true, asking: "guided-" + me + "-judged-" + round,
-            within: about.within || "", thread: "guided:" + me, external: true, waits: about.waits || "1d",
-            work: "judge what was said at step " + about.place + " of " + about.of + (about.process ? " of " + about.process : "") + ", " + title,
-          });
-          var judgedNow = verdictOf(verdict.failed || !verdict.available ? "" : verdict.reply);
-          judged.push(judgedNow.word);
+          var judgedNow = made_of(round, "guided/heard.md", words);
           if (judgedNow.rest) s.need("answer-" + round, "channel.post", { channel: talk, body: where + ": " + judgedNow.rest });
           if (judgedNow.word === "again") {
             // Acted on: the step is worked again with their words, and its gate waits for that round's checks.
@@ -577,16 +740,16 @@ function next(view) {
       }
       if (!reasons.length) {
         // The project's mode, read again at each gate: a mode changed while the step was worked holds from here.
-        var mode = about.mode || modeOf(s.tried("mode-" + round, "rows.read", { project: about.project, collection: "run-mode" }));
+        var mode = modeUnder(about.mode, function () { return s.tried("mode-" + round, "rows.read", { project: about.project, collection: "run-mode" }); });
         if (mode === "agent" || mode === "direct") return ending({ went: "stop" }, round, pressed, ["The project's mode is now `" + mode + "`, so no guided process works its steps."], judged);
         if ((mode !== "guided" || step.gate === false) && !asked) return ending({ went: "next" }, round, pressed, reasons, judged);
         gates++;
         var why = asked && mode !== "guided" ? " It " + DOES[step.asks] + ", so it waits for a person whatever the mode." : "";
         var body = (about.process ? about.process + ", " : "") + "step " + about.place + " of " + about.of + ": **" + title +
-          "** passed its checks in round " + round + "." + why + "\n\n> " + said(turn.reply) + "\n\nApprove it, or ask for changes in your own words.";
+          "** passed its checks in round " + round + "." + why + "\n\n> " + said(turn.reply) + "\n\nApprove it, or choose Changes asked and say what to change.";
         var choices = ["Approve", "Changes asked"].concat(step.optional ? ["Skip"] : [], backs(about), ["Stop"]);
-        var press = gate(s, about, me, gates, body, choices);
-        pressed = true;
+        var press = answered(new Gate(s, gates, "g-" + me + "-" + gates, talk, body, choices), judge);
+        pressed = pressed || !press.worded;
         var how = went(press.choice, press.comment, about);
         if (how.went !== "again") return ending(how, round, pressed, reasons, judged);
         changes = how.changes || "";
@@ -599,10 +762,10 @@ function next(view) {
       // The rounds ran out: asked of a person in every mode, rather than the process failing.
       gates++;
       var out = where + " did not pass its checks in " + tries + " rounds:\n\n- " + reasons.join("\n- ") +
-        "\n\nTry again (in your own words, what to do differently), or choose what the process does.";
+        "\n\nChoose Try again and say what to do differently, or choose what the process does.";
       var asked2 = ["Try again"].concat(step.optional ? ["Skip"] : [], backs(about), ["Stop"]);
-      var choice = gate(s, about, me, gates, out, asked2);
-      pressed = true;
+      var choice = answered(new Gate(s, gates, "g-" + me + "-" + gates, talk, out, asked2), judge);
+      pressed = pressed || !choice.worded;
       var then = went(choice.choice, choice.comment, about);
       if (then.went !== "again") return ending(then, round, pressed, reasons, judged);
       changes = then.changes || "";

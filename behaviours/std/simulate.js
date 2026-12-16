@@ -22,7 +22,7 @@
 
 var meta = {
   name: "std/simulate",
-  version: 1,
+  version: 2,
   description: "A simulation made as a guided process: its brief, its model checked headless against the contract and its view, then swept over seeds and parameters into a table, reviewed and published.",
   takes: [
     { name: "project", kind: "text", says: "The project it is made in." },
@@ -40,7 +40,7 @@ var meta = {
     { name: "asked_at", kind: "number", default: 0, says: "When the page asked for it, as the page knows the asking." },
     { name: "agent", kind: "text", default: "", says: "The agent that works its steps: by its name, or `role:<role>`; the project's tutor where none is named." },
     { name: "channel", kind: "text", default: "", says: "Where its gates are asked; the project's own channel where none is named." },
-    { name: "mode", kind: "text", default: "", says: "How its steps are gated: `guided` or `autopilot`; the project's mode where none is said." },
+    { name: "mode", kind: "text", default: "", says: "How its steps are gated: `guided` or `autopilot`; the project's mode where none is said. It asks more people than the project's mode and never fewer: under the project's `guided` a person presses, whatever it says." },
     { name: "seeds", kind: "list", default: [1, 2, 3], says: "The seeds each set of parameters is run from." },
     { name: "sweep", kind: "table", default: {}, says: "Each parameter swept, with the list of values it takes; none, its defaults alone." },
     { name: "steps", kind: "number", default: 200, says: "How many steps each run of the sweep takes." },
@@ -115,11 +115,21 @@ function guidedOf(n, changes) {
 
 var WAIT = {};
 
-// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+// The project's mode, as its rows say it where it has any (`run-mode`); `autopilot` where it has none. Guided where any
+// of them says so: a row added beside the project's never has fewer people asked (decision 0047).
 function modeOf(read) {
   var rows = read && !read.failed ? read.rows || [] : [];
+  if (rows.some(function (row) { return row.mode === "guided"; })) return "guided";
   var mode = rows.length ? rows[0].mode : "";
-  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+  return ["autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+}
+
+// The mode a gate is pressed under: what the process was handed (`own`), which asks more people than its project's does
+// and never fewer (decision 0047). `read` gives the project's, and is asked only where what was handed leaves it open.
+function modeUnder(own, read) {
+  if (own === "guided") return own;
+  var mode = modeOf(read());
+  return mode === "guided" ? mode : own || mode;
 }
 
 function Steps(view) {
@@ -218,17 +228,63 @@ function findings(rows, measures, title) {
   return lines.join("\n");
 }
 
-// A gate in the channel: the press listened for before it is asked for.
-function gate(s, about, me, nth, body, choices) {
-  var name = "s-" + me + "-" + nth;
-  var wait = { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: "event.data.block == '" + name + "'" } };
-  var post = { key: "gate-" + nth, must: true, do: "channel.post", with: {
-    channel: about.channel || about.project,
-    body: body + "\n\n```decide\n" + choices.join(" | ") + "\nname: " + name + "\nwho: people\n```",
+// A question only a person answers, by pressing one of its choices (decision 0047): a `decide` block of a message of the
+// run's own. The press is listened for before it is asked for; what is heard is held to that message, so a block of the
+// same name in another message answers nothing; and it is held to a person, whatever the message says of who may.
+// Words with no choice answer nothing either: they are handed back as they are said (`said`), or passed over (`pressed`),
+// and the question stands. The same in `std/guided-step`, `std/milestone` and `std/simulate`, held so by a test.
+function Gate(s, nth, name, channel, body, choices) {
+  this.s = s;
+  this.nth = nth;
+  this.choices = choices;
+  this.channel = channel;
+  this.heard = 0;
+  this.where = "event.data.block == '" + name + "' && starts_with(event.data.by ?? '', 'user:')";
+  this.wait = { key: "wait-" + nth, must: true, do: "wait", with: { event: "channel.decided", where: this.where } };
+  this.post = { key: "gate-" + nth, must: true, do: "channel.post", with: {
+    channel: channel, body: body + "\n\n```decide\n" + choices.join(" | ") + "\nname: " + name + "\nwho: people\n```",
   } };
-  var heard = s.both(wait, post);
-  var data = (heard.event || {}).data || {};
-  return { choice: data.choice || "", comment: data.comment || "" };
+}
+// What a person says of it next: `choice`, one of those it offers, with their `comment`; or `comment` alone.
+Gate.prototype.said = function () {
+  for (;;) {
+    var out;
+    if (!this.heard) {
+      out = this.s.both(this.wait, this.post);
+      this.id = (this.s.done[this.post.key].output || {}).id || "";
+    } else {
+      var next = { event: "channel.decided", where: this.where + " && event.data.id == '" + this.id + "'" };
+      if (this.place) next.after = this.place;
+      out = this.s.need("wait-" + this.nth + "-" + (this.heard + 1), "wait", next);
+    }
+    this.heard++;
+    this.place = out.place;
+    var data = (out.event || {}).data || {};
+    if (!this.id || data.id !== this.id || String(data.by || "").indexOf("user:") !== 0) continue;
+    if (data.choice && this.choices.indexOf(data.choice) < 0) continue;
+    if (data.choice || data.comment) return { choice: data.choice || "", comment: data.comment || "", who: data.by_name || "Somebody" };
+  }
+};
+// Says once, under it, that words alone leave it as it was.
+Gate.prototype.stands = function () {
+  if (this.told) return;
+  this.told = true;
+  this.s.tried("stands-" + this.nth, "channel.post", {
+    channel: this.channel, thread: this.id, body: "This still waits: words alone choose nothing. Choose one of: " + this.choices.join(", ") + ".",
+  });
+};
+// The choice a person presses, whatever is written before it.
+Gate.prototype.pressed = function () {
+  for (;;) {
+    var said = this.said();
+    if (said.choice) return said;
+    this.stands();
+  }
+};
+
+// A gate of this one, in the channel its gates are asked in.
+function gate(s, about, me, nth, body, choices) {
+  return new Gate(s, nth, "s-" + me + "-" + nth, about.channel || about.project, body, choices).pressed();
 }
 
 function told(s, about, status, why) {
@@ -297,15 +353,15 @@ function next(view) {
       if (rows.length) s.need("rows-" + n, "record.add", {}, rows);
       var found = findings(swept.rows || [], measures, title);
       // Reviewed by a person under `guided`: approved, or changes that go back to the model with their words.
-      var mode = about.mode || modeOf(s.tried("mode-" + n, "rows.read", { project: about.project, collection: "run-mode" }));
+      var mode = modeUnder(about.mode, function () { return s.tried("mode-" + n, "rows.read", { project: about.project, collection: "run-mode" }); });
       if (mode !== "guided") break;
       var press = gate(s, about, me, n + 1, "**" + title + "** ran " + (swept.rows || []).length + " times, a row each in `" + name + "-runs`.\n\n" + found +
-        "\n\nApprove it, or ask for changes to its model in your own words.", ["Approve", "Changes asked", "Stop"]);
+        "\n\nApprove it, or choose Changes asked and say what to change of its model.", ["Approve", "Changes asked", "Stop"]);
       if (press.choice === "Stop") {
         told(s, about, "failed", "It was stopped at its review.");
         return { end: "stopped", said: { stopped: "review" } };
       }
-      if (press.choice !== "Changes asked") break;
+      if (press.choice === "Approve") break;
       from = (guided.approved || [])[1] || "";
       changes = press.comment || "Change the model.";
     }

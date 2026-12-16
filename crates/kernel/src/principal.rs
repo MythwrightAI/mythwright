@@ -102,6 +102,11 @@ pub const SCOPES: &[(&str, &str)] = &[
         "read one's own private notes on members (people and agents), which nobody else reads, the member included",
     ),
     ("notes:write", "keep, change and clear one's own private notes on members"),
+    (
+        "gates:write",
+        "have fewer people asked: take a project's mode off Guided or let its agent decide, switch a step's gate off, \
+         and clear what a step asks a person before. Asking more people takes no more than changing the row does",
+    ),
     ("board:read", "read work items"),
     ("board:write", "create, change and move work items"),
     ("records:read", "read the records of the collections blueprints declared"),
@@ -384,6 +389,7 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "secrets:use",
     "emit",
     "extensions",
+    GATES_WRITE,
 ];
 
 /// What a key is never given unless it is asked for by name: running
@@ -464,6 +470,10 @@ pub fn covers(held: &[String], scope: &str) -> bool {
 /// What removing a project whole takes (card 1463): its processes stopped, its agents taken away, its channels
 /// archived. Held by its name alone ([`BY_NAME_ONLY`]).
 pub const PROJECTS_REMOVE: &str = "projects:remove";
+
+/// Having fewer people asked: a project's mode away from Guided or to the agent deciding, a step's gate off, what it
+/// asks before cleared (decision 0047).
+pub const GATES_WRITE: &str = "gates:write";
 
 /// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
 /// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given

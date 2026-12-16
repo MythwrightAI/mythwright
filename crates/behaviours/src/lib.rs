@@ -213,6 +213,12 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/fills", "2"),
     ("std/fills", "3"),
     ("std/connect", "2"),
+    // 2 is the first a guided process's gates are opened only by a person's choice (decision 0047): whatever waits at
+    // one of 1's goes on as 2 says.
+    ("std/guided", "1"),
+    ("std/guided-step", "1"),
+    ("std/milestone", "1"),
+    ("std/simulate", "1"),
     ("std/synced", "1"),
     ("std/synced", "2"),
     ("std/log-feed", "3"),

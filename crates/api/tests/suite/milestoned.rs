@@ -121,3 +121,30 @@ async fn under_autopilot_a_release_whose_check_passes_goes_on_and_one_whose_chec
     let asked = gate(&rig, 1).await;
     assert!(asked.2.contains("its checks did not pass") && asked.2.contains("code 1"), "{}", asked.2);
 }
+
+#[tokio::test]
+async fn words_said_on_a_releases_gate_release_nothing_and_leave_it_waiting() {
+    let rig = Rig::new().await;
+    let (alpha, _) = shop(&rig, "guided").await;
+    let done = card(&rig, "Shelves", &alpha, &[]).await;
+    move_card(&rig, &done, "done", None).await;
+    let run = started(&rig, &alpha, json!([])).await;
+    let one = gate(&rig, 1).await;
+    let mark = rig.mark();
+    let path = format!("/api/messages/{}/decide", one.0);
+    let body = json!({ "block": one.1, "comment": "Not yet: the sign is dark." });
+    let (status, said) = rig.call(reqwest::Method::POST, &path, Some(&rig.token), Some(body)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{said}");
+    let waits = rig
+        .event("channel.message", |event| {
+            event.seq > mark
+                && event.data["body"].as_str().is_some_and(|body| body.contains("This still waits"))
+        })
+        .await;
+    assert_eq!(waits.data["thread"], json!(one.0), "said under the gate: {}", waits.data);
+    press(&rig, &one, "Stop", None).await;
+    let ended = crate::guided::ended(&rig, &run).await;
+    assert_eq!(ended["outputs"]["stopped"], true, "{ended}");
+    let kept = rig.read(&format!("/api/records/{alpha}")).await;
+    assert_ne!(kept["data"]["state"], "released", "{kept}");
+}

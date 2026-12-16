@@ -197,6 +197,9 @@ pub fn needs(collection: &Collection, after: &Map<String, Value>, cells: &[Cell]
         let mut scopes: Vec<String> = field.takes.scopes().to_vec();
         let written = kernel::text::display(&cell.after);
         scopes.extend(field.takes_of.get(&written).map(|takes| takes.scopes().to_vec()).unwrap_or_default());
+        let before = kernel::text::display(&cell.before);
+        let eased = typed::eased::of(collection, field).filter(|eases| eases.eased(&before, &written));
+        scopes.extend(eased.iter().flat_map(|eases| eases.takes.scopes().to_vec()));
         scopes.extend(field.takes_named.iter().flat_map(|named| named.scopes(&cell.after, &field.unsaid)));
         needs.push(Need { of: Of::Cell(cell.name.clone()), scopes });
     }

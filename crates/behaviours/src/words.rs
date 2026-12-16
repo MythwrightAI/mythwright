@@ -188,6 +188,7 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/turn/told.md", include_str!("../../../behaviours/std/prompts/turn/told.md")),
     // What an agent is asked to work a step of a guided process in (`std/guided-step`).
     shipped!("guided.md"),
+    shipped!("guided/asked.md"),
     shipped!("guided/changes.md"),
     shipped!("guided/file.md"),
     // What a person said while a step was worked, handed to its agent to judge before its gate (card 1487).

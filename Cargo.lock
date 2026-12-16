@@ -4904,6 +4904,7 @@ dependencies = [
  "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]

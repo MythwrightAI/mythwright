@@ -776,13 +776,16 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             .capability("projects:read")
             .output("content", "the file's text")
             .output("exists", "whether it was there")
+            .output("written", "when it was last written, in milliseconds since 1970, as the system says")
             .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let path = text(&args, "path").unwrap_or_default();
             studio.projects.may_read_path(&project, &path, cx.principal()).await?;
+            // Asked before it is read: one written in between reads as written before, and is read again as changed.
+            let written = studio.projects.stat(&project, &path).await.ok().map(|entry| entry.modified);
             match studio.projects.read(&project, &path).await {
-                Ok(content) => Ok(json!({ "exists": true, "content": content })),
+                Ok(content) => Ok(json!({ "exists": true, "content": content, "written": written })),
                 Err(err)
                     if err.kind == kernel::ErrorKind::NotFound
                         && args.get("missing_ok") == Some(&Value::Bool(true)) =>

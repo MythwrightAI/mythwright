@@ -31,6 +31,9 @@ pub const ROW: &str = "How its work is run";
 /// The modes, the default among them.
 pub const MODES: &[&str] = &["guided", "autopilot", "agent", "direct"];
 
+/// The mode that has a person asked at every gate.
+pub const ASKS: &str = "guided";
+
 /// A project's mode where it says none.
 pub const DEFAULT: &str = "autopilot";
 
@@ -44,9 +47,19 @@ pub fn guided(mode: &str) -> bool {
     matches!(mode, "guided" | "autopilot")
 }
 
-/// The mode the rows of the table say: its row's, or the default where none says one.
+/// Which way a project's mode goes that has fewer people asked, and what going it takes (decision 0047): from Guided to
+/// any other, and from any to the agent deciding.
+pub(crate) fn eases() -> crate::eased::Eases {
+    let said = json!({ "from": [ASKS], "to": ["agent"], "takes": kernel::principal::GATES_WRITE });
+    serde_json::from_value(said).expect("a mode's guard is written here")
+}
+
+/// The mode the rows of the table say: its row's, or the default where none says one. A table somebody gave a second
+/// row is under Guided where either says it, so that a row added never has fewer people asked.
 pub fn of_rows(rows: &[&Map<String, Value>]) -> &'static str {
-    let row = rows.iter().find(|row| row.get("title").and_then(Value::as_str) == Some(ROW)).or(rows.first());
+    let says = |row: &&Map<String, Value>| row.get("mode").and_then(Value::as_str) == Some(ASKS);
+    let named = |row: &&Map<String, Value>| row.get("title").and_then(Value::as_str) == Some(ROW);
+    let row = rows.iter().copied().find(says).or(rows.iter().copied().find(named)).or(rows.first().copied());
     let said = row.and_then(|row| row.get("mode")).and_then(Value::as_str).unwrap_or_default();
     MODES.iter().find(|mode| **mode == said).copied().unwrap_or(DEFAULT)
 }

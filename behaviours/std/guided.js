@@ -44,9 +44,10 @@ var FIELDS = {
   milestones: { type: "list" },
   // What the step ends on where not its agent's answer: `page:<id>`, the page revised; `file:<path>`, the file changed.
   ends: { type: "text" },
-  // Whether a person presses its gate under `guided`: yes where it says nothing.
-  gate: { type: "flag" },
-  asks: { type: "choice", of: ["spend", "publish", "delete"] },
+  // Whether a person presses its gate under `guided`: yes where it says nothing. Switching it off, and clearing what the
+  // step `asks` a person before, have fewer people asked, and take `gates:write` (decision 0047).
+  gate: { type: "flag", eases: { to: [false], takes: "gates:write" } },
+  asks: { type: "choice", of: ["spend", "publish", "delete"], eases: { from: ["spend", "publish", "delete"], takes: "gates:write" } },
   optional: { type: "flag" },
   rounds: { type: "number" },
   // Whether what a person writes in the channel while the step is worked is handed to its agent to judge before its
@@ -63,7 +64,7 @@ var ROWS = [
 
 var meta = {
   name: "std/guided",
-  version: 1,
+  version: 2,
   description: "A guided process: steps that are rows of a table, each worked by an agent, checked, and gated as the project's mode says.",
   takes: [
     { name: "project", kind: "text", says: "The project whose process this is." },
@@ -71,7 +72,7 @@ var meta = {
     { name: "table", kind: "text", default: "steps", says: "The table of its steps, made with its fields where there is none." },
     { name: "channel", kind: "text", default: "", says: "The channel its gates and questions are asked in; the project's where none is named." },
     { name: "agent", kind: "text", default: "", says: "The agent that works a step whose row names none: an agent by its name, or `role:<role>`." },
-    { name: "mode", kind: "text", default: "", says: "How its gates are pressed, where it is not the project's mode (`run-mode`, read as it begins and at each gate): `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass and a person is asked only when rounds run out or for spending, publishing or deleting. Under the project's `agent` or `direct` it works no step." },
+    { name: "mode", kind: "text", default: "", says: "How its gates are pressed, where it is not the project's mode (`run-mode`, read as it begins and at each gate): `guided`, a person presses each gate; `autopilot`, a gate passes as its checks pass and a person is asked only when rounds run out or for spending, publishing or deleting. It asks more people than the project's mode and never fewer: under the project's `guided` a person presses, whatever it says. Under the project's `agent` or `direct` it works no step." },
     { name: "rounds", kind: "number", default: 3, says: "How many rounds a step is given where its row says none." },
     { name: "within", kind: "text", default: "", says: "How long one round's turn may take, as `30m`; as long as it takes where none is said. An external agent is waited for the least of this and `waits`." },
     { name: "waits", kind: "text", default: "1d", says: "How long an external agent, or a step that ends on a page or a file, is waited for in one round, as `1d`." },
@@ -174,11 +175,13 @@ function stepOf(n, id, place, earlier, rows) {
 
 var WAIT = {};
 
-// The project's mode, as its row says it where it has one (`run-mode`); `autopilot` where it has none.
+// The project's mode, as its rows say it where it has any (`run-mode`); `autopilot` where it has none. Guided where any
+// of them says so: a row added beside the project's never has fewer people asked (decision 0047).
 function modeOf(read) {
   var rows = read && !read.failed ? read.rows || [] : [];
+  if (rows.some(function (row) { return row.mode === "guided"; })) return "guided";
   var mode = rows.length ? rows[0].mode : "";
-  return ["guided", "autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
+  return ["autopilot", "agent", "direct"].indexOf(mode) >= 0 ? mode : "autopilot";
 }
 
 function Steps(view) {

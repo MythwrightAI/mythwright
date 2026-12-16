@@ -68,6 +68,12 @@ impl Trash {
         table.may_change(by)?;
         let folder = table.folder();
         self.kept_by(&table, settings, by).await?;
+        // Its rows go with it: one that has a person asked takes what taking it away alone does (decision 0047).
+        if table.fields.iter().any(|field| typed::eased::of(&table, field).is_some()) {
+            for row in self.collections.records(&table).await? {
+                typed::eased::removal(&table, &row.data, by).map_or(Ok(()), Err)?;
+            }
+        }
         let rows = match table.store {
             Store::Local => self.collections.count(&table).await? as i64,
             _ => 0,

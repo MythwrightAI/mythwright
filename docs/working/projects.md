@@ -573,7 +573,10 @@ under `agent` or `direct`, and a page's simulation is made by
 `std/simulate` under the first two and by `std/visualise`, in one turn of
 its agent, under the last two (`topics::visuals::maker`).
 
-**Tested** by the API suite's `runmode.rs`.
+Having fewer people asked takes `gates:write` (decision 0047): from `guided`
+to any other mode, and from any to `agent`. The rest takes `projects:write`.
+
+**Tested** by the API suite's `runmode.rs` and `gatesopened.rs`.
 
 ## Pipelines and triggers
 
