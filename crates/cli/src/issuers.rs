@@ -58,7 +58,14 @@ pub async fn issuer(client: &Client, args: &Args) -> Result<(), String> {
                         ]
                     })
                     .collect();
-                let head = format!("this factory's id for issuers: {}", text(&found, "audience"));
+                let mut head = format!("this factory's id for issuers: {}", text(&found, "audience"));
+                for one in list(&found["issuers"]).iter().filter(|one| one["refused"].is_string()) {
+                    head.push_str(&format!(
+                        "\n{} is not believed: {}",
+                        text(one, "name"),
+                        text(one, "refused")
+                    ));
+                }
                 match rows.is_empty() {
                     true => format!("{head}\nno issuer is named. `{cli} help issuer` says how one is"),
                     false => format!("{head}\n{}", table(&rows)),

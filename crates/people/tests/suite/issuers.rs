@@ -199,6 +199,45 @@ async fn an_account_an_issuer_vouches_for_is_refused_a_password_that_would_outli
     assert!(refused.message.contains("a password would outlive"), "{}", refused.message);
 }
 
+/// The point everybody's made-up signature checks under, as a key is written.
+const NOBODYS: &str = "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+#[tokio::test]
+async fn an_issuer_is_not_named_with_nobodys_key_and_one_kept_with_it_is_not_believed_and_says_why() {
+    let rig = Rig::new().await;
+    let identity = &rig.identity;
+    let whole = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
+    let whole = whole.account.principal();
+    let signer = Signer::from_seed(&[4u8; 32]).unwrap();
+    let mut nobodys = named(&signer, &["any"]);
+    nobodys.keys = vec![NOBODYS.into()];
+    let refused = identity.put_issuer("acme", nobodys, &whole).await.unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::Invalid);
+    assert!(
+        refused.message.contains("is nobody's key") && refused.message.contains("Ask the issuer"),
+        "{}",
+        refused.message
+    );
+    // No statement names it either, whatever its signature.
+    let statement = format!(
+        "st1.{NOBODYS}.{}.{}",
+        URL_SAFE_NO_PAD.encode(VECTOR_PAYLOAD),
+        URL_SAFE_NO_PAD.encode([0; 64])
+    );
+    assert!(stated::read(&statement).unwrap_err().message.contains("is nobody's key"));
+
+    // One named before that was looked at.
+    identity.put_issuer("acme", named(&signer, &["any"]), &whole).await.unwrap();
+    assert_eq!(identity.issuers(&whole).await.unwrap()[0].refused, None);
+    let kept = format!("[\"{NOBODYS}\"]");
+    rig.journal.db().call(move |db| db.execute("UPDATE issuers SET keys = ?1", [kept])).await.unwrap();
+    let why = identity.issuers(&whole).await.unwrap().remove(0).refused.expect("says why");
+    assert!(why.contains("signs nobody in") && why.contains("Name it again"), "{why}");
+    // Named again with its right key, it is believed.
+    identity.put_issuer("acme", named(&signer, &["any"]), &whole).await.unwrap();
+    assert_eq!(identity.issuers(&whole).await.unwrap()[0].refused, None);
+}
+
 #[tokio::test]
 async fn naming_an_issuer_takes_elevation_and_a_key_of_its_own_and_no_plan() {
     let rig = Rig::new().await;

@@ -145,6 +145,12 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
 - Removing one and cutting a subject off take `admin` alone, so that access
   is taken back as quickly as it can be. Letting a subject back takes
   `elevated:grant` again.
+- A key of small order is nobody's: a signature that checks under one can be
+  made up by anybody. `link::signed` takes none as a key (`is_small`), and
+  nothing signed under one checks (card 1564). An issuer kept with one
+  before that signs nobody in, and its line in `mw issuer list` says why
+  (`Issuer::refused`). Named again with its right key, everybody it let in
+  has their sessions ended and their keys withdrawn.
 - The factory never reaches an issuer. Nothing here names an address of
   ours, and the `offline` gate holds that. The key is checked by aws-lc-rs
   (`link::signed`), and no signature is written here.
