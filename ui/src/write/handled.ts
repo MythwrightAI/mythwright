@@ -114,7 +114,7 @@ export type Line =
   | { said: string }
   | { turn: Kind; label: string; chosen: boolean }
   | { link: LinkAs; label: string; chosen: boolean }
-  | { act: 'duplicate' | 'up' | 'down' | 'comment' | 'delete' | 'see' | 'simulate'; label: string; apart?: boolean };
+  | { act: 'duplicate' | 'up' | 'down' | 'text' | 'comment' | 'delete' | 'see' | 'simulate'; label: string; apart?: boolean };
 
 /**
  * The menu of a block: what it may be turned into, with what it is marked,
@@ -123,9 +123,10 @@ export type Line =
  * document takes none. A heading or a diagram of a document whose page asks
  * agents for visuals (`visuals`) has Ask for a simulation, and See it in
  * action where one is known for it. A line that is only a link (`link`, what
- * it is shown as) may be turned into the other ways a link is shown.
+ * it is shown as) may be turned into the other ways a link is shown. A block
+ * drawn and not shown as it is written (`text`) has Edit as text.
  */
-export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean }; link?: LinkAs | null; up?: boolean; down?: boolean }): Line[] {
+export function linesOf(block: { kind: Kind | null; at: number; of: number; comments: boolean; visuals?: { known: boolean }; link?: LinkAs | null; up?: boolean; down?: boolean; text?: boolean }): Line[] {
   const turns = turnable(block.kind);
   // A line that is only a link is turned into the other ways a link is shown first (card 1217), marked with its own.
   const links: Line[] = block.link ? [{ said: 'Turn link into' }, ...WAYS.map((way) => ({ link: way.as, label: way.label, chosen: way.as === block.link }))] : [];
@@ -134,6 +135,7 @@ export function linesOf(block: { kind: Kind | null; at: number; of: number; comm
   // Where it may go is said where the block is in a section or a column (`laidmoves.ts`: into one and out of one), else by its place.
   if (block.up ?? block.at > 0) acts.push({ act: 'up', label: 'Move up' });
   if (block.down ?? block.at < block.of - 1) acts.push({ act: 'down', label: 'Move down' });
+  if (block.text) acts.push({ act: 'text', label: 'Edit as text' });
   if (block.comments) acts.push({ act: 'comment', label: 'Comment' });
   if (block.visuals && ['h1', 'h2', 'h3', 'code'].includes(block.kind ?? '')) {
     if (block.visuals.known) acts.push({ act: 'see', label: 'See it in action' });

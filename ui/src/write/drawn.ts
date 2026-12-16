@@ -371,6 +371,15 @@ export function turnDrawn(view: EditorView): boolean {
   return true;
 }
 
+/** What shows the text of the block at `pos`, to change it, where that is drawn and its text not shown; nothing else. */
+export function drawnTextAt(view: EditorView, pos: number): (() => void) | null {
+  const plugin = key.get(view.state);
+  const drawing = plugin && drawingOf.get(plugin);
+  const node = view.state.doc.nodeAt(pos);
+  if (!drawing || !node?.isTextblock || key.getState(view.state)?.open === pos) return null;
+  return drawing.kindOf(node, view.state.doc.resolve(pos).depth === 0) ? () => openAt(view, pos) : null;
+}
+
 /** The arrows, by which way they go, and towards the start (-1) or the end (1). */
 const ARROWS: Record<string, { way: 'up' | 'down' | 'left' | 'right'; by: 1 | -1 }> = {
   ArrowDown: { way: 'down', by: 1 },

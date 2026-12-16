@@ -926,7 +926,7 @@ they are, live with others, the block drawn as the page draws it. Its `key:
 value` lines are hidden (the Design panel changes them). Only the typed words
 change: every fence, key and `---` is saved as it was.
 
-**Edit as text**, at a block's top right, shows its whole text to change what
+**Edit as text**, at a block's top right and in its grip's menu, shows its whole text to change what
 typing cannot (a key, a column more or less). **Done** writes it and
 **Cancel** puts it away. Some blocks are drawn and changed only with Edit as
 text: one that cannot be read as its layout, a box, and blocks of keys alone (a button, a gallery, a component, a form).
@@ -1061,8 +1061,12 @@ one you chose last on that page, kept in this browser.
   Markets, ready to write in the first.
 - In the editor each tab is written in place, as the rest of the page is:
   choose it in the row and type, paste or use the `/` menu under it.
-- **Edit as text**, at the row's end, shows the block whole: rename a tab,
-  add one or take one away there.
+- Press a tab twice, or F2 on it, to rename it where it stands: Enter keeps
+  the name, Escape leaves it. The **+** after the last tab adds one.
+- A right press on a tab, or the menu key, offers Rename, Move left, Move
+  right and Remove, which asks first where the tab holds words. Dragging a tab
+  moves it too.
+- The block whole as text is in the menu of its grip (⋮⋮): **Edit as text**.
 
 What it holds is the page's own words:
 

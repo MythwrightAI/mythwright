@@ -30,6 +30,8 @@ import { blockAt, commentOn, kindOf, landing, lineAt, linesOf, turning } from '.
 import { fits, gapsOf, movableAt, moveTo, movesOf, stepped } from './laidmoves.ts';
 import type { Gap } from './laidmoves.ts';
 import { asksAddresses, linkOf, turnLink } from './pasteas.ts';
+import { drawnTextAt } from './drawn.ts';
+import { laidText } from './laidview.ts';
 import type { Kind, Line, Span } from './handled.ts';
 
 const { nodes } = schema;
@@ -404,6 +406,10 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
         const now = movableAt(v.state.doc, v.state.selection.from);
         if (now !== null) show(now);
       } else if (line.act === 'delete') remove(v, begins);
+      else if (line.act === 'text') {
+        hide();
+        return textOf(v, begins)?.();
+      }
       else if (line.act === 'comment') {
         const words = v.state.doc.nodeAt(begins)?.textContent ?? '';
         hide();
@@ -420,6 +426,9 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     v.focus();
   };
 
+  /** What shows the text of the block at `begins`, where it is drawn and not shown as it is written. */
+  const textOf = (v: EditorView, begins: number) => laidText(v.nodeDOM(begins)) ?? drawnTextAt(v, begins);
+
   const openMenu = (begins: number | null) => {
     const v = view;
     if (!v || !isBlock(begins)) return;
@@ -432,7 +441,7 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     // A line that is only a link offers the other ways it is shown where the editor may ask for its page (card 1217).
     const link = asksAddresses(v) ? (linkOf(node)?.as ?? null) : null;
     const moves = movesOf(v.state.doc, begins);
-    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level, todo: node.type === nodes.bullet_list && node.firstChild?.attrs.checked !== null }), at: 0, of: 1, ...moves, comments: Boolean(handing.comment), visuals, link });
+    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level, todo: node.type === nodes.bullet_list && node.firstChild?.attrs.checked !== null }), at: 0, of: 1, ...moves, text: textOf(v, begins) !== null, comments: Boolean(handing.comment), visuals, link });
     handing.menu(grip, lines, chose(begins));
   };
 

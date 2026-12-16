@@ -2079,7 +2079,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   as written (`tab`), its words the editor's blocks, written, pasted and shared live as any. `write/tabsview.ts`
   draws the row as the page does (same classes and roles, the choice kept by `tabchosen.ts` with the page read's
   key) over the tabs' panels, the others `hidden`; the caret taken into a hidden tab shows it (`tabsFollowed`).
-  Edit as text stands at the row's end and shows the block whole; it renames, adds and takes away tabs. Written
+  Its tabs are changed where they stand (card 1529, `write/tabsrow.ts` over `write/tabsedit.ts`, with cases): renamed
+  by a double press or F2, added by the + after the last, moved by dragging or the tab's menu, removed by that menu,
+  which asks where the tab holds anything. Each is one change of the page. No two are called the same, since the tab
+  chosen is known by its name. The block whole as text is Edit as text in its grip's menu, as every drawn block's is
+  (`laidText`, `drawnTextAt`; `linesOf`'s `text`). Written
   back (`laidwrite.ts`'s `tabsLines`), each tab is its heading line and its words; one untouched keeps its text,
   and the empty lines it ended with, byte for byte (`write/tabstyped.test.ts`). A tabs block in a part (in a
   column), or in a tab, stays a block of code; one in a tab is drawn as its code with why (`tabsPlaced`'s `nested`).

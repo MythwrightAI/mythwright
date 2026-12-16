@@ -8,8 +8,8 @@
 // into a tab not shown (by the arrows, undo, a heading of Contents) shows it.
 //
 // Its tabs' names are their headings as written, kept on each part (`tab`):
-// renamed, added or taken away with Edit as text, which shows the block whole.
-// Nothing of the row is written: choosing a tab changes nothing of the page.
+// renamed, added, moved and removed where they stand (`tabsrow.ts`). Nothing
+// else of the row is written: choosing a tab changes nothing of the page.
 
 import { effect } from '@preact/signals';
 import type { Node } from 'prosemirror-model';
@@ -18,6 +18,7 @@ import type { EditorView } from 'prosemirror-view';
 import { read, saidOf } from '../prose.ts';
 import { chooseTab, tabChosen } from '../tabchosen.ts';
 import { openTab, sameBefore, tabMoved, tabsKey, tabsTextOf } from '../tabsblock.ts';
+import { tabsActing } from './tabsrow.ts';
 
 /** How many rows were drawn, so that each tab's id and its panel's are its own on the page. */
 let drawn = 0;
@@ -39,7 +40,7 @@ const titlesOf = (node: Node): string[] => {
 export interface TabsDrawn {
   /** The block: the row over the tabs. */
   block: HTMLElement;
-  /** Where the row is, with what stands beside it (Edit as text). */
+  /** Where the row is, with what stands beside it (the + that adds a tab). */
   top: HTMLElement;
   /** Where the tabs' words are drawn: the block's content. */
   panels: HTMLElement;
@@ -91,10 +92,13 @@ export function tabsDrawn(first: Node, view: EditorView, getPos: () => number | 
     show();
   };
 
+  const acts = tabsActing({ view, getPos, node: () => node, titles: () => titlesOf(node), open: () => openNow(titlesOf(node)), choose, top, row });
+
   /** The row's buttons as the block's tabs are, the chosen marked, and each tab's words shown or hidden. */
   const show = () => {
     const titles = titlesOf(node);
     const open = openNow(titles);
+    acts.draw();
     while (row.children.length > titles.length) row.lastElementChild!.remove();
     titles.forEach((title, nth) => {
       let button = row.children[nth] as HTMLButtonElement | undefined;
@@ -106,6 +110,7 @@ export function tabsDrawn(first: Node, view: EditorView, getPos: () => number | 
         button.id = `${id}-tab-${nth}`;
         button.setAttribute('aria-controls', `${id}-panel-${nth}`);
         button.addEventListener('mousedown', (event) => event.preventDefault());
+        acts.tab(button, nth);
         button.addEventListener('click', () => choose(nth));
         button.addEventListener('keydown', (event) => {
           if (event.key === 'Enter' || event.key === ' ') {

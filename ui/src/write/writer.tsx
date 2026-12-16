@@ -57,6 +57,8 @@ function placedIn(host: HTMLElement, box: Box): Placed {
   return { top: box.top - page.top + host.scrollTop, margin: marginOf(text.right - page.left + host.scrollLeft, room), box };
 }
 
+
+
 /** The menu a block's grip opens, as the client's own menu draws it, under the grip and with the keyboard in it. */
 function menu(grip: HTMLElement, lines: Line[], chose: (line: Line) => void): void {
   const items: (Offered | Said)[] = lines.map((line) =>
@@ -233,6 +235,7 @@ export function Writer(props: {
     else
       void import('./prosemirror.ts').then((code) => {
         editorCode = code;
+        code.tabMenusBy(offer);
         made(code);
       }, partMissing);
     return () => {

@@ -32,11 +32,15 @@
 // Tasks (empty), Ada clicks under Notes and types, and the words are kept in
 // Notes and saved; she switches to Articles and types there, and back, each
 // tab keeping its own words; undo takes back what she typed in a tab and
-// nothing else; the empty Tasks offers a line she writes in; Edit as text
-// shows the block whole, beside the row and over none of its tabs; and two
-// windows of hers writing in two tabs at once both keep their words. Under
+// nothing else; the empty Tasks offers a line she writes in; Edit as text,
+// in the menu of the block's grip and not at the row, shows the block whole;
+// and two windows of hers writing in two tabs at once both keep their words. Under
 // Articles she writes `## Ideas` and Enter: Ideas is a tab of its own at once,
 // chosen, between Articles and Tasks, with what she types next, and saved so.
+// The tabs are changed where they stand (card 1529): Articles renamed Reading
+// by a double press and F2, Escape leaving it; Goals added by the +, moved by
+// its menu and removed from the keyboard; Ideas, which holds words, asked of
+// before it goes; Tasks dragged first; and the page saved with its tabs so.
 // Judged by what the page shows, never by a longer wait. The environment
 // variables are those of walkthrough.mjs (`SCHEME`, `LOOK`).
 import { execFile, spawn } from 'node:child_process';
@@ -489,7 +493,7 @@ try {
   await friday(PHONE, 'at 390');
 
   // ── Saturday: twelve tabs, across on a phone and never up and down (card 1484) ──
-  // Written and read: in the editor Edit as text stands at the row's end, over none of its tabs (card 1486).
+  // Written and read: in the editor the + that adds a tab stands after the row, over none of its tabs (card 1529).
   for (const [how, what, reads] of [[DESK, 'at 1280', false], [PHONE, 'at 390', false], [DESK, 'read at 1280', true], [PHONE, 'read at 390', true]]) {
     await hold(`twelve tabs scrolling only across ${what}`, async () => {
       const on = await signedIn({ how, at: 'Saturday', reads });
@@ -565,16 +569,14 @@ try {
     await on.keyboard.type('Water the plants.');
     await shownIn('Tasks', 'Water the plants.');
     await until('the words saved in Tasks', (body) => body.includes('## Tasks\nWater the plants.\n```'));
-    // Edit as text at the row's end, over none of its tabs, showing the block whole.
-    await block(on).locator('.tabs-top').hover();
-    const edit = block(on).locator('.tabs-top .writer-laid-edit');
-    await shown(edit, 'Edit as text beside the row');
-    const [button, tabs] = [await edit.boundingBox(), await block(on).locator('[role="tab"]').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()))];
-    expect(`Edit as text over none of the tabs, ${JSON.stringify({ button, tabs })}`, tabs.every((one) => one.right <= button.x + 0.5 || one.left >= button.x + button.width - 0.5));
+    // No Edit as text at the row (card 1529): the block whole as text is in the menu of its grip.
+    expect('no Edit as text at the row', (await block(on).getByRole('button', { name: 'Edit as text' }).count()) === 0);
     await on.screenshot({ path: shot('09-sunday-written') });
-    await edit.click();
+    await block(on).locator('.tabs-top').hover();
+    await on.locator('.block-handle[data-shown="true"] .block-grip').first().click();
+    await on.getByRole('menuitem', { name: 'Edit as text', exact: true }).click();
     const area = on.locator('.writer-laid-area');
-    await shown(area, 'the block whole as text');
+    await shown(area, 'the block whole as text, from its grip');
     const whole = await area.inputValue();
     expect(`the block whole, its headings and words, got ${JSON.stringify(whole)}`, whole === '## Notes\nFirst note. Typed here.\n## Articles\nAn article.\n## Tasks\nWater the plants.');
     await on.screenshot({ path: shot('09-sunday-as-text') });
@@ -638,6 +640,95 @@ try {
     await shown(block(on).locator('.tabs-panel:not([hidden])').getByText('An article.', { exact: true }), 'Articles with its own words alone');
     await laid(on, 'on Sunday with Ideas at 1280');
     await on.screenshot({ path: shot('10-sunday-heading-a-tab') });
+  });
+
+  // ── Tabs renamed, added, moved and removed where they stand (card 1529) ─────
+  await hold('tabs changed where they stand', async () => {
+    const on = await signedIn({ at: 'Sunday' });
+    await shown(block(on).locator('[role="tab"]').nth(3), 'the four tabs of Sunday');
+    const names = async () => (await block(on).getByRole('tab').allInnerTexts()).map((one) => one.trim()).join(', ');
+    const are = async (what, wanted) => {
+      for (let tries = 0; (await names()) !== wanted && tries < 100; tries += 1) await on.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+      expect(`${what}: ${wanted}, got ${await names()}`, (await names()) === wanted);
+    };
+    const openIs = (name) => shown(block(on).locator(`[role="tab"][aria-selected="true"][data-tab="${name}"]`), `${name} open`);
+    const line = () => block(on).locator('.tabs-rename');
+    const saysNow = async (what, holds) => {
+      await on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+      const body = JSON.parse((await cli('page', 'show', 'Sunday', '--json')).stdout).page?.data?.body ?? '';
+      expect(`${what}, got ${JSON.stringify(body)}`, holds(body));
+    };
+    // A double press: its name written where it stands, over its own tab; Escape leaves it, Enter keeps it.
+    await tab(on, 'Articles').dblclick();
+    await shown(line(), 'the name of Articles to write');
+    const [field, over, next] = [await line().boundingBox(), await tab(on, 'Articles').boundingBox(), await block(on).locator('.tabs-top').boundingBox()];
+    expect(`the field over its tab and inside the row, got ${JSON.stringify({ field, over, next })}`, Math.abs(field.x - over.x) < 2 && Math.abs(field.y - over.y) < 2 && field.x + field.width <= next.x + next.width + 1);
+    await on.screenshot({ path: shot('11-sunday-renaming') });
+    await on.keyboard.type('Nothing');
+    await on.keyboard.press('Escape');
+    await line().waitFor({ state: 'detached' });
+    await are('the names left by Escape', 'Notes, Articles, Ideas, Tasks');
+    // F2 from the keyboard, which is back on the tab.
+    await on.keyboard.press('F2');
+    await shown(line(), 'the name again by F2');
+    await on.keyboard.type('Reading');
+    await on.keyboard.press('Enter');
+    await are('renamed', 'Notes, Reading, Ideas, Tasks');
+    await openIs('Reading');
+    await shown(block(on).locator('.tabs-panel:not([hidden])').getByText('An article.', { exact: true }), 'its words its own still');
+    // The + after the last, shown as the row is pointed at: a tab of its own, its name to be written.
+    await on.mouse.move(5, 5);
+    const plus = block(on).getByRole('button', { name: 'Add a tab', exact: true });
+    await block(on).locator('.tabs-top').hover();
+    await on.waitForFunction(() => [...document.querySelectorAll('.tabs-add')].some((one) => getComputedStyle(one).opacity === '1'));
+    const [add, last] = [await plus.boundingBox(), await tab(on, 'Tasks').boundingBox()];
+    expect(`the + after the last tab and over none, got ${JSON.stringify({ add, last })}`, add.x >= last.x + last.width - 0.5);
+    await plus.click();
+    await shown(line(), 'the new tab\'s name to write');
+    await on.keyboard.type('Goals');
+    await on.keyboard.press('Enter');
+    await are('added', 'Notes, Reading, Ideas, Tasks, Goals');
+    await openIs('Goals');
+    // Its menu, by a right press and by the keyboard.
+    await tab(on, 'Goals').click({ button: 'right' });
+    const menu = on.getByRole('menu', { name: 'Tab Goals', exact: true });
+    await shown(menu, 'the menu of Goals');
+    const offers = (await menu.getByRole('menuitem').allInnerTexts()).map((one) => one.trim()).join(', ');
+    expect(`Rename, Move left and Remove for the last tab, got ${offers}`, offers === 'Rename, Move left, Remove');
+    await on.screenshot({ path: shot('11-sunday-menu') });
+    await menu.getByRole('menuitem', { name: 'Move left', exact: true }).click();
+    await are('moved left', 'Notes, Reading, Ideas, Goals, Tasks');
+    await openIs('Goals');
+    await tab(on, 'Goals').focus();
+    await on.keyboard.press('Shift+F10');
+    await menu.getByRole('menuitem', { name: 'Remove', exact: true }).click();
+    await are('an empty one removed at once', 'Notes, Reading, Ideas, Tasks');
+    // One that holds words is asked of first.
+    await tab(on, 'Ideas').click({ button: 'right' });
+    await on.getByRole('menuitem', { name: 'Remove', exact: true }).click();
+    await shown(on.getByRole('menuitem', { name: 'Remove Ideas', exact: true }), 'asked before Ideas goes');
+    await on.screenshot({ path: shot('11-sunday-removing') });
+    await on.getByRole('menuitem', { name: 'Keep it', exact: true }).click();
+    await are('kept', 'Notes, Reading, Ideas, Tasks');
+    await tab(on, 'Ideas').click({ button: 'right' });
+    await on.getByRole('menuitem', { name: 'Remove', exact: true }).click();
+    await on.getByRole('menuitem', { name: 'Remove Ideas', exact: true }).click();
+    await are('removed', 'Notes, Reading, Tasks');
+    // Dragged before the first, the line showing where it lands.
+    const [from, to] = [await tab(on, 'Tasks').boundingBox(), await tab(on, 'Notes').boundingBox()];
+    await on.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await on.mouse.down();
+    await on.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 8 });
+    await shown(block(on).locator('.tabs-drop'), 'the line where it lands');
+    await on.screenshot({ path: shot('11-sunday-dragging') });
+    await on.mouse.up();
+    await are('dragged first', 'Tasks, Notes, Reading');
+    await saysNow('the page with its tabs so, each with its words', (body) => /## Tasks\nWater the plants\. From two\.\n+## Notes\nFirst note\. Typed here\. From one\.\n+## Reading\nAn article\.\n/.test(body) && !body.includes('Ideas'));
+    await laid(on, 'on Sunday with its tabs changed');
+    // On a phone the + is there with nothing pointing, and over nothing.
+    const phone = await signedIn({ how: PHONE, at: 'Sunday' });
+    await shown(block(phone).getByRole('button', { name: 'Add a tab', exact: true }), 'the + on a phone');
+    await phone.screenshot({ path: shot('11-sunday-phone') });
   });
 
   await browser.close();

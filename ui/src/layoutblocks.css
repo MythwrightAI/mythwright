@@ -71,15 +71,23 @@ span.laid-button-link { cursor: default; }
 .ProseMirror .writer-laid:hover > .writer-laid-edit, .ProseMirror .writer-laid:focus-within > .writer-laid-edit, .ProseMirror .writer-laid-edit:focus-visible { opacity: 1; }
 .ProseMirror .writer-laid.as-text > .laid, .ProseMirror .writer-laid.as-text > .writer-laid-edit { display: none; }
 /* A tabs block typed in place (card 1486, `write/tabsview.ts`): the page's row of tabs (`tabsblock.css`) over the tab
-   chosen, its words written there; Edit as text at the row's end, beside the tabs and never over the last of them. */
+   chosen, its words written there; after the last tab a + adds one (card 1529, `write/tabsrow.ts`), shown as the row is
+   pointed at or has the keyboard, and always where nothing points. A tab's name is written over the tab, and a tab
+   dragged lands at the line. */
 .ProseMirror .writer-tabs > .tabs-block { margin: 0; white-space: pre-wrap; }
+.ProseMirror .writer-tabs .tabs-top { position: relative; }
 .ProseMirror .writer-tabs .tabs-top > .tabs-row { flex: 0 1 auto; }
-.ProseMirror .writer-tabs .tabs-top > .writer-laid-edit { position: static; flex: none; margin-left: auto; white-space: nowrap; }
-.ProseMirror .writer-tabs:hover .tabs-top > .writer-laid-edit, .ProseMirror .writer-tabs:focus-within .tabs-top > .writer-laid-edit { opacity: 1; }
 .ProseMirror .writer-tabs .tabs-panel > :first-child { margin-top: 0; }
 .ProseMirror .writer-tabs .tabs-panel > :last-child { margin-bottom: 0; }
 .ProseMirror .writer-tabs.as-text > .tabs-block { display: none; }
-@media (hover: none) { .ProseMirror .writer-tabs .tabs-top > .writer-laid-edit { margin: 0 0 0 auto; } }
+.tabs-add { flex: none; width: calc(28px * var(--tall)); height: calc(28px * var(--tall)); padding: 0; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: calc(16px * var(--size)); line-height: 1; cursor: pointer; opacity: 0; }
+.tabs-top:hover > .tabs-add, .tabs-top:focus-within > .tabs-add { opacity: 1; }
+.tabs-add:hover { color: var(--text); background: var(--bg2); }
+.tabs-add:focus-visible { outline: 2px solid var(--line-strong); outline-offset: -2px; }
+@media (hover: none) { .tabs-add { opacity: 1; } }
+.tabs-rename { position: absolute; z-index: 2; box-sizing: border-box; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--bg1); color: var(--text); font: inherit; font-size: calc(14px * var(--size)); font-weight: 500; }
+.tabs-drop { position: absolute; z-index: 2; top: 4px; bottom: 4px; width: 2px; background: var(--text); pointer-events: none; }
+.tabs-row.carrying .tabs-tab { cursor: grabbing; }
 .writer-laid-text { display: flex; flex-direction: column; gap: 4px; white-space: normal; }
 .writer-laid-text-row { display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--size)); }
 .writer-laid-text-row > .faint { margin-right: auto; }
