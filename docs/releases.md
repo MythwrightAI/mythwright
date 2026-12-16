@@ -9,8 +9,187 @@ from those headings.
 
 ## Unreleased
 
-What is on the line since 0.5.2 and in no release yet. It becomes the
+What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
+
+## 0.5.3: toward headless, and processes a person guides
+
+A version of the 0.5 line, and still a preview, with what landed since
+0.5.2. Most of what the client does now has a named `mw` command, and a
+gate keeps the count from going back. A project's work can be run as a
+guided process with gates a person approves, and what the factory does is
+configured, never hardcoded.
+
+**Toward headless.**
+
+- Everything the client does can be done without it, through a named
+  command or `mw api <METHOD> <path>`, which sends any JSON request signed
+  in. Of the 479 routes the client calls, 381 have a named command.
+- A gate lists every route the client calls with how it is reached, and
+  the routes with no named command yet may only go down: 53 remain.
+- New commands: a table's columns (`mw table columns`), its automations
+  (`mw automation`), many rows at once and a view's draft (`mw record
+  batch`, `mw record draft`), a table's rows, counts, comments and history
+  (`mw table rows`, `counted`, `commented`, `talked`, `activity`), what
+  names a row (`mw record named`), a service's log (`mw services log`),
+  the search index (`mw search --index`, `--reindex`), telemetry
+  (`mw telemetry`), a page's words, versions and links (`mw page write`,
+  `revisions`, `linked`), a workspace's graph (`mw workspace graph`), a
+  process's versions and steps (`mw process versions`, `steps`), a
+  pipeline's rounds (`mw pipeline rounds`, `ran`), themes (`mw theme`) and
+  appearance (`mw appearance`).
+- Still through `mw api` alone: saving an API request, setups and starts,
+  cards across boards, channels' and attachments' settings, and several
+  factory settings.
+
+**The first principle.**
+
+- Behaviour is configured, never hardcoded: who takes work, what a card
+  must pass and what a failure does are settings, rows or blueprints a
+  person can change (philosophy 0004). Every design is read against it.
+- The first piece of the gate that follows from it: the rows a fleet's
+  `segments` table lays before a review, such as a project's tests, are
+  run also where nobody of the fleet reviews. A failing row sends the card
+  back, and it waits for a person only once its list has passed.
+- The README's example of a project's tests now lays them in the work
+  stage, after the work is kept and before the card is handed on.
+
+**Guided processes.**
+
+- A process is a blueprint, and small blueprints are composed, never one
+  large one (decision 0044).
+- `std/guided` works a project's steps, rows of a table, one at a time.
+  An agent works each step in rounds, its checks (a plan's tickets, a
+  document's sections, the team) are said back, and a gate follows.
+- How a project's work is run is a setting of four modes: guided (a
+  person approves each gate), autopilot (the default), agent and direct.
+  It is `mw project mode`, the palette and its own route.
+- A gate opens only by a person's Approve, in its own message (decision
+  0047). Words alone go to the step's agent to judge, and what people
+  wrote in the process's channel is handed to it before its gate.
+- Any step may be worked by an agent outside the factory, reminded once
+  before its wait runs out, and a step may end on a page or a file.
+- A new project's first steps are six commands, each a narrow action
+  under `projects:begin`: `mw project brief`, `interview`, `team propose`,
+  `team apply`, `workspace` and `build`. The API and the bot do the same.
+- `std/simulate` makes a page's simulation as a guided process: a brief,
+  a model checked against the simulation contract (`sim.check`), and a
+  view. It is swept into a table and published only after a person
+  presses Publish.
+- `std/milestone` is a gate for each release of a board: it waits for
+  every card, runs the application's check and starts the next release.
+
+**Projects.**
+
+- Remove… on a project's menu, `mw project remove` and its route say
+  first what goes, then take the whole project into the Trash. Given back,
+  it comes back as one: its channels, and what was applied for it.
+- Removing a project takes `projects:remove`, held by its name alone:
+  the owner holds it and may give it, and no agent holds it by holding
+  projects.
+- A project given back from the Trash takes back its channels.
+- A new project keeps who made it and through which door, said on its
+  page and by `mw project list --who`. A name taken by another project, in
+  any capitals, is refused naming that project.
+- A project can be drawn under another project or in a named group of the
+  side panel, for everybody: by dragging it, by Move to… or by
+  `mw project place`.
+- Rename… on a project's library in the Pages panel renames the project.
+
+**Memory.**
+
+- What the factory starts is held to a share of the machine's memory: one
+  limit for everything and one for each turn, step, service and block of
+  code. The daemon is in neither.
+- The usual limit is half the machine's memory for everything, and half of
+  that for each. It is changed in System › Memory, by `mw memory` and
+  through the API, holds at once and is kept over a restart.
+- Past a limit the system ends what uses the most under it, and never the
+  daemon or another agent's work. Limits are held on Linux with the user's
+  service manager; elsewhere `mw memory` says why nothing is held.
+
+**Agents.**
+
+- An agent that runs elsewhere and works through commands reads as
+  working, not away (decision 0045). How long it stays working after its
+  last request is `mw agent active-for`, 15 minutes unless said.
+- An agent opens no more than whoever made it. One made before that is
+  left as it is, and `mw agent wider` lists those that open more than
+  their maker.
+- An invitation for an agent made with a key lasts an hour unless said, a
+  day at most, and is withdrawn with the key.
+- Agent requests are under Activity, and each agent's menu offers Asked of
+  it, the same table held to that agent. Each row's words say the
+  blueprint and what it asked.
+- An agent's Now counts only the cards it is working on in Doing, the
+  latest first. A project's team counts are in the Members page's drawer.
+
+**Channels and questions.**
+
+- A question takes as many choices as the factory's `decide.most` says,
+  100 unless changed. `group:` lines put choices under headings, and a
+  long list has a box to find a choice (`mw decide --settings`).
+- A project's conductor tells an agent that asks with many choices under
+  no heading how headings would help, under its message.
+- A question in a message said while its channel is open can be pressed at
+  once.
+- Archived channels and conversations are drawn in no tree of the side
+  panel, and a conversation is found by search under its subject.
+- A channel's line in Resources has the Channels panel's menu.
+- The inbox's line of another workspace says how much people and agents
+  said and how much the factory's tools did, with Switch to it and Mark
+  tools' read.
+- The New council window asks how many must approve and how long each has
+  to answer in words, and a council's Settings say them the same way.
+
+**Pages.**
+
+- A page's tabs block is written in place. A `##` heading typed in a tab
+  makes a tab at once, and tabs are renamed, added, moved and removed
+  where they stand.
+- A page links a project's library (`library:<project>`), and a library
+  can be placed among the Pages panel's pages (`mw page move`, Move to…,
+  or by dragging).
+- How a page reads for you alone is For you, the first group of Details
+  under the page's gear.
+
+**Pipelines and runs.**
+
+- A pipeline's time of day is said by the factory itself, so a key needs
+  only the topics a pipeline says. A row of the clock that runs nothing is
+  told in the inbox of whoever applied it.
+- Whoever starts a project's pipelines is told at once what their key
+  cannot do, and each refusal names the command that gives the scope.
+- A time of day is kept as fired only with the run it begins, so a daemon
+  stopped between the two fires it once as it starts again.
+- A write of the runner's that the journal refuses is tried again, and
+  nothing is begun that rests on it (decision 0049). A run whose ending is
+  not yet written says so and why, in `mw run`, the API and its page.
+- A merge train lands the commit its gates ran on, and no other.
+- A saved request and a blueprint's `http.request` go to `https`
+  addresses, over TLS the machine trusts.
+- A signed delivery from outside is known again for as long as its
+  signature is good, across a restart. A signature is good for a day at
+  most.
+
+**Security.**
+
+- An installation has no plan: inviting people takes the right to manage
+  the factory, and nothing else (decision 0046).
+- A request a proxy on the same machine brings is not taken as coming from
+  it, and over HTTPS the session's cookie is Secure.
+- A key of small order is nobody's, and nothing signed under one checks.
+- An attribute's name in received telemetry is masked as its value is,
+  before anything is kept.
+
+**Speed and the client.**
+
+- The command line asks a factory on this machine over plain HTTP without
+  reading the system's TLS roots: a command takes 14 ms where it took 25.
+- Scrolling the board's long list spends 232 ms of script over 120 steps
+  of the wheel, where it spent 3,635.
+- System has no Plan, and Code blocks stands under Developer. A side
+  panel's search box clears from its end.
 
 ## 0.5.2: a project set up for sure, and a window kept to itself
 
