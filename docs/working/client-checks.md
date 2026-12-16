@@ -639,7 +639,7 @@ itself.
 | `compared.mjs` | Comparing ways of starting something, begun from a terminal, the columns of measurements, ending a comparison, a gradual rollout's shares. |
 | `find.mjs` | Ctrl+F in the code editor over a file read and one being changed. |
 | `scrolled.mjs` | A long file scrolled fast is numbered and coloured on every frame. |
-| `pipelines.mjs` | A run's own page as a pipeline run, its steps one table, and a project's Pipelines page with Run. |
+| `pipelines.mjs` | A run's own page as a pipeline run, its steps one table, one the journal does not take the ending of saying why; a project's Pipelines page with Run. |
 | `fillruns.mjs` | A pipeline's Runs in its drawer one table of what each round wrote, the filled table's own columns first and then When, Wrote (card 1099). |
 | `measured.mjs` | Neither a project's Pipelines page's head nor its Insights page's holds a switch (card 948). |
 | `pipelinetable.mjs` | The Pipelines page as one table and a view of it laid out as a graph (card 809). |

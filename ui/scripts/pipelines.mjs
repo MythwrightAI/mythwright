@@ -339,6 +339,25 @@ try {
   await second.locator('.pipeline-run .child-run .run-steps.inner tr[data-row$="/ship"]').waitFor();
   await second.screenshot({ path: `${out}/pipelines-4-address${look}.png` });
 
+  // ---- one whose ending the journal does not take, as the daemon hands it (the CLI suite's `unwritten.rs` refuses one): said and why, at two widths
+  await second.route(`**/api/runs/${href.slice('/run/'.length)}`, async (route) => {
+    const answer = await route.fetch();
+    const run = { ...(await answer.json()), status: 'running', finished: null, unwritten: { what: 'how it ended', why: 'database: the disk is full', since: Date.now() - 60_000 } };
+    await route.fulfill({ response: answer, json: run });
+  });
+  await second.reload();
+  const unwritten = second.locator('.pipeline-run .run-unwritten');
+  await unwritten.waitFor();
+  const waits = await unwritten.innerText();
+  expect(`why the run still reads as running, got "${waits}"`, waits.startsWith('How it ended could not be written down (database: the disk is full).') && waits.includes('tried again since'));
+  for (const width of [390, 1280]) {
+    await second.setViewportSize({ width, height: 860 });
+    const crowded = await pageCrowded(second, '.view:not([hidden])');
+    expect(`nothing over anything else with that said at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
+    await second.screenshot({ path: `${out}/pipelines-5-unwritten-${width}${look}.png` });
+  }
+  await second.unroute(`**/api/runs/${href.slice('/run/'.length)}`);
+
   // ---- a run named elsewhere opens its page: a run of Activity, and a told line about it with a link to it, as the preview's is
   const ran = href.slice('/run/'.length);
   await loaded(cli, home, TOLD);
