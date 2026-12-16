@@ -273,6 +273,7 @@ page commands/approve.md
 page commands/ask.md
 page commands/asked.md
 page commands/attachment.md
+page commands/automation.md
 page commands/begin.md
 page commands/blueprint.md
 page commands/board.md
@@ -363,6 +364,7 @@ page commands/stop.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
+page commands/telemetry.md
 page commands/to.md
 page commands/tour.md
 page commands/trash.md

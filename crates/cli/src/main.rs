@@ -353,6 +353,7 @@ async fn act(args: &Args) -> ExitCode {
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,
+        "telemetry" => commanded::telemetried::telemetry(&client, args).await,
         "services" => match args.word(1) {
             Some("log") => commanded::watched::log(&client, args).await,
             None => collab::services(&client).await,

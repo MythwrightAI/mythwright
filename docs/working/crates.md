@@ -787,7 +787,8 @@ ceilings, one test binary per crate) are at the end.
   environments and flags, blueprints, runs and comparisons (`behaved`,
   `ran`, `compare`), pages and the design library (`topics`, `designed`),
   a table's rows, Analytics and automations (`rowed`, `analysed`,
-  `automated`) and elevating; with the client every command asks the daemon through
+  `automated`), a service's log and the search index (`watched`), a
+  project's telemetry (`telemetried`) and elevating; with the client every command asks the daemon through
   (`client`, `joined`, `profiled`) and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under

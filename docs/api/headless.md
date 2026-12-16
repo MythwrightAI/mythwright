@@ -84,19 +84,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 6. A project's telemetry
-
-| Route | What it is for |
-|---|---|
-| `GET /api/projects/{id}/telemetry` | A project's telemetry switch. |
-| `PUT /api/projects/{id}/telemetry` | The same, turned. |
-| `GET /api/otlp/{project}` | What telemetry is held to, redacted and captured. |
-| `PUT /api/otlp/{project}` | The same, changed. |
-| `POST /api/projects/{id}/telemetry/keys` | A key for one service to send telemetry with. |
-| `DELETE /api/projects/{id}/telemetry/keys/{service}` | The same, taken back. |
-| `GET /api/projects/{id}/telemetry/captured` | A window of captured exports, as lines of JSON. |
-| `POST /api/projects/{id}/telemetry/captured/again` | The same, read again. |
-
 ### 7. A page's past and its links
 
 | Route | What it is for |

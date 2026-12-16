@@ -238,8 +238,8 @@ The event is the contract between O2 and O3. Its form is decided now.
   - A `PUT` says `otlp.set`, with what was and is now and by whom, as `caller.set` is said (`outside.rs:241-242`).
     It is described in `api`'s `events.rs` and told to `projects:read`. `kv_set` says nothing by itself
     (`crates/journal/src/lib.rs:603`).
-  - From the command line it is `mw api PUT /api/otlp/shop --body …` (`crates/manual/src/help.rs:105`), since `cli`
-    has no room.
+  - From the command line it is `mw telemetry setting shop` and `mw telemetry set shop --written … --level …`
+    (`crates/commanded/src/telemetried.rs`), each a door to these routes.
 - **Defaults: 256 KiB written a minute per signal, 8 MiB received, and `WARN`.** The 429's message and `mw help otlp`
   say what that means: one request that writes its full 4 MiB leaves its signal refused for about 16 minutes. O3
   measures what an application really writes, and may change the default.

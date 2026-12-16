@@ -38,7 +38,7 @@ A factory that does not answer, or that refuses it, is said so once on the
 standard error, and the command's own code is kept: a build is never failed
 for being measured."
         ),
-        "otlp" | "opentelemetry" | "otel" => format!(
+        "otlp" | "opentelemetry" | "otel" | "telemetry" => format!(
             "POST /api/otlp/<project>/v1/traces
 POST /api/otlp/<project>/v1/metrics
 POST /api/otlp/<project>/v1/logs
@@ -46,6 +46,13 @@ GET  /api/otlp/<project>
 PUT  /api/otlp/<project>
 GET  /api/projects/<project>/telemetry/captured?signal=spans&from=&to=
 POST /api/projects/<project>/telemetry/captured/again
+{cli} telemetry <project>
+{cli} telemetry on|off <project>
+{cli} telemetry service <project> <service> [--withdraw]
+{cli} telemetry setting <project>
+{cli} telemetry set <project> [--written N] [--received N] [--events N] [--level L|usual] [--tables N] [--capture on|off] [--capture-days N] [--capture-bytes N] [--redaction <json>]
+{cli} telemetry captured <project> --signal spans|metrics|logs [--from MS] [--to MS] [--out FILE]
+{cli} telemetry replay <project> [--from MS] [--to MS]
 
 Where an application sends its OpenTelemetry over HTTP: its spans, metric
 points and log records, in protobuf (`application/x-protobuf`) or JSON
@@ -65,11 +72,10 @@ so, each item a row known by its `id`, so an item sent again changes its row
 and never adds one. Their contracts are parts of the factory
 (`telemetry/spans.toml` and its two siblings in the application project),
 changed as any part is. A project's telemetry is switched on by a person who
-holds what its key holds: `{cli} api PUT /api/projects/shop/telemetry --body
-'{{\"on\": true}}'` sets its three pipelines from the parts, and makes the key
+holds what its key holds: `{cli} telemetry on shop` sets its three pipelines from the parts, and makes the key
 `otel-shop`, which holds the three scopes above and nothing else, and is shown
 in that answer once (`token`): nothing keeps it, so give it to the application
-then, or roll it later (`{cli} keys`, then `{cli} key roll <id>`). Off (`{{\"on\": false}}`) pauses the
+then, or roll it later (`{cli} keys`, then `{cli} key roll <id>`). Off (`{cli} telemetry off shop`) pauses the
 three, keeps their rows, and withdraws the key, and every service key with it.
 
 One key a project is the usual. A project whose telemetry is on may also have
@@ -77,14 +83,15 @@ a key for each of its services, which sends its signals as that
 `service.name` and nothing else, made by a person who holds the project's
 signals and shown once (`token`):
 
-  {cli} api POST /api/projects/shop/telemetry/keys --body '{{\"service\": \"checkout\"}}'
-  {cli} api GET /api/projects/shop/telemetry
-  {cli} api DELETE /api/projects/shop/telemetry/keys/checkout
+  {cli} telemetry service shop checkout
+  {cli} telemetry shop
+  {cli} telemetry service shop checkout --withdraw
 
 It is `otel-shop/checkout`, holding `emit:otel.spans.shop/checkout` and its
 two siblings, so a key made with `{cli} key --scope` holding those three is
 one too. A service is 1 to 100 letters, digits, `-`, `_` or `.`; one a
-service is out at a time, rolled as any key is. The `GET` lists each with who
+service is out at a time, rolled as any key is. `{cli} telemetry shop` says
+the switch, each table and its pipeline, the key, and lists each with who
 made it, when, and when it last sent something kept (`used`). A request it
 sends with an item of another service, or of none, is refused whole (403),
 nothing of it written: send each service's with its own key, or a
@@ -106,7 +113,8 @@ rest counted as rejected in the answer's partial success. A log less severe
 than the least any of the project's logs tables asks (each its `where` of
 `severity` `at_least`, or where it says none the project's own level, `warn`
 unless said) is left out, and never under the project's own level where it
-says one: `GET` says it as `floor`. `\"level\": null` lets the project's own go.
+says one: `{cli} telemetry setting` says it as the least kept as it comes.
+`--level usual` lets the project's own go.
 
 What a project's signals may write, each on its own: 256 KiB a minute, holding
 4 MiB; 8 MiB a minute received, holding 8 MiB; and 60 events a minute, holding
@@ -123,9 +131,9 @@ The rates, the level and how many tables may fill from each signal
 a round of every event) are the project's setting, read by whoever may read
 the project and set by whoever may change it, said as `otlp.set`:
 
-  {cli} api GET /api/otlp/shop
-  {cli} api PUT /api/otlp/shop --body '{{\"written_per_minute\": 1048576, \"level\": \"info\"}}'
-  {cli} api PUT /api/otlp/shop --body '{{\"events_per_minute\": 600}}'
+  {cli} telemetry setting shop
+  {cli} telemetry set shop --written 1048576 --level info
+  {cli} telemetry set shop --events 600
 
 Everything a request says is redacted as it is read, before an item, an event
 or a row is made of it. Each of the project's own secrets (those its
@@ -141,7 +149,7 @@ the project's (`hash:` and 16 hex digits), never the value. A request's first
 event says how many values each rule masked, dropped and hashed, never what,
 and the setting's `redacted` says the last of each signal:
 
-  {cli} api PUT /api/otlp/shop --body '{{\"redaction\": {{\"patterns\": {{\"emails\": false}}, \"allowed\": [\"user.id\", \"region\"], \"hashed\": [\"user.id\"]}}}}'
+  {cli} telemetry set shop --redaction '{{\"patterns\": {{\"emails\": false}}, \"allowed\": [\"user.id\", \"region\"], \"hashed\": [\"user.id\"]}}'
 
 A project may also capture what it receives: each request kept as it came,
 redacted as above (what was read of it, written again as OpenTelemetry's JSON,
@@ -156,21 +164,21 @@ night deletes a day's captures once its every request is older than the
 days, and they go with the project deleted for good; a copy of the factory
 does not carry them.
 
-  {cli} api PUT /api/otlp/shop --body '{{\"capture\": {{\"on\": true, \"days\": 3}}}}'
+  {cli} telemetry set shop --capture on --capture-days 3
 
 Whoever may read the project's records downloads a window of one signal, a
 request a line of OpenTelemetry's JSON in the order they came (`from` and
 `to` in milliseconds, to the second; all that is kept where neither is said),
 the file a tool that replays OTLP's JSON reads, or what is posted again a
 line at a time to another factory's `/api/otlp/<project>/v1/<signal>`.
-Whoever may write them has a window read again (`{{\"from\": …, \"to\": …}}`,
+Whoever may write them has a window read again (`--from` and `--to`,
 each if wanted): each request made into items by the setting as it is now
 (its hashing aside), said again on its signal's topic for the pipelines to
 make rows of by their contracts as they are now, an item's row written again
 and never twice; `otlp.captured.read` says when it is done and how much:
 
-  {cli} api GET '/api/projects/shop/telemetry/captured?signal=spans' > spans.jsonl
-  {cli} api POST /api/projects/shop/telemetry/captured/again --body '{{}}'
+  {cli} telemetry captured shop --signal spans --out spans.jsonl
+  {cli} telemetry replay shop
 
 Every refusal is an OpenTelemetry `Status` in the request's own encoding: 401
 with no key or a key that is no longer good, 403 for a key that may not say

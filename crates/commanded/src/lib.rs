@@ -6,7 +6,7 @@
 //! `flagged`), blueprints, runs and comparisons (`behaved`, `ran`,
 //! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), what a
 //! table is about and its Analytics (`rowed`, `analysed`), its automations (`automated`), a service's log and the
-//! search index (`watched`), and elevating
+//! search index (`watched`), a project's telemetry (`telemetried`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -53,6 +53,7 @@ pub mod reacted;
 pub mod rowed;
 pub mod shown;
 pub mod signins;
+pub mod telemetried;
 pub mod topics;
 pub mod watched;
 pub mod workspaces;

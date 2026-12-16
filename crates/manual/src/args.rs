@@ -55,6 +55,17 @@ const TAKES_VALUE: &[&str] = &[
     "record",
     // How many of a service's last lines are read (`services log --tail`).
     "tail",
+    // What a project's telemetry is held to, and the signal of its captures (`telemetry set`, `telemetry captured`).
+    "level",
+    "written",
+    "received",
+    "events",
+    "tables",
+    "capture",
+    "capture-days",
+    "capture-bytes",
+    "redaction",
+    "signal",
     // The relation whose rows name a row (`record named <record> --table … --field …`).
     "table",
     "duplicate-of",

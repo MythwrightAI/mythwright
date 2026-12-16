@@ -123,6 +123,7 @@ mod stores;
 mod studied;
 mod styled;
 mod tableread;
+mod telemetried;
 mod telemetrykeys;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
