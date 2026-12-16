@@ -16,6 +16,7 @@ mod decisions;
 mod general;
 mod generations;
 mod glossary;
+mod headless;
 mod homes;
 // Unix's: what stands in for a build here is that system's (programs
 // called with no ending), and the commands an install puts on a path

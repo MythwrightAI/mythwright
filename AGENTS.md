@@ -521,6 +521,14 @@ When a gate fails it says why it exists.
   client or `mw`'s help, each code word is in the sources, each place is
   there. A rename on either side that misses the glossary fails, naming the
   row: change the row with the rename.
+- **What the client does, `mw` does by a named command** (`headless`).
+  Every route the client calls is sent by a command of `crates/cli` or
+  `crates/commanded`, or listed in `docs/api/headless.md` under why not:
+  the client's own plumbing, served to a browser only, reached another
+  way, or still to close. What is still to close only shrinks (its room,
+  `HEADLESS_ROOM` in `xtask/src/gates.rs`, only goes down), so a new
+  route the client calls is given its command. A file of the client that
+  keeps something in the browser alone is listed there with what it keeps.
 
 The `ui` gate type-checks, tests and builds the client.
 

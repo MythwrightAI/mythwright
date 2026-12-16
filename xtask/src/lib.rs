@@ -38,7 +38,9 @@
 //! `prose` finds the walls of prose in the public guides and says what the
 //! `prose` gate makes of them, given the room each file has. `written`
 //! reads the `WRITE_…=1 cargo test …` commands the guides for agents name
-//! and says which no longer match the suites.
+//! and says which no longer match the suites. `headless` says which routes
+//! the client calls no command sends, reading the sources with `sent`, which
+//! reads a request's path and method from the literals `lexed` finds.
 
 pub mod brought;
 pub mod changes;
@@ -46,9 +48,11 @@ pub mod clock;
 pub mod costs;
 pub mod crowd;
 pub mod generations;
+pub mod headless;
 pub mod homes;
 pub mod json;
 pub mod left;
+pub mod lexed;
 pub mod menu;
 pub mod notices;
 pub mod package;
@@ -57,7 +61,9 @@ pub mod prose;
 pub mod rate;
 pub mod reached;
 pub mod searched;
+pub mod sent;
 pub mod sha256;
+pub mod shaped;
 pub mod sharing;
 pub mod shipped;
 pub mod tools;
