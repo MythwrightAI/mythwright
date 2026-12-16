@@ -833,19 +833,25 @@ there, add a row to the project's third table, `segments`. A row names
 one small thing (a *segment*), the stage whose list it joins, and where
 in that list it goes.
 
-For example, run the project's tests before anybody looks at a card:
+For example, run the project's tests once a card's work is kept, before
+it is handed on to be looked at:
 
 ```sh
-mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test'
+mw record add shop segments title=Tests stage=work order=25 does=std/run command='cargo test'
 ```
 
-A card that comes to `review` is now handed to `std/run` first, which
-runs the command where the card was worked:
+Where cards are worked, the usual list is the work (10), keeping it (20)
+and sending it (30), so a row at 25 runs on what was kept. `std/run` runs
+the command where the card was worked:
 
 - If the command passes, the card goes on to be reviewed.
-- If it fails, the card goes back to whoever worked it, with the end of
-  what was printed. It is counted as a card sent back is, and nobody is
-  asked to look.
+- If it fails, the card is given to whoever worked it again, with the end
+  of what was printed. It is counted as a card sent back is, and nobody
+  is asked to look.
+
+A row can sit before a review as well (`stage=review order=5`). It is
+gone through also where nobody of the fleet reviews: the card waits for
+a person only once the row has passed it.
 - With `with=fails=left`, a failing card is left in the column for a
   person instead, and the channel says why.
 
@@ -982,7 +988,7 @@ A row that runs a command may name a table to keep each run in
 card, and each run, passed or failed, is a row of `test-runs`:
 
 ```sh
-mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test' record_to=test-runs
+mw record add shop segments title=Tests stage=work order=25 does=std/run command='cargo test' record_to=test-runs
 ```
 
 The table is made the first time a run is kept, as a table of the
@@ -1036,7 +1042,7 @@ twenty minutes is told to whoever the project's `tells` names for `slow`.
 That is whoever applied the fleet, unless a row of `tells` says otherwise:
 
 ```sh
-mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test' warn_after=20m
+mw record add shop segments title=Tests stage=work order=25 does=std/run command='cargo test' warn_after=20m
 mw record add shop tells title=lead whom=@grace of=slow
 ```
 

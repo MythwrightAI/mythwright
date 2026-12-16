@@ -233,6 +233,7 @@ mod followedup;
 mod following;
 mod forgotten;
 mod found;
+mod gated;
 mod gatesopened;
 mod gathered;
 mod gitpage;

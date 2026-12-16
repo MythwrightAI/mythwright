@@ -674,10 +674,10 @@ where the stage's row says `merge`, as the review stage's does. A row that
 says `by_hand: leave` leaves it on its branch for you.
 
 Anything more done with a card is a row in a third table, `segments`. For
-example, the project's tests can run before anybody looks at a card (`mw
-record add shop segments title=Tests stage=review order=5 does=std/run
-command='cargo test'`). A card that fails them goes back with what they
-printed.
+example, the project's tests can run once the work is kept and before the
+card is handed on (`mw record add shop segments title=Tests stage=work
+order=25 does=std/run command='cargo test'`). A card that fails them goes
+back to its worker with what they printed.
 
 If the daemon is stopped while agents have cards, the work goes on once it
 starts again. All of it is done by blueprints that ship, and one of your

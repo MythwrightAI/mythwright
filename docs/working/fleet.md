@@ -991,7 +991,11 @@ channel says what its agents are held to (`docs/working/channels.md`,
   for, do the usual. What a card is owed says, in one call, which thing is
   begun and whether anything comes first (`lists` of `review.owed` and
   `work.owed`, i.e. `agents::begun::first`, with cases); the list is gone
-  through before a review or plan only then.
+  through before a review or plan only then. Where nobody of the fleet
+  reviews (`review.owed` says `person`), it is gone through all the same,
+  and the card waits for a person only once the list comes to the review
+  (`std/reviewing` 22). Version 21 skipped it there and said nothing, so
+  no comparison was raced: it never ran the list for those cards.
 - What comes next, what a segment is handed, what a command's exit means,
   and what is wrong with a list are blocks that know no card or stage
   (`agents::segments`: `segments.next`, `fitted`, `segments.ran`,
