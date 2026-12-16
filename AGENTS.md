@@ -233,10 +233,10 @@ architectural decisions made, each with its reasons and the alternatives
 that lost. A proposal that goes against an accepted decision says so,
 names it, and argues for a new decision that supersedes it; it never
 reverses one quietly. Read [docs/philosophy/](docs/philosophy/README.md)
-first of all: the ideas every design is held to (anything can be changed
-by the person who runs it; everything can be observed, past, present and
-future; the factory's behaviour is flexible, a change holding near
-instantly). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
+first of all: the ideas every design is held to (first, behaviour is
+configured, never hardcoded; anything can be changed by the person who
+runs it; everything can be observed, past, present and future; the
+factory's behaviour is flexible, a change holding near instantly). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
 
 ## What it is made of
 

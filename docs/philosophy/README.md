@@ -8,6 +8,12 @@ what it asks of the program and how to tell whether a change keeps to it.
 what those choices serve. A decision may cite the principle it follows. A design that works against a principle
 says so, and the owner decides.
 
+## First of all
+
+- **Behaviour is configured, never hardcoded** ([0004](0004-behaviour-is-configured-never-hardcoded.md)). What the
+  factory does is a setting, a row or a blueprint a person can change without a release. Rust holds primitives and
+  safety, never policy. Every design is read against this before anything else.
+
 ## Reading it
 
 - Read it before you propose anything new, and before a council review: a design is judged against these as well as
@@ -29,6 +35,7 @@ and what it said before is kept under *Earlier*.
 
 | Principle | Short | Date |
 |---|---|---|
+| [0004](0004-behaviour-is-configured-never-hardcoded.md) | Behaviour is configured, never hardcoded: the first principle | 2026-12-16 |
 | [0001](0001-anything-can-be-changed.md) | Anything can be changed: the factory is the person's to hack | 2026-12-08 |
 | [0002](0002-everything-can-be-observed.md) | Everything can be observed: past, present and future | 2026-12-08 |
 | [0003](0003-the-factorys-behaviour-is-flexible.md) | The factory's behaviour is flexible, and a change to it holds near instantly | 2026-12-08 |
