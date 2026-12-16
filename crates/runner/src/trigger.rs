@@ -926,6 +926,7 @@ impl Handler {
             finished: None,
             steps: Vec::new(),
             archived: None,
+            unwritten: None,
         };
         let id = run.id.clone();
         let store = &self.engine.inner.store;

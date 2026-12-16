@@ -17,6 +17,7 @@ import { placing } from './sametab.tsx';
 import { peekRow, useRowPeekKeys } from './rowpeek.tsx';
 import { ProcessesPanel } from './processes.tsx';
 import { Badge, Pills, Prose, useEvents } from '../ui.tsx';
+import { unwritten } from '../gave.ts';
 import { duration, when } from '../util.ts';
 import { actorNamed } from '../actornamed.ts';
 import { CONDUCTED, conductedLine, conductorActor } from '../conductors.ts';
@@ -172,7 +173,7 @@ export function Activity() {
                     </td>
                     <td class="num">{run.finished ? duration(run.finished - run.started) : ''}</td>
                     <td class="error-text truncate" style="max-width:340px">
-                      {run.error}
+                      {unwritten(run, when) ?? run.error}
                     </td>
                   </tr>
                 ))}

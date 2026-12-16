@@ -57,6 +57,8 @@ export interface Run {
   kept_from?: boolean;
   /** What its steps printed, and what was said of each as it went, was let go after the days the factory keeps it, in the daemon's words. */
   let_go?: string;
+  /** What of it the journal does not take, while it is tried again: how it ended, or what came of a step. */
+  unwritten?: { what: string; why: string; since: number };
 }
 
 /** No more of it than this is said in a line. */
@@ -124,6 +126,13 @@ export function anyResult(steps: Pick<Step, 'error' | 'tolerated' | 'output'>[])
 export function keptFrom(run: Pick<Run, 'kept_from'>): string | null {
   if (!run.kept_from) return null;
   return 'What set this run off is kept from you, so what its steps gave, why any failed and what they wrote are not shown.';
+}
+
+/** What is said of a run the journal does not take all of yet, which reads as running for it, with why; nothing for any other. */
+export function unwritten(run: Pick<Run, 'unwritten'>, when: (at: number) => string): string | null {
+  const of = run.unwritten;
+  if (!of) return null;
+  return `${of.what.charAt(0).toUpperCase()}${of.what.slice(1)} could not be written down (${of.why}). It is tried again since ${when(of.since)}, and the run reads as running until then.`;
 }
 
 /** What is said over the steps of a run whose steps' detail was let go, as the daemon says it; nothing for one whose detail is kept. */

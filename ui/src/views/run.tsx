@@ -21,7 +21,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { api } from '../api.ts';
 import type { LogLine, Run } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { anyResult, keptFrom, letGo, resultOf } from '../gave.ts';
+import { anyResult, keptFrom, letGo, resultOf, unwritten } from '../gave.ts';
 import { stepSays } from '../runsaid.ts';
 import type { Drawn } from '../runsaid.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
@@ -85,6 +85,7 @@ export function RunDetail({ id, step, onStep, drawn, foot }: RunDetailProps) {
           <WithRunning text={run.error} />
         </pre>
       )}
+      {unwritten(run, when) && <p class="error-text run-unwritten">{unwritten(run, when)}</p>}
       {kept && <p class="faint">{kept}</p>}
       {gone && <p class="faint run-let-go">{gone}</p>}
       <div class="panel">

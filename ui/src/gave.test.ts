@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { anyResult, brief, keptFrom, letGo, resultOf } from './gave.ts';
+import { anyResult, brief, keptFrom, letGo, resultOf, unwritten } from './gave.ts';
 
 test('a step that gave nothing says nothing', () => {
   for (const nothing of [null, undefined, '', {}, []]) assert.equal(brief(nothing), '');
@@ -55,4 +55,12 @@ test('a run whose reader may not be told what set it off says so, and one read w
 test('a run whose steps\' detail was let go says so in the daemon\'s words, and one whose detail is kept says nothing', () => {
   assert.equal(letGo({}), null);
   assert.equal(letGo({ let_go: 'what its steps printed was let go after a day' }), 'What its steps printed was let go after a day.');
+});
+
+test('a run whose ending the journal does not take says so and why, since it reads as running, and any other says nothing', () => {
+  assert.equal(unwritten({}, String), null);
+  assert.equal(
+    unwritten({ unwritten: { what: 'how it ended', why: 'the disk is full', since: 7 } }, (at) => `minute ${at}`),
+    'How it ended could not be written down (the disk is full). It is tried again since minute 7, and the run reads as running until then.',
+  );
 });

@@ -49,6 +49,7 @@ A wait kept where it listens from in memory for a moment, and a restart in that 
 
 ## Consequences
 
+- A run that waits so reads as running. It says what it waits for and why, wherever a person looks at it.
 - A factory whose disk is full stands still where it is for a while, and goes on by itself once there is room.
 - An answer with waits in it begins its other steps one write later than it did.
 - What else the runner writes is asked the same way where something rests on it. What it lets go of is listed with its

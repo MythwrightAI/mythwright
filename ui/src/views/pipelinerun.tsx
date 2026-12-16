@@ -23,7 +23,7 @@ import { hrefOf, linkTo } from '../address.ts';
 import { api, ApiError } from '../api.ts';
 import type { Graph, Instance, Run, Step } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { keptFrom, letGo } from '../gave.ts';
+import { keptFrom, letGo, unwritten } from '../gave.ts';
 import { namesOf } from '../envsheld.ts';
 import { KEPT_HERE, listTable, offerOnce } from '../listviews.ts';
 import { rowsWritten } from '../made.ts';
@@ -249,6 +249,7 @@ export function PipelineRun({ id }: { id: string }) {
             <WithRunning text={run.error} />
           </pre>
         )}
+        {unwritten(run, when) && <p class="error-text run-unwritten">{unwritten(run, when)}</p>}
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}

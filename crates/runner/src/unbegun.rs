@@ -185,7 +185,8 @@ impl Engine {
         let says = vec![to_say("instance.update_failed", self.process_source(live), said)];
         let now = self.inner.own.now_ms();
         let looks = previous.before.as_ref().is_some_and(|stood| stood.below);
-        if store.go_back(&live.id, previous, message, now, says).await.unwrap_or(false) {
+        let write = || store.go_back(&live.id, previous.clone(), message.clone(), now, says.clone());
+        if self.until_kept(write).await.unwrap_or(false) {
             trigger::arm(self, live, Vec::new());
             // A look owed from before what could not be begun is owed still.
             if looks {
@@ -217,7 +218,8 @@ impl Engine {
         // Written as failed and said to be, in one write. Stopped
         // meanwhile, it is stopped, and whoever stopped it said so.
         let says = vec![to_say("instance.failed", source.clone(), failed)];
-        if !store.fail_process(&live.id, error.clone(), true, now, says).await.unwrap_or(false) {
+        let write = || store.fail_process(&live.id, error.clone(), true, now, says.clone());
+        if !self.until_kept(write).await.unwrap_or(false) {
             return;
         }
         self.teardown(&live.id).await;
@@ -272,6 +274,7 @@ impl Engine {
                         finished: None,
                         steps: Vec::new(),
                         archived: None,
+                        unwritten: None,
                     })
                     .await?;
                 (id, Vec::new())

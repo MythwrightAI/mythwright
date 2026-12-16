@@ -282,7 +282,7 @@ async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
             return Ok(());
         }
         let save = || cx.engine.save_checkpoint(&cx.run_id, call.step, value.clone());
-        crate::refused::kept(journal, Patience::Intent, Some(cut), save).await.map_err(|why| {
+        crate::refused::kept(&cx.engine, Patience::Intent, Some(cut), save).await.map_err(|why| {
             ActionError::new(format!(
                 "where it listens from could not be written down, so it asked nothing: {why}"
             ))

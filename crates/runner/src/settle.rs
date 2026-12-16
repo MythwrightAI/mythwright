@@ -507,11 +507,15 @@ impl Engine {
             );
             let says = vec![to_say("instance.finished", self.process_source(&live), said)];
             let (engine, here, now) = (self.clone(), live.clone(), self.inner.own.now_ms());
-            let still = Box::new(move || {
-                here.generation.load(Ordering::SeqCst) == generation
-                    && !engine.inner.stops.under_way(&here.id)
-            });
-            let rested = self.inner.store.rest_process(&id, now, still, says).await.unwrap_or(false);
+            let still = || -> Box<dyn Fn() -> bool + Send> {
+                let (engine, here) = (engine.clone(), here.clone());
+                Box::new(move || {
+                    here.generation.load(Ordering::SeqCst) == generation
+                        && !engine.inner.stops.under_way(&here.id)
+                })
+            };
+            let write = || self.inner.store.rest_process(&id, now, still(), says.clone());
+            let rested = self.until_kept(write).await.unwrap_or(false);
             drop(turn);
             if rested {
                 self.forget(&id);

@@ -94,6 +94,12 @@ pub(crate) struct Inner {
     workdir_uses: Arc<Mutex<Option<WorkdirUses>>>,
     tasks: Mutex<Vec<AbortHandle>>,
     halting: AtomicBool,
+    /// Cancelled as it is halted: for what waits that is no task of its
+    /// own, or is to be let go of before its task next comes to be run.
+    pub halted: Cancel,
+    /// What its runs wait to have written and the journal refuses, by the
+    /// run and what it is ([`crate::refused`]): nowhere but here.
+    pub unwritten: Mutex<std::collections::BTreeMap<(String, String), runs::Unwritten>>,
     /// Held while an instance is looked for by its key and, when there is
     /// none, made: two who ask for the same key at once are answered by
     /// one instance, never by one each.
@@ -283,6 +289,8 @@ impl Engine {
                 workdir_uses: Arc::default(),
                 tasks: Mutex::default(),
                 halting: AtomicBool::new(false),
+                halted: Cancel::new(),
+                unwritten: Mutex::default(),
                 making: tokio::sync::Mutex::new(()),
                 calls: Default::default(),
                 stops: Default::default(),
@@ -326,6 +334,8 @@ impl Engine {
                 workdir_uses: inner.workdir_uses.clone(),
                 tasks: Mutex::default(),
                 halting: AtomicBool::new(inner.halting.load(Ordering::SeqCst)),
+                halted: Cancel::new(),
+                unwritten: Mutex::default(),
                 making: tokio::sync::Mutex::new(()),
                 calls: Default::default(),
                 stops: Default::default(),
@@ -808,6 +818,7 @@ impl Engine {
     /// Halts this conductor and no other.
     pub(crate) fn halt_own(&self) {
         self.inner.halting.store(true, Ordering::SeqCst);
+        self.inner.halted.cancel();
         // Kept, for whoever waits until each is gone ([`Engine::halted_one`]).
         for task in self.inner.tasks.lock().expect("engine lock").iter() {
             task.abort();
@@ -868,7 +879,9 @@ impl Engine {
 
     /// A run with its steps.
     pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
-        self.keeper(process).await.inner.store.runs(process, limit).await
+        let keeper = self.keeper(process).await;
+        let runs = keeper.inner.store.runs(process, limit).await?;
+        Ok(runs.into_iter().map(|run| keeper.with_unwritten(run)).collect())
     }
 
     /// The definitions an instance has been given, the latest first.

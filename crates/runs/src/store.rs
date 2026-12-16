@@ -294,6 +294,22 @@ pub struct RunInfo {
     pub steps: Vec<StepInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archived: Option<crate::archive::Archived>,
+    /// What of it the journal refuses to keep, while it is asked again:
+    /// said by the conductor that runs it, and in no row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unwritten: Option<Unwritten>,
+}
+
+/// Something of a run that could not be written down yet.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Unwritten {
+    /// What, in words that follow "could not be written down": how it
+    /// ended, what came of a step.
+    pub what: String,
+    /// Why the journal last refused it.
+    pub why: String,
+    /// When it was first refused.
+    pub since: i64,
 }
 
 #[derive(Clone, Debug, Serialize)]

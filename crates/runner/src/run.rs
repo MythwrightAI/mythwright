@@ -105,7 +105,7 @@ impl Engine {
         let unwritten: Vec<StepInfo> =
             held.into_iter().filter(|one| !run.steps.iter().any(|step| step.step == one.step)).collect();
         run.steps.extend(unwritten);
-        Ok(Some(run))
+        Ok(Some(self.with_unwritten(run)))
     }
 }
 
@@ -230,7 +230,7 @@ impl RunCx {
                 let store = &self.engine.inner.store;
                 let began = std::time::Instant::now();
                 let write = || store.put_step_saying(&record, held);
-                match refused::kept(self.engine.own(), patience, cut, write).await {
+                match self.kept_of(&record.step, patience, cut, write).await {
                     Ok(()) if beside || only_beside => {
                         let took = began.elapsed().as_secs_f64() * 1000.0;
                         self.engine.own().measure(crate::held::BESIDE, &[], took, true);
@@ -307,6 +307,27 @@ impl RunCx {
         }
     }
 
+    /// Asks for a step's record for as long as `patience` says; what came
+    /// of a step is shown with its run while it is refused, since a person
+    /// reads the step as at work until it is kept.
+    async fn kept_of<W>(
+        &self,
+        step: &StepInfo,
+        patience: Patience,
+        cut: Option<&Cancel>,
+        write: impl Fn() -> W,
+    ) -> kernel::Result<()>
+    where
+        W: Future<Output = kernel::Result<()>>,
+    {
+        match patience {
+            Patience::Answer => {
+                self.kept_shown(patience, &format!("what came of `{}`", step.step), write).await
+            }
+            _ => refused::kept(&self.engine, patience, cut, write).await,
+        }
+    }
+
     /// Says that a step of this run was passed over (its `when` did not
     /// hold, or its run ended before its turn), and has that written down,
     /// without a write of its own where it can be.
@@ -365,7 +386,7 @@ impl RunCx {
         let held = &self.live.held;
         if self.kept() && held.any(&self.run_id) {
             let write = || self.engine.inner.store.put_held_saying(&self.run_id, held);
-            let _ = refused::kept(self.engine.own(), Patience::Answer, None, write).await;
+            let _ = refused::kept(&self.engine, Patience::Answer, None, write).await;
         }
     }
 
@@ -831,7 +852,7 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
     // nothing else ends the run, and nobody is told that it ended before
     // that is kept.
     let (ending, store) = (Arc::new(Mutex::new(ending)), &engine.inner.store);
-    let written = refused::kept(journal, Patience::Ending, None, || store.end_run_by(&ending)).await;
+    let written = cx.kept_shown(Patience::Ending, "how it ended", || store.end_run_by(&ending)).await;
     // Held until they are there to be read, so that nobody who asks in
     // between is told the run had no steps.
     cx.live.held.written(&cx.run_id);

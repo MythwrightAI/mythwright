@@ -9,38 +9,50 @@
 //! and whoever asked goes no further, as with everything else that is
 //! under way when a daemon stops.
 
-use journal::Journal;
 use kernel::{Cancel, Error, Result};
 use runs::again::{Patience, gone};
-use runs::{StepInfo, StepStatus};
+use runs::{RunInfo, StepInfo, StepStatus, Unwritten};
 use serde_json::{Value, json};
 
 use crate::engine::Engine;
 use crate::run::RunCx;
 use crate::step::StepResult;
 
+/// Why a write was not kept.
+enum Lost {
+    /// Refused, for as long as it was worth asking.
+    Refused(Error),
+    /// The daemon is going: its conductor was halted, its journal shut or
+    /// its database ended. Not asked again, however long was left.
+    Going(Error),
+}
+
 /// Asks for `write` until it is kept, or gives up as `patience` says, or
-/// as `cut` is cancelled while it waits: then with why it was refused.
-pub(crate) async fn kept<T, W>(
-    journal: &Journal,
+/// as `cut` is cancelled while it waits; `told` hears of each refusal.
+/// What waits here is let go of at once as the daemon stops.
+async fn asks<T, W>(
+    engine: &Engine,
     patience: Patience,
     cut: Option<&Cancel>,
+    told: impl Fn(&Error),
     write: impl Fn() -> W,
-) -> Result<T>
+) -> std::result::Result<T, Lost>
 where
     W: Future<Output = Result<T>>,
 {
+    let journal = engine.own();
     let mut times = 0;
     loop {
         let refused = match write().await {
             Ok(wrote) => return Ok(wrote),
             Err(refused) => refused,
         };
-        if gone(&refused.message) {
-            return std::future::pending().await;
+        if gone(&refused.message) || engine.is_halting() || journal.is_shut() {
+            return Err(Lost::Going(refused));
         }
+        told(&refused);
         times += 1;
-        let Some(wait) = patience.wait(times) else { return Err(refused) };
+        let Some(wait) = patience.wait(times) else { return Err(Lost::Refused(refused)) };
         let cancelled = async {
             match cut {
                 Some(cut) => cut.cancelled().await,
@@ -48,13 +60,91 @@ where
             }
         };
         tokio::select! {
+            biased;
+            () = engine.inner.halted.cancelled() => return Err(Lost::Going(refused)),
+            () = journal.shut() => return Err(Lost::Going(refused)),
+            () = cancelled => return Err(Lost::Refused(refused)),
             () = journal.clock().sleep(wait) => {}
-            () = cancelled => return Err(refused),
         }
     }
 }
 
+/// A write that a run's steps rest on: kept, or refused for as long as it
+/// was worth asking. As the daemon goes it answers nothing, as nothing
+/// else that is under way does then: whoever asked goes no further, and is
+/// taken up by the next.
+pub(crate) async fn kept<T, W>(
+    engine: &Engine,
+    patience: Patience,
+    cut: Option<&Cancel>,
+    write: impl Fn() -> W,
+) -> Result<T>
+where
+    W: Future<Output = Result<T>>,
+{
+    kept_telling(engine, patience, cut, |_| {}, write).await
+}
+
+async fn kept_telling<T, W>(
+    engine: &Engine,
+    patience: Patience,
+    cut: Option<&Cancel>,
+    told: impl Fn(&Error),
+    write: impl Fn() -> W,
+) -> Result<T>
+where
+    W: Future<Output = Result<T>>,
+{
+    match asks(engine, patience, cut, told, write).await {
+        Ok(wrote) => Ok(wrote),
+        Err(Lost::Refused(why)) => Err(why),
+        Err(Lost::Going(_)) => std::future::pending().await,
+    }
+}
+
+impl RunCx {
+    /// [`kept`], of something this run waits for, `what` in words: while it
+    /// is refused, whoever looks at the run is shown that and why
+    /// ([`RunInfo::unwritten`]), and whoever watches it is told once. The
+    /// journal has the run as going on, and cannot be told otherwise.
+    pub(crate) async fn kept_shown<T, W>(
+        &self,
+        patience: Patience,
+        what: &str,
+        write: impl Fn() -> W,
+    ) -> Result<T>
+    where
+        W: Future<Output = Result<T>>,
+    {
+        let (engine, of) = (&self.engine, (self.run_id.clone(), what.to_string()));
+        let shown = || engine.inner.unwritten.lock().expect("engine lock");
+        let told = |why: &Error| {
+            let first = !shown().contains_key(&of);
+            let since = shown().get(&of).map_or_else(|| engine.own().now_ms(), |one| one.since);
+            let one = Unwritten { what: what.to_string(), why: why.message.clone(), since };
+            let said =
+                json!({ "flow": self.flow_id, "blueprint": self.shape.name, "what": what, "why": one.why });
+            shown().insert(of.clone(), one);
+            if first {
+                engine.own().emit_ephemeral("run.unwritten", self.about(None), said);
+            }
+        };
+        let wrote = kept_telling(engine, patience, None, told, write).await;
+        shown().remove(&of);
+        wrote
+    }
+}
+
 impl Engine {
+    /// `run` with what of it the journal would not take, where it is one
+    /// this conductor is asking for still.
+    pub(crate) fn with_unwritten(&self, mut run: RunInfo) -> RunInfo {
+        let unwritten = self.inner.unwritten.lock().expect("engine lock");
+        let of = unwritten.range((run.id.clone(), String::new())..).next();
+        run.unwritten = of.filter(|((id, _), _)| *id == run.id).map(|(_, one)| one.clone());
+        run
+    }
+
     /// Asks for `write` a few times over some seconds ([`Patience::Intent`]),
     /// for what is better kept than not and does not stop whoever asks:
     /// what is lost where it never is, is said beside each in the runner
@@ -63,7 +153,7 @@ impl Engine {
     where
         W: Future<Output = Result<T>>,
     {
-        kept(self.own(), Patience::Intent, None, write).await
+        self.answered(Patience::Intent, write).await
     }
 
     /// Asks for `write` for as long as there is a journal to ask
@@ -73,7 +163,18 @@ impl Engine {
     where
         W: Future<Output = Result<T>>,
     {
-        kept(self.own(), Patience::Ending, None, write).await
+        self.answered(Patience::Ending, write).await
+    }
+
+    /// Answered as the daemon goes too, with why: whoever asks may be no
+    /// task of the conductor's, and would wait for nothing.
+    async fn answered<T, W>(&self, patience: Patience, write: impl Fn() -> W) -> Result<T>
+    where
+        W: Future<Output = Result<T>>,
+    {
+        asks(self, patience, None, |_| {}, write).await.map_err(|lost| match lost {
+            Lost::Refused(why) | Lost::Going(why) => why,
+        })
     }
 }
 

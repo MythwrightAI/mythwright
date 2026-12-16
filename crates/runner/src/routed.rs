@@ -73,11 +73,13 @@ pub(crate) async fn recent_runs(
     project: Option<String>,
 ) -> Result<Vec<RunInfo>> {
     if engine.inner.set.alone() {
-        return engine.inner.store.recent_runs(limit, project).await;
+        let all = engine.inner.store.recent_runs(limit, project).await?;
+        return Ok(all.into_iter().map(|run| engine.with_unwritten(run)).collect());
     }
     let mut all = Vec::new();
     for one in of(engine, project.as_deref()).await? {
-        all.extend(one.inner.store.recent_runs(limit, project.clone()).await?);
+        let theirs = one.inner.store.recent_runs(limit, project.clone()).await?;
+        all.extend(theirs.into_iter().map(|run| one.with_unwritten(run)));
     }
     all.sort_by_key(|one| std::cmp::Reverse(one.started));
     all.truncate(limit);

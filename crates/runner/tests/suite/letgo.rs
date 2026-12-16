@@ -20,16 +20,26 @@ const LET_GO: &[(&str, &str, usize, &str)] = &[
         "asked for as long as there is a journal: nothing is done of a stop before",
     ),
     ("unbegun.rs", "taken_down", 1, "asked for as long as there is a journal"),
+    (
+        "unbegun.rs",
+        "fail_process",
+        1,
+        "asked for as long as there is a journal; no, where it was stopped meanwhile",
+    ),
+    (
+        "unbegun.rs",
+        "go_back",
+        1,
+        "asked for as long as there is a journal; no, where it was stopped meanwhile",
+    ),
+    ("settle.rs", "rest_process", 1, "asked for as long as there is a journal; no, where it is not at rest"),
     // Tried for a while, and gone on without.
     (
         "hooks.rs",
-        "save_stop",
+        "put_down",
         1,
-        "tried for ten minutes; then an entry of `on_stop` may be done twice after a stop",
+        "tried for ten minutes; then what is done around a step, or as an instance stops, may be done twice",
     ),
-    ("hooks.rs", "save_stop_saying", 1, "the same, and that the entry could not be done is not said"),
-    ("hooks.rs", "save_hooks", 1, "tried for ten minutes; then what is done around a step may be done twice"),
-    ("hooks.rs", "save_hooks_saying", 1, "the same, and that the entry could not be done is not said"),
     (
         "run.rs",
         "put_held_saying",
@@ -138,6 +148,19 @@ const LET_GO: &[(&str, &str, usize, &str)] = &[
 /// What writes in the journal by itself, beside the store's own.
 const JOURNALS: [&str; 5] = ["emit", "emit_here", "kv_set", "emit_once", "pass_on"];
 
+/// What the body of a method of the store's that writes has in it: a statement, a write of the journal's, or one of the
+/// store's own that is either.
+const WRITES: [&str; 8] = [
+    "UPDATE ",
+    "INSERT ",
+    "DELETE ",
+    ".write(",
+    "put(",
+    "| asked(",
+    "set_process_state_with(",
+    "end_run_by(",
+];
+
 fn folder(of: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(of)
 }
@@ -174,13 +197,13 @@ fn writes() -> BTreeSet<String> {
         for method in code.split("pub async fn ").skip(1) {
             let name: String = method.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
             let body = method.split("\n    }\n").next().unwrap();
-            if ["UPDATE ", "INSERT ", "DELETE ", ".write(", "::put("].iter().any(|word| body.contains(word)) {
+            if WRITES.iter().any(|word| body.contains(word)) {
                 all.insert(name);
             }
         }
     }
     // The runner's own, over one of them.
-    all.insert("end_left".into());
+    all.extend(["end_left", "put_down"].map(String::from));
     all
 }
 
@@ -202,7 +225,7 @@ fn statement(code: &str, at: usize) -> &str {
             ')' | '}' | ']' => depth -= 1,
             _ => {}
         }
-        if (c == ';' && depth <= 0) || depth < -1 {
+        if (c == ';' && depth <= 0) || (c == '}' && depth < 0) {
             return &code[from..at + more + 1];
         }
     }
@@ -215,18 +238,14 @@ fn every_write_whose_result_is_let_go_of_is_listed_with_why() {
     assert!(writes.contains("put_step_saying") && writes.contains("set_place"), "{writes:?}");
     let mut found: Vec<(String, String)> = Vec::new();
     for (file, code) in sources(&folder("src")) {
-        for (dot, _) in code.match_indices('.') {
-            let name: String =
-                code[dot + 1..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
-            if !writes.contains(&name) || !code[dot + 1 + name.len()..].starts_with('(') {
-                continue;
-            }
-            let said = statement(&code, dot + 1);
-            let dropped = said.trim_start().starts_with("let _ =")
-                || said.contains(".await.ok()")
-                || said.contains(".await.unwrap_or");
-            if dropped || through(&code, dot) {
-                found.push((file.clone(), name));
+        for name in &writes {
+            for (at, _) in code.match_indices(&format!("{name}(")) {
+                let before = &code[..at];
+                let other =
+                    before.ends_with(|c: char| c.is_alphanumeric() || c == '_') || before.ends_with("fn ");
+                if !other && (dropped(statement(&code, at)) || through(&code, at)) {
+                    found.push((file.clone(), name.clone()));
+                }
             }
         }
     }
@@ -254,16 +273,22 @@ fn every_write_whose_result_is_let_go_of_is_listed_with_why() {
     );
 }
 
-/// Whether the write at `dot` is asked through something that tries it again, whose own answer is let go of on a
-/// later line: `let write = || …;` and then `let _ = ….tried(write)`.
-fn through(code: &str, dot: usize) -> bool {
-    let said = statement(code, dot + 1);
-    let Some(named) = said.trim_start().strip_prefix("let ").and_then(|rest| rest.split(" = ").next()) else {
+/// Whether what a statement asks for is let go of where it was refused.
+fn dropped(said: &str) -> bool {
+    said.trim_start().starts_with("let _ =")
+        || [".await.ok()", ".await.unwrap_or"].iter().any(|end| said.contains(end))
+}
+
+/// Whether the write at `at` is named first (`let write = || ...;`) and handed to what tries it again, whose own answer
+/// is let go of.
+fn through(code: &str, at: usize) -> bool {
+    let said = statement(code, at);
+    let Some((name, asks)) = said.trim_start().strip_prefix("let ").and_then(|rest| rest.split_once(" = "))
+    else {
         return false;
     };
-    let after = &code[dot..];
-    let next = after.find("let _ = ").map(|at| statement(after, at + 8));
-    (said.contains("= ||") || said.contains("= async ||"))
-        && next
-            .is_some_and(|next| next.contains(&format!("({named})")) || next.contains(&format!(", {named})")))
+    let handed = [format!("({name}).await"), format!(", {name}).await")];
+    let next = &code[at..];
+    let first = handed.iter().filter_map(|one| next.find(one.as_str())).min();
+    asks.starts_with("||") && first.is_some_and(|first| dropped(statement(next, first)))
 }

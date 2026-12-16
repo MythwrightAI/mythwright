@@ -97,6 +97,6 @@ pub use runs::Asked;
 pub use schema::SMALL;
 pub use store::{
     Below, Definition, InstanceStatus, LOOKED_UP, ProcessInfo, RunInfo, RunStatus, Started, StepInfo,
-    StepStatus, Store, Taken, Version, behaviour_kept,
+    StepStatus, Store, Taken, Unwritten, Version, behaviour_kept,
 };
 pub use together::{Becomes, Done, Ending, Record, Say, to_say};

@@ -234,6 +234,14 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 - A write whose result is let go of is listed with what is lost where it is
   refused. The runner suite's `letgo.rs` reads the source for them (card
   1558). The other crates that write are not read so yet.
+- Each try is further from the one before, a minute apart at most. All of
+  them are let go of at once as the conductor is halted or the journal
+  shuts (`Inner.halted`, `Journal::shut`).
+- A run whose ending, or what came of a step of it, is refused reads as
+  running, and says so and why to whoever looks: `unwritten` of the run in
+  the API, `mw runs`, `mw run` and its page (`RunCx::kept_shown`). It is in
+  the conductor's hand alone. `run.unwritten` tells whoever watches, once,
+  passed on and never kept. Checked by the CLI suite's `unwritten.rs`.
 - That a step was passed over or called off is held for the run's next
   write instead. So is the record of a step that could not be kept
   (`Held::refused`), which its run's ending then writes.

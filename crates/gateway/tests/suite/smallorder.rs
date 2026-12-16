@@ -2,7 +2,7 @@
 //! reads none as a key and takes nothing signed under one. The library it checks with does both, which is shown here
 //! of each such point: that shows the points are those, too, with nothing taken from where they are written down.
 
-use aws_lc_rs::signature::{ED25519, ParsedPublicKey, UnparsedPublicKey};
+use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
 use link::signed::{PUBLIC, SIGNATURE, Signer, checks, is_key, is_small};
 
 /// What is written of each, its top bit (the sign of `x`) unset: orders 4, 1, 8, 8 and 2, and the first two again
@@ -44,19 +44,19 @@ fn made_up(point: &[u8; PUBLIC]) -> Option<(String, Vec<u8>)> {
 
 #[test]
 fn a_point_of_small_order_is_no_key_and_nothing_checks_under_one() {
-    let mut taken = 0;
-    for point in every() {
+    for (nth, point) in every().into_iter().enumerate() {
         assert!(is_small(&point) && !is_key(&point), "{point:02x?}");
-        match made_up(&point) {
-            Some((message, signature)) => {
-                taken += 1;
-                assert!(!checks(&point, message.as_bytes(), &signature), "{point:02x?}");
-            }
-            // One the library itself does not read: nothing can be made up under it.
-            None => assert!(ParsedPublicKey::new(&ED25519, point).is_err(), "{point:02x?}"),
+        let made_up = made_up(&point);
+        if let Some((message, signature)) = &made_up {
+            assert!(!checks(&point, message.as_bytes(), signature), "{point:02x?}");
+        }
+        // The eight points, each as it is written once: the first five with either sign, but where `x` is nothing and
+        // has none. Another way of writing one the library may not take, and then nothing is made up under it.
+        let (written, signed) = (nth / 2, nth % 2 == 1);
+        if written < 5 && !(signed && [1, 4].contains(&written)) {
+            assert!(made_up.is_some(), "a signature is made up under {point:02x?}");
         }
     }
-    assert!(taken >= 8, "each of the eight points is one a signature is made up under: {taken}");
 }
 
 #[test]

@@ -678,6 +678,7 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/run.unwritten.md
 page events/runs.deleted.md
 page events/runs.erased.md
 page events/runs.given_back.md

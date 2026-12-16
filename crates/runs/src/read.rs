@@ -106,6 +106,7 @@ pub(crate) fn read_run(row: &Row<'_>) -> rusqlite::Result<RunInfo> {
         finished: row.get(9)?,
         steps: Vec::new(),
         archived: row.get::<_, Option<String>>(10)?.as_deref().and_then(crate::archive::Archived::at),
+        unwritten: None,
     })
 }
 

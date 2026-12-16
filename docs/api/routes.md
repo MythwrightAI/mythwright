@@ -376,7 +376,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/messages/{id}/offers/{key}` | `channels:read` | One of them, the same. |
 | `POST /api/messages/{id}/offers/{key}` | `blueprints:run` | Takes it: its blueprint applied as whoever asks, through the same door as `POST /api/apply`, looked after by the factory's conductor; or what it began for them already, found by its key (`found`). Says `message.offer.taken`. |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
-| `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
+| `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. Where the journal does not take how it ended or what came of a step, it reads as running, and `unwritten` says `what`, `why` and `since` when it is tried again; so in a list. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
 | `GET /api/pipelines/ran` | `blueprints:read` | What each pipeline that runs (`name`, said once for each) of a `project` came to `since` (milliseconds): when it `last` began, how many began (`today`) and `failed` since, and its `latest` runs, the newest first, as far as 500 runs of each. |

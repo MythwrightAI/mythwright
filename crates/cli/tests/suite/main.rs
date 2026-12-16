@@ -131,6 +131,7 @@ mod typecmd;
 mod unboarded;
 mod unredacted;
 mod unsaid;
+mod unwritten;
 mod updated;
 mod usage;
 mod variables;

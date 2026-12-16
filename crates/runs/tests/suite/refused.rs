@@ -75,7 +75,9 @@ async fn what_is_in_hand_of_an_instance_is_brought_to_its_ending_once_that_is_ke
     let counts = brought.clone();
     let mut ended = ending("first", "one", true);
     ended.becomes = ended.becomes.map(|becomes| Becomes {
-        then: Some(Box::new(move || drop(counts.fetch_add(1, Ordering::SeqCst)))),
+        then: Some(Box::new(move || {
+            counts.fetch_add(1, Ordering::SeqCst);
+        })),
         ..becomes
     });
     let ended = Arc::new(Mutex::new(ended));

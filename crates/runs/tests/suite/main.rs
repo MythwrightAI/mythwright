@@ -98,6 +98,7 @@ fn run(id: &str, of: &str) -> RunInfo {
         finished: None,
         steps: Vec::new(),
         archived: None,
+        unwritten: None,
     }
 }
 
