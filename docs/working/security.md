@@ -1432,7 +1432,8 @@ session. So whoever could have a command run could be the owner.
   `‹secret›` wherever it appears in a text (one shorter than 6 bytes is
   not sought), and bearer tokens, `Authorization` and `Cookie` headers by
   their keys, private key blocks, Luhn-checked card numbers and emails
-  each as its mark unless the project turns that pattern off. A project
+  each as its mark unless the project turns that pattern off. An
+  attribute's name is masked as its value is (card 1542). A project
   may keep only the attribute keys it names, and keep those it groups by
   as an HMAC-SHA-256 with a key of its own, sealed beside the secrets and
   carried by no copy, never the value. What is counted is how many values

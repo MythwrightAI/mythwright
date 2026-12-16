@@ -505,7 +505,10 @@ before storage, an allowlist of keys over a blocklist, and a value grouped by ha
    (`‹private key›`), card numbers that pass Luhn's check (`‹card›`), emails (`‹email›`).
 3. A project may keep only the attribute keys it names (the rest dropped), and keep the values of keys it groups by as
    a keyed hash, `hash:` and 16 hex digits of an HMAC-SHA-256 with a key of the project's.
-4. Each request says how many values were masked (by rule), dropped and hashed, never what.
+4. An attribute's name goes through the same masking as its value (card 1542), wherever it is kept: in a row, in the
+   run and event it came from, and among the names offered as a table's columns. Two names that come to one word are
+   told apart by a number (`‹email› 2`), so no value is lost. The keys a project names are read as they were sent.
+5. Each request says how many values and names were masked (by rule), dropped and hashed, never what.
 
 **Where it sits, from the route to the rows.** `POST /api/otlp/{project}/v1/{signal}` checks the credential, the
 project, the body's size, its type and encoding, reads the project's setting, admits it by the rate and inflates a gzip
@@ -539,6 +542,9 @@ table of cases.
   `http.route`), their values masked as any other's.
 - **A card number** is 13 to 19 digits starting 2 to 6, spaced or hyphened or not, in a text; an integer value is
   not read as one. A millisecond time (13 digits starting 1) is not one.
+- **Rows from before names were masked** (card 1542) are left as they were. To find one, filter the telemetry table by its
+  attributes column containing the secret's or the address's own text. Change a secret found so; removing the row is
+  for whoever manages the factory to say.
 - **The hash's key** is made the first time a project hashes, sealed beside the secrets (`@telemetry/<project>`),
   carried by no copy of the factory and taken away with the project: a copy hashes the same value to another text.
 - **The counts are of what was read**, a span or record the server then leaves out (§3) included, since it is

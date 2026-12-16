@@ -166,13 +166,19 @@ async fn a_projects_secrets_and_known_patterns_are_masked_before_anything_is_kep
         text("http.request.header.cookie", COOKIE),
         text("payment.card", CARD_PLAIN),
         text("customer", EMAIL),
+        // A secret and an address in names, not in values (card 1542).
+        text(&format!("tries.{SECRET}"), "2"),
+        text(EMAIL, "3"),
     ];
     round(&rig, &token, "metrics", &points(&[attrs])).await;
     let point = &rows(&rig, "metrics").await[0];
     let attrs: Value = serde_json::from_str(point["attrs"].as_str().unwrap()).unwrap();
     assert_eq!(
         attrs,
-        json!({ "customer": "‹email›", "http.request.header.cookie": "‹header›", "payment.card": "‹card›" })
+        json!({
+            "customer": "‹email›", "http.request.header.cookie": "‹header›", "payment.card": "‹card›",
+            "tries.‹secret›": "2", "‹email›": "3",
+        })
     );
 
     // Each round says how many values each rule masked, and never what.
@@ -192,6 +198,11 @@ async fn a_projects_secrets_and_known_patterns_are_masked_before_anything_is_kep
     assert_eq!(setting["redacted"]["metrics"]["counts"]["masked"]["cards"], 1, "{setting}");
     assert_eq!(setting["redacted"]["logs"]["counts"]["masked"]["secrets"], 1, "{setting}");
     assert!(setting["redacted"]["logs"]["at"].as_i64().is_some_and(|at| at > 0), "{setting}");
+    let keys = setting["redacted"]["metrics"]["keys"].to_string();
+    assert!(
+        keys.contains("tries.‹secret›") && !keys.contains("PLANTED"),
+        "the names a table is offered: {keys}"
+    );
 
     // Not one of them is anywhere the factory keeps anything, once its databases are put away.
     let dir = rig.dir.clone();
