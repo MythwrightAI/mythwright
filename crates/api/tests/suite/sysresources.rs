@@ -2,6 +2,7 @@
 //! `…/follow`): what each part of the factory spends of the machine, a project's only to whoever opens it, and sampled
 //! on a timer only while a page follows it. Read from `/proc`, so on Linux.
 
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 
 use kernel::spent::{Owner, Part};
@@ -19,10 +20,19 @@ impl Waiting {
         let child = Command::new("sh")
             .args(["-c", "cat; true"])
             .stdin(Stdio::piped())
-            .stdout(Stdio::null())
+            .stdout(Stdio::piped())
             .spawn()
             .expect("a shell to start");
-        Waiting(child)
+        let mut waiting = Waiting(child);
+        // The shell is there before the program it starts is, and on a busy machine it was counted alone: the program
+        // is there once it says back what it is handed.
+        waiting.0.stdin.as_mut().expect("its input").write_all(b"there\n").expect("the shell to take a line");
+        let mut said = String::new();
+        BufReader::new(waiting.0.stdout.as_mut().expect("its output"))
+            .read_line(&mut said)
+            .expect("a line back");
+        assert_eq!(said, "there\n", "the program the shell waits for is there");
+        waiting
     }
 }
 
