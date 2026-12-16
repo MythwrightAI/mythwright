@@ -445,7 +445,7 @@ impl Store {
                         info.supervisor,
                     ],
                 )?;
-                said(writing, says)?;
+                said(writing, &says)?;
                 Ok(Ok(true))
             })
             .await?;
@@ -765,7 +765,7 @@ impl Store {
                         };
                     }
                 }
-                said(writing, says)
+                said(writing, &says)
             })
             .await
             .map(|_| ())
@@ -843,7 +843,7 @@ impl Store {
                     for (handler, journal, from) in places {
                         crate::places::make(transaction, &id, &handler, &journal, from)?;
                     }
-                    said(writing, says)?;
+                    said(writing, &says)?;
                 }
                 let owes = match (kept, below) {
                     (true, _) => Below::Kept,

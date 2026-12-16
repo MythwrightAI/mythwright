@@ -37,6 +37,7 @@ use serde_json::{Map, Value, json};
 use tokio::task::JoinSet;
 
 use crate::engine::Engine;
+use crate::listens::{Listening, Listens};
 use crate::run::{Halt, RunCx, Steps};
 use crate::step::{self, End, StepResult};
 
@@ -396,7 +397,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                 cx.decided.ended_already(&row.step);
                 drop(settled.insert(row.step.clone(), StepResult::from_info(row)));
             }
-            false => begin(cx, &mut running, &decision, Some(row.clone())),
+            false => begin(cx, &mut running, &decision, Some(row.clone()), None),
         }
     }
     // Ended by a decision before the stop (`end`), it is ended still, as
@@ -473,11 +474,25 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                         cx.cancel.cancel();
                     }
                     let asked = runs::asked::asking(&rows, fresh.len());
-                    for decision in fresh.into_iter().filter(|_| halt.is_none()) {
-                        cx.decided.note_asked(&decision, Some(&asked));
-                        rows.push(in_hand(cx, &decision));
-                        let text = texts.remove(&decision.key);
-                        begin(cx, &mut running, &decision, text);
+                    let fresh = if halt.is_none() { fresh } else { Vec::new() };
+                    for decision in &fresh {
+                        cx.decided.note_asked(decision, Some(&asked));
+                        rows.push(in_hand(cx, decision));
+                    }
+                    // Its waits first, and what is beside them once each
+                    // has where it listens from written down.
+                    let (waits, beside): (Vec<_>, Vec<_>) = fresh.iter().partition(|one| one.does == "wait");
+                    let listens = (!waits.is_empty() && fresh.len() > 1).then(|| Listens::of(waits.len()));
+                    for decision in waits {
+                        let listening = listens.as_ref().map(Listens::one);
+                        begin(cx, &mut running, decision, texts.remove(&decision.key), listening);
+                    }
+                    let listened = match &listens {
+                        Some(listens) => listens.all().await,
+                        None => true,
+                    };
+                    for decision in beside.into_iter().filter(|_| listened) {
+                        begin(cx, &mut running, decision, texts.remove(&decision.key), None);
                     }
                 }
             }
@@ -522,17 +537,18 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     Steps { settled, views: Fields::new(), halt }
 }
 
-/// Begins `decision` as a step of the run: anew, or taken up from `prior`.
+/// Begins `decision` as a step of the run: anew, or taken up from `prior`;
+/// a wait beside others with its part in what they wait for ([`Listens`]).
 fn begin(
     cx: &Arc<RunCx>,
     running: &mut JoinSet<(String, StepResult)>,
     decision: &Decision,
     prior: Option<StepInfo>,
+    listening: Option<Listening>,
 ) {
     let step = runs::asked::step_of(decision);
     // A wait for an event begun anew has its place in the journals now, before what is decided after it is begun:
-    // the steps of an answer are tasks begun side by side, and what the next says (a question in a channel whose
-    // answer it waits for) may come before the wait's own task has started (card 1487).
+    // what the next says (a question in a channel whose answer it waits for) is after it (card 1487).
     let waits = decision.does == "wait" && decision.with.get("event").is_some();
     if prior.is_none() && waits {
         cx.decided.place(&decision.key, cx.engine.inner.factory.now().kept());
@@ -547,7 +563,7 @@ fn begin(
     // of events as what its run is handling.
     let chain = kernel::chain::current();
     running.spawn(crate::meets::carried(kernel::chain::within(chain, async move {
-        (key, step::exec_step(cx, step, scope, prior).await)
+        (key, step::exec_step(cx, step, scope, prior, listening).await)
     })));
 }
 

@@ -165,7 +165,7 @@ pub(crate) struct Live {
     pub turn: crate::turns::Turns,
     /// What the steps of its runs have done, for one that keeps nothing as
     /// it goes ([`crate::held::Held`]).
-    pub held: crate::held::Held,
+    pub held: Arc<crate::held::Held>,
     /// Whether its text could be owed a step's being passed over.
     pub owed: crate::owed::Hearing,
     /// When it was last given something to run (`Live::given`).

@@ -742,6 +742,7 @@ What still runs on a timer, in full:
 
 | What | How often | Grows with |
 |---|---|---|
+| A run's write the journal refused, asked again (`runs::again::Patience`; on the journal's clock) | 50 ms, then longer each time, a minute at most | writes refused and not yet kept |
 | A service's health check | what its blueprint says (default 2 s) | services that have one |
 | `every:` and `poll:` triggers, waits, timeouts, retries | what the blueprint says | blueprints that ask |
 | `at:` triggers at a time of day in a zone (`trigger/at.rs`; a time missed while away fires once on return), and each `at` row of a project's `triggers` (`std/pipeline-at`) | once a day, or on the days it says | handlers and `triggers` rows that say `at` |

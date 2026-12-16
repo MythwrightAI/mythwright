@@ -66,7 +66,7 @@ async fn a_project_moved_out_of_a_journal_from_before_takes_every_row_of_its_own
     let store = Store::open(&journal).await.unwrap();
     for name in ["zulu", "alpha"] {
         let began = StepInfo { step: name.into(), ..step(UNDER_WAY, 1, StepStatus::Running) };
-        store.put_step_saying(began, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
+        crate::put(&store, began).await;
     }
     closed(journal).await;
     let before = held(&factory);

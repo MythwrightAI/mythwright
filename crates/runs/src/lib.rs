@@ -46,6 +46,7 @@
 pub mod acted;
 mod actedin;
 pub mod address;
+pub mod again;
 pub mod apart;
 pub mod applying;
 pub mod archive;
@@ -98,4 +99,4 @@ pub use store::{
     Below, Definition, InstanceStatus, LOOKED_UP, ProcessInfo, RunInfo, RunStatus, Started, StepInfo,
     StepStatus, Store, Taken, Version, behaviour_kept,
 };
-pub use together::{Becomes, Done, Ending, Say, to_say};
+pub use together::{Becomes, Done, Ending, Record, Say, to_say};

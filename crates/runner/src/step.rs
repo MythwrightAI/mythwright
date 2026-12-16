@@ -24,6 +24,8 @@ pub(crate) use crate::hooks::Decision;
 use crate::hooks::{Around, watch};
 use crate::intrinsic;
 use crate::labels;
+use crate::listens::Listening;
+use crate::refused::{self, Unkept};
 use crate::run::{RunCx, record};
 use crate::task;
 use runs::sink::{Sink, log_id};
@@ -85,7 +87,9 @@ pub(crate) async fn exec_step(
     step: Step,
     scope: Fields,
     prior: Option<StepInfo>,
+    listening: Option<Listening>,
 ) -> StepResult {
+    let mut listening = listening;
     let journal = cx.engine.own().clone();
     let first_started = prior.as_ref().map_or_else(|| journal.now_ms(), |info| info.started);
     let fail_early = |message: String| {
@@ -98,7 +102,7 @@ pub(crate) async fn exec_step(
                 cx.engine.own_say("step.failed", source.clone(), json!({ "error": message, "attempt": 1 })),
                 cx.engine.own_say("step.finished", source, said),
             ];
-            record(
+            let wrote = record(
                 &cx,
                 &step_id,
                 StepStatus::Failed,
@@ -112,6 +116,9 @@ pub(crate) async fn exec_step(
                 says,
             )
             .await;
+            if let Err(why) = wrote {
+                return refused::ends(&cx, &step_id, 1, first_started, Unkept::Beginning, &why);
+            }
             StepResult {
                 status: StepStatus::Failed,
                 tolerated: false,
@@ -216,12 +223,17 @@ pub(crate) async fn exec_step(
     loop {
         attempt += 1;
         tries += 1;
-        let checkpoint = saved.clone().unwrap_or(Value::Null);
         // A try that begins has nothing done around it yet.
         if !resuming {
             around = Around::default();
         }
         around.of_try(attempt);
+        // Where a wait listens from and when it began are in the write
+        // that says it began, before anything is done around it or by it.
+        if !resuming && saved.is_none() && intrinsic::is_wait(&step) {
+            saved = Some(intrinsic::begins(&cx, &step));
+        }
+        let checkpoint = saved.clone().unwrap_or(Value::Null);
         let started = json!({
             "attempt": attempt, "verb": step.kind.verb(), "target": step.kind.target(), "resumed": resuming,
         });
@@ -229,7 +241,7 @@ pub(crate) async fn exec_step(
         // Where a try began is written on the step's row, read back where
         // it is done again after a stop; not where it was taken up again.
         let says = vec![if resuming { started } else { started.begins_step() }];
-        record(
+        let wrote = record(
             &cx,
             &step.id,
             StepStatus::Running,
@@ -243,6 +255,19 @@ pub(crate) async fn exec_step(
             says,
         )
         .await;
+        // Nothing is begun that is not written down first.
+        if let Err(why) = wrote {
+            if let Some(listening) = listening.take() {
+                listening.refused();
+            }
+            return refused::ends(&cx, &step.id, attempt, first_started, Unkept::Beginning, &why);
+        }
+        if let Some(listening) = listening.take()
+            && !listening.written().await
+        {
+            // Another wait of its answer was not: its run is being ended.
+            cx.cancel.cancelled().await;
+        }
 
         let step_cancel = cx.cancel.child();
         let (sink, hits) = Sink::new(
@@ -371,7 +396,7 @@ pub(crate) async fn exec_step(
                 let said =
                     json!({ "attempt": attempt, "duration_ms": finished - first_started, "status": "ok" });
                 let says = vec![cx.engine.own_say("step.finished", source, said)];
-                record(
+                let wrote = record(
                     &cx,
                     &step.id,
                     StepStatus::Ok,
@@ -385,6 +410,9 @@ pub(crate) async fn exec_step(
                     says,
                 )
                 .await;
+                if let Err(why) = wrote {
+                    return refused::ends(&cx, &step.id, attempt, first_started, Unkept::Ending, &why);
+                }
                 return StepResult {
                     status: StepStatus::Ok,
                     tolerated: false,
@@ -402,7 +430,8 @@ pub(crate) async fn exec_step(
                     cx.engine.own_say("step.cancelled", source.clone(), json!({ "attempt": attempt })),
                     cx.engine.own_say("step.finished", source, said),
                 ];
-                record(
+                // Never refused: what is not kept of it is held.
+                let _ = record(
                     &cx,
                     &step.id,
                     StepStatus::Cancelled,
@@ -519,7 +548,7 @@ pub(crate) async fn exec_step(
                     ),
                     cx.engine.own_say("step.finished", source, said),
                 ];
-                record(
+                let wrote = record(
                     &cx,
                     &step.id,
                     StepStatus::Failed,
@@ -533,6 +562,9 @@ pub(crate) async fn exec_step(
                     says,
                 )
                 .await;
+                if let Err(why) = wrote {
+                    return refused::ends(&cx, &step.id, attempt, first_started, Unkept::Ending, &why);
+                }
                 return StepResult {
                     status: StepStatus::Failed,
                     tolerated,

@@ -85,6 +85,10 @@ each point and restarted, then compared with a run never stopped.
   after `write` answers, whoever heard the event and asked at once found
   what was there before (`modules::Kept`: a project's own blueprint told
   current and the one before it run, seen on the hosted machines).
+- What was taken out of memory to be written is put back by
+  `Writing::once_lost`, done on that thread where the write is not kept,
+  before whoever asked is told: the runner's held steps go with its next
+  write so (`runs::held`).
 - The runner does this for every run, step and instance it writes as begun,
   ended, settled, stopped or carried over (`runs::together`, `to_say`).
 - Records go through `studio::whole` (`Say`, `Collections::add_saying`,

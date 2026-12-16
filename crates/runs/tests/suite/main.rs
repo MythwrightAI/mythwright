@@ -14,6 +14,7 @@
 //! was handed once it has ended (`received`).
 
 mod addressed;
+mod again;
 mod answered;
 mod apart;
 mod archived;
@@ -26,6 +27,7 @@ mod moved;
 mod ordered;
 mod places;
 mod received;
+mod refused;
 mod supervised;
 mod texts;
 mod track;
@@ -37,7 +39,8 @@ use std::sync::Arc;
 use journal::{Db, EventQuery, Journal};
 use kernel::{Cancel, Fields, ManualClock, Principal, Source};
 use runs::{
-    Becomes, Ending, InstanceStatus, ProcessInfo, RunInfo, RunStatus, StepInfo, StepStatus, Store, to_say,
+    Becomes, Ending, InstanceStatus, ProcessInfo, Record, RunInfo, RunStatus, Say, StepInfo, StepStatus,
+    Store, to_say,
 };
 use serde_json::{Value, json};
 
@@ -251,6 +254,16 @@ fn ending(run: &str, of: &str, still: bool) -> Ending {
     }
 }
 
+/// Writes a step's record by itself, as a step that begins or ends does.
+async fn put(store: &Store, step: StepInfo) {
+    put_saying(store, step, Vec::new()).await.unwrap();
+}
+
+/// The same, saying something of the step with it.
+async fn put_saying(store: &Store, step: StepInfo, says: Vec<Say>) -> kernel::Result<()> {
+    store.put_step_saying(&Arc::new(Record { step, says }), &Arc::default()).await
+}
+
 #[tokio::test]
 async fn a_run_that_no_longer_speaks_for_its_instance_ends_and_says_nothing_of_it() {
     let (journal, store) = kept().await;
@@ -281,17 +294,16 @@ async fn a_step_written_again_keeps_what_is_kept_beside_it_until_its_next_try() 
     let (journal, store) = kept().await;
     store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.insert_run(run("first", "one")).await.unwrap();
-    let nothing = || (Vec::new(), Vec::new());
     let started = says("step.started", "one");
-    store.put_step_saying(step("first", 1, StepStatus::Running), nothing, started).await.unwrap();
+    put_saying(&store, step("first", 1, StepStatus::Running), started).await.unwrap();
     store.save_hooks("first", Some("hello"), json!({ "start": 1 })).await.unwrap();
 
     // Written as ended, in the try it was kept in: what is beside it stays.
     let finished = says("step.finished", "one");
-    store.put_step_saying(step("first", 1, StepStatus::Ok), nothing, finished).await.unwrap();
+    put_saying(&store, step("first", 1, StepStatus::Ok), finished).await.unwrap();
     assert_eq!(store.kept_hooks("first", Some("hello")).await.unwrap(), json!({ "start": 1 }));
     // Another try begins with none of it.
-    store.put_step_saying(step("first", 2, StepStatus::Running), nothing, Vec::new()).await.unwrap();
+    put(&store, step("first", 2, StepStatus::Running)).await;
     assert_eq!(store.kept_hooks("first", Some("hello")).await.unwrap(), Value::Null);
     assert_eq!(said(&journal).await, ["step.started", "step.finished"]);
 }
@@ -307,7 +319,7 @@ async fn what_the_rows_of_a_copy_say_was_under_way_is_ended_there_and_ended_once
         store.insert_process(instance(id), None, Vec::new()).await.unwrap();
         store.insert_run(run(&format!("run-of-{id}"), id)).await.unwrap();
         let begun = step(&format!("run-of-{id}"), 1, StepStatus::Running);
-        store.put_step_saying(begun, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
+        put(&store, begun).await;
     }
     store.set_place("one", "heard", journal.name(), 4).await.unwrap();
 

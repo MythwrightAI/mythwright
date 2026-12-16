@@ -76,6 +76,7 @@ was only the text machinery's own is at the end.
 | A list: decisions for each item (a task), passed over where an item leaves one out, a wait in an item, one that may not fail | `do: each` | `asked::the_decisions_of_each_item_of_a_list…`, `steps::an_item_that_fails_at_what_may_not_fail…`, `around::decisions_done_as_one…` |
 | A child for each of a list | `each` on `call` or `start` | `meta::something_called_and_started_for_each_of_a_list…` |
 | A device; a step's env, the behaviour's env | `device`; `env`; meta `env` | `steps::what_an_instance_keeps_says_measures_and_prints…` |
+| `wait` beside the step that brings about what it waits for, whichever is decided first | two decisions in one answer | `listened::*` |
 | `wait` for an event, with `where`, `say`, `timeout`, `scope`, `after`; for a while; for what was started; taken up with its asking's answer in hand, not asked again until something ends | `wait` | `asked::a_wait_a_behaviour_decided…`, `waits::*` (`waits::a_wait_its_behaviour_reads_as_over_while_in_hand…`), `whose::a_wait_hears_as_a_handler_does…` |
 | `call`, `start` (spawn), by a name told | `call`, `start` | `asked::what_a_behaviour_calls…`, `children::*`, `chained::a_chain_of_things_called_by_a_name…` |
 | A child written down and not begun at a stop | `call`, `start` | `begun::*` |
@@ -212,6 +213,34 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   them. `reapply` reads them the same way. Checked by `begun.rs`, whose last
   test plays every amount of work a start could do before reaching the
   child.
+
+## A write the journal refuses
+
+- What the runner writes is what a restart goes by, so a refused write is
+  asked again in the same words, and never passed over (decision 0049,
+  `crates/runner/src/refused.rs`). The write is tried again, and never the
+  action. How long goes by what rests on it (`runs::again::Patience`):
+
+| What was to be written | Tried again | Where it is never kept |
+|---|---|---|
+| That a step begins (`Intent`) | four times over three seconds | nothing of it is done; its run fails and says why |
+| What came of it (`Answer`) | for ten minutes | its run fails and says why; it is not done again |
+| How its run ended (`Ending`) | as long as the daemon runs | the run is taken up at the next start |
+
+- That a step was passed over or called off is held for the run's next
+  write instead. So is the record of a step that could not be kept
+  (`Held::refused`), which its run's ending then writes.
+- What was taken out of memory to be written is put back where the write is
+  not kept (`Writing::once_lost`, `Held::give_back`). What is in hand of an
+  instance is changed once its run's ending is kept, and not in the write.
+- A journal that has shut is not one that refuses: it never answers, and
+  whoever asked waits. A database that has ended says so in words of its
+  own (`runs::again::gone`), and is not asked again either.
+- The second write looks for nothing of the first. A commit the database
+  says it did not make is rolled back by its thread, and nothing reads it:
+  it cannot be kept and yet said to have failed, in the same daemon.
+- Checked by the runner suite's `refused.rs`, one commit refused while the
+  journal stays open, and by the runs suite's `refused.rs` and `again.rs`.
 
 ## What is owed across a restart
 
@@ -614,8 +643,9 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   Taken up with all done, the action may have begun and is redone or
   refused. What the action emitted is searched from after the last start
   entry (`hooks::started`, read by `said_before`). Checked by `started.rs`.
-- A `wait` takes its place among the journals as its action begins and
-  emits `step.waiting` after `step.started`. A test emits what a wait is to
+- A `wait` has its place among the journals in the write that says
+  `step.started` ([runner.md](runner.md), *Step and run records*), and
+  emits `step.waiting` once its action begins. A test emits what a wait is to
   hear only after the wait says it waits (`Rig::started`; `several.rs`).
 - A wait taken up after a stop is handed the first thing said since its
   place, which may be long before what was said while the daemon was

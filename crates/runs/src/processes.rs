@@ -108,7 +108,7 @@ impl Store {
                         definition.heard,
                     ],
                 )?;
-                said(writing, says)
+                said(writing, &says)
             })
             .await
             .map(|_| ())

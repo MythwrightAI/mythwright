@@ -10,15 +10,16 @@
 //! ([`run_steps`]), so a graph means one thing wherever it is written.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use runs::{Flow, Shape, within};
 
 use behaviour::Labels;
 
 use kernel::{Cancel, Fields, Principal, Source};
+use runs::again::Patience;
 use runs::holes;
-use runs::{Ending, RunStatus, Say, StepInfo, StepStatus, to_say};
+use runs::{Ending, Record, RunStatus, Say, StepInfo, StepStatus, to_say};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::task::JoinSet;
@@ -27,7 +28,7 @@ use crate::engine::{Engine, Live};
 use crate::held::{Quiet, holds};
 use crate::hooks::Around;
 use crate::step::{self, End, StepResult};
-use crate::{carry, labels};
+use crate::{carry, labels, refused};
 
 /// Steps of one flow that may run at once, unless the behaviour says otherwise.
 const DEFAULT_PARALLEL: usize = 8;
@@ -198,26 +199,47 @@ impl RunCx {
     /// And says what the record says of the step (`says`: that it started,
     /// how it ended), in the same write where the run is kept; passed on
     /// to whoever is watching and no more where it is not.
-    pub async fn put_step(&self, info: StepInfo, says: Vec<Say>) {
-        self.write_step(info, says, false).await;
+    ///
+    /// Refused, it is asked again, in the same words ([`crate::refused`]),
+    /// for as long as what rests on it makes worth: that the step begins a
+    /// few times over some seconds, and not once its run is called off;
+    /// what came of it for minutes. Then why is given back, and what
+    /// rested on it is not done. That a step was passed over or called
+    /// off is held instead, for the run's next write: nothing was done
+    /// that a restart could do a second time.
+    pub async fn put_step(&self, info: StepInfo, says: Vec<Say>) -> kernel::Result<()> {
+        self.write_step(info, says, false).await
     }
 
     /// The same, saying whether it is written now only for another step
     /// of its run at work (`beside`), which is measured as such.
-    async fn write_step(&self, info: StepInfo, says: Vec<Say>, beside: bool) {
+    async fn write_step(&self, info: StepInfo, says: Vec<Say>, beside: bool) -> kernel::Result<()> {
         match self.kept() {
             true => {
-                let Some((info, says, only_beside)) = self.live.held.quietly(info, says) else { return };
-                self.live.held.notes(&info);
+                let held = &self.live.held;
+                let Some((step, says, only_beside)) = held.quietly(info, says) else { return Ok(()) };
+                held.notes(&step);
+                let (patience, cut) = match step.status {
+                    StepStatus::Running => (Patience::Intent, Some(&self.cancel)),
+                    StepStatus::Skipped | StepStatus::Cancelled => (Patience::Intent, None),
+                    _ => (Patience::Answer, None),
+                };
                 // With it, in the one write, the steps that were passed
                 // over since this run last wrote ([`RunCx::pass_over`]).
-                let (live, run) = (self.live.clone(), self.run_id.clone());
+                let record = Arc::new(Record { step, says });
+                let store = &self.engine.inner.store;
                 let began = std::time::Instant::now();
-                let wrote =
-                    self.engine.inner.store.put_step_saying(info, move || live.held.take(&run), says).await;
-                if (beside || only_beside) && wrote.is_ok() {
-                    let took = began.elapsed().as_secs_f64() * 1000.0;
-                    self.engine.own().measure(crate::held::BESIDE, &[], took, true);
+                let write = || store.put_step_saying(&record, held);
+                match refused::kept(self.engine.own(), patience, cut, write).await {
+                    Ok(()) if beside || only_beside => {
+                        let took = began.elapsed().as_secs_f64() * 1000.0;
+                        self.engine.own().measure(crate::held::BESIDE, &[], took, true);
+                    }
+                    Ok(()) => {}
+                    Err(_) if matches!(record.step.status, StepStatus::Skipped | StepStatus::Cancelled) => {
+                        held.refused(record.step.clone(), record.says.clone());
+                    }
+                    Err(why) => return Err(why),
                 }
             }
             false => {
@@ -227,6 +249,7 @@ impl RunCx {
                 }
             }
         }
+        Ok(())
     }
 
     /// Has records of `step` held until this run next writes, where
@@ -321,7 +344,8 @@ impl RunCx {
             }
         };
         if let Some((beside, say)) = self.live.held.pass(info, say) {
-            self.write_step(beside, say.into_iter().collect(), true).await;
+            // Never refused: what is not kept of it is held.
+            let _ = self.write_step(beside, say.into_iter().collect(), true).await;
         }
     }
 
@@ -334,10 +358,14 @@ impl RunCx {
     /// that were written: a step after an `end` was run, since that the
     /// run had ended is not itself written down, and a `when` was looked
     /// at again against what a hook had set since.
+    ///
+    /// Refused for as long as what came of a step is tried, it is still
+    /// held, and goes with the run's ending.
     pub async fn write_held(&self) {
-        if self.kept() && self.live.held.any(&self.run_id) {
-            let (live, run) = (self.live.clone(), self.run_id.clone());
-            let _ = self.engine.inner.store.put_held_saying(move || live.held.take(&run)).await;
+        let held = &self.live.held;
+        if self.kept() && held.any(&self.run_id) {
+            let write = || self.engine.inner.store.put_held_saying(&self.run_id, held);
+            let _ = refused::kept(self.engine.own(), Patience::Answer, None, write).await;
         }
     }
 
@@ -528,7 +556,7 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
                 // a chain of events as what its run is handling.
                 let chain = kernel::chain::current();
                 running.spawn(crate::meets::carried(kernel::chain::within(chain, async move {
-                    (id, step::exec_step(cx, step, scope, prior).await)
+                    (id, step::exec_step(cx, step, scope, prior, None).await)
                 })));
             }
         }
@@ -585,8 +613,21 @@ pub(crate) async fn run_steps(cx: &Arc<RunCx>, flow: &Flow, place: &Place, prior
             false => {
                 let cancelled = StepStatus::Cancelled;
                 let says = vec![cx.engine.own_say("step.cancelled", cx.about(Some(&name)), json!({}))];
-                record(cx, &name, cancelled, 0, false, Value::Null, None, Value::Null, now, Some(now), says)
-                    .await;
+                // Never refused: what is not kept of it is held.
+                let _ = record(
+                    cx,
+                    &name,
+                    cancelled,
+                    0,
+                    false,
+                    Value::Null,
+                    None,
+                    Value::Null,
+                    now,
+                    Some(now),
+                    says,
+                )
+                .await;
             }
         }
     }
@@ -786,7 +827,11 @@ pub(crate) async fn run_flow(cx: Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool
         says,
         becomes,
     };
-    let written = engine.inner.store.end_run(ending).await;
+    // Refused, it is asked again for as long as there is a journal to ask:
+    // nothing else ends the run, and nobody is told that it ended before
+    // that is kept.
+    let (ending, store) = (Arc::new(Mutex::new(ending)), &engine.inner.store);
+    let written = refused::kept(journal, Patience::Ending, None, || store.end_run_by(&ending)).await;
     // Held until they are there to be read, so that nobody who asks in
     // between is told the run had no steps.
     cx.live.held.written(&cx.run_id);
@@ -835,7 +880,8 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
     let _ = around.alone(&cx, "on_stop", &shape.on_stop, scope, Cancel::new(), false).await;
 }
 
-/// Writes down what a step did so far ([`RunCx::put_step`]).
+/// Writes down what a step did so far, or says why it could not be
+/// ([`RunCx::put_step`]).
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn record(
     cx: &RunCx,
@@ -849,7 +895,7 @@ pub(crate) async fn record(
     started: i64,
     finished: Option<i64>,
     says: Vec<Say>,
-) {
+) -> kernel::Result<()> {
     let info = StepInfo {
         run: cx.run_id.clone(),
         step: step.to_string(),
@@ -863,5 +909,5 @@ pub(crate) async fn record(
         finished,
         decided: cx.decided.kept(step, status, cx.engine.logs().received_kept()),
     };
-    cx.put_step(info, says).await;
+    cx.put_step(info, says).await
 }

@@ -30,7 +30,7 @@ async fn made(store: &Store, journal: &Journal, project: Option<&str>, name: &st
         let of = main_of(id);
         store.insert_run(of.clone()).await.unwrap();
         let begun = step(&of.id, 1, StepStatus::Running);
-        store.put_step_saying(begun, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
+        crate::put(store, begun).await;
         store.begin_element(&of.id, "hello", 0, 0).await.unwrap();
         store.set_place(id, "heard", journal.name(), 7).await.unwrap();
     }
