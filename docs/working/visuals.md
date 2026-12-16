@@ -88,10 +88,14 @@ engine kept warm (`modules::warm`), each failure a sentence:
 |---|---|
 | It loads and says its `meta` | its text compiled, `meta.params` and `meta.measures` read |
 | Each call answers as the contract says | `init` and `step` give a state, `measures` its step and each measure a number |
-| It reads no clock, no other randomness | `Date`, `Date.now`, `performance.now` and `Math.random` watched as it runs |
+| It reads no clock, no other randomness | `Date` (also reached through a date's `constructor`), `Date.now`, `performance.now` and `Math.random` watched as it runs |
 | It keeps nothing of its own | a step asked twice of one state, and each seed run twice, answer the same |
 | Its measures hold | each within its `min` and `max`, and `holds` says nothing |
 | It stays within fuel, memory and time | each call held as every call of the engine is: stopped, it is said so |
+
+The proof is the replay: the engine's clock always says the same, and each
+seed run twice must answer the same. The watching says in words why a model
+fails, and is no wall against one written to get round it.
 
 It is handed the model's text (read with `fs.read`), its `params`, the
 `seeds` (1 and 2), `steps` (100) and `fuel` each call may spend; it says

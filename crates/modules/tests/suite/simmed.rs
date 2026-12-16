@@ -62,6 +62,20 @@ fn a_model_that_reads_the_clock_or_draws_math_random_fails_with_a_sentence_sayin
         "{:?}",
         clock.reasons
     );
+    // And where it is reached through what a date is made by.
+    for reached in [
+        "Date.prototype.constructor.now()",
+        "new (Date.prototype.constructor)().getTime()",
+        "new (new Date(0).constructor)().getTime()",
+    ] {
+        let found =
+            checked(&with("s.step += 1;", &format!("s.step += 1 + {reached} * 0;")), Asked::default());
+        assert!(
+            found.reasons.iter().any(|why| why.contains("it reads the clock")),
+            "{reached}: {:?}",
+            found.reasons
+        );
+    }
     let random = checked(
         &with("var a = draw(s);", "var a = { seed: s.seed, value: Math.random() };"),
         Asked::default(),
