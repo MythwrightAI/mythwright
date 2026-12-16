@@ -105,6 +105,7 @@ test('what a conductor did is a line of the Log in words, each process by its id
   const called = (place: string) => (place === '@' ? 'conductor' : `${place} conductor`);
   assert.deepEqual(conductedLine({ topic: 'process.adopted', data: { process: 'in_1', conductor: 'in_cs', project: 'shop' } }, called), { what: 'Looked after', more: 'shop conductor looks after in_1 from now.' });
   assert.deepEqual(conductedLine({ topic: 'process.told', data: { process: 'in_1', conductor: 'in_cs', project: 'shop' } }, called)?.what, 'A failure told');
+  assert.deepEqual(conductedLine({ topic: 'process.unsaid', data: { process: 'in_1', project: 'shop', why: 'the conductor of `shop` is no member of #shop.' } }, called), { what: "A failure's word owed", more: "in_1 failed, and shop conductor could not say so in its project's channel, so it is owed: the conductor of `shop` is no member of #shop." });
   assert.match(conductedLine({ topic: 'process.let_be', data: { process: 'in_1', project: null } }, called)?.more ?? '', /^in_1 failed, and conductor did nothing more/);
   assert.deepEqual(conductedLine({ topic: 'process.taken_over', data: { process: 'in_1', conductor: 'in_cs', was: 'in_0', project: 'shop' } }, called)?.more, 'shop conductor looks after in_1 from now, in the place of in_0.');
   assert.deepEqual(conductedLine({ topic: 'instance.labelled', data: { labels: ['pipeline', 'nightly'], added: ['nightly'], removed: [] }, source: { instance: 'in_1', actor: 'user:ada' } }, called, () => 'Ada'), { what: 'Labelled', more: 'in_1: added nightly, by Ada.' });

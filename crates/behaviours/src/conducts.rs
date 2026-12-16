@@ -25,12 +25,15 @@ use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
 pub mod grouped;
+pub mod owing;
 pub mod policy;
 
-pub use grouped::behaviour;
+pub use owing::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = grouped::VERSION;
+pub const VERSION: &str = owing::VERSION;
+/// Version 6, which marked a failure told whose word it could not say in its channel.
+pub const SIXTH: &str = grouped::VERSION;
 /// Version 5, which said nothing of an agent's long list of choices under no heading.
 pub const FIFTH: &str = "5";
 /// Version 4, which kept no place's runs: nothing packed them.
@@ -346,25 +349,34 @@ fn greet(steps: &mut Steps, owed: &Value) -> Option<()> {
 /// (with why, which the action reads), and then decided; anything else is
 /// decided, and nothing is said. Each a decision that may fail: one that
 /// cannot be told is decided all the same, and one not decided is read
-/// again by the next sweep.
+/// again by the next sweep. Where it keeps a word it could not say as
+/// owed (`keep_unsaid`, from version 7), such a failure is decided
+/// `unsaid` instead, and what was kept so is said once it may be
+/// ([`owing::said_owed`]).
 fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
+    let keeps = steps.flag(owing::KEEPS_UNSAID);
     let all = owed.pointer("/owed").and_then(Value::as_array).cloned().unwrap_or_default();
     for (nth, one) in all.iter().enumerate() {
         let (instance, name) = (&one["instance"], one["name"].as_str().unwrap_or_default());
-        let decided = policy::decided(one["stood"] == true, one["newer"] == true);
-        if decided == policy::TOLD {
+        let mut decided = json!({ "instance": instance, "decided": policy::decided(one["stood"] == true, one["newer"] == true) });
+        if decided["decided"] == policy::TOLD {
             let said =
                 json!({ "instance": instance, "body": format!("`{name}` failed."), "about_run": one["run"] });
-            steps.step(&format!("say-{nth}"), "conductor.say", said)?;
+            let said = steps.step(&format!("say-{nth}"), "conductor.say", said)?;
             let told = format!("`{name}` failed, and nothing begins it again.");
             steps.step(
                 &format!("tell-{nth}"),
                 "conductor.tell",
                 json!({ "instance": instance, "body": told }),
             )?;
+            if let Some(why) = owing::unsaid(&said).filter(|_| keeps) {
+                decided = json!({ "instance": instance, "decided": policy::UNSAID, "why": why });
+            }
         }
-        let with = json!({ "instance": instance, "decided": decided });
-        steps.step(&format!("decided-{nth}"), "process.decided", with)?;
+        steps.step(&format!("decided-{nth}"), "process.decided", decided)?;
+    }
+    if keeps {
+        owing::said_owed(steps, owed)?;
     }
     Some(())
 }

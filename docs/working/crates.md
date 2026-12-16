@@ -670,7 +670,9 @@ ceilings, one test binary per crate) are at the end.
   conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
   `conductor.say` (its project's channel, never why) and `conductor.tell`
   (the applier's inbox, with why), the policy being
-  `behaviours::conducts::policy`; `answer::follow` tells the owner a notice
+  `behaviours::conducts::policy`. `unsaid`: where a conductor says what
+  failed, and the failures whose word it kept as owed (`unsaid`, from
+  `std/conductor` 7), said once it is a member there; `answer::follow` tells the owner a notice
   once as the factory's conductor fails. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
   (C8): the factory's conductor's own channel, `#conductor`, made by

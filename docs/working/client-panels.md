@@ -676,7 +676,7 @@ checks in `client-checks.md`.
 - Activity reads once and again on `instance.*`, `process.*` and runs, never on a timer. Its Log
   says what the conductors did and what was done to a process's labels beside what the factory
   says of itself (`CONDUCTED`, `conductedLine`): Looked after (`process.adopted`), A failure told
-  (`process.told`), A failure let be (`process.let_be`), Taken over (`process.taken_over`) and
+  (`process.told`), A failure's word owed (`process.unsaid`), A failure let be (`process.let_be`), Taken over (`process.taken_over`) and
   Labelled (`instance.labelled`, with who), each process by its name (`WithRunning`).
 - **A project's Pipelines page is its Processes** (card 858, `views/pipelines.tsx` over
   `pipelineprocesses.ts`): one table of the project's processes, its first views **Pipelines** (held

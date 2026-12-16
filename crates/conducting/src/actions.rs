@@ -33,6 +33,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
         .output("unconducted", "the projects with no live conductor (the factory's only)")
         .output("gone", "the projects that are gone whose conductor, or what keeps their runs, is live (the factory's only)")
         .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
+        .output("unsaid", "the failures whose word in the channel was kept as owed, now that it may be said there, each with its `instance`, `name` and the `run` that failed")
         .output("greet", "what the factory's owes saying once ever in its own channel: `greeting` on a new factory, `note` on one from before, nothing once either is said (the factory's only)")
         .idempotent()
         .deciding(),
@@ -181,7 +182,7 @@ impl Conducting {
         if let Some(project) = project
             && !self.projects.list().await?.iter().any(|one| one.id == project)
         {
-            return Ok(json!({ "adopt": [], "owed": [] }));
+            return Ok(json!({ "adopt": [], "owed": [], "unsaid": [] }));
         }
         let mut adopt: Vec<String> = Vec::new();
         for one in cx.engine().to_adopt(project).await? {
@@ -190,8 +191,9 @@ impl Conducting {
             }
         }
         let owed = self.failures(cx.engine(), project, me).await?;
+        let unsaid = self.unsaid(cx.engine(), me).await?;
         if project.is_some() {
-            return Ok(json!({ "adopt": adopt, "owed": owed }));
+            return Ok(json!({ "adopt": adopt, "owed": owed, "unsaid": unsaid }));
         }
         let conductors: Vec<ProcessInfo> =
             live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
@@ -216,7 +218,7 @@ impl Conducting {
         }
         let greet = self.greet_owed().await?;
         Ok(json!({
-            "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone,
+            "adopt": adopt, "owed": owed, "unsaid": unsaid, "projects": projects, "unconducted": unconducted, "gone": gone,
             "greet": greet,
         }))
     }

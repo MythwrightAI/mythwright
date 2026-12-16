@@ -91,8 +91,8 @@ fn a_conductor_looks_again_at_what_it_owes_as_it_begins_to_listen() {
 
 #[test]
 fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_each_message_in_its_own_turn() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, "6");
+    let conductor = conducts::grouped::behaviour();
+    assert_eq!(conductor.meta().version, conducts::SIXTH);
     conductor.meta().check_cases(&conductor).unwrap();
     let asked = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("asked")).unwrap();
     assert_eq!((asked.on.as_str(), asked.turn.as_deref()), ("channel.message", Some("${event.data.id}")));
@@ -100,4 +100,19 @@ fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_ea
     assert_eq!(fifth.meta().version, conducts::FIFTH);
     fifth.meta().check_cases(&fifth).unwrap();
     assert!(!fifth.meta().hears.iter().any(|one| one.name.as_deref() == Some("asked")));
+}
+
+#[test]
+fn a_conductor_of_version_seven_keeps_a_word_it_could_not_say_as_owed_and_hears_itself_added_to_a_channel() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, "7");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let joined = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("joined")).unwrap();
+    assert_eq!(joined.on, "channel.joined");
+    let keeps = conductor.meta().takes.iter().find(|one| one.name == conducts::owing::KEEPS_UNSAID).unwrap();
+    assert_eq!(keeps.default, Some(serde_json::json!(true)));
+    // Version 6 takes no such setting, so a failure whose word it could not say is decided told there.
+    let sixth = conducts::grouped::behaviour();
+    assert!(!sixth.meta().takes.iter().any(|one| one.name == conducts::owing::KEEPS_UNSAID));
+    assert!(!sixth.meta().hears.iter().any(|one| one.name.as_deref() == Some("joined")));
 }

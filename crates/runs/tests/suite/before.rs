@@ -20,12 +20,14 @@ const BEFORE: &str = include_str!("../fixtures/before.sql");
 const KNEW: usize = 12;
 /// The indexes made over a table from before since that program, each by
 /// a step of its own: `conductor 26`'s two partial indexes over
-/// `instances` for what a supervisor reads. Making one reads `instances`
+/// `instances` for what a supervisor reads, and `conductor 31`'s of the failures
+/// decided, by what and their project. Making one reads `instances`
 /// once, which holds a row for each thing applied and called, and none of
 /// `runs` or `steps`, which grow with every run.
 /// The index of when each run ended (`runs_finished`) reads every row once, as packing a run asks it: the one made
 /// over a table of everything.
-const MADE_SINCE: &[&str] = &["instances_undecided", "instances_unlooked", "runs_finished"];
+const MADE_SINCE: &[&str] =
+    &["instances_undecided", "instances_unlooked", "runs_finished", "instances_decided"];
 /// How many runs of something long over there are, each with a step, in
 /// a journal that has not kept much.
 const ENDED: usize = 300;

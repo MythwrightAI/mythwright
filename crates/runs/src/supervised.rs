@@ -5,9 +5,12 @@
 //!
 //! The row is the truth and an event is a prompt: a supervisor reads
 //! what is written here, so that what failed while nothing listened is
-//! found all the same. What is written here is never written back: an
-//! instance fails at most once, and once its failure is decided it is
-//! out of `instances_undecided` in the write that decides it.
+//! found all the same. What is written here is never written back but
+//! once: an instance fails at most once, and once its failure is decided
+//! it is out of `instances_undecided` in the write that decides it. A
+//! decision that waits on something (a conductor's word not said yet) is
+//! made final once, over what it was (`decide_again`), found meanwhile by
+//! what it was decided as and its project (`instances_decided`).
 
 use kernel::Result;
 use rusqlite::params;
@@ -55,6 +58,33 @@ impl Store {
                 "UPDATE instances SET decided = ?2, supervisor = coalesce(?3, supervisor)
                  WHERE id = ?1 AND status = 'failed' AND decided IS NULL",
                 params![id, decided, supervisor],
+            )?;
+            if written == 1 {
+                said(writing, &says)?;
+            }
+            Ok(written == 1)
+        });
+        Ok(wrote.await?.0)
+    }
+
+    /// Writes `decided` over what was decided of the failure of `id`
+    /// where that is `was`, and `supervisor` as what looks after it where
+    /// one is handed, saying `says` in the same write: whether it wrote. A decision that waits on something (a word not said yet) is
+    /// so made final once, and the same asked twice writes once.
+    pub async fn decide_again(
+        &self,
+        id: &str,
+        was: &str,
+        decided: &str,
+        supervisor: Option<String>,
+        says: Vec<Say>,
+    ) -> Result<bool> {
+        let (id, was, decided) = (id.to_string(), was.to_string(), decided.to_string());
+        let wrote = self.journal.write(move |writing| {
+            let written = writing.transaction().execute(
+                "UPDATE instances SET decided = ?3, supervisor = coalesce(?4, supervisor)
+                 WHERE id = ?1 AND status = 'failed' AND decided = ?2",
+                params![id, was, decided, supervisor],
             )?;
             if written == 1 {
                 said(writing, &says)?;
@@ -125,6 +155,30 @@ impl Store {
                          ORDER BY instances.rowid"
                     ),
                     [supervisor],
+                    read_process,
+                )
+            })
+            .await
+    }
+
+    /// The failures of `project` (none: what is nobody's) that something
+    /// looks after and were decided as `decided`, in the order they were
+    /// made: what waits on something still, for whoever looks after it.
+    pub async fn decided_in(&self, project: Option<&str>, decided: &str) -> Result<Vec<ProcessInfo>> {
+        let (project, decided) = (project.map(str::to_string), decided.to_string());
+        let columns = of_table("instances", INSTANCE_COLUMNS);
+        self.db
+            .call(move |connection| {
+                collect(
+                    connection,
+                    &format!(
+                        "SELECT {columns} FROM instances INDEXED BY instances_decided
+                         WHERE instances.decided = ?2 AND instances.project IS ?1
+                           AND instances.status = 'failed' AND instances.decided IS NOT NULL
+                           AND instances.supervisor IS NOT NULL
+                         ORDER BY instances.rowid"
+                    ),
+                    params![project, decided],
                     read_process,
                 )
             })

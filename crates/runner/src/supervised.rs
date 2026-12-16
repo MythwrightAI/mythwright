@@ -93,6 +93,33 @@ impl Engine {
         self.keeper(id).await.inner.store.decide(id, decided, supervisor, says).await
     }
 
+    /// Writes `decided` over what was decided of the failure of `id`
+    /// where that is `was`, and `supervisor` as what looks after it where
+    /// one is handed, saying `says` in the same write: whether it wrote.
+    pub async fn decide_again(
+        &self,
+        id: &str,
+        was: &str,
+        decided: &str,
+        supervisor: Option<String>,
+        says: Vec<Say>,
+    ) -> Result<bool> {
+        self.keeper(id).await.inner.store.decide_again(id, was, decided, supervisor, says).await
+    }
+
+    /// The failures of `project` that something looks after and were
+    /// decided as `decided`, from every runner that may keep the project's
+    /// rows, in the order they were made.
+    pub async fn decided_in(&self, project: Option<&str>, decided: &str) -> Result<Vec<ProcessInfo>> {
+        let mut found = Vec::new();
+        for one in crate::routed::keeping(self, project).await? {
+            found.extend(one.inner.store.decided_in(project, decided).await?);
+        }
+        found.sort_by_key(|one| one.created);
+        found.dedup_by(|a, b| a.id == b.id);
+        Ok(found)
+    }
+
     /// The live instances at the top of `project` (None: the factory's)
     /// that nothing looks after, or that something not live does: what a
     /// supervisor of that project takes up, from every runner that may

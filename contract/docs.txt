@@ -619,6 +619,7 @@ page events/process.adopted.md
 page events/process.let_be.md
 page events/process.taken_over.md
 page events/process.told.md
+page events/process.unsaid.md
 page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md

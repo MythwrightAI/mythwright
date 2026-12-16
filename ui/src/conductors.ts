@@ -218,7 +218,7 @@ export function doneBy(lines: readonly Done[], place: string, channelOf: (channe
 }
 
 /** The topics of what the conductors do and what a person does to a process's labels, as Activity's Log says them. */
-export const CONDUCTED = ['process.adopted', 'process.told', 'process.let_be', 'process.taken_over', 'instance.labelled'];
+export const CONDUCTED = ['process.adopted', 'process.told', 'process.unsaid', 'process.let_be', 'process.taken_over', 'instance.labelled'];
 
 const listed = (words: unknown): string[] => (Array.isArray(words) ? words.filter((one): one is string => typeof one === 'string') : []);
 
@@ -236,6 +236,8 @@ export function conductedLine(event: Pick<FleetEvent, 'topic' | 'data' | 'source
       return { what: 'Looked after', more: `${by} looks after ${process} from now.` };
     case 'process.told':
       return { what: 'A failure told', more: `${process} failed, and ${by} told its project's channel and whoever applied it.` };
+    case 'process.unsaid':
+      return { what: "A failure's word owed", more: `${process} failed, and ${by} could not say so in its project's channel, so it is owed: ${text('why').replace(/\.$/, '') || 'it is no member there'}.` };
     case 'process.let_be':
       return { what: 'A failure let be', more: `${process} failed, and ${by} did nothing more: it never stood, or a newer one stands in its place.` };
     case 'process.taken_over':

@@ -15,7 +15,7 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use behaviours::conducts::policy::{NOTHING, TOLD};
+use behaviours::conducts::policy::{NOTHING, TOLD, UNSAID};
 use behaviours::conducts::{KEY, NAME};
 use kernel::{BoxFut, Principal};
 use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessFilter, ProcessInfo, Registry};
@@ -30,19 +30,22 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.add_fn(
         ActionSpec::new(
             "process.decided",
-            "Write what the conductor asking decided of a failure of its own: `told` or `nothing`. It takes over \
-             one that a conductor no longer live looked after, or that nothing did since conductors first ran \
-             here. The same asked twice writes once.",
+            "Write what the conductor asking decided of a failure of its own: `told`, `nothing`, or `unsaid`, \
+             to be told with its word in the channel kept as owed, which `told` written later makes final once \
+             it is said. It takes over one that a conductor no longer live looked after, or that nothing did \
+             since conductors first ran here. The same asked twice writes once.",
         )
         .required("instance", T::String, "the process that failed, by its instance's id")
-        .required("decided", T::String, "`told` or `nothing`")
+        .required("decided", T::String, "`told`, `nothing` or `unsaid`")
+        .arg("why", T::String, "with `unsaid`, why its word could not be said, as `conductor.say` gave it")
         .output("decided", "whether it wrote: false where it was decided already")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
-                it.decide(&cx, &me, &text(&args, "instance"), &text(&args, "decided")).await
+                let decided = (text(&args, "decided"), text(&args, "why"));
+                it.decide(&cx, &me, &text(&args, "instance"), &decided.0, &decided.1).await
             })
         },
     );
@@ -67,6 +70,11 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
              that applies the blueprint as whoever presses it",
         )
         .output("said", "the message's id; nothing where it is in no channel to say it in")
+        .output(
+            "unsaid",
+            "why it could not be said where its project has a channel to say it in (the conductor is no member \
+             there); nothing where it was said or there is no such channel",
+        )
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
@@ -147,14 +155,14 @@ fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
 }
 
 /// Whether `row` is a conductor (`std/conductor` at its key).
-fn a_conductor(row: &ProcessInfo) -> bool {
+pub(crate) fn a_conductor(row: &ProcessInfo) -> bool {
     named(&row.behaviour) == NAME && row.key == KEY
 }
 
 /// How a failure was found: looked after by the one deciding, by one no
 /// longer live (taken over), or by nothing since conductors first ran
 /// here (taken over).
-enum Found {
+pub(crate) enum Found {
     Its,
     Over(Option<String>),
 }
@@ -175,7 +183,12 @@ impl Conducting {
     /// after by it, by one no longer live, or by nothing since conductors
     /// first ran here (but a conductor, which something always looked
     /// after).
-    async fn found(&self, engine: &Engine, me: &ProcessInfo, row: &ProcessInfo) -> Result<Found, String> {
+    pub(crate) async fn found(
+        &self,
+        engine: &Engine,
+        me: &ProcessInfo,
+        row: &ProcessInfo,
+    ) -> Result<Found, String> {
         let project = me.project.as_deref();
         if row.status != runner::InstanceStatus::Failed || row.parent.is_some() {
             return Err("it is no failure at the top".into());
@@ -268,19 +281,36 @@ impl Conducting {
     }
 
     /// Writes what `me` decided of the failure `id` ([`process.decided`]).
-    async fn decide(&self, cx: &ActionCx, me: &ProcessInfo, id: &str, decided: &str) -> ActionResult {
-        if ![TOLD, NOTHING].contains(&decided) {
+    async fn decide(
+        &self,
+        cx: &ActionCx,
+        me: &ProcessInfo,
+        id: &str,
+        decided: &str,
+        why: &str,
+    ) -> ActionResult {
+        if ![TOLD, NOTHING, UNSAID].contains(&decided) {
             return Err(ActionError::new(format!(
-                "`decided` is `{TOLD}` or `{NOTHING}`; it was `{decided}`"
+                "`decided` is `{TOLD}`, `{NOTHING}` or `{UNSAID}`; it was `{decided}`"
             )));
         }
         let row = self.own(cx, me, id, true).await?;
-        if row.decided.is_some() {
+        // A word kept as owed, said since, is told over it: once, whoever asks again.
+        let owed = row.decided.as_deref() == Some(UNSAID) && decided == TOLD;
+        if row.decided.is_some() && !owed {
             return Ok(json!({ "decided": false }));
         }
         let found = self.found(cx.engine(), me, &row).await.map_err(ActionError::new)?;
-        let said = json!({ "process": row.id, "conductor": me.id, "project": row.project });
-        let topic = if decided == TOLD { crate::events::TOLD } else { crate::events::LET_BE };
+        let mut said = json!({ "process": row.id, "conductor": me.id, "project": row.project });
+        let topic = match decided {
+            TOLD => crate::events::TOLD,
+            UNSAID => {
+                said["why"] =
+                    json!(if why.trim().is_empty() { "it could not be said in its channel" } else { why });
+                crate::events::UNSAID
+            }
+            _ => crate::events::LET_BE,
+        };
         let mut says = vec![runs::to_say(topic, cx.source(), said.clone())];
         let taking = match found {
             Found::Its => None,
@@ -291,34 +321,30 @@ impl Conducting {
                 Some(me.id.clone())
             }
         };
-        let wrote = cx.engine().decide(&row.id, decided, taking, says).await.map_err(failed)?;
+        let wrote = if owed {
+            cx.engine().decide_again(&row.id, UNSAID, TOLD, taking, says).await
+        } else {
+            cx.engine().decide(&row.id, decided, taking, says).await
+        };
+        let wrote = wrote.map_err(failed)?;
         Ok(json!({ "decided": wrote }))
     }
 
     /// Says `body` of `row` in its project's channel, as its conductor, where
     /// that is a member ([`conductor.say`]). A process of no project, or a
     /// project's conductor, is said in the factory's own channel once there
-    /// is one (`greeted`), and until then in no channel.
+    /// is one (`greeted`), and until then in no channel. Where its project
+    /// has a channel and the conductor is no member, nothing is said and why
+    /// is given back (`unsaid`), for the word to be kept as owed.
     async fn say(&self, cx: &ActionCx, row: &ProcessInfo, body: &str, about_run: &str) -> ActionResult {
         let own =
             talk::Channels::daemon("a conductor says in its project's channel, or its own, what failed");
         let project = row.project.as_deref().filter(|_| !a_conductor(row));
-        let found = match project {
-            Some(project) => {
-                let (actor, _) = self.channels.speaking_in(Some(project));
-                let channels = self.channels.list(&own).await.map_err(failed)?;
-                channels
-                    .into_iter()
-                    .find(|channel| {
-                        channel.project.as_deref() == Some(project)
-                            && channel.name == project
-                            && channel.members.iter().any(|one| one.actor == actor)
-                    })
-                    .map(|channel| channel.id)
-            }
-            None => self.own_channel(),
+        let channel = match self.speaks_in(project).await.map_err(failed)? {
+            crate::unsaid::Speaks::In(channel) => channel,
+            crate::unsaid::Speaks::Nowhere => return Ok(json!({ "said": null })),
+            crate::unsaid::Speaks::NoMember(why) => return Ok(json!({ "said": null, "unsaid": why })),
         };
-        let Some(channel) = found else { return Ok(json!({ "said": null })) };
         let said_by = said_by(cx, about_run);
         if cx.again()
             && let Some(said) = self.channels.said_already(&own, &said_by).await.map_err(failed)?

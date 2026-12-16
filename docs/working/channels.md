@@ -589,6 +589,15 @@ value said as `null` (`usual`) is said no more.
   card's Members has `conductor:<project>` on what it moved.
 - The project names are told to the bot by `conducting` before anything
   is taken up, and kept as projects come, are renamed and go.
+- **A word it could not say is owed, never told.** A project's failures
+  are said in the channel named after it, only as a member. Where that
+  channel is there and the conductor is no member, `std/conductor` 7
+  decides the failure `unsaid` (`process.unsaid`, with why), never `told`.
+- Each sweep after, and its being added there (`channel.joined`), says
+  what is owed once it may, and decides it `told` over `unsaid`
+  (`Store::decide_again`). Its setting `keep_unsaid` (true) turns it off.
+  A project with no such channel has nowhere to say it: the inbox line is
+  the word, and the failure is told. `owedwords.rs` plays 500 at once.
 
 ### The factory's conductor's channel, and offers (card 860, C8)
 
