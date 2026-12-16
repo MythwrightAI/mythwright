@@ -10,6 +10,12 @@
 //! the scope is asked before a byte is sent. So a request only ever
 //! leaves the machine because whoever sent it holds the scope.
 //!
+//! An `https://` address is sent to over TLS, by the client every request
+//! of the program is made with (`link::tls`): its certificate is checked
+//! against what this machine trusts, and where that does not hold nothing
+//! is sent. There is no switch that trusts one all the same: a service of
+//! one's own is trusted by the machine, where its certificate is added.
+//!
 //! It goes straight to its address, whatever proxy the machine is set up
 //! with, and a redirect is answered as it came and not followed: what is
 //! sent is sent where the request says, and nowhere else.
@@ -29,11 +35,8 @@ const WAITED: Duration = Duration::from_secs(60);
 /// How long it is given to be reached at all.
 const REACHED: Duration = Duration::from_secs(10);
 
-/// The scheme an address is sent with: plain HTTP. This factory is built
-/// with no TLS, and says so of an `https://` address rather than fail
-/// somewhere less clear.
-pub const SCHEME: &str = "http://";
-const SECURE: &str = "https://";
+/// What an address begins with: plain HTTP, or HTTP over TLS.
+pub const SCHEMES: [&str; 2] = ["http://", "https://"];
 
 /// Whether a path, as it is kept or once filled, is an address rather than
 /// a path of the factory's own API: what does not begin with `/`.
@@ -42,21 +45,15 @@ pub fn is_address(said: &str) -> bool {
 }
 
 /// Refuses `said` where it is no address a request can be sent to:
-/// `http://`, a host, and the rest.
+/// `http://` or `https://`, a host, and the rest.
 pub fn address(said: &str) -> Result<reqwest::Url> {
     let wrong = |why: &str| {
         Error::invalid(format!(
             "`{said}` {why}: a request to an address outside the factory is sent to one written whole, as \
-             `http://127.0.0.1:8080/health`"
+             `https://example.com/health` or `http://127.0.0.1:8080/health`"
         ))
     };
-    if said.starts_with(SECURE) {
-        return Err(Error::invalid(format!(
-            "`{said}` cannot be sent: this factory is built with no TLS, so it sends a request to an `http://` \
-             address and not to an `https://` one"
-        )));
-    }
-    if !said.starts_with(SCHEME) {
+    if !SCHEMES.iter().any(|scheme| said.starts_with(scheme)) {
         return Err(wrong("is neither a path of the API, which begins `/api/`, nor an address"));
     }
     if said.chars().any(|letter| letter.is_whitespace() || letter.is_control()) {
@@ -153,10 +150,13 @@ pub(crate) async fn send(
 }
 
 /// What went wrong in sending, in a few words: whether it was not
-/// reached, or not answered in time.
+/// reached, answered with a certificate nobody here trusts, or not
+/// answered in time.
 fn said(err: &reqwest::Error) -> String {
     if err.is_timeout() {
         "it took longer than it is given".into()
+    } else if let Some(why) = link::tls::refused(err) {
+        format!("it {why}. Nothing was sent")
     } else if err.is_connect() {
         "nothing answered there".into()
     } else {

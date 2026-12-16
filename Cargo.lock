@@ -639,6 +639,7 @@ dependencies = [
  "reqwest",
  "resources",
  "rustix",
+ "rustls",
  "search",
  "serde_json",
  "served",

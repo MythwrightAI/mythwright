@@ -128,8 +128,9 @@ A saved request may check each answer, a check a line: `status is 200`,
 `status is 2xx`, `$.data.title equals \"Shop\"`, `$.data.id exists`,
 `$.id matches ^shop-`, `within 500 ms`. What came of each is kept with the
 answer and printed after it, and `run` fails where one failed. A request's
-path may be an address outside the factory (`http://127.0.0.1:8080/health`),
-which the daemon sends there itself, only for whoever holds `http:send`.
+path may be an address outside the factory (`https://example.com/health`),
+which the daemon sends there itself, only for whoever holds `http:send`. One
+that answers with a certificate this machine does not trust is sent nothing.
 A pipeline runs a folder of them with the step `requests.run`.
 
 {}",

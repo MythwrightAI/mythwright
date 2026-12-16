@@ -45,6 +45,8 @@ base64 = { workspace = true }
 
 [dev-dependencies]
 extensions = { workspace = true }
+# What answers over TLS on loopback (`securely.rs`), with a certificate it writes itself.
+rustls = { workspace = true }
 journal = { workspace = true }
 hmac = { workspace = true }
 sha2 = { workspace = true }

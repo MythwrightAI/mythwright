@@ -100,3 +100,41 @@ pub fn builder() -> reqwest::ClientBuilder {
         None => reqwest::Client::builder(),
     }
 }
+
+/// Why no connection over TLS was made, where `err` is that one was not: what is wrong with the certificate the other
+/// side answered with, in words that follow "it", or what else kept the two from agreeing. Nothing where `err` is of
+/// anything else.
+pub fn refused(err: &(dyn std::error::Error + 'static)) -> Option<String> {
+    use rustls::CertificateError as Wrong;
+    let mut at = Some(err);
+    while let Some(one) = at {
+        if let Some(said) = one.downcast_ref::<rustls::Error>() {
+            return Some(match said {
+                rustls::Error::InvalidCertificate(wrong) => {
+                    let why = match wrong {
+                        Wrong::UnknownIssuer => "nobody this machine trusts vouches for it".to_string(),
+                        Wrong::Expired | Wrong::ExpiredContext { .. } => "it is out of date".to_string(),
+                        Wrong::NotValidYet | Wrong::NotValidYetContext { .. } => {
+                            "it is not good yet, or this machine's clock is wrong".to_string()
+                        }
+                        Wrong::NotValidForName | Wrong::NotValidForNameContext { .. } => {
+                            "it is another name's".to_string()
+                        }
+                        Wrong::Revoked => "it was taken back".to_string(),
+                        other => other.to_string(),
+                    };
+                    format!("answered with a certificate this machine does not trust: {why}")
+                }
+                other => format!("made no connection over TLS: {other}"),
+            });
+        }
+        // What an error of reading or writing was made of is asked of it, for its source is what that came of, and is
+        // passed over.
+        let within = one.downcast_ref::<std::io::Error>().and_then(std::io::Error::get_ref);
+        at = match within {
+            Some(within) => Some(within),
+            None => one.source(),
+        };
+    }
+    None
+}

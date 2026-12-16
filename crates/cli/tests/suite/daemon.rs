@@ -81,6 +81,10 @@ pub(crate) fn alive(pid: u32) -> bool {
 /// to a limit on memory, as a daemon that is run does.
 pub(crate) const HOLDS_MEMORY: &str = "holds-memory";
 
+/// What a file is said after among what a daemon is told as it is started, no word of the command line's either: the
+/// roots it trusts, in place of the system's.
+pub(crate) const TRUSTS: &str = "trusts:";
+
 impl Daemon {
     /// Starts `serve` or `up` on a port that is this rig's and waits until
     /// it says it is running.
@@ -152,7 +156,7 @@ impl Daemon {
                 "builtin",
             ])
             .args(named.iter().flatten())
-            .args(extra.iter().filter(|word| *word != HOLDS_MEMORY))
+            .args(extra.iter().filter(|word| *word != HOLDS_MEMORY && !word.starts_with(TRUSTS)))
             .env_clear()
             .envs(crate::kept_on_windows())
             .env("PATH", path.unwrap_or(&own))
@@ -171,6 +175,7 @@ impl Daemon {
             // and what one that is killed had written is the system's
             // to keep. A daemon that is run is never told this.
             .env("JOURNAL_DISK", "unwaited")
+            .envs(extra.iter().filter_map(|word| Some(("SSL_CERT_FILE", word.strip_prefix(TRUSTS)?))))
             // Nor does it ask the service manager of whoever runs the tests
             // to hold what it starts (`hosting::memory`; `heldmemory.rs`
             // does, which is said after this).

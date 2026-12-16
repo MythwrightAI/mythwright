@@ -626,8 +626,8 @@ ceilings, one test binary per crate) are at the end.
   is filled from an environment (`environments::filled`) and a secret's
   value is in the request handed to the route and nowhere else
   (`sent`). What a request may say is `written`, with its cases. A
-  request whose path is an address (`http://…`) is sent by the daemon to
-  that address (`outside`), only for whoever holds `http:send`. What is
+  request whose path is an address (`http://…`, `https://…`) is sent by the
+  daemon to that address (`outside`), only for whoever holds `http:send`. What is
   checked of each answer (status, a JSON path's value, how soon) is
   `checks`, with its cases, kept with the answer. A folder of them run as
   one is `collected` (`requests.ran`, measured), and the steps any

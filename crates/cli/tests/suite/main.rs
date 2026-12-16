@@ -105,6 +105,7 @@ mod ruled;
 mod runnamed;
 mod savedpinned;
 mod seated;
+mod securely;
 mod session_kept;
 mod shifted;
 mod signins;
@@ -146,6 +147,9 @@ mod written;
 #[cfg(unix)]
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
+/// A service outside the factory that answers over TLS (`crates/hosting/standin/secured.rs`).
+#[path = "../../../hosting/standin/secured.rs"]
+mod secured;
 
 use std::path::PathBuf;
 use std::process::Stdio;
