@@ -13,6 +13,15 @@ use runs::{ProcessFilter, ProcessInfo, RunInfo};
 
 use crate::engine::Engine;
 
+impl Engine {
+    /// An instance's runs, the latest first, from whichever conductor keeps it.
+    pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
+        let keeper = self.keeper(process).await;
+        let runs = keeper.inner.store.runs(process, limit).await?;
+        Ok(runs.into_iter().map(|run| keeper.with_unwritten(run)).collect())
+    }
+}
+
 /// Instances by what `filter` asks: a parent's, from the conductor that
 /// keeps the parent; a project's, from the conductor that runs it; and
 /// otherwise from all of them, the newest first.

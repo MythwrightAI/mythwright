@@ -877,13 +877,6 @@ impl Engine {
         crate::routed::processes_written(self, filter).await
     }
 
-    /// A run with its steps.
-    pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
-        let keeper = self.keeper(process).await;
-        let runs = keeper.inner.store.runs(process, limit).await?;
-        Ok(runs.into_iter().map(|run| keeper.with_unwritten(run)).collect())
-    }
-
     /// The definitions an instance has been given, the latest first.
     pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<crate::Version>> {
         self.keeper(process).await.inner.store.versions(process, limit).await

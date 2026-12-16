@@ -69,12 +69,12 @@ pub const BESIDE: &str = "step.written_beside";
 /// What was held of a run and is being written ([`Held::take`]): its
 /// steps in the order they came here, and what is said of them.
 #[derive(Default)]
-pub struct Unwritten {
+pub struct TakenOut {
     steps: Vec<(u64, StepInfo)>,
     says: Vec<Say>,
 }
 
-impl Unwritten {
+impl TakenOut {
     pub fn is_empty(&self) -> bool {
         self.steps.is_empty() && self.says.is_empty()
     }
@@ -245,22 +245,22 @@ impl Held {
     /// them writes them down with what it was about to write.
     ///
     /// Asked on the database's thread, by the piece of work that writes
-    /// them, and not by whoever sends it. Unwritten before the sending, two
+    /// them, and not by whoever sends it. Taken before the sending, two
     /// steps of a run that go side by side could each send in the other
     /// order, and a step passed over once and run the next time round
     /// would be written as passed over after it was written as running.
-    pub fn take(&self, run: &str) -> Unwritten {
+    pub fn take(&self, run: &str) -> TakenOut {
         let mut runs = self.runs.lock().expect("held lock");
-        let Some(of) = runs.get_mut(run) else { return Unwritten::default() };
+        let Some(of) = runs.get_mut(run) else { return TakenOut::default() };
         let (held, says) = (std::mem::take(&mut of.held), std::mem::take(&mut of.says));
-        Unwritten { steps: Of::in_order(held.into_values()), says }
+        TakenOut { steps: Of::in_order(held.into_values()), says }
     }
 
     /// Holds again what was taken to be written and was not kept: each
     /// where it was among what is held, before whatever came since, and
     /// what is said of them first. One of which something later is held
     /// by now is left as that says.
-    pub fn give_back(&self, run: &str, taken: &Unwritten) {
+    pub fn give_back(&self, run: &str, taken: &TakenOut) {
         if taken.is_empty() {
             return;
         }
