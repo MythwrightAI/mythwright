@@ -130,6 +130,13 @@ pub fn events() -> Vec<EventSpec> {
             .field("handler", String, "its name")
             .field("error", String, "why"),
         EventSpec::new(
+            "handler.held",
+            "A handler met the hold on new work, as the daemon drains to stop: it begins and asks nothing, and what \
+             set it off is left for the next start.",
+        )
+        .field("handler", String, "its name")
+        .field("waits", String, "what it was to do: `run`, a run begun; `poll`, its source asked"),
+        EventSpec::new(
             "handler.runaway",
             "An event was not handled: it was at the end of a long chain of events, each said while the one \
              before was being handled, in a short time.",

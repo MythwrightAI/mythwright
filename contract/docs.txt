@@ -531,6 +531,7 @@ page events/grant.given.md
 page events/grant.used.md
 page events/grant.withdrawn.md
 page events/handler.failed.md
+page events/handler.held.md
 page events/handler.runaway.md
 page events/hook.failed.md
 page events/identity.elevation.began.md

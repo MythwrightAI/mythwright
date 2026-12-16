@@ -80,14 +80,14 @@ const LET_GO: &[(&str, &str, usize, &str)] = &[
         "trigger.rs",
         "kv_set",
         1,
-        "the next reading is held to the one before, and the change is looked at again",
+        "passed by: the next reading is held to the one before, or the time of day fires again at a start",
     ),
     ("trigger/polled.rs", "kv_set", 1, "the first reading after a start is taken for the first there was"),
     (
         "trigger/at.rs",
         "kv_set",
-        2,
-        "started again within that time, it fires once more for the same time of day",
+        1,
+        "its first listening: a start goes from when its instance was made, and what is fired is kept with its run",
     ),
     (
         "settle.rs",

@@ -7,7 +7,7 @@
 //! rows, in the journal of the conductor that runs it
 //! (`runs::beside::POLL`), and a reading that
 //! changed is kept in the write that makes the run it sets off
-//! (`Store::insert_polled_run`), never before it: a reading kept and no
+//! (`Store::insert_run_beside`), never before it: a reading kept and no
 //! run begun for it (the handler told to take no more while the source
 //! answered, as a text is taken where its instance is; the run not
 //! written; the daemon gone between the two) was the change nobody would
@@ -81,7 +81,7 @@ impl Handler {
                                 "data": current,
                                 "previous": before,
                             });
-                            if self.begin(event, &journal, 0, Some(&current)).await {
+                            if self.begin(event, &journal, 0, Some((runs::beside::POLL, &current))).await {
                                 previous = Some(current);
                             }
                         }
@@ -105,6 +105,11 @@ impl Handler {
     }
 
     async fn poll_once(&self, action: &str, with: &Value) -> Result<Value, String> {
+        // Asking is an action, done before any run is begun: held, nothing
+        // is asked, and the reading before stays the one to hold it to.
+        if self.engine.holds_new_work() {
+            return self.held("poll").await;
+        }
         let cx = self.run_cx(String::new(), Value::Null, None);
         let scope = self.engine.base_scope(&self.live);
         let args = match runs::holes::render(with, &scope)? {

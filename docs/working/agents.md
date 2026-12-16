@@ -1471,6 +1471,10 @@ external agent is in a kept channel as a person is.
   an event waits with its place unmoved (`Engine::hold_new_work`, in
   `Handler::start`); a turn no run asked for (`kind` `message`) is not begun
   (`agents::drained`). A turn a running run asks for is begun.
+- A handler that goes by the clock waits the same way. A poll asks its source
+  nothing, and keeps its last reading. A time of day keeps the time it last
+  fired, since that is written only with the run it begins. Each says so once
+  (`handler.held`), and the next start comes to what it missed.
 - It waits for turns and runs to end, re-checked only on `run.finished` and
   `agent.turn.finished`, under a bound (ten minutes default, a day at most; a
   row of the timers table in `docs/architecture.md`), then stops anyway,
