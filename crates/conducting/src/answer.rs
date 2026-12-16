@@ -62,6 +62,14 @@ impl runner::Supervisors for Answer {
                  `{keeping}`: nobody else applies it. How long a project's runs are kept is its `runs` settings"
             ));
         }
+        // What checks a project's gates is its conductor's alone, under a key of its own (`ready`).
+        if top && key.starts_with(crate::ready::KEY) && !its_own {
+            return Some(format!(
+                "`{behaviour}` was not applied: keys beginning `{}` are kept for what each project's conductor checks \
+                 its gates with, which a gate's row names (`ready`). Apply it under another key",
+                crate::ready::KEY
+            ));
+        }
         match there {
             Some(there) if behaviour == kept && there != kept => {
                 return Some(format!(

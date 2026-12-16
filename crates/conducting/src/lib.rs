@@ -12,6 +12,8 @@
 //! - [`offered`]: what a conductor's message offers to begin, and taking it.
 //! - [`kept`]: the process each starts that keeps its place's runs
 //!   (`std/runs-kept`), and the packing only that process may ask.
+//! - [`ready`]: what checks a card that went past a gate of its project
+//!   (`std/ready`, or what a gate's row names), applied by its conductor.
 //! - [`deleting`]: the deleting, through the Trash, that it asks after
 //!   packing, and only it.
 //! - [`routes`]: what is read of them.
@@ -28,6 +30,7 @@ pub mod events;
 pub mod greeted;
 pub mod kept;
 pub mod offered;
+pub mod ready;
 pub mod routes;
 pub mod take_up;
 pub mod told;
@@ -165,6 +168,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
     kept::register(registry, conducting);
+    ready::register(registry, conducting);
     deleting::register(registry, conducting);
     deleting::register_expire(registry, conducting);
     told::register(registry, conducting);

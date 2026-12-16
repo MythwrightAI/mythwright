@@ -16,6 +16,18 @@ pub const WHO: &str = "who";
 pub const CLOSES: &str = "closes";
 pub const BECAUSE: &str = "because";
 pub const REFUSED: &str = "refused";
+/// The blueprint the project's conductor runs to check a card that went past
+/// the gate (`std/ready` where the row names none), and where it is put back.
+pub const READY: &str = "ready";
+pub const BACK_TO: &str = "back_to";
+/// The checker where a row names none.
+pub const CHECKER: &str = "std/ready";
+
+/// The checker a guard's row names, or [`CHECKER`].
+pub fn checker(data: &Map<String, Value>) -> String {
+    let said = data.get(READY).map(kernel::text::display).unwrap_or_default().trim().to_string();
+    if said.is_empty() { CHECKER.to_string() } else { said }
+}
 
 /// The guard a row is: its id, and what its record holds of the model's
 /// fields; one whose `guards` says nothing guards nothing.

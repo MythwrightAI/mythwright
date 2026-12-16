@@ -64,6 +64,10 @@ pub struct Through {
     /// was told goes through a stage's list (`studio`'s `lists_gone_through_by`),
     /// and then it passes that stage's guards. Nothing for any other move.
     pub listed: Option<String>,
+    /// The commit the card's work is at as the step that went through its
+    /// stage's list hands it on, said with the move for whatever checks
+    /// what passed is what went on (`std/ready`). Nothing for any other move.
+    pub commit: Option<String>,
 }
 
 /// Where an event about a record comes from, and what it says did it.

@@ -263,6 +263,12 @@ impl Board {
             if let Some(past) = super::guarded::let_past(&lets) {
                 data["let_past"] = past;
             }
+            // Said only where the step's word that it went through its stage's list is taken (`guarded`).
+            if let Some(commit) =
+                through.filter(|through| self.goes_through(through)).and_then(|it| it.commit.clone())
+            {
+                data["commit"] = json!(commit);
+            }
             let source = match (through, said) {
                 (None, Some(said)) => (Source::actor(said), data),
                 _ => told(by, through, data),

@@ -162,6 +162,7 @@ page actions/project.brief.md
 page actions/project.create.md
 page actions/project.scan.md
 page actions/project.set_up.md
+page actions/ready.keep.md
 page actions/record.add.md
 page actions/record.ask.md
 page actions/record.attach.md

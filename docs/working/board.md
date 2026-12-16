@@ -533,6 +533,14 @@ reviews, segments and its tables) is in `fleet.md`.
   asked in the move's turn (`moved_here`), in `may_move` before a change
   is written, and as a card is added. A project with no such row reads its
   tables once and is held to nothing.
+- The fallback is the conductor's (`std/conductor` 7, `conducting::ready`):
+  while a row guards a column, the project's conductor applies the checker
+  the rows name in `ready` (`std/ready` where they name none) as itself,
+  under `ready-<name>`, holding beside its own only `CHECKING_SCOPES`. It is
+  asked again whenever the project's fleet is arranged, and stops a checker
+  no row names. `std/ready` puts back a card whose gate did not pass on the
+  commit the round said with its hand-on (`commit` of `board.move`), says
+  who let one by, and leaves one for a person after the row's `rounds`.
 - A project's own round passes no gate by being its own: its step's
   `listed` is not believed. What is not kept out is a blueprint of the
   program's own applied by hand for a card: it goes through the stage's

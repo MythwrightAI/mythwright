@@ -251,6 +251,10 @@ pub fn segments(project: &Value) -> Value {
             "closes": { "type": "list" },
             "because": { "type": "text" },
             "refused": { "type": "text" },
+            // What the project's conductor runs to check a card that went past it, as itself, and where such a
+            // card is put back (`std/ready`): naming a blueprint to run takes applying any.
+            "ready": { "type": "text", "takes": "blueprints:run", "suggests": ["std/ready"] },
+            "back_to": { "type": "text" },
         },
         "views": { "segments": { "kind": "table" } },
         "history": history(true),

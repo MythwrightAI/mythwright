@@ -215,6 +215,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and the card is told what it was last sent back with")
             .arg("closed_as", T::String, "moved to the board's last column, why it is closed: `completed` (said of none), `not planned` or `duplicate`; refused of a move anywhere else, where a card is open")
             .arg("duplicate_of", T::String, "closed as a duplicate, the card of the board it duplicates")
+            .arg("commit", T::String, "the commit the card's work is at as it is handed on, said with the move where `listed` is taken, for whatever checks that what passed is what went on")
             .arg("listed", T::String, "the stage whose list this step went through to its end before it hands the card on: it passes that stage's guards, and is taken only of a blueprint that goes through a stage's list as the program's own round does")
             .capability("board:write")
             .output("status", "the column it is now in")
@@ -225,7 +226,8 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let had = args.get("had").and_then(Value::as_u64);
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
             let listed = text(&args, "listed").filter(|stage| !stage.is_empty());
-            let through = studio::board::Through { decided, had, uncounted, listed, ..through(&cx) };
+            let commit = text(&args, "commit").filter(|commit| !commit.is_empty());
+            let through = studio::board::Through { decided, had, uncounted, listed, commit, ..through(&cx) };
             let note = text(&args, "note");
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
             let closing = typed::closing::Closing::taken(&mut args.clone());

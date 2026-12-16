@@ -883,6 +883,26 @@ A project's own round passes no gate by being its own. Only the steps
 of the program's own round and review stage say they went through the
 list.
 
+### What the conductor does with a card past a gate
+
+While a row guards a column, the project's conductor runs a checker for
+it, as itself: `std/ready`, or the blueprint the row names in `ready`.
+It hears every move past the gate. A card is ready only where the gate's
+newest run, kept in the row's `record_to` table, passed on the commit
+the card went on with.
+
+- Ready, or closed for a reason `closes` names: nothing is done.
+- Let by a `who` entry and not ready: it stays where it was put, and the
+  conductor says on the card who let it by and why.
+- Otherwise it goes back to `back_to` (where it came from, if that is
+  empty), with a comment saying why. After the row's `rounds` it is left
+  for a person instead, said once.
+
+So what passed is what goes on: a step after the gate that changes the
+work has the card put back. The words are files of the program's words
+(`ready/back.md`, `ready/let.md`, `ready/left.md`), and `std/ready` is a
+blueprint a person can copy, change and name in `ready`.
+
 `std/run` keeps nothing as it goes. If the daemon stops while the
 command runs, the command runs again from its start once the daemon is
 back. A command that was cut off has not said that the card fails.

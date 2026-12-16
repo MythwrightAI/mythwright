@@ -487,6 +487,12 @@ pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:rea
 pub const CONDUCTOR_SCOPES: &[&str] =
     &["blueprints:run", "blueprints:read", "projects:read", "channels:read"];
 
+/// What the process a project's conductor runs to check a card that went past a gate holds beside a conductor's own
+/// ([`Principal::conductor_checking`]): reading the project's board and tables, and moving and commenting on a card,
+/// and saying a card is left for a person, never a command, a secret or a write of a table. Safety: it is the least
+/// the fallback needs to put a card back.
+pub const CHECKING_SCOPES: &[&str] = &["board:read", "board:write", "records:read", "emit:card.left"];
+
 impl Principal {
     pub fn system() -> Self {
         Self {
@@ -520,6 +526,14 @@ impl Principal {
             // A project's opens its own project; the factory's, every one.
             opens: project.map_or(Opens::Every, Opens::project),
         }
+    }
+
+    /// A project's conductor as it checks a card that went past a gate of the project (`std/ready`, applied by the
+    /// conductor): the conductor, holding beside its own [`CHECKING_SCOPES`] and opening its project alone.
+    pub fn conductor_checking(project: &str) -> Self {
+        let mut it = Self::conductor(Some(project));
+        it.scopes.extend(CHECKING_SCOPES.iter().map(|scope| scope.to_string()));
+        it
     }
 
     /// Nobody in particular: whoever reads what is published (card 911), which only the publisher may read never reaches.

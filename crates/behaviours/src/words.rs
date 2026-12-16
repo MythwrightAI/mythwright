@@ -194,6 +194,10 @@ pub const WORDS: &[(&str, &str)] = &[
     // What a person said while a step was worked, handed to its agent to judge before its gate (card 1487).
     shipped!("guided/heard.md"),
     shipped!("guided/reasons.md"),
+    // What the conductor says on a card that went past a gate without passing it (`std/ready`).
+    shipped!("ready/back.md"),
+    shipped!("ready/left.md"),
+    shipped!("ready/let.md"),
     // What the steps of a simulation ask its agent (`std/simulate`).
     shipped!("simulate/brief.md"),
     shipped!("simulate/model.md"),

@@ -50,6 +50,31 @@ impl Board {
         Ok(found)
     }
 
+    /// The blueprints a project's conductor runs to check a card that went
+    /// past one of its gates: what each row that guards names in `ready`
+    /// (`std/ready` where it names none), each once; none where nothing
+    /// guards, and none of a project with no board.
+    pub async fn checkers(&self, project: &str) -> Result<Vec<String>> {
+        let Some(board) = self.collections.find(project, super::BOARD).await? else {
+            return Ok(Vec::new());
+        };
+        let Some(table) = self.collections.find(project, guards::HOME).await? else {
+            return Ok(Vec::new());
+        };
+        if table.shown.beside.as_deref() != Some(board.name.as_str()) {
+            return Ok(Vec::new());
+        }
+        let mut named = Vec::new();
+        for record in self.collections.records(&table).await? {
+            let guarding = !guards::read(&record.id, &record.data).column.is_empty();
+            let checker = guards::checker(&record.data);
+            if guarding && !named.contains(&checker) {
+                named.push(checker);
+            }
+        }
+        Ok(named)
+    }
+
     /// What a move of a card comes to against its board's guards, as `by`,
     /// through `through` where a step moves it, said as `said` where a key
     /// did: the guards a row lets it past, or refused in the row's words.
@@ -65,11 +90,8 @@ impl Board {
             return Ok(Vec::new());
         }
         let blueprint = through.map(|through| through.behaviour.clone()).filter(|name| !name.is_empty());
-        let goes_through =
-            |name: &str| self.lists.get().is_some_and(|lists| lists.iter().any(|one| one == name));
-        let listed = through
-            .filter(|through| goes_through(&through.behaviour))
-            .and_then(|through| through.listed.clone());
+        let listed =
+            through.filter(|through| self.goes_through(through)).and_then(|through| through.listed.clone());
         let mover =
             Mover { actor: said.map(str::to_string).unwrap_or_else(|| by.actor()), blueprint, listed };
         let columns = columns_of(board);
@@ -81,6 +103,14 @@ impl Board {
             closed_as: moving.closed_as,
         };
         passes(&guards, crossing, &mover, brand::CLI).map_err(Error::denied)
+    }
+}
+
+impl Board {
+    /// Whether a step's word that it went through a stage's list is taken: it is one of the blueprints the daemon
+    /// said go through one ([`Board::lists_gone_through_by`]).
+    pub(crate) fn goes_through(&self, through: &Through) -> bool {
+        self.lists.get().is_some_and(|lists| lists.contains(&through.behaviour))
     }
 }
 

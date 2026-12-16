@@ -562,6 +562,16 @@ The design, its measures and its cards are `docs/design/runs-kept.md`.
   follows the part to whatever `n` its rows name, so two rewrites that
   meet each keep their change. Whatever writes a part, or clears a run
   packing could take, holds the project's archive lock.
+- **Who checks a project's gates.** Each project's conductor (`std/conductor`
+  7) applies the checker its gates' rows name in `ready` (`std/ready` where
+  none does) as itself, at the top under `ready-<name>`, looked after by it
+  (`ready.keep`, `conducting::ready`), while a row guards a column, and again
+  as the project's fleet is arranged; it stops one no row names. The checker
+  runs as `Principal::conductor_checking`, holding beside the conductor's own
+  only reading the board and tables, moving and commenting on a card and
+  saying `card.left`. Keys beginning `ready-` are refused to anybody else
+  (`Answer::refuses`). Version 7 was raced against 6 where no row guards a
+  column (`conductedraced.rs`).
 - **Who packs, and when.** Each conductor (`std/conductor` 5) keeps its
   place's runs as it first runs, at each start and once it listens
   (`runs.keep`): it applies `std/runs-kept` (`behaviours/std/runs-kept.js`)

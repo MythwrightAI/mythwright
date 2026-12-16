@@ -1837,6 +1837,11 @@ session. So whoever could have a command run could be the owner.
   the stage's list is believed only of the program's own round and review
   stage. Writing the row takes what writing `segments` takes
   (`agents:write`), which a fleet's agents do not hold.
+- What checks a card past a gate runs as the project's conductor, holding
+  beside its own only `kernel::principal::CHECKING_SCOPES` (reading the
+  board and tables, moving and commenting on a card, saying `card.left`).
+  Which blueprint is a row's `ready` cell, and writing it takes
+  `blueprints:run`.
 
 ## Across the layers
 

@@ -14,7 +14,9 @@
 //! and is to do here, where it owes less than a page, what 7 did. And 9
 //! raced against 8: 9 is 8 whose factory's conductor gives a project whose
 //! conductor failed one again at once (`conductoragain.rs` plays that), and
-//! is to do here, where no conductor fails, what 8 did.
+//! is to do here, where no conductor fails, what 8 did. And 10 raced against
+//! 9: 10 is 9 that has a project's gates checked (`std/ready`, played by
+//! `gated.rs`), and is to do here, where no row guards a column, what 9 did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -178,7 +180,7 @@ async fn version_eight_does_what_version_seven_did_where_it_owes_less_than_a_pag
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_nine_does_what_version_eight_did_where_no_conductor_fails() {
     let eight = played("api-conducted-8", Some(behaviours::conducts::EIGHTH)).await;
-    let nine = played("api-conducted-9", None).await;
+    let nine = played("api-conducted-9", Some(behaviours::conducts::NINTH)).await;
     assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
     assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
     let (mut eight, mut nine) = (eight, nine);
@@ -212,4 +214,17 @@ async fn version_six_does_what_version_five_did_where_no_agent_asks() {
         each.as_object_mut().unwrap().remove("versions");
     }
     assert_eq!(five, six, "5 came to {five}, 6 to {six}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_ten_does_what_version_nine_did_where_no_row_guards_a_column() {
+    let nine = played("api-conducted-9", Some(behaviours::conducts::NINTH)).await;
+    let ten = played("api-conducted-10", None).await;
+    assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
+    assert_eq!(ten["versions"], json!(["10", "10"]), "{ten}");
+    let (mut nine, mut ten) = (nine, ten);
+    for each in [&mut nine, &mut ten] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(nine, ten, "9 came to {nine}, 10 to {ten}");
 }

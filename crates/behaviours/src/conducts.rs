@@ -25,15 +25,18 @@ use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
 pub mod again;
+pub mod gated;
 pub mod grouped;
 pub mod owing;
 pub mod paged;
 pub mod policy;
 
-pub use again::behaviour;
+pub use gated::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = again::VERSION;
+pub const VERSION: &str = gated::VERSION;
+/// Version 9, which checked no project's gates.
+pub const NINTH: &str = again::VERSION;
 /// Version 8, which gave a project whose conductor failed while the daemon ran a conductor again only at the next start.
 pub const EIGHTH: &str = paged::VERSION;
 /// Version 7, which took up everything it owed in one run, past its ceiling of decisions where that was much.
@@ -236,6 +239,12 @@ pub fn was() -> Stands {
 /// it read before the stop, when nothing was owed, and the start's own
 /// `system.started` came before it listened.
 pub fn next(view: &View) -> Value {
+    next_then(view, |_, _| Some(()))
+}
+
+/// What is next for `view`, in version 5, with `then` asked last of what each run decides, by what it heard (a
+/// later version's own step after what 5 does).
+pub(crate) fn next_then(view: &View, then: impl Fn(&mut Steps, &str) -> Option<()>) -> Value {
     let mut steps = Steps::new(view);
     let factory = steps.text("project").is_empty();
     let came = match view.by.as_str() {
@@ -251,6 +260,7 @@ pub fn next(view: &View) -> Value {
         "" | "started" | "listening" => steps.step("keep", KEEPS, json!({})).map(|_| ()),
         _ => Some(()),
     });
+    let came = came.and_then(|()| then(&mut steps, view.by.as_str()));
     match came {
         Some(()) => ended(json!({})),
         None => steps.answer(),

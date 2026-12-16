@@ -177,3 +177,74 @@ async fn the_round_that_ran_the_gate_hands_its_card_on_past_it_and_a_failing_car
     assert_eq!(worked.len(), 2, "given back once");
     assert!(worked[1].contains("3 of 85 failed"), "{}", worked[1]);
 }
+
+/// The processes of the project that check its gates for its conductor, by their blueprint.
+async fn checkers(rig: &Rig) -> Vec<String> {
+    let all = rig.read("/api/processes?project=shop&live=true&roots=true").await;
+    let list = all["instances"].as_array().cloned().unwrap_or_default();
+    list.iter()
+        .filter(|one| one["key"].as_str().is_some_and(|key| key.starts_with("ready-")))
+        .map(|one| one["blueprint"].as_str().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// Waits for what the conductor said on a card, by a word of it.
+async fn commented(rig: &Rig, id: &str, words: &'static str) -> String {
+    let its = id.to_string();
+    let said = rig
+        .event("record.commented", move |event| {
+            event.data["id"] == its.as_str()
+                && event.data["body"].as_str().is_some_and(|body| body.contains(words))
+        })
+        .await;
+    said.data["body"].as_str().unwrap_or_default().to_string()
+}
+
+#[tokio::test]
+async fn a_project_has_its_gates_checked_by_its_conductor_only_while_a_row_guards_a_column() {
+    let rig = boasting(0).await;
+    add_row(&rig, "segments", run_row("work", 15, "true")).await;
+    assert!(checkers(&rig).await.is_empty(), "a row that guards nothing has nothing checked");
+    let before = rig.mark();
+    add_row(&rig, "segments", gate_row("true", json!({}))).await;
+    rig.event("instance.started", move |event| {
+        event.seq > before && event.data["blueprint"].as_str().is_some_and(|it| it.starts_with("std/ready@"))
+    })
+    .await;
+    assert_eq!(checkers(&rig).await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_card_a_person_let_past_the_gate_without_its_tests_passing_stays_and_the_conductor_says_who_let_it_by()
+ {
+    let rig = boasting(0).await;
+    let more = json!({ "who": ["person"], "because": "tested by hand", "record_to": "gate-runs" });
+    add_row(&rig, "segments", gate_row("true", more)).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let (status, answer) = moves(&rig, &rig.token, &id, json!({ "status": "review" })).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let said = commented(&rig, &id, "let it by").await;
+    assert!(said.contains("person") && said.contains("tested by hand"), "{said}");
+    assert_eq!(card(&rig, &id).await["status"], "review");
+}
+
+#[tokio::test]
+async fn what_passed_is_what_goes_on_a_step_after_the_gate_that_changes_the_work_has_the_card_put_back_then_left()
+ {
+    let rig = boasting(0).await;
+    let more = json!({ "record_to": "gate-runs", "back_to": "ready", "rounds": 1 });
+    add_row(&rig, "segments", gate_row("true", more)).await;
+    let changes = "echo more >> later.txt && git add -A && git commit -qm later";
+    add_row(&rig, "segments", run_row("work", 26, changes)).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    let said = commented(&rig, &id, "went on with").await;
+    assert!(said.contains("Tests must be passing"), "{said}");
+    let its = id.clone();
+    let left = rig.event("card.left", move |event| event.data["card"] == its.as_str()).await;
+    assert!(
+        left.data["why"].as_str().unwrap_or_default().contains("left where it is for a person"),
+        "{}",
+        left.data
+    );
+}

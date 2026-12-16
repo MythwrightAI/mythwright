@@ -136,8 +136,8 @@ fn a_conductor_of_version_eight_takes_up_what_it_owes_a_page_at_a_time_and_hears
 
 #[test]
 fn a_conductor_of_version_nine_gives_a_project_whose_conductor_failed_one_again_held_past_its_settings() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, "9");
+    let conductor = conducts::again::behaviour();
+    assert_eq!(conductor.meta().version, conducts::NINTH);
     conductor.meta().check_cases(&conductor).unwrap();
     let setting =
         |name: &str| conductor.meta().takes.iter().find(|one| one.name == name).unwrap().default.clone();
@@ -147,4 +147,18 @@ fn a_conductor_of_version_nine_gives_a_project_whose_conductor_failed_one_again_
     // Version 8 takes none of them, so a project whose conductor failed is given one only at the next start there.
     let eighth = conducts::paged::behaviour();
     assert!(!eighth.meta().takes.iter().any(|one| one.name == conducts::again::AGAIN_MOST));
+}
+
+#[test]
+fn a_conductor_of_version_ten_answers_its_own_cases_and_hears_its_projects_fleet_arranged() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, conducts::VERSION);
+    assert_eq!(conducts::VERSION, "10");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let gates = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("gates")).unwrap();
+    assert_eq!(gates.on.as_str(), "fleet.arranged");
+    assert!(conductor.meta().does.iter().any(|one| one == "ready.keep"));
+    // Version 9 checks no gates.
+    let ninth = conducts::again::behaviour();
+    assert!(!ninth.meta().does.iter().any(|one| one == "ready.keep"));
 }
