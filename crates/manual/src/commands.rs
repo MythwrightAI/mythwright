@@ -228,6 +228,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["member", "members", "reach", "narrow"],
     &["folders", "folder"],
     &["pins", "pin", "unpin"],
+    &["across", "waits"],
     &["query"],
     &["closed", "closed-as"],
     &["saved", "save", "unsave"],

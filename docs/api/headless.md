@@ -83,15 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 12. Cards across boards
-
-| Route | What it is for |
-|---|---|
-| `GET /api/board/items/{id}/across` | What a card waits on in other boards. |
-| `GET /api/board/{project}/elsewhere` | Cards of other boards to wait on. |
-| `GET /api/board/{project}/columns/{column}/cards` | One column, a page at a time. |
-| `GET /api/board/items/{id}/file` | A file at the tip of a card's branch. |
-
 ### 13. Channels and attachments
 
 | Route | What it is for |

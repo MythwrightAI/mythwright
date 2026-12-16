@@ -5,6 +5,26 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "across" | "waits" => format!(
+            "{cli} board across <card>
+{cli} board elsewhere <project> [<words>...] [--limit N]
+{cli} board column <project> <column> [--sort S] [--limit N] [--after P | --at N]
+{cli} board file <card> <path>
+
+A card among boards, and a board read a column at a time. `across` says
+the cards of other boards a card waits on, and those of other boards that
+wait on it, each its id, where it stands and its title; one you may not
+read is said to be there and nothing more. `elsewhere` says the cards of
+other boards a card of the project may wait on, whose id or title holds
+the words, the last changed first, twenty at most, as a card's Waits on
+offers them.
+
+`column` reads one column a window at a time, in the order the board
+shows it unless `--sort` says, fifty unless `--limit` says; the line after
+the last says how to read on (`--after`), and `--at` reads a page from a
+rank. `file` says a file as it stands at the tip of the card's branch, as
+its review shows it; `{cli} board diff` says what the work changed."
+        ),
         "query" => format!(
             "{cli} board <project> --query LINE
 

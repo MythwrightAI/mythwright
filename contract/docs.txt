@@ -817,6 +817,7 @@ page guides/recording.md
 page guides/settings.md
 page guides/stores.md
 page guides/views.md
+page help/across.md
 page help/actions.md
 page help/activates.md
 page help/agent.md
