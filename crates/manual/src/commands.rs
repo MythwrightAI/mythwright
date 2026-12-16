@@ -94,6 +94,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("board", &[]),
     ("record", &["records"]),
     ("table", &["tables"]),
+    ("automation", &["automations"]),
     ("page", &["pages"]),
     ("study", &[]),
     ("follow", &[]),

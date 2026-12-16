@@ -20,6 +20,7 @@
 use manual::args;
 
 pub mod answered;
+pub mod automated;
 pub mod behaved;
 pub mod branched;
 pub mod channels;

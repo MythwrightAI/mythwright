@@ -62,17 +62,19 @@ them as the row is written; a table with none, nothing.
 
 ## From the command line, the API and agents
 
-Automations are rows of the project's `automations`:
+`mw automation` does what the Automations part of a table's panel does:
 
 ```sh
-mw record list shop automations
-mw record set shop-automations-1 on=false
-mw help automations
+mw automation list shop builds
+mw automation try shop builds --if '[{"field": "seconds", "is": "gt", "value": 1200}]' --then '[...]'
+mw automation add shop builds --if '[...]' --then '[...]' --title "Slow builds"
+mw automation off shop-automations-1
 ```
 
-`if` and `then` are kept as JSON (`mw help automations` shows how).
-`GET /api/projects/<project>/automations` lists them with what each came
-to, and `POST` there makes one, checked as the client checks it
+`if` and `then` are said as JSON (`mw help automations` shows how). They
+are rows of the project's `automations` too, which every door to rows
+reads. `GET /api/projects/<project>/automations` lists them with what each
+came to, and `POST` there makes one, checked as the client checks it
 ([api/routes.md](api/routes.md), *Automations*). The first automation made
 in a project applies `std/automations`, which declares the table and does
 them; that takes `projects:write`.

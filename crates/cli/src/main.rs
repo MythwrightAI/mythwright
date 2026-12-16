@@ -15,9 +15,9 @@ use manual::args;
 // ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
 // names they had.
 use commanded::{
-    answered, behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions,
-    external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted, signins, topics,
-    workspaces,
+    answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied, environs,
+    extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted, signins,
+    topics, workspaces,
 };
 mod asked;
 mod attached;
@@ -32,6 +32,7 @@ mod connected;
 mod created;
 mod credential;
 mod docs;
+mod drafted;
 mod drained;
 mod earlier;
 mod examples;
@@ -336,6 +337,7 @@ async fn act(args: &Args) -> ExitCode {
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,
+        "automation" | "automations" => automated::automation(&client, args).await,
         "page" | "pages" => topics::page(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,

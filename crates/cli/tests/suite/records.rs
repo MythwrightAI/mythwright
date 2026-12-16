@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, filter, share or remove"
+            "try list, add, show, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
         ),
         "{}",
         unknown.err

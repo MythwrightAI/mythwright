@@ -84,35 +84,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 1. A table's columns
-
-| Route | What it is for |
-|---|---|
-| `POST /api/collections/{project}/{name}/fields` | Adding a column; `mw table column` changes one that exists. |
-| `DELETE /api/collections/{project}/{name}/fields/{field}` | Removing a column. |
-| `PUT /api/collections/{project}/{name}/fields/{field}/icon` | A column's icon. |
-| `DELETE /api/collections/{project}/{name}/fields/{field}/icon` | A column's icon taken away. |
-
-### 2. A table's automations
-
-| Route | What it is for |
-|---|---|
-| `GET /api/automations` | Every automation, across projects. |
-| `GET /api/projects/{id}/automations` | A project's automations. |
-| `POST /api/projects/{id}/automations` | An automation added. |
-| `POST /api/projects/{id}/automations/try` | An automation tried on a row, with nothing written. |
-| `PATCH /api/automations/{automation}` | An automation changed. |
-
-### 3. Many rows at once, and views
-
-| Route | What it is for |
-|---|---|
-| `POST /api/collections/{project}/{name}/records/batch` | One change to many rows at once. |
-| `DELETE /api/collections/{project}/{name}/views/{view}` | A saved view removed. |
-| `PUT /api/collections/{project}/{name}/views/{view}/draft` | A person's unsaved change to a view. |
-| `DELETE /api/collections/{project}/{name}/views/{view}/draft` | The same, thrown away. |
-| `POST /api/collections/{project}/{name}/views/{view}/draft/save` | The same, saved for everybody. |
-
 ### 4. Reading what a table is about
 
 | Route | What it is for |

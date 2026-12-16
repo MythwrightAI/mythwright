@@ -1,0 +1,99 @@
+//! `record batch`, `record views … remove` and `record draft`: many rows of a table given the same values or put
+//! in the Trash as one, a saved view removed, and a view changed and kept to oneself, then saved for everybody or
+//! thrown away, as the client does each.
+
+use crate::Rig;
+
+const NOTES: &str = "blueprint: notes
+steps:
+  notes:
+    do: collection.ensure
+    with:
+      name: notes
+      fields:
+        title: { type: text, required: true }
+        mood: { type: choice, of: [calm, busy] }
+";
+
+async fn shop() -> Rig {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("notes.bp");
+    std::fs::write(&file, NOTES).unwrap();
+    assert!(rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok().contains(" ok in "));
+    rig
+}
+
+/// The id `record add` says it added.
+async fn added(rig: &Rig, title: &str) -> String {
+    let said = rig.run(&["record", "add", "shop", "notes", &format!("title={title}")]).await.ok();
+    said.split_whitespace().nth(1).unwrap().to_string()
+}
+
+#[tokio::test]
+async fn many_rows_are_given_the_same_values_and_put_in_the_trash_as_one() {
+    let rig = shop().await;
+    let (a, b) = (added(&rig, "One").await, added(&rig, "Two").await);
+    let both = format!("{a},{b}");
+    let changed = rig.run(&["record", "batch", "shop", "notes", &both, "mood=busy"]).await.ok();
+    assert!(changed.contains(&a) && changed.contains(&b), "{changed}");
+    assert!(rig.run(&["record", "show", &b]).await.ok().contains("mood: busy"));
+    let again = rig.run(&["record", "batch", "shop", "notes", &both, "mood=busy"]).await.ok();
+    assert!(again.contains("held that already"), "{again}");
+    // Nothing is done where one row is not there, in the daemon's sentence.
+    let missing =
+        rig.run(&["record", "batch", "shop", "notes", &format!("{a},nothing-1"), "mood=calm"]).await;
+    assert!(missing.code != 0 && !missing.err.is_empty(), "{}", missing.out);
+    assert!(rig.run(&["record", "show", &a]).await.ok().contains("mood: busy"));
+    // Put in the Trash as one, and given back together.
+    let gone = rig.run(&["record", "batch", "shop", "notes", &both, "remove"]).await.ok();
+    assert!(gone.contains("2 rows of notes are in the Trash, as one"), "{gone}");
+    let trash = gone.split("trash restore ").nth(1).unwrap().split('`').next().unwrap().to_string();
+    rig.run(&["trash", "restore", &trash]).await.ok();
+    assert!(rig.run(&["record", "show", &a]).await.ok().contains("One"));
+    // One thing at a time.
+    let both_ways = rig.run(&["record", "batch", "shop", "notes", &both, "mood=calm", "remove"]).await;
+    assert!(both_ways.code != 0 && both_ways.err.contains("not both"), "{}", both_ways.err);
+}
+
+#[tokio::test]
+async fn a_view_is_changed_and_kept_to_oneself_then_saved_or_thrown_away_and_a_view_is_removed() {
+    let rig = shop().await;
+    added(&rig, "One").await;
+    let path = "/api/collections/shop/notes/views";
+    for name in ["mine", "all"] {
+        let body = format!(r#"{{"name": "{name}", "kind": "table"}}"#);
+        rig.run(&["api", "POST", path, "--body", &body]).await.ok();
+    }
+    let busy = r#"{"kind": "table", "filter": [{"field": "mood", "is": "any", "value": ["busy"]}]}"#;
+    let kept = rig.run(&["record", "draft", "shop", "notes", "mine", "keep", busy]).await.ok();
+    assert!(kept.contains("is kept, yours alone until saved"), "{kept}");
+    assert!(rig.run(&["record", "views", "shop", "notes"]).await.ok().contains("changed by you, not saved"));
+    assert!(rig.run(&["record", "draft", "shop", "notes", "mine"]).await.ok().contains("\"busy\""));
+    // Thrown away, then kept again and saved for everybody.
+    assert!(
+        rig.run(&["record", "draft", "shop", "notes", "mine", "reset"])
+            .await
+            .ok()
+            .contains("as it is saved again")
+    );
+    let none = rig.run(&["record", "draft", "shop", "notes", "mine"]).await.ok();
+    assert!(none.contains("you have changed nothing of `mine`"), "{none}");
+    rig.run(&["record", "draft", "shop", "notes", "mine", "keep", busy]).await.ok();
+    assert!(
+        rig.run(&["record", "draft", "shop", "notes", "mine", "save"])
+            .await
+            .ok()
+            .contains("saved as you changed it")
+    );
+    assert!(rig.run(&["record", "filter", "shop", "notes", "mine"]).await.ok().contains("\"busy\""));
+    let unsaved = rig.run(&["record", "draft", "shop", "notes", "mine", "save"]).await;
+    assert!(unsaved.code != 0 && unsaved.err.contains("changed nothing"), "{}", unsaved.err);
+    let unread = rig.run(&["record", "draft", "shop", "notes", "mine", "keep", "{"]).await;
+    assert!(unread.code != 0 && unread.err.contains("the view is JSON"), "{}", unread.err);
+
+    // A saved view removed, and what is left said.
+    let removed = rig.run(&["record", "views", "shop", "notes", "remove", "all"]).await.ok();
+    assert!(removed.contains("`all` of `notes` is removed") && removed.contains("mine"), "{removed}");
+    assert!(!rig.run(&["record", "views", "shop", "notes"]).await.ok().contains("all "));
+}

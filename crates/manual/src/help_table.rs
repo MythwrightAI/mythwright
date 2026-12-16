@@ -62,7 +62,19 @@ tables names in a column, steers or sits beside.
 The client offers the same as Remove… on a table's menu in the side panel,
 on a library's in the Pages panel and in a table's settings.
 
+{cli} table columns add <project> <table> <label> [--kind <kind>] [--of <a,b>] [--like <column>] [--button <json>]
+{cli} table columns remove <project> <table> <column>
+
+A column added, as Add a property adds one: what its head says, what it
+holds (`--kind`, text where none is said), what a choice offers or a
+relation names (`--of`), the column it is a copy of (`--like`), and of a
+button what a press does (`--button`). It is said with the name it is
+known by, which `table column` takes. `remove` takes away a column
+somebody added, with what the rows held in it; a column the table
+declares is its declaration's.
+
 {cli} table column <project> <table> <field>
+{cli} table column <project> <table> <field> --icon <icon> | --icon declared
 {cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
 {cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --freed stays|ready | --button <json>
@@ -73,6 +85,8 @@ One column of a table, said as it is (its name, what it holds, and what
 somebody chose of it), or changed one thing at a time, as its menu in the
 client changes it:
 
+  --icon          the icon its head is drawn with, by its name
+                  (`calendar-days`), or as its table declares it
   --label         what its head says; \"\" for its name again
   --file          whether its words name a file of this machine, opened
                   from where they are shown (a text column), or as its
