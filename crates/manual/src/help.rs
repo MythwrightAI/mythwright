@@ -108,6 +108,8 @@ made with New beside an environment's Builder, in the client."
 {cli} api requests <project>
 {cli} api run <project> <request> [--environment E] [--as me|KEY]
 {cli} api answers <project> <request>
+{cli} api save <project> <METHOD> <path> [--title T] [--query Q] [--header H]... [--body B] [--check C]... [--sent-as me|KEY] [--folder F] [--environment E] [--notes N]
+{cli} api change <project> <request> [--method M] [--path P] [--title T] [--query Q] [--header H]... [--body B] [--check C]... [--sent-as me|KEY] [--folder F] [--environment E] [--notes N]
 
 Sends one request of the daemon's HTTP API as this terminal is signed in,
 and prints what it answered: `{cli} api GET /api/meta`, `{cli} api PATCH
@@ -119,7 +121,9 @@ and copies what it tried as this command.
 A request saved there, from Try, is kept in its project, in a folder:
 `requests` lists them, `run` sends one (by its id or its title) and prints
 what came back, which the factory keeps, and `answers` lists what each
-sending of it was answered. `{{{{name}}}}` in one is filled as it is sent
+sending of it was answered. `save` keeps one, as Save in Try does, a
+header or a check a line each; `change` changes what it says and keeps
+the rest. `{{{{name}}}}` in one is filled as it is sent
 from the environment it is sent under (`--environment`); a secret is
 filled by the daemon and never printed. An agent sends one as itself,
 handed what its environment marks for agents.

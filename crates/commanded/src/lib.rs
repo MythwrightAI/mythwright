@@ -8,7 +8,7 @@
 //! table is about and its Analytics (`rowed`, `analysed`), its automations (`automated`), a service's log and the
 //! search index (`watched`), a project's telemetry (`telemetried`), a page's past, links and words and a workspace's graph (`revised`), a process and a
 //! pipeline in detail (`stepped`), one's themes and
-//! appearance (`themed`), and elevating
+//! appearance (`themed`), a request of the API saved (`requestkept`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -52,6 +52,7 @@ pub mod pinned;
 pub mod profiled;
 pub mod ran;
 pub mod reacted;
+pub mod requestkept;
 pub mod revised;
 pub mod rowed;
 pub mod shown;

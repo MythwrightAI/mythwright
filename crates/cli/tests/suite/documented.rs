@@ -461,6 +461,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("agent", "invite"),
     ("agent", "stop"),
     ("api", "run"),
+    // A request saved (`api save`), as the client's API page saves one, beside a message saved (`save`).
+    ("api", "save"),
     ("apply", "fleet"),
     ("board", "approve"),
     ("board", "give"),

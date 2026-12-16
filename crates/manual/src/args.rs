@@ -71,6 +71,12 @@ const TAKES_VALUE: &[&str] = &[
     "colours",
     "light",
     "looks",
+    // What a saved request of the API says (`api save … --method … --check … --sent-as …`); not `--as`, which every
+    // command takes.
+    "method",
+    "check",
+    "notes",
+    "sent-as",
     // The relation whose rows name a row (`record named <record> --table … --field …`).
     "table",
     "duplicate-of",

@@ -794,8 +794,8 @@ ceilings, one test binary per crate) are at the end.
   `automated`), a service's log and the search index (`watched`), a
   project's telemetry (`telemetried`), a page's past, links and words
   and a workspace's graph (`revised`), a process and a pipeline in
-  detail (`stepped`), one's themes and appearance (`themed`) and
-  elevating; with the client every command asks the daemon through
+  detail (`stepped`), one's themes and appearance (`themed`), a request
+  of the API saved (`requestkept`) and elevating; with the client every command asks the daemon through
   (`client`, `joined`, `profiled`) and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under

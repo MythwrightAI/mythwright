@@ -21,6 +21,8 @@ pub async fn api(client: &Client, args: &Args) -> Result<(), String> {
         Some("requests") => return listed(client, args).await,
         Some("run") => return run(client, args).await,
         Some("answers") => return answers(client, args).await,
+        Some("save") => return commanded::requestkept::save(client, args).await,
+        Some("change") => return commanded::requestkept::change(client, args).await,
         _ => {}
     }
     let usage = format!(
