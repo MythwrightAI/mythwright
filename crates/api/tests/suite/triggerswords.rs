@@ -26,7 +26,7 @@ async fn a_projects_triggers_say_each_field_in_words_and_show_each_only_where_ho
     let rig = &Rig::new().await;
     let before = rig.mark();
     crate::pipelines::shop(rig, None).await;
-    rig.event("run.finished", |event| event.seq > before && event.data["blueprint"] == "std/pipeline@7")
+    rig.event("run.finished", |event| event.seq > before && event.data["blueprint"] == "std/pipeline@8")
         .await;
 
     let on = field(rig, "on").await;

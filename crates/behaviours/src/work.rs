@@ -106,7 +106,7 @@ pub fn behaviour() -> Stands {
         DESCRIPTION,
         takes,
         &does,
-        &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints", "records:read"],
+        &["board", "channels", "agents", "shell", "projects", "secrets:use", "blueprints", "records:read"],
     );
     Stands { meta, next }
 }

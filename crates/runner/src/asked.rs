@@ -245,19 +245,47 @@ impl Engine {
 /// Refuses `by` applying `shape` where it does not hold what the blueprint `requires` of whoever applies it,
 /// naming each, before anything is started or changed: a person, a key, a step or what another instance starts alike.
 pub(crate) fn required(shape: &runs::Shape, by: &kernel::Principal) -> kernel::Result<()> {
-    let lacking: Vec<String> =
-        shape.requires.iter().filter(|scope| !by.can(scope)).map(|scope| format!("`{scope}`")).collect();
-    if lacking.is_empty() {
+    let wanting: Vec<&str> =
+        shape.requires.iter().filter(|scope| !by.can(scope)).map(String::as_str).collect();
+    if wanting.is_empty() {
         return Ok(());
     }
+    let lacking: Vec<String> = wanting.iter().map(|scope| format!("`{scope}`")).collect();
     Err(kernel::Error::denied(format!(
         "{} is not allowed to apply `{}`: it requires {} of whoever applies it, which {} does not hold, and \
-         nothing was started or changed",
+         nothing was started or changed. {}",
         by.name,
         kernel::text::unversioned(&shape.name),
         lacking.join(", "),
-        by.name
+        by.name,
+        given_how(by, &wanting)
     )))
+}
+
+/// How `by` comes to hold `scopes`, with the command that does it, in a sentence: a key holds what it was made with,
+/// a person is given it, an agent has it among its scopes. Said where applying is refused for want of it, so that
+/// whoever is refused knows at once what to ask for, and of whom.
+fn given_how(by: &kernel::Principal, scopes: &[&str]) -> String {
+    let cli = brand::CLI;
+    let each = |flag: &str| scopes.iter().map(|scope| format!("{flag}{scope}")).collect::<Vec<_>>().join(" ");
+    match by.kind {
+        _ if by.key.is_some() => format!(
+            "A key holds what it was made with: make one that holds it besides (`{cli} key <name> {}` with \
+             the others it needs)",
+            each("--scope ")
+        ),
+        kernel::PrincipalKind::User => format!(
+            "Somebody holding it and `admin` gives it (the factory's owner holds both): {}",
+            scopes.iter().map(|scope| format!("`{cli} give <email> {scope}`")).collect::<Vec<_>>().join(", ")
+        ),
+        kernel::PrincipalKind::Agent => format!(
+            "A person holding it gives it to the agent among its scopes: `{cli} agent set {} {}`, with every \
+             scope it holds now, since `--scope` says the whole of what it holds",
+            by.name,
+            each("--scope ")
+        ),
+        _ => "Whoever applies it for them must hold it".to_string(),
+    }
 }
 
 /// What an instance of `shape`, read from `source`, is keyed by where

@@ -69,3 +69,36 @@ fn every_blueprint_that_ships_says_what_it_is_for_in_one_sentence() {
         );
     }
 }
+
+/// What a blueprint that ships holds for what it calls or starts (`holds`), and what it requires of whoever applies
+/// it, is what the factory's owner holds at rest: each a scope somebody can hold. `std/pipeline` held `secrets`, an
+/// area nobody is given whole, so applying it again over one somebody else applied was refused even to the owner
+/// (card 1570).
+#[test]
+fn everything_a_blueprint_that_ships_holds_or_requires_the_factorys_owner_holds() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    let mut metas: Vec<behaviour::Meta> = SCRIPTS
+        .iter()
+        .map(|(name, _)| scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone())
+        .collect();
+    metas.extend(behaviours::shipped().all().map(|one| one.meta().clone()));
+    let owner = people::identity::Account {
+        id: "owner".into(),
+        email: "owner@example.com".into(),
+        name: "owner".into(),
+        role: "owner".into(),
+        created: 0,
+        given: Vec::new(),
+    }
+    .principal()
+    .for_later();
+    let mut wanting = Vec::new();
+    for meta in &metas {
+        for scope in meta.holds.iter().chain(&meta.requires) {
+            if !owner.can(scope) {
+                wanting.push(format!("`{}` {} holds `{scope}`", meta.name, meta.version));
+            }
+        }
+    }
+    assert!(wanting.is_empty(), "the factory's owner does not hold: {}", wanting.join("; "));
+}

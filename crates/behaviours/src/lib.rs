@@ -171,6 +171,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
+    ("std/pipeline", "7"),
+    ("std/environments", "2"),
     ("std/plan", "5"),
     ("std/plan", "6"),
     ("std/told", "6"),

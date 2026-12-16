@@ -324,7 +324,8 @@ applied: `mw apply`, applying a process again, a step that calls or
 starts one (as whoever applied the blueprint the step is of), what a
 fleet's rows and an agent's slot start, and what is started again after
 a restart. What the blueprint's steps take is held on top, step by step,
-and so is what its meta `requires`, before anything is started. One that
+and so is what its meta `requires`, before anything is started: refused, it
+names each scope lacking and the command that gives it. One that
 calls another needs that one's too.
 
 ### Starting one by hand

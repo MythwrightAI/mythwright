@@ -607,6 +607,13 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
   (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
   project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
+- Whoever applies `std/pipeline` holds `emit` (`std/pipeline` 8, card 1570): it, its pool and what
+  waits for a time of day say their events as them (`pipeline.fired`, `pool.asked`, `pipeline.due`, …).
+  It `requires` it, so applying is refused at once, naming the scope and the command that gives it,
+  never first as a row comes due. What it holds for what it calls names `secrets:use`, a scope there
+  is; it named `secrets`, which nobody holds whole, so applying it over another's was refused to the
+  owner too. An instance on 7 is answered by 8. Tested by the API suite's `pipelines.rs` and
+  `shippedjs.rs` (what every shipped blueprint holds or requires, the owner holds).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,

@@ -345,7 +345,8 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   what it is.
   What a blueprint's meta `requires` is asked of whoever applies it after
   its definition is read and before anything is started or changed
-  (`runner::asked::required`), and checked as it is loaded and wherever it
+  (`runner::asked::required`), the refusal naming each scope lacking and the command that gives it
+  (`mw give` to a person, a new key's `--scope`, an agent's `agent set --scope`), and checked as it is loaded and wherever it
   is read (`behaviour::requires_well`: a scope `named`, never one held
   only while elevated). Tests: the API suite's `runnamed.rs` and
   `behalfrun.rs` (with `greeted.rs`, `flags.rs`, `deploys.rs`), the CLI

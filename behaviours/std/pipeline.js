@@ -41,8 +41,9 @@ function later(one, n) {
 var meta = {
   name: "std/pipeline",
   // 7: each field of `triggers` said in words, shown only where how it runs needs it, and the table declared again as
-  // the instance comes up, so a factory from before reads it so (card 1092).
-  version: "7",
+  // the instance comes up, so a factory from before reads it so (card 1092). 8: it requires `emit` of whoever applies
+  // it, and holds `secrets:use`, a scope there is, in place of `secrets` (card 1570).
+  version: "8",
   // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
   labels: ["keeper"],
   process_name: "Runs the pipelines of its triggers",
@@ -79,7 +80,11 @@ var meta = {
     "collection.ensure", "rows.read", "triggers.fired", "triggers.timed", "triggers.refused", "actor.holds",
     "inbox.tell", "branches.follow", "approval.ask",
   ],
-  holds: ["board", "channels", "agents", "shell", "projects", "secrets", "blueprints", "records", "fleet", "inbox"],
+  holds: ["board", "channels", "agents", "shell", "projects", "secrets:use", "blueprints", "records", "fleet", "inbox"],
+  // What it, the pool it asks and what it starts for a time of day say (`pipeline.fired`, `pipeline.due`, `pool.asked`,
+  // …) is said as whoever applied it, so they hold `emit`: asked as it is applied, and refused there by name, and
+  // never first found wanting as a row comes due (card 1570).
+  requires: ["emit"],
   ends: ["done"],
   cases: [
     {

@@ -6,7 +6,9 @@
 
 var meta = {
   name: "std/environments",
-  version: "2",
+  // 3: what it holds for what it calls names `secrets:use`, a scope there is, in place of `secrets`, which nobody holds
+  // whole, so applying it over another's was refused to the owner too (card 1570).
+  version: "3",
   description: "Makes the environments a project starts with, dev and prod, each a named set of variables and secrets.",
   takes: [
     {
@@ -15,7 +17,7 @@ var meta = {
     },
   ],
   does: ["environment.ensure"],
-  holds: ["projects", "shell", "secrets"],
+  holds: ["projects", "shell", "secrets:use"],
   ends: ["done"],
   cases: [
     {

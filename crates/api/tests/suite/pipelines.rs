@@ -248,7 +248,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@7" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@8" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -488,7 +488,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@7"
+            && event.data["blueprint"] == "std/pipeline@8"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;
@@ -546,6 +546,59 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     let fired =
         rig.event("pipeline.fired", |event| event.seq > mark && event.data["row"] == nightly.as_str()).await;
     assert_eq!(fired.data["key"], "nightly");
+}
+
+/// Whoever starts a project's pipelines is told at once what they cannot do, and not first when a row comes due
+/// (card 1570): what runs them, the pool they ask and what waits for a time of day each say their events as whoever
+/// applied it, so applying asks `emit` of them, names it and says how it is given.
+#[tokio::test]
+async fn starting_the_pipelines_without_emit_is_refused_at_once_by_name_and_with_it_a_row_runs_at_its_time_of_day()
+ {
+    let clock = ManualClock::new();
+    let moved = clock.clone();
+    let rig =
+        Rig::owned(Rig::with("api-pipelines", move |config, _| config.clock = Some(Arc::new(moved))).await)
+            .await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let saved =
+        json!({ "path": format!("@blueprints/pipelines/{}", brand::text_file("gates")), "content": GATES });
+    let (status, answer) =
+        rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+
+    // What an agent holds, and applying: what the key that met it held.
+    let mut held: Vec<&str> = kernel::principal::AGENT_SCOPES.to_vec();
+    held.push("blueprints:run");
+    let applies = crate::held::key(&rig, &held).await;
+    let asked = json!({ "blueprint": "std/pipeline", "project": "shop", "params": { "project": "shop" }, "wait": true });
+    let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&applies), Some(asked.clone())).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let said = crate::held::said(&refused);
+    assert!(
+        said.contains("is not allowed to apply `std/pipeline`: it requires `emit` of whoever applies it"),
+        "{said}"
+    );
+    assert!(said.contains(&format!("`{} key <name> --scope emit`", brand::CLI)), "{said}");
+    let listed = rig.read("/api/processes").await;
+    let all = listed["instances"].as_array().or(listed.as_array()).cloned().unwrap_or_default();
+    assert!(
+        !all.iter().any(|one| one["blueprint"] == "std/pipeline" || one["behaviour"] == "std/pipeline"),
+        "{listed}"
+    );
+
+    // Holding `emit` besides, it starts, and a row of a time of day runs its pipeline at that time.
+    held.push("emit");
+    let emits = crate::held::key(&rig, &held).await;
+    let (status, applied) = rig.call(Method::POST, "/api/apply", Some(&emits), Some(asked)).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    let mark = rig.mark();
+    row(&rig, json!({ "pipeline": "pipelines-gates", "on": "at", "at": "03:30 UTC", "key": "nightly" }))
+        .await;
+    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@3")
+        .await;
+    clock.advance(Duration::from_secs(3 * 3600 + 1800));
+    rig.event("pipeline.due", |event| event.seq > mark).await;
+    ran(&rig, mark).await;
 }
 
 /// How many rows fire, or go by the clock, at once: more than twice what a
