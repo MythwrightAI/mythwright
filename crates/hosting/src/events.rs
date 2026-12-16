@@ -102,6 +102,9 @@ pub fn events() -> Vec<EventSpec> {
             ("system.runs", "fleet:read"),
             // Where they are on the machine, which only whoever manages the factory is shown.
             ("system.folders", "admin"),
+            // Whose program it was, of any project.
+            ("system.memory", "admin"),
+            ("memory.ended", "admin"),
             ("device.sample", "fleet:read"),
             // That there is one, by name, is known to whoever may use them.
             ("secret", "secrets:use"),
