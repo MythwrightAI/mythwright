@@ -134,6 +134,10 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
         until("the owner told", &daemon, &["inbox"], |said| said.contains("for lack of memory")).await;
     assert!(inbox.contains("greedy's turn"), "{inbox}");
     assert!(alive(steady), "another agent's program goes on");
+    // What it shared outlives it, in memory and counted in what everything the factory starts uses, until the file
+    // is taken away (card 1571): left, it and the middling one's held that group a few kilobytes under its limit, and
+    // the steady one's last lines were let run only as fast as the system could find it room.
+    let _ = std::fs::remove_file(&shared[0].0);
 
     // One that holds less than it may is let be, and ended as what everything may use is made less than that.
     run(&["memory", "each", "none"]).await;
@@ -154,6 +158,7 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
         until("the middling one's end", &daemon, &["memory"], |said| said.contains("middling's turn")).await;
     assert!(said.contains("may use together (300 MB), and this used the most"), "{said}");
     assert!(!alive(middling));
+    let _ = std::fs::remove_file(&shared[1].0);
     assert!(alive(steady), "and the other is still there");
     go.write_all(b"go\n").unwrap();
     until("the steady one's answer", &daemon, &["read", "steady"], |said| said.contains("steady is done"))
