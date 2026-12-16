@@ -225,7 +225,8 @@ impl Engine {
             json!({ "status": "failed", "error": error, "key": key }),
             live.meta().supervisor,
         );
-        let _ = store.taken_down(&live.id, vec![to_say("instance.finished", source, said)]).await;
+        let over = to_say("instance.finished", source, said);
+        let _ = self.until_kept(|| store.taken_down(&live.id, vec![over.clone()])).await;
     }
 }
 

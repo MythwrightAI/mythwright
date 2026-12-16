@@ -51,7 +51,8 @@ A wait kept where it listens from in memory for a moment, and a restart in that 
 
 - A factory whose disk is full stands still where it is for a while, and goes on by itself once there is room.
 - An answer with waits in it begins its other steps one write later than it did.
-- What else the runner writes and lets go of is to be asked the same way, where something rests on it (card 1558).
+- What else the runner writes is asked the same way where something rests on it. What it lets go of is listed with its
+  reason (card 1558); the other crates that write are still to be read so.
 
 ## Where it lives
 
@@ -61,4 +62,5 @@ A wait kept where it listens from in memory for a moment, and a restart in that 
   `crates/runner/src/listens.rs`.
 - What is put back where a write is not kept: `Writing::once_lost` in `crates/journal/src/together.rs`, and
   `Held::give_back` in `crates/runs/src/held.rs`.
+- What is let go of, and why: the runner suite's `letgo.rs`, which reads the source.
 - The rules: [restarts.md](../working/restarts.md), *A write the journal refuses*.

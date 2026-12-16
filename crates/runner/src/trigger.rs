@@ -572,12 +572,12 @@ impl Handler {
         // place is left just before it, as everything earlier was handed
         // over or was not its, and in every other journal where it had got
         // to. Nothing where a handler that came back has its place.
-        let back = self.heard.back.clone();
+        let (back, engine) = (self.heard.back.clone(), self.engine.clone());
         let hand_back = async |inbox: &Inboxes, saved: &mut HashMap<String, u64>, of: &Journal, seq: u64| {
             if !back.is_cancelled() {
                 let before = seq.saturating_sub(1);
                 if before > saved.get(of.name()).copied().unwrap_or(0) {
-                    let _ = store.set_place(id, name, of.name(), before).await;
+                    let _ = engine.tried(|| store.set_place(id, name, of.name(), before)).await;
                 }
                 keep(inbox, saved, 1, of.name()).await;
             }
@@ -731,7 +731,7 @@ impl Handler {
                 (None, None) => journal.last_seq(),
             };
             if fresh.is_some() || (kept.is_none() && somewhere) {
-                let _ = store.set_place(id, name, journal.name(), cursor).await;
+                let _ = self.engine.tried(|| store.set_place(id, name, journal.name(), cursor)).await;
             }
             saved.insert(journal.name().to_string(), cursor);
             let listened = self.engine.inner.delivery.of(&journal).listen(&self.engine, wanted(cursor));
@@ -753,7 +753,8 @@ impl Handler {
     /// to be come back to when the conductor next starts.
     async fn refuse(&self, journal: &Journal, event: &Event, chain: Chain, place: u64) {
         let (id, name) = (&self.live.id, &self.trigger.name);
-        let _ = self.engine.inner.store.set_place(id, name, journal.name(), place).await;
+        let store = &self.engine.inner.store;
+        let _ = self.engine.tried(|| store.set_place(id, name, journal.name(), place)).await;
         let within_ms = (self.engine.own().now_ms() - chain.since).max(0);
         let error = format!(
             "this `{topic}` is the {depth}th in a chain of events each said while the one before was being \
@@ -891,7 +892,8 @@ impl Handler {
         };
         if turn.is_some() && passed_by() {
             if let Some(read) = read {
-                let _ = self.engine.own().kv_set(runs::beside::POLL, &self.memory(), read).await;
+                let (own, memory) = (self.engine.own(), self.memory());
+                let _ = self.engine.tried(|| own.kv_set(runs::beside::POLL, &memory, read)).await;
             }
             return true;
         }

@@ -69,7 +69,8 @@ impl Handler {
                     match &previous {
                         // The first reading is only a baseline.
                         None => {
-                            let _ = journal.kv_set(runs::beside::POLL, &memory, &current).await;
+                            let write = || journal.kv_set(runs::beside::POLL, &memory, &current);
+                            let _ = self.engine.tried(write).await;
                             previous = Some(current);
                         }
                         Some(before) if before == &current => {}

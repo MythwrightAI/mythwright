@@ -30,14 +30,17 @@ impl Handler {
             self.engine.inner.store.process(&self.live.id).await.ok().flatten().map(|made| made.created);
         let (mut last, keep) = behaviour::at::begun(kept.as_ref(), &text, clock.now_ms(), made);
         if keep {
-            let _ = journal.kv_set(runs::beside::AT, &memory, &behaviour::at::kept(&text, last)).await;
+            let began = behaviour::at::kept(&text, last);
+            let _ = self.engine.tried(|| journal.kv_set(runs::beside::AT, &memory, &began)).await;
         }
         loop {
             let now = clock.now_ms();
             match at.due(last, now) {
                 Ok(due) => {
                     last = due;
-                    let _ = journal.kv_set(runs::beside::AT, &memory, &behaviour::at::kept(&text, due)).await;
+                    // Before its run is begun, which a start would otherwise begin again.
+                    let fired = behaviour::at::kept(&text, due);
+                    let _ = self.engine.tried(|| journal.kv_set(runs::beside::AT, &memory, &fired)).await;
                     let data = json!({ "handler": self.trigger.name, "at": due });
                     self.start(json!({ "topic": "timer", "ts": clock.now_ms(), "data": data }), &journal, 0)
                         .await;

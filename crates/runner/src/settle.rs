@@ -207,7 +207,8 @@ impl Engine {
             }
             live.meta.lock().expect("live lock").holds = kept.clone();
             let now = self.inner.own.now_ms();
-            let _ = self.inner.store.set_process_holds(&live.id, kept, now).await;
+            let store = &self.inner.store;
+            let _ = self.tried(|| store.set_process_holds(&live.id, kept.clone(), now)).await;
         }
         for child in self.inner.store.children_since(&live.id, stood.newest).await.unwrap_or_default() {
             let _ = self.stop(&child).await;
@@ -290,7 +291,9 @@ impl Engine {
                     meta.supervisor,
                 );
                 let over = to_say("instance.finished", self.process_source(live), said);
-                let _ = self.inner.store.taken_down(&live.id, vec![over]).await;
+                // Whoever waits for it to be over hears that from here, or at the next start.
+                let store = &self.inner.store;
+                let _ = self.until_kept(|| store.taken_down(&live.id, vec![over.clone()])).await;
                 self.rests(live.meta().parent);
             }
             Settled::Reverted(looks) if still() => {
@@ -344,8 +347,8 @@ impl Engine {
                 json!({ "status": "failed", "error": info.error, "key": info.key }),
                 info.supervisor,
             );
-            let _ =
-                self.inner.store.taken_down(&info.id, vec![to_say("instance.finished", source, said)]).await;
+            let (store, over) = (&self.inner.store, to_say("instance.finished", source, said));
+            let _ = self.tried(|| store.taken_down(&info.id, vec![over.clone()])).await;
         }
     }
 
@@ -449,7 +452,8 @@ impl Engine {
                 // again while what it had been stopped beside went
                 // on being stopped.
                 if self.call_off(&live, true) {
-                    let _ = self.inner.store.save_stop(&id, json!({ "why": why })).await;
+                    let store = &self.inner.store;
+                    let _ = self.until_kept(|| store.save_stop(&id, json!({ "why": why }))).await;
                 }
                 run::run_stop_hooks(self, &live, why).await;
             }
@@ -465,7 +469,8 @@ impl Engine {
                 to_say("instance.stopped", Source::process(&id), stopped),
                 to_say("instance.finished", Source::process(&id), over),
             ];
-            self.inner.store.stop_process(&id, now, says).await
+            let store = &self.inner.store;
+            self.until_kept(|| store.stop_process(&id, now, says.clone())).await
         };
         let stopped = crate::meets::within(&id, stop).await;
         // Stopped for its parent's stopping, the parent is ending anyway.

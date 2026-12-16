@@ -15,6 +15,7 @@ use runs::again::{Patience, gone};
 use runs::{StepInfo, StepStatus};
 use serde_json::{Value, json};
 
+use crate::engine::Engine;
 use crate::run::RunCx;
 use crate::step::StepResult;
 
@@ -50,6 +51,29 @@ where
             () = journal.clock().sleep(wait) => {}
             () = cancelled => return Err(refused),
         }
+    }
+}
+
+impl Engine {
+    /// Asks for `write` a few times over some seconds ([`Patience::Intent`]),
+    /// for what is better kept than not and does not stop whoever asks:
+    /// what is lost where it never is, is said beside each in the runner
+    /// suite's `letgo.rs`.
+    pub(crate) async fn tried<T, W>(&self, write: impl Fn() -> W) -> Result<T>
+    where
+        W: Future<Output = Result<T>>,
+    {
+        kept(self.own(), Patience::Intent, None, write).await
+    }
+
+    /// Asks for `write` for as long as there is a journal to ask
+    /// ([`Patience::Ending`]): for what nobody else would write before the
+    /// next start, and whoever waits for it waits until it is so.
+    pub(crate) async fn until_kept<T, W>(&self, write: impl Fn() -> W) -> Result<T>
+    where
+        W: Future<Output = Result<T>>,
+    {
+        kept(self.own(), Patience::Ending, None, write).await
     }
 }
 

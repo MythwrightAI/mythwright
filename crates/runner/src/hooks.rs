@@ -22,11 +22,13 @@ use runs::{Hook, Step, WatchCond};
 use kernel::duration;
 
 use kernel::{Cancel, Fields};
+use runs::again::Patience;
 use runs::holes;
 use runs::{Say, StepStatus, to_say};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedReceiver;
 
+use crate::refused;
 use crate::run::RunCx;
 use crate::step::{Call, Done, dispatch, view, with_self};
 use runs::sink::{Sink, log_id};
@@ -377,12 +379,15 @@ impl Around {
         }
         let store = &cx.engine.inner.store;
         let of = (!step.is_empty()).then_some(step);
-        let _ = match (cx.run_id.is_empty(), says.is_empty()) {
-            (true, true) => store.save_stop(&cx.live.id, kept).await,
-            (true, false) => store.save_stop_saying(&cx.live.id, kept, says).await,
-            (false, true) => store.save_hooks(&cx.run_id, of, kept).await,
-            (false, false) => store.save_hooks_saying(&cx.run_id, of, kept, says).await,
+        // What is done next rests on it: taken up without it, a step whose
+        // action had ended was acted again, and an entry done twice.
+        let write = async || match (cx.run_id.is_empty(), says.is_empty()) {
+            (true, true) => store.save_stop(&cx.live.id, kept.clone()).await,
+            (true, false) => store.save_stop_saying(&cx.live.id, kept.clone(), says.clone()).await,
+            (false, true) => store.save_hooks(&cx.run_id, of, kept.clone()).await,
+            (false, false) => store.save_hooks_saying(&cx.run_id, of, kept.clone(), says.clone()).await,
         };
+        let _ = refused::kept(cx.engine.own(), Patience::Answer, None, write).await;
     }
 
     async fn keep(&mut self, cx: &RunCx, step: &str) {

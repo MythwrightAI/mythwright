@@ -57,7 +57,7 @@
 //! what they had under way was begun before the text was asked for.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use kernel::{Cancel, Error, Fields, Result, Source};
 use runs::Shape;
@@ -342,7 +342,9 @@ impl Engine {
             says,
             becomes: None,
         };
-        let _ = self.inner.store.end_run(ending).await;
+        let (ending, store) = (Arc::new(Mutex::new(ending)), &self.inner.store);
+        // Asked until it is kept: nothing else ends it before the next start.
+        let _ = self.until_kept(|| store.end_run_by(&ending)).await;
         self.notify_run_finished(run);
     }
 
@@ -488,7 +490,8 @@ impl Engine {
             )
         {
             live.meta.lock().expect("live lock").state = state.clone();
-            let _ = self.inner.store.set_process_state(&live.id, state, self.inner.own.now_ms()).await;
+            let (store, now) = (&self.inner.store, self.inner.own.now_ms());
+            let _ = self.tried(|| store.set_process_state(&live.id, state.clone(), now)).await;
         }
         // What the text adds has its place written with the text
         // (`replace`). A text that a program from before this wrote as

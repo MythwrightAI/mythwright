@@ -227,6 +227,13 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 | What came of it (`Answer`) | for ten minutes | its run fails and says why; it is not done again |
 | How its run ended (`Ending`) | as long as the daemon runs | the run is taken up at the next start |
 
+- Everything else the runner writes is asked the same way where something
+  rests on it: for as long as there is a journal (`Engine::until_kept`: an
+  ending, a stop begun and done, that an instance is over), or a few times
+  (`Engine::tried`: a handler's place, what a timer or a poll last did).
+- A write whose result is let go of is listed with what is lost where it is
+  refused. The runner suite's `letgo.rs` reads the source for them (card
+  1558). The other crates that write are not read so yet.
 - That a step was passed over or called off is held for the run's next
   write instead. So is the record of a step that could not be kept
   (`Held::refused`), which its run's ending then writes.

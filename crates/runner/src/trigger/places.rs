@@ -38,7 +38,7 @@ pub(crate) async fn prepare(engine: &Engine, live: &Live, during: Option<u64>) -
 /// that brings the handlers was said to be taken ([`begins`]).
 pub(crate) async fn prepare_from(engine: &Engine, live: &Live, from: &Places) {
     for (handler, journal, seq) in places_from(engine, live, &live.shape(), from).await {
-        let _ = engine.inner.store.set_place(&live.id, &handler, &journal, seq).await;
+        let _ = engine.tried(|| engine.inner.store.set_place(&live.id, &handler, &journal, seq)).await;
     }
     // From here it may be said to be listening: whoever waits for what an
     // event set off waits for its handlers too, until each is on the index.
