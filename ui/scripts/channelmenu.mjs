@@ -54,7 +54,6 @@ let browser = null;
 let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   const workspace = JSON.parse((await cli('workspace', 'list', '--json')).stdout).workspaces[0].id;
   await cli('tree', workspace, 'folder', 'Making');

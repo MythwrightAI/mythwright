@@ -163,7 +163,6 @@ async fn a_block_of_a_page_somebody_else_wrote_is_asked_of_once_before_it_runs()
     let Some(rig) = ready(&["python"]).await else { return };
     // The topics are set up by the owner's first; then Grace, a member, writes one.
     page(&rig, "First", "Ours.").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

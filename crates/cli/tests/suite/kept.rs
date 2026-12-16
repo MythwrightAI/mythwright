@@ -8,7 +8,6 @@ use crate::{Rig, run_in, scratch};
 #[tokio::test]
 async fn a_channel_is_kept_to_its_members_added_to_left_and_opened_again_from_the_terminal() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     // Nell is invited, and registers from a home of her own.
     let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
     let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();

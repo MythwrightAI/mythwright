@@ -5,13 +5,13 @@
 //! say, by key, and a statement is checked against them before anything
 //! here is asked ([`crate::issuers`]). This says what a statement from
 //! outside comes to: who says it (the issuer), whom they say it of (their
-//! subject), and what they say of them: an address, a name, a plan.
+//! subject), and what they say of them: an address and a name.
 //!
 //! The account is the issuer's subject's, and is found by those two and
 //! by nothing else. The address a statement carries finds nobody: an
 //! address is what the issuer says, and a service that named an address
 //! the installation already knew, its owner's included, would have been
-//! handed that account and have set its plan. So where the address is an
+//! handed that account. So where the address is an
 //! account's that is not already this issuer's subject, the sign-in is
 //! refused. Joining the two would take that account's own say, and
 //! nothing asks for it yet.
@@ -20,7 +20,7 @@ use journal::{Writing, optional};
 use kernel::{Error, Result};
 use rusqlite::params;
 
-use crate::identity::{ACCOUNT, Account, Identity, SignedIn, Tier, normalise_email, read_account};
+use crate::identity::{ACCOUNT, Account, Identity, SignedIn, normalise_email, read_account};
 
 /// How an account says whose it is outside: the issuer and its subject,
 /// written so that the two are told apart whatever either holds. Joined
@@ -32,8 +32,7 @@ fn theirs(issuer: &str, subject: &str) -> String {
 
 impl Identity {
     /// Signs in the subject `issuer` vouches for, making their account
-    /// here the first time, and gives that account the plan the
-    /// statement carries.
+    /// here the first time.
     ///
     /// Refused where the address is one an account here has that is not
     /// this issuer's subject already: nobody is handed an account by its
@@ -44,7 +43,6 @@ impl Identity {
         subject: &str,
         email: &str,
         name: &str,
-        tier: Tier,
     ) -> Result<SignedIn> {
         if issuer.trim().is_empty() || subject.trim().is_empty() {
             return Err(Error::invalid(
@@ -60,7 +58,6 @@ impl Identity {
             // Settled where the account is written, among the accounts
             // there are then.
             role: String::new(),
-            tier,
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
@@ -71,8 +68,7 @@ impl Identity {
         let account = self
             .journal
             .write(move |writing| {
-                Ok(theirs_or_made(writing, &membered, (&said.0, &said.1), made, Some(tier), false)?
-                    .map(|(account, _)| account))
+                Ok(theirs_or_made(writing, &membered, (&said.0, &said.1), made)?.map(|(account, _)| account))
             })
             .await?
             .0?;
@@ -82,19 +78,15 @@ impl Identity {
 
 /// The account `issuer` says is its `subject`'s, found by those two alone,
 /// or `made` for them where there is none, in the write `writing` is: and
-/// whether it was made. A known account takes `tier` where one is said.
+/// whether it was made.
 ///
 /// Refused, with nothing written, where `made`'s address is an account's
-/// that is not this issuer's subject; and, where `team` is asked, where
-/// making an account would bring a second person into a factory whose plan
-/// is one person (`Tier::allows_team`), as inviting is.
+/// that is not this issuer's subject.
 pub(crate) fn theirs_or_made(
     writing: &mut Writing<'_>,
     membered: &crate::membered::Membered,
     (issuer, subject): (&str, &str),
     made: Account,
-    tier: Option<Tier>,
-    team: bool,
 ) -> rusqlite::Result<Result<(Account, bool)>> {
     let external = theirs(issuer, subject);
     let connection = writing.transaction();
@@ -103,12 +95,7 @@ pub(crate) fn theirs_or_made(
         [&external],
         read_account,
     ))?;
-    if let Some(mut account) = known {
-        if let Some(tier) = tier {
-            connection
-                .execute("UPDATE accounts SET tier = ?2 WHERE id = ?1", params![account.id, tier.as_str()])?;
-            account.tier = tier;
-        }
+    if let Some(account) = known {
         return Ok(Ok((account, false)));
     }
     let taken: i64 =
@@ -125,24 +112,11 @@ pub(crate) fn theirs_or_made(
         ))));
     }
     let first: i64 = connection.query_row("SELECT count(*) FROM accounts", [], |row| row.get(0))?;
-    if team && first > 0 {
-        let plan: Option<String> = optional(connection.query_row(
-            "SELECT tier FROM accounts WHERE role = 'owner' LIMIT 1",
-            [],
-            |row| row.get(0),
-        ))?;
-        if !plan.as_deref().and_then(Tier::parse).unwrap_or(Tier::Free).allows_team() {
-            return Ok(Err(Error::denied(format!(
-                "this factory's plan is one person, and `{issuer}` vouches for somebody who has no account here: \
-                 an issuer brings people in as inviting does, which takes the premium or enterprise tier"
-            ))));
-        }
-    }
     let role = if first == 0 { "owner" } else { "member" };
     connection.execute(
         "INSERT INTO accounts (id, email, name, role, tier, external, created) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-        params![made.id, made.email, made.name, role, made.tier.as_str(), external, made.created],
+         VALUES (?1, ?2, ?3, ?4, 'free', ?5, ?6)",
+        params![made.id, made.email, made.name, role, external, made.created],
     )?;
     match role {
         "owner" => membered.owner_made(writing, &made.id),

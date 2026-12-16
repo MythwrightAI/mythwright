@@ -76,7 +76,6 @@ async fn the_owner_at_rest_holds_back_what_is_held_only_while_elevated_and_is_to
 #[tokio::test]
 async fn each_dangerous_act_is_refused_at_rest_and_done_once_elevated() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let grace_id = grace.actor.trim_start_matches("user:").to_string();
     rig.send("/api/projects", json!({ "name": "shop", "set_up": false })).await;
@@ -229,7 +228,6 @@ async fn a_page_is_elevated_by_a_code_a_terminal_answers_with_the_data_folders_p
 #[tokio::test]
 async fn the_data_folder_confirms_the_owner_and_nobody_else() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let (nonce, proved) = proof(&rig).await;
     let body = json!({ "nonce": nonce, "proof": proved });
@@ -333,7 +331,6 @@ async fn signing_out_ends_the_elevation_and_a_start_begins_with_nobody_elevated(
 #[tokio::test]
 async fn what_is_done_elevated_is_written_down_and_read_back_and_each_reads_their_own() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     elevate_with_password(&rig, &rig.token).await;
     rig.send("/api/groups", json!({ "name": "deploys", "holds": ["channels"] })).await;
@@ -417,7 +414,6 @@ async fn nothing_but_the_elevation_itself_writes_the_record_and_nothing_removes_
 #[tokio::test]
 async fn a_kept_channel_one_is_not_in_is_read_only_while_elevated() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let made = json!({ "name": "hers", "kept": true });
     let (status, channel) = rig.call(Method::POST, "/api/channels", Some(&grace.token), Some(made)).await;
@@ -451,7 +447,6 @@ async fn a_kept_channel_one_is_not_in_is_read_only_while_elevated() {
 #[tokio::test]
 async fn a_kept_channel_is_never_read_unrecorded_by_asking_it_together() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let made = json!({ "name": "hers", "kept": true });
     let (status, channel) = rig.call(Method::POST, "/api/channels", Some(&grace.token), Some(made)).await;

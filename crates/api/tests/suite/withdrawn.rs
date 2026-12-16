@@ -45,7 +45,6 @@ async fn signing_out_everywhere_ends_every_session_of_whoever_asks_and_what_each
     let key = rig.send("/api/credentials", json!({ "name": "script" })).await;
     let key = key["token"].as_str().unwrap().to_string();
     // Somebody else, signed in too.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

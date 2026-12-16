@@ -97,7 +97,6 @@ export interface Account {
   email: string;
   name: string;
   role: string;
-  tier: string;
   created: number;
 }
 export interface Principal {
@@ -112,7 +111,6 @@ export interface Me {
   principal: Principal;
   actor: string;
   account: Account | null;
-  tier: string;
   can_invite: boolean;
   /** Whether the account has a password to sign in with besides a link: an owner the factory made has none until they set one. */
   password?: boolean;
@@ -804,10 +802,9 @@ export const api = {
   joinFleet: (invitation: string) => call<{ hub: HubLink }>('POST', '/gateway/join', { invitation }),
   leaveFleet: () => call<unknown>('POST', '/gateway/leave', {}),
 
-  accounts: () => call<{ accounts: Account[]; tier: string }>('GET', '/accounts'),
+  accounts: () => call<{ accounts: Account[] }>('GET', '/accounts'),
   /** An invitation to register; `channels` are those whoever registers with it is added to, or asked to join (card 278). */
   invite: (email?: string, channels?: string[]) => call<{ code: string; channels?: string[] }>('POST', '/invites', { email, channels }),
-  setTier: (tier: string) => call<{ tier: string }>('POST', '/tier', { tier }),
   credentials: () => call<{ credentials: Credential[] }>('GET', '/credentials').then((r) => r.credentials),
   /** A key that holds what whoever asks does: no scopes are named, so none is left out. */
   issueKey: (name: string) => call<{ token: string; id: string; name: string; scopes: string[] }>('POST', '/credentials', { name }),

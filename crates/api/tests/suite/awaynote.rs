@@ -334,7 +334,6 @@ async fn after_a_stop_with_no_word_the_note_is_keyed_by_when_it_connected_and_is
 #[tokio::test]
 async fn naming_it_in_a_conversation_it_is_in_posts_no_note() {
     let (rig, _, shop) = clocked("api-awaynote-conversation").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     joined(&rig, "walls", READS).await;
     let to = json!({ "to": ["walls"], "subject": "The quay", "text": "@walls who mends it?" });
     let (status, written) =

@@ -49,7 +49,6 @@ try {
   await cli('board', 'add', 'shop', 'Add a cart', '--status', 'backlog', '--label', 'ui');
   await cli('board', 'add', 'shop', 'Fix the till', '--status', 'backlog', '--label', 'ops');
   await cli('board', 'add', 'shop', 'Paint the door', '--status', 'ready', '--label', 'ui');
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'grace@example.com', name: 'Grace', password: 'correct horse', invite: code }) });
   if (!joined.ok) throw new Error(`expected a second person to have joined, got ${joined.status}`);

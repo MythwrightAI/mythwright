@@ -625,7 +625,6 @@ async fn another_profile_is_started_over_from_this_ones_settings_and_never_this_
     let (status, said) = reset(&prod, "nowhere", &prod.token).await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
     // Not by somebody who does not manage this factory.
-    prod.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = prod.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

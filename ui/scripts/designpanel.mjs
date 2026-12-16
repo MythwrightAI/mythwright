@@ -76,7 +76,6 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('design', 'init', 'shop');
   // Grace, a member of the factory, reads the page in a window of her own.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'grace@example.com', name: 'Grace', password: 'correct horse', invite: code }) });
   if (!joined.ok) throw new Error(`Grace was not registered: ${joined.status} ${await joined.text()}`);

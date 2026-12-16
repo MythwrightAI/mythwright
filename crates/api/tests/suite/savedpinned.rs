@@ -43,7 +43,6 @@ async fn mark(rig: &Rig, token: &str, message: &str, saving: bool) -> (StatusCod
 #[tokio::test]
 async fn a_person_saves_a_message_to_a_list_of_their_own_that_nobody_else_reads_or_hears_of() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;
     let first = say(&rig, &mira.token, "orchard", json!({ "body": "the quinces are in" })).await;
@@ -121,7 +120,6 @@ async fn a_person_saves_a_message_to_a_list_of_their_own_that_nobody_else_reads_
 #[tokio::test]
 async fn a_saved_message_its_owner_can_no_longer_read_is_hidden_from_their_list_and_back_when_they_can() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let (status, made) = rig
         .call(
@@ -197,7 +195,6 @@ async fn pinned(rig: &Rig, token: &str, channel: &str) -> Vec<String> {
 #[tokio::test]
 async fn a_channels_managers_pin_a_message_for_everybody_in_it_and_a_member_cannot() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "barn" }))).await;

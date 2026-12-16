@@ -143,7 +143,6 @@ const problems = [];
 const wrong = [];
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', 'Shop', '--bare', '--path', folder);
   await cli('apply', 'std/board', '--project', 'shop');
   await loaded(cli, home, TABLES);

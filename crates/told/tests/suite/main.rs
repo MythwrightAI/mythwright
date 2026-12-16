@@ -57,7 +57,6 @@ impl Rig {
         let identity = &studio.identity;
         let ada = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
         let ada = ada.account.principal();
-        identity.set_tier(&ada, studio::Tier::Premium).await.unwrap();
         let code = identity.invite(&ada, Some("grace@example.com")).await.unwrap();
         let grace = identity
             .register("grace@example.com", "Grace", "correct horse", Some(&code), false)

@@ -425,7 +425,7 @@ function Rail() {
       <span class="grow" />
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
-        <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={`${me.value.principal.name} · ${me.value.tier} plan`} onClick={() => openTab({ kind: 'profile' })}>
+        <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={me.value.principal.name} onClick={() => openTab({ kind: 'profile' })}>
           <span class="avatar">{initials(me.value.principal.name)}</span>
         </button>
       )}

@@ -140,8 +140,8 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   (two while it changes keys), whom it may vouch for, how long a session it
   opens lasts (a day unless said), and the subjects cut off one by one.
 - Naming one, or saying it again, takes `admin` and `elevated:grant`, since
-  it lets people in. It also takes the premium or enterprise tier, as
-  inviting does, and a key no other issuer holds.
+  it lets people in, and a key no other issuer holds. It takes no plan, as
+  inviting takes none (decision 0046).
 - Removing one and cutting a subject off take `admin` alone, so that access
   is taken back as quickly as it can be. Letting a subject back takes
   `elevated:grant` again.

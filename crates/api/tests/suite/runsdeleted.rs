@@ -188,7 +188,6 @@ async fn runs_past_their_days_go_into_the_trash_for_the_owner_alone_and_come_bac
         listed[0]["called"].as_str().unwrap().starts_with(&format!("{} runs", deleted.runs)),
         "{listed:?}"
     );
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = crate::kept::person(&rig, "Nell").await;
     assert!(nights(&rig, &nell.token).await.is_empty());
     let id = listed[0]["id"].as_str().unwrap().to_string();

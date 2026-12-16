@@ -63,7 +63,6 @@ pub(crate) fn points(each: &[Vec<Value>]) -> Value {
 /// `prod` kept.
 pub(crate) async fn planted() -> (Rig, String) {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (rig, token) = shop(rig).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     let (status, set) = rig

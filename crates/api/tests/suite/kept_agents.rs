@@ -130,7 +130,6 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
     let (mut rig, gate) = (Rig::owned(rig).await, gate.unwrap());
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(&rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let mut manages: Vec<&str> = kernel::principal::MEMBER_SCOPES.to_vec();
     manages.push("admin");
@@ -389,7 +388,6 @@ async fn a_kept_channel_says_its_agents_are_asked_nowhere_else_and_they_are_not(
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.send("/api/channels", json!({ "name": "general" })).await;
 

@@ -361,7 +361,7 @@ async fn act(args: &Args) -> ExitCode {
         "caller" | "callers" => callers::caller(&client, args).await,
         "issuer" | "issuers" => issuers::issuer(&client, args).await,
         "form" | "forms" => formed::form(&client, args).await,
-        "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
+        "invite" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "member" | "members" => members::member(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,

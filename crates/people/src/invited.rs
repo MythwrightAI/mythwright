@@ -76,9 +76,6 @@ impl Identity {
     ) -> Result<(String, i64)> {
         by.require("admin")?;
         let groups = self.may_invite_into(groups, by)?;
-        if !self.tier().await?.allows_team() {
-            return Err(Error::denied("inviting people needs the premium or enterprise tier"));
-        }
         let lasts = lasts.unwrap_or(INVITED_FOR);
         if lasts.is_zero() || lasts > INVITED_AT_MOST {
             return Err(Error::invalid(

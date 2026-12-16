@@ -23,7 +23,6 @@ fn ids(answer: &str) -> Vec<String> {
 #[tokio::test]
 async fn a_person_let_in_to_one_project_opens_it_alone_until_member_says_more() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     rig.run(&["workspace", "create", "Front"]).await.ok();
     for (project, place) in [("shop", None), ("depot", Some("front")), ("books", Some("front"))] {
         let mut asked = vec!["project", "create", project, "--bare"];

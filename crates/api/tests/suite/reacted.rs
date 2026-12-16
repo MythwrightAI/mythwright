@@ -53,7 +53,6 @@ async fn on_message(rig: &Rig, token: &str, channel: &str, message: &str) -> Vec
 #[tokio::test]
 async fn whoever_may_read_a_message_reacts_to_it_counted_by_emoji_with_who_and_takes_it_back() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;
     let message = say(&rig, &mira.token, "orchard", json!({ "body": "the quinces are in" })).await;
@@ -123,7 +122,6 @@ async fn whoever_may_read_a_message_reacts_to_it_counted_by_emoji_with_who_and_t
 #[tokio::test]
 async fn a_reaction_in_a_kept_channel_is_put_and_heard_by_its_members_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let asked = json!({ "name": "Pay review", "kept": true });
     let (status, made) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(asked)).await;
@@ -145,7 +143,6 @@ async fn a_reaction_in_a_kept_channel_is_put_and_heard_by_its_members_alone() {
 #[tokio::test]
 async fn whoever_may_read_a_card_reacts_to_its_comments_and_a_pages_replies_and_an_agent_as_itself() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;

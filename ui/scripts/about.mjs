@@ -52,7 +52,6 @@ const expect = (what, ok) => {
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',
@@ -205,8 +204,8 @@ try {
 
   // ---- the tab shown again as it was left ---------------------------------------------------------------------------
   await page.locator('.rail').getByRole('button', { name: 'System', exact: true }).click();
-  await settingsAt(page, 'plan');
-  await page.getByRole('heading', { name: 'Plan' }).waitFor();
+  await settingsAt(page, 'experiments');
+  await page.getByRole('heading', { name: 'Experiments' }).waitFor();
   await page.locator('.tabs .tab', { hasText: `About ${NAME}` }).click();
   await technical.waitFor();
   expect('the tab shown again on the tab it was left at', (await showing()) === 'technical');

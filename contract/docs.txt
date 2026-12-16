@@ -323,6 +323,7 @@ page commands/logs.md
 page commands/mcp.md
 page commands/measure.md
 page commands/member.md
+page commands/memory.md
 page commands/metrics.md
 page commands/names.md
 page commands/note.md
@@ -361,7 +362,6 @@ page commands/stop.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
-page commands/tier.md
 page commands/to.md
 page commands/tour.md
 page commands/trash.md
@@ -564,7 +564,6 @@ page events/identity.registered.md
 page events/identity.renamed.md
 page events/identity.signed_out.md
 page events/identity.taken.md
-page events/identity.tier.md
 page events/identity.views.md
 page events/inbox.away.md
 page events/inbox.chosen.md
@@ -587,6 +586,7 @@ page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
+page events/memory.ended.md
 page events/message.offer.taken.md
 page events/note.kept.md
 page events/otlp.captured.read.md
@@ -728,6 +728,7 @@ page events/system.folders.md
 page events/system.icons.md
 page events/system.logs.let_go.md
 page events/system.logs.md
+page events/system.memory.md
 page events/system.move_cleared.md
 page events/system.moved_apart.md
 page events/system.named.md
@@ -860,6 +861,7 @@ page help/logs.md
 page help/mcp.md
 page help/measure.md
 page help/member.md
+page help/memory.md
 page help/metrics.md
 page help/names.md
 page help/note.md

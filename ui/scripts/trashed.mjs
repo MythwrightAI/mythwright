@@ -368,7 +368,6 @@ try {
   await page.screenshot({ path: `${out}/trashed-6-setting.png` });
 
   // A member sees what they could read, and is offered nothing to give back: nothing of a private channel they were not in.
-  await cli('tier', 'premium');
   await cli('channel', 'create', 'Winter plans', '--kept');
   const winter = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels.find((one) => one.title === 'Winter plans').id;
   await cli('post', winter, 'the medlar count');

@@ -40,7 +40,7 @@ How to read the tables:
 | `POST /api/auth/once/proved` | none (a `proof` made with the installation's secret) | The owner's sign-in link, for a `nonce` proved. |
 | `POST /api/auth/link` | none (the link's `once` is the credential) | Trades a sign-in link for a session; `page` asks for a cookie. |
 | `POST /api/signin/issued` | none (an issuer's signed `statement` is the credential, good once) | Signs in whoever a statement an issuer named here signed for this factory names: a session token, or a cookie with `page: true` (decision 0038). |
-| `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, tier, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
+| `GET /api/me` | signed in | Who is asking: principal (with `held_back`, what is held only once elevated), actor, account, whether they may invite, and `elevation` (until when this session is elevated, and how it was proved). |
 | `POST /api/me/elevate` | person's session (none, with a `code`) | Elevates the session: `password`; or, for the owner, `nonce` and `proof` of the data folder; or, from a terminal, the `code` a page shows with `nonce` and `proof`. `why` says what asked. |
 | `DELETE /api/me/elevate` | person's session | Ends the session's elevation: `ended`. |
 | `POST /api/me/elevate/asked` | the owner's session | A `code` for the page to show, which a terminal on this machine answers within two minutes (`mw elevate <code>`). |
@@ -71,8 +71,7 @@ with the kind `elevate`.
 | `GET /api/accounts` | `admin` | Lists accounts, each with what it holds and its groups. |
 | `PUT /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant`, holding `{scope}` | Gives a person one scope beyond their role. |
 | `DELETE /api/accounts/{id}/given/{scope}` | `admin` and `elevated:grant` | Takes a given scope away, from the person and from their keys. |
-| `POST /api/invites` | `admin`, on a tier that invites | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. `channels`: those whoever registers with it is added to, or asked to join, as each says then (card 278), each one whoever invites may write in. |
-| `POST /api/tier` | `admin` | Sets the installation's tier: `tier`. |
+| `POST /api/invites` | `admin` | Makes an invitation to an account: `email`, `expires` (7d unless said, at most 30d), and what it gives (decision 0012): `workspace`, `reach` (`whole`, or `named` where it names `projects`) and `projects`, each one whoever invites opens; refused where an agent of a project it opens opens more than it gives. With no `workspace`, the account is `whole` in every workspace. `channels`: those whoever registers with it is added to, or asked to join, as each says then (card 278), each one whoever invites may write in. |
 | `GET /api/groups` | `channels:read` (what each holds to `admin`) | Lists groups of people and agents. |
 | `POST /api/groups` | `admin` and `elevated:grant` | Makes a group: `name`, `holds`. |
 | `PATCH /api/groups/{group}` | `admin` and `elevated:grant` | Renames a group (`name`) or changes what it holds (`holds`). |
@@ -696,9 +695,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/projects/{project}/runs-deleted` | `projects:read` | As `runs-whole`, and `deleted`: after how many days its packed runs are deleted through the Trash (`days`, null for never), what the project said itself (`own`) and the factory's span (`factory`). |
 | `POST /api/projects/{project}/runs-deleted` | `projects:write` | Says after how many days the project's packed runs are deleted: `days` (a number, `never`, or `usual` to go by the factory's); a span shorter than the factory's counts only where its owner says it. |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
+| `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/system/memory` | `admin` | How much memory what the factory starts may use: what was said, what is held, what is used now, and what was ended for lack of it. |
 | `PUT /api/system/memory` | `admin` | Sets that, held at once: `all` and `each`, an amount (`12 GB`), `usual` or `none`. |
-| `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |
 | `PUT /api/experiments/{name}` | `admin` | Turns one on or off: `on`. |
 | `GET /api/icons` | signed in | Whether the factory fetches the small icons of the sites pages link to: `fetching`. |

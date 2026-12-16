@@ -18,7 +18,6 @@ pub(crate) async fn given_a(rig: &Rig) -> String {
         rig.board(&project).await;
         rig.send("/api/agents", json!({ "name": format!("builder-{project}"), "project": project })).await;
     }
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

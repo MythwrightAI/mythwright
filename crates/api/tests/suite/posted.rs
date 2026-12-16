@@ -90,7 +90,6 @@ fn token(rig: &Rig, name: &str) -> String {
 #[tokio::test]
 async fn a_project_file_an_agent_attaches_is_posted_as_that_file_and_read_as_each_reader_may_read_it() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let root = shop(&rig).await;
     rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     rig.send(
@@ -164,7 +163,6 @@ async fn a_project_file_an_agent_attaches_is_posted_as_that_file_and_read_as_eac
 async fn a_copy_is_added_to_a_project_by_whoever_may_write_its_files_and_the_message_names_that_file_from_then_on()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     shop(&rig).await;
     rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
     let kept = attach(&rig, &rig.token, "shop-talk", "brief.md", None, "# Brief\n").await;
@@ -213,7 +211,6 @@ async fn a_private_channels_posted_file_is_told_nobody_outside_it_and_is_kept_as
     let rig = shared.factory("prod").await;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(&rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let root = shop(&rig).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);
     let made = json!({ "name": "Pay review", "kept": true, "project": "shop" });

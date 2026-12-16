@@ -66,7 +66,6 @@ try {
   await cli('record', 'set', 'shop-agents-1', 'adapter=slow');
   await cli('board', 'add', 'shop', 'Add a shopping cart');
   await cli('board', 'add', 'shop', 'Add a till');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('channel', 'add', 'shop', 'Nell');

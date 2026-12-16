@@ -64,7 +64,6 @@ const OLD = { id: 'own-old-harbour', name: 'Old harbour', says: 'A theme made he
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

@@ -167,7 +167,6 @@ try {
   await fillsPage(page, 'Settings', page.locator('.settings-split'), { ready: panel, again: settings, shot: `${out}/logs-settings-filled` });
 
   // Somebody who may not manage the factory is not offered it, and is refused by the route.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

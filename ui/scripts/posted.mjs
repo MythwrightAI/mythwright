@@ -55,7 +55,6 @@ let failed = null;
 let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   // Shop, with its library, and a file written among its files as an agent writes one.
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   const written = join(home, 'distribution.md');

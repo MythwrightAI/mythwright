@@ -856,12 +856,6 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                 }
             });
         }
-        Some("tier") => {
-            let set = client
-                .post("/api/tier", json!({ "tier": args.need(1, "free, premium or enterprise")? }))
-                .await?;
-            show(client, &set, || format!("this installation is now on the {} tier", text(&set, "tier")));
-        }
         Some("keys") => {
             let found = client.get("/api/credentials").await?;
             show(client, &found, || {

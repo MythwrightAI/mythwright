@@ -424,7 +424,6 @@ try {
   await page.screenshot({ path: `${out}/icons-06-the-board.png` });
 
   // ---- somebody who may not change a table: its icons, and no button
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

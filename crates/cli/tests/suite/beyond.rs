@@ -5,7 +5,6 @@ use crate::Rig;
 #[tokio::test]
 async fn the_owner_gives_a_member_a_scope_and_takes_it_away_by_her_email() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     let identity = &rig.node.as_ref().unwrap().app.studio.identity;
     let ada = identity.accounts().await.unwrap().remove(0).principal();
     let code = identity.invite(&ada, None).await.unwrap();

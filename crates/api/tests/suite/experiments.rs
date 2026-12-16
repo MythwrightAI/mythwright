@@ -14,7 +14,6 @@ use crate::kept::person;
 #[tokio::test]
 async fn no_experiment_is_listed_today_and_none_is_turned_on_by_its_name() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let (status, listed) = rig.call(Method::GET, "/api/experiments", Some(&grace.token), None).await;
     assert_eq!((status, &listed["experiments"]), (StatusCode::OK, &json!([])), "{listed}");

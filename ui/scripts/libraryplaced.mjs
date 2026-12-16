@@ -54,7 +54,6 @@ let browser = null;
 let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/docs', '--project', 'shop');
   await cli('record', 'add', 'shop', 'docs', 'title=Installing it', 'path=guides/install', 'body=Run it.');

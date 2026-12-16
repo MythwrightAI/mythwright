@@ -45,7 +45,6 @@ async fn picture(rig: &Rig, token: &str, name: &str) -> (StatusCode, reqwest::he
 #[tokio::test]
 async fn a_member_adds_an_emoji_everybody_who_may_see_them_lists_and_only_its_adder_or_an_admin_removes() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
 
     // Mira adds one, said in the write that keeps it, its picture never said.
@@ -175,7 +174,6 @@ async fn picture_of(rig: &Rig, name: &str) -> (StatusCode, reqwest::header::Head
 async fn an_emoji_is_written_and_reacted_with_by_name_and_one_removed_is_its_name_until_the_trash_gives_it_back()
  {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     assert_eq!(add(&rig, &mira.token, "shipit", PNG).await.0, StatusCode::OK);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;

@@ -349,7 +349,6 @@ async fn a_person_named_in_a_reply_is_told_in_their_box_once_an_agent_named_ther
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = crate::kept::person(&rig, "Nell").await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo" })).await;
     let id = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await["id"]

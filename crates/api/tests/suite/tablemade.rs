@@ -33,7 +33,6 @@ async fn a_table_made_from_the_side_panel_is_applied_as_whoever_asked_and_refuse
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
 
     // A member, who may write projects and apply: the table is applied as her, and not as the factory's owner.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = crate::kept::person(&rig, "Nell").await;
     let (status, applied) =
         rig.call(Method::POST, "/api/apply", Some(&nell.token), Some(made("reading", "list"))).await;

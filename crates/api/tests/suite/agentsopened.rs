@@ -58,7 +58,6 @@ async fn a_member_is_not_left_opening_less_than_an_agent_of_a_project_they_open_
         rig.send("/api/projects", json!({ "name": name, "workspace": workspace, "set_up": false })).await;
     }
     rig.send("/api/agents", json!({ "name": "builder-a", "project": "a" })).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
@@ -138,7 +137,6 @@ async fn named_on_b(rig: &Rig) -> String {
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/b/members/agent:builder-a", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{said}");
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

@@ -38,7 +38,6 @@ steps:
 
 /// A shop with a table anybody reads and one kept private.
 async fn shop(rig: &Rig) {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
@@ -110,7 +109,6 @@ async fn changes(rig: &Rig, token: &str, line: &Value) -> Vec<(Value, Value, Val
 #[tokio::test]
 async fn following_a_wiki_with_its_pages_tells_of_a_page_added_under_it_later_by_the_wikis_one_line() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let wiki =
         id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Frogs: a field guide" })).await);
@@ -380,7 +378,6 @@ async fn nobody_follows_what_they_may_not_read_or_is_told_of_it_once_they_may_no
 async fn a_page_is_followed_or_no_longer_by_whoever_may_do_both_its_writes_and_a_key_that_may_do_one_changes_nothing()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Newts" })).await);
     let followed = async |follows: bool| {

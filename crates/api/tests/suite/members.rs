@@ -9,7 +9,6 @@ use crate::Rig;
 
 /// Somebody invited who does not manage the factory: their account's actor and token.
 pub(crate) async fn grace(rig: &Rig) -> (String, String) {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

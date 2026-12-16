@@ -7,7 +7,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use kernel::{Clock, ErrorKind};
 use link::signed::Signer;
 use people::stated::{self, Said};
-use people::{Identity, Named, Tier};
+use people::{Identity, Named};
 
 use crate::Rig;
 
@@ -150,12 +150,10 @@ fn whom_an_issuer_may_vouch_for_is_anybody_a_domain_or_an_address() {
     }
 }
 
-/// The owner, on the premium plan, holding all they hold.
+/// The owner, holding all they hold.
 async fn owner(identity: &Identity) -> kernel::Principal {
     let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
-    let owner = owner.account.principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
-    owner
+    owner.account.principal()
 }
 
 fn named(signer: &Signer, vouches: &[&str]) -> Named {
@@ -202,7 +200,7 @@ async fn an_account_an_issuer_vouches_for_is_refused_a_password_that_would_outli
 }
 
 #[tokio::test]
-async fn naming_an_issuer_takes_elevation_a_key_of_its_own_and_a_plan_for_more_than_one_person() {
+async fn naming_an_issuer_takes_elevation_and_a_key_of_its_own_and_no_plan() {
     let rig = Rig::new().await;
     let identity = &rig.identity;
     let made = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
@@ -211,11 +209,7 @@ async fn naming_an_issuer_takes_elevation_a_key_of_its_own_and_a_plan_for_more_t
     let at_rest = identity.authenticate(&made.token).await.unwrap();
     let refused = identity.put_issuer("acme", named(&signer, &["any"]), &at_rest).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Elevate, "{}", refused.message);
-    // On the free plan, which is one person.
     let whole = made.account.principal();
-    let refused = identity.put_issuer("acme", named(&signer, &["any"]), &whole).await.unwrap_err();
-    assert!(refused.message.contains("premium or enterprise"), "{}", refused.message);
-    identity.set_tier(&whole, Tier::Premium).await.unwrap();
     identity.put_issuer("acme", named(&signer, &["any"]), &whole).await.unwrap();
     // One key speaks for one issuer.
     let refused = identity.put_issuer("other", named(&signer, &["any"]), &whole).await.unwrap_err();

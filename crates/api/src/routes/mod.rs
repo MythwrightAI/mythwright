@@ -551,7 +551,6 @@ async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiRes
         kernel::PrincipalKind::User => app.studio.identity.account(&who.id).await.ok(),
         _ => None,
     };
-    let tier = app.studio.identity.tier().await?;
     // Whether a person has a password to sign in with another way than a
     // link: an owner the factory made has none until they set one.
     let password = match &account {
@@ -570,8 +569,7 @@ async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiRes
         "account": account,
         "password": password,
         "elevation": elevation,
-        "tier": tier,
-        "can_invite": tier.allows_team() && who.can("admin"),
+        "can_invite": who.can("admin"),
     })))
 }
 

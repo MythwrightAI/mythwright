@@ -23,7 +23,11 @@ async fn a_new_installation_says_it_needs_setting_up_and_the_first_person_owns_i
     assert_eq!(meta["signed_in"], true, "a client can tell whether to show the sign-in form");
     let (_, me) = rig.call(Method::GET, "/api/me", Some(token), None).await;
     assert!(me["actor"].as_str().unwrap().starts_with("user:acct_"), "{me}");
-    assert_eq!((me["tier"].as_str(), me["can_invite"].as_bool()), (Some("free"), Some(false)));
+    assert_eq!(
+        (me.get("tier"), me["can_invite"].as_bool()),
+        (None, Some(true)),
+        "whoever manages it invites"
+    );
 
     let wrong = json!({ "email": "ada@example.com", "password": "wrong horse" });
     let (status, error) = rig.call(Method::POST, "/api/auth/login", None, Some(wrong)).await;
@@ -431,7 +435,7 @@ async fn an_agents_credential_does_what_its_slot_may_and_nothing_else() {
     for (method, path, body) in [
         (Method::GET, "/api/accounts", None),
         (Method::GET, "/api/credentials", None),
-        (Method::POST, "/api/tier", Some(json!({ "tier": "enterprise" }))),
+        (Method::POST, "/api/invites", Some(json!({}))),
         (Method::POST, "/api/agents", Some(json!({ "name": "minion" }))),
         (Method::POST, "/api/credentials", Some(json!({ "name": "escalate" }))),
     ] {
@@ -457,13 +461,8 @@ async fn an_agents_credential_does_what_its_slot_may_and_nothing_else() {
 }
 
 #[tokio::test]
-async fn working_with_others_is_gated_by_tier() {
+async fn bringing_people_in_takes_the_right_to_and_no_plan() {
     let rig = Rig::new().await;
-    let (status, error) = rig.post("/api/invites", json!({})).await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
-    assert!(error["error"]["message"].as_str().unwrap().contains("premium or enterprise"));
-
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({ "email": "grace@example.com" })).await["code"]
         .as_str()
         .unwrap()
@@ -474,6 +473,21 @@ async fn working_with_others_is_gated_by_tier() {
     assert_eq!((status, grace["account"]["role"].as_str()), (StatusCode::OK, Some("member")));
     assert_eq!(rig.read("/api/accounts").await["accounts"].as_array().unwrap().len(), 2);
     assert_eq!(rig.read("/api/me").await["can_invite"], true);
+
+    // Grace, who does not manage the factory, brings nobody in, and names no issuer that would.
+    let hers = grace["token"].as_str();
+    let (_, me) = rig.call(Method::GET, "/api/me", hers, None).await;
+    assert_eq!(me["can_invite"], false, "{me}");
+    for (method, path) in [(Method::POST, "/api/invites"), (Method::PUT, "/api/issuers/outside")] {
+        let asked = json!({ "keys": ["ed25519:AAAA"], "vouches": ["example.com"] });
+        let (status, refused) = rig.call(method, path, hers, Some(asked)).await;
+        assert_eq!(
+            (status, &refused["error"]["kind"]),
+            (StatusCode::FORBIDDEN, &json!("denied")),
+            "{path}: {refused}"
+        );
+    }
+    assert_eq!(rig.read("/api/accounts").await["accounts"].as_array().unwrap().len(), 2, "and nobody came");
 }
 
 #[tokio::test]

@@ -34,7 +34,7 @@ test('an agent that is there shows what it holds, changeable where the Tools pan
 });
 
 test('a person shows what they hold, with what may be given them only to whoever may give', () => {
-  const grace = { id: 'grace', email: 'grace@example.com', name: 'Grace', role: 'member', tier: 'premium', created: 0, given: [], holds: MEMBER };
+  const grace = { id: 'grace', email: 'grace@example.com', name: 'Grace', role: 'member', created: 0, given: [], holds: MEMBER };
   assert.equal(holds(settingsOf({ kind: 'person', name: 'Grace', account: grace }, ['*'])), 'holds may not | given Grace');
   assert.equal(holds(settingsOf({ kind: 'person', name: 'Grace', account: grace }, ['admin', 'channels'])), 'holds may not | given Grace');
   assert.equal(holds(settingsOf({ kind: 'person', name: 'Grace', account: grace }, MEMBER)), 'holds may not');

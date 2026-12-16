@@ -42,7 +42,6 @@ pub(crate) async fn walled(label: &str) -> (Rig, PathBuf) {
 
 /// A shop whose folder has the script that peeks: its folder.
 pub(crate) async fn shop(rig: &Rig) -> PathBuf {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let project = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let dir = PathBuf::from(project["path"].as_str().unwrap());
     std::fs::write(dir.join("peek.sh"), PEEK).unwrap();

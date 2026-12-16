@@ -11,7 +11,7 @@ use kernel::{Error, Source};
 use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use studio::{CredentialKind, Tier};
+use studio::CredentialKind;
 
 use super::{required, text};
 use crate::http::{ApiError, ApiResult};
@@ -30,7 +30,6 @@ pub fn routes() -> Router<App> {
         .route("/accounts", get(accounts))
         .route("/accounts/{id}/given/{scope}", axum::routing::put(give).delete(take))
         .route("/invites", post(invite))
-        .route("/tier", post(tier))
         .route("/credentials", get(credentials).post(credential_issue))
         .route("/credentials/{id}", axum::routing::delete(credential_revoke))
         .route("/credentials/{id}/withdrawing", get(credential_withdrawing))
@@ -425,7 +424,7 @@ async fn accounts(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     let identity = &app.studio.identity;
     let accounts: Vec<Value> =
         identity.accounts().await?.into_iter().map(|account| listed(identity, &account)).collect();
-    Ok(Json(json!({ "accounts": accounts, "tier": app.studio.identity.tier().await? })))
+    Ok(Json(json!({ "accounts": accounts })))
 }
 
 /// An account as it is listed: with what it holds as things stand, its
@@ -564,13 +563,6 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
     let (code, expires) = identity.invite_bringing(&who, email, lasts, (grant, &ids), brings).await?;
     let groups: Vec<&str> = found.iter().map(|group| group.name.as_str()).collect();
     Ok(Json(json!({ "code": code, "expires": expires, "groups": groups, "channels": called })))
-}
-
-async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let tier = Tier::parse(required(&body, "tier")?)
-        .ok_or_else(|| Error::invalid("`tier` is free, premium or enterprise"))?;
-    app.studio.identity.set_tier(&who, tier).await?;
-    Ok(Json(json!({ "tier": tier })))
 }
 
 /// The credentials there are, without their tokens: all of them for

@@ -806,7 +806,6 @@ try {
   await menu(page).waitFor({ state: 'detached' });
 
   // ---- somebody who may not change a table's views: sorting, which is theirs, and nothing else
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joinedIn = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

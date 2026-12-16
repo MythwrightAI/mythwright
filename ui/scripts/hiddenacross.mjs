@@ -47,7 +47,6 @@ try {
     if (!ok) throw new Error(`expected ${what}`);
   };
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const signedIn = await fetch(`${url}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'ada@example.com', password: 'correct horse' }) });
   const token = (await signedIn.json()).token;
   const asked = async (method, path, body) => {

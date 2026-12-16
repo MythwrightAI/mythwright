@@ -126,10 +126,10 @@ try {
   await page.getByRole('button', { name: 'Add agent', exact: true }).click();
   await page.getByText('builder is listening').waitFor();
 
-  // A human: on the free plan there is nobody to add, and it says what would change that.
+  // A human: nobody else has an account yet, so an invitation is offered, with no plan to choose first (card 1535).
   await add('A person');
   await adding.getByText('Nobody else has an account here yet.').waitFor();
-  await adding.getByText('The free plan is for one person.').waitFor();
+  await adding.getByRole('button', { name: 'Make an invitation', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/channel-2-human.png` });
   await adding.getByRole('button', { name: 'Done' }).click();
 

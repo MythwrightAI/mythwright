@@ -274,7 +274,6 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     prod.send("/api/devices", json!({ "name": "builder-1" })).await;
     let key =
         prod.send("/api/credentials", json!({ "name": "ci" })).await["token"].as_str().unwrap().to_string();
-    prod.send("/api/tier", json!({ "tier": "premium" })).await;
     let invite = prod.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     // and something running.
     let kept = prod.send("/api/apply", json!({ "source": keeper() })).await;

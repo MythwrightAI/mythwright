@@ -47,7 +47,6 @@ async fn how_somebody_arranged_the_side_panel_is_theirs_wherever_they_sign_in_an
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(rig, "Mira").await;
     let narrow = key(rig, &mira.token, &["channels"]).await;
     let reads = key(rig, &mira.token, &["arranged:read"]).await;
@@ -165,7 +164,6 @@ async fn a_name_only_what_is_kept_from_somebody_has_is_free_to_them_and_nothing_
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, noor, ola) = (person(rig, "Mira").await, person(rig, "Noor").await, person(rig, "Ola").await);
     for name in ["Quince", "Medlar"] {
         rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;

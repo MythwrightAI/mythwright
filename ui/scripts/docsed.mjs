@@ -56,7 +56,6 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   // Shop, with its library (two documents) and a file of its own; and Lantern, in a workspace of its own, with a file.
   await cli('project', 'create', 'Shop', '--without', 'fleet');
   const notes = join(home, 'notes.md');

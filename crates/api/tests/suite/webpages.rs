@@ -25,7 +25,6 @@ async fn web(rig: &Rig, token: &str, page: &str) -> Value {
 async fn a_pages_web_switch_is_kept_with_it_and_read_by_everyone_who_reads_it_without_a_save() {
     let rig = Rig::new().await;
     // A second person comes by an invitation, which a premium factory gives.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = kept::person(&rig, "Grace").await;
     let body = "```section\nid: hero\n# Who we are\n```\n";
     let page = rig.send("/api/pages", json!({ "title": "Shop", "body": body })).await;

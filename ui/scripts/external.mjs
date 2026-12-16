@@ -99,9 +99,8 @@ const handed = (said, ...args) =>
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  // A plan with more than one person: a second person, whom a card is given to by her name and who is
+  // A second person, whom a card is given to by her name and who is
   // added to a channel from its dialog (`addmember.mjs`), and somebody invited to register from there.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joinedToo = await fetch(`${url}/api/auth/register`, {
     method: 'POST',
@@ -818,7 +817,7 @@ try {
     const me = await answer.json();
     if (!me.principal) return route.fulfill({ response: answer });
     me.principal.scopes = HOLDS;
-    // Nor may they invite anybody: the factory's owner may, on the plan this one is on.
+    // Nor may they invite anybody: whoever manages the factory may.
     me.can_invite = false;
     await route.fulfill({ response: answer, json: me });
   });

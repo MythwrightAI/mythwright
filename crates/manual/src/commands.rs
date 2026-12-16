@@ -51,7 +51,6 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("settings", &[]),
     ("invite", &[]),
     ("member", &["members"]),
-    ("tier", &[]),
     ("project", &["projects"]),
     ("git", &[]),
     ("file", &["files"]),

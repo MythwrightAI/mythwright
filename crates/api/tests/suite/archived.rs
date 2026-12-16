@@ -38,7 +38,6 @@ async fn applied(rig: &Rig, source: &str) -> Value {
 async fn an_archived_channel_is_read_and_searched_as_before_and_nobody_says_anything_there_until_it_is_given_back()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let reads = key(&rig, &mira.token, &["channels:read"]).await;
     let channel = rig.send("/api/channels", json!({ "name": "general" })).await;
@@ -134,7 +133,6 @@ async fn a_private_channel_is_archived_by_its_members_and_is_not_there_for_anybo
     let rig = Rig::new().await;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(&rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);
     let made = json!({ "name": "Pay review", "kept": true });
     let (_, kept) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(made)).await;

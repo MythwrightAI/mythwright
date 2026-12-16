@@ -50,7 +50,6 @@ async fn asked_the_bot(rig: &Rig, token: &str, channel: &str, words: &str) -> St
 #[tokio::test]
 async fn a_channels_details_are_changed_by_its_managers_and_whoever_manages_the_factory_and_by_nobody_else() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     // Mira makes it, and manages it; Nell comes in by saying something.
     let asked = json!({ "name": "orchard", "topic": "everything" });
@@ -142,7 +141,6 @@ async fn a_channels_details_are_changed_by_its_managers_and_whoever_manages_the_
 #[tokio::test]
 async fn a_private_channels_details_are_told_to_its_members_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);
     let made = json!({ "name": "Pay review", "kept": true });
     let (_, kept) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(made)).await;

@@ -341,7 +341,6 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     for name in ["staging", "prod"] {
         rig.send("/api/projects/shop/environments", json!({ "name": name })).await;
     }
@@ -411,7 +410,6 @@ async fn a_row_somebody_the_environments_rule_does_not_name_wrote_waits_for_a_go
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     // What goes under prod is Ada's to let go on, and she applied the triggers.
     let rules = json!({ "approve": ["ada@example.com"] });

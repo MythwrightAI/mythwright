@@ -52,7 +52,6 @@ let browser = null;
 let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   for (const name of ['Shop', 'Till']) await cli('project', 'create', '--bare', name);
   await cli('apply', 'std/docs', '--project', 'shop');
 

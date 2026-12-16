@@ -210,7 +210,6 @@ async fn a_reader_alone_a_stranger_to_a_kept_channel_and_what_is_no_question_are
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(refused.to_string().contains("channels:write"), "{refused}");
     // A message of a channel kept to its members is nothing to whoever is not one of them.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let made = json!({ "name": "Pay review", "kept": true });
     let (_, made) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(made)).await;

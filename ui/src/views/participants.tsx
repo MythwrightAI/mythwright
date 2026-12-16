@@ -23,11 +23,11 @@ import type { Listed } from '../given.ts';
 import { covers } from '../holds.ts';
 import { hashed, mayAdd } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
-import { LINES, invitedSaid, inviting, kindOfLine, kindsOffered, lineCalled, linesOffered, nobodySaid, opensOn } from '../memberadded.ts';
+import { LINES, invitedSaid, kindOfLine, kindsOffered, lineCalled, linesOffered, nobodySaid, opensOn } from '../memberadded.ts';
 import type { Kind, Line } from '../memberadded.ts';
 import { waysOffered } from '../agentadded.ts';
 import { settingsOf } from '../membersettings.ts';
-import { agents, me, openTab, toast } from '../store.ts';
+import { agents, me, toast } from '../store.ts';
 import { actorKind, classes, initials, isBot } from '../util.ts';
 import { Modal } from '../ui.tsx';
 import { AddAgent, InvitedInto } from './addagent.tsx';
@@ -356,7 +356,7 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
   const here = new Set(channel.members.map((member) => member.actor));
   const others = (people ?? []).filter((person) => !here.has(person.actor));
   const nobody = people === null ? null : nobodySaid(people.length, others.length);
-  const invites = inviting(me.value?.can_invite ?? false, mine);
+  const invites = me.value?.can_invite ?? false;
   const chosen = others.find((person) => person.actor === picked) ?? others[0] ?? null;
   const account = chosen ? (accounts?.find((one) => `user:${one.id}` === chosen.actor) ?? null) : null;
   const sections = chosen ? settingsOf({ kind: 'person', name: chosen.name, account }, mine) : [];
@@ -405,43 +405,26 @@ function AddPerson({ channel, onClose, focus }: { channel: Channel; onClose: () 
           {chosen && <MemberSettings sections={sections} scopes={[]} onScopes={() => {}} onAccount={(changed) => setAccounts((accounts ?? []).map((one) => (one.id === changed.id ? changed : one)))} />}
         </>
       )}
-      {invites !== 'nothing' && (
+      {invites && (
         <div class="stack add-person-invite">
           <strong>Someone who has no account yet</strong>
-          {invites === 'invite' ? (
-            code ? (
-              <>
-                <p>Their invitation, shown this once:</p>
-                <div class="invite-shown">
-                  <code class="code-box invite-code">{code}</code>
-                  <button type="button" onClick={() => void copy(code, 'The invitation')}>
-                    Copy
-                  </button>
-                </div>
-                <p class="muted invited-person">{invitedSaid(hashed(channel), channel.asks_first)}</p>
-              </>
-            ) : (
-              <>
-                <p class="muted">They join this installation with an invitation: a code that works once. Make one and give it to them.</p>
-                <div class="row">
-                  <button type="button" onClick={() => void makeInvitation()}>
-                    Make an invitation
-                  </button>
-                </div>
-              </>
-            )
+          {code ? (
+            <>
+              <p>Their invitation, shown this once:</p>
+              <div class="invite-shown">
+                <code class="code-box invite-code">{code}</code>
+                <button type="button" onClick={() => void copy(code, 'The invitation')}>
+                  Copy
+                </button>
+              </div>
+              <p class="muted invited-person">{invitedSaid(hashed(channel), channel.asks_first)}</p>
+            </>
           ) : (
             <>
-              <p class="muted">The free plan is for one person. Inviting others needs the premium plan, which is chosen in System.</p>
+              <p class="muted">They join this installation with an invitation: a code that works once. Make one and give it to them.</p>
               <div class="row">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    openTab({ kind: 'settings' });
-                  }}
-                >
-                  Open System
+                <button type="button" onClick={() => void makeInvitation()}>
+                  Make an invitation
                 </button>
               </div>
             </>

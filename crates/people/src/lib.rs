@@ -73,7 +73,7 @@ pub use granted::{Grant, Grants, Voucher};
 pub use groups::{Group, Groups};
 pub use handle::{handle, held, named};
 pub use hashing::Hashing;
-pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
+pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn};
 pub use issuers::{Ended, Issuer, Named};
 pub use keymap::Keymaps;
 pub use keys::Withdrawing;

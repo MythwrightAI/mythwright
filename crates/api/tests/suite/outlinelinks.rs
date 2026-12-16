@@ -14,7 +14,6 @@ const OUTLINE: &str = "/api/projects/shop/outline";
 
 /// Somebody invited who does not manage the factory, and is in no private channel: their token.
 async fn grace(rig: &Rig) -> String {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

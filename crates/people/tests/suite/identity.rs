@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use kernel::{ErrorKind, PrincipalKind};
-use people::{CredentialKind, Identity, Tier};
+use people::{CredentialKind, Identity};
 
 use crate::Rig;
 
@@ -17,7 +17,6 @@ async fn the_first_account_owns_the_installation_and_can_sign_in() {
         (registered.account.email.as_str(), registered.account.role.as_str()),
         ("ada@example.com", "owner")
     );
-    assert_eq!(registered.account.tier, Tier::Free);
     assert!(!identity.needs_setup().await.unwrap());
 
     let who = identity.authenticate(&registered.token).await.unwrap();
@@ -83,7 +82,7 @@ async fn registration_checks_what_it_is_given() {
 }
 
 #[tokio::test]
-async fn bringing_other_people_in_needs_a_paid_tier_and_an_invitation() {
+async fn bringing_other_people_in_needs_an_invitation_from_somebody_who_may_make_one_and_no_plan() {
     let rig = Rig::new().await;
     let identity = &rig.identity;
     let owner = identity
@@ -97,11 +96,6 @@ async fn bringing_other_people_in_needs_a_paid_tier_and_an_invitation() {
     let err = identity.register("grace@example.com", "Grace", "correct horse", None, true).await.unwrap_err();
     assert_eq!(err.kind, ErrorKind::Denied);
 
-    // The free tier cannot invite.
-    let err = identity.invite(&owner, None).await.unwrap_err();
-    assert!(err.message.contains("premium or enterprise"), "{}", err.message);
-
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let code = identity.invite(&owner, Some("grace@example.com")).await.unwrap();
 
     // An invitation is for the person it names, once.
@@ -168,18 +162,11 @@ async fn an_agent_credential_is_scoped_to_its_slot_and_replaced_when_reissued() 
 async fn someone_vouched_for_by_the_identity_service_gets_an_account_here() {
     let rig = Rig::new().await;
     let identity = &rig.identity;
-    let first = identity
-        .sign_in_external("provider", "user_01", "ada@example.com", "Ada", Tier::Premium)
-        .await
-        .unwrap();
-    assert_eq!((first.account.role.as_str(), first.account.tier), ("owner", Tier::Premium));
-    assert_eq!(identity.tier().await.unwrap(), Tier::Premium);
+    let first = identity.sign_in_external("provider", "user_01", "ada@example.com", "Ada").await.unwrap();
+    assert_eq!(first.account.role, "owner");
 
-    // Signing in again is the same account, with whatever tier they have now.
-    let again = identity
-        .sign_in_external("provider", "user_01", "ada@example.com", "Ada", Tier::Enterprise)
-        .await
-        .unwrap();
+    // Signing in again is the same account.
+    let again = identity.sign_in_external("provider", "user_01", "ada@example.com", "Ada").await.unwrap();
     assert_eq!(again.account.id, first.account.id);
     assert_eq!(identity.accounts().await.unwrap().len(), 1);
     assert!(identity.authenticate(&again.token).await.unwrap().can("admin"));
@@ -208,7 +195,6 @@ async fn the_first_account_is_made_from_the_machine_itself_and_one_that_was_invi
         .account
         .principal();
     // Someone the owner invited registers from wherever they are.
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let code = identity.invite(&owner, Some("grace@example.com")).await.unwrap();
     let grace =
         identity.register("grace@example.com", "Grace", "correct horse", Some(&code), false).await.unwrap();
@@ -225,7 +211,6 @@ async fn an_invitation_to_register_works_for_a_while_and_no_longer() {
         .unwrap()
         .account
         .principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let day = Duration::from_secs(24 * 3600);
 
     // A week unless whoever makes it says; as long as they say, within thirty days.

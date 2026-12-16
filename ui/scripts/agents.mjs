@@ -878,7 +878,6 @@ try {
   expect('pressing its name to open nothing about it', (await panel.locator('.context-about, .context-agent-gone').count()) === 0);
 
   // ---- a member is shown the list and each history, is offered moving alone, and is refused by the daemon ---
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

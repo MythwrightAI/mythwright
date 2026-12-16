@@ -38,9 +38,7 @@ async fn agent(rig: &Rig, name: &str, scopes: &[&str]) -> String {
 
 /// A factory people are invited to.
 async fn factory() -> Rig {
-    let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
-    rig
+    Rig::new().await
 }
 
 /// What somebody who keeps no note on `member` is answered: nothing, and nothing to say one was ever kept.

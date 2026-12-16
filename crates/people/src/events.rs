@@ -18,8 +18,6 @@ pub fn events() -> Vec<EventSpec> {
              sign in another way than by a link.",
         )
         .field("account", String, "whose account"),
-        EventSpec::new("identity.tier", "The plan this installation is on was set.")
-            .field("tier", String, "the plan"),
         EventSpec::new(
             "identity.signed_out",
             "Somebody ended every session they had, wherever each was begun.",

@@ -78,7 +78,6 @@ fn said(line: &Value) -> (Value, Value, Value, Value) {
 #[tokio::test]
 async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_at_what_changed() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let handbook = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Handbook" })).await);
     let page = id(&rig
@@ -171,7 +170,6 @@ async fn a_follower_is_told_of_each_change_of_a_page_by_one_line_that_opens_it_a
 #[tokio::test]
 async fn a_follower_is_not_told_of_their_own_change_and_a_flurry_of_revisions_is_one_line() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
@@ -208,7 +206,6 @@ async fn a_follower_is_not_told_of_their_own_change_and_a_flurry_of_revisions_is
 #[tokio::test]
 async fn a_follower_named_in_a_reply_is_told_by_one_line_and_somebody_named_who_follows_not_by_theirs() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (nell, mira) = (person(&rig, "Nell").await, person(&rig, "Mira").await);
     let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
@@ -261,7 +258,6 @@ steps:
 #[tokio::test]
 async fn a_follower_who_may_no_longer_read_the_pages_is_told_nothing_and_their_line_is_passed_over() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (nell, ola) = (person(&rig, "Nell").await, person(&rig, "Ola").await);
     let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
     follows(&rig, &nell, &page).await;
@@ -307,7 +303,6 @@ impl Scenario for Followed {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-followers").await;
-        rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let nell = person(&rig, "Nell").await;
         let page = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Deploying" })).await);
         follows(&rig, &nell, &page).await;

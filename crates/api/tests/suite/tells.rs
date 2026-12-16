@@ -156,7 +156,6 @@ async fn a_fleet_tells_whoever_its_rows_say_of_what_waits_for_a_person_once_wher
 
     let (mut owned, at) = rig().await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(rig, "Grace").await;
     let dir = shop(rig, json!({})).await;
 
@@ -368,7 +367,6 @@ async fn a_question_is_said_on_its_card_naming_whom_the_rows_say_and_a_reply_the
 
     let (owned, _) = rig().await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(rig, "Grace").await;
     shop(rig, json!({})).await;
     rig.event("record.created", |event| event.data["collection"] == "tells").await;

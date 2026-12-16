@@ -66,7 +66,6 @@ async fn an_agent_says_nothing_in_a_channel_it_is_not_in_and_is_told_how_it_is_b
 #[tokio::test]
 async fn a_person_comes_into_a_channel_by_saying_something_there_and_a_key_that_holds_less_does_not() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let nell = person(&rig, "Nell").await;
     assert!(!members(&rig, "general").await.iter().any(|(actor, _)| *actor == nell.actor));

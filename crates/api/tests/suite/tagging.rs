@@ -32,7 +32,6 @@ impl Scenario for Named {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-tagging").await;
-        rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let nell = person(&rig, "Nell").await;
         shop_with_a_board(&rig, &[]).await;
         let card = rig.send("/api/board/shop/items", json!({ "title": "Fix the login" })).await;

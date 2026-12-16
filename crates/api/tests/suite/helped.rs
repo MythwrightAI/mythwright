@@ -18,7 +18,7 @@ async fn the_help_is_served_as_help_json_prints_it_to_anybody_signed_in_and_to_n
     // Every command says what it is for in a line, and what it is written as; every topic its line.
     for command in served["commands"].as_array().unwrap() {
         let name = command["name"].as_str().unwrap();
-        if ["credential", "tier"].contains(&name) {
+        if name == "credential" {
             continue;
         }
         let line = command["line"].as_str().unwrap();

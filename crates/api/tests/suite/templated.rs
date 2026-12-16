@@ -375,7 +375,6 @@ async fn a_shipped_template_changed_here_and_in_the_new_version_waits_on_a_card_
 #[tokio::test]
 async fn a_member_saves_no_template_and_is_told_who_may() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let member = crate::kept::person(&rig, "Mira").await;
     rig.send("/api/agents", json!({ "name": "helping", "template": "helper" })).await;
     for body in [json!({ "text": "title = \"Mine\"\n" }), json!({ "from": "helping", "title": "Mine" })] {

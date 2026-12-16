@@ -71,7 +71,6 @@ async fn an_agent_added_in_groups_holds_what_they_give_and_nothing_of_its_own() 
 #[tokio::test]
 async fn a_door_refuses_a_group_whoever_asks_does_not_hold_all_of_and_makes_nothing() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/groups", json!({ "name": "deploys", "holds": ["environments:secrets"] })).await;
     rig.send("/api/groups", json!({ "name": "readers", "holds": ["search"] })).await;
     // Grace manages the factory, adds agents and hands power on, elevated; she does not hold the secrets.
@@ -130,7 +129,6 @@ async fn a_door_refuses_a_group_whoever_asks_does_not_hold_all_of_and_makes_noth
 #[tokio::test]
 async fn an_invitation_puts_whoever_accepts_it_in_its_groups_but_one_that_holds_more_by_then() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/groups", json!({ "name": "deploys", "holds": ["environments:secrets"] })).await;
     rig.send("/api/groups", json!({ "name": "widened", "holds": ["search"] })).await;
     let asked = json!({ "email": "grace@example.com", "groups": ["deploys", "widened"] });

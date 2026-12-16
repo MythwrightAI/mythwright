@@ -38,7 +38,6 @@ impl Scenario for Flagged {
 
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-simulated").await;
-        rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let grace = crate::kept::person(&rig, "Grace").await;
         let made =
             rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["environments", "flags"] })).await;

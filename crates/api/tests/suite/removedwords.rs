@@ -89,7 +89,6 @@ pub(crate) async fn rig(label: &str, removes: bool) -> Said {
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =

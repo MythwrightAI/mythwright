@@ -102,7 +102,7 @@ use runner::Engine;
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
 pub use collections::{Collection, Collections, FieldsKept, Record, Store, View};
-pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
+pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn};
 pub use models::Card;
 pub use projects::{Change, Entry, Holdings, Project, Projects};
 pub use records::{Checked, Checking, Records};

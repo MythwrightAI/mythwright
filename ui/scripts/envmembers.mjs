@@ -51,7 +51,6 @@ let failed = null;
 const shots = [];
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'environment', 'shop', 'dev', 'add');
   await cli('project', 'environment', 'shop', 'prod', 'add');

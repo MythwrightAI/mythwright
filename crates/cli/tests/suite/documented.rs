@@ -73,7 +73,7 @@ async fn help_json_names_every_command_this_program_answers_and_no_other() {
     for command in described["commands"].as_array().unwrap() {
         let name = command["name"].as_str().unwrap();
         // A command nobody can read how to write is no command for a person.
-        if !["credential", "tier"].contains(&name) {
+        if name != "credential" {
             assert!(!command["forms"].as_array().unwrap().is_empty(), "`help` writes `{name}` out nowhere");
         }
     }

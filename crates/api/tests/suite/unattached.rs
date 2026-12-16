@@ -15,7 +15,6 @@ use crate::kept::{key, person};
 
 /// A project `shop` with a file of its own, a channel of it, and where the file is, whole.
 async fn shop(rig: &Rig) -> std::path::PathBuf {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["docs"] })).await;
     let body = Some(json!({ "path": "docs/distribution.md", "content": "# Distribution\n" }));
     let (status, wrote) = rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), body).await;

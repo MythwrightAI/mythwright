@@ -819,7 +819,6 @@ try {
 
   // Somebody who holds less is not offered what they do not hold, on the line; and a row that gives what they do
   // not hold says that it is not theirs to change, where a save would only have been refused.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'grace@example.com', name: 'Grace', password: 'correct horse', invite: code }) });
   expect(`a second person to have joined, got ${joined.status}`, joined.ok);

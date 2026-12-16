@@ -526,7 +526,6 @@ async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_
     assert_eq!(members(&rig).await, before);
 
     // And after the step: an account invited, a workspace, a project and a slot each open what they would have.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

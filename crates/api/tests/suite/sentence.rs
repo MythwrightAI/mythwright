@@ -17,7 +17,6 @@ async fn invited_to_a_workspace_naming_one_project_bob_opens_that_project_alone_
     }
     rig.send("/api/agents", json!({ "name": "architect-a", "project": "a" })).await;
     rig.send("/api/channels", json!({ "name": "a-talk", "project": "a" })).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
 
     // While its agent opens every project, as every agent did before members, the invitation is refused.
     let asked = json!({ "workspace": home, "projects": ["a"] });

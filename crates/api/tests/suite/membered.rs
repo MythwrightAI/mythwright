@@ -155,7 +155,6 @@ async fn what_a_card_says_of_somebody_on_it_is_that_cards_alone_falls_back_where
     assert_eq!(crate::fleets::card(&rig, &one).await["assignee"], "agent:helper");
 
     // A person is told as the card says; taken off, they are on it no more.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let listing = set(&rig, &one, "mira", json!({ "notify": "all" })).await;
     assert_eq!(of(&listing, &mira.actor)["applies"]["notify"], json!({ "value": "all", "from": "card" }));
@@ -355,7 +354,6 @@ async fn an_agent_past_its_spend_limit_on_a_card_stops_there_and_the_card_says_s
 #[tokio::test]
 async fn a_person_is_told_of_a_card_as_its_members_say_every_comment_and_reply_only_when_named_or_nothing() {
     let rig = rig("api-membered-told", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, otto) =
         (person(&rig, "Mira").await, person(&rig, "Nell").await, person(&rig, "Otto").await);
     let id = card(&rig, "Sell mugs").await;

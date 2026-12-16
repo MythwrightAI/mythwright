@@ -54,7 +54,6 @@ fn tables((status, said): (StatusCode, Value)) -> Vec<String> {
 async fn a_link_of_a_page_is_the_row_whose_text_it_is_to_whoever_may_read_that_rows_table_and_no_row_otherwise()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let made = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");

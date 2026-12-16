@@ -325,7 +325,6 @@ async fn a_page_made_from_a_terminal_has_no_discussion_until_it_is_switched_on_a
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_page_followed_from_a_terminal_tells_its_follower_of_each_reply_but_their_own_until_unfollowed() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     rig.run(&["page", "make", "Deploying", "--discussion"]).await.ok();
     let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
     let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();

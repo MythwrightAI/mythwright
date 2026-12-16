@@ -188,7 +188,6 @@ try {
   expect('neither value in anything the page was sent or shows', !everything.includes(FIRST) && !everything.includes(SECOND));
 
   // Somebody who may not manage them is not offered the page, and is refused what it reads.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

@@ -9,7 +9,6 @@ use crate::Rig;
 #[tokio::test]
 async fn an_issuer_is_named_by_its_key_signs_somebody_in_and_is_cut_off_and_taken_away() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     // What an issuer does, asking no daemon: a key made, its private half in a file of its own.
     let file = rig.dir.join("acme.key");
     let made = rig.run(&["issuer", "keypair", "--out", file.to_str().unwrap()]).await;

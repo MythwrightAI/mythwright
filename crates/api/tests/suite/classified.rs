@@ -57,7 +57,6 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/themes", Factory(OWN)),
     ("/api/accounts", Factory(MANAGED)),
     ("/api/invites", Factory(MANAGED)),
-    ("/api/tier", Factory(MANAGED)),
     ("/api/groups", Factory(MANAGED)),
     ("/api/members", Factory(MANAGED)),
     ("/api/credentials", Factory(OWN)),

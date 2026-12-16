@@ -32,7 +32,7 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::identity::{Account, Identity, SignedIn, Tier, digest, normalise_email};
+use crate::identity::{Account, Identity, SignedIn, digest, normalise_email};
 use crate::keys::Withdrawing;
 use crate::stated::{self, Said};
 
@@ -264,11 +264,6 @@ impl Identity {
                 lasts
             }
         };
-        if !self.tier().await?.allows_team() {
-            return Err(Error::denied(
-                "an issuer brings people in as inviting does, which takes the premium or enterprise tier",
-            ));
-        }
         let (name, actor, now) = (name.to_string(), crate::given::actor_of(by), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
@@ -507,7 +502,6 @@ impl Identity {
             email,
             name: said.name.trim().to_string(),
             role: String::new(),
-            tier: Tier::Free,
             created: now,
             given: Vec::new(),
         };
@@ -547,8 +541,6 @@ impl Identity {
                 &membered,
                 (&issuer.name, &said.sub),
                 made,
-                None,
-                true,
             )?;
             let (account, was_made) = match found {
                 Ok(found) => found,
