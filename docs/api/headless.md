@@ -84,16 +84,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 4. Reading what a table is about
-
-| Route | What it is for |
-|---|---|
-| `GET /api/records/{id}/named` | The rows that name a row. |
-| `GET /api/collections/{project}/{name}/commented` | How many comments each row has. |
-| `GET /api/collections/{project}/{name}/talked` | Who spoke on each row. |
-| `GET /api/collections/{project}/{name}/activity` | A table's history, a window at a time. |
-| `GET /api/collections/{project}/{name}/rows/counted` | A view's counts by band. |
-
 ### 5. A service's log and the search index
 
 | Route | What it is for |

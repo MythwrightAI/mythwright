@@ -291,6 +291,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 untaken(&added, format!("added {} to {}", text(&added, "id"), text(&added, "collection")))
             });
         }
+        Some("named") => commanded::rowed::named(client, args).await?,
         Some("show") => {
             let id = args.need(2, "the record")?;
             let found = client.get(&format!("/api/records/{}", encode(id))).await?;
@@ -547,7 +548,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
+                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
             ));
         }
         None => {

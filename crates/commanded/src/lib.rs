@@ -4,8 +4,9 @@
 //! external agents and devices (`extensions`, `signins`, `external`,
 //! `devices`), a project's environments and flags (`environs`,
 //! `flagged`), blueprints, runs and comparisons (`behaved`, `ran`,
-//! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), and
-//! elevating (`elevated`); with the client every command asks the daemon
+//! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), what a
+//! table is about and its Analytics (`rowed`, `analysed`), its automations (`automated`), and elevating
+//! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
 //!
@@ -19,6 +20,7 @@
 // How the command line reads its words (`manual::args`), under the name every family here says it by.
 use manual::args;
 
+pub mod analysed;
 pub mod answered;
 pub mod automated;
 pub mod behaved;
@@ -47,6 +49,7 @@ pub mod pinned;
 pub mod profiled;
 pub mod ran;
 pub mod reacted;
+pub mod rowed;
 pub mod shown;
 pub mod signins;
 pub mod topics;

@@ -122,6 +122,7 @@ mod stopping;
 mod stores;
 mod studied;
 mod styled;
+mod tableread;
 mod telemetrykeys;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]

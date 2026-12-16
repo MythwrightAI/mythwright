@@ -7,7 +7,8 @@
 //! it stands among the table's columns, and the icon it is drawn with
 //! (`…/fields/{field}/icon`); and a column added or taken away, as Add a
 //! property and a column's Delete property do (`POST …/fields`, `DELETE
-//! …/fields/{field}`).
+//! …/fields/{field}`). What a table is about, its rows a window at a time and its Analytics, is read by
+//! `commanded`'s `rowed` and `analysed`.
 
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -23,12 +24,21 @@ pub async fn table(client: &Client, args: &Args) -> Result<(), String> {
     if args.word(1) == Some("columns") {
         return columns(client, args).await;
     }
-    if args.word(1) != Some("remove") {
-        let said = args.word(1).unwrap_or_default();
-        return Err(format!(
-            "`{said}` is not something `table` does: remove <project> <table>, column <project> <table> <field>, \
-             or columns add|remove <project> <table> ..."
-        ));
+    match args.word(1) {
+        Some("rows" | "counted" | "commented" | "talked") => {
+            return commanded::rowed::table(client, args).await;
+        }
+        Some("activity") => return commanded::analysed::table(client, args).await,
+        Some("remove") => {}
+        said => {
+            return Err(format!(
+                "`{}` is not something `table` does: rows, counted, commented, talked or activity <project> \
+                 <table>, remove <project> <table>, column <project> <table> <field>, or columns add|remove \
+                 <project> <table> ... (`{} help table`)",
+                said.unwrap_or_default(),
+                brand::CLI
+            ));
+        }
     }
     let (project, name) = (args.need(2, "the project")?, args.need(3, "the table")?);
     let gone: Value = client

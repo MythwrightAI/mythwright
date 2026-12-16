@@ -44,6 +44,17 @@ const TAKES_VALUE: &[&str] = &[
     "closed-as",
     // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
     "query",
+    // A window of a table's rows: how it is sorted, words searched for, the fields each row is handed with, and what
+    // is counted of the view (`table rows`, `table counted --figures points:sum`).
+    "sort",
+    "find",
+    "fields",
+    "figures",
+    // A table's history held to a span and a row (`table activity --until … --record …`).
+    "until",
+    "record",
+    // The relation whose rows name a row (`record named <record> --table … --field …`).
+    "table",
     "duplicate-of",
     "show-chart",
     "blocked-start",

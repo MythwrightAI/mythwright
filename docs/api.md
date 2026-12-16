@@ -491,6 +491,8 @@ $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/collections/shop/board/rows?
 `GET /api/collections/{project}/{name}/rows/counted` counts what a view
 holds, by band, with `figures` (`points:sum`). A place handed out is the
 daemon's, as a cursor is: hand it back as it came.
+From a terminal, `mw table rows` reads the same windows and `mw table
+counted` the same counts (`mw help table`).
 
 ## From beginning to end: a card worked
 

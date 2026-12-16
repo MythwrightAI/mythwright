@@ -27,7 +27,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cost") => return crate::spent::cost(client, args).await,
-        Some("activity") => return crate::analysed::activity(client, args).await,
+        Some("activity") => return crate::analysed::board(client, args).await,
         Some("path") => return crate::pathed::path(client, args).await,
         Some("remove") => return crate::unboarded::remove(client, args).await,
         Some("kinds") => return crate::kinded::kinds(client, args).await,

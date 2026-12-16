@@ -6,7 +6,6 @@
 //! between the daemon and the tool that talks to it.
 
 mod activated;
-mod analysed;
 mod applied;
 // How the command line reads its words came out of this crate when it was at its ceiling
 // (`manual::args`), and is offered here under the name it had.
@@ -15,9 +14,9 @@ use manual::args;
 // ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
 // names they had.
 use commanded::{
-    answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied, environs,
-    extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted, signins,
-    topics, workspaces,
+    analysed, answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied,
+    environs, extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted,
+    signins, topics, workspaces,
 };
 mod asked;
 mod attached;
