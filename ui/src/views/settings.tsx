@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Device, HubLink } from '../api.ts';
-import { attempt, me, meta, signOut, signedIn, toast } from '../store.ts';
+import { attempt, me, meta, signOut, toast } from '../store.ts';
 import { sayShowing, settingsAsked, settingsShowing } from '../settingsshown.ts';
 import { sectionOf } from '../settingsparts.ts';
 import { Secrets } from './secrets.tsx';
@@ -46,12 +46,6 @@ import { CredentialsPanel } from './credentials.tsx';
 import { VersionPanel } from './versionpanel.tsx';
 import { kindSign } from './signs.tsx';
 import type { Drawn } from '../linemarks.ts';
-
-const TIERS: [string, string][] = [
-  ['free', 'One person and their agents.'],
-  ['premium', 'A team: invite people to this installation.'],
-  ['enterprise', 'A team, with sign-in through your identity provider.'],
-];
 
 /** Who is signed in. For now that is all a profile is. */
 export function Profile() {
@@ -109,7 +103,7 @@ interface Section {
 }
 
 /** The groups the sections are listed under, in order: Version last, what the ? at the top right said (card 1116). */
-const GROUPS = ['Account', 'Workspace', 'Security', 'This machine', 'Version'];
+const GROUPS = ['Account', 'Workspace', 'Security', 'This machine', 'Developer', 'Version'];
 
 /**
  * System, as Notion's Settings are (card 984; the owner of the row of links across the top, which card 939 added: "when
@@ -151,7 +145,6 @@ export function System() {
     },
     // Called Keys until card 1118 (the owner: "change keys to hotkeys"); `keys`, asked for by an address from before, shows it.
     { key: 'hotkeys', name: 'Hotkeys', sign: 'keys', group: 'Account', draw: () => <KeysPanel /> },
-    { key: 'code', name: 'Code blocks', sign: 'code', group: 'Account', draw: () => <CodePanel /> },
     { key: 'links', name: 'Links', sign: 'link', group: 'Account', draw: () => <IconsPanel /> },
     { key: 'time', name: 'Time', sign: 'clock', group: 'Account', draw: () => <ClockPanel /> },
     { key: 'following', name: 'Following', sign: 'eye', group: 'Account', draw: () => <FollowingPanel /> },
@@ -175,7 +168,6 @@ export function System() {
     },
     ...(admin ? [{ key: 'people', name: 'People', sign: 'person' as const, group: 'Workspace', draw: () => <People accounts={accounts} setAccounts={setAccounts} inviting={inviting} /> }] : []),
     ...(admin ? [{ key: 'groups', name: 'Groups', sign: 'council' as const, group: 'Workspace', draw: () => <PeopleGroups people={accounts} changed={reload} /> }] : []),
-    { key: 'plan', name: 'Plan', sign: 'diamond', group: 'Workspace', draw: () => <Plan admin={admin} /> },
     { key: 'experiments', name: 'Experiments', sign: 'flask', group: 'Workspace', draw: () => <ExperimentsPanel admin={admin} /> },
     { key: 'elevated', name: 'Elevated access', sign: 'shield', group: 'Security', draw: () => <ElevationPanel /> },
     { key: 'grants', name: 'Grants', sign: 'link', group: 'Security', draw: () => <GrantsPanel /> },
@@ -187,7 +179,6 @@ export function System() {
             key: 'credentials',
             name: 'Credentials',
             sign: 'key' as const,
-          { key: 'memory', name: 'Memory', sign: 'bars' as const, group: 'This machine', draw: () => <MemoryPanel /> },
             group: 'Security',
             draw: () => <CredentialsPanel />,
           },
@@ -196,12 +187,14 @@ export function System() {
     // The owner's to say, so nobody else is shown them.
     ...(admin
       ? [
+          { key: 'memory', name: 'Memory', sign: 'bars' as const, group: 'This machine', draw: () => <MemoryPanel /> },
           { key: 'logs', name: 'Logs of runs', sign: 'run' as const, group: 'This machine', draw: () => <LogsPanel /> },
           { key: 'variables', name: 'Profile variables', sign: 'environments' as const, group: 'This machine', draw: () => <ProfileVariables /> },
           { key: 'files', name: 'Files of this machine', sign: 'folder' as const, group: 'This machine', draw: () => <FoldersPanel /> },
           { key: 'trash', name: 'Trash', sign: 'bin' as const, group: 'This machine', draw: () => <TrashPanel /> },
         ]
       : []),
+    { key: 'code', name: 'Code blocks', sign: 'code', group: 'Developer', draw: () => <CodePanel /> },
     // What this install is, for everyone signed in: what each part says is only what its reader may be told (card 1116).
     { key: 'version', name: 'Version', sign: 'mark', group: 'Version', draw: () => <VersionPanel /> },
   ];
@@ -285,38 +278,6 @@ export function System() {
         <section class="settings-shown settings-panels view-body stack" data-section={shown.key} ref={shownBox}>
           {shown.draw()}
         </section>
-      </div>
-    </div>
-  );
-}
-
-/** The plan this installation is on, and switching it, for its owner. */
-function Plan({ admin }: { admin: boolean }) {
-  const who = me.value!;
-  return (
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="grow">Plan</h2>
-        <span class="badge plain">{who.tier}</span>
-      </div>
-      <div class="stack" style="padding:14px">
-        {TIERS.map(([tier, meaning]) => (
-          <div key={tier} class="row">
-            <strong style="width:90px;text-transform:capitalize">{tier}</strong>
-            <span class="muted grow">{meaning}</span>
-            {admin && (
-              <button
-                disabled={who.tier === tier}
-                onClick={async () => {
-                  if (await attempt(() => api.setTier(tier))) await signedIn();
-                }}
-              >
-                {who.tier === tier ? 'Current' : 'Switch'}
-              </button>
-            )}
-          </div>
-        ))}
-        <p class="faint">The plan is recorded on this installation. When the account service is connected it decides the plan instead.</p>
       </div>
     </div>
   );

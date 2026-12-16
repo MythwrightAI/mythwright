@@ -4,7 +4,7 @@
 //   DAEMON=../target/debug/factory node scripts/settingsnav.mjs [out-dir]
 //
 // Ada, the owner, opens System (Settings until card 1116): a list of its sections down the left under small headings
-// (Account, Workspace, Security, This machine, Version), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
+// (Account, Workspace, Security, This machine, Developer, Version), the first shown alone on the right, and no row of links. Pressing Secrets shows it alone,
 // and the address says `/system/secrets` (System since card 1116); an address of a section opens it there. Up and down move along the
 // list and Enter shows. The Workspace section ends with Remove this workspace, which the list does not name. On a
 // narrow window the list is a menu at the top, which shows a section as it is chosen. Each section of the list has its
@@ -70,11 +70,14 @@ try {
   const nav = page.locator('.settings-nav');
   await nav.waitFor();
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
-  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
+  expect(`the groups, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Developer', 'Version']));
   const items = await nav.locator('.settings-nav-item').allInnerTexts();
-  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'What you are told', 'Workspace', 'People', 'Groups', 'Plan', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
+  for (const name of ['Appearance', 'Hotkeys', 'Code blocks', 'Links', 'Time', 'Following', 'What you are told', 'Workspace', 'People', 'Groups', 'Experiments', 'Elevated access', 'Devices', 'Secrets', 'Credentials']) {
     expect(`${name} listed, got ${items}`, items.includes(name));
   }
+  expect(`no Plan in the list (card 1530), got ${items}`, !items.includes('Plan'));
+  const developer = await nav.getByRole('group', { name: 'Developer', exact: true }).locator('.settings-nav-item').allInnerTexts();
+  expect(`Code blocks alone under Developer (card 1544), got ${developer}`, JSON.stringify(developer.map((one) => one.trim())) === JSON.stringify(['Code blocks']));
   expect('Remove this workspace not in the list', !items.some((one) => one.includes('Remove')));
   // Each with its mark (card 1108), drawn as a side panel line's is.
   const MARKS = { appearance: 'design', hotkeys: 'keys', code: 'code', links: 'link', time: 'clock', following: 'eye', told: 'bell', views: 'table', workspace: 'home', people: 'person', groups: 'council', experiments: 'flask', elevated: 'shield', grants: 'link', devices: 'device', secrets: 'secret', credentials: 'key', memory: 'bars', logs: 'run', variables: 'environments', files: 'folder', trash: 'bin', version: 'mark' };
