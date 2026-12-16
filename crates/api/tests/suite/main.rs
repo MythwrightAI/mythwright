@@ -39,6 +39,7 @@ mod abreast {
     mod followers;
     mod goplayed;
     mod guidedplayed;
+    mod landedtested;
     mod landing;
     mod looked;
     mod ordering;

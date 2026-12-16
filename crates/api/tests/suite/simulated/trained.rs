@@ -184,7 +184,7 @@ pub(super) async fn chained_shop(stages: Value) -> Play {
 /// cards, gathers them, gates them, halves them, brings the branch
 /// forward and says what became of each.
 fn in_the_train(place: &crate::simulation::Place) -> bool {
-    place.behaviour == "std/merge-train-keeper@1" && place.topic == "step.finished"
+    place.behaviour == "std/merge-train-keeper@2" && place.topic == "step.finished"
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -267,6 +267,9 @@ pub fn register(into: &mut Shipped) {
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
+    let (train, keeper) = merge_train::was();
+    into.add(Arc::new(train));
+    into.add(Arc::new(keeper));
     into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));

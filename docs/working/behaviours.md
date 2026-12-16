@@ -786,9 +786,10 @@ role its `fixer` cell names, worked on the train's own branch). Each train:
    not go with the ones before it is sent back with git's words, and the
    rest are gathered again without it).
 2. The gates are run on the gathered place, once.
-3. Passed: the project's branch is brought forward to the train's
-   (`place.forward`: a fast-forward, nothing merged again; where the
-   project's branch moved meanwhile, the train is gathered again onto it),
+3. Passed: the project's branch is brought forward to the commit the
+   gates ran on (`place.forward` with `commit`, which `place.gather` gave:
+   a fast-forward, nothing merged again; where the project's branch moved
+   meanwhile, the train is gathered again onto it),
    sent where the row says `push` (`place.send`), and each card is said to
    be merged (`train.landed`, then `card.merged` with `train`).
 4. Failed: which card broke it is found by gathering again without half
@@ -845,6 +846,15 @@ JavaScript, loaded with `mw blueprint load` and named in the same cell.
   Halving: each half is gathered and gated alone, a half that fails is
   halved again, and where neither half fails alone the later half is what
   broke it with what came before; the rest are gathered again and land.
+- **A train lands the commit its gates ran on, and no other** (card 1563,
+  version 2 of both). Its own branch may move after the gates, by anybody
+  who may write in the project's folder or by the gates' own command. Then
+  nothing is landed, and each card is left with the sentence that says so.
+  Gates that commit leave the branch as they found it. Version 1 lands
+  wherever the branch is, and stays for trains begun under it.
+- **A card merged by itself is not held so.** `std/merge-each` merges into
+  the project's branch first and runs `after` on what that made; nothing is
+  tested before. Where that fails, `after_fail` says what is done.
 - **`into`: chained trains are configuration.** Both strategies merge
   onto the branch the row's `into` names (the project's own where none):
   the card's or the train's branch is gathered onto `into` in a place of

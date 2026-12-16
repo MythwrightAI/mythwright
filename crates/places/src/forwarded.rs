@@ -15,6 +15,13 @@
 //! out is moved by one write that says where it was, so that it is never
 //! moved from under somebody who moved it a moment before.
 //!
+//! Handed the commit that was tested (`commit`), it is brought forward to
+//! that and to no other. Between the test and here anybody who may write in
+//! the project's folder may have moved the item's branch, the test itself
+//! included, and what it holds then is what nobody tested: nothing is moved,
+//! and that is said. The branch is moved to the commit and never to a name,
+//! so one that moves as it is looked at changes nothing.
+//!
 //! It is the same done twice: a branch that holds the item's work already
 //! is brought forward already, and a remote that has the commit already is
 //! sent nothing. So asked again after any stop, it answers what it would
@@ -38,9 +45,23 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
             "came": how, "branch": onto, "at": at, "sent": sent, "remote": remote, "key": key, "why": why,
         }))
     };
-    let Some(theirs) = it.branch_of(&it.item).await? else {
+    let branch = it.branch_of(&it.item).await?;
+    let tested = text(args, "commit");
+    // What it is brought forward to: the commit that was tested, where one
+    // is said, and otherwise wherever the item's branch is.
+    let Some(theirs) = tested.clone().or_else(|| branch.clone()) else {
         return came("nothing", "", "", false, "", "", "");
     };
+    if let Some(commit) = &tested {
+        let named = format!("{commit}^{{commit}}");
+        if commit.starts_with('-')
+            || !it.ask(project, &["rev-parse", "--verify", "--quiet", &named]).await?.ok()
+        {
+            return Err(ActionError::new(format!(
+                "`commit` is a commit of the repository: it has no `{commit}`"
+            )));
+        }
+    }
     // The project's branch that is brought forward: the one said, or the
     // one its folder has checked out.
     let onto = match text(args, "onto") {
@@ -64,6 +85,9 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
         // Not there yet, and to be made: it is made where the item's
         // branch is, which is a fast-forward from nothing.
         let _made = it.turn().await?;
+        if let Some(why) = left(it, branch.as_deref(), tested.as_deref(), &onto).await? {
+            return came("stuck", &onto, "", false, "", "", &why);
+        }
         it.does(project, &["branch", "--no-track", &onto, &theirs]).await?;
         it.note(&format!("{onto} is made at {theirs}"));
         let now = it.does(project, &["rev-parse", "--short", &head]).await?.out.trim().to_string();
@@ -102,7 +126,11 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
                 }
                 _ => return Err(ActionError::new(ahead.why())),
             }
-            if let Some(why) = moved(it, &onto, &head, &was, &theirs).await? {
+            let why = match left(it, branch.as_deref(), tested.as_deref(), &onto).await? {
+                None => moved(it, &onto, &head, &was, &theirs).await?,
+                left => left,
+            };
+            if let Some(why) = why {
                 return came("stuck", &onto, &short(it, &was).await?, false, "", "", &why);
             }
             it.note(&format!("{onto} is brought forward to {theirs}"));
@@ -121,6 +149,48 @@ pub(super) async fn forward(it: &Place, args: &Fields) -> ActionResult {
     let Some(remote) = remote else { return forwarded(came("forwarded", &onto, &now, false, "", "", "")) };
     let key = send(it, &onto, &remote, &to).await?;
     forwarded(came("forwarded", &onto, &now, true, &remote, key.as_deref().unwrap_or_default(), ""))
+}
+
+/// Why `onto` is not brought forward to `tested`, the commit that was
+/// tested, where the item's branch or its place has left it since; nothing
+/// where both are there, or where no commit was said.
+async fn left(
+    it: &Place,
+    branch: Option<&str>,
+    tested: Option<&str>,
+    onto: &str,
+) -> Result<Option<String>, ActionError> {
+    let Some(tested) = tested else { return Ok(None) };
+    let project = &it.project;
+    let named = format!("{tested}^{{commit}}");
+    let tested =
+        it.does(project, &["rev-parse", "--verify", "--quiet", &named]).await?.out.trim().to_string();
+    let mut looked = Vec::new();
+    if let Some(branch) = branch {
+        looked.push((branch.to_string(), project.clone(), format!("refs/heads/{branch}")));
+    }
+    // What a command run there had in its files is what the place has checked out.
+    let place = project.join(it.place());
+    if it.ask(&place, &["rev-parse", "--show-prefix"]).await.is_ok_and(|there| there.ok()) {
+        looked.push((it.place(), place, "HEAD".to_string()));
+    }
+    let what = short(it, &tested).await?;
+    if branch.is_none() {
+        return Ok(Some(format!(
+            "{what} was tested for {onto}, and the branch it was on is gone, so {onto} is left where it is"
+        )));
+    }
+    for (name, at, says) in looked {
+        let now = it.does(&at, &["rev-parse", &says]).await?.out.trim().to_string();
+        if now != tested {
+            return Ok(Some(format!(
+                "{name} was at {what} when it was tested and is at {} now, which nobody tested, so {onto} is left \
+                 where it is. If the tests themselves commit, have them leave the branch as they found it",
+                short(it, &now).await?
+            )));
+        }
+    }
+    Ok(None)
 }
 
 async fn short(it: &Place, commit: &str) -> Result<String, ActionError> {
