@@ -75,9 +75,12 @@ async fn a_library_is_placed_under_a_page_and_put_back_with_the_libraries_from_t
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     rig.run(&["apply", "std/docs", "--project", "shop"]).await.ok();
-    rig.run(&["page", "make", "Handbook"]).await.ok();
+    // Numbered as it is made: the daemon makes the pages it keeps of the project's parts beside it, and some may be first.
+    let made = rig.run(&["page", "make", "Handbook"]).await.ok();
+    let id =
+        made.strip_prefix("made ").and_then(|said| said.split_whitespace().next()).expect("the page's id");
     let placed = rig.run(&["page", "move", "library:shop", "--under", "Handbook"]).await.ok();
-    assert!(placed.starts_with("under @-topics-1: "), "{placed}");
+    assert!(placed.starts_with(&format!("under {id}: ")), "{made}{placed}");
     let listed = rig.run(&["page", "show", "library:shop"]).await.ok();
     assert!(listed.contains("Shop Docs"), "named by its project: {listed}");
     let back = rig.run(&["page", "move", "shop-docs", "--top"]).await.ok();
