@@ -38,3 +38,7 @@
 .council-seen .council-past { margin-top: 8px; }
 .council-seen .council-past > p { margin: 0 0 4px; }
 .council-seen .council-past ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+/* How many must approve, and beside it how many where a number is chosen (card 1566). */
+.add-council .council-approve { gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.add-council .council-approve label.grow { min-width: 12rem; }
+.add-council .council-needed input { width: 5rem; }

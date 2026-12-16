@@ -1139,7 +1139,9 @@ itself.
 - `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
   an agent, a person and a bot; a name, the project's agents as seats, how they answer and what it
   comes to; Add council unpressable with nobody seated; New agent from a template… shows a new
-  agent's form in its place and comes back to the council's as it was, card 1076), then a member of
+  agent's form in its place and comes back to the council's as it was, card 1076; how many must
+  approve and how long each has to answer asked in words, each saying what is usual, a number past
+  the seats said in the foot, card 1566), then a member of
   its own kind, under the channel in a Councils group; asked there, its opening line in the thread
   marked council and saying its room, then what they came to with each seat's answer folded until
   asked for, and nobody else saying anything in that thread; its face

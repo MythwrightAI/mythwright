@@ -25,6 +25,8 @@ export interface CouncilSettings {
   turns?: number;
   /** `yes`: each agent seat in a channel of its own; `no`: the room; empty: blind where every seat can be kept apart. */
   blind?: string;
+  /** How long an agent's seat has to answer, as `30m`; as long as it takes, if empty. */
+  within?: string;
   /** The blueprint each session runs (`std/council` 9): the one that ships, or one of the factory's own. */
   procedure?: string;
   /** What a seat is handed of the round before: `own` (its usual), `fresh`, `all`. */
@@ -61,6 +63,34 @@ export interface CouncilForm {
   blind?: '' | 'yes' | 'no';
   /** A captain who words its report, by the agent's name; none, if empty: its count alone. */
   captain?: string;
+  /** Of a verdict, how many must approve: more than half (its usual, `half`), every seat (`all`) or `some` of them, `needed`. */
+  approve?: 'half' | 'all' | 'some';
+  needed?: number;
+  /** How long each agent's seat has to answer, as the daemon reads a time (`30m`); as long as it takes, if empty. */
+  within?: string;
+}
+
+/** How long a seat may be given to answer, each as the daemon reads it and in words: the first, none, is its usual. */
+export const WITHIN: [string, string][] = [
+  ['', 'As long as it takes (usual)'],
+  ['10m', '10 minutes'],
+  ['30m', '30 minutes'],
+  ['1h', 'An hour'],
+  ['4h', '4 hours'],
+  ['1d', 'A day'],
+];
+
+/** How many seats the form has, named and drawn: what `all` comes to, and the most `some` may be. */
+export function seatsOf(form: CouncilForm): number {
+  return form.agents.length + (form.drawn ?? []).length;
+}
+
+/** How many must approve, as the daemon reads `needed`: none for more than half, its usual, and for what is not a verdict. */
+export function neededOf(form: CouncilForm): number | null {
+  if (form.outcome !== 'verdict') return null;
+  if (form.approve === 'all') return seatsOf(form);
+  if (form.approve === 'some') return form.needed ?? null;
+  return null;
 }
 
 /** Names as a sentence lists them: `a`, `a and b`, `a, b and c`. */
@@ -93,6 +123,7 @@ export function settingsSaid(settings: CouncilSettings): string[] {
         ? `Each is asked first whether to talk it over; where more than half say so, they do, ${settings.turns ?? 6} turns at most, then each answers.`
         : 'Each answers for itself.',
   );
+  if (settings.within) lines.push(`Each agent’s seat has ${withinSaid(settings.within)} to answer; past it, it has not answered.`);
   if (settings.blind === 'yes') lines.push('Blind: each agent answers in a channel of its own, and reads no other seat’s answer.');
   if (settings.blind === 'no') lines.push('Open: every seat answers in the council’s room, which anybody who reads channels reads.');
   if (settings.procedure && settings.procedure !== SHIPPED_PROCEDURE) lines.push(`Its sessions run the procedure ${settings.procedure}.`);
@@ -120,6 +151,12 @@ export function settingsSaid(settings: CouncilSettings): string[] {
   return lines;
 }
 
+/** A time a seat is given, in words where it is one the window offers (`30 minutes`), else as it is written (`45m`). */
+export function withinSaid(within: string): string {
+  const offered = WITHIN.find(([written]) => written && written === within.trim());
+  return offered ? offered[1].toLowerCase() : within.trim();
+}
+
 /** What adding a council applies: one instance for each council of each channel, so adding it again changes that one. */
 export function appliedOf(form: CouncilForm, channel: { name: string; project?: string | null }, handle: string, environment?: string) {
   return {
@@ -140,6 +177,9 @@ export function appliedOf(form: CouncilForm, channel: { name: string; project?: 
       ...((form.drawn ?? []).length > 0 && form.pick && form.pick !== 'random' ? { pick: form.pick } : {}),
       // Said only where somebody chose: its usual is the daemon's to work out, from the walls its seats have.
       ...(form.blind ? { blind: form.blind } : {}),
+      // Each only where it is not its usual: more than half approving, and as long as a seat takes.
+      ...(neededOf(form) !== null ? { needed: neededOf(form) } : {}),
+      ...(form.within ? { within: form.within } : {}),
     },
   };
 }
@@ -180,6 +220,10 @@ export function lacks(form: CouncilForm, handle: string, taken: boolean): string
   const seats = form.agents.length + (form.drawn ?? []).length;
   if (seats === 0) return 'Choose who sits on it.';
   if (form.mode !== 'independent' && seats < 2) return 'Talking it over takes two agents at least.';
+  const needed = neededOf(form);
+  if (form.outcome === 'verdict' && form.approve === 'some' && (needed === null || !Number.isInteger(needed) || needed < 1 || needed > seats)) {
+    return seats === 1 ? 'Only 1 can approve, with one seat.' : `How many must approve is a number from 1 to ${seats}.`;
+  }
   return null;
 }
 

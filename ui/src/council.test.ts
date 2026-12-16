@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { amongChecked, apartOf, appliedOf, foldOf, lacks, listedSaid, pastSeats, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered, withRole } from './council.ts';
+import { amongChecked, apartOf, appliedOf, foldOf, lacks, listedSaid, pastSeats, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOffered, WITHIN, withRole } from './council.ts';
+import type { CouncilForm } from './council.ts';
 import { kindOf, listed } from './members.ts';
 
 test('a council says what it is set to in plain words, a line each', () => {
@@ -198,4 +199,32 @@ test("a council says per seat what lets the agent in it see past its seat, from 
   // A channel kept to its members is read by its members alone, whatever an agent holds.
   const kept = pastSeats(['agent:bo', 'agent:ann'], slots, { ...shop, kept: true });
   assert.deepEqual(kept.map((one) => one.agents[0]?.sees.length), [2, 1]);
+});
+
+test('adding a council says how many must approve and how long each has, in words, and each only where it is not its usual (card 1566)', () => {
+  const form: CouncilForm = { name: 'review', agents: ['ann', 'bo', 'cy'], mode: 'independent', outcome: 'verdict' };
+  const params = (more: Partial<CouncilForm>) => appliedOf({ ...form, ...more }, { name: 'shop', project: 'shop' }, 'review').params as Record<string, unknown>;
+  assert.equal('needed' in params({}), false, 'more than half is its usual, and not said');
+  assert.equal('needed' in params({ approve: 'half' }), false);
+  assert.equal(params({ approve: 'all' }).needed, 3, 'all of them: every seat');
+  assert.equal(params({ approve: 'all', drawn: ['role:tester'] }).needed, 4, 'a drawn seat is a seat');
+  assert.equal(params({ approve: 'some', needed: 2 }).needed, 2);
+  assert.equal('needed' in params({ outcome: 'score', approve: 'all' }), false, 'only a verdict is approved');
+  assert.equal('within' in params({}), false, 'as long as it takes is its usual, and not said');
+  assert.equal(params({ within: '30m' }).within, '30m');
+  const cases: [string, Partial<CouncilForm>, string | null][] = [
+    ['a number within the seats', { approve: 'some', needed: 3 }, null],
+    ['none at all', { approve: 'some', needed: 0 }, 'How many must approve is a number from 1 to 3.'],
+    ['more than there are seats', { approve: 'some', needed: 4 }, 'How many must approve is a number from 1 to 3.'],
+    ['nothing written', { approve: 'some', needed: undefined }, 'How many must approve is a number from 1 to 3.'],
+    ['a part of one', { approve: 'some', needed: 1.5 }, 'How many must approve is a number from 1 to 3.'],
+    ['one seat', { agents: ['ann'], approve: 'some', needed: 2 }, 'Only 1 can approve, with one seat.'],
+    ['not a verdict, whatever it said', { outcome: 'score', approve: 'some', needed: 9 }, null],
+  ];
+  for (const [what, more, said] of cases) assert.equal(lacks({ ...form, ...more }, 'review', false), said, what);
+  assert.deepEqual(WITHIN[0], ['', 'As long as it takes (usual)']);
+  const lines = settingsSaid({ seats: ['agent:ann', 'agent:bo'], outcome: 'verdict', needed: 2, within: '30m' });
+  assert.ok(lines.includes('Each agent’s seat has 30 minutes to answer; past it, it has not answered.'), lines.join(' | '));
+  assert.ok(lines.includes('A verdict: approved when 2 of 2 choose approve, not when one says reject.'), lines.join(' | '));
+  assert.ok(settingsSaid({ seats: ['agent:ann'], within: '45m' }).includes('Each agent’s seat has 45m to answer; past it, it has not answered.'));
 });

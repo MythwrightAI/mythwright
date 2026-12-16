@@ -10,7 +10,10 @@
 // what it comes to, Add council staying unpressable until somebody is
 // seated, and New agent from a template… offered, which shows the form of a
 // new agent in its place and comes back to the council's as it was (card
-// 1076). Added, review is among who is in the channel as a council, and
+// 1076). How many must approve and how long each has to answer are asked in
+// words, more than half and as long as it takes said as usual; a number past
+// the seats is said in the foot, and she chooses All of them and 30 minutes
+// (card 1566), which its settings say in words once it is added. Added, review is among who is in the channel as a council, and
 // under #shop in the side panel, in a group of its own, Councils. She writes "@review look
 // at the branch shop-12": the council says in the thread under it who it
 // asks, marked council, and where they answer (#shop-review-room), and in
@@ -146,6 +149,39 @@ try {
   // This walk follows an open council, whose seats answer in its room (councils P3 asks apart where walls allow it,
   // which blind.rs and the blind simulation hold): said so in the dialog.
   await form.locator('label', { hasText: 'Where each answers' }).locator('select').selectOption('no');
+  // The window's end, where what it comes to is asked and what follows it, at the desk and at a phone's width, by touch.
+  const toItsEnd = (modal) =>
+    modal.evaluate((one) => {
+      for (const scrolls of [one, ...one.querySelectorAll('*')]) {
+        if (scrolls.scrollHeight > scrolls.clientHeight + 4 && getComputedStyle(scrolls).overflowY !== 'visible') scrolls.scrollTop = scrolls.scrollHeight;
+      }
+    });
+  await toItsEnd(page.locator('.modal'));
+  await page.locator('.modal').screenshot({ path: `${out}/council-0-window-desk.png` });
+  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await shop(phone, true);
+  const small = await openAdding(phone, { tap: true });
+  await pickLine(small, 'A council');
+  await small.locator('.add-council').waitFor();
+  await apart(phone, '.modal', "in the dialog at a phone's width");
+  await phone.screenshot({ path: `${out}/council-4-phone.png` });
+  await toItsEnd(phone.locator('.modal'));
+  await phone.screenshot({ path: `${out}/council-0-window-phone.png` });
+  await phone.context().close();
+
+  // How many must approve and how long each has are asked here in words, each saying what is usual (card 1566), and not
+  // only under the council's settings by their names.
+  const approve = form.locator('label', { hasText: 'How many must approve' }).locator('select');
+  const within = form.locator('label', { hasText: 'How long each has to answer' }).locator('select');
+  const usual = [await approve.locator('option:checked').innerText(), await within.locator('option:checked').innerText()];
+  expect(`more than half and as long as it takes said as usual, got ${usual}`, usual.join() === 'More than half (usual),As long as it takes (usual)');
+  await approve.selectOption({ label: 'A number of them' });
+  const many = form.locator('label', { hasText: 'How many' }).locator('input[type="number"]');
+  await many.fill('3');
+  expect(`a number past the seats said in the foot, got "${await form.locator('.modal-foot .faint').innerText()}"`, (await form.locator('.modal-foot .faint').innerText()) === 'How many must approve is a number from 1 to 2.' && (await add.isDisabled()));
+  await approve.selectOption({ label: 'All of them' });
+  expect('no number asked for all of them', (await many.count()) === 0);
+  await within.selectOption({ label: '30 minutes' });
   await apart(page, '.modal', 'in the dialog at the desk');
   await page.screenshot({ path: `${out}/council-1-adding.png` });
   await add.click();
@@ -197,7 +233,7 @@ try {
   await about.waitFor();
   await about.locator('.council-settings li').first().waitFor();
   const lines = await about.locator('.council-settings li').allInnerTexts();
-  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when more than half choose approve, not when one says reject.');
+  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Each agent’s seat has 30 minutes to answer; past it, it has not answered. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when 2 of 2 choose approve, not when one says reject.');
   expect('where its seats answer', (await about.locator('.council-room-open').innerText()) === '#shop-review-room');
   // Ann and bo were brought into #shop as they were added, from before the council: each listed with Remove.
   const before = about.locator('.council-before li');
@@ -268,15 +304,6 @@ try {
   // only to the council, which counts it as no answer: what a seat says in its ballot's thread is the API suite's.)
   const handed = (await ballots.allInnerTexts()).join(' | ');
   expect(`a ballot for ann and one for bo, got ${handed}`, handed.includes('Ballot 1 of 2, for ann') && handed.includes('Ballot 2 of 2, for bo'));
-
-  // ── A phone's width, by touch ───────────────────────────────────────────────
-  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await shop(phone, true);
-  const small = await openAdding(phone, { tap: true });
-  await pickLine(small, 'A council');
-  await small.locator('.add-council').waitFor();
-  await apart(phone, '.modal', "in the dialog at a phone's width");
-  await phone.screenshot({ path: `${out}/council-4-phone.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

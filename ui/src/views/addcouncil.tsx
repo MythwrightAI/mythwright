@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { amongChecked, apartOf, appliedOf, lacks, pastSeats, PICKS, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, settingsSaid, tablesOf, tablesOffered, withRole } from '../council.ts';
+import { amongChecked, apartOf, appliedOf, lacks, pastSeats, PICKS, rolesOf, roomOf, seatableOf, seatSaid, seatsIn, seatsOf, settingsSaid, tablesOf, tablesOffered, WITHIN, withRole } from '../council.ts';
 import type { CouncilForm, CouncilRoom, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
@@ -201,6 +201,50 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
           <option value="score">A score from 0 to 10</option>
           <option value="summary">A summary of what each said</option>
         </select>
+      </label>
+      {/* How many must approve, and how long a seat has, asked here in words as the rest is (card 1566), and not left to
+          the council's settings under their names: each says what it is if nothing is chosen. */}
+      {form.outcome === 'verdict' && (
+        <div class="row council-approve">
+          <label class="grow">
+            How many must approve
+            <select
+              value={form.approve ?? 'half'}
+              onChange={(event) => {
+                const approve = event.currentTarget.value as CouncilForm['approve'];
+                set({ approve, needed: approve === 'some' ? (form.needed ?? Math.max(1, seatsOf(form))) : form.needed });
+              }}
+            >
+              <option value="half">More than half (usual)</option>
+              <option value="all">All of them</option>
+              <option value="some">A number of them</option>
+            </select>
+          </label>
+          {form.approve === 'some' && (
+            <label class="council-needed">
+              How many
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, seatsOf(form))}
+                step={1}
+                value={form.needed ?? ''}
+                onInput={(event) => set({ needed: event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value) })}
+              />
+            </label>
+          )}
+        </div>
+      )}
+      <label>
+        How long each has to answer
+        <select value={form.within ?? ''} onChange={(event) => set({ within: event.currentTarget.value })}>
+          {WITHIN.map(([within, said]) => (
+            <option key={within} value={within}>
+              {said}
+            </option>
+          ))}
+        </select>
+        <span class="faint">An agent’s seat that has not answered by then is counted as not answering.</span>
       </label>
       {wrong && (
         <p role="alert" class="error-text">
