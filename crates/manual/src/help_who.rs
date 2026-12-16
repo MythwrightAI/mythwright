@@ -813,6 +813,7 @@ of the repository the files are `examples/research/`."
             "{cli} workspace list | workspace create <name> | workspace rename <workspace> <name>
 {cli} workspace remove <workspace> [--to <workspace>]
 {cli} workspace put <workspace> <project> | workspace take <project>
+{cli} workspace graph <workspace> [--project P]... [--kind topic|document|card|record]...
 {cli} project create <name> [--workspace <workspace>]
 {cli} channel create <name> --workspace <workspace> | channel belongs <name> --workspace <workspace>
 
@@ -839,6 +840,12 @@ not its id, so nothing that names it moves.
 `workspace put` puts a project that is there in a workspace, out of
 whichever it was in. `workspace take` is refused: a project is never in no
 workspace, and leaves one by being put in another.
+
+`workspace graph` says its things as a graph, as the client's Graph draws
+it: its pages, its projects' library documents, cards and records, each
+with how many links come in and go out, then each link, written in words
+or a field that names another. Only what you may read is in it; `--project`
+and `--kind` narrow it.
 
 `workspace remove` takes a workspace away and nothing that was in it. One
 with projects, or channels of its own, goes only with where they go

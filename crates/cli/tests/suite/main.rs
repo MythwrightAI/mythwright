@@ -104,6 +104,7 @@ mod reporting;
 mod researched;
 mod resource;
 mod restarted;
+mod revised;
 mod ruled;
 mod runnamed;
 mod savedpinned;

@@ -8,6 +8,9 @@ pub fn pages() -> String {
         "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
+{cli} page write <page> [--body TEXT | --file PATH] [--title T]
+{cli} page revisions <page>
+{cli} page linked <page>
 {cli} page discussion <page> on | off
 {cli} page web <page> on | off
 {cli} page branch <page> [list] | make <name...> [--from <branch>] | choose <branch> [--trash-others]
@@ -31,6 +34,12 @@ A page is made for one purpose and carries what makes it useful: a title,
 a body written as a document and a summary of what is known now. It is a
 workspace's or a project's, as a channel is, and is named by its title,
 whatever its capitals, or by its id (`@-topics-3`).
+
+`write` saves its words whole, from a file or as said, and its title, as
+the client saves what is typed: from what it said as it was read, so that
+what somebody wrote in it meanwhile is joined to them and said so.
+`revisions` says what it said before, oldest first, each by whom and when;
+`linked` says the pages whose words link to it.
 
 A page may have a discussion: replies, each under the page or under the
 reply it answers, an answer, where it stands (open, answered, closed or

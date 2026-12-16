@@ -74,7 +74,6 @@ A named command reaches the same end by another route, or on this machine.
 |---|---|---|
 | `GET /api/board/items/{id}` | `mw record show` | A card is read as the record it is. |
 | `GET /api/profiles` | `mw profiles` | Read from this machine's files, not through the daemon. |
-| `PATCH /api/pages/{id}` | `mw record set` | A page's text is written through its row; saving as typed, with `base`, is the client's. |
 | `POST /api/channels/{id}/agents` | `mw agent add --channel` | The same through `POST /api/agents`. |
 | `POST /api/profiles/{name}/reset` | `mw profile reset` | Done on this machine, not through the daemon. |
 | `POST /api/projects/{id}/files` | `mw file write` | The same file put byte for byte through `PUT /api/projects/{id}/raw`. |
@@ -83,14 +82,6 @@ A named command reaches the same end by another route, or on this machine.
 ## Still to close
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
-
-### 7. A page's past and its links
-
-| Route | What it is for |
-|---|---|
-| `GET /api/pages/{id}/revisions` | What a page said before. |
-| `GET /api/pages/{id}/linked` | The pages that link to a page. |
-| `GET /api/workspaces/{id}/graph` | A workspace's graph of pages, cards and records. |
 
 ### 8. A process and a pipeline in detail
 

@@ -16,6 +16,7 @@ fn usage() -> String {
     format!(
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
+         write <page> [--body TEXT|--file PATH] [--title T] | revisions <page> | linked <page> | \
          discussion <page> on|off | web <page> on|off | branch <page> [list|make <name>|choose <branch>] | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
          decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
@@ -385,6 +386,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 format!("{visual} taken away, its file into the Trash: {}", topics::printed::line(&gone))
             });
         }
+        Some("revisions") => return crate::revised::revisions(client, args).await,
+        Some("linked") => return crate::revised::linked(client, args).await,
+        Some("write") => return crate::revised::write(client, args).await,
         Some(_) => return Err(usage()),
     }
     Ok(())
