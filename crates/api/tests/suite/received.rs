@@ -32,17 +32,22 @@ fn named<'a>(run: &'a Value, name: &str) -> &'a Value {
     steps.iter().find(|step| step["step"] == name).unwrap_or_else(|| panic!("no step `{name}` in {run}"))
 }
 
-/// Loads the blueprint, applies it and waits for its second step to wait:
-/// the run's id.
+/// Loads the blueprint, applies it and waits for its second step to wait
+/// and its first to have ended: the run's id. The two are begun side by
+/// side, the wait first (card 1567), so either may come first.
 async fn handed(rig: &Rig, key: &str) -> String {
-    let mut waiting = rig.follow("step.waiting");
+    let mut told = rig.follow("step.waiting,step.finished");
     rig.send("/api/apply", json!({ "blueprint": "handed", "key": key })).await;
-    loop {
-        let waits = crate::soon("the step to wait", waiting.next()).await.unwrap();
-        if waits.source.step.as_deref() == Some("held") {
-            return waits.source.run.clone().expect("the step's run");
+    let (mut waits, mut ended) = (None, false);
+    while waits.is_none() || !ended {
+        let one = crate::soon("the one step to wait and the other to end", told.next()).await.unwrap();
+        match (one.topic.as_str(), one.source.step.as_deref()) {
+            ("step.waiting", Some("held")) => waits = one.source.run.clone(),
+            ("step.finished", Some("said")) => ended = true,
+            _ => {}
         }
     }
+    waits.expect("the step's run")
 }
 
 #[tokio::test]
