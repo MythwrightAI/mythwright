@@ -49,6 +49,14 @@ pub struct Kept {
     pub whole: Option<u64>,
 }
 
+/// What changed since a base: the base as it was named, the commit the
+/// change is measured from, and the files.
+pub struct Changed {
+    pub base: String,
+    pub from: String,
+    pub files: Vec<String>,
+}
+
 /// A workspace member and what it depends on.
 pub struct Member {
     pub name: String,
@@ -107,21 +115,53 @@ impl Repo {
         files
     }
 
-    /// Files that differ from the last commit, plus new ones. With no commits
-    /// yet, that is every file.
-    pub fn changed_files(&self) -> Vec<String> {
-        let git = |args: &[&str]| -> Option<String> {
-            let output = Command::new("git").args(args).current_dir(&self.root).output().ok()?;
-            output.status.success().then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    /// Files that differ from a base, plus new ones, and what that base
+    /// was. With no base named it is the last commit, so what is changed
+    /// and not committed; with one, where this checkout left it (the
+    /// commit both have), so a committed candidate is measured from what
+    /// it was made on and not from itself. Nothing changed is an empty
+    /// list; a base that cannot be found is an error, never an empty list.
+    pub fn changed_files(&self, base: Option<&str>) -> Result<Changed, String> {
+        let git = |args: &[&str]| -> Result<String, String> {
+            let output = Command::new("git")
+                .args(args)
+                .current_dir(&self.root)
+                .output()
+                .map_err(|err| format!("could not run git: {err}"))?;
+            if output.status.success() {
+                Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+            } else {
+                Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
+            }
+        };
+        let named = base.unwrap_or("HEAD");
+        let commit = git(&["rev-parse", "--verify", "--quiet", &format!("{named}^{{commit}}")]).map_err(|_| {
+            match base {
+                None => "there is no commit here to measure a change from, so what changed is not known: \
+                         commit, or run the whole check"
+                    .to_string(),
+                Some(base) => format!(
+                    "`{base}` is no commit here, so what changed since it is not known: fetch it, or name another"
+                ),
+            }
+        })?;
+        let from = match base {
+            None => commit.trim().to_string(),
+            Some(base) => git(&["merge-base", base, "HEAD"])
+                .map_err(|_| {
+                    format!("`{base}` and this checkout have no commit in common to measure a change from")
+                })?
+                .trim()
+                .to_string(),
         };
         // Relative to here, not to the top of the repository: the application
         // may be one folder among several in it.
-        let Some(diff) = git(&["diff", "--name-only", "--relative", "HEAD"]) else { return self.files() };
-        let untracked = git(&["ls-files", "--others", "--exclude-standard"]).unwrap_or_default();
+        let diff = git(&["diff", "--name-only", "--relative", &from])?;
+        let untracked = git(&["ls-files", "--others", "--exclude-standard"])?;
         let mut files: Vec<String> = diff.lines().chain(untracked.lines()).map(str::to_string).collect();
         files.sort();
         files.dedup();
-        files
+        Ok(Changed { base: named.to_string(), from, files })
     }
 
     /// Workspace members, found by their manifests.

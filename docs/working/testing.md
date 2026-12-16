@@ -507,6 +507,10 @@ the test program in `crates/hosting/standin`.
 
 - `cargo xtask check` must pass before work is done; `--changed` checks
   what local changes affect and `--fast` runs the static gates.
+- `--changed-since <rev>` measures from the commit this checkout shares
+  with `<rev>`, so a committed candidate is not measured from itself. It
+  prints the base it measured from. Nothing changed is an answer; a base
+  that names no commit, or no commit to measure from, is an error.
 - Every `.rs` file under a crate's `tests/suite/` is reached from some
   suite's `main.rs` by `mod` lines and `#[path]` (`manifests`, through
   `xtask::reached`): one that is not is never compiled, and three of the

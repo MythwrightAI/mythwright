@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use crate::repo::{Repo, line_count};
+use crate::repo::{Changed, Repo, line_count};
 use crate::suites::{self, Program, WHOLE_PRODUCT};
 
 pub type GateResult = Result<String, Vec<String>>;
@@ -246,14 +246,14 @@ impl Scope {
     /// of that kind, written by hand in the codebase before this one, was
     /// wrong for four folders at once and wrong in the direction nobody
     /// sees, a suite recorded as not needed that was the one to fail.
-    pub fn changed(repo: &Repo) -> (Scope, Option<String>) {
+    pub fn changed(repo: &Repo, changed: &Changed) -> (Scope, Option<String>) {
         let members = repo.members();
         let mut touched = BTreeSet::new();
         // The client's files that changed, which its own gate checks.
         let mut client = Vec::new();
         // Words of `behaviours/std/prompts/` that changed, by their name there.
         let mut prompts: Vec<String> = Vec::new();
-        for file in repo.changed_files() {
+        for file in changed.files.iter().cloned() {
             let owner = members
                 .iter()
                 .filter(|m| file.starts_with(&format!("{}/", m.dir)))

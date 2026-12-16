@@ -27,6 +27,7 @@
 ```sh
 cargo xtask check            # every gate; it must pass before a change is done
 cargo xtask check --changed  # only what local changes affect (a change outside every crate affects everything)
+cargo xtask check --changed-since release  # the same, for what this branch changed since it left release
 cargo xtask check --fast     # the static gates only, under a second
 cargo xtask timings          # how long each gate has been taking, and the slowest tests of the last run
 cargo xtask crowd <crate> <test>  # one test many times, several at once on a few processors: for one that fails now and then

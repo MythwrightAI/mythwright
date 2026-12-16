@@ -354,6 +354,10 @@ From the top of the repository:
 
 - `cargo xtask check`: every gate. It must pass before work is called done.
 - `cargo xtask check --changed`: only what local changes affect.
+- `cargo xtask check --changed-since <rev>`: only what changed since where
+  this checkout left `<rev>`, committed or not, as a committed candidate
+  is measured. Nothing changed is said and passes; a base that cannot be
+  found is an error.
 - `cargo xtask check --fast`: the static gates, in under a second.
 - `cargo xtask check --only <gate>`: one gate alone, as `offline`; never in
   place of the whole check.
