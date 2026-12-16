@@ -83,15 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 8. A process and a pipeline in detail
-
-| Route | What it is for |
-|---|---|
-| `GET /api/processes/{id}/versions` | Every definition a process was applied with. |
-| `GET /api/processes/{id}/steps` | A process's steps laid out. |
-| `GET /api/pipelines/ran` | What each pipeline came to lately. |
-| `GET /api/fills/{project}/{name}/rounds` | A pipeline's rounds. |
-
 ### 9. Themes and appearance
 
 | Route | What it is for |

@@ -12,6 +12,8 @@ pub fn pipeline() -> String {
 {cli} pipeline keep <project> <name> <field>
 {cli} pipeline remove <project> <name>
 {cli} pipeline round <run>
+{cli} pipeline rounds <project> <name> [--limit N] [--after <run>]
+{cli} pipeline ran <project> <blueprint>... [--since MS]
 
 A pipeline turns something that happened into something kept: what sets it
 off, and what it writes or runs. `build.ran → build-times` fills a table from
@@ -228,7 +230,12 @@ which device), 2 Reads (how many, and the values refused), 3 Shapes (the
 contract's version and fields), 4 Writes (rows added, changed and removed, and
 the rounds that failed). A round is one run of the pipeline's `std/fill`:
 `round <run>` (or `{cli} run <run>`) shows its rows added with their fields,
-changed with each field's was and now, and removed.
+changed with each field's was and now, and removed. `rounds` says its rounds,
+the latest first, fifty at a time unless --limit says, each with how it went
+and what it wrote; the line after the last says how to read on (--after).
+`ran` says, of each pipeline a project's triggers run by the blueprint it
+runs, when it last began, how often and how many failed since a day ago (or
+--since), and its latest runs, as the Pipelines page shows it in a row.
 
 Each process that runs one is called by the pipeline's name (`{cli} processes
 --label pipeline`). The Pipelines page of the project shows the same, each

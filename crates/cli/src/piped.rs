@@ -24,8 +24,14 @@ use crate::client::{Client, ago, encode, now_ms};
 use crate::work::{list, show};
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
-    let what = args.need(1, "what to do: list, show, set, on, pause, sync, keep, remove or round")?;
+    let what =
+        args.need(1, "what to do: list, show, set, on, pause, sync, keep, remove, round, rounds or ran")?;
     let when = |at: i64| ago(now_ms(), at);
+    match what {
+        "rounds" => return commanded::stepped::rounds(client, args).await,
+        "ran" => return commanded::stepped::ran(client, args).await,
+        _ => {}
+    }
     if what == "round" {
         let run = client.get(&format!("/api/runs/{}", encode(args.need(2, "the round's run")?))).await?;
         show(client, &run, || printed::diff(&run));
@@ -109,7 +115,8 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         }
         other => {
             return Err(format!(
-                "`{other}` is not something `pipeline` does: list, show, set, on, pause, sync, keep, remove or round"
+                "`{other}` is not something `pipeline` does: list, show, set, on, pause, sync, keep, remove, round, \
+                 rounds or ran"
             ));
         }
     }

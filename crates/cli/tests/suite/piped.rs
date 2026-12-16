@@ -7,7 +7,7 @@
 
 use crate::Rig;
 
-const BUILDS: &str = r#"name = "Builds"
+pub(crate) const BUILDS: &str = r#"name = "Builds"
 fills = "builds"
 
 [source]

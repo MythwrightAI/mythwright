@@ -730,6 +730,11 @@ pub async fn processes(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn process(client: &Client, args: &Args) -> Result<(), String> {
+    match args.word(1) {
+        Some("versions") => return commanded::stepped::versions(client, args).await,
+        Some("steps") => return commanded::stepped::steps(client, args).await,
+        _ => {}
+    }
     // `process label <id> +ready -pipeline`: labels added and taken away.
     if args.word(1) == Some("label") {
         let id = args.need(2, "the process's id")?;
