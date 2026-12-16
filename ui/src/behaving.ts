@@ -15,6 +15,8 @@ export interface Setting {
   kind: string;
   default?: unknown;
   sentence?: string;
+  /** What a person reads it as where it is asked (`How many must approve`); its name, where none. */
+  label?: string;
   /** The values it may have, where it says which. */
   choices?: unknown[];
 }
@@ -162,6 +164,7 @@ export function paramsOf(takes: Setting[]): GraphParam[] {
     required: one.default === undefined || one.default === null,
     description: one.sentence ?? null,
     choices: (one.choices ?? []) as Json[],
+    ...(one.label ? { label: one.label } : {}),
   }));
 }
 

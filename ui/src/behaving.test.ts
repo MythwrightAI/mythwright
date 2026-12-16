@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decidedAs, defaultSaid, saidOf, settingsShown, writtenSaid } from './behaving.ts';
+import { decidedAs, defaultSaid, paramsOf, saidOf, settingsShown, writtenSaid } from './behaving.ts';
 import type { Meta } from './behaving.ts';
 
 test('what a blueprint says of itself is said a part a label, leaving out what it says nothing of', () => {
@@ -84,4 +84,16 @@ test('what a process hears is said as its settings filled it, a hole never shown
   assert.deepEqual(begun(meta([{ on: '${params.missing}', unfilled: 'its `on` names a setting this process is not given' }])), [
     'What it hears cannot be worked out: its on names a setting this process is not given',
   ]);
+});
+
+test('a setting its blueprint says words for is asked in them, and one it says none for by its name alone', () => {
+  const params = paramsOf([
+    { name: 'needed', kind: 'number', default: 0, label: 'How many must approve', sentence: 'Of a verdict.' },
+    { name: 'scale', kind: 'number', default: 10 },
+  ]);
+  const [needed, plain] = [params[0]!, params[1]!];
+  assert.equal(needed.label, 'How many must approve');
+  assert.equal(needed.name, 'needed');
+  assert.equal(needed.type, 'number');
+  assert.equal('label' in plain, false);
 });

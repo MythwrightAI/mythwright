@@ -200,6 +200,10 @@ pub struct Setting {
     /// `says`, which was read as nothing until a page showed it.
     #[serde(default, alias = "says")]
     pub sentence: String,
+    /// What a person reads it as where it is asked, in a few words (`How many must approve`); its name, where none.
+    /// Its name stays what it is applied with.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
     /// The values it may be, where it is one of a few (a text's `enum`):
     /// any other is refused as it is applied. Any, where none are said.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -207,6 +207,14 @@ fn setting(value: &Value) -> Result<Value, String> {
     };
     let sentence =
         value.get("sentence").or_else(|| value.get("says")).and_then(Value::as_str).unwrap_or_default();
+    // What a person reads it as where it is asked, in words; its name where it says none (card 1572).
+    let label = match value.get("label") {
+        None | Some(Value::Null) => "",
+        Some(Value::String(label)) => label.trim(),
+        Some(other) => {
+            return Err(format!("its setting `{name}` is labelled {other}, where that is a few words"));
+        }
+    };
     // One with no default must be said, unless it says it need not be.
     let optional = value.get("optional").and_then(Value::as_bool).unwrap_or(false);
     // Each of the values it may be is one of its kind, and so is its default.
@@ -224,7 +232,7 @@ fn setting(value: &Value) -> Result<Value, String> {
     let default = if default.is_null() { None } else { Some(default) };
     Ok(json!({
         "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
-        "choices": choices,
+        "choices": choices, "label": label,
     }))
 }
 

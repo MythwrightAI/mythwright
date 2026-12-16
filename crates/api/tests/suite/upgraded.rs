@@ -765,7 +765,7 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
             left += connection
                 .execute(
                     "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots', '$.procedured'),
-                         behaviour = replace(behaviour, '@13', '@6'), source = replace(source, '@13', '@6')
+                         behaviour = replace(behaviour, '@14', '@6'), source = replace(source, '@14', '@6')
                      WHERE key = 'council-shop-design'",
                     [],
                 )
@@ -859,8 +859,8 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     let (_, channel) = crate::sat::shop(&rig, &["ann"]).await;
     crate::sat::council(&rig, json!({ "seats": ["agent:ann"] })).await;
     rig.stop().await;
-    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@13', '@7'), \
-                source = replace(source, '@13', '@7')";
+    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@14', '@7'), \
+                source = replace(source, '@14', '@7')";
     assert_eq!(left_as(&rig, "council-shop-review", edit), 1, "the council is left on 7");
     rig.start().await;
 

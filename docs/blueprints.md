@@ -209,7 +209,7 @@ saying which.
 | `name` | What it is called: a word with no `/`, or the name of one that ships (`std/lane-round`), which it then stands in for ([below](#making-one-that-ships-your-own)). |
 | `version` | Which meaning this is; the hash of its text where it says none. |
 | `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
-| `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below). |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below); a `label` says what its Settings ask it as, in words. |
 | `hears` | For one that stands and waits: the events, time of day or `poll` it is begun for (below). |
 | `does` | The actions it may decide, by name (`mw actions` lists them; below). |
 | `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |

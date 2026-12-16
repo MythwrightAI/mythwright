@@ -143,6 +143,7 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
             kind: "any".into(),
             default: Some(Value::Null),
             sentence: String::new(),
+            label: String::new(),
             choices: Vec::new(),
             optional: false,
         })

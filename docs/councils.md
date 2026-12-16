@@ -55,7 +55,8 @@ it is applied, in a sentence. It is listed
 by `mw bots` and on the Members page's Bots, its blueprint `std/council`;
 `mw stop <instance>` takes it out of the channel. To change its settings,
 apply it again under the same key, or press its Settings… under Running
-here in the channel's Tools panel.
+here in the channel's Tools panel. Its Settings ask each in words, as the
+New council window does: How many must approve, How long each has to answer.
 
 ## Asking it
 

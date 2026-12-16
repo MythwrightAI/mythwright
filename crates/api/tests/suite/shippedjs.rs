@@ -12,7 +12,7 @@ pub(crate) const OURS: &[(&str, &str)] = &[
     ("std/discuss", "2"),
     ("std/discussion", "2"),
     ("std/bot", "4"),
-    ("std/council", "13"),
+    ("std/council", "14"),
     ("std/council-session", "12"),
     ("std/watch", "4"),
     ("std/table", "2"),
@@ -152,4 +152,20 @@ fn every_topic_a_blueprint_that_ships_says_in_its_cases_is_what_it_requires_of_w
          without it is let in and refused only as the topic is said:\n{}",
         wanting.join("\n")
     );
+}
+
+/// A council's settings say what a person reads each as, in the words its New council window asks them in, so its
+/// Settings ask how many must approve and not `needed (number)` (card 1572); a setting that says none is read by its
+/// name.
+#[test]
+fn a_councils_settings_say_in_words_what_each_is_read_as() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    let meta = scripts.compiled("std/council").unwrap_or_else(|why| panic!("{why}")).meta().clone();
+    let label = |name: &str| meta.takes.iter().find(|one| one.name == name).map(|one| one.label.clone());
+    assert_eq!(label("needed").as_deref(), Some("How many must approve"));
+    assert_eq!(label("within").as_deref(), Some("How long each has to answer"));
+    assert_eq!(label("mode").as_deref(), Some("How they answer"));
+    assert!(meta.takes.iter().all(|one| !one.label.is_empty()), "every council setting says its words");
+    let pipeline = scripts.compiled("std/pipeline").unwrap_or_else(|why| panic!("{why}")).meta().clone();
+    assert!(pipeline.takes.iter().all(|one| one.label.is_empty()), "one that says none is read by its name");
 }

@@ -51,6 +51,7 @@ pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
         kind: kind.into(),
         default: Some(default),
         sentence: String::new(),
+        label: String::new(),
         choices: Vec::new(),
         optional: false,
     }

@@ -1144,7 +1144,9 @@ itself.
   the seats said in the foot, card 1566), then a member of
   its own kind, under the channel in a Councils group; asked there, its opening line in the thread
   marked council and saying its room, then what they came to with each seat's answer folded until
-  asked for, and nobody else saying anything in that thread; its face
+  asked for, and nobody else saying anything in that thread; its Settings… under Running here ask each
+  setting in words (How many must approve, How long each has to answer), none by its name and kind, at
+  the desk and a phone's width (card 1572); its face
   pressed reads about it in the Tools panel with its settings in plain words, where its seats
   answer (`#shop-review-room`), and ann and bo, in `#shop` from before, each with Remove, which takes
   ann out; its room from the side panel holds a ballot for ann and one for bo; its Sessions there

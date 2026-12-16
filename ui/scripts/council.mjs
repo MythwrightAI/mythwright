@@ -53,7 +53,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { openAdding, pickLine } from './adding.mjs';
 import { pageCrowded } from './crowded.mjs';
-import { sideSettled, toolsAtRest } from './drawer.mjs';
+import { drawerAtRest, sideSettled, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll, unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -226,6 +226,44 @@ try {
   expect(`only Ada and the council in the asking thread, got ${authors}`, authors.every((one) => one === 'Ada' || one === 'review'));
   await page.screenshot({ path: `${out}/council-2-thread.png` });
 
+  // ── Its Settings, from what runs in #shop: asked in the words the New council window asks them in (card 1572) ──────
+  if ((await page.locator('.context').count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();
+  await toolsAtRest(page).waitFor();
+  await page.locator('.context').getByRole('tab', { name: /^Channel\b/ }).click();
+  const councilLine = page
+    .locator('.context')
+    .getByRole('region', { name: 'What runs in this channel' })
+    .locator('.runsin-line', { has: page.locator('.runsin-name > .truncate', { hasText: /^std\/council@\d+$/ }) });
+  await councilLine.getByRole('button', { name: /^Settings of std\/council@/ }).click();
+  await drawerAtRest(page).waitFor();
+  const settingsForm = page.locator('.drawer form.applying');
+  // Pictured first, where it asks how many must approve (by its name and kind before card 1572), and then read.
+  const needing = settingsForm.locator('.comparing-label', { hasText: /^(How many must approve|needed \()/ });
+  await needing.scrollIntoViewIfNeeded();
+  await page.locator('.drawer').screenshot({ path: `${out}/council-9-settings-desk.png` });
+  // At a phone's width, with the side panel put away as a phone has it.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const collapse = page.getByRole('button', { name: 'Collapse the side panel' });
+  if (await collapse.isVisible()) await collapse.click();
+  await page.locator('.shell > .sidebar').waitFor({ state: 'detached' });
+  await sideSettled(page);
+  await needing.scrollIntoViewIfNeeded();
+  await page.locator('.drawer').screenshot({ path: `${out}/council-9-settings-phone.png` });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const expand = page.getByRole('button', { name: 'Expand the side panel' });
+  if (await expand.isVisible()) await expand.click();
+  const asks = await settingsForm.locator('.comparing-label').evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  for (const words of ['How many must approve', 'How long each has to answer', 'How they answer', 'What it comes to', 'Who sits on it']) {
+    expect(`the council's Settings to ask "${words}", got ${JSON.stringify(asks)}`, asks.some((one) => one === words || one === `${words} (needed)`));
+  }
+  expect(`no setting asked by its name and kind, got ${JSON.stringify(asks)}`, !asks.some((one) => /\((number|string|list)/.test(one) || /^(needed|within|mode) /.test(one)));
+  await apart(page, '.drawer', 'the council\'s Settings at the desk');
+  await settingsForm.getByRole('button', { name: 'Not now', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+  // Back to the thread it was asked in, opened again from what is said of its replies.
+  await asked.locator('.thread-replies, .replies, button', { hasText: /repl/ }).first().click();
+  await opening.waitFor();
+
   // ── Read about from its face ────────────────────────────────────────────────
   await opening.locator('.avatar').first().click();
   const panel = toolsAtRest(page);
@@ -243,6 +281,7 @@ try {
   await page.screenshot({ path: `${out}/council-3-about.png` });
   await before.filter({ has: page.getByText('ann', { exact: true }) }).getByRole('button', { name: 'Remove from channel' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.council-seen .council-before li').length === 1, null, { timeout: 10_000 });
+
 
 
   // ── Its sessions and its seats' answers, each a table of the project's, written by nobody by hand ─────
