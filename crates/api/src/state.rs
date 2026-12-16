@@ -57,10 +57,6 @@ pub struct Inner {
     pub ways: served::ways::Ways,
     /// The client's files gzipped once each, as they were first asked for (`served::squeezed`).
     pub squeezed: served::squeezed::Kept,
-    /// The calls taken lately from callers that sign (`crate::callers`).
-    /// Held while one is taken, so that the same call sent twice at once
-    /// is said once.
-    pub seen: tokio::sync::Mutex<crate::callers::Seen>,
     /// What each project's signals received over OTLP are held to, as they are now (`crate::routes::otlp`).
     pub otlp: crate::routes::otlp::Buckets,
     /// Each file being connected, held while a decision of it is checked
@@ -176,7 +172,6 @@ impl App {
             names,
             ways: served::ways::Ways::default(),
             squeezed: Default::default(),
-            seen: Default::default(),
             otlp: Default::default(),
             deciding: Default::default(),
             stop,

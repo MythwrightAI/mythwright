@@ -85,6 +85,10 @@ each point and restarted, then compared with a run never stopped.
   after `write` answers, whoever heard the event and asked at once found
   what was there before (`modules::Kept`: a project's own blueprint told
   current and the one before it run, seen on the hosted machines).
+- What may come again from outside is said once by `Journal::emit_once`
+  (`crates/journal/src/once.rs`): that it was taken is a row of
+  `taken_once` beside the event, in whichever journal keeps that, let go of
+  once it could not be taken anyway. A copy has none of them.
 - What was taken out of memory to be written is put back by
   `Writing::once_lost`, done on that thread where the write is not kept,
   before whoever asked is told: the runner's held steps go with its next

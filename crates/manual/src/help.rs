@@ -747,8 +747,9 @@ HMAC-SHA256. A header that holds several signatures, as one does while a
 service changes its secret, is taken when any of them is right.
 
 A call that says when it was signed is refused once it is older than `--within`
-(five minutes unless said), and one that was taken is said no second time
-while it could still be sent again: it is answered as it was. A service that
+(five minutes unless said, a day at most), and one that was taken is said no
+second time while it could still be sent again, the daemon started again or not:
+it is answered as it was. Each caller has a secret of its own. A service that
 signs no time can have a call sent again by anyone who saw it pass, so what a
 blueprint does on such a call should be safe to do twice.
 

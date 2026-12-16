@@ -116,6 +116,7 @@ mod builders;
 mod buttons;
 mod byhand;
 mod bykind;
+mod calledagain;
 mod calledoff;
 mod captained;
 mod carded;

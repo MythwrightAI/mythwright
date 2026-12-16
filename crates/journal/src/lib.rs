@@ -27,6 +27,7 @@ pub mod metrics;
 pub mod moment;
 pub mod moved;
 pub mod numbered;
+pub mod once;
 mod order;
 pub mod prepared;
 pub mod rewrite;
@@ -52,6 +53,7 @@ pub use gather::{gathering_forced, whole};
 pub use giver::Giver;
 pub use logs::{LogLine, Logs};
 pub use metrics::{MetricQuery, MetricSeries, MetricStats};
+pub use once::{Once, Taken};
 pub use order::{Following, Order};
 pub use prepared::Prepared;
 pub use set::{Held, Listed, apart, keeps, listed};
@@ -328,6 +330,20 @@ const SCHEMA: &[&str] = &[
     -- (`mw emit --from build.sh`): its own word, never checked, kept
     -- beside who said it (`actor`) and on which device.
     ALTER TABLE events ADD COLUMN sender TEXT;
+",
+    "
+    -- What was said once for something that may come again from outside
+    -- (`once`): whose it is, what tells it apart, the last moment it
+    -- could be taken, and the event it was said as. Written with that
+    -- event, and let go once its moment is past.
+    CREATE TABLE taken_once (
+        of TEXT NOT NULL,
+        what TEXT NOT NULL,
+        until INTEGER NOT NULL,
+        seq INTEGER NOT NULL,
+        PRIMARY KEY (of, what)
+    ) WITHOUT ROWID;
+    CREATE INDEX taken_once_until ON taken_once (until);
 ",
 ];
 

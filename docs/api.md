@@ -330,9 +330,11 @@ described once, by the factory's owner, with the topic its calls are said
 as, the secret's name, and where the signature is; then the service sends
 to `POST /in/{caller}`, with no key at all. The signature is HMAC-SHA256,
 checked over the bytes as they arrived before anything is read; a call
-that says when it was signed is refused once it is older than `within`,
-and one sent again within that time is answered as it was the first time,
-and not said again. The event's actor is `caller:<name>`.
+that says when it was signed is refused once it is older than `within` (a
+day at most), and one sent again within that time is answered as it was the
+first time, and not said again, the daemon started again between them or
+not. The event's actor is `caller:<name>`. Each caller has a secret of its
+own: one checked with another caller's is refused.
 
 ```
 $ mw secret set pay-signing < signing.txt

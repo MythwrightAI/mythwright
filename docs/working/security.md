@@ -1020,6 +1020,20 @@ session. So whoever could have a command run could be the owner.
   caller description whose signature would not cover the body, or that
   reads an unsigned time, is refused when it is configured
   (`Caller::refused`); never loosen the check itself.
+- A signed call that was taken is kept in the write that says its event
+  (`Journal::emit_once`, the journal's table `taken_once`), in whichever
+  journal keeps that event. So it is known again after a restart (card 1555).
+- It is kept until its signature stops being good: `within` after it was
+  signed, not after it came. Nothing else lets it go, neither how many came
+  after it nor its caller described again. It goes as the next call is
+  taken, or within the hour (`journal::housekept`).
+- `within` is a day at most. Made longer, what was too old by then stays
+  so (`Caller::not_before`), since nothing remembers it any more.
+- Two callers are never checked with one secret, by one name or two. A
+  signature does not cover whom it was sent to, so each would take the
+  other's calls. The second is refused as it is described.
+- A service that sends again with a new signature is not known by this:
+  that takes the service's own id of what it sends, which is not built.
 - Who emitted an event is `source.actor` (`user:`, `key:<id>`,
   `caller:<name>`), set by the route and never by what was sent. A key is
   named by its id, since its name is chosen by its maker.
