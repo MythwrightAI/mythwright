@@ -222,7 +222,6 @@ itself.
 | `arranged-tree.mjs` | The outline arranged from side panel menus. |
 | `outlinedrag.mjs` | Outline lines carried to another place by pointer and by Alt plus arrows. |
 | `outlinelinks.mjs` | A channel and a page linked under a project from its New… and from a channel's and a page's own menu (Show in a project…). |
-| `stopwork.mjs` | A project's work stopped from its line's menu with nothing at work, so with no question, and started at its page's head (decision 0048), and what its page and board say meanwhile. |
 | `tablemade.mjs` | A table made from the side panel's New… menu, in a project or a folder. |
 | `newpage.mjs` | A folder's New… in a project's tree offering Page… first (card 1110). |
 | `types.mjs` | Save as type… from a table's Details, its page opened at `/resource/type:<name>` (card 865). |

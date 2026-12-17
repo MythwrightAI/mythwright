@@ -105,8 +105,8 @@ parameters, which a press begins, and a factory may change.
 `runner::holding` (the row, the gate, the moments), `runner::heldtime` (the time held), `runner::quieted` (Quiet),
 `runner::set` (`standing::HELD`), `behaviour::ActionSpec::finishes`, `agents::projectheld`, `hosting::holding` and
 `hosting::quieted`, `conducting::stopping` and `conducting::quieting` (the doors and the actions),
-`behaviours/std/pause.js`, `GET` and `POST /api/work`, `mw work`, the client's `views/stopwork.tsx`. The runner's
-`plays/held.rs` and `plays/choices.rs`, and the API suite's `heldwork.rs`.
+`behaviours/std/pause.js`, `GET` and `POST /api/work` (whose 409 is the confirmation any client draws), `mw work`.
+The runner's `plays/held.rs` and `plays/choices.rs`, and the API suite's `heldwork.rs`.
 
 Not built yet: agents' programs run low while Quiet (how many of its turns at once is held), a stop waiting for git of
 the repository to come to its end, and a person asked after two minutes whether to wait on for what may not be cut.

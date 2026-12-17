@@ -296,7 +296,8 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 now
             };
             let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(begun);
-            let (kept, deadline) = until(cx, saved["deadline"].as_i64(), timeout, (now, !saved.is_null())).await;
+            let (kept, deadline) =
+                until(cx, saved["deadline"].as_i64(), timeout, (now, !saved.is_null())).await;
             // What it is to say once it is listening: something asked, whose
             // answer is what is waited for. Said after the wait has its
             // place in the journal, so the answer cannot come too soon to
