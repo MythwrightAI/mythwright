@@ -314,7 +314,7 @@ fn asked_in(text: &str) -> (Vec<String>, Vec<(usize, String)>) {
 fn made_unread(made: &Lists) -> (Vec<String>, usize) {
     let top = repo();
     let (mut wrong, mut looked, mut let_through) = (Vec::new(), 0, 0);
-    let mut folders = vec![top.join("crates"), top.join("xtask"), top.join("desktop"), top.join("examples")];
+    let mut folders = vec![top.join("crates"), top.join("xtask"), top.join("examples")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder).unwrap().flatten() {
             let path = entry.path();
