@@ -720,7 +720,7 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
-    let standing = crate::lanes::reviews_standing(&rig, &id, before).await;
+    let standing = crate::lanes::reviews_once_standing(&rig, &id, before).await;
     assert_eq!(standing.len(), 1, "one review of the card: {standing:?}");
 
     // Let go, its reviewer approves it, and was asked once.

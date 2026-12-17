@@ -588,3 +588,19 @@ pub(crate) async fn reviews_standing(rig: &Rig, id: &str, mark: u64) -> Vec<Stri
     let keys = begun.filter_map(|event| event.data["key"].as_str()).filter(|key| key.starts_with(&named));
     keys.filter(|key| !replaced.contains(key)).map(str::to_string).collect()
 }
+
+/// The reviews of a card standing since `mark`, once there is one: a review is begun by a run of its own, and may be
+/// begun, or begun again in its place, after whatever decided it has finished. Waited for by what says so.
+pub(crate) async fn reviews_once_standing(rig: &Rig, id: &str, mark: u64) -> Vec<String> {
+    let mut said = rig.follow_after(mark, "instance.started,review.due");
+    crate::soon("a review of the card to stand", async {
+        loop {
+            let standing = reviews_standing(rig, id, mark).await;
+            if !standing.is_empty() {
+                return standing;
+            }
+            said.next().await.unwrap();
+        }
+    })
+    .await
+}
