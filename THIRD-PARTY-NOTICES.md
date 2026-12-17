@@ -13,7 +13,7 @@ this file, and nothing here is about them.
 <!--
 Made by `cargo xtask notices` and never by hand. What it was made from:
   crates  34b252d2543aaef6e7cb4ddc706162415dc48e911089d780d34ee68a5157e7c8
-  about.toml  8c6e78369e8e40f9a44dc26e31ad3455c56bcd3440f14c88e36be48a3ec1416f
+  about.toml  0c5e4f13c56cbdcc75812924a4a272da1a2efc470a23ee39a7cacd5c0e5ff623
   about.hbs  fdacbc38123737b5b5681631748e90db740bb6c1e27ed355deabea6f69036a87
   kept-whole  9dfa9ca0ce230fb349abe76de9929092faa1fed9841b96924a7cc28ec7eb7681
 A test of the tooling's fails where these are no longer so, and says to
