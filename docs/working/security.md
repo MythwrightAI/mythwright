@@ -375,9 +375,10 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   no more, so the bot's ceiling holds it without `projects:write`.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
-- `projects:hold` (decision 0048) stops a project's work and starts
-  it again, and does nothing else. Held by its name alone, as `projects:remove`
-  is: no agent or key that holds `projects` gained it.
+- `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)
+  stop a project's work, start it again, and turn it down, and do nothing
+  else. Each is held by its name alone, as `projects:remove` is: no agent or
+  key that holds `projects` gained it. One that may stop may not start by it.
 - `projects:remove` (card 1463) removes a project whole: what runs for it
   stopped, its agents taken away, its channels archived, the project in the
   Trash. It is held by its name alone (`BY_NAME_ONLY`): holding `projects`,

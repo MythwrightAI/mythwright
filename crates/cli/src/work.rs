@@ -481,15 +481,6 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 .await?;
             show(client, &moved, || text(&moved, "said").to_string());
         }
-        Some(press @ ("stop" | "start")) => {
-            let id = args.need(2, "which project")?;
-            let body = match press {
-                "stop" => json!({ "stop": true, "for": args.value("for"), "wait": !args.has("no-wait") }),
-                _ => json!({ "stop": false }),
-            };
-            let now = client.post(&format!("/api/projects/{id}/work"), body).await?;
-            show(client, &now, || crate::held::said(id, press == "stop", &now));
-        }
         Some("place") => {
             let id = args.need(2, "which project")?;
             let (under, group, top) = (args.value("under"), args.value("group"), args.has("top"));

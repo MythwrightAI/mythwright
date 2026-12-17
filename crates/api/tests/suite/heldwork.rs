@@ -1,5 +1,6 @@
-//! One project's work stopped and started again by a press (decision 0048), with a fleet at work: its agent's turn is
-//! ended where it is and begun again once, as it is started; a command of a blueprint of its own runs again from its
+//! One project's work stopped and started again by a press (decision 0048), with a fleet at work: asked first what to
+//! do with what is at work; terminated, its agent's turn is ended where it is and begun again once, as it is started;
+//! stopped safely, the turn finishes and nothing after it begins; a command of a blueprint of its own runs again from its
 //! start; its board goes on meanwhile, and what is moved there begins nothing; what a person asks an agent themself is
 //! answered; a key that may do this and nothing else does it, and is said; and a daemon stopped meanwhile keeps it so.
 
@@ -12,12 +13,13 @@ use crate::kept::{key, person};
 use crate::lanes::{git, move_card, moved};
 use crate::restarted::{in_hand, rig};
 
-async fn press(rig: &Rig, token: &str, body: Value) -> (StatusCode, Value) {
-    rig.call(Method::POST, "/api/projects/shop/work", Some(token), Some(body)).await
+async fn press(rig: &Rig, token: &str, mut body: Value) -> (StatusCode, Value) {
+    body["project"] = json!("shop");
+    rig.call(Method::POST, "/api/work", Some(token), Some(body)).await
 }
 
 async fn stands(rig: &Rig) -> Value {
-    rig.read("/api/projects/shop/work").await["stopped"].clone()
+    rig.read("/api/work?project=shop").await["stopped"].clone()
 }
 
 /// How many turns of `slot` there are with `status`.
@@ -39,7 +41,13 @@ async fn a_projects_work_stopped_with_a_card_in_hand_is_kept_and_taken_up_once_a
     change(&rig, "stages", "work", json!({ "after_restart": "leave" })).await;
     let (id, asked) = in_hand(&rig, &mut held).await;
 
-    let (status, now) = press(&rig, &rig.token, json!({ "stop": true, "wait": true })).await;
+    // Asked first, with what is at work; nothing is stopped meanwhile.
+    let (status, asked_first) = press(&rig, &rig.token, json!({ "to": "stopped", "wait": true })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{asked_first}");
+    assert!(asked_first.to_string().contains("shop-worker-1 is working on"), "{asked_first}");
+    assert!(stands(&rig).await.is_null());
+    let body = json!({ "to": "stopped", "how": "terminate", "wait": true });
+    let (status, now) = press(&rig, &rig.token, body).await;
     assert_eq!(status, StatusCode::OK, "{now}");
     assert_eq!(
         (&now["stopped"]["stands"], &now["stopped"]["by_name"]),
@@ -72,7 +80,7 @@ async fn a_projects_work_stopped_with_a_card_in_hand_is_kept_and_taken_up_once_a
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(refused.to_string().contains("project start shop"), "{refused}");
 
-    let (status, now) = press(&rig, &rig.token, json!({ "stop": false })).await;
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
     assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
     held.until_asked("work", 2).await;
     held.work();
@@ -95,8 +103,8 @@ async fn what_a_person_asks_an_agent_themself_is_answered_while_the_work_is_stop
     let agent = json!({ "name": "scout", "adapter": "builtin", "project": "shop", "channel": "shop", "scopes": ["channels"] });
     rig.send("/api/agents", agent).await;
     let token = std::fs::read_to_string(rig.dir.join("data/slots/scout/token")).unwrap();
-    let (_, now) = press(&rig, &rig.token, json!({ "stop": true, "wait": true })).await;
-    assert_eq!(now["stopped"]["stands"], "held", "{now}");
+    let (_, now) = press(&rig, &rig.token, json!({ "to": "stopped", "wait": true })).await;
+    assert_eq!(now["stopped"]["stands"], "held", "nothing was at work, so nothing was asked: {now}");
 
     // Ada speaks to the worker in the channel: its turn is begun, and goes on though the work is stopped.
     let said =
@@ -116,7 +124,7 @@ async fn what_a_person_asks_an_agent_themself_is_answered_while_the_work_is_stop
     assert_eq!(status, StatusCode::OK, "{said}");
     rig.event("agent.turn.queued", |event| event.seq > mark && event.data["slot"] == "shop-worker-1").await;
     assert_eq!(turns(&rig, "shop-worker-1", "queued").await, 1);
-    let (_, now) = press(&rig, &rig.token, json!({ "stop": false })).await;
+    let (_, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
     assert_eq!(now["started"], true, "{now}");
     rig.event("agent.turn.started", |event| event.seq > mark && event.data["slot"] == "shop-worker-1").await;
 }
@@ -129,22 +137,59 @@ async fn a_key_that_holds_this_alone_stops_and_starts_the_work_and_does_nothing_
     }
     let (rig, _held) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
-    let app = key(&rig, &rig.token, &["projects:hold"]).await;
+    let app = key(&rig, &rig.token, &["projects:stop", "projects:start"]).await;
     let (status, refused) = rig.call(Method::GET, "/api/projects", Some(&app), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    let (status, now) = press(&rig, &app, json!({ "stop": true, "for": "1h" })).await;
+    // One that may stop it may not start it by that.
+    let stops = key(&rig, &rig.token, &["projects:stop"]).await;
+    let (status, now) = press(&rig, &stops, json!({ "to": "stopped", "for": "1h" })).await;
     assert_eq!(status, StatusCode::OK, "{now}");
     let holding = rig.event("project.holding", |event| event.data["project"] == "shop").await;
     assert_eq!(holding.data["by_name"], "Ada", "the person who pressed: {}", holding.data);
     assert!(holding.data["through"] == "key" && holding.data["until"].is_i64(), "{}", holding.data);
     rig.event("project.held", |event| event.data["project"] == "shop").await;
-    let (status, now) = press(&rig, &app, json!({ "stop": false })).await;
+    let (status, refused) = press(&rig, &stops, json!({ "to": "on" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let (status, now) = press(&rig, &app, json!({ "to": "on" })).await;
     assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
 
     // Somebody who does not hold it is refused, and one who does not open the project is not told of it.
     let nell = person(&rig, "Nell").await;
     let reads = key(&rig, &nell.token, &["projects:read"]).await;
-    let (status, refused) = press(&rig, &reads, json!({ "stop": true })).await;
+    let (status, refused) = press(&rig, &reads, json!({ "to": "stopped" })).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(stands(&rig).await.is_null());
+}
+
+#[tokio::test]
+async fn a_safe_stop_lets_the_agent_finish_its_turn_and_begins_nothing_after_it_until_the_work_is_started() {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let (rig, mut held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (id, asked) = in_hand(&rig, &mut held).await;
+    let standing = rig.read("/api/work?project=shop").await;
+    assert_eq!(standing["state"], "on", "{standing}");
+    assert!(standing["at_work"]["cut"].to_string().contains("shop-worker-1 is working on"), "{standing}");
+
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "stopped", "how": "safe" })).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopping")), "{now}");
+    // Another card made ready meanwhile is given to nobody.
+    let other = add(&rig, "Add a till", &[]).await;
+    move_card(&rig, &other, "ready", None).await;
+    // The agent finishes its turn, and then the work is stopped, nothing cut.
+    held.work();
+    let ended = rig.event("project.held", |event| event.data["project"] == "shop").await;
+    assert_eq!(ended.data["ended"], json!([]), "{}", ended.data);
+    assert_eq!(rig.read(&format!("/api/records/{other}")).await["data"]["status"], "ready");
+    assert_eq!(held.asked("work"), 1, "nothing more was begun");
+
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    moved(&rig, &id, "review", asked).await;
+    held.until_asked("work", 2).await;
+    held.work();
+    moved(&rig, &other, "review", asked).await;
+    assert_eq!(held.asked("work"), 2, "the finished turn was not begun again");
 }

@@ -64,9 +64,19 @@ pub const SCOPES: &[(&str, &str)] = &[
          Trash, from where it is given back as one. Held by this name alone: holding `projects` does not hold it",
     ),
     (
-        "projects:hold",
-        "stop the work of a project and start it again from where it was, and change nothing else of it. Held by this \
-         name alone: holding `projects` does not hold it",
+        "projects:stop",
+        "stop the work of a project, or of every project, cutting what is at work or letting it finish, and change \
+         nothing else of it. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
+        "projects:start",
+        "start the work of a project, or of every project, again from where it was stopped, and change nothing else of \
+         it. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
+        "projects:quiet",
+        "turn a project's work down while an application is in use, and back on: fewer things at once, at a low \
+         priority, and no heavy work begun. Held by this name alone: holding `projects` does not hold it",
     ),
     (
         "files:write",
@@ -476,8 +486,14 @@ pub fn covers(held: &[String], scope: &str) -> bool {
 /// archived. Held by its name alone ([`BY_NAME_ONLY`]).
 pub const PROJECTS_REMOVE: &str = "projects:remove";
 
-/// Stopping a project's work and starting it again (decision 0048).
-pub const PROJECTS_HOLD: &str = "projects:hold";
+/// Stopping a project's work (decision 0048).
+pub const PROJECTS_STOP: &str = "projects:stop";
+
+/// Starting a project's work again once it was stopped (decision 0048).
+pub const PROJECTS_START: &str = "projects:start";
+
+/// Turning a project's work down, and back on (decision 0048).
+pub const PROJECTS_QUIET: &str = "projects:quiet";
 
 /// Having fewer people asked: a project's mode away from Guided or to the agent deciding, a step's gate off, what it
 /// asks before cleared (decision 0047).
@@ -486,7 +502,7 @@ pub const GATES_WRITE: &str = "gates:write";
 /// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
 /// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given
 /// it by name.
-pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE, PROJECTS_HOLD];
+pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE, PROJECTS_STOP, PROJECTS_START, PROJECTS_QUIET];
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];

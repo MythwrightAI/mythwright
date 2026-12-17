@@ -34,6 +34,7 @@ use runs::StepStatus;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::Notify;
+use tokio::sync::broadcast::error::RecvError;
 
 use crate::engine::Engine;
 use crate::set::standing;
@@ -53,10 +54,23 @@ pub enum Stands {
     GoingOn,
 }
 
+/// Which of the two choices of a stop's confirmation was made.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum How {
+    /// What is at work is cut now, but for what may not be cut half way, which finishes first.
+    #[default]
+    Terminate,
+    /// What is at work finishes, agents' turns among it, and nothing new begins.
+    Safe,
+}
+
 /// Why, since when and by whom a project's work is held.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hold {
     pub stands: Stands,
+    #[serde(default)]
+    pub how: How,
     pub since: i64,
     /// Who pressed, as an actor and by name; and through what, where an app's key was used.
     pub by: String,
@@ -79,11 +93,27 @@ pub struct InHand {
 /// What keeps work for a project beside its conductor, and ends it as the project's work is held: asked once the
 /// conductor has been halted, so that nothing of the runner waits on what is ended.
 pub trait AroundHold: Send + Sync {
+    /// Nothing new begins for `project` from now: told in the write that says it is being stopped, before anything of
+    /// it is waited for.
+    fn stopping(&self, _project: String) {}
+    /// What `project` has at work here now, each in plain words, for the confirmation and for a safe stop to wait on.
+    /// Nothing is at work where nothing is said.
+    fn at_work(&self, _project: String) -> BoxFut<'static, Vec<String>> {
+        Box::pin(async { Vec::new() })
+    }
     /// Ends what `project` has in hand here and keeps it to be taken up: what was ended, each in words. Asked again by
     /// the next start where the daemon was stopped in the middle of it, and then it ends what is left.
     fn ended(&self, project: String) -> BoxFut<'static, Vec<String>>;
     /// `project`'s work goes on: its conductor has taken up what it left.
     fn goes_on(&self, project: String) -> BoxFut<'static, ()>;
+}
+
+/// What a stop would come to for a project now, for its confirmation: what is cut where terminate is chosen, and what
+/// finishes first whichever is chosen, each in plain words.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct AtWork {
+    pub cut: Vec<String>,
+    pub finishes: Vec<String>,
 }
 
 /// How long what behaviours do as their project's work is held is given, altogether; and the same as it goes on.
@@ -144,9 +174,12 @@ impl Engine {
 
     fn take_hold(&self, hold: Option<Hold>) {
         let holding = &self.inner.holding;
-        holding
-            .nothing_new
-            .store(hold.as_ref().is_some_and(|hold| hold.stands != Stands::GoingOn), Ordering::SeqCst);
+        // Going on, it begins nothing still until the conductor started in its place takes it up: what waits at a gate
+        // here waits for good, and is taken up there. One made reads the row anew.
+        match hold.as_ref().map(|hold| hold.stands) {
+            Some(Stands::GoingOn) => {}
+            held => holding.nothing_new.store(held.is_some(), Ordering::SeqCst),
+        }
         *holding.held.lock().expect("holding lock") = hold;
         holding.told.notify_waiters();
         self.inner.set.told.notify_waiters();
@@ -189,6 +222,17 @@ impl Engine {
             .collect()
     }
 
+    /// What a stop of `project` would come to now ([`AtWork`]).
+    pub async fn at_work(&self, project: &str) -> AtWork {
+        let mut cut = Vec::new();
+        for one in self.beside_work() {
+            cut.extend(one.at_work(project.to_string()).await);
+        }
+        let finishes =
+            self.finishing_of(project).into_iter().map(|(_, step)| format!("the step `{step}`")).collect();
+        AtWork { cut, finishes }
+    }
+
     /// Refuses what somebody asks of a project whose work is held.
     pub fn not_held(&self, project: Option<&str>, what: &str) -> Result<()> {
         let held = project.and_then(|project| Some((project, self.hold_of(project)?)));
@@ -224,31 +268,34 @@ impl Engine {
         self.inner.hold_hooks.lock().expect("engine lock").clone()
     }
 
-    /// Holds `project`'s work. Nothing new begins for it once this answers; what is in hand is being ended, which
-    /// `project.held` says has been done. Whether it was not held already.
+    /// Holds `project`'s work. Nothing new begins for it once this answers; what is in hand is cut or let finish as the
+    /// hold says, which `project.held` says has been done. Whether it changed anything: pressed again it is one, but for
+    /// terminate pressed over a safe stop, which cuts now.
     pub async fn hold(&self, project: &str, hold: Hold) -> Result<bool> {
         let _turn = self.inner.set.turns.lock().await;
         let begun = self.begin_hold(project, hold).await?;
-        if begun {
+        // Terminate pressed over a safe stop is heard by the stop under way.
+        if begun == Some(true) {
             let (front, project) = (self.front(), project.to_string());
-            self.front().spawn(async move {
-                let _turn = front.inner.set.turns.lock().await;
-                front.end_in_hand(&project, true).await;
-            });
+            self.front().spawn(async move { front.end_in_hand(&project, true).await });
         }
-        Ok(begun)
+        Ok(begun.is_some())
     }
 
-    /// Ends what `project` has in hand once its hold was begun, and says that it is held. `first`, what its behaviours
-    /// do as it is held is done before, and what is to be let finish is waited for; a daemon that starts in the middle
-    /// of it has neither, since nothing of it is at work in this process.
+    /// Ends or lets finish what `project` has in hand once its hold was begun, and says that it is held. `first`, what
+    /// its behaviours do as it is held is done before; a daemon that starts in the middle of it does not do that again.
+    /// Given up, nothing cut, where somebody has it go on meanwhile.
     async fn end_in_hand(&self, project: &str, first: bool) {
         if first {
             self.around_hold(project, AROUND).await;
-            self.finished_of(project).await;
         }
-        // The daemon is being stopped: the next one goes on from here.
-        if self.front().is_halting() {
+        if !self.in_hand_done(project).await {
+            return;
+        }
+        let _turn = self.inner.set.turns.lock().await;
+        // Started meanwhile, or the daemon is being stopped: the next one goes on from here.
+        let holding = self.hold_of(project).is_some_and(|hold| hold.stands == Stands::Holding);
+        if !holding || self.front().is_halting() {
             return;
         }
         self.halt_held(project).await;
@@ -259,37 +306,57 @@ impl Engine {
         let _ = self.held(project, ended).await;
     }
 
-    /// Has `project`'s work go on from where it was ended, for whoever pressed, as an actor and by name. Whether it was
-    /// held; refused while it is being ended still. Once begun it is done though whoever asked goes away.
-    pub async fn start_again(&self, project: &str, by: (&str, &str)) -> Result<bool> {
-        let hold = self.hold_of(project);
-        match hold.map(|hold| hold.stands) {
-            None | Some(Stands::GoingOn) => return Ok(false),
-            Some(Stands::Holding) => {
-                let finishing: Vec<String> =
-                    self.finishing_of(project).into_iter().map(|(_, step)| format!("`{step}`")).collect();
-                let waits = match finishing.is_empty() {
-                    true => String::new(),
-                    false => {
-                        format!(" It waits for {}, which is not to be cut half way.", finishing.join(", "))
-                    }
-                };
-                return Err(Error::conflict(format!(
-                    "the work of `{project}` is being stopped still, and is started once it has been.{waits} Ask \
-                     again in a moment"
-                )));
+    /// Waits until what `project`'s hold lets finish has finished: what may not be cut, and under a safe stop all that
+    /// is at work beside its conductor. Looked at again each time either journal says something, or the hold changes.
+    /// Whether it is still to be held: not where it was started meanwhile, or the daemon is being stopped.
+    async fn in_hand_done(&self, project: &str) -> bool {
+        let Some(one) = self.inner.set.of(project) else { return false };
+        let (mut factory, mut own) = (self.journal().live(), one.own().live());
+        loop {
+            let told = one.inner.holding.told.notified();
+            tokio::pin!(told);
+            told.as_mut().enable();
+            let Some(hold) = self.hold_of(project).filter(|hold| hold.stands == Stands::Holding) else {
+                return false;
+            };
+            if self.front().is_halting() {
+                return false;
             }
-            Some(Stands::Held) => {}
+            let finished = self.finishing_of(project).is_empty();
+            if finished && (hold.how == How::Terminate || self.at_work(project).await.cut.is_empty()) {
+                return true;
+            }
+            let closed = |heard: std::result::Result<_, RecvError>| matches!(heard, Err(RecvError::Closed));
+            tokio::select! {
+                () = &mut told => {}
+                heard = factory.recv() => if closed(heard) { return false },
+                heard = own.recv() => if closed(heard) { return false },
+            }
+        }
+    }
+
+    /// Has `project`'s work go on from where it was ended, for whoever pressed, as an actor and by name. Whether it was
+    /// held or being stopped. Being stopped, nothing more is cut: what may not be cut is waited for, and the conductor is
+    /// started again on what it left. Once begun it is done though whoever asked goes away.
+    pub async fn start_again(&self, project: &str, by: (&str, &str)) -> Result<bool> {
+        let going = {
+            let _turn = self.inner.set.turns.lock().await;
+            self.going_on(project, by).await?
+        };
+        if !going {
+            return Ok(false);
         }
         let (done, answer) = tokio::sync::oneshot::channel();
         let (front, project) = (self.front(), project.to_string());
-        let (by, name) = (by.0.to_string(), by.1.to_string());
         self.front().spawn(async move {
-            let _turn = front.inner.set.turns.lock().await;
-            let begun = front.go_on_again(&project, (&by, &name)).await;
-            let held = matches!(begun, Ok(Some(_)));
-            let _ = done.send(begun.map(|begun| begun.is_some()));
-            if held {
+            front.finished_of(&project).await;
+            let started = {
+                let _turn = front.inner.set.turns.lock().await;
+                front.started_again(&project).await
+            };
+            let ok = started.is_ok();
+            let _ = done.send(started.map(|_| true));
+            if ok {
                 front.after_going_on(&project).await;
             }
         });
@@ -306,17 +373,22 @@ impl Engine {
         let _ = self.gone_on(project).await;
     }
 
-    /// Finishes what a daemon was in the middle of as it stopped: a project being held is held, and one going on goes
-    /// on. Asked as the daemon starts, once everything its conductors ask has been brought up.
+    /// Finishes what a daemon was in the middle of as it stopped, each project beside the others: a project being held
+    /// is held, and one going on goes on. Asked as the daemon starts, once everything its conductors ask has been brought
+    /// up.
     pub async fn finish_holds(&self) {
+        let mut each = tokio::task::JoinSet::new();
         for (project, hold) in self.holds() {
-            let _turn = self.inner.set.turns.lock().await;
-            match hold.stands {
-                Stands::Holding => self.end_in_hand(&project, false).await,
-                Stands::GoingOn => self.after_going_on(&project).await,
-                Stands::Held => {}
-            }
+            let front = self.front();
+            each.spawn(async move {
+                match hold.stands {
+                    Stands::Holding => front.end_in_hand(&project, false).await,
+                    Stands::GoingOn => front.after_going_on(&project).await,
+                    Stands::Held => {}
+                }
+            });
         }
+        while each.join_next().await.is_some() {}
     }
 
     /// Refuses where `project`'s work cannot be held by itself.
@@ -337,15 +409,33 @@ impl Engine {
         Ok(one)
     }
 
-    /// Has nothing new begin for `project` from here on: its row and its event in one write. Whether it was not held
-    /// already.
-    async fn begin_hold(&self, project: &str, hold: Hold) -> Result<bool> {
+    /// Has nothing new begin for `project` from here on: its row and its event in one write, and what works beside the
+    /// conductor told. What it changed: begun (`true`), terminate written over a safe stop (`false`), or nothing.
+    async fn begin_hold(&self, project: &str, hold: Hold) -> Result<Option<bool>> {
         let one = self.holds_by_itself(project).await?;
-        if self.hold_of(project).is_some_and(|was| was.stands != Stands::GoingOn) {
-            return Ok(false);
+        let data = |hold: &Hold| json!({ "until": hold.until, "how": hold.how });
+        match self.hold_of(project) {
+            Some(was) if was.stands == Stands::GoingOn => {
+                return Err(Error::conflict(format!(
+                    "the work of `{project}` is being started again, and is stopped once it has been. Ask again in a \
+                     moment"
+                )));
+            }
+            Some(was)
+                if was.stands == Stands::Holding && was.how == How::Safe && hold.how == How::Terminate =>
+            {
+                let now = Hold { stands: Stands::Holding, how: How::Terminate, ..hold };
+                one.keep_hold(&now, "project.holding", data(&now)).await?;
+                return Ok(Some(false));
+            }
+            Some(_) => return Ok(None),
+            None => {}
         }
-        one.keep_hold(&hold, "project.holding", json!({ "until": hold.until })).await?;
-        Ok(true)
+        one.keep_hold(&hold, "project.holding", data(&hold)).await?;
+        for beside in self.beside_work() {
+            beside.stopping(project.to_string());
+        }
+        Ok(Some(true))
     }
 
     /// Writes how far a hold has come, and says it, in one write.
@@ -486,20 +576,28 @@ impl Engine {
         one.keep_hold(&hold, "project.held", json!({ "until": hold.until, "ended": ended })).await
     }
 
-    /// Has `project`'s work go on, for `by`, as an actor and by name: its conductor is started on what it left, as a
-    /// start of the daemon would. How many instances it brought back; nothing where it was not held.
-    async fn go_on_again(&self, project: &str, by: (&str, &str)) -> Result<Option<usize>> {
-        let set = &self.inner.set;
-        let Some(one) = set.of(project) else { return Ok(None) };
-        let Some(was) = self.hold_of(project).filter(|hold| hold.stands == Stands::Held) else {
-            return Ok(None);
+    /// Writes that `project`'s work goes on, for `by`, as an actor and by name: whether it was held or being stopped.
+    async fn going_on(&self, project: &str, by: (&str, &str)) -> Result<bool> {
+        let Some(one) = self.inner.set.of(project) else { return Ok(false) };
+        let Some(was) = self.hold_of(project).filter(|hold| hold.stands != Stands::GoingOn) else {
+            return Ok(false);
         };
-        let since = was.since;
+        let (since, cut) = (was.since, was.stands == Stands::Held);
         let hold =
             Hold { stands: Stands::GoingOn, by: by.0.into(), by_name: by.1.into(), until: None, ..was };
-        one.keep_hold(&hold, "project.going_on", json!({ "held_ms": self.journal().now_ms() - since }))
-            .await?;
-        Ok(Some(self.start_one(project).await?))
+        let data = json!({ "held_ms": self.journal().now_ms() - since, "cut": cut });
+        one.keep_hold(&hold, "project.going_on", data).await?;
+        Ok(true)
+    }
+
+    /// Starts the conductor of `project`, whose work goes on, on what it left, as a start of the daemon would: halted
+    /// first where it was still being stopped, which cuts nothing beside it. How many instances it brought back.
+    async fn started_again(&self, project: &str) -> Result<usize> {
+        let Some(one) = self.inner.set.of(project) else { return Ok(0) };
+        if one.stands() != standing::HELD {
+            self.halt_held(project).await;
+        }
+        self.start_one(project).await
     }
 
     /// What `project` was owed as it went on has been done: nothing more is kept of its hold.

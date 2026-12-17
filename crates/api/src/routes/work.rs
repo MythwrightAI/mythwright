@@ -51,10 +51,11 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
         .into_iter()
         .map(|project| {
             // Its work stopped for a while is said with it, wherever it is shown (decision 0048).
-            let stopped = conducting::stopping::standing(&app.engine, &project.id)["stopped"].take();
+            let stopped =
+                app.engine.hold_of(&project.id).filter(|hold| hold.stands != runner::Stands::GoingOn);
             let mut said = json!(project.seen_by(&who));
-            if !stopped.is_null() {
-                said["stopped"] = stopped;
+            if let Some(stopped) = stopped {
+                said["stopped"] = json!(stopped);
             }
             said
         })

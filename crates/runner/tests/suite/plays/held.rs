@@ -5,7 +5,7 @@
 //! work, and started again: it comes to what it comes to with nothing in its
 //! way, the other projects going on meanwhile. Then what a hold promises: an
 //! apply refused, what its behaviours do around it, a step let finish and one
-//! cut, a press while it is being stopped, and a daemon stopped while it is
+//! cut, and a daemon stopped while it is
 //! held, as it is being held, and as it goes on.
 
 use std::sync::Arc;
@@ -47,7 +47,8 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
 }
 
 fn hold(stands: Stands) -> Hold {
-    Hold { stands, since: 0, by: "user:ada".into(), by_name: "Ada".into(), through: None, until: None }
+    let (by, by_name) = ("user:ada".into(), "Ada".into());
+    Hold { stands, how: runner::How::Terminate, since: 0, by, by_name, through: None, until: None }
 }
 
 fn one(key: &str, does: &str, with: Value) -> Value {
@@ -205,8 +206,11 @@ async fn what_would_be_left_half_done_is_let_finish_and_what_comes_after_it_wait
         })
         .await;
         assert_eq!(rig.engine.hold_of(HELD).unwrap().stands, Stands::Holding);
-        let refused = rig.engine.start_again(HELD, ("user:ada", "Ada")).await.unwrap_err();
-        assert!(refused.message.contains("It waits for `push`"), "{refused}");
+        assert_eq!(
+            rig.engine.at_work(HELD).await.finishes,
+            ["the step `push`"],
+            "{behaviour}: said to finish first"
+        );
         rig.open(gate);
         until(&rig, Some(Stands::Held)).await;
         assert_eq!(rig.shared.count(after), 0, "{behaviour}: nothing after it was begun");

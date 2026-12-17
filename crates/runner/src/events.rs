@@ -202,14 +202,16 @@ pub fn events() -> Vec<EventSpec> {
         pressed(
             "project.holding",
             "The work of a project was stopped for a while: nothing new begins for it, and what it has in hand is being \
-             ended and kept.",
+             cut and kept, or let finish. Said again where terminate is pressed over a safe stop.",
         )
-        .maybe("until", Int, "until when, where it was said, in milliseconds since 1970"),
+        .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
+        .field("how", String, "`terminate`, which cuts what is at work, or `safe`, which lets it finish"),
         pressed("project.held", "Nothing of a project's work is in hand any more: it was stopped, and is kept.")
             .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
             .field("ended", List, "what was ended where it was, each in words"),
         pressed("project.going_on", "The work of a project goes on again from where it was stopped.")
-            .field("held_ms", Int, "how long it was stopped"),
+            .field("held_ms", Int, "how long it was stopped")
+            .field("cut", Bool, "whether it had come to being stopped, rather than being started while it was being stopped"),
     ];
     // What is said of a project's environments is said where they are kept
     // (`environments::events`).

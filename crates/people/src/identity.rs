@@ -178,6 +178,7 @@ impl Account {
         // secrets of a project's environments; sending a request off the
         // machine; and running commands on it (`kernel::principal::MEMBER_SCOPES` says why).
         if self.role == "owner" {
+            use kernel::principal::{PROJECTS_QUIET, PROJECTS_START, PROJECTS_STOP};
             scopes.push("admin".into());
             scopes.push("private".into());
             scopes.push("environments:secrets".into());
@@ -188,7 +189,9 @@ impl Account {
             scopes.push("react".into());
             // And removing a project whole, which holding `projects` does not hold (card 1463): the owner's to give.
             scopes.push(kernel::principal::PROJECTS_REMOVE.into());
-            scopes.push(kernel::principal::PROJECTS_HOLD.into());
+            for work in [PROJECTS_STOP, PROJECTS_START, PROJECTS_QUIET] {
+                scopes.push(work.into());
+            }
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());

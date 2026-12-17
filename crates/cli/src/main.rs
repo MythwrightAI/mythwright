@@ -308,6 +308,7 @@ async fn act(args: &Args) -> ExitCode {
         "processes" => work::processes(&client, args).await,
         "process" => work::process(&client, args).await,
         "stop" => work::stop(&client, args).await,
+        "work" => held::work(&client, args).await,
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
         "logs" => ran::logs(&client, args).await,

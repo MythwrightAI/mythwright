@@ -833,15 +833,20 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
 A project's work may be stopped and started again while the daemon goes on (decision 0048, `runner::holding`). It
 rests on what a restart does: the project's conductor is halted alone and started again on what it left.
 
-- `Engine::hold` writes the row (`project`/`held` of the project's own journal) with `project.holding` in one write.
-  From then its conductor begins nothing: no handler's run, no step of a run under way, nothing applied. Then, as a task
-  of the factory's conductor: what behaviours do as they are held (`held` of a meta, ten seconds together), what is let
-  finish waited for, the conductor halted (`standing::HELD`), and each `AroundHold` asked to end what it has at work.
-  `project.held` says it is over.
-- `Engine::start_again` writes `project.going_on` and starts the conductor; then each `AroundHold` goes on, and
+- `Engine::hold` writes the row (`project`/`held` of the project's own journal) with `project.holding` in one write,
+  and tells each `AroundHold` (`stopping`). From then its conductor begins nothing: no handler's run, no poll, no step
+  of a run under way, no run asked what comes next, no step tried again, nothing applied.
+- Then, as a task of the factory's conductor: what behaviours do as they are held (`held` of a meta, ten seconds
+  together), and a wait. Under `terminate` it waits for what may not be cut; under `safe`, for that and for all that
+  each `AroundHold` says is at work (`at_work`). It looks again each time either journal says something.
+- Then the conductor is halted (`standing::HELD`), each `AroundHold` ends what it has at work (`ended`), and
+  `project.held` says it is over. Terminate pressed over a safe stop rewrites the row, and the wait hears it.
+- `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
+  and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
   behaviours do their `goes_on`. The row goes last.
-- A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes a hold or a
-  going on that the daemon stopped in the middle of. What a behaviour does as it is held is not done again then.
+- A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or
+  going on that the daemon stopped in the middle of, each beside the others. What a behaviour does as it is held is
+  not done again then.
 - What is asked of a held project is answered from its rows. What would begin something is refused for a person
   (`Engine::not_held`), and waits where a step of another project asks it (`Engine::begins`).
 - **What is let finish** (`Engine::finishes`): an action whose spec says `finishing()` (`place.merge`, `place.gather`,
@@ -851,7 +856,9 @@ rests on what a restart does: the project's conductor is halted alone and starte
 - A step's program is ended and its record says so (`hosting::holding`): taken up, the command runs again from its start.
 - An agent's turn that work asked for is ended and written as queued again (`agents::projectheld`); one a person asked
   for goes on (`turns.person`). No restart is counted.
+- A step waiting to be tried again is taken up as a restart takes it: it waits its time again, with no try spent.
 - A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.
 
-The runner's `plays/held.rs` holds the project at every place of a play and starts it again; the API suite's
-`heldwork.rs` does it with a fleet, and stops the daemon while it is held.
+The runner's `plays/held.rs` holds the project at every place of a play and starts it again, and `plays/choices.rs`
+plays both choices, a start while stopping and terminate over a safe stop. The API suite's `heldwork.rs` does it with
+a fleet, and stops the daemon while it is held.

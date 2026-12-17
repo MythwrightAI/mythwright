@@ -31,6 +31,20 @@ use crate::{Agents, TurnInfo};
 pub(crate) struct Holds(pub Agents);
 
 impl AroundHold for Holds {
+    fn stopping(&self, project: String) {
+        // From the write that says it is being stopped, no worker begins one.
+        self.0.hold_turns_of([project]);
+    }
+
+    fn at_work(&self, project: String) -> BoxFut<'static, Vec<String>> {
+        let agents = self.0.clone();
+        Box::pin(async move {
+            let turns = agents.turns_that_wait(&project).await;
+            let working = turns.iter().filter(|turn| turn.status == "running");
+            working.map(|turn| format!("{} is working{}", turn.slot, about(turn))).collect()
+        })
+    }
+
     fn ended(&self, project: String) -> BoxFut<'static, Vec<String>> {
         let agents = self.0.clone();
         Box::pin(async move { agents.end_turns_of(&project).await })
@@ -151,8 +165,9 @@ impl Agents {
     }
 }
 
-/// What a turn is about, for a sentence: its card, where its conversation is one's.
+/// What a turn is about, for a sentence: its card, where its conversation is one's, or its lane's.
 fn about(turn: &TurnInfo) -> String {
-    let card = turn.labels.get("card").filter(|card| !card.is_empty());
-    card.map(|card| format!(" on {card}")).unwrap_or_default()
+    let card = turn.labels.get("card").map(String::as_str).filter(|card| !card.is_empty());
+    let lane = turn.thread.strip_prefix("lane:");
+    card.or(lane).map(|card| format!(" on {card}")).unwrap_or_default()
 }

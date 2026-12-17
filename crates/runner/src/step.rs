@@ -485,7 +485,14 @@ pub(crate) async fn exec_step(
                     )
                     .await;
                     tokio::select! {
-                        () = journal.clock().sleep(Duration::from_millis(delay)) => continue,
+                        () = journal.clock().sleep(Duration::from_millis(delay)) => {
+                            // Its project's work is being stopped: tried by the conductor started as that goes on,
+                            // with no try spent.
+                            if cx.engine.is_held() {
+                                return std::future::pending().await;
+                            }
+                            continue;
+                        }
                         () = cx.cancel.cancelled() => {}
                     }
                     // Cancelled while waiting to retry: fall through and

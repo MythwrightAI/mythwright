@@ -14,7 +14,7 @@
 use std::time::Duration;
 
 use kernel::BoxFut;
-use runner::{AroundHold, Downgraded, Engine};
+use runner::{AroundHold, Downgraded, Engine, InHand};
 use serde_json::{Value, json};
 
 use crate::Hosting;
@@ -52,6 +52,14 @@ fn with_own(saved: &Value, own: Value) -> Value {
 }
 
 impl AroundHold for Holds {
+    fn at_work(&self, project: String) -> BoxFut<'static, Vec<String>> {
+        let (hosting, engine) = (self.hosting.clone(), self.engine.upgrade());
+        Box::pin(async move {
+            let Some(engine) = engine else { return Vec::new() };
+            hosting.steps_at_work(&engine, &project).await.into_iter().map(|(step, _)| step).collect()
+        })
+    }
+
     fn ended(&self, project: String) -> BoxFut<'static, Vec<String>> {
         let (hosting, engine) = (self.hosting.clone(), self.engine.upgrade());
         Box::pin(async move {
@@ -67,8 +75,9 @@ impl AroundHold for Holds {
 }
 
 impl Hosting {
-    async fn end_steps_of(&self, engine: &Engine, project: &str) -> Vec<String> {
-        let mut ended = Vec::new();
+    /// The steps of `project` whose program is alive, each said in plain words, with it.
+    async fn steps_at_work(&self, engine: &Engine, project: &str) -> Vec<(String, (InHand, Proc))> {
+        let mut alive = Vec::new();
         for step in engine.in_hand_of(project).await.unwrap_or_default() {
             let kept = own(&step.saved);
             let saved = if was_cut(kept) { &kept["was"] } else { kept };
@@ -77,15 +86,25 @@ impl Hosting {
                 continue;
             }
             // One that ended by itself meanwhile has its answer there, and is taken up with it.
-            if let Some(mut proc) = Proc::adopt(saved, self.watch())
+            if let Some(proc) = Proc::adopt(saved, self.watch())
                 && proc.is_alive()
             {
-                // Said first: stopped in between, the daemon that starts finds it said, and what is left of it ended.
-                let _ = engine.take_up_from(project, &step, with_own(&step.saved, cut(saved))).await;
-                proc.stop(Duration::from_secs(2)).await;
-                proc.clean();
-                ended.push(format!("the command of the step `{}`, begun again from its start", step.step));
+                alive.push((format!("the command of the step `{}`", step.step), (step, proc)));
             }
+        }
+        alive
+    }
+
+    async fn end_steps_of(&self, engine: &Engine, project: &str) -> Vec<String> {
+        let mut ended = Vec::new();
+        for (said, (step, mut proc)) in self.steps_at_work(engine, project).await {
+            let kept = own(&step.saved);
+            let saved = if was_cut(kept) { &kept["was"] } else { kept };
+            // Said first: stopped in between, the daemon that starts finds it said, and what is left of it ended.
+            let _ = engine.take_up_from(project, &step, with_own(&step.saved, cut(saved))).await;
+            proc.stop(Duration::from_secs(2)).await;
+            proc.clean();
+            ended.push(format!("{said}, begun again from its start"));
         }
         ended
     }

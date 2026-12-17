@@ -487,6 +487,10 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     loop {
         if asking && halt.is_none() && !cx.cancel.is_cancelled() {
             asking = false;
+            // Its project's work is being stopped: the run is asked by the conductor started as that goes on.
+            if cx.engine.is_held() {
+                return std::future::pending().await;
+            }
             let view = view(cx, behaviour.meta(), &rows).await;
             match ask(cx, behaviour.as_ref(), &view) {
                 Err(why) => {

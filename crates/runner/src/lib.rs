@@ -95,7 +95,7 @@ pub use comparing::{Chosen, Compared, Start, Starts};
 pub use downgraded::Downgraded;
 pub use elsewhere::Placed;
 pub use engine::{Applied, Apply, Engine, Remote, StopHook, WorkdirUse, WorkdirUses, Workdirs};
-pub use holding::{AROUND, AroundHold, Hold, InHand, Stands};
+pub use holding::{AROUND, AroundHold, AtWork, Hold, How, InHand, Stands};
 pub use owed::{Keeping, OWN as PASSED_ON};
 pub use runs::delivery::PLACES_KEPT;
 pub use runs::held::{BESIDE as WRITTEN_BESIDE, Quiet, holds};

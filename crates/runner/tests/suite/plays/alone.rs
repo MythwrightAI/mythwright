@@ -274,7 +274,8 @@ pub(crate) enum How {
 
 fn hold() -> runner::Hold {
     let (by, by_name) = ("user:ada".to_string(), "Ada".to_string());
-    runner::Hold { stands: runner::Stands::Holding, since: 0, by, by_name, through: None, until: None }
+    let how = runner::How::Terminate;
+    runner::Hold { stands: runner::Stands::Holding, how, since: 0, by, by_name, through: None, until: None }
 }
 
 /// A turn after which the one conductor is stopped: the one that kept
