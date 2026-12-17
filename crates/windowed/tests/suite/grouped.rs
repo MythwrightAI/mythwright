@@ -1,5 +1,5 @@
 //! A view's filter joined by "and" or by "or" (`windowed::window::grouped`, card 1227), case for case with the client
-//! (`ui/src/groupcases.json`): the rows each filter shows, as a row in hand is checked and as the database checks it,
+//! (`crates/windowed/tests/cases/groupcases.json`): the rows each filter shows, as a row in hand is checked and as the database checks it,
 //! and how groups are put together, read and refused.
 
 use serde_json::{Value, json};

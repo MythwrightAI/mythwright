@@ -5,8 +5,8 @@
 //! library with a slot for the words ([`page`]).
 //!
 //! **One renderer.** The topic itself is drawn by the client's renderer of
-//! a topic's blocks (`ui/src/prosedrawn.ts`), the code that draws it in the
-//! factory, built with the site's entry to it (`ui/src/topicsite.ts`) into
+//! a topic's blocks (the classic client's `src/prosedrawn.ts`), the code that draws it in the
+//! factory, built with the site's entry to it (the classic client's `src/topicsite.ts`) into
 //! one script, [`SCRIPT`], kept beside this crate by the client's build. A
 //! site is drawn here, in the daemon (published as files by a pipeline or
 //! the command line, with no browser anywhere), so the daemon runs that
@@ -47,7 +47,7 @@ pub const SCRIPT: &str = include_str!("../drawn/topic.js");
 pub const FUNCTION: &str = "drawTopic";
 
 /// What draws a topic: handed what the script is asked (`Asked` in
-/// `ui/src/topicsite.ts`), it gives back what it drew (`Drawn` there).
+/// the classic client's `src/topicsite.ts`), it gives back what it drew (`Drawn` there).
 pub type Drawer = Arc<dyn Fn(&Value) -> Result<Value, String> + Send + Sync>;
 
 /// A topic as a site draws it, read as whoever draws the site may read it.

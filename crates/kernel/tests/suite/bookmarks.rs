@@ -1,4 +1,4 @@
-//! A page's bookmarks as plain text, held to the cases the client reads too (`ui/src/bookmarkcases.json`), and what a
+//! A page's bookmarks as plain text, held to the cases the client reads too (`crates/kernel/tests/cases/bookmarkcases.json`), and what a
 //! fetched page says of itself.
 
 use kernel::bookmarks::{self, Read};

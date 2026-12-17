@@ -6,16 +6,16 @@
 //! first row stands under the sort (card 1195: the newest trace first, never
 //! the trace whose id comes first), as the client's `bandsFollow` says.
 //!
-//! The rules are the client's (`ui/src/figures.ts`, `bands` of
-//! `ui/src/ordered.ts`) said again, and both are held to one table of
-//! cases (`ui/src/figurecases.json`): a row says nothing in a column where
+//! The rules are the client's (the classic client's `src/figures.ts`, `bands` of
+//! the classic client's `src/ordered.ts`) said again, and both are held to one table of
+//! cases (`crates/windowed/tests/cases/figurecases.json`): a row says nothing in a column where
 //! it holds nothing, an empty text or an empty list; a figure with nothing
 //! to go by is no figure, the mean of no numbers not nought; what no
 //! numbers add up to is nought. It counts and never scores.
 //!
 //! A number is what is held as one. Words that read as one (`"7"`, left
 //! in a column that held words) are words here, to a filter and to a sort
-//! alike (`ui/src/numbercases.json`).
+//! alike (`crates/windowed/tests/cases/numbercases.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 

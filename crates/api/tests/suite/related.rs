@@ -1,6 +1,6 @@
 //! A person's notes by period, as `examples/period-notes/period-notes.js`
 //! lays them out: five tables, each naming the one it is in, which the
-//! client draws as one tree (`ui/src/related.ts`) from the tables it is
+//! client draws as one tree (the classic client's `src/related.ts`) from the tables it is
 //! given and the rows it reads of each. The days are kept private, so
 //! whoever does not hold what they are kept under is given no table of
 //! days to draw, no day by any way the tree, a relation or the search reads

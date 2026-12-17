@@ -18,8 +18,8 @@
 //! ([`Resolved::unused`]), not lost.
 //!
 //! A component may not hold an instance of itself, directly or through
-//! others ([`loops`]). Each rule is the client's too (`ui/src/designinstance.ts`),
-//! held to the same cases (`ui/src/designcases.json`).
+//! others ([`loops`]). Each rule is the client's too (the classic client's `src/designinstance.ts`),
+//! held to the same cases (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -2,8 +2,8 @@
 //! part of a link and its number after them, which alone says which page it
 //! is (`/page/card-1225-a-film-studio-package-spec-1248`). A page renamed
 //! after its link was shared is still found by the number; the words are
-//! only to be read. The client writes the same words (`ui/src/pageaddress.ts`),
-//! case for case (`ui/src/pageaddresscases.json`).
+//! only to be read. The client writes the same words (the classic client's `src/pageaddress.ts`),
+//! case for case (`crates/kernel/tests/cases/pageaddresscases.json`).
 //!
 //! Letters of any script are kept as they are, small: a title in Croatian
 //! or Japanese reads as itself in a browser's bar, and is written with `%`

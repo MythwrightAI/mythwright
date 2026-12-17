@@ -1,5 +1,5 @@
 {
- "about": "What a column of numbers makes of text that reads as a number: it is text, to a filter, a sort and a figure alike, as a number column refuses it when written (card 1434). Such text is left by a column that was words and is now a number. The daemon (crates/windowed/tests/suite/numbers.rs) and the client (ui/src/numbercases.test.ts) are both held to this one table: the rows, numbered in turn from 1; the rows each filter shows; the rows in the order each sort puts them, text after every number and by its characters; and each figure.",
+ "about": "What a column of numbers makes of text that reads as a number: it is text, to a filter, a sort and a figure alike, as a number column refuses it when written (card 1434). Such text is left by a column that was words and is now a number. The daemon (crates/windowed/tests/suite/numbers.rs) and the client (the classic client's src/numbercases.test.ts) are both held to this one table: the rows, numbered in turn from 1; the rows each filter shows; the rows in the order each sort puts them, text after every number and by its characters; and each figure.",
  "rows": [10, "7", " 7 ", "x", "7.5", 3],
  "filters": [
   ["eq", 7, []],

@@ -7,7 +7,7 @@
 //! option nothing gives a colour is drawn in the one its word comes to,
 //! as every option was before, so a field kept before colours reads as it
 //! did. A chart coloured by the choice draws each option's points in its
-//! colour (`ui/src/hues.ts`).
+//! colour (the classic client's `src/hues.ts`).
 //!
 //! Of a table whose rows are not written by hand the colours are still
 //! chosen: they are how its rows are seen, and give nothing.

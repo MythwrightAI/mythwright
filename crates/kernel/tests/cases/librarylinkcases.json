@@ -1,5 +1,5 @@
 {
-  "about": "Links to a project's library, case by case (card 1474): what an address names (kernel::topics::libraries::library_link, and libraryLinkOf in ui/src/pagelinks.ts), which of a project's libraries a link that names the project alone leads to (chosen, libraryChosen), and the address a link to one is written with (address, libraryAddress). A link is library:<project> or library:<project>/<name>, each a slug of letters, digits and -; anything else is no link to a library.",
+  "about": "Links to a project's library, case by case (card 1474): what an address names (kernel::topics::libraries::library_link, and libraryLinkOf in the classic client's src/pagelinks.ts), which of a project's libraries a link that names the project alone leads to (chosen, libraryChosen), and the address a link to one is written with (address, libraryAddress). A link is library:<project> or library:<project>/<name>, each a slug of letters, digits and -; anything else is no link to a library.",
   "links": [
     ["library:shop", "shop", null],
     ["library:systems-design", "systems-design", null],

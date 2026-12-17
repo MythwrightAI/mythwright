@@ -3,7 +3,7 @@
 //! phone, a tablet, a desktop, or a width and height of its own) and the
 //! tree it is drawn from ([`crate::tree`], with no props: a screen is no
 //! component). [`checked`] refuses one in a sentence, as the client does
-//! (`ui/src/designscreen.ts`), case for case (`ui/src/designcases.json`).
+//! (the classic client's `src/designscreen.ts`), case for case (`crates/design/tests/cases/designcases.json`).
 
 use serde_json::{Map, Value};
 

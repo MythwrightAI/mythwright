@@ -1,7 +1,7 @@
 //! A page's bookmarks (card 967), as plain text: which paragraph of a page is a bookmark, what a fetched page says of
 //! itself to be drawn by (its headline, its summary, its site's name, its picture, the day it was written), and the
 //! name what is fetched for an address is kept by. Pure: what reads a page and what fetches are the daemon's. The
-//! client reads a bookmark the same way, case for case (`ui/src/bookmarkcases.json`, `ui/src/bookmarks.ts`).
+//! client reads a bookmark the same way, case for case (`crates/kernel/tests/cases/bookmarkcases.json`, the classic client's `src/bookmarks.ts`).
 //!
 //! **A bookmark** is a paragraph at the top of a page that is nothing but one link to an address outside, over `http`
 //! or `https`, as a person writes one or a blueprint does (LifeOS's daily note, `bookmarkLine`). The words a layout block

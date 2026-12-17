@@ -1,5 +1,5 @@
 //! A page's layout blocks and their ids as plain text (card 1221), held to the cases the client reads too
-//! (`ui/src/blockidcases.json`): each block's id, kind, first words and the block it is inside.
+//! (`crates/kernel/tests/cases/blockidcases.json`): each block's id, kind, first words and the block it is inside.
 
 use kernel::topics::laid::{self, Laid};
 use serde_json::{Value, json};

@@ -1,5 +1,5 @@
 //! A page's `decide` blocks as plain text (card 1237), held to the cases the client reads too
-//! (`ui/src/decidecases.json`): each block's id, question, choices and who may answer it.
+//! (`crates/kernel/tests/cases/decidecases.json`): each block's id, question, choices and who may answer it.
 
 use kernel::topics::decide::{self, Decide};
 use serde_json::{Value, json};

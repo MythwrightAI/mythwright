@@ -1,7 +1,7 @@
 //! What a value of a design token may be, by its type, and what a token
 //! is referred to by: plain functions of text and values, each with its
 //! cases in the suite and the same rules as the client's
-//! (`ui/src/designvalues.ts`).
+//! (the classic client's `src/designvalues.ts`).
 
 use serde_json::Value;
 

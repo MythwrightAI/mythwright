@@ -1,5 +1,5 @@
 {
-  "about": "The palette of colours words may be written in or on (ui/src/inks.ts), and what a text says with them dropped: read by the client's tests and by kernel::inked's, so that the page and the daemon's search drop the same marks.",
+  "about": "The palette of colours words may be written in or on (the classic client's src/inks.ts), and what a text says with them dropped: read by the client's tests and by kernel::inked's, so that the page and the daemon's search drop the same marks.",
   "palette": ["grey", "amber", "green", "blue", "red", "purple", "rose", "olive"],
   "plain": [
     ["A <span data-color=\"blue\">blue word</span> here.", "A blue word here."],

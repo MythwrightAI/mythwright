@@ -22,7 +22,7 @@
 //! `homes` finds a path into somebody's home folder or a scratch folder in
 //! a file's bytes, held to canaries before the `homes` gate trusts it.
 //! `generations` says which builds of the client an installed copy
-//! keeps, by the rule its build keeps `ui/dist` by.
+//! keeps, by the rule its build keeps the classic client's `dist` by.
 //! `rate` is what a run of the factory at a sustained rate came to, from
 //! what was counted, and `json` reads what the daemon's command line
 //! answers.

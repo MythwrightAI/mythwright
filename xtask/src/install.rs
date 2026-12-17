@@ -15,7 +15,7 @@
 //! - the client's files go in first and its entry page last, in one step,
 //!   which is the moment the new client exists; the files of the builds
 //!   installed before stay, for pages still on one of them, by the rule the
-//!   client's own build keeps its folder by (`ui/build.mjs`,
+//!   client's own build keeps its folder by (the classic client's `build.mjs`,
 //!   `xtask::generations`): those replaced within a week, twenty at most.
 //!   What is installed is the one build the entry page is of, as a package
 //!   takes it; the earlier builds are the copy's own, of what it served;

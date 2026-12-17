@@ -109,7 +109,7 @@ body > [data-instance="page"] { min-height: 100vh; }
 .laid-gallery .prose-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 @media (max-width: 767.98px) { .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: repeat(var(--laid-columns-now, 1), minmax(0, 1fr)); } .laid-section { padding-top: var(--laid-space-now, var(--space-5, 24px)); padding-bottom: var(--laid-space-now, var(--space-5, 24px)); } }
 body { overflow-x: hidden; }
-/* A page's own colour scheme, typeface and text size (`ui/src/pagelook.ts`, card 1221), worn as the factory wears them. */
+/* A page's own colour scheme, typeface and text size (the classic client's `src/pagelook.ts`, card 1221), worn as the factory wears them. */
 .topic-article[data-look~="scheme"] { background: var(--look-scheme-bg); color: var(--look-scheme-text); padding: var(--space-5, 24px); border-radius: var(--radius-md, 8px); --color-text: var(--look-scheme-text); --color-text-muted: var(--look-scheme-muted, var(--look-scheme-text)); --color-accent: var(--look-scheme-accent, currentColor); --color-on-accent: var(--look-scheme-on-accent, var(--look-scheme-bg)); --color-border: var(--look-scheme-border, currentColor); --color-surface: var(--look-scheme-bg); --color-surface-raised: var(--look-scheme-raised, var(--look-scheme-bg)); }
 .topic-article[data-look~="typeface"] { font-family: var(--look-font); }
 .topic-article[data-look~="text"] .topic-article-main { font-size: var(--look-text-size); line-height: var(--look-text-leading); font-weight: var(--look-text-weight); letter-spacing: var(--look-text-tracking); }

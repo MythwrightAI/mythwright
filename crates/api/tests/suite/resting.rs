@@ -1,6 +1,6 @@
 //! A factory at rest wakes for nothing it need not (card 956): what follows files is told of them by the system and
 //! looks at none on a timer, so that an idle daemon is not woken once a second for each thing that follows folders it
-//! has none of yet. Measured whole, with a page open, by `ui/scripts/restrate.mjs` against `build-budget.toml`.
+//! has none of yet. Measured whole, with a page open, by the classic client's `scripts/restrate.mjs` against `build-budget.toml`.
 
 use serde_json::json;
 

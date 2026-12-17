@@ -73,7 +73,7 @@ pub const COLOURS: [&str; 8] = ["ground", "text", "accent", "ok", "bad", "info",
 /// setting with the words it may be, in the order the client asks them.
 /// `usual` is what a setting is where nothing is said of it, and is kept
 /// as nothing said. The client says what each word comes to on the page
-/// (`ui/src/looks.ts`), held to these by the table of cases both read.
+/// (the classic client's `src/looks.ts`), held to these by the table of cases both read.
 pub const LOOKS: [(&str, &[&str]); 4] = [
     ("letters", &["usual", "serif", "humanist", "mono"]),
     ("size", &["smaller", "usual", "larger", "largest"]),

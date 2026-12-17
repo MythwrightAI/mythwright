@@ -1,5 +1,5 @@
 //! What a topic's page settings (`kernel::topics::page`) and its layout
-//! blocks (`ui/src/layouts.ts`) come to on a project's site, beside what
+//! blocks (the classic client's `src/layouts.ts`) come to on a project's site, beside what
 //! [`crate::topical`] draws:
 //!
 //! - **The template's parts coloured, and the words' width**, as overrides
@@ -130,7 +130,7 @@ pub fn laid(
     laid
 }
 
-/// A page's colour scheme, typeface and text size as its renderer is asked to draw them (`ui/src/pagelook.ts`), each
+/// A page's colour scheme, typeface and text size as its renderer is asked to draw them (the classic client's `src/pagelook.ts`), each
 /// only where the library has it; and what names nothing of the library, said, and drawn as nothing said.
 pub fn look(address: &str, settings: &Settings, library: &Library) -> (Value, Vec<String>) {
     let mut notes = Vec::new();

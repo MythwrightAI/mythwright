@@ -1,8 +1,8 @@
 //! A page's questions answered where they are written (card 1237), as plain
 //! text: the `decide` blocks of a page's Markdown, the question each stands
 //! under, its choices and who may answer it, and the id it is known by. The
-//! same table of cases is read by the client (`ui/src/decidecases.json`,
-//! `ui/src/decide.ts`).
+//! same table of cases is read by the client (`crates/kernel/tests/cases/decidecases.json`,
+//! the classic client's `src/decide.ts`).
 //!
 //! ````text
 //! Should a change to a blueprint restart what runs on it?

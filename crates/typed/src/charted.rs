@@ -5,7 +5,7 @@
 //! whose values colour its points, whether its rows are counted by the x
 //! axis, a log scale, and the range each axis is held to where somebody
 //! set one (card 879: `y_from: 75, y_to: 150`, so that it opens zoomed).
-//! The client draws it (`ui/src/chartviews.ts`); the daemon keeps it, and
+//! The client draws it (the classic client's `src/chartviews.ts`); the daemon keeps it, and
 //! says what is wrong with it as it is saved.
 //!
 //! What it names is checked against the table's columns as it is

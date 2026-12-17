@@ -272,7 +272,7 @@ pub struct Booting {
 
 /// Whether a page's address leaves the factory's own look out of its
 /// window (`?nocss`, with a value or none), as the client reads it
-/// (`leftOut` in `ui/src/ownstyle.ts`).
+/// (`leftOut` in the classic client's `src/ownstyle.ts`).
 pub fn left_out(query: Option<&str>) -> bool {
     query.unwrap_or_default().split('&').any(|pair| {
         let name = pair.split_once('=').map_or(pair, |(name, _)| name);

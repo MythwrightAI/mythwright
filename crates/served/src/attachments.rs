@@ -256,7 +256,7 @@ pub async fn view(studio: &Studio, who: &Principal, id: &str, whole: bool) -> Re
 
 /// What is shown in the page as it is: pictures a browser draws without
 /// running anything, and videos and sounds it plays (the kinds the client
-/// plays, `mediaKind` in `ui/src/context.ts`). Everything else is handed
+/// plays, `mediaKind` in the classic client's `src/context.ts`). Everything else is handed
 /// over to be saved. An SVG is
 /// drawn by an `<img>`, which runs nothing in it, and opened by itself is
 /// held by the policy `file` sends (`sandbox`, nothing loaded): it is how a

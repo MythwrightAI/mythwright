@@ -10,8 +10,8 @@
 //! are checked as [`crate::instance`] says.
 //!
 //! [`checked`] reads a tree and refuses it with one sentence naming the
-//! node and why, in the same words as the client's (`ui/src/designtree.ts`),
-//! held to the same cases (`ui/src/designcases.json`).
+//! node and why, in the same words as the client's (the classic client's `src/designtree.ts`),
+//! held to the same cases (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 

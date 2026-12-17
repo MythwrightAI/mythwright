@@ -1,5 +1,5 @@
 //! What a glTF reads beside it and what a site cannot decode of it, held to the client's cases
-//! (`ui/src/model/gltfcases.json`, read by `known.test.ts` too).
+//! (`crates/kernel/tests/cases/gltfcases.json`, read by `known.test.ts` too).
 
 use kernel::gltf;
 use serde_json::{Value, json};

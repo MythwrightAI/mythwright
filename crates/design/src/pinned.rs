@@ -8,8 +8,8 @@
 //!
 //! Where the node is drawn is the client's to measure; what is here is
 //! whether it is still there, and the nodes it stands in, held to the
-//! client's (`ui/src/designtogether.ts`) by the cases of
-//! `ui/src/designtogethercases.json`.
+//! client's (the classic client's `src/designtogether.ts`) by the cases of
+//! `crates/design/tests/cases/designtogethercases.json`.
 
 use serde_json::Value;
 

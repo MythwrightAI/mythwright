@@ -21,7 +21,7 @@ use studio::Studio;
 
 use crate::ways::listed;
 
-/// The kinds of picture a page shows without running anything (`DRAWN_PICTURES` in `ui/src/pictures.ts`).
+/// The kinds of picture a page shows without running anything (`DRAWN_PICTURES` in the classic client's `src/pictures.ts`).
 const PICTURES: &[&str] =
     &["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/svg+xml"];
 

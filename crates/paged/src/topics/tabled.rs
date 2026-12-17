@@ -1,7 +1,7 @@
 //! A table on a page (card 905, B2), as plain text: the block that names a
 //! table by its part's row, how it is to be laid out, and whether the page
 //! is the table. The same table of cases is read by the client
-//! (`ui/src/tabledcases.json`, `ui/src/tabled.ts`).
+//! (`crates/kernel/tests/cases/tabledcases.json`, the classic client's `src/tabled.ts`).
 //!
 //! ````text
 //! ```table
@@ -18,7 +18,7 @@
 //! table.
 //!
 //! A bare `layout:` is drawn with what it goes by taken as the client takes
-//! it for a new view (`goesBy`, `ui/src/table.ts`): a board by the first
+//! it for a new view (`goesBy`, the classic client's `src/table.ts`): a board by the first
 //! choice, a calendar by the first date, else `created`; an order by the
 //! first `list` or `records` field of its own table; a chart and a graph,
 //! which need what no word says, as a table with a note.

@@ -1,11 +1,11 @@
 //! Words written in a colour of the palette, or on one, as the client keeps
-//! them in Markdown (`ui/src/inks.ts`): `<span data-color="blue">…</span>`
+//! them in Markdown (the classic client's `src/inks.ts`): `<span data-color="blue">…</span>`
 //! and `<mark data-bg="amber">…</mark>`, only that form and only those
 //! names. What reads a text for its words (the search's index) drops the
 //! marks and keeps the words, so that `span`, `data`, `color` and a
 //! colour's name are not words of every coloured page, and a passage found
 //! reads as the page does. Anything else written with angle brackets is
-//! left as it was. The cases are the client's (`ui/src/inkcases.json`).
+//! left as it was. The cases are the client's (`crates/kernel/tests/cases/inkcases.json`).
 
 use std::borrow::Cow;
 

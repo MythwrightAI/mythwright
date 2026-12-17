@@ -1,5 +1,5 @@
 //! A site made of the screens (D7), case for case with the client
-//! (`ui/src/designsitecases.json`): breakpoints and how a style cascades
+//! (`crates/design/tests/cases/designsitecases.json`): breakpoints and how a style cascades
 //! from the widest down, the site's file and its routes, what is drawn of
 //! a table, what a form refuses, and what the daemon's renderer draws.
 

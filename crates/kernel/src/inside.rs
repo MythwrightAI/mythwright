@@ -285,7 +285,7 @@ pub const VIEWS: &[Row] = &[
     (
         "*.filter",
         "list",
-        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most",
+        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `crates/windowed/shipped/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most",
     ),
     (
         "*.sorts",

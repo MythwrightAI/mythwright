@@ -10,8 +10,8 @@
 //! screen to go to or open over this one, a node to scroll to, a variant to
 //! swap to) is checked against the project where it is known ([`reaches`]).
 //! Each refusal is one sentence naming the node, which interaction of it,
-//! and why, the same as the client's (`ui/src/designprototype.ts`), held to
-//! the same cases (`ui/src/designcases.json`).
+//! and why, the same as the client's (the classic client's `src/designprototype.ts`), held to
+//! the same cases (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::BTreeSet;
 

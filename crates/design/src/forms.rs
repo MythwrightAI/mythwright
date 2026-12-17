@@ -4,7 +4,7 @@
 //! `number`), `minLength`, `maxLength` and a `pattern`. What is wrong is
 //! said in a sentence naming the field by its label ([`validate`]), the
 //! same on the published page, in the live preview and in the client
-//! (`ui/src/designforms.ts`), case for case (`designsitecases.json`).
+//! (the classic client's `src/designforms.ts`), case for case (`designsitecases.json`).
 //!
 //! Where a form is sent is the form's: its `url` once the site is
 //! published, and its `table` (a new record) while the factory serves it.

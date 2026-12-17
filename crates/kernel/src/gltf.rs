@@ -1,6 +1,6 @@
 //! What a glTF reads beside itself, and what it needs decoded, read from its
-//! bytes as the client reads them (`ui/src/model/known.ts`), case for case
-//! (`ui/src/model/gltfcases.json`): what a site writes beside a model, and
+//! bytes as the client reads them (the classic client's `src/model/known.ts`), case for case
+//! (`crates/kernel/tests/cases/gltfcases.json`): what a site writes beside a model, and
 //! what it says it cannot draw (card 910, C8).
 //!
 //! **Beside it.** A `.gltf` is JSON that names its buffers and pictures by
@@ -96,7 +96,7 @@ pub fn undecoded(json: &Value) -> Option<&'static str> {
 }
 
 /// The file of the project an address in the document at `document` leads to, from the project's top: nothing where
-/// it leads elsewhere (a scheme, `/`, `#`) or above the top. As `fileFrom` in `ui/src/brought.ts`.
+/// it leads elsewhere (a scheme, `/`, `#`) or above the top. As `fileFrom` in the classic client's `src/brought.ts`.
 pub fn file_from(document: &str, address: &str) -> Option<String> {
     let said = address.trim();
     let said = said.strip_prefix('<').and_then(|rest| rest.strip_suffix('>')).unwrap_or(said);

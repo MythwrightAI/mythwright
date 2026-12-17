@@ -3,7 +3,7 @@
 //! of them where a file there says other than what ships, or is a theme
 //! that ships none.
 //!
-//! What ships is the client's (`ui/src/themes.ts`, `STARTS`, `LIGHTS` and
+//! What ships is the client's (the classic client's `src/themes.ts`, `STARTS`, `LIGHTS` and
 //! `THEMES`, and its lists in `themes.css`): this says it again, and the
 //! suite holds the two together.
 

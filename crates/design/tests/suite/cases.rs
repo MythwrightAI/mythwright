@@ -1,5 +1,5 @@
 //! The tokens, trees and components the client checks too
-//! (`ui/src/designcases.json`): each read here comes to what its case says,
+//! (`crates/design/tests/cases/designcases.json`): each read here comes to what its case says,
 //! kept or refused in the same sentence.
 
 use design::{component, tokens, tree};

@@ -1,5 +1,5 @@
 //! Two people editing one design at once (D8), held to the client's by
-//! one table of cases (`ui/src/designtogethercases.json`): saves merged by
+//! one table of cases (`crates/design/tests/cases/designtogethercases.json`): saves merged by
 //! node id, property by property, the later save's where both changed one;
 //! one person's undo over what others did since; and where a pinned
 //! comment stands as its node moves or is taken away.

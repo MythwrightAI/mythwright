@@ -23,9 +23,9 @@
 //! reply (`#`).
 //!
 //! The words are the writer's, as any link's are. What is read here is
-//! read the same by the client (`ui/src/pagelinks.ts`, through
+//! read the same by the client (the classic client's `src/pagelinks.ts`, through
 //! `prose.ts`), case for case with the table both read
-//! (`ui/src/linkcases.json`): nothing in a block of code is a link, and a
+//! (`crates/kernel/tests/cases/linkcases.json`): nothing in a block of code is a link, and a
 //! picture's marks (`![…](…)`) are not one either. The blocks an article
 //! draws as its boxes ([`BOXES`]) are read as words all the same, since
 //! their links are drawn as links and lead where they say.
@@ -45,7 +45,7 @@ fn plain(c: char) -> bool {
 }
 
 /// The languages of the blocks of code an article draws as boxes (an
-/// info box, a series, a note at its head: `ui/src/boxes.ts`), whose
+/// info box, a series, a note at its head: the classic client's `src/boxes.ts`), whose
 /// lines hold links as words do.
 pub const BOXES: [&str; 3] = ["infobox", "series", "note"];
 

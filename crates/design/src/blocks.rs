@@ -2,11 +2,11 @@
 //! document has: `design/blocks.json`, a file of the design library, each
 //! entry its `title`, what it `says`, other words for it (`also`) and the
 //! Markdown it puts in (`text`): the layout blocks of a page
-//! (`ui/src/layouts.ts`) and anything else a project wants put in as one.
+//! (the classic client's `src/layouts.ts`) and anything else a project wants put in as one.
 //! Data, so that what the menu offers is changed without a change of code;
 //! checked as it is written, sentence for sentence with the client
-//! (`ui/src/layoutoffered.ts`, `ui/src/layoutofferedcases.json`). The
-//! library that ships has the client's own (`ui/src/layoutblocks.json`).
+//! (the classic client's `src/layoutoffered.ts`, `crates/design/tests/cases/layoutofferedcases.json`). The
+//! library that ships has the client's own (`crates/design/shipped/layoutblocks.json`).
 
 use serde_json::Value;
 

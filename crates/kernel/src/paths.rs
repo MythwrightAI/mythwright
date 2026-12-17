@@ -10,7 +10,7 @@
 //! yet, so that no project takes them first. A project is refused such a
 //! name where it is made and where it is called something else
 //! (`studio::Projects`), in [`refused`]'s sentence. The client holds the
-//! same list (`RESERVED` in `ui/src/tab.ts`), and a test of its suite holds
+//! same list (`RESERVED` in the classic client's `src/tab.ts`), and a test of its suite holds
 //! the two to each other word for word. A project made before a word was
 //! kept keeps it, and the client writes its addresses as they were written
 //! before addresses were paths.

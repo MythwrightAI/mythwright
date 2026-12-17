@@ -1,4 +1,4 @@
-//! A workspace's tree as plain values, held to the table of cases the client holds too (`ui/src/treecases.json`).
+//! A workspace's tree as plain values, held to the table of cases the client holds too (`crates/resources/tests/cases/treecases.json`).
 
 use resources::tree::{Op, apply, checked, drawn};
 use serde_json::{Value, json};

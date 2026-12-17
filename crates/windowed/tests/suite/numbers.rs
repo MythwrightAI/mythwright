@@ -1,5 +1,5 @@
 //! Text that reads as a number, in a column of numbers: one table of cases
-//! with the client (`ui/src/numbercases.json`) for filters, sorts and
+//! with the client (`crates/windowed/tests/cases/numbercases.json`) for filters, sorts and
 //! figures, in hand and as the database says them.
 
 use serde_json::{Map, Value, json};

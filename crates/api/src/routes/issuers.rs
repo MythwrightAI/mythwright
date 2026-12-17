@@ -13,7 +13,7 @@
 //! issuers (the installation's, `Gateway::id`), and good once. A browser
 //! is sent here by the issuer's site to the client's own address with the
 //! statement after `#issued=`, which a browser sends nowhere; the page takes
-//! it off the address and brings it here (`ui/src/opened.ts`).
+//! it off the address and brings it here (the classic client's `src/opened.ts`).
 
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;

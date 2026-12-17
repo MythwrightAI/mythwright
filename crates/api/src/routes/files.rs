@@ -44,7 +44,7 @@ async fn tree(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
 struct FileQuery {
     path: String,
     /// Said (`&head`, with anything or nothing after it): the file's entry and nothing of what is in it, for
-    /// a page that asks whether a path written in somebody's words is a file it may open (`ui/src/pathsknown.ts`).
+    /// a page that asks whether a path written in somebody's words is a file it may open (the classic client's `src/pathsknown.ts`).
     head: Option<String>,
 }
 

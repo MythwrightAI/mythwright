@@ -34,7 +34,7 @@ impl Resolved {
 const BOARD: &str = "board";
 
 /// The words after a group's path that are no table's, which a table so called is opened under `tables/` beside
-/// (`ui/src/tab.ts`, `UNDER_A_PROJECT`).
+/// (the classic client's `src/tab.ts`, `UNDER_A_PROJECT`).
 const UNDER_A_GROUP: &[&str] = &[
     "board",
     "repo",

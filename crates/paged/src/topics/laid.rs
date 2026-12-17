@@ -1,8 +1,8 @@
 //! A page's layout blocks and their ids (card 1221), as the daemon reads a
 //! page's Markdown: what `GET /api/pages/{id}/blocks` lists, so that a
 //! blueprint, `mw` and an agent say "block `hero` of page X" as the client's
-//! Design panel does. The client reads them the same (`ui/src/blockids.ts`,
-//! `ui/src/laidblocks.ts`), case for case (`ui/src/blockidcases.json`).
+//! Design panel does. The client reads them the same (the classic client's `src/blockids.ts`,
+//! the classic client's `src/laidblocks.ts`), case for case (`crates/kernel/tests/cases/blockidcases.json`).
 //!
 //! A **layout block** is a fenced block in one of [`LANGUAGES`]. Its **id**
 //! is a line `id: <id>` among the `key: value` lines at its top (empty lines

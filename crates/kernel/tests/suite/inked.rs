@@ -1,5 +1,5 @@
 //! Colours of the palette dropped from a text, keeping its words, case for
-//! case with the client (`ui/src/inkcases.json`).
+//! case with the client (`crates/kernel/tests/cases/inkcases.json`).
 
 use kernel::inked::{PALETTE, unmarked};
 use serde_json::Value;

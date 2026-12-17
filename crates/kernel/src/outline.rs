@@ -36,8 +36,8 @@
 //! of the top, so that a place said by what was seen is the place meant.
 //!
 //! What an outline is held to is [`checked`]: the same rules, case for
-//! case, as the client's (`ui/src/outline.ts`), held to one table
-//! (`ui/src/outlinecases.json`). A key of a node that is not known here
+//! case, as the client's (the classic client's `src/outline.ts`), held to one table
+//! (`crates/kernel/tests/cases/outlinecases.json`). A key of a node that is not known here
 //! is passed over and kept as it was, so that something said of a folder
 //! later (who may read it) is a key more and not another kind of outline.
 

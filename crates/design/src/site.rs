@@ -6,7 +6,7 @@
 //! address under the route), in a template ([`crate::topical`]); the site's navigation,
 //! and the screen drawn where no page is. [`checked`] refuses one in a
 //! sentence, and [`matched`] finds the page an address is, both as the
-//! client does (`ui/src/designsite.ts`), case for case
+//! client does (the classic client's `src/designsite.ts`), case for case
 //! (`designsitecases.json`).
 //!
 //! ```json

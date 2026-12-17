@@ -5,7 +5,7 @@
 //! it: the first `first` of it come with the board, and the rest a window
 //! at a time as the reader asks for more. Which rows come first is the
 //! column's order ([`Lane`]): as placed, newest first, by priority or by
-//! the day due, as the client orders a column (`ui/src/lanes.ts`, `SORTS`).
+//! the day due, as the client orders a column (the classic client's `src/lanes.ts`, `SORTS`).
 //! A long column as placed is shown from where rows arrive, its foot,
 //! newest first ([`Lane::shown`]): what was put there last is what is
 //! looked for, and more is read on at its foot from there.

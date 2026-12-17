@@ -1,8 +1,8 @@
 //! A page's blocks styled from its design library (card 1221, spec 1246 q5
 //! and q10): the keys at the top of a section, of columns and of cards, each
 //! a token of the library with an override at each of its widths, read as
-//! the client reads them (`ui/src/blockstyles.ts`), case for case
-//! (`ui/src/blockstylecases.json`): first as written, then against the
+//! the client reads them (the classic client's `src/blockstyles.ts`), case for case
+//! (`crates/kernel/tests/cases/blockstylecases.json`): first as written, then against the
 //! library where there is one. A key that does not read is kept as written
 //! and said in a sentence (`mw page blocks`, a site's publish), and drawn as
 //! if it were not there.

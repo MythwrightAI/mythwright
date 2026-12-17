@@ -1,5 +1,5 @@
 //! A view's filter (`windowed::window::filter`), case for case with the
-//! client (`ui/src/filtercases.json`): what each condition shows, as a row
+//! client (`crates/windowed/tests/cases/filtercases.json`): what each condition shows, as a row
 //! in hand is checked and as the database checks it, the days a word comes
 //! to, and the day it is where the reader is.
 
