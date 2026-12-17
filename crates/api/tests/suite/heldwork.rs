@@ -193,3 +193,46 @@ async fn a_safe_stop_lets_the_agent_finish_its_turn_and_begins_nothing_after_it_
     moved(&rig, &other, "review", asked).await;
     assert_eq!(held.asked("work"), 2, "the finished turn was not begun again");
 }
+
+#[tokio::test]
+async fn the_services_its_work_started_stop_with_it_and_start_again_as_it_goes_on_unless_its_blueprint_keeps_them()
+ {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let (rig, _held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let hosts = "\
+blueprint: hosts
+permissions: [fleet]
+steps:
+  up: { do: service.start, with: { name: shop-web, cmd: IDLES, restart: never } }
+"
+    .replace("IDLES", &crate::standin::cmd(&["idle"]));
+    let said = rig.send("/api/apply", json!({ "source": hosts, "project": "shop", "wait": true })).await;
+    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    let hosting = rig.node().app.hosting.clone();
+    let web = || hosting.services().into_iter().find(|one| one.name == "shop-web").unwrap();
+    let pid = web().pid;
+
+    let (status, now) =
+        press(&rig, &rig.token, json!({ "to": "stopped", "how": "terminate", "wait": true })).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopped")), "{now}");
+    let held = rig.event("project.held", |event| event.data["project"] == "shop").await;
+    assert!(held.data["ended"].to_string().contains("the service `shop-web`"), "{}", held.data);
+    assert!(!web().status.is_up(), "it was stopped");
+
+    let mark = rig.mark();
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    rig.event("service.started", |event| event.seq > mark && event.data["service"] == "shop-web").await;
+    assert!(web().status.is_up() && web().pid != pid, "started again as it was");
+
+    // A blueprint that stops it keeping its services leaves them as they are.
+    let pid = web().pid;
+    let mark = rig.mark();
+    let params = json!({ "project": "shop", "does": "stop", "services": "keep" });
+    rig.send("/api/apply", json!({ "blueprint": "std/pause", "params": params })).await;
+    rig.event("project.held", |event| event.seq > mark && event.data["project"] == "shop").await;
+    assert!(web().status.is_up() && web().pid == pid, "it goes on");
+}

@@ -857,6 +857,8 @@ rests on what a restart does: the project's conductor is halted alone and starte
 - An agent's turn that work asked for is ended and written as queued again (`agents::projectheld`); one a person asked
   for goes on (`turns.person`). No restart is counted.
 - A step waiting to be tried again is taken up as a restart takes it: it waits its time again, with no try spent.
+- The services the project started are stopped (`hosting::holding`), their names kept first (`services.held` beside
+  the factory's rows), and started again as it goes on; not where the hold says `keeps_services`.
 - A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.
 
 The runner's `plays/held.rs` holds the project at every place of a play and starts it again, and `plays/choices.rs`

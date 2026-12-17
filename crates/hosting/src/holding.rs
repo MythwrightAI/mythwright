@@ -8,8 +8,11 @@
 //! was gone for another reason is a step that failed. A step that says
 //! `finish: true` was waited for before this.
 //!
-//! What a project hosts is left as it is: a service is what its work made, and
-//! goes on as it does without the daemon.
+//! The services a project started are stopped with it, where its hold says so
+//! (`keeps_services` not set), and started again as it goes on. Which were
+//! stopped is kept beside the factory's rows before they are, so that a
+//! daemon started in between starts each again once: one stopped by a person
+//! meanwhile is not among them.
 
 use std::time::Duration;
 
@@ -64,13 +67,18 @@ impl AroundHold for Holds {
         let (hosting, engine) = (self.hosting.clone(), self.engine.upgrade());
         Box::pin(async move {
             let Some(engine) = engine else { return Vec::new() };
-            hosting.end_steps_of(&engine, &project).await
+            let mut ended = hosting.end_steps_of(&engine, &project).await;
+            if !engine.hold_of(&project).is_some_and(|hold| hold.keeps_services) {
+                ended.extend(hosting.stop_services_of(&project).await);
+            }
+            ended
         })
     }
 
-    fn goes_on(&self, _project: String) -> BoxFut<'static, ()> {
-        // Each step's program is begun by the step, as it is taken up.
-        Box::pin(async {})
+    fn goes_on(&self, project: String) -> BoxFut<'static, ()> {
+        // Each step's program is begun by the step, as it is taken up; the services are begun here.
+        let hosting = self.hosting.clone();
+        Box::pin(async move { hosting.services_go_on(&project).await })
     }
 }
 
@@ -108,4 +116,60 @@ impl Hosting {
         }
         ended
     }
+
+    /// Stops the services `project` started, each said in words; which they were is kept first.
+    async fn stop_services_of(&self, project: &str) -> Vec<String> {
+        let up: Vec<String> = self
+            .services()
+            .into_iter()
+            .filter(|service| service.project.as_deref() == Some(project) && service.status.is_up())
+            .map(|service| service.name)
+            .collect();
+        if up.is_empty() {
+            return Vec::new();
+        }
+        let mut kept = self.held_services(project).await;
+        kept.extend(up.iter().cloned());
+        kept.sort();
+        kept.dedup();
+        let _ = self.inner.journal.kv_set(HELD_SERVICES, project, &json!(kept)).await;
+        let mut stopped = Vec::new();
+        for name in up {
+            if self.stop_service(&name).await {
+                stopped.push(format!("the service `{name}`, started again as it goes on"));
+            }
+        }
+        stopped
+    }
+
+    /// The services stopped with `project`'s work, by name.
+    async fn held_services(&self, project: &str) -> Vec<String> {
+        let kept = self.inner.journal.kv_get(HELD_SERVICES, project).await.ok().flatten();
+        kept.and_then(|kept| serde_json::from_value(kept).ok()).unwrap_or_default()
+    }
+
+    /// Starts again the services stopped with `project`'s work, as they were started; then nothing more is kept of them.
+    async fn services_go_on(&self, project: &str) {
+        for name in self.held_services(project).await {
+            let Some(service) = self.service(&name).filter(|service| !service.state.borrow().status.is_up())
+            else {
+                continue;
+            };
+            let (process, cwd) = (service.process.clone(), service.cwd.clone());
+            let project = service.project.clone();
+            if let Err(err) =
+                self.start_service(&name, &process, project.as_deref(), service.spec.clone(), cwd).await
+            {
+                let why = format!(
+                    "it was stopped with its project's work, and did not start again: {}",
+                    err.message
+                );
+                self.announce(&service, "service.failed", json!({ "reason": why })).await;
+            }
+        }
+        let _ = self.inner.journal.kv_set(HELD_SERVICES, project, &Value::Null).await;
+    }
 }
+
+/// Where the services stopped with a project's work are kept, by the project.
+const HELD_SERVICES: &str = "services.held";

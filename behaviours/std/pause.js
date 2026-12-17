@@ -23,6 +23,7 @@ var meta = {
     { name: "project", kind: "text", sentence: "The project whose work it is." },
     { name: "does", kind: "text", default: "stop", sentence: "`stop`, or `start` to have it go on." },
     { name: "how", kind: "text", default: "terminate", sentence: "`terminate` cuts what is at work now; `safe` lets it finish." },
+    { name: "services", kind: "text", default: "stop", sentence: "`stop`, the services its work started stopped with it and started again after; or `keep`." },
     { name: "for", kind: "text", default: "", sentence: "How long it is stopped, such as `1h`; until somebody starts it, if empty." },
     { name: "by", kind: "text", default: "", sentence: "Who pressed, as an actor; whoever applied it, if empty." },
     { name: "by_name", kind: "text", default: "", sentence: "What they are called." },
@@ -35,7 +36,7 @@ var meta = {
     {
       name: "stopped_until_somebody_starts_it",
       view: { about: { project: "shop", does: "stop", by: "user:ada", by_name: "Ada" }, done: [] },
-      answer: { do: [{ key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "terminate", for: "", by: "user:ada", by_name: "Ada", through: "" } }] },
+      answer: { do: [{ key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "terminate", services: "stop", for: "", by: "user:ada", by_name: "Ada", through: "" } }] },
     },
     {
       name: "over_once_it_is_stopped",
@@ -46,7 +47,7 @@ var meta = {
       name: "stopped_for_an_hour_it_waits",
       view: { about: { project: "shop", does: "stop", how: "safe", for: "1h" }, done: [{ key: "hold", do: "project.hold", status: "ended", output: { held: true } }] },
       answer: { do: [
-        { key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "safe", for: "1h", by: "", by_name: "", through: "" } },
+        { key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "safe", services: "stop", for: "1h", by: "", by_name: "", through: "" } },
         { key: "wait", must: true, do: "wait", with: { for: "1h" } },
       ] },
     },
@@ -57,7 +58,7 @@ var meta = {
         { key: "wait", do: "wait", status: "ended", output: { timed_out: false } },
       ] },
       answer: { do: [
-        { key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "safe", for: "1h", by: "", by_name: "", through: "" } },
+        { key: "hold", must: true, do: "project.hold", with: { project: "shop", how: "safe", services: "stop", for: "1h", by: "", by_name: "", through: "" } },
         { key: "wait", must: true, do: "wait", with: { for: "1h" } },
         { key: "release", must: true, do: "project.release", with: { project: "shop", by: "", by_name: "" } },
       ] },
@@ -78,7 +79,7 @@ function next(view) {
   var release = { key: "release", must: true, do: "project.release", with: { project: about.project, by: by, by_name: called } };
   if (about.does === "start") return ended.release ? { end: "started" } : { do: [release] };
   var hold = { key: "hold", must: true, do: "project.hold", with: {
-    project: about.project, how: about.how || "terminate", for: about.for || "", by: by, by_name: called, through: about.through || "",
+    project: about.project, how: about.how || "terminate", services: about.services || "stop", for: about.for || "", by: by, by_name: called, through: about.through || "",
   } };
   if (!ended.hold) return { do: [hold] };
   if (!about.for) return { end: "stopped" };

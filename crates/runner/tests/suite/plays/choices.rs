@@ -114,6 +114,7 @@ fn hold(how: How) -> Hold {
         by_name: "Ada".into(),
         through: None,
         until: None,
+        keeps_services: false,
     }
 }
 

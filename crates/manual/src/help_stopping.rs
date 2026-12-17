@@ -55,8 +55,10 @@ finish first, and is said. `--safe` lets everything at work finish, agents'
 turns among it, and begins nothing new. `--terminate` given while a safe stop
 waits cuts at once. With nothing at work, it stops with no question.
 
-What is never stopped: what a person asks an agent themself, messages, the
-board, pages, tables, files and the API. It stays stopped over a restart of
+The services its work started are stopped with it, and started again as it
+goes on, unless `std/pause` is told `services: keep`. What is never stopped:
+what a person asks an agent themself, messages, the board, pages, tables,
+files and the API. It stays stopped over a restart of
 the daemon. `--for 1h` starts it again after an hour; `--no-wait` answers
 once nothing new begins, without waiting for what finishes. `work start` asked
 while it is being stopped cuts nothing more, and goes on.

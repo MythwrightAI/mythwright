@@ -80,6 +80,9 @@ pub struct Hold {
     /// Until when, where it was said.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<i64>,
+    /// Whether the services its work started go on while it is stopped, as the blueprint that stopped it says.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keeps_services: bool,
 }
 
 /// A step under way as its project is held, and what its action had kept to be taken up from.

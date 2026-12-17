@@ -48,7 +48,16 @@ pub fn stand_ins(registry: &mut Registry, shared: &Arc<Shared>) {
 
 fn hold(stands: Stands) -> Hold {
     let (by, by_name) = ("user:ada".into(), "Ada".into());
-    Hold { stands, how: runner::How::Terminate, since: 0, by, by_name, through: None, until: None }
+    Hold {
+        stands,
+        how: runner::How::Terminate,
+        since: 0,
+        by,
+        by_name,
+        through: None,
+        until: None,
+        keeps_services: false,
+    }
 }
 
 fn one(key: &str, does: &str, with: Value) -> Value {

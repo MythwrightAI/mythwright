@@ -93,6 +93,7 @@ pub fn register(registry: &mut Registry) {
         )
         .required("project", T::String, "the project, by its id")
         .arg("how", T::String, "`terminate` or `safe`; `terminate` if nothing is said")
+        .arg("services", T::String, "`stop`, the services its work started stopped with it, or `keep`; `stop` if nothing is said")
         .arg("for", T::Any, "how long it is stopped, as `1h`, which is said wherever it is shown; nothing for no end said")
         .arg("by", T::String, "who pressed, of a press the factory's conductor does this for")
         .arg("by_name", T::String, "what they are called")
@@ -107,7 +108,12 @@ pub fn register(registry: &mut Registry) {
                 let lasts = lasts(args.get("for").and_then(Value::as_str)).map_err(failed)?;
                 let how = how(args.get("how").and_then(Value::as_str)).map_err(failed)?.unwrap_or_default();
                 let by = By::of_step(&cx, &args);
-                let held = hold(cx.engine(), &project, &by, how, lasts).await.map_err(failed)?;
+                let keeps = match args.get("services").and_then(Value::as_str).unwrap_or("stop") {
+                    "keep" => true,
+                    "stop" | "" => false,
+                    other => return Err(failed(Error::invalid(format!("`{other}` is not `stop` or `keep`")))),
+                };
+                let held = hold(cx.engine(), &project, &by, (how, keeps), lasts).await.map_err(failed)?;
                 Ok(json!({ "held": held }))
             })
         },
@@ -153,7 +159,13 @@ fn lasts(said: Option<&str>) -> Result<Option<u64>> {
     }
 }
 
-async fn hold(engine: &Engine, project: &str, by: &By, how: How, lasts: Option<u64>) -> Result<bool> {
+async fn hold(
+    engine: &Engine,
+    project: &str,
+    by: &By,
+    (how, keeps): (How, bool),
+    lasts: Option<u64>,
+) -> Result<bool> {
     let now = engine.journal().now_ms();
     let hold = Hold {
         stands: Stands::Holding,
@@ -163,6 +175,7 @@ async fn hold(engine: &Engine, project: &str, by: &By, how: How, lasts: Option<u
         by_name: by.name.clone(),
         through: by.through.clone(),
         until: lasts.map(|ms| now + ms as i64),
+        keeps_services: keeps,
     };
     engine.hold(project, hold).await
 }
@@ -238,7 +251,7 @@ pub async fn stop(
         move |hold: Option<&Hold>| hold.is_some_and(|hold| hold.stands != Stands::GoingOn && hold.how == how);
     let begun = pressed(engine, project, params, wanted).await;
     if !begun {
-        hold(engine, project, by, how, ms).await?;
+        hold(engine, project, by, (how, false), ms).await?;
     }
     if wait {
         stopped(engine, project).await;
