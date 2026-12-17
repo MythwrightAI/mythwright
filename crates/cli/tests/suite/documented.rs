@@ -111,6 +111,7 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_members.rs",
         "help_desktop.rs",
         "help_stopping.rs",
+        "help_factory.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -473,6 +474,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "history"),
     // What the factory's bot did lately (`bots history`), beside everything's history (`history`).
     ("bots", "history"),
+    // How long the Trash keeps things, read among the factory's settings (`factory trash`), beside the Trash itself.
+    ("factory", "trash"),
     // A file at the tip of a card's branch (`board file`), as its review shows it, beside a project's files (`file`).
     ("board", "file"),
     ("channel", "docs"),

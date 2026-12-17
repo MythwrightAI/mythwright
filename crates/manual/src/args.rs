@@ -23,6 +23,8 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // A clock of twelve hours or of twenty-four (`clock --hours 24h`).
+    "hours",
     // The id a project is to have (`project rename --id`).
     "id",
     // How long a grant lasts and how many uses it holds (`grant give`), and the grant a post is made under (`post --grant`).

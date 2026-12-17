@@ -796,7 +796,7 @@ ceilings, one test binary per crate) are at the end.
   and a workspace's graph (`revised`), a process and a pipeline in
   detail (`stepped`), one's themes and appearance (`themed`), a request
   of the API saved (`requestkept`), setups and starts (`setupkept`), a
-  card among boards (`crossed`), what is said in channels and by the factory's bot (`spoken`) and elevating; with the client every command asks the daemon through
+  card among boards (`crossed`), what is said in channels and by the factory's bot (`spoken`), the factory's own settings and one's clock (`factoried`) and elevating; with the client every command asks the daemon through
   (`client`, `joined`, `profiled`) and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under

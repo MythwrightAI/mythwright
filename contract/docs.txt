@@ -282,6 +282,7 @@ page commands/board.md
 page commands/bots.md
 page commands/caller.md
 page commands/channel.md
+page commands/clock.md
 page commands/code.md
 page commands/compare.md
 page commands/conductor.md
@@ -300,6 +301,7 @@ page commands/emit.md
 page commands/emoji.md
 page commands/events.md
 page commands/example.md
+page commands/factory.md
 page commands/file.md
 page commands/flag.md
 page commands/fleet.md
@@ -831,6 +833,7 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/clock.md
 page help/closed.md
 page help/code.md
 page help/columns.md
@@ -852,6 +855,7 @@ page help/environment.md
 page help/events.md
 page help/example.md
 page help/extension.md
+page help/factory.md
 page help/file.md
 page help/flag.md
 page help/folders.md

@@ -18,6 +18,7 @@ mod help_copies;
 mod help_desktop;
 mod help_elevated;
 mod help_envs;
+mod help_factory;
 mod help_first;
 mod help_folders;
 mod help_granted;

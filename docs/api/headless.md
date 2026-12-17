@@ -83,28 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 14. Factory settings set once
-
-| Route | What it is for |
-|---|---|
-| `GET /api/experiments` | Unfinished features, and which are on. |
-| `PUT /api/experiments/{name}` | One turned on or off. |
-| `POST /api/system/across` | What every page says across its top. |
-| `GET /api/system/elevation` | How long elevated access lasts. |
-| `PUT /api/system/elevation` | The same, changed. |
-| `PUT /api/system/views` | Whether the factory keeps who looks at what. |
-| `GET /api/me/views` | The same, for oneself. |
-| `PUT /api/me/views` | The same, changed. |
-| `GET /api/agents/requests/kept` | How long Agent requests are kept. |
-| `PUT /api/agents/requests/kept` | The same, changed. |
-| `PUT /api/clock` | One's time zone and clock; `mw study` reads them. |
-| `GET /api/icons` | The site icons kept. |
-| `PUT /api/icons/fetching` | Whether site icons are fetched. |
-| `GET /api/client/frames/kept` | Whether the client's frame timings are kept. |
-| `PUT /api/client/frames/kept` | The same, changed. |
-| `GET /api/system/trash` | How long the Trash keeps things; `mw trash --keep` sets it. |
-| `GET /api/profile/vars` | The profile's variables; `mw profile set` and `unset` change them. |
-
 ### 15. Seldom wanted
 
 | Route | What it is for |

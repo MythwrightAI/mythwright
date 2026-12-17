@@ -312,6 +312,8 @@ async fn act(args: &Args) -> ExitCode {
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
+        "factory" => commanded::factoried::factory(&client, args).await,
+        "clock" => commanded::factoried::clock(&client, args).await,
         "bots" if matches!(args.word(1), Some("history" | "holds")) => {
             commanded::spoken::bots(&client, args).await
         }

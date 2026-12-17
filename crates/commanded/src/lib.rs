@@ -10,7 +10,7 @@
 //! pipeline in detail (`stepped`), one's themes and
 //! appearance (`themed`), a request of the API saved (`requestkept`), setups
 //! and starts (`setupkept`), a card among boards (`crossed`), what is said in channels and by the factory's bot
-//! (`spoken`), and elevating
+//! (`spoken`), the factory's own settings set once and one's clock (`factoried`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -41,6 +41,7 @@ pub mod emojied;
 pub mod environs;
 pub mod extensions;
 pub mod external;
+pub mod factoried;
 pub mod flagged;
 pub mod followed;
 pub mod follows;
