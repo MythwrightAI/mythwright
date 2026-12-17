@@ -162,7 +162,10 @@ try {
 
   // ---- To-do list in Turn into on the bar over words chosen: on a line of text it makes one, and Text takes it away
   const turnInto = async (words, name) => {
-    await writer.locator('p', { hasText: words }).last().dblclick();
+    // The line's words chosen by the keyboard, as the bar is shown for words chosen however they were.
+    await writer.locator('p', { hasText: words }).last().click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+Home');
     const bar = page.locator('.select-bar:not([hidden])');
     await bar.waitFor();
     await bar.getByRole('button', { name: 'Turn into', exact: true }).click();
@@ -174,6 +177,9 @@ try {
   await turnInto('After.', 'Text');
   await writer.locator(':scope > p', { hasText: 'After.' }).waitFor();
   expect('Text in Turn into to make it text again', (await todoOf('After.')) === undefined);
+  // The words still chosen keep the bar over them: Escape puts it away, as it is put away anywhere.
+  await page.keyboard.press('Escape');
+  await page.locator('.select-bar:not([hidden])').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/todo-1-made.png` });
 
   // ---- ticked by a press on its box, and by Ctrl and Enter; its words struck and faint
