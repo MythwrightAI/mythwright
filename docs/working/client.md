@@ -1305,6 +1305,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
   which is the inbox's notification dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
   `propsdetails.mjs` reads it by its computed colour.
+- **A switch stands level with its name** (the owner, 2026-12-17). Its middle is on the middle of its name's
+  capitals, in a list's row (a `dt` and the `dd` holding it), a form's flag and a switch's own words. The name's box
+  is trimmed to its capitals (`text-box: trim-both cap alphabetic`, `table.css`), so this holds in any font.
+- A switch is sized by `--tall` whole, its width and knob too, so its knob is in its track's middle at every
+  density. A browser without `text-box` (Firefox) draws the switch about a pixel under the capitals, as before.
+  `switchlevel.mjs` holds it by the boxes.
 - Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
   pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
   (`.card-link`, `.path-link`, `.page-link`, `.page-card-open`, a document's `a` inside `#app .page`, a page's

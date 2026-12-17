@@ -227,13 +227,26 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    column wraps in it; drawn where nothing says a width, the switch stands just past its own name. */
 .flag-field { grid-template-columns: minmax(0, var(--flag-column, max-content)) auto; justify-content: start; align-items: center; column-gap: 8px; row-gap: 0; min-height: calc(30px * var(--tall)); }
 .flag-field > .flag-name { min-width: 0; overflow-wrap: anywhere; }
-/* On or off, as a switch. */
-.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 30px; height: calc(18px * var(--tall)); padding: 0; border: 0; border-radius: calc(9px * var(--round)); background: var(--bg3); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: pointer; transition: background 0.12s; }
-.switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.12s; }
+/* On or off, as a switch: as tall as a control is at the look's density (`--tall`), and as wide and its knob as large
+   by the same measure, so that the knob is in the track's middle at every density (it stood 4px above it at Roomy). */
+.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: calc(30px * var(--tall)); height: calc(18px * var(--tall)); padding: 0; border: 0; border-radius: calc(9px * var(--tall) * var(--round)); background: var(--bg3); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: pointer; transition: background 0.12s; }
+.switch::after { content: ""; position: absolute; left: calc(2px * var(--tall)); top: calc(2px * var(--tall)); width: calc(14px * var(--tall)); height: calc(14px * var(--tall)); border-radius: 50%; background: var(--text); transition: transform 0.12s; }
 /* On is said by the words' own colour, as a tick is, never the accent: orange is the bell's dot, the rail's mark and a
    chosen tab's line alone (the owner, 2026-12-03). */
 .switch:checked { background: var(--text); box-shadow: none; }
-.switch:checked::after { transform: translateX(12px); background: var(--bg0); }
+.switch:checked::after { transform: translateX(calc(12px * var(--tall))); background: var(--bg0); }
+/* A switch stands level with its name (the owner, 2026-12-17: "this dial is vertically aligned with its property"):
+   wherever a list's row (a `dt` and its `dd`), a form's flag or a switch's words hold one, the name and the switch stand
+   in the row's middle, and the name's box is its capitals alone (`text-box`), so that the middle of its capitals, which
+   is what the eye reads as a name's middle, is the switch's whatever the font. Its box was the font's whole height,
+   whose room for what hangs below the line set the switch a pixel or more under the capitals. The name of a row in
+   Details keeps room round its capitals (`padding-block`), since it cuts off what overflows it. `switchlevel.mjs`. */
+dt:has(+ dd .switch), dt:has(+ dd .switch) + dd { align-self: center; }
+dt:has(+ dd .switch) + dd { align-items: center; }
+@supports (text-box: trim-both cap alphabetic) {
+  dt:has(+ dd .switch) { padding-block: 0.3em; text-box: trim-both cap alphabetic; }
+  :is(.flag-field > .flag-name, .discussion-switch > span) { text-box: trim-both cap alphabetic; }
+}
 
 /* The views saved of a table: a tab each, under what the table is called. */
 /* No line under the tabs: the one that is showing is marked by its own, and a rule across the page under them and another over the heads boxed the table in twice. */

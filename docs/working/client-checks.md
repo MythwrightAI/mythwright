@@ -748,6 +748,7 @@ itself.
 | `docpeek.mjs` | A library's document peeked at in the drawer (card 872). |
 | `rowpage.mjs` | A row's page; a row of a table people write opened from its Open in the drawer beside its table (card 1114). |
 | `rowprops.mjs` | A row's properties changed in place, with no Save (card 1131). |
+| `switchlevel.mjs` | Each switch's middle on the middle of its name's capitals and its knob in its track's middle, at Compact, Balanced and Roomy: a row's properties in its drawer and its tab (and at 390), a document's Details (Public, Web page, Discussion), a new card's form. |
 | `propsorder.mjs` | A table's properties in an order people choose (card 1138). |
 | `toolsaway.mjs` | The » at the start of a channel's Tools panel's row of tabs, by boxes (card 873). |
 | `lightly.mjs` | A row's drawer, a table's Tools panel and a channel's coming and going lightly, read off the animations asked for and every frame drawn (card 874). |
