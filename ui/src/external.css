@@ -91,3 +91,5 @@ details.add-folded[open] > summary { margin-bottom: 10px; }
 .program-mode-head .about-mark-press { width: auto; height: auto; padding: 0 4px; }
 /* Opened from the left of a dialog, its words lie to the right of the ?, inside what clips the dialog. */
 .program-mode .about-mark-said { left: 0; right: auto; }
+/* A project's page and its board while its work is stopped (decision 0048, `views/stopwork.tsx`): said in the colour a warning is drawn in, Start beside it. */
+.work-stopped { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--warn); font-size: calc(13px * var(--size)); }

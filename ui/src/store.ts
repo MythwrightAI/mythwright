@@ -614,6 +614,8 @@ stream.on(['project.created', 'project.removed', 'project.trusted', 'project.unt
 
 // A project put elsewhere in the side panel (card 1476): where is read with the projects, as its reader may see it.
 stream.on('project.drawn', () => projectsChanged());
+// Its work stopped, or started again (decision 0048): how it stands is read with the projects.
+stream.on(['project.holding', 'project.held', 'project.going_on'], () => projectsChanged());
 // A project called something else, and a table: what the event says is what it is called, with nothing read again.
 stream.on('project.renamed', (event) => {
   projects.value = projects.value.map((one) => (one.id === event.data.project ? { ...one, name: event.data.name } : one));

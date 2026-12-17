@@ -1,6 +1,7 @@
 // The daemon's API: one function per thing the client asks for, and the
 // shapes of what comes back. Nothing here keeps state.
 
+import type { WorkStopped } from './workstopped.ts';
 import type { Holding } from './holding.ts';
 import type { Decided } from './decided.ts';
 import type { BoardRules } from './rules.ts';
@@ -145,6 +146,8 @@ export interface Project {
   /** The project it is drawn under in the side panel, and the group it is drawn in, each empty where it is not (card 1476): wherever its folder is. A daemon from before says neither. */
   under?: string;
   group?: string;
+  /** Its work is stopped for a while (decision 0048, `workstopped.ts`); nothing while it goes on. */
+  stopped?: WorkStopped;
 }
 export interface Entry {
   path: string;

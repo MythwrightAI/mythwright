@@ -10,6 +10,7 @@
 // something said. Its files are a page of their own (`repo.tsx`), under
 // the project in the side panel.
 
+import { WorkIsStopped } from './stopwork.tsx';
 import { namesOf } from '../envsheld.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -121,6 +122,7 @@ export function ProjectHome({ id }: { id: string }) {
         <Titled>
           <h1>{project.name}</h1>
           <NotTrusted project={id} />
+          <WorkIsStopped project={id} />
           <code class="faint truncate">{project.path}</code>
           {made && <span class="muted project-made">{made}</span>}
         </Titled>

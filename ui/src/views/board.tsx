@@ -9,6 +9,7 @@
 // the standard fleet has a card worked when it reaches `ready` and its
 // turn has come.
 
+import { WorkIsStopped } from './stopwork.tsx';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -684,6 +685,7 @@ export function BoardView({ project }: { project: string }) {
             {projectName(project)} {headWord(project, 'board', 'board')}
           </h1>
           <ThingWas project={project} thing="board" />
+          <WorkIsStopped project={project} />
           <span class="muted">{items.length < board.items.length ? `${items.length} of ` : ''}{cardsAll === 1 ? '1 card' : `${cardsAll} cards`}</span>
           {where && (
             <span class="faint" title={where.more}>
