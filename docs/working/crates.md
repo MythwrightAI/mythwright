@@ -44,7 +44,8 @@ ceilings, one test binary per crate) are at the end.
   installation's secret, its keys, the Noise handshake, sealed frames),
   and the check of an Ed25519 signature somebody outside made (`signed`).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
-  re-export it.
+  re-export it. Its suite pins its formats as bytes (`tests/suite/pinned/`)
+  and shakes hands against a second writing of them by hand with `snow`.
 - **`work`**: how a factory's work is given out and taken up, as plain
   values and functions of them, each with a table of cases in its suite:
   what a card keeps (`cards`), what a column asks before a thing is taken

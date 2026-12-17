@@ -1748,6 +1748,10 @@ session. So whoever could have a command run could be the owner.
   `gateway::own` and `gateway::sealed` re-export it. A pair other than a
   device and its hub handshakes under its own words
   (`sealed::offer_for`, `hear_for`), never `DEVICE_AND_HUB`.
+- What a link says and keeps is pinned as bytes in `link`'s suite
+  (`crates/link/tests/suite/pinned/`): both versions' transcripts, a frame,
+  the keys made from a seed, a value kept sealed. Those files are never
+  written again: a change of format comes as a new version beside the old.
 - A session counts once the device has spoken in it (`Door::proved`): the
   first handshake message can be replayed by anyone, so ending a session
   on a handshake alone would let a stranger end it.

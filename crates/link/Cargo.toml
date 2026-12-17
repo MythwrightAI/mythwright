@@ -11,7 +11,9 @@ license.workspace = true
 workspace = true
 
 [lib]
-# Its tests are the gateway's, which is what makes links of it.
+# All tests live in tests/suite: its formats pinned as bytes, and handshakes
+# and sessions against a second writing by hand. The gateway's suite drives
+# it as a device and its hub.
 test = false
 doctest = false
 
@@ -27,3 +29,14 @@ getrandom = { workspace = true }
 reqwest = { workspace = true }
 rustls = { workspace = true }
 rustls-platform-verifier = { workspace = true }
+
+[dev-dependencies]
+snow = { workspace = true }
+aws-lc-rs = { workspace = true }
+chacha20poly1305 = { workspace = true }
+sha2 = { workspace = true }
+getrandom = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite/main.rs"
