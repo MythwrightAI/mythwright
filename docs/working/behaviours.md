@@ -4144,6 +4144,34 @@ field for a command, and giving it one is a new version of `std/board`.
 
 **Tested** by the API suite's `milestoned.rs`.
 
+## As built: workers the factory does not start, watched (`std/watch-workers`, card 1633)
+
+The factory keeps no turn of an outside agent, so nothing else notices one
+that sits idle. `std/watch-workers` 1 looks at the boards it watches and
+tells whoever `tell` names, once, by `inbox.tell`. It moves nothing.
+
+- **Ready**: a watched worker has a card in a `waiting` column it can begin
+  and none in a `working` one, on any board watched, for `ready_for`. A card
+  whose `after` is not done (`board.after`) is no work waiting.
+- **Idle**: a worker in `on_duty` has nothing begun and nothing it can
+  begin, for `idle_for`. A held card it has is named in the line.
+- **An episode** is one a worker and a rule, kept with the instance
+  (`episodes`: when it began, whether it was told). Its while is waited
+  out by a `std/later` child (`due-<episode>`), stopped as it ends.
+- **It looks** as it is turned on (its own `instance.active`), as the daemon
+  starts (`system.started`), as a timer ends, and as a card of a watched
+  board is given, added, removed or moves into a column it reads.
+- **Its time** is the `ts` of what it heard: a while is counted from when it
+  was first seen, never from before it was turned on.
+- **Once**: a line is told with `once` of the episode and when it began, so
+  a restart, a read or another look tells nothing more. A telling that
+  failed is not kept as told, and the next look tries it again.
+
+`board.list` hands each card's `assignee` for it. Quiet (no word on a card
+in Doing) and Review (a hand-back waiting) are the next entries of its
+`RULES`, keyed by project, card and move. **Tested** by its cases and the
+API suite's `outsideworkers.rs`.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
