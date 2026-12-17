@@ -11,6 +11,7 @@
 //! so that the test says when the connection closes.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use api::Node;
 use serde_json::{Value, json};
@@ -124,4 +125,56 @@ async fn writes_held_by_a_start_that_fails_after_taking_up_are_let_go_of_as_fail
     rig.start().await;
     let query = journal::EventQuery { topics: "shop.left,shop.waited".into(), ..Default::default() };
     assert!(rig.said(query).await.is_empty(), "a write held by a start that failed did nothing");
+}
+
+/// A route that counts each time it is run, behind the door a start holds (`resuming::holds`), as the node puts it.
+fn behind_the_door(resuming: Arc<api::resuming::Resuming>, ran: Arc<AtomicUsize>) -> axum::Router {
+    let counted = move || {
+        let ran = ran.clone();
+        async move {
+            ran.fetch_add(1, Ordering::SeqCst);
+            "done"
+        }
+    };
+    let door = move |request: axum::extract::Request, next: axum::middleware::Next| {
+        let resuming = resuming.clone();
+        async move { api::resuming::holds(&resuming, request, next).await }
+    };
+    axum::Router::new()
+        .route("/write", axum::routing::post(counted.clone()).get(counted))
+        .layer(axum::middleware::from_fn(door))
+}
+
+/// What the door answers `method` with, sent once.
+async fn asked_at_the_door(router: axum::Router, method: &str) -> u16 {
+    let request =
+        axum::extract::Request::builder().method(method).uri("/write").body(axum::body::Body::empty());
+    let answer = tower::ServiceExt::oneshot(router, request.unwrap()).await.unwrap();
+    answer.status().as_u16()
+}
+
+#[tokio::test]
+async fn a_write_that_reaches_the_door_after_a_start_failed_is_refused_and_never_run() {
+    // Ended as failed, as a step of the start that fails says; and as failed by dropping what settles it, as a start
+    // that returns early or is dropped does. A write that comes to the door after either is refused, and not run.
+    let said = Arc::new(api::resuming::Resuming::default());
+    said.ends(Err("a step failed".to_string()));
+    let dropped = Arc::new(api::resuming::Resuming::default());
+    drop(dropped.settling());
+    for (how, resuming) in [("said failed", said), ("its settling dropped", dropped)] {
+        let ran = Arc::new(AtomicUsize::new(0));
+        let router = behind_the_door(resuming, ran.clone());
+        assert_eq!(asked_at_the_door(router.clone(), "POST").await, 503, "a write after a start {how}");
+        assert_eq!(ran.load(Ordering::SeqCst), 0, "a write after a start {how} is never run");
+        // What is read is answered as it always was.
+        assert_eq!(asked_at_the_door(router, "GET").await, 200, "a read after a start {how}");
+        assert_eq!(ran.load(Ordering::SeqCst), 1);
+    }
+
+    // A start that is up lets a write through, once.
+    let up = Arc::new(api::resuming::Resuming::default());
+    up.settling().up();
+    let ran = Arc::new(AtomicUsize::new(0));
+    assert_eq!(asked_at_the_door(behind_the_door(up, ran.clone()), "POST").await, 200);
+    assert_eq!(ran.load(Ordering::SeqCst), 1);
 }

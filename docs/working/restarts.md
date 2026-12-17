@@ -424,8 +424,10 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   done all the same, held at the door or not. Checked by `leaving.rs`.
 - However a start ends short of up, by an error at any step after it
   answers or by being dropped, what it holds at the door is let go of as
-  failed and does nothing (`resuming::Settling`). Checked by `leaving.rs`,
-  with a start told to fail after taking up (`Held::fails_late`).
+  failed and does nothing (`resuming::Settling`). So is one that comes to
+  the door after: only a start that came up lets writes past at once
+  (`Resuming::is_up`). Checked by `leaving.rs`, with a start told to fail
+  after taking up (`Held::fails_late`), and at the door itself.
 - A start says where its time went (`served::started`, card 862): each
   phase is marked as it ends (`Phases::mark`, `Resuming::mark` once the
   node is made), those before it answers apart from those after. The

@@ -65,6 +65,8 @@ pub struct Resuming {
     /// Once it is over: what it came to, an error where it failed.
     over: Mutex<Option<Result<(), String>>>,
     ended: AtomicBool,
+    /// Whether it came out well: only then is a write let through at once.
+    up: AtomicBool,
     told: tokio::sync::Notify,
     /// Where a test holds the start, told of each request held.
     held: OnceLock<Arc<Held>>,
@@ -104,7 +106,9 @@ impl Resuming {
 
     /// Says it is over, as it came out, and lets through what waited.
     pub fn ends(&self, came: Result<(), String>) {
+        let up = came.is_ok();
         *self.over.lock().expect("resuming lock") = Some(came);
+        self.up.store(up, Ordering::SeqCst);
         self.ended.store(true, Ordering::SeqCst);
         self.told.notify_waiters();
     }
@@ -118,6 +122,12 @@ impl Resuming {
     /// Whether it is over.
     pub fn is_over(&self) -> bool {
         self.ended.load(Ordering::SeqCst)
+    }
+
+    /// Whether it is over and came out well: what a write is let through at once by. One over and failed is not
+    /// up, and a write that comes to the door after it is refused as one held was.
+    pub fn is_up(&self) -> bool {
+        self.up.load(Ordering::SeqCst)
     }
 
     /// Waits until it is over, and says how it came out.
@@ -206,7 +216,7 @@ fn changes(request: &Request) -> bool {
 /// Holds what may change anything until the daemon has taken up what it
 /// was doing (`resuming`); lets everything else through at once.
 pub async fn holds(resuming: &Resuming, request: Request, next: Next) -> Response {
-    if resuming.is_over() || !changes(&request) {
+    if resuming.is_up() || !changes(&request) {
         return next.run(request).await;
     }
     if let Some(held) = resuming.held.get() {
