@@ -542,6 +542,9 @@ impl Node {
         );
         app.ways.lasting(config.way_lasts_ms);
         app.resuming.keeps(phases.clone());
+        // However the start ends from here short of up, by an error or by being dropped, what it holds is let go of
+        // as failed, never left waiting (`resuming::Settling`).
+        let settling = app.resuming.settling();
         // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
         let kept = app.weak();
         let keeper: requests::actions::Keeper =
@@ -586,6 +589,10 @@ impl Node {
             Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
                 .await?;
         phases.mark("conductors");
+        // A test's start told to fail here fails as one whose last steps fail would (`resuming::Held::fails_late`).
+        if let Some(why) = config.held.as_ref().and_then(|held| held.late()) {
+            return Err(Error::internal(why));
+        }
         // A take approved and not yet made as the daemon stopped, made now that what it applies over runs.
         told::Asks::new(&journal, &studio).reading(&app.engine).settle_taken().await?;
         // Each project's settings files and its rows brought together, for
@@ -673,7 +680,7 @@ impl Node {
             "runs_from": place::runs_from(),
         });
         let _ = journal.emit("system.started", Source::actor("system"), started).await;
-        app.resuming.ends(Ok(()));
+        settling.up();
         let serving = serving.0.take();
         Ok(Node { app, addr, arrived, tasks, serving, opened, had, restarting, made })
     }

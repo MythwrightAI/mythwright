@@ -47,10 +47,16 @@ opens are beside it.
   A service sends neither.
 - While the daemon starts again and takes up what it was doing, what reads
   is answered at once and what changes anything waits until it is done.
-- A request that changes something and was sent whole is done whole, even
-  when the caller closes the connection before the answer comes. Lost
-  answers are read back as events, runs or rows, and an apply sent again
-  under the same key finds the instance already there.
+- A complete, valid request that changes something, received by a running
+  daemon, goes on through its usual handling when its caller closes the
+  connection cleanly before the answer. What it did is read back as events,
+  runs or rows; an apply sent again under the same key finds it there.
+- That is all that is promised. A write that succeeded on the caller's side
+  does not prove the daemon received it. A reset connection, a body cut
+  short, a refused request, a daemon that fails or stops, and an unkeyed
+  request sent twice are each their own case, and none is covered by it.
+- A request held while the daemon takes up is answered as failed, and does
+  nothing, when the start fails.
 
 Bodies are JSON, sent with `Content-Type: application/json`, except where
 a route takes a file's bytes (`PUT /api/projects/{id}/raw`, an attachment),
