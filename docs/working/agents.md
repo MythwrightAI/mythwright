@@ -812,6 +812,13 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   aborts and redoes a merge of the item's branch. A lock in the project's own
   folder is never cleared. New repository changes say what they leave when cut
   off, and whose it is.
+- A place is taken away (`place.clear`, and `place.take` for the item's own)
+  only where it is listed among the repository's worktrees with the item's
+  own branch checked out at that branch's tip (`places::unbranched`). Git
+  removes a clean worktree on no branch without a word, and a commit made
+  there (a rebase an agent stopped part way) would be named by nothing. Any
+  other place is kept for a person (`place_kept`, with why); `discard` alone
+  passes it. Checked by the API suite's `unbranched.rs`.
 - `place.gather` merges in a place detached from its branch and moves the
   branch once, at the end, so a failed merge or a stop leaves the branch
   where it was; called again it first restores what a stop left.

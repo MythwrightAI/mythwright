@@ -11,7 +11,7 @@ use crate::Rig;
 use crate::lanes::{git, rig, shop};
 
 /// Asks one thing of a place of the project's: what it gave, or why it failed.
-async fn asked(rig: &Rig, action: &str, with: &str) -> Result<Value, String> {
+pub(crate) async fn asked(rig: &Rig, action: &str, with: &str) -> Result<Value, String> {
     let source = format!(
         "blueprint: errand\npermissions: [shell]\nsteps:\n  go:\n    do: {action}\n    with: {with}\noutputs:\n  \
          out: ${{steps.go.out}}\n"
@@ -25,7 +25,7 @@ async fn asked(rig: &Rig, action: &str, with: &str) -> Result<Value, String> {
 
 /// `item`'s place made (cut from `from`'s branch where one is said), a
 /// file written in it, and kept as a commit that says `what`.
-async fn worked(rig: &Rig, dir: &Path, item: &str, from: Option<&str>, what: &str) {
+pub(crate) async fn worked(rig: &Rig, dir: &Path, item: &str, from: Option<&str>, what: &str) {
     let from = from.map(|from| format!(", from: {from}")).unwrap_or_default();
     asked(rig, "place.make", &format!("{{ item: \"{item}\"{from} }}")).await.unwrap();
     std::fs::write(dir.join(".lanes").join(item).join(format!("{what}.md")), format!("{what}\n")).unwrap();

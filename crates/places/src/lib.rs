@@ -80,6 +80,7 @@ pub mod seen;
 mod styled;
 mod taken;
 mod turns;
+mod unbranched;
 pub mod worked;
 
 use asking::Asking;
@@ -716,6 +717,11 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     let discard = flag(args, "discard", false);
     let _turn = it.own_turn().await?;
     if there.ok() {
+        // Not on the item's own branch at its tip, what was committed there
+        // may have no other name, and git would take it away without a word.
+        if !discard && let Some(why) = it.unbranched(&place).await? {
+            return came("place_kept", &why);
+        }
         // Not forced: a worktree holding changes that were never committed
         // is the only place they are, unless they are to be thrown away.
         let mut remove = vec!["worktree", "remove", &place];

@@ -114,7 +114,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         of_a_place("place.clear", "Remove an item's worktree, and its branch when its work is somewhere else.")
             .arg("remote", T::String, "the remote the branch may have been sent to (default origin)")
             .arg("discard", T::Bool, "throw its work away: the worktree goes with what was never committed in it, and the branch whether or not its work is anywhere else")
-            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
+            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed, or not having the item's own branch checked out at its tip, which a person then looks at; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
             .output("why", "what git said, when something was kept or could not be tidied"),
         |it, args| async move { clear(&it, &args).await },
     );
@@ -163,7 +163,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.take",
             "Give an item the place of another piece of work on it: that worktree and branch become the item's own.",
         )
-        .required("from", T::String, "the piece of work whose place the item takes, by what it is known by: its worktree `.lanes/<from>` is moved to the item's and its branch renamed after the item. Refused where the item's own place holds what was never committed, or its branch has work the other's has not")
+        .required("from", T::String, "the piece of work whose place the item takes, by what it is known by: its worktree `.lanes/<from>` is moved to the item's and its branch renamed after the item. Refused where the item's own place holds what was never committed or has not the item's own branch checked out at its tip, or its branch has work the other's has not")
         .output("came", "`taken`, or `there` where it was taken already")
         .output("dir", "the item's place now, from the top of the project")
         .output("branch", "the item's branch")
