@@ -50,7 +50,7 @@ const LONGEST: usize = 300;
 
 /// The blocks whose words are a page's own words, read for bookmarks as the page's top is: a tabs block's tabs (but in a
 /// tab, where tabs are shown as their code), a section, and the columns and cards of a block of them, as the client types
-/// them in place (`ui/src/laidframe.ts`).
+/// them in place (the classic client's `src/laidframe.ts`).
 pub const HOLDERS: &[&str] = &["tabs", "section", "columns", "cards"];
 
 /// What a line of a page is, read for its bookmarks.

@@ -711,7 +711,7 @@ behaved_frames = 1077
 behaved_decided = 30890
 
 # A factory at rest (card 956): four projects with their fleets and stand-in
-# agents, nothing asked of it, measured by `ui/scripts/restrate.mjs` from
+# agents, nothing asked of it, measured by the classic client's `scripts/restrate.mjs` from
 # `/proc` for three minutes with no page open and three with a page open on
 # a board laid out as a table, and the line of each run in
 # docs/rest-history.csv. A factory nobody is using is on all day on the
@@ -730,13 +730,13 @@ behaved_decided = 30890
 # found by `PERIOD=1` (when, a tenth of a second at a time) and the
 # threads it names, not a figure to raise.
 [rest]
-# Held by `ui/scripts/restrate.mjs` and `restrate-tabs.mjs`. A wake is a
+# Held by the classic client's `scripts/restrate.mjs` and `restrate-tabs.mjs`. A wake is a
 # thread giving up its processor to wait and woken again (its voluntary
 # switches); the times the machine takes one off a processor are said apart
 # and are not wakes. Wakes and frames are held always: they are the
 # factory's and the page's whatever runs beside them. Processor time a
 # minute (each `_ms`) is held only where its minutes were quiet
-# (`ui/scripts/machine.mjs`), and said otherwise: on a busy machine the same
+# (the classic client's `scripts/machine.mjs`), and said otherwise: on a busy machine the same
 # work takes more of it (card 986: the page read 63 and 70 against 60
 # beside a train, its client the release's byte for byte, and 67 on
 # 2026-12-08 at a load of 21), so a ceiling met there says nothing.
@@ -775,7 +775,7 @@ other_pages_wakes = 600
 
 # The client's first load over a link between two machines (card 1296): the
 # owner opened it over one and waited 5.8 s for 133 requests and 6.1 MB.
-# Held by `ui/scripts/firstload.mjs`: a factory of 25 projects across five
+# Held by the classic client's `scripts/firstload.mjs`: a factory of 25 projects across five
 # workspaces, the client opened cold in a browser whose network is made a
 # remote one (Chromium's own emulation: 50 ms to each answer, 5 Mbit/s down
 # and 1 up), at `/about` and at `/`, three times each, the middle of each
@@ -817,7 +817,7 @@ firstload_kb = 1450
 # ms until it was drawn, at 50 ms and 5 Mbit/s (2,678 measured).
 firstload_ms = 4000
 
-# Held by `ui/scripts/reload.mjs` (card 1318): the same 25 projects across
+# Held by the classic client's `scripts/reload.mjs` (card 1318): the same 25 projects across
 # five workspaces (each with its fleet's two agents) and 20 idle agents
 # more, 70 in all, the client opened at `/` once so that its files are in
 # the browser's cache, then reloaded five times at each of two speeds of
