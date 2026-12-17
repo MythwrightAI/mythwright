@@ -496,7 +496,7 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
    element after another is asked of every element of the page, and had every row of a table worked out again each time a
    row was put in or taken out (the board's table, a window at a time, at every step of the wheel). */
 .messages > :not(:first-child) { margin-top: calc(6px * var(--density)); }
-.message { display: grid; grid-template-columns: var(--said-face) 1fr; gap: var(--said-gap); padding: calc(7px * var(--density)) var(--said-pad); border-radius: calc(8px * var(--round)); }
+.message { display: grid; grid-template-columns: var(--said-face) minmax(0, 1fr); gap: var(--said-gap); padding: calc(7px * var(--density)) var(--said-pad); border-radius: calc(8px * var(--round)); } /* `1fr` would be as wide as a wide table in it, and the list would scroll sideways (`channelsideways.mjs`) */
 /* What a message is drawn on, said as `--said-ground` for what is held over its words as they scroll (a table's first
    column, `prosetables.css`): the panel's ground where it is not the page's (`--ground`), or its own. */
 .message { --said-ground: var(--ground, var(--bg0)); }

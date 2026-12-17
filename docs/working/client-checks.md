@@ -218,6 +218,7 @@ itself.
 | `sideslow.mjs` | The side panel's edge with the browser slowed eight times (`THROTTLE=<n>`), beside a board of three hundred cards and a long list. |
 | `sidescroll.mjs` | The side panel's tree of two hundred and sixty topics scrolled quickly by the wheel and as the scrollbar is dragged. |
 | `channelscroll.mjs` | A channel of three hundred messages of one line and of several, the newest two hundred drawn. |
+| `channelsideways.mjs` | A channel holding a table of files wider than it and a document attached by a long name, the Tools panel open. |
 | `outlined.mjs` | A project's things in folders of its outline, as made from a terminal. |
 | `arranged-tree.mjs` | The outline arranged from side panel menus. |
 | `outlinedrag.mjs` | Outline lines carried to another place by pointer and by Alt plus arrows. |
@@ -578,6 +579,11 @@ itself.
   message by message, each in sight with its words in its box; no message left out of being drawn
   while nothing is held, and the older ones laid out only in sight while an edge is held. Dark and
   light; `SAID=<n>`.
+- `channelsideways.mjs`: a channel holding a table of files wider than it and a document attached by
+  a long name, the Tools panel open, at 1280: the side panel open, closed and opened again, and End
+  and the right arrow pressed in the list. At each the list scrolls nowhere across, each message is
+  inside it, the table scrolls in its own box, and nothing of the page is scrolled sideways; the same
+  at a phone's 390.
 - `outlined.mjs`: a project's things in folders of its outline, as made from a terminal.
 - `arranged-tree.mjs`: the outline arranged from side panel menus: folders, Move to…, rename, the
   board shown as Roadmap (panel, head, tab, kept, cleared),
