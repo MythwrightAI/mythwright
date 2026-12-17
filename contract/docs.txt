@@ -162,6 +162,7 @@ page actions/project.begin.md
 page actions/project.brief.md
 page actions/project.create.md
 page actions/project.hold.md
+page actions/project.quiet.md
 page actions/project.release.md
 page actions/project.scan.md
 page actions/project.set_up.md
@@ -387,6 +388,7 @@ page commands/unsave.md
 page commands/up.md
 page commands/version.md
 page commands/whoami.md
+page commands/work.md
 page commands/workspace.md
 page events/after.again.md
 page events/agent.active_for.set.md
@@ -672,6 +674,8 @@ page events/project.id.changing.md
 page events/project.moved.md
 page events/project.moving.md
 page events/project.placed.md
+page events/project.quiet.md
+page events/project.quiet_over.md
 page events/project.removed.md
 page events/project.renamed.md
 page events/project.rescanned.md
@@ -935,6 +939,7 @@ page help/up.md
 page help/views.md
 page help/wall.md
 page help/web.md
+page help/work.md
 page help/workers.md
 page help/workspace.md
 page index.md
