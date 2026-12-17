@@ -677,7 +677,9 @@ Anything more done with a card is a row in a third table, `segments`. For
 example, the project's tests can run once the work is kept and before the
 card is handed on (`mw record add shop segments title=Tests stage=work
 order=25 does=std/run command='cargo test'`). A card that fails them goes
-back to its worker with what they printed.
+back to its worker with what they printed. A project that names its test
+command as the fleet's `tests` is given that row as a gate (`std/tests`):
+no card goes on to review until its tests pass.
 
 If the daemon is stopped while agents have cards, the work goes on once it
 starts again. All of it is done by blueprints that ship, and one of your

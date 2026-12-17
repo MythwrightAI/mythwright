@@ -198,6 +198,10 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("ready/back.md"),
     shipped!("ready/left.md"),
     shipped!("ready/let.md"),
+    // What a project's tests as a gate say of a card that did not pass, or that the machine cut off (`std/tests`).
+    shipped!("tests/cut.md"),
+    shipped!("tests/failed.md"),
+    shipped!("tests/stopped.md"),
     // What the steps of a simulation ask its agent (`std/simulate`).
     shipped!("simulate/brief.md"),
     shipped!("simulate/model.md"),

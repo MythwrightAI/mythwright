@@ -149,7 +149,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     for (name, version, stands) in [
         ("std/board", "26", false),
         ("std/cards", "9", true),
-        ("std/fleet", "37", false),
+        ("std/fleet", "38", false),
         ("std/arrangement", "23", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
@@ -169,9 +169,13 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let attached: Vec<&str> = fleet.meta().uses.iter().map(|one| one.behaviour.as_str()).collect();
     assert_eq!(attached, ["std/told", "std/chain"]);
     // The versions before stay found, for what was applied under them.
-    for (name, version) in
-        [("std/fleet", "34"), ("std/fleet", "35"), ("std/fleet", "36"), ("std/arrangement", "22")]
-    {
+    for (name, version) in [
+        ("std/fleet", "34"),
+        ("std/fleet", "35"),
+        ("std/fleet", "36"),
+        ("std/fleet", "37"),
+        ("std/arrangement", "22"),
+    ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
 }

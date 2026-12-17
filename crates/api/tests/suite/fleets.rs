@@ -107,7 +107,7 @@ pub(crate) fn params(more: Value) -> Value {
     // A test that wants other rows says the whole table.
     json!({
         "project": "shop", "agents": said("agents", agents), "stages": said("stages", stages),
-        "push": said("push", json!(false)), "key": said("key", json!("")),
+        "push": said("push", json!(false)), "key": said("key", json!("")), "tests": said("tests", json!("")),
     })
 }
 

@@ -221,7 +221,7 @@ pub fn segments(project: &Value) -> Value {
             "title": { "type": "text", "required": true },
             "stage": { "type": "text" },
             "order": { "type": "number" },
-            "does": { "type": "text", "suggests": ["std/run"] },
+            "does": { "type": "text", "suggests": ["std/run", "std/tests"] },
             "role": { "type": "text" },
             "picks": { "type": "choice", "of": PICKS },
             "seats": { "type": "number" },
@@ -234,6 +234,10 @@ pub fn segments(project: &Value) -> Value {
             "with": { "type": "list", "takes": ["shell", "secrets:use"], "stands": true },
             "record_to": { "type": "text", "takes": "shell", "stands": true, "suggests": ["test-runs"] },
             "warn_after": { "type": "text", "suggests": ["20m"] },
+            // How long the command may run before it is stopped, and how many cards run it at once (a pool's
+            // places), for a gate that runs the project's tests (`std/tests`).
+            "stop_after": { "type": "text", "suggests": ["1h"] },
+            "at_once": { "type": "number", "least": 0 },
             // How many characters of the end of what a failing command
             // printed its card goes back with, and how many times at most
             // its turn is given again for being nearly done.
@@ -313,6 +317,34 @@ pub fn first_stages() -> Value {
             "fail": "doing", "rounds": 2, "merge": true, "in_flight": "finish",
         },
     ])
+}
+
+/// The gate a fleet lays in where its project names a test command (`tests` of `std/fleet`): the project's tests
+/// run where cards are worked once the work is kept (`std/tests` at 25, between keeping at 20 and sending at 30), and
+/// nothing goes on to `review` unless they passed, kept in `test-runs`. A failing card goes back to whoever worked it
+/// (the owner's default, 2026-12-15: "tests must be passing", with the output), twice at most, then is left for a
+/// person; closing it as not planned or a duplicate passes. Every cell a setting: the fleet's `gate` stands in for
+/// all of it.
+pub fn first_gate() -> Value {
+    json!([
+        {
+            "title": "Tests", "stage": "work", "order": 25, "does": "std/tests", "guards": "review",
+            "closes": ["not-planned", "duplicate"], "record_to": "test-runs", "rounds": 2, "stop_after": "1h",
+            "at_once": 1,
+        },
+    ])
+}
+
+/// `rows` of a gate, each that says no command given `command`: the project's test command, said once.
+pub fn gated(rows: &Value, command: &str) -> Value {
+    let mut rows = rows.as_array().cloned().unwrap_or_default();
+    for row in &mut rows {
+        let said = row.get("command").and_then(Value::as_str).is_some_and(|said| !said.trim().is_empty());
+        if let (false, Some(cells)) = (said, row.as_object_mut()) {
+            cells.insert("command".into(), json!(command.trim()));
+        }
+    }
+    Value::Array(rows)
 }
 
 /// A table a behaviour that ships declares, as [`declared`] lists it.

@@ -502,6 +502,7 @@ mod tasklists;
 mod telemetried;
 mod tells;
 mod templated;
+mod testsgate;
 mod texted;
 mod texts;
 mod themed;

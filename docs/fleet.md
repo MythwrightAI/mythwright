@@ -439,8 +439,12 @@ can be:
   `review`, looked over by the `reviewer`s, going on to `done` merged, or
   back to `doing`.
 
-The starting rows are settings of `std/fleet` (`agents`, `stages`), read
-once.
+- **`segments`**: nothing, unless the project names its test command.
+  Then it has one row, the gate below
+  ([The gate that ships](#the-gate-that-ships-a-projects-tests)).
+
+The starting rows are settings of `std/fleet` (`agents`, `stages`, and
+`gate` with `tests`), read once.
 
 ### Where the fleet reports
 
@@ -883,6 +887,52 @@ A project's own round passes no gate by being its own. Only the steps
 of the program's own round and review stage say they went through the
 list.
 
+### The gate that ships: a project's tests
+
+A project names its test command as the fleet's `tests`. Its fleet then
+lays in the rows of its `gate` setting, where `segments` has no row yet:
+
+```sh
+mw apply std/fleet --project shop --param project=shop --param tests='cargo test'
+```
+
+The row it lays in runs `std/tests` once the work is kept, and guards
+`review`:
+
+| Cell | Says |
+|---|---|
+| `stage`, `order` | `work`, 25: after the keeping, before the sending |
+| `command` | the project's `tests` |
+| `guards`, `closes` | `review`; closing as `not-planned` or `duplicate` passes |
+| `record_to` | `test-runs`, which the conductor's checker reads |
+| `rounds` | 2: given back twice, then left for a person |
+| `stop_after` | `1h`: past that the run is stopped, and does not pass |
+| `at_once` | 1: one card's tests run at a time, the rest wait their turn |
+
+A project that names no command has no gate, and nothing changes. A row
+somebody wrote stands: the gate is never laid over it. Every cell can be
+changed afterwards, and the row taken away.
+
+What `std/tests` does with a card:
+
+- **Passed:** the card goes on, and the run is kept as `passed`.
+- **Failed:** the card goes back to whoever worked it, saying "Tests
+  must be passing" and the end of what was printed. `with=fails=left`
+  leaves it for a person instead.
+- **Past `stop_after`:** stopped, and counted as failed, with what it
+  printed until then.
+- **Cut off by the machine:** an exit code its `machine` setting lists
+  (137, a program killed from outside, such as for memory), or no code at
+  all. It is run again, kept as `cut`, and never counted against the card.
+
+Its words are files of the program's words (`tests/failed.md`,
+`tests/stopped.md`, `tests/cut.md`). `fails`, `machine`, `pool` and
+`tail` are its settings, said in `with`.
+
+A card worked outside any fleet is not held by it: its work is nowhere
+the factory can run the tests. The board still holds its moves past the
+guarded column.
+
 ### What the conductor does with a card past a gate
 
 While a row guards a column, the project's conductor runs a checker for
@@ -1172,10 +1222,12 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 | `title` | What it is called, in what is said of it. |
 | `stage` | The stage whose list it is in, by what that row of `stages` is called. A row that names none runs nowhere. |
 | `order` | Where in the list, by the usual orders below. |
-| `does` | The blueprint that does it: one that ships (`std/run`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
+| `does` | The blueprint that does it: one that ships (`std/run`, `std/tests`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
 | `command` | A command of the project's own, for `std/run`. |
 | `record_to` | A table each run of `command` is kept in, made the first time ([A table of test runs](#a-table-of-test-runs-by-saying-where)). |
 | `warn_after` | How long `command` may run before whoever `tells` names for `slow` is told, once: `20m`. It stops nothing ([above](#a-command-that-runs-long-told-once)). |
+| `stop_after` | How long `command` may run before it is stopped and does not pass: `1h`. For `std/tests`. |
+| `at_once` | How many cards run `command` at once, each taking a place in turn; 0 for as many as come. For `std/tests`. |
 | `with` | Anything else the blueprint has a setting for, each `name=value`. |
 | `role`, `picks`, `seats`, `needed` | Who looks, and how many must approve, for a review or a council; the stage's, where the row says none. |
 | `ends` | What each word an agent may end with comes to: `done=on ask=asks`. For a council: `passed=on failed=back`. |
@@ -1223,8 +1275,8 @@ handed `project` and `item`, and beyond those only what it declares a
 setting for (`takes`). What it may be handed:
 
 - **From its row:** the cells `role`, `picks`, `seats`, `needed`,
-  `ends`, `yes`, `no`, `command`, `record_to`, `warn_after`, and whatever
-  `with` says.
+  `ends`, `yes`, `no`, `command`, `record_to`, `warn_after`, `tail`,
+  `again_most`, `stop_after`, `at_once`, and whatever `with` says.
 - **From the stage's row:** `role`, `picks`, `after_restart`,
   `restarts`, `remote` and `key`; and `fetch` and `base` where cards are
   worked. Its own row does not say these again in `with`.
