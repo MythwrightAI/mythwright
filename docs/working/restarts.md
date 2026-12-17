@@ -866,8 +866,9 @@ rests on what a restart does: the project's conductor is halted alone and starte
 - **Quiet** (`runner::quieted`): a row `project`/`quiet` with `project.quiet` in one write, read as a conductor is made.
   A step whose action runs a command (its spec's `runs`) waits before it begins or is tried again, saying
   `step.waiting` with `quiet`. Each `AroundHold` is told (`quiet`): hosting lowers the project's programs and services
-  and each begun after (`hosting::quieted`). At its time it is back on by itself (`project.quiet_over`), also after a
-  restart. Agents' programs are not lowered yet.
+  and each begun after (`hosting::quieted`); agents begin no more of its work turns at once than `at_once` says
+  (`agents::projectheld`). At its time it is back on by itself (`project.quiet_over`), also after a restart. Agents'
+  programs are not lowered yet.
 - A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.
 
 The runner's `plays/held.rs` holds the project at every place of a play and starts it again, and `plays/choices.rs`

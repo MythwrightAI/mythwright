@@ -65,10 +65,11 @@ once nothing new begins, without waiting for what finishes. `work start` asked
 while it is being stopped cuts nothing more, and goes on.
 
 `work quiet` turns its work down instead: it goes on, but a step that runs a
-command waits, and the programs begun for it run at a low priority. It lasts
+command waits, its programs run at a low priority, and one of its agents'
+turns is begun at a time. It lasts
 ten minutes unless asked for again, which is what an application does while
-it is in use, and then it is back on by itself. How long, how low and whether
-a command waits are `std/pause`'s parameters.
+it is in use, and then it is back on by itself. How long, how low, how many
+turns at once and whether a command waits are `std/pause`'s parameters.
 
 Stopping takes `projects:stop`, starting `projects:start`, and turning down
 `projects:quiet`, each held by its name alone. What a press begins is the blueprint `std/pause`, to be

@@ -31,6 +31,21 @@ use crate::{Agents, TurnInfo};
 pub(crate) struct Holds(pub Agents);
 
 impl AroundHold for Holds {
+    fn quiet(&self, project: String, quiet: Option<&runner::Quieted>) {
+        let at_once = quiet.and_then(|quiet| quiet.at_once);
+        let mut quiet = self.0.inner.quiet_projects.lock().expect("agents lock");
+        let was = match at_once {
+            Some(most) => quiet.insert(project.clone(), most),
+            None => quiet.remove(&project),
+        };
+        drop(quiet);
+        // Back on, or let more at once: what waited is begun.
+        if was.is_some() && at_once.is_none_or(|most| was.is_some_and(|was| most > was)) {
+            let agents = self.0.clone();
+            tokio::spawn(async move { agents.turns_wake(&project).await });
+        }
+    }
+
     fn stopping(&self, project: String) {
         // From the write that says it is being stopped, no worker begins one.
         self.0.hold_turns_of([project]);
@@ -157,11 +172,46 @@ impl Agents {
 
     async fn turns_go_on(&self, project: &str) {
         self.inner.held_projects.lock().expect("agents lock").remove(project);
+        self.turns_wake(project).await;
+    }
+
+    /// Wakes each slot with a turn of `project` that waits.
+    pub(crate) async fn turns_wake(&self, project: &str) {
         let slots: BTreeSet<String> =
             self.turns_that_wait(project).await.into_iter().map(|turn| turn.slot).collect();
         for slot in slots {
             self.wake(&slot);
         }
+    }
+
+    /// The projects turned down with as many of their turns that work asked for running as they let at once, as a
+    /// list in JSON: no queued turn of theirs is begun.
+    pub(crate) async fn quiet_full(&self) -> String {
+        let quiet: Vec<(String, u32)> = self
+            .inner
+            .quiet_projects
+            .lock()
+            .expect("agents lock")
+            .iter()
+            .map(|(p, n)| (p.clone(), *n))
+            .collect();
+        let mut full = BTreeSet::new();
+        for (project, most) in quiet {
+            let turns = self.turns_that_wait(&project).await;
+            let running = turns.iter().filter(|turn| turn.status == "running").count();
+            if running >= most as usize {
+                full.insert(project);
+            }
+        }
+        json!(full).to_string()
+    }
+
+    /// Whether `turn` was one that work asked for of a project turned down with a limit: its ending lets another begin.
+    pub(crate) fn of_a_quiet_project(&self, turn: &TurnInfo) -> bool {
+        !turn.person
+            && turn.project.as_deref().is_some_and(|project| {
+                self.inner.quiet_projects.lock().expect("agents lock").contains_key(project)
+            })
     }
 }
 

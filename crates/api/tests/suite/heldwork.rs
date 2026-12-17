@@ -300,8 +300,10 @@ steps:
     // As low as std/pause is told, which a factory may change; the suite may itself run low, and nothing is raised.
     let before = nice_of(pid);
     let params = json!({ "project": "shop", "does": "quiet", "nice": 19, "quiet_for": "1h" });
-    rig.send("/api/apply", json!({ "blueprint": "std/pause", "params": params })).await;
-    rig.event("project.quiet", |event| event.data["project"] == "shop").await;
+    // Waited for to its end, which is once each part was told.
+    let said =
+        rig.send("/api/apply", json!({ "blueprint": "std/pause", "params": params, "wait": true })).await;
+    assert_eq!(said["finished"]["status"], "ok", "{said}");
     assert_eq!(nice_of(pid), 19, "what runs for it runs low, from {before}");
 
     // An application's key may turn it down, and no more.
@@ -331,4 +333,32 @@ steps:
     let over = rig.event("project.quiet_over", |event| event.data["pressed"] == false).await;
     assert_eq!(over.data["project"], "shop");
     assert_eq!(rig.read("/api/work?project=shop").await["state"], "on");
+}
+
+#[tokio::test]
+async fn work_turned_down_begins_no_more_of_its_agents_turns_at_once_than_it_lets() {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let (rig, mut held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    change(&rig, "agents", "worker", json!({ "count": 2 })).await;
+    let params =
+        json!({ "project": "shop", "does": "quiet", "quiet_for": "1h", "at_once": 1, "heavy": "go" });
+    rig.send("/api/apply", json!({ "blueprint": "std/pause", "params": params })).await;
+    rig.event("project.quiet", |event| event.data["project"] == "shop").await;
+
+    let (first, second) = (add(&rig, "Add a cart", &[]).await, add(&rig, "Add a till", &[]).await);
+    move_card(&rig, &first, "ready", None).await;
+    held.until_asked("work", 1).await;
+    move_card(&rig, &second, "ready", None).await;
+    rig.event("agent.turn.queued", |event| event.data["slot"] == "shop-worker-2").await;
+    // The second worker's turn waits while the first is at work: one at a time.
+    assert_eq!(held.asked("work"), 1, "one at a time");
+    assert_eq!(turns(&rig, "shop-worker-2", "queued").await, 1);
+    held.work();
+    held.until_asked("work", 2).await;
+    held.work();
+    moved(&rig, &first, "review", 0).await;
+    moved(&rig, &second, "review", 0).await;
 }

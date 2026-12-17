@@ -32,6 +32,7 @@ pub fn register(registry: &mut Registry) {
         .arg("for", T::Any, "how long it lasts unless asked for again, as `10m`")
         .arg("nice", T::Int, "the priority its programs run at, 0 to 19, the higher the lower; 10 if nothing is said")
         .arg("heavy", T::String, "`wait`, a command waits until it is back on, or `go`; `wait` if nothing is said")
+        .arg("at_once", T::Int, "how many of its agents' turns that work asked for are begun at once; 0 for no limit")
         .arg("by", T::String, "who pressed, of a press the factory's conductor does this for")
         .arg("by_name", T::String, "what they are called")
         .arg("through", T::String, "what the key it was pressed through is called")
@@ -58,6 +59,8 @@ pub fn register(registry: &mut Registry) {
                     "go" => false,
                     other => return Err(failed(Error::invalid(format!("`heavy` is `wait` or `go`, not `{other}`")))),
                 };
+                let at_once = args.get("at_once").and_then(Value::as_u64).filter(|most| *most > 0);
+                let at_once = at_once.map(|most| u32::try_from(most).unwrap_or(u32::MAX));
                 let now = cx.engine().journal().now_ms();
                 let quiet = Quieted {
                     since: cx.engine().quiet_of(&project).map_or(now, |was| was.since),
@@ -67,6 +70,7 @@ pub fn register(registry: &mut Registry) {
                     through: by.through,
                     nice: nice as i32,
                     heavy_waits,
+                    at_once,
                 };
                 cx.engine().turn_down(&project, quiet).await.map_err(failed)?;
                 Ok(json!({ "quiet": true }))

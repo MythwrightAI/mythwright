@@ -521,6 +521,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("page", "decide"),
     // A theme offered to everybody (`theme offer`), as the client's Offer to everybody says it, beside a message's offer.
     ("theme", "offer"),
+    // A project's work stopped (`work stop`, decision 0048), beside a process stopped.
+    ("work", "stop"),
 ];
 
 #[tokio::test]

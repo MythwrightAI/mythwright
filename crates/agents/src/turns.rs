@@ -300,6 +300,8 @@ impl Agents {
         let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
         // Nor one that work asked for of a project whose work is held (`crate::projectheld`).
         let held_projects = self.held_projects();
+        // Nor one queued of a project turned down that runs as many at once as it lets (`crate::projectheld`).
+        let full = self.quiet_full().await;
         // While the daemon drains, one somebody said to it in a channel waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
@@ -307,10 +309,11 @@ impl Agents {
                     "SELECT {TURN} FROM turns WHERE slot = ?1 AND status IN ('answered', 'running', 'queued')
                      AND NOT (?2 AND status = 'queued' AND kind = 'message') AND NOT (?3 AND status = 'queued')
                      AND NOT (status <> 'answered' AND NOT person AND project IN (SELECT value FROM json_each(?4)))
+                     AND NOT (status = 'queued' AND NOT person AND project IN (SELECT value FROM json_each(?5)))
                      ORDER BY status = 'queued', {}rowid LIMIT 1",
                     ranked(order)
                 ),
-                rusqlite::params![lookup, draining, stopped, held_projects],
+                rusqlite::params![lookup, draining, stopped, held_projects, full],
                 read_turn,
             ))
         };
@@ -515,6 +518,10 @@ impl Agents {
         }
         let answer = Answer { reply, error, chosen, finished };
         self.conclude(&turn, answer, started, called_off, false).await;
+        // One of a project turned down has ended, and is written so: the next of its turns may begin.
+        if self.of_a_quiet_project(&turn) {
+            self.turns_wake(turn.project.as_deref().unwrap_or_default()).await;
+        }
     }
 
     async fn attempt(

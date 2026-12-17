@@ -55,8 +55,8 @@ fn with_own(saved: &Value, own: Value) -> Value {
 }
 
 impl AroundHold for Holds {
-    fn quiet(&self, project: String, nice: Option<i32>) {
-        self.hosting.turned_down(&project, nice);
+    fn quiet(&self, project: String, quiet: Option<&runner::Quieted>) {
+        self.hosting.turned_down(&project, quiet.map(|quiet| quiet.nice));
     }
 
     fn at_work(&self, project: String) -> BoxFut<'static, Vec<String>> {

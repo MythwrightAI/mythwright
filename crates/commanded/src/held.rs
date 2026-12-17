@@ -11,7 +11,11 @@ use crate::shown::{list, show, text};
 pub async fn work(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let verb = args.word(1).unwrap_or("show");
-    let project = args.word(2).filter(|_| !args.has("all"));
+    let all = args.has("all");
+    let project = args.word(2).filter(|_| !all);
+    // Every flag the command takes is read before anything is sent, whichever way it is asked (`help work`).
+    let (lasts, no_wait) = (args.value("for"), args.has("no-wait"));
+    let (terminate, safe) = (args.has("terminate"), args.has("safe"));
     match verb {
         "show" => {
             let path = match project {
@@ -26,8 +30,7 @@ pub async fn work(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         "quiet" => {
-            let lasts = args.value("for");
-            if project.is_none() && !args.has("all") {
+            if project.is_none() && !all {
                 return Err(format!("say which project (`{cli} work quiet <project>`), or `--all`"));
             }
             let mut body = json!({ "to": "quiet" });
@@ -46,14 +49,13 @@ pub async fn work(client: &Client, args: &Args) -> Result<(), String> {
         }
         "stop" | "start" => {
             let stop = verb == "stop";
-            let how = match (args.has("terminate"), args.has("safe")) {
+            let how = match (terminate, safe) {
                 (true, true) => return Err("say one of `--terminate` and `--safe`, not both".into()),
                 (true, false) => Some("terminate"),
                 (false, true) => Some("safe"),
                 (false, false) => None,
             };
-            let (lasts, no_wait) = (args.value("for"), args.has("no-wait"));
-            if project.is_none() && !args.has("all") {
+            if project.is_none() && !all {
                 return Err(format!(
                     "say which project (`{cli} work {verb} <project>`), or `--all` for every project you open"
                 ));

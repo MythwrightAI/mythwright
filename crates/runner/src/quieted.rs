@@ -30,6 +30,9 @@ pub struct Quieted {
     pub nice: i32,
     /// Whether a step whose action runs a command waits until it is back on.
     pub heavy_waits: bool,
+    /// How many of its agents' turns that work asked for are begun at once; none where nothing is said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_once: Option<u32>,
 }
 
 impl Engine {
@@ -62,9 +65,8 @@ impl Engine {
         let data =
             json!({ "project": project, "until": quiet.until, "by": quiet.by, "by_name": quiet.by_name });
         one.keep_quiet(Some(&quiet), "project.quiet", data).await?;
-        let nice = quiet.nice;
         for beside in self.beside_work() {
-            beside.quiet(project.to_string(), Some(nice));
+            beside.quiet(project.to_string(), Some(&quiet));
         }
         // One that was turned down already is back on at the time it has now, by the one wait begun with it.
         if was.is_none() {
@@ -119,10 +121,10 @@ impl Engine {
     pub(crate) fn quiet_in_time(&self) {
         for one in self.every() {
             let Some(project) = one.inner.project.clone() else { continue };
-            let nice = one.inner.holding.quiet.lock().expect("holding lock").as_ref().map(|quiet| quiet.nice);
-            let Some(nice) = nice else { continue };
+            let quiet = one.inner.holding.quiet.lock().expect("holding lock").clone();
+            let Some(quiet) = quiet else { continue };
             for beside in self.beside_work() {
-                beside.quiet(project.clone(), Some(nice));
+                beside.quiet(project.clone(), Some(&quiet));
             }
             let front = self.front();
             self.front().spawn(async move { front.back_on_in_time(&project).await });

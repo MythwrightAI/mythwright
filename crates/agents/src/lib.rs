@@ -192,6 +192,8 @@ struct Inner {
     put_back: tokio::sync::Notify,
     /// The projects whose work is held (`crate::projectheld`).
     held_projects: Mutex<std::collections::BTreeSet<String>>,
+    /// The projects whose work is turned down, each with how many of its turns that work asked for run at once.
+    quiet_projects: Mutex<std::collections::BTreeMap<String, u32>>,
     /// The turns an earlier daemon left in hand, as found when this one
     /// began, and whether anybody has asked for each since: whoever asks
     /// the same of the same agent again is given that turn, once, and not
@@ -352,6 +354,7 @@ impl Agents {
                 running: Mutex::default(),
                 put_back: Default::default(),
                 held_projects: Mutex::default(),
+                quiet_projects: Mutex::default(),
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,

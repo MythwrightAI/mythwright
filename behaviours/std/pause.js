@@ -34,6 +34,7 @@ var meta = {
     { name: "quiet_for", kind: "text", default: "10m", sentence: "How long it stays turned down unless an application asks for it again." },
     { name: "nice", kind: "number", default: 10, sentence: "The priority the programs of work turned down run at, 0 to 19, the higher the lower." },
     { name: "heavy", kind: "text", default: "wait", sentence: "`wait`: a step that runs a command waits while it is turned down; or `go`." },
+    { name: "at_once", kind: "number", default: 1, sentence: "How many of its agents' turns that work asked for are begun at once while it is turned down; 0 for no limit." },
     { name: "by", kind: "text", default: "", sentence: "Who pressed, as an actor; whoever applied it, if empty." },
     { name: "by_name", kind: "text", default: "", sentence: "What they are called." },
     { name: "through", kind: "text", default: "", sentence: "What the key it was pressed through is called, where an application's was." },
@@ -44,8 +45,8 @@ var meta = {
   cases: [
     {
       name: "turned_down_for_its_time",
-      view: { about: { project: "shop", does: "quiet", quiet_for: "10m", nice: 10, heavy: "wait", by: "user:ada", by_name: "Ada" }, done: [] },
-      answer: { do: [{ key: "quiet", must: true, do: "project.quiet", with: { project: "shop", on: true, for: "10m", nice: 10, heavy: "wait", by: "user:ada", by_name: "Ada", through: "" } }] },
+      view: { about: { project: "shop", does: "quiet", quiet_for: "10m", nice: 10, heavy: "wait", at_once: 1, by: "user:ada", by_name: "Ada" }, done: [] },
+      answer: { do: [{ key: "quiet", must: true, do: "project.quiet", with: { project: "shop", on: true, for: "10m", nice: 10, heavy: "wait", at_once: 1, by: "user:ada", by_name: "Ada", through: "" } }] },
     },
     {
       name: "and_back_on",
@@ -104,6 +105,7 @@ function next(view) {
       quiet.with.for = about.for || about.quiet_for || "10m";
       quiet.with.nice = about.nice === undefined ? 10 : about.nice;
       quiet.with.heavy = about.heavy || "wait";
+      quiet.with.at_once = about.at_once === undefined ? 1 : about.at_once;
     }
     return ended.quiet ? { end: about.does } : { do: [quiet] };
   }

@@ -109,8 +109,9 @@ pub trait AroundHold: Send + Sync {
     fn ended(&self, project: String) -> BoxFut<'static, Vec<String>>;
     /// `project`'s work goes on: its conductor has taken up what it left.
     fn goes_on(&self, project: String) -> BoxFut<'static, ()>;
-    /// `project`'s work is turned down, the programs begun for it to be at the priority `nice`; or back on, with none.
-    fn quiet(&self, _project: String, _nice: Option<i32>) {}
+    /// `project`'s work is turned down as `quiet` says (how low its programs run, how many of its turns at once); or
+    /// back on, with nothing.
+    fn quiet(&self, _project: String, _quiet: Option<&crate::quieted::Quieted>) {}
 }
 
 /// What a stop would come to for a project now, for its confirmation: what is cut where terminate is chosen, and what

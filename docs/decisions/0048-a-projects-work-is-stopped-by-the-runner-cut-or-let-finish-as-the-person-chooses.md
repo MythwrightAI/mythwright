@@ -108,6 +108,5 @@ parameters, which a press begins, and a factory may change.
 `behaviours/std/pause.js`, `GET` and `POST /api/work`, `mw work`, the client's `views/stopwork.tsx`. The runner's
 `plays/held.rs` and `plays/choices.rs`, and the API suite's `heldwork.rs`.
 
-Not built yet: Quiet's "fewer things at once" (how many turns and steps of a project at once), agents' programs run
-low while Quiet, a stop waiting for git of the repository to come to its end, and a person asked after two minutes
-whether to wait on for what may not be cut.
+Not built yet: agents' programs run low while Quiet (how many of its turns at once is held), a stop waiting for git of
+the repository to come to its end, and a person asked after two minutes whether to wait on for what may not be cut.
