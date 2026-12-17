@@ -41,6 +41,16 @@ pub const INVITATION: &str = "enrol_";
 pub const ENROLS_FOR: Duration = Duration::from_secs(24 * 3600);
 pub const ENROLS_AT_MOST: Duration = Duration::from_secs(14 * 24 * 3600);
 
+/// The same of one made with a key: a program makes it as it is needed, so
+/// it has no call to wait for long (card 1517).
+pub const WITH_A_KEY_FOR: Duration = Duration::from_secs(3600);
+pub const WITH_A_KEY_AT_MOST: Duration = Duration::from_secs(24 * 3600);
+
+/// The key an invitation was made with, by its id, where `by` says it was one.
+pub(crate) fn key_of(by: &str) -> Option<&str> {
+    by.strip_prefix("key:")
+}
+
 /// An invitation, as it is kept: never its secret.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Invited {
@@ -55,7 +65,9 @@ impl Identity {
     /// Makes an invitation for `subject` to enrol with, working for
     /// `lasts` from now ([`ENROLS_FOR`] unless said, [`ENROLS_AT_MOST`]
     /// at the longest): the invitation, shown only now, and when it
-    /// stops working. Any earlier one for the same subject is withdrawn:
+    /// stops working. One made with a key (`by` is `key:<id>`) works for an
+    /// hour unless said and for a day at the longest, and goes with the key
+    /// (`crate::keys`). Any earlier one for the same subject is withdrawn:
     /// a subject is let in by the last invitation made for it and no
     /// other. Whether whoever asks may bring the subject in is asked by
     /// whoever keeps what the subject is.
@@ -66,7 +78,14 @@ impl Identity {
         by: &str,
         lasts: Option<Duration>,
     ) -> Result<(String, i64)> {
-        let lasts = lasts.unwrap_or(ENROLS_FOR);
+        let with_a_key = key_of(by).is_some();
+        let lasts = lasts.unwrap_or(if with_a_key { WITH_A_KEY_FOR } else { ENROLS_FOR });
+        if with_a_key && (lasts.is_zero() || lasts > WITH_A_KEY_AT_MOST) {
+            return Err(Error::invalid(
+                "an invitation made with a key works for an hour unless said, and for no more than a day: say how \
+                 long as something like 30m or 12h",
+            ));
+        }
         if lasts.is_zero() || lasts > ENROLS_AT_MOST {
             return Err(Error::invalid(
                 "an invitation works for a day unless said, and for no more than fourteen days: say how long as \
@@ -100,14 +119,22 @@ impl Identity {
     /// factory made for a subject of this kind, that has not been used
     /// or withdrawn, and has not stopped working. Nothing otherwise,
     /// whichever of those it is: whoever answers says one thing for all
-    /// of them. It is not used by being asked about ([`Identity::enrolled`]).
-    pub async fn enrolling(&self, kind: CredentialKind, invitation: &str) -> Result<Option<String>> {
+    /// of them. With it, the key it was made with, where it was one. It is
+    /// not used by being asked about ([`Identity::enrolled`]).
+    pub async fn enrolling(
+        &self,
+        kind: CredentialKind,
+        invitation: &str,
+    ) -> Result<Option<(String, Option<String>)>> {
         let Some(secret) = invitation.trim().strip_prefix(INVITATION) else { return Ok(None) };
         let kept = self.journal.kv_get(INVITATIONS, &digest(secret)).await?;
         let invited = kept.and_then(|kept| serde_json::from_value::<Invited>(kept).ok());
         let good =
             |invited: &Invited| invited.kind == kind.as_str() && invited.expires > self.journal.now_ms();
-        Ok(invited.filter(good).map(|invited| invited.subject))
+        Ok(invited.filter(good).map(|invited| {
+            let with = key_of(&invited.by).map(str::to_string);
+            (invited.subject, with)
+        }))
     }
 
     /// Uses `invitation` up: it lets nobody in from now. Whoever let its
@@ -180,4 +207,25 @@ impl Identity {
         }
         Ok(changed > 0)
     }
+}
+
+/// The subjects of `kind` that an invitation made with the key `key` waits for, each with what it is kept by.
+pub(crate) fn waiting_of(
+    connection: &rusqlite::Connection,
+    kind: CredentialKind,
+    key: &str,
+) -> rusqlite::Result<Vec<(String, String)>> {
+    let mut asked = connection.prepare("SELECT key, value FROM kv WHERE namespace = ?1")?;
+    let rows =
+        asked.query_map([INVITATIONS], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))?;
+    let mut waiting = Vec::new();
+    for row in rows {
+        let (hash, kept) = row?;
+        let Ok(invited) = serde_json::from_str::<Invited>(&kept) else { continue };
+        if invited.kind == kind.as_str() && key_of(&invited.by) == Some(key) {
+            waiting.push((invited.subject, hash));
+        }
+    }
+    waiting.sort();
+    Ok(waiting)
 }

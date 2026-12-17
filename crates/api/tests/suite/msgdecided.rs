@@ -210,7 +210,6 @@ async fn a_reader_alone_a_stranger_to_a_kept_channel_and_what_is_no_question_are
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(refused.to_string().contains("channels:write"), "{refused}");
     // A message of a channel kept to its members is nothing to whoever is not one of them.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let made = json!({ "name": "Pay review", "kept": true });
     let (_, made) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(made)).await;
@@ -236,10 +235,14 @@ async fn answers_go_into_the_trash_with_their_channel_and_come_back_with_it() {
 }
 
 /// Card 1377: an interview's question of twelve features, several of them one answer, asked in a message and
-/// answered there; sixteen choices at most, a seventeenth leaving the block unanswerable as written.
+/// answered there; as many choices as the factory's `decide.most` says (card 1479), here sixteen, one more leaving the
+/// block unanswerable as written.
 #[tokio::test]
-async fn a_question_of_up_to_sixteen_choices_is_answered_in_its_message_and_one_of_seventeen_is_not() {
+async fn a_question_of_up_to_the_factorys_most_choices_is_answered_in_its_message_and_one_of_more_is_not() {
     let (rig, _, _) = rig("api-msgdecided-sixteen").await;
+    let (status, set) =
+        rig.call(Method::PUT, "/api/decide/settings", Some(&rig.token), Some(json!({ "most": 16 }))).await;
+    assert_eq!(status, StatusCode::OK, "{set}");
     let features =
         "Layers\nUndo\nExport\nThemes\nGrid\nSnap\nZoom\nRulers\nGuides\nComments\nHistory\nSearch";
     let letters: Vec<String> = (b'A'..=b'Q').map(|one| char::from(one).to_string()).collect();

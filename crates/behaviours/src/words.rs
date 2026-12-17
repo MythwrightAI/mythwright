@@ -29,6 +29,10 @@ pub const WORDS: &[(&str, &str)] = &[
         include_str!("../../../behaviours/std/prompts/conductor/greeting.md"),
     ),
     ("std/prompts/conductor/note.md", include_str!("../../../behaviours/std/prompts/conductor/note.md")),
+    (
+        "std/prompts/conductor/group-choices.md",
+        include_str!("../../../behaviours/std/prompts/conductor/group-choices.md"),
+    ),
     // What the factory's conductor says as a channel to make an extension in opens, and tells its agent (card 1123),
     // read by `channelled` and by no behaviour.
     (
@@ -182,6 +186,18 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/turn/nearly.md", include_str!("../../../behaviours/std/prompts/turn/nearly.md")),
     ("std/prompts/turn/said.md", include_str!("../../../behaviours/std/prompts/turn/said.md")),
     ("std/prompts/turn/told.md", include_str!("../../../behaviours/std/prompts/turn/told.md")),
+    // What an agent is asked to work a step of a guided process in (`std/guided-step`).
+    shipped!("guided.md"),
+    shipped!("guided/asked.md"),
+    shipped!("guided/changes.md"),
+    shipped!("guided/file.md"),
+    // What a person said while a step was worked, handed to its agent to judge before its gate (card 1487).
+    shipped!("guided/heard.md"),
+    shipped!("guided/reasons.md"),
+    // What the steps of a simulation ask its agent (`std/simulate`).
+    shipped!("simulate/brief.md"),
+    shipped!("simulate/model.md"),
+    shipped!("simulate/view.md"),
     // What an agent is asked for a visual of a page in (`std/visualise`).
     ("std/prompts/visualise.md", include_str!("../../../behaviours/std/prompts/visualise.md")),
     (
@@ -246,6 +262,7 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("brief/git/write.md"),
     shipped!("brief/handed.md"),
     shipped!("brief/keys.md"),
+    shipped!("brief/memory.md"),
     shipped!("brief/place-project.md"),
     shipped!("brief/place.md"),
     shipped!("brief/wall.md"),

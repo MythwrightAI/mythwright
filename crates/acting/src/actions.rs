@@ -176,6 +176,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
         .arg("description", T::String, "what it is for, in one sentence, said under its head wherever it is shown")
         .arg("anew", T::Bool, "`true` for a table that is only to be made: where the project has a table of its name that something else declared (another blueprint, a script, a person), it is refused and nothing of that one is changed; declared again by the same instance it is the same done twice")
         .arg("project", T::String, "which project (default: this instance's)")
+        .arg("holds", T::Bool, "`false` where the instance is not kept running for the table once its steps are done: one that works with the table as it goes and ends, as a blueprint another calls does (card 1488); held where it says nothing")
         .capability("projects:write")
         .output("name", "the collection's name")
         .output("store", "where it is kept")
@@ -188,8 +189,11 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let spec = studio::declared(&args, cx.behaviour())?;
             let collection =
                 studio.collections.ensure(&project, &name, spec, Some(cx.process()), cx.principal()).await?;
-            // The instance whose behaviour said so is the one that has it.
-            cx.hold(&format!("collection:{}", collection.name)).await?;
+            // The instance whose behaviour said so is the one that has it, and is kept running for it: but one that
+            // only works with it as it goes, which ends with what called it (card 1488).
+            if args.get("holds").and_then(Value::as_bool) != Some(false) {
+                cx.hold(&format!("collection:{}", collection.name)).await?;
+            }
             let records = studio.collections.count(&collection).await?;
             Ok(json!({
                 "project": project, "name": collection.name, "store": collection.store.as_str(),
@@ -772,13 +776,16 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             .capability("projects:read")
             .output("content", "the file's text")
             .output("exists", "whether it was there")
+            .output("written", "when it was last written, in milliseconds since 1970, as the system says")
             .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
             let path = text(&args, "path").unwrap_or_default();
             studio.projects.may_read_path(&project, &path, cx.principal()).await?;
+            // Asked before it is read: one written in between reads as written before, and is read again as changed.
+            let written = studio.projects.stat(&project, &path).await.ok().map(|entry| entry.modified);
             match studio.projects.read(&project, &path).await {
-                Ok(content) => Ok(json!({ "exists": true, "content": content })),
+                Ok(content) => Ok(json!({ "exists": true, "content": content, "written": written })),
                 Err(err)
                     if err.kind == kernel::ErrorKind::NotFound
                         && args.get("missing_ok") == Some(&Value::Bool(true)) =>

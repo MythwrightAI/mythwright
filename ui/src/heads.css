@@ -80,3 +80,6 @@ button.headmenu-icon:hover, button.headmenu-icon:focus-visible { color: var(--te
 /* Shown as (card 886, `views/shownchart.tsx`): a line saying what it is, and the chart's parts under quiet headings. */
 .headmenu-note { margin: 0; padding: 2px 8px 4px; font-size: calc(12px * var(--size)); }
 .headmenu-heading { padding: 6px 8px 2px; font-size: calc(11.5px * var(--size)); }
+
+/* A head's tip, over the head and never over its rows (card 1461, `headtip.tsx`). */
+.head-tip { position: fixed; z-index: 40; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: calc(4px * var(--round)); background: var(--bg2); box-shadow: var(--shadow); color: var(--text); font-size: calc(12px * var(--size)); font-weight: 400; line-height: 1.4; text-transform: none; letter-spacing: 0; white-space: normal; pointer-events: none; }

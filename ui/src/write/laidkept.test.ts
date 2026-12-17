@@ -86,10 +86,14 @@ test('a section, columns and cards are typed in place, and a block that cannot b
   assert.equal(columns.child(1).child(1).type, schema.nodes.code_block);
   // Its key lines are not among its words.
   assert.ok(!columns.textContent.includes('id: plans'));
-  // An id written where the editor would show it as words, an id twice, and a tabs block: drawn as before.
+  // An id written where the editor would show it as words, and an id twice: drawn as before.
   assert.equal(laidIn(keptDoc(cases[7]!.body).doc), 0);
   assert.equal(laidIn(keptDoc('```columns\nOnly one.\n```\n').doc), 0);
-  assert.equal(keptDoc(cases[8]!.body).doc.child(0).type, schema.nodes.code_block);
+  // A tabs block is typed in place too (card 1486), its tabs its parts, the section in a tab typed in place in it.
+  const tabs = keptDoc(cases[8]!.body).doc.child(0);
+  assert.equal(tabs.type, schema.nodes.layout_block);
+  assert.deepEqual([tabs.child(0).attrs.tab, tabs.child(1).attrs.tab], ['## Notes', '## News']);
+  assert.equal(tabs.child(0).child(0).type, schema.nodes.layout_block);
 });
 
 test('a word typed in a column changes only that column’s line', () => {

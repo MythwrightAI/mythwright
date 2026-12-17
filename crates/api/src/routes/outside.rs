@@ -198,20 +198,38 @@ async fn take(app: &App, name: &str, headers: &HeaderMap, body: &[u8]) -> Result
     let proved = caller
         .proves(&secret, |name| headers.get(name).and_then(|value| value.to_str().ok()), body, now)
         .map_err(|why| Error::unauthenticated(format!("caller `{name}`: {why}")))?;
-    // Held from here until the call is said: sent twice at once, it is
-    // still said once.
-    let mut seen = app.seen.lock().await;
-    if proved.at.is_some()
-        && let Some(seq) = seen.before(name, &proved.signature, now)
-    {
-        return Ok(json!({ "topic": caller.topic, "seq": seq, "again": true }));
-    }
     let data = carried(body)?;
-    let event = app.journal.emit(&caller.topic, Source::actor(format!("caller:{name}")), data).await?;
-    if let Some(at) = proved.at {
-        seen.took(name, proved.signature, at + caller.within_ms().unwrap_or_default(), event.seq);
+    let source = Source::actor(format!("caller:{name}"));
+    // Where it says when it was signed, it is said once while it is good:
+    // that it was taken is kept in the write that says it.
+    let Some(once) = caller.once(name, &proved) else {
+        let event = app.journal.emit(&caller.topic, source, data).await?;
+        return Ok(json!({ "topic": caller.topic, "seq": event.seq }));
+    };
+    let taken = app.journal.emit_once(&caller.topic, source, data, once).await?;
+    let mut answer = json!({ "topic": caller.topic, "seq": taken.seq });
+    if taken.again {
+        answer["again"] = json!(true);
     }
-    Ok(json!({ "topic": caller.topic, "seq": event.seq }))
+    Ok(answer)
+}
+
+/// The caller, other than `name`, that is checked with the same secret as
+/// `caller`: named by the same name, or the same under another. A
+/// signature covers what was sent and not whom it was sent to, so what
+/// was signed for one of the two would be taken by the other, as another
+/// topic.
+async fn sharing(app: &App, name: &str, caller: &Caller) -> Result<Option<String>, Error> {
+    let secrets = app.hosting.secrets()?;
+    let secret = secrets.get(&caller.secret)?;
+    for (other, kept) in app.journal.kv_list(KEPT_AS).await? {
+        let Ok(kept) = serde_json::from_value::<Caller>(kept) else { continue };
+        let same = kept.secret == caller.secret || secrets.get(&kept.secret).is_ok_and(|one| one == secret);
+        if other != name && same {
+            return Ok(Some(other));
+        }
+    }
+    Ok(None)
 }
 
 async fn callers(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
@@ -252,9 +270,18 @@ async fn caller_set(
     }
     // It cannot check anything without its secret: said now, to whoever is
     // setting it up, and not to the service on its first call.
-    app.hosting.secrets()?.get(&caller.secret)?;
+    if let Some(other) = sharing(&app, &name, &caller).await? {
+        return Err(Error::conflict(format!(
+            "caller `{other}` is checked with the same secret, so what is signed for one of the two would be taken \
+             by the other. Give `{name}` a secret of its own: `{cli} secret set <name>`, and that name as its \
+             `secret`; or take `{other}` away first (`{cli} caller remove {other}`)",
+            cli = brand::CLI
+        ))
+        .into());
+    }
+    let before = app.journal.kv_get(KEPT_AS, &name).await?.and_then(|kept| serde_json::from_value(kept).ok());
+    let caller = caller.after(before.as_ref(), app.journal.now_ms());
     app.journal.kv_set(KEPT_AS, &name, &json!(caller)).await?;
-    app.seen.lock().await.forget(&name);
     let said = json!({ "name": name, "topic": caller.topic, "by_name": who.name });
     app.journal.emit("caller.set", Source::actor(who.actor()), said).await?;
     let mut answer = json!(caller);
@@ -271,7 +298,6 @@ async fn caller_remove(
     who.require("admin")?;
     let caller = caller_of(&app, &name).await?;
     app.journal.kv_set(KEPT_AS, &name, &Value::Null).await?;
-    app.seen.lock().await.forget(&name);
     let said = json!({ "name": name, "topic": caller.topic, "by_name": who.name });
     app.journal.emit("caller.removed", Source::actor(who.actor()), said).await?;
     Ok(Json(json!({ "ok": true })))

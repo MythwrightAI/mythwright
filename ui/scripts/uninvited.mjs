@@ -53,7 +53,6 @@ let failed = null;
 const pages = [];
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', codeOf(await cli('invite', 'nell@example.com')));
   await cli('channel', 'create', 'general');
   await cli('channel', 'add', 'general', 'Nell');

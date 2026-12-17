@@ -31,6 +31,13 @@ pub fn events() -> Vec<EventSpec> {
         .field("file", String, "the project's file")
         .field("says", String, "the sentence said where the project reports"),
         EventSpec::new(
+            "project.begin.step",
+            "One of a new project's first steps was done, as somebody asked at a door or a process asked: a project begun from a brief, its interview started, its team proposed or applied, its workspace set up, or its building started.",
+        )
+        .field("action", String, "which step: `project.brief`, `interview.start`, `team.propose`, `team.apply`, `workspace.set_up` or `build.start`")
+        .field("project", String, "the project")
+        .field("by", String, "who asked, as an actor: the step is theirs"),
+        EventSpec::new(
             "agent.slot.set_again",
             "As the daemon started, an agent's slot said otherwise of what its program may do than the instance that brings it up was applied with, and that instance was applied again as it is, so that its turns are started as it says.",
         )
@@ -47,6 +54,7 @@ pub fn events() -> Vec<EventSpec> {
             ("project.setup.saved", "projects:read"),
             ("project.setup.removed", "projects:read"),
             ("project.text_retired", "projects:read"),
+            ("project.begin.step", "projects:read"),
             ("agent.slot.set_again", "agents:read"),
         ],
     )

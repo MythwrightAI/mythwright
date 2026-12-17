@@ -53,7 +53,6 @@ async fn shop(rig: &Rig) {
 async fn a_channels_documents_are_added_and_taken_away_by_whoever_may_write_there_and_listed_as_each_may_read_them()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     shop(&rig).await;
     let mira = person(&rig, "Mira").await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
@@ -159,7 +158,6 @@ async fn a_private_channels_documents_are_its_members_alone_and_go_with_it_into_
     let rig = shared.factory("prod").await;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(&rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     shop(&rig).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);
     let made = json!({ "name": "Pay review", "kept": true });

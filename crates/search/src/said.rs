@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use kernel::{Event, Principal};
 use serde_json::{Value, json};
-use talk::{Channels, Message};
+use talk::{Channel, Channels, Message};
 
 use crate::index::{Entry, Gone};
 use crate::sources::{Changes, Pending, Source, by, text};
@@ -26,13 +26,32 @@ fn reference(message: &Message) -> String {
     format!("msg:{}/{}", message.channel, message.id)
 }
 
-pub(crate) fn entry(message: &Message, channel_name: &str, project: Option<String>) -> Entry {
+/// What a hit says of where it was said: an open channel by its name after its `#`, a kept one as it is called, and a
+/// conversation by its subject with who it is with (card 1482: one read `#ch_…`, its id, which nobody calls it).
+pub(crate) fn called(channel: &Channel) -> String {
+    let title = channel.title.as_deref().filter(|title| !title.trim().is_empty());
+    if channel.conversation {
+        let names: Vec<&str> = channel.members.iter().map(|member| member.name.as_str()).collect();
+        let subject = title.unwrap_or("A conversation");
+        return if names.is_empty() {
+            subject.to_string()
+        } else {
+            format!("{subject}, with {}", names.join(", "))
+        };
+    }
+    match title {
+        Some(title) if channel.kept => title.to_string(),
+        _ => format!("#{}", channel.name),
+    }
+}
+
+pub(crate) fn entry(message: &Message, channel_name: &str, called: &str, project: Option<String>) -> Entry {
     Entry {
         reference: reference(message),
         stamp: message.created.to_string(),
         kind: "message".into(),
         project,
-        title: format!("#{channel_name} · {}", message.author_name),
+        title: format!("{called} · {}", message.author_name),
         body: message.body.clone(),
         link: json!({ "channel": message.channel, "id": message.id }),
         by: by(&message.author, &message.author_name),
@@ -55,12 +74,12 @@ impl Said {
     /// with its channel's name and project as they are now.
     async fn said_in(&self, channel: Option<&str>) -> kernel::Result<Vec<Pending>> {
         let own = Channels::daemon(INDEXING);
-        let called: std::collections::HashMap<String, (String, Option<String>)> = self
+        let known: std::collections::HashMap<String, (String, String, Option<String>)> = self
             .channels()
             .list(&own)
             .await?
             .into_iter()
-            .map(|one| (one.id, (one.name, one.project)))
+            .map(|one| (one.id.clone(), (one.name.clone(), called(&one), one.project)))
             .collect();
         let channel = match channel {
             Some(channel) => match self.channels().get(&own, channel).await {
@@ -79,8 +98,8 @@ impl Said {
                 if channel.as_ref().is_some_and(|channel| *channel != message.channel) {
                     continue;
                 }
-                let (name, project) = called.get(&message.channel).cloned().unwrap_or_default();
-                all.push(Pending::ready(entry(message, &name, project)));
+                let (name, said, project) = known.get(&message.channel).cloned().unwrap_or_default();
+                all.push(Pending::ready(entry(message, &name, &said, project)));
             }
         }
         Ok(all)
@@ -118,7 +137,12 @@ impl Source for Said {
                         return Ok(Changes::default());
                     };
                     let project = event.data["project"].as_str().map(str::to_string);
-                    Changes::put(vec![Pending::ready(entry(&message, &text(event, "channel_name"), project))])
+                    let name = text(event, "channel_name");
+                    let said = match self.channels().get(&own, &message.channel).await {
+                        Ok(channel) => called(&channel),
+                        Err(_) => format!("#{name}"),
+                    };
+                    Changes::put(vec![Pending::ready(entry(&message, &name, &said, project))])
                 }
                 "channel.removed" => Changes::gone(vec![Gone::Under(format!("msg:{channel}/"))]),
                 // Each thing said there is written again under the project the

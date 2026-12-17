@@ -8,7 +8,7 @@ use crate::fleets::{event_after, now};
 use crate::followed::Following;
 use crate::{Rig, run_in, scratch, soon};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_connected_stops_printing_a_kind_it_no_longer_hears_from_the_next_line_told() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "general"]).await.ok();

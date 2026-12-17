@@ -78,6 +78,13 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         "an agent's turn's program, and asking it its models",
     ),
     ("crates/hosting/src/wall.rs", 1, For::Factory, "tries whether a wall can be held"),
+    (
+        "crates/hosting/src/memory.rs",
+        2,
+        For::Factory,
+        "the service manager's programs, which hold what is started to a limit on memory, and the factory's own \
+         process that keeps its unit there: each from an empty environment",
+    ),
     ("crates/ran/src/running.rs", 1, For::Factory, "asks the system the name of its GPU"),
     (
         "crates/kernel/src/git.rs",

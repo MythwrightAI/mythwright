@@ -28,8 +28,8 @@
 // the drawer at the workbench's top, on a ground other than the page's, the » first in its head and nothing of the
 // page's there; the page's Source, Design (Aa's place, card 1221), Copy link, Pin and gear in its own row at its
 // right edge, clear of the drawer, each pressed where it is drawn; Source showing the page's Markdown and back,
-// Design opening the panel whose For you is Aa's whole menu, the page's (its Text read larger, then usual), the gear
-// going back to the drawer's tabs and then putting the drawer away; at rest neither scroll bar drawing a thumb in the
+// Design opening the panel, with no For you, the gear going back to the drawer's tabs, whose Details have For you
+// first, Aa's whole menu, the page's (its Text read larger, then usual; card 1485), and then putting the drawer away; at rest neither scroll bar drawing a thumb in the
 // seam and the page's showing as the pointer is over it. Another document peeked at beside the library: risen the
 // same, the », Open in new tab and its path (its title whole), its own Source, Design (card 1218, Aa's place), Copy
 // link, Pin and gear at the right, the library's row in the library, clear of the drawer; its Design's For you
@@ -186,21 +186,28 @@ try {
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor();
   await row.getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.view:not([data-away]) .doc-source-body').waitFor({ state: 'detached' });
-  // Design, in the page's row where Aa was (card 1221), opens the page's Design panel in the drawer: its For you is the
-  // whole of Aa's, the page's, its Text read larger there.
+  // Design, in the page's row where Aa was (card 1221), opens the page's Design panel in the drawer, for everybody, with
+  // no For you in it (card 1485).
   const before = await sizeIn('.view:not([data-away]) .topic-page .ProseMirror p');
   await row.getByRole('button', { name: 'Design', exact: true }).click();
-  const menu = page.locator('.design-part[data-part="For you"]');
+  const designPane = page.locator('.design-pane');
+  await designPane.waitFor();
+  expect('no For you in Design', (await designPane.locator('.design-part[data-part="For you"]').count()) === 0);
+  // The gear, in the page's row, goes back to the drawer's tabs from the panel: Details, For you first in it, the whole
+  // of Aa's, the page's, its Text read larger there.
+  await row.locator('.topic-drawer-open').click();
+  await designPane.waitFor({ state: 'detached' });
+  const menu = page.locator('.topic-drawer[data-pane="details"] .design-part[data-part="For you"]');
   await menu.waitFor();
+  expect('the drawer still open beside the page', (await page.locator('.main > .drawer').count()) === 1);
+  const first = await page.locator('.topic-drawer .topic-details[role="tabpanel"] > section').first().getAttribute('aria-label');
+  expect(`For you first in Details, got ${first}`, first === 'For you');
   expect('the whole of Aa offered for the page', (await menu.getByRole('radiogroup', { name: 'Width' }).count()) === 1);
   await menu.locator('[data-appearance^="text="]').last().click();
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) > was, before);
   await menu.locator('[data-appearance="text=usual"]').click();
   await page.waitForFunction((was) => parseFloat(getComputedStyle(document.querySelector('.view:not([data-away]) .topic-page .ProseMirror p')).fontSize) === was, before);
-  // The gear, in the page's row, goes back to the drawer's tabs from the panel, and then puts the drawer away.
-  await row.locator('.topic-drawer-open').click();
-  await menu.waitFor({ state: 'detached' });
-  expect('the drawer still open beside the page', (await page.locator('.main > .drawer').count()) === 1);
+  // And then puts the drawer away.
   await row.locator('.topic-drawer-open').click();
   await page.locator('.main > .drawer').waitFor({ state: 'detached' });
 

@@ -14,6 +14,8 @@ import { railHidden } from './railshown.ts';
 import { pageOfDrawer } from './views/pagetop.tsx';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
+// What waits unread in each channel is split by who said it from the first message heard (card 1478).
+import './unreadheard.ts';
 import { back, drawerOwner } from './drawerkept.ts';
 import { drawerScope } from './returned.ts';
 import { Returned } from './views/returned.tsx';
@@ -103,6 +105,7 @@ import { listed as listedIn } from './workspaces.ts';
 import { held } from './chosen.ts';
 import { covers } from './holds.ts';
 import { NewFolderAsk, newFolderFor } from './views/treeview.tsx';
+import { NewGroupAsk } from './views/projectplaced.tsx';
 import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
@@ -195,6 +198,7 @@ export function App() {
       )}
       <AskGroup />
       <NewFolderAsk />
+      <NewGroupAsk />
       <AskSpace />
       <AskToMake />
       <AskDoor />
@@ -421,7 +425,7 @@ function Rail() {
       <span class="grow" />
       {/* Who is signed in, over the settings they are changed in. */}
       {me.value && (
-        <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={`${me.value.principal.name} · ${me.value.tier} plan`} onClick={() => openTab({ kind: 'profile' })}>
+        <button class="rail-button rail-me" aria-label={`You: ${me.value.principal.name}`} data-tip={me.value.principal.name} onClick={() => openTab({ kind: 'profile' })}>
           <span class="avatar">{initials(me.value.principal.name)}</span>
         </button>
       )}
@@ -464,16 +468,25 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
     if (members.length === 0 && (kind === 'bot' || kind === 'council')) return null;
     return (
       <Fold at={`${key}:${kind}`} label={label} unfolded>
-        {members.map((member) => (
-          <Fragment key={member.actor}>
+        {members.map((member) => {
+          const who = (
             <Who member={member} class={classes('nav-who', kind)}>
               {kind === 'agent' ? <Standing agent={member.actor.slice('agent:'.length)} /> : <span class="glyph">{kindSign(kind === 'bot' ? 'diamond' : kind === 'council' ? 'council' : 'dot', 9)}</span>}
               <span class="truncate">{member.name}</span>
               {member.actor === me.value?.actor && <span class="faint">you</span>}
             </Who>
-            {kind === 'council' && <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />}
-          </Fragment>
-        ))}
+          );
+          // A council and its seat channels are one place of the tree, as a channel and what is folded under it are: the
+          // seats' own tree draws the line down from the council's name, and the fold's goes on past them only to a
+          // council after it. Side by side in the fold's tree, each drew a line of its own (card 1565).
+          if (kind !== 'council') return <Fragment key={member.actor}>{who}</Fragment>;
+          return (
+            <div key={member.actor} class="council-place">
+              {who}
+              <SeatChannels asking={channel} council={member.actor.slice('council:'.length)} />
+            </div>
+          );
+        })}
         {members.length === 0 && <span class="nav-who faint">nobody yet</span>}
       </Fold>
     );
@@ -672,7 +685,7 @@ function ResourcesSide() {
               }
             >
               {/* Those of the workspace the panel is of, where there is any; and all of them, as they always were, where there is none. */}
-              <ProjectsListed tree={(project, more) => (shows(found, ofProject.project(project.id)) ? <ProjectTree key={project.id} project={project} more={more} /> : null)} />
+              <ProjectsListed tree={(project, more, inside) => (shows(found, ofProject.project(project.id)) ? <ProjectTree key={project.id} project={project} more={more} inside={inside} /> : null)} />
               {projects.value.length === 0 && !searching && (
                 <p class="faint" style="padding:2px 8px;font-size:calc(12px * var(--size))">
                   Projects appear here. Ask an agent to set one up, or add one with +.

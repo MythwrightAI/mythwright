@@ -2,7 +2,8 @@
 // head (and from its status, by its title, at Details): what is of the
 // topic beside what it says, a tab each, as a card's drawer has them.
 //
-// - **Details**: a document's properties first, each changed here
+// - **Details**: For you first, how the page reads for whoever has it open alone (Aa's six, `ForYou` of
+//   `designpanel.tsx`, card 1485); a document's properties next, each changed here
 //   (`docprops.tsx`, card 840); how it stands, chosen here by whoever may change it among
 //   the four or none (Not tracked); where it is (its project, or the
 //   workspace it is the own of); where it is in its wiki (the page it is
@@ -61,7 +62,7 @@ import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { AttachedPanel, useAttached } from './recordfiles.tsx';
 import { PageGroup } from './topicpagetab.tsx';
-import { DesignPane } from './designpanel.tsx';
+import { DesignPane, ForYou } from './designpanel.tsx';
 import { TitleLine } from './titleline.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
@@ -262,7 +263,10 @@ function Details({ now }: { now: TopicLive }) {
   const on = topic.discussion !== false;
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
-      {/* Its properties first, a group of their own: its Title (the drawer beside its page says no name of its own), then a
+      {/* How the page reads for whoever has it open, theirs alone, first (card 1485: set where settings are, under the
+          gear, not in Design, which is the page's own for everybody). */}
+      <ForYou />
+      {/* Its properties next, a group of their own: its Title (the drawer beside its page says no name of its own), then a
           document's, changed here (card 840, `docprops.tsx`), and what names it, of each relation turned on to show here
           (card 851). */}
       <section class="details-group details-props" aria-label="Properties">

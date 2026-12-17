@@ -40,7 +40,7 @@ async fn a_message_is_saved_listed_and_unsaved_and_pinned_for_everybody_in_its_c
     assert!(told.contains("save <message>") && told.contains("unsave <message>"), "{told}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_told_line_of_the_inbox_is_saved_listed_once_put_away_and_unsaved_from_the_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

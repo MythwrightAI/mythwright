@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { didOf, externalDoing, givenTo, inHand, isAway, isExternal, joinCommand, nameOf, offeredScopes, presenceOf, presenceSaid, standingOf, within } from './external.ts';
+import { didOf, externalDoing, givenTo, inHand, isAway, isExternal, joinCommand, markOf, nameOf, offeredScopes, presenceOf, presenceSaid, standingOf, within } from './external.ts';
 import type { Outside, Said } from './external.ts';
 
 const NOW = Date.UTC(2026, 10, 20, 12, 0, 0);
 const HOUR = 3_600_000;
 const columns = ['backlog', 'ready', 'doing', 'review', 'done'];
-const card = (id: string, status: string, assignee: string | null = 'agent:walls') => ({ id, status, assignee });
+const card = (id: string, status: string, assignee: string | null = 'agent:walls', updated?: number) => ({ id, status, assignee, ...(updated === undefined ? {} : { updated }) });
 const walls = (more: Partial<Outside> = {}): Outside => ({ name: 'walls', adapter: 'external', active: true, external: { joined: true, invited_until: null, connected: NOW - HOUR }, ...more });
 
 test('an agent is external by what its slot says runs it', () => {
@@ -15,19 +15,39 @@ test('an agent is external by what its slot says runs it', () => {
   assert.equal(isExternal(null), false);
 });
 
-test('a card is in hand where it is given to the agent and in a column past the first and not the last', () => {
+test('a card is in hand where it is given to the agent and in Doing, the card changed last first', () => {
   const board = {
-    columns,
-    items: [card('shop-1', 'backlog'), card('shop-2', 'ready'), card('shop-3', 'doing'), card('shop-4', 'review'), card('shop-5', 'done'), card('shop-6', 'doing', 'agent:helper'), card('shop-7', 'doing', null), card('shop-8', 'gone')],
+    columns: ['backlog', 'ready', 'doing', 'review', 'staging', 'done'],
+    items: [
+      card('shop-1', 'backlog'),
+      card('shop-2', 'ready'),
+      card('shop-3', 'doing', 'agent:walls', 10),
+      card('shop-4', 'review'),
+      card('shop-5', 'done'),
+      card('shop-6', 'doing', 'agent:helper'),
+      card('shop-7', 'doing', null),
+      card('shop-8', 'gone'),
+      card('shop-9', 'staging'),
+      card('shop-10', 'doing', 'agent:walls', 30),
+      card('shop-11', 'doing', 'agent:walls', 20),
+    ],
   };
+  // Staging and Review wait on somebody else, Ready on being taken (card 1459): the latest taken up first.
   assert.deepEqual(
     inHand(board, 'walls').map((one) => one.id),
-    ['shop-2', 'shop-3', 'shop-4'],
+    ['shop-10', 'shop-11', 'shop-3'],
+  );
+  // Only in Staging: nothing in hand, so it is not said to be working.
+  assert.deepEqual(inHand({ columns: board.columns, items: Array.from({ length: 180 }, (_, at) => card(`shop-${at + 20}`, 'staging')) }, 'walls'), []);
+  // A board with no Doing has in hand what is past its first column and not in its last.
+  assert.deepEqual(
+    inHand({ columns: ['todo', 'making', 'checking', 'shipped'], items: [card('b-1', 'todo'), card('b-2', 'making'), card('b-3', 'checking'), card('b-4', 'shipped')] }, 'walls').map((one) => one.id),
+    ['b-2', 'b-3'],
   );
   // Given, and not done: the one nobody has begun with them.
   assert.deepEqual(
     givenTo(board, 'walls').map((one) => one.id),
-    ['shop-1', 'shop-2', 'shop-3', 'shop-4', 'shop-8'],
+    ['shop-1', 'shop-2', 'shop-3', 'shop-4', 'shop-8', 'shop-9', 'shop-10', 'shop-11'],
   );
   // A board of two columns has a first and a last and nothing between; one that was not read has nothing.
   assert.deepEqual(inHand({ columns: ['todo', 'done'], items: [card('a-1', 'todo'), card('a-2', 'done')] }, 'walls'), []);
@@ -53,6 +73,11 @@ test('what it is doing is the card it has in hand, and otherwise how it stands',
   assert.deepEqual(externalDoing(walls(), [card('shop-3', 'doing')], NOW), { state: 'working', words: 'working on shop-3' });
   assert.deepEqual(externalDoing(walls(), [card('shop-3', 'doing'), card('shop-4', 'review'), card('shop-9', 'doing')], NOW).words, 'working on shop-3 and 2 more');
   assert.deepEqual(externalDoing(walls(), [], NOW), { state: 'idle', words: 'joined · connected' });
+  // Ten in Doing and 180 in Staging: the ten, the latest taken named (card 1459).
+  const ten = Array.from({ length: 10 }, (_, at) => card(`m-${at + 1}`, 'doing', 'agent:walls', at));
+  const waiting = Array.from({ length: 180 }, (_, at) => card(`m-${at + 100}`, 'staging'));
+  const held = inHand({ columns: ['backlog', 'ready', 'doing', 'review', 'staging', 'done'], items: [...ten, ...waiting] }, 'walls');
+  assert.equal(externalDoing(walls(), held, NOW).words, 'working on m-10 and 9 more');
   assert.deepEqual(externalDoing(walls({ external: { joined: false, invited_until: null } }), [], NOW), { state: 'idle', words: 'not joined' });
   // Stopped, whatever card says it.
   assert.deepEqual(externalDoing(walls({ active: false }), [card('shop-3', 'doing')], NOW), { state: 'stopped', words: 'stopped' });
@@ -134,4 +159,22 @@ test('its card says what being connected or away means for whoever reads it', ()
   assert.equal(presenceSaid(walls({ external: { joined: true, invited_until: null } }), NOW), 'Away, never connected: nothing answers what is said to it until it connects again');
   assert.equal(presenceSaid(walls({ external: { joined: false, invited_until: null } }), NOW), null);
   assert.equal(presenceSaid(walls({ active: false }), NOW), null);
+});
+
+test('one that asks with no stream open reads as working, not away, and says when it last was (card 1490)', () => {
+  const at = (external: Partial<NonNullable<Outside['external']>>) => walls({ external: { joined: true, invited_until: null, connected: null, ...external } });
+  assert.equal(standingOf(at({ working: NOW - 2 * 60_000, last_connected: NOW - 2 * 24 * HOUR }), NOW), 'joined · working');
+  assert.equal(isAway(at({ working: NOW - 2 * 60_000 })), false);
+  assert.equal(presenceSaid(at({ working: NOW - 2 * 60_000 }), NOW), 'Working: it asked the factory something 2m ago, and reads what is said to it as it works');
+  // Connected stands over working: a stream open says more.
+  assert.equal(standingOf(at({ connected: NOW - HOUR, working: NOW - 60_000 }), NOW), 'joined · connected');
+  // Away again, it says when it was last working where that was later than when it was last connected.
+  assert.equal(standingOf(at({ last_worked: NOW - 20 * 60_000, last_connected: NOW - 2 * 24 * HOUR }), NOW), 'joined · away, last working 20m ago');
+  assert.equal(standingOf(at({ last_worked: NOW - 3 * HOUR, last_connected: NOW - HOUR }), NOW), 'joined · away, last connected 1h ago');
+  assert.equal(isAway(at({ last_worked: NOW - 20 * 60_000 })), true);
+  // What a channel's members mark beside it.
+  assert.equal(markOf(at({ working: NOW - 60_000 })), 'working');
+  assert.equal(markOf(at({ last_worked: NOW - 20 * 60_000 })), 'away');
+  assert.equal(markOf(at({ connected: NOW - HOUR, working: NOW - 60_000 })), null);
+  assert.equal(markOf(walls({ active: false })), null);
 });

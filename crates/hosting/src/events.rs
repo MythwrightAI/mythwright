@@ -58,6 +58,22 @@ pub fn events() -> Vec<EventSpec> {
              was: `nothing` refuses every one, or sends a step's to a linked device; `here` runs them again.",
         )
         .field("runs", String, "`here` or `nothing`"),
+        EventSpec::new(
+            "system.memory",
+            "How much of this machine's memory what the factory starts may use was said anew: an amount (`12 GB`), \
+             `usual` or `none`, for everything together and for each thing it starts.",
+        )
+        .field("all", String, "for everything the factory starts")
+        .field("each", String, "for each thing it starts, with what that starts"),
+        EventSpec::new(
+            "memory.ended",
+            "A program the factory started was ended for lack of memory: what it was started for went past its \
+             limit, or everything the factory started went past the one for all.",
+        )
+        .field("part", String, "what it was started for: `turn`, `step`, `service` or `program`")
+        .field("name", String, "whose it was: the agent, the step, the service")
+        .maybe("project", String, "its project, where it was for one")
+        .field("said", String, "what was ended, why, and what to do about it, as a sentence"),
         EventSpec::new("system.degraded", "Something this device does less well than it could.")
             .field("what", String, "what it is")
             .field("reason", String, "why it is so here")
@@ -86,6 +102,9 @@ pub fn events() -> Vec<EventSpec> {
             ("system.runs", "fleet:read"),
             // Where they are on the machine, which only whoever manages the factory is shown.
             ("system.folders", "admin"),
+            // Whose program it was, of any project.
+            ("system.memory", "admin"),
+            ("memory.ended", "admin"),
             ("device.sample", "fleet:read"),
             // That there is one, by name, is known to whoever may use them.
             ("secret", "secrets:use"),

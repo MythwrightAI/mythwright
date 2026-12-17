@@ -80,6 +80,7 @@ impl Hosting {
     /// Forgotten once that program is gone.
     pub fn owns(&self, pid: u32, owner: Owner) {
         let began = crate::proc::identity(pid).unwrap_or(0);
+        self.inner.memory.owns(pid, &owner);
         self.inner.spent.owners.lock().expect("spent lock").insert(pid, (began, owner));
     }
 

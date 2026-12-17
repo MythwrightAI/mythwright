@@ -2,7 +2,7 @@
 //! and what taking it away takes with it.
 
 use kernel::ErrorKind;
-use people::{CredentialKind, Tier};
+use people::CredentialKind;
 
 use crate::Rig;
 
@@ -12,7 +12,6 @@ async fn two(rig: &Rig) -> (kernel::Principal, String, String) {
     let identity = &rig.identity;
     let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
     let owner = owner.account.principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let code = identity.invite(&owner, None).await.unwrap();
     let grace =
         identity.register("grace@example.com", "Grace", "correct horse", Some(&code), true).await.unwrap();

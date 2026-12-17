@@ -115,7 +115,7 @@ impl Agents {
             Some(held) => held.holding(slot.project.as_deref(), &slot.environment, None).await?,
             None => None,
         };
-        self.write_slot(slot.clone()).await?;
+        self.write_slot(slot.clone(), by).await?;
         drop(environs);
         drop(turn);
         // Added back, it takes up what was kept waiting for it as it stopped.
@@ -403,16 +403,19 @@ impl Agents {
     }
 
     /// Writes a slot's row, whole: a new one, or over the one of its name.
-    pub(crate) async fn write_slot(&self, row: Slot) -> Result<()> {
+    /// A new one opens no more than `by`, who makes it (card 1517); what
+    /// one that is there opens is not touched here.
+    pub(crate) async fn write_slot(&self, row: Slot, by: &Principal) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
         let membered = self.inner.studio.identity.membered().clone();
+        let whole = self.inner.studio.identity.opener().whole_of(by);
         self.inner
             .journal
             .write(move |writing| {
                 let within = writing.transaction();
                 // A slot made, and not one written over, is given what it opens in the write that makes it
-                // (decision 0012, §4): named on its project, and `whole` in every workspace as every slot is.
+                // (decision 0012, §4): named on its project, and `whole` where whoever makes it is.
                 let anew: bool = within
                     .query_row("SELECT NOT EXISTS (SELECT 1 FROM slots WHERE name = ?1)", [&row.name], |found| found.get(0))?;
                 // A slot moved leaves the project it was named on as it was made, and is named on the one it goes to.
@@ -467,7 +470,7 @@ impl Agents {
                 let now = row.project.as_deref().filter(|project| !project.is_empty());
                 let source = kernel::Source::actor("system");
                 if anew {
-                    membered.made_slot(writing, &row.name, now, &source)?;
+                    membered.made_slot(writing, &row.name, now, &whole, &source)?;
                 } else if was.as_deref() != now {
                     let member = format!("agent:{}", row.name);
                     if let Some(was) = &was {

@@ -4,7 +4,7 @@
 //   DAEMON=../target/debug/factory node scripts/system.mjs [out-dir]
 //
 // Ada opens the rail's gear: its tip says System, the page's title and its tab say System, and the address is
-// `/system`. Its groups are Account, Workspace, Security, This machine and Version. Version shows what the install is:
+// `/system`. Its groups are Account, Workspace, Security, This machine, Developer and Version. Version shows what the install is:
 // its version, where it runs, its data folder, the extensions installed, what's new in each release and the guides,
 // each guide opening the page about the program at it. There is no ? at the top right any more; the palette's Open
 // System at Version opens it. An address from before (`/settings`, `/settings/devices`) still opens System, and the
@@ -76,7 +76,7 @@ try {
   // ── Its groups, Version last ──
   const nav = page.locator('.settings-nav');
   const headings = await nav.locator('.settings-nav-heading').allInnerTexts();
-  expect(`the groups Account, Workspace, Security, This machine and Version, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Version']));
+  expect(`the groups Account, Workspace, Security, This machine, Developer and Version, got ${headings}`, JSON.stringify(headings) === JSON.stringify(['Account', 'Workspace', 'Security', 'This machine', 'Developer', 'Version']));
 
   // ── Version: what the install is ──
   await nav.locator('[data-section="version"]').click();

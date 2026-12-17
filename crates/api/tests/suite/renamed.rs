@@ -47,7 +47,6 @@ async fn called(rig: &Rig, name: &str) -> Vec<Value> {
 async fn an_open_channel_is_renamed_by_whoever_manages_it_and_its_old_name_is_free() {
     let shared = Shared::new();
     let rig = shared.factory("prod").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let reads = key(&rig, &mira.token, &["channels:read"]).await;
     let made = rig.send("/api/channels", json!({ "name": "general" })).await;
@@ -143,7 +142,6 @@ async fn an_open_channel_is_renamed_by_whoever_manages_it_and_its_old_name_is_fr
 #[tokio::test]
 async fn a_private_channel_is_renamed_by_its_title_for_its_members_alone_and_keeps_its_id() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);
     let made = json!({ "name": "Pay review", "kept": true });
     let (_, kept) = rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(made)).await;

@@ -22,7 +22,7 @@ async fn got(url: &str) -> (StatusCode, String, String) {
     (answer.status(), kind, answer.text().await.unwrap())
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_folder_is_served_as_plain_files_its_pages_by_their_folders_and_nothing_outside_it() {
     let dir = scratch("sited");
     let site = dir.join("dist");

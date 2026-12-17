@@ -34,7 +34,7 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::identity::{ACCOUNT, Account, Identity, MIN_PASSWORD, SignedIn, Tier, digest, read_account};
+use crate::identity::{ACCOUNT, Account, Identity, MIN_PASSWORD, SignedIn, digest, read_account};
 
 /// How long a link, and what is asked to be proved for one, is good for.
 pub const LINK_MS: i64 = 60 * 1000;
@@ -91,7 +91,6 @@ impl Identity {
             email: String::new(),
             name: name.to_string(),
             role: "owner".to_string(),
-            tier: Tier::Free,
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
@@ -102,8 +101,8 @@ impl Identity {
         let written = self.journal.write(move |writing| {
             let made = writing.transaction().execute(
                 "INSERT INTO accounts (id, email, name, password, role, tier, created) \
-                 SELECT ?1, '', ?2, NULL, 'owner', ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM accounts)",
-                params![row.id, row.name, row.tier.as_str(), row.created],
+                 SELECT ?1, '', ?2, NULL, 'owner', 'free', ?3 WHERE NOT EXISTS (SELECT 1 FROM accounts)",
+                params![row.id, row.name, row.created],
             )?;
             if made > 0 {
                 let data = json!({ "account": row.id, "role": "owner", "made": true });

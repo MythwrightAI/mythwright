@@ -639,6 +639,13 @@ fn what_an_event_takes_is_read_by_the_one_question_and_by_nothing_that_hands_an_
 /// event may have set off.
 const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/runner/src/door.rs",
+        "let source = Source { actor: Some(principal.actor()), ..Source::default() };",
+        1,
+        "an action asked at a door (`Engine::act`): no event set it off and there is no run, so what its lines say \
+         comes from whoever asked, as what they asked for does",
+    ),
+    (
         "crates/runner/src/run.rs",
         "takes: None,",
         1,
@@ -683,6 +690,14 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         1,
         "an action saying an event of its own (`ActionCx::emit`), for the blueprint that asked it and as \
          whoever applied that",
+    ),
+    (
+        "crates/runner/src/action.rs",
+        "let source = Source { actor: Some(\"system\".to_string()), ..self.source() };",
+        1,
+        "an action saying an event the factory itself says for the blueprint that asked it \
+         (`ActionCx::emit_as_the_factory`, `triggers.due`, card 1573): what only the factory knows, such as that a \
+         time came, and nothing a run was handed",
     ),
     (
         "crates/runner/src/carry.rs",

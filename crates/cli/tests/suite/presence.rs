@@ -31,7 +31,7 @@ async fn listed(rig: &Rig) -> String {
     line.unwrap_or_else(|| panic!("walls is not listed:\n{listed}")).to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last_was() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig).await;
@@ -53,13 +53,43 @@ async fn agent_list_says_whether_an_external_agent_is_connected_and_when_it_last
     assert!(line.contains("joined, away, last connected "), "{line}");
     assert!(line.contains("just now") || line.contains("minute"), "{line}");
     assert!(!line.contains("until the factory stopped"), "{line}");
-    // Somebody else's command, and one asked as the agent that follows nothing, connect nobody.
+    // Somebody else's command connects nobody; one asked as the agent that follows nothing connects nobody either,
+    // and says it is working (card 1490).
+    assert!(listed(&rig).await.contains("joined, away, last connected "));
+    let before = now(&rig);
     let followed = crate::run_in(&home, &rig.url, &[], &["--as", "walls", "whoami"]).await.ok();
     assert!(followed.starts_with("walls (agent:walls)"), "{followed}");
-    assert!(listed(&rig).await.contains("joined, away, last connected "));
+    event_after(&rig, before, "agent.slot.working", |event| event.data["slot"] == "walls").await;
+    let line = listed(&rig).await;
+    assert!(line.ends_with("joined, working; holds its own inbox alone"), "{line}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn agent_active_for_says_how_long_an_external_agent_reads_as_working_and_a_new_time_holds_at_once() {
+    let rig = Rig::signed_in().await;
+    let home = walls(&rig).await;
+    let said = rig.run(&["agent", "active-for"]).await.ok();
+    assert!(said.contains("reads as working for 15m, the usual, after its last request"), "{said}");
+
+    let before = now(&rig);
+    crate::run_in(&home, &rig.url, &[], &["--as", "walls", "whoami"]).await.ok();
+    event_after(&rig, before, "agent.slot.working", |event| event.data["slot"] == "walls").await;
+    let before = now(&rig);
+    // The agent says nothing of its own time.
+    let refused = crate::run_in(&home, &rig.url, &[], &["--as", "walls", "agent", "active-for", "1d"]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+
+    // Said to be never, it holds at once: away, as when it last worked.
+    let said = rig.run(&["agent", "active-for", "0s"]).await.ok();
+    assert!(said.contains("working never"), "{said}");
+    event_after(&rig, before, "agent.slot.away", |event| event.data["slot"] == "walls").await;
+    let line = listed(&rig).await;
+    assert!(line.contains("joined, away, last working just now"), "{line}");
+    let wrong = rig.run(&["agent", "active-for", "2d"]).await;
+    assert_ne!(wrong.code, 0, "{}", wrong.out);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_external_agent_whose_following_program_is_killed_is_away_without_waiting_for_a_keep_alive() {
     let rig = Rig::signed_in().await;
     let home = walls(&rig).await;

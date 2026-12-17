@@ -7,7 +7,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_command_that_needs_elevated_access_is_asked_again_elevated_for_itself_and_says_so() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -28,7 +28,7 @@ async fn a_command_that_needs_elevated_access_is_asked_again_elevated_for_itself
     assert_eq!((listed.code, listed.err.as_str()), (0, ""), "{}", listed.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn elevate_elevates_the_terminal_for_the_factorys_minutes_and_end_ends_it() {
     let rig = Rig::signed_in().await;
     let made = rig.run(&["elevate"]).await.ok();

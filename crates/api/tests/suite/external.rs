@@ -455,6 +455,7 @@ async fn a_copy_of_a_factory_keeps_an_external_agent_and_neither_its_token_nor_i
             json!({
                 "joined": false, "invited_until": null,
                 "connected": null, "last_connected": null, "until_stopped": false,
+                "working": null, "last_worked": null,
             }),
             "{is}"
         );

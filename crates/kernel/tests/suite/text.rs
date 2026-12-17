@@ -117,3 +117,27 @@ fn a_part_read_out_of_a_text_begins_a_line_and_ends_where_a_letter_does() {
         assert_eq!(whole_part(bytes, *before), *part, "{bytes:?} {before}");
     }
 }
+
+#[test]
+fn the_first_line_that_says_anything_is_what_a_long_text_is_about_cut_to_its_most() {
+    use kernel::text::first_line;
+    let cases: &[(&str, usize, Option<&str>)] = &[
+        (
+            "Review rocketfactory-31: the colour engine",
+            80,
+            Some("Review rocketfactory-31: the colour engine"),
+        ),
+        // The marks a Markdown line begins with, and lines that say nothing, are passed over.
+        ("\n\n## What you are asked\n\nMore.", 80, Some("What you are asked")),
+        ("  - > * a quote in a list", 80, Some("a quote in a list")),
+        // Longer than the most: cut, with a mark that it was.
+        ("abcdefghij", 5, Some("abcd…")),
+        ("one two three", 5, Some("one…")),
+        ("\u{e9}t\u{e9} long", 3, Some("\u{e9}t…")),
+        ("", 80, None),
+        ("   \n#\n- \n", 80, None),
+    ];
+    for (text, most, said) in cases {
+        assert_eq!(first_line(text, *most).as_deref(), *said, "{text:?} {most}");
+    }
+}

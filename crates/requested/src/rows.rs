@@ -85,6 +85,23 @@ fn a_seat(event: &Event) -> bool {
     seat || said(event, "thread").starts_with("review:")
 }
 
+/// What a turn no name asked says it was asked (card 1461): the blueprint that gave it and the first line of what its
+/// agent is told (`std/council: Review rocketfactory-31`), as much of that as its queuing said; never nothing.
+pub fn given_words(event: &Event) -> String {
+    let (blueprint, about, kind) = (said(event, "blueprint"), said(event, "about"), said(event, "kind"));
+    let who = match (blueprint, a_seat(event)) {
+        ("", true) => "A seat of a council".to_string(),
+        ("", false) => "A turn a blueprint gave".to_string(),
+        (blueprint, true) => format!("{blueprint}, a seat"),
+        (blueprint, false) => blueprint.to_string(),
+    };
+    match (about, kind) {
+        ("", "") => who,
+        ("", kind) => format!("{who} ({kind})"),
+        (about, _) => format!("{who}: {about}"),
+    }
+}
+
 /// Whether `status` is how an ask ends: nothing after it changes it.
 fn ended(status: &str) -> bool {
     matches!(status, "not-asked" | "answered" | "failed" | "called-off" | "handed")
@@ -113,7 +130,12 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             }
             let asked = event.data["asked"] == true;
             let mut cells = Map::new();
-            cells.insert("words".into(), json!(said(event, "words")));
+            // Its name alone, where nothing was said beside it: no row says nothing (card 1461).
+            let words = match said(event, "words").trim() {
+                "" => format!("@{}", said(event, "slot")),
+                words => words.to_string(),
+            };
+            cells.insert("words".into(), json!(words));
             cells.insert("agent".into(), json!(format!("agent:{}", said(event, "slot"))));
             cells.insert("status".into(), json!(if asked { "waiting" } else { "not-asked" }));
             cells.insert("from".into(), json!(said(event, "from")));
@@ -144,12 +166,7 @@ pub fn of(event: &Event, was: Option<&Map<String, Value>>) -> Vec<Change> {
             }
             let project = said(event, "project");
             let mut cells = Map::new();
-            let kind = said(event, "kind");
-            let words = if a_seat(event) { "A seat of a council" } else { "A turn a blueprint gave" };
-            cells.insert(
-                "words".into(),
-                json!(if kind.is_empty() { words.to_string() } else { format!("{words} ({kind})") }),
-            );
+            cells.insert("words".into(), json!(given_words(event)));
             cells.insert("agent".into(), json!(format!("agent:{}", said(event, "slot"))));
             cells.insert("status".into(), json!("waiting"));
             cells.insert("from".into(), json!(if a_seat(event) { "council" } else { "blueprint" }));

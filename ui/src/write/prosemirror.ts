@@ -22,6 +22,7 @@ import { DECIDE, STARTER as DECIDE_STARTER } from '../decide.ts';
 // What the editor's drawings read a page with, fetched with it and handed to them from here (`writer.tsx`, card 1321).
 export { drawnText, tabsDrawnText } from '../decideplaced.ts';
 export { pageNotesOf, tableNotesSign } from './noted.ts';
+export { tabMenusBy } from './tabsrow.ts';
 import { STARTER as TABS_STARTER, TABS } from '../tabsblock.ts';
 import { isBox, matching, offeredBlocks, splitHead } from './blocks.ts';
 import type { Offered } from '../layoutoffered.ts';
@@ -31,6 +32,8 @@ import type { Running } from './ran.ts';
 import { drawnAsRead } from './drawn.ts';
 import { blocksById } from './blockmarked.ts';
 import { laidBlockView, laidPartView } from './laidview.ts';
+import { tabsFollowed } from './tabsview.ts';
+import { tabsSplitting } from './tabsplit.ts';
 import { placeAtCaret } from './atcaret.ts';
 import { carriedOn, confirmed, confirmedDoc, cursors, live, received, restarted, sendable, showCursors, shownAt, theirs, unsentOf, versionOf } from './collab.ts';
 import type { Cursor } from './collab.ts';
@@ -114,9 +117,16 @@ function turnInto(block: Block['id']): Command {
         return true;
       };
     case 'tabs':
-      // Three tabs to be named, the first chosen to be written over; the block is drawn as its row of tabs once the caret leaves it.
+      // Three tabs, Notes, News and Markets, the caret in the first to be written in (card 1486); renamed with Edit as text.
+      // Where it cannot stand typed in place (in a part of a block), a block of code of them, drawn as its row once left.
       return (state, dispatch) => {
         const { $from } = state.selection;
+        const made = parsed('```' + TABS + '\n' + TABS_STARTER + '\n```\n').firstChild;
+        if ($from.depth === 1 && made?.type === nodes.layout_block) {
+          const tr = state.tr.replaceWith($from.before(), $from.after(), made);
+          dispatch?.(tr.setSelection(TextSelection.create(tr.doc, $from.before() + 3)).scrollIntoView());
+          return true;
+        }
         const tr = state.tr.replaceWith($from.before(), $from.after(), nodes.code_block.create({ params: TABS }, schema.text(TABS_STARTER)));
         const start = $from.before() + 1 + '## '.length;
         dispatch?.(tr.setSelection(TextSelection.create(tr.doc, start, start + 'Notes'.length)).scrollIntoView());
@@ -475,6 +485,9 @@ export function createWriter(options: {
         dropCursor(),
         gapCursor(),
         hint,
+        // A `##` heading written in a tab is a tab of its own as the caret leaves it (card 1486).
+        tabsSplitting(),
+        tabsFollowed(),
       ],
     }),
     // A picture is drawn as the page draws it, and nothing at an address somewhere else is fetched.

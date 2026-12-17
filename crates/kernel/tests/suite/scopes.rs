@@ -124,7 +124,7 @@ fn nothing_kept_for_later_holds_what_is_held_only_while_elevated() {
 }
 
 #[test]
-fn a_conductor_is_a_bot_known_by_its_place_that_runs_and_reads_blueprints_and_reads_projects_and_nothing_more()
+fn a_conductor_is_a_bot_known_by_its_place_that_runs_and_reads_blueprints_and_reads_projects_and_channels_and_nothing_more()
  {
     use kernel::{Principal, PrincipalKind};
     let factorys = Principal::conductor(None);
@@ -133,7 +133,8 @@ fn a_conductor_is_a_bot_known_by_its_place_that_runs_and_reads_blueprints_and_re
     assert_eq!(shops.actor(), "conductor:shop");
     // A project called "factory" is its own, and never the factory's.
     assert_eq!(Principal::conductor(Some("factory")).actor(), "conductor:factory");
-    assert_eq!(shops.scopes, ["blueprints:run", "blueprints:read", "projects:read"]);
+    // Channels read to hear what an agent asks there (card 1480); written in only through its own action.
+    assert_eq!(shops.scopes, ["blueprints:run", "blueprints:read", "projects:read", "channels:read"]);
     for scope in ["records:write", "board:write", "channels:write", "admin", "projects:write"] {
         assert!(!shops.can(scope), "{scope}");
     }

@@ -44,7 +44,7 @@ fn kept_by(keeper: u32) -> u32 {
         .expect("what keeps a daemon has one child: the daemon")
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_second_up_beside_a_daemon_that_is_kept_running_says_where_the_factory_is_and_ends() {
     let mut daemon = Daemon::start("up").await;
     let data = daemon.dir.join("data");
@@ -101,7 +101,7 @@ async fn a_second_up_beside_a_daemon_that_is_kept_running_says_where_the_factory
     assert_eq!(api::folder::served(&data), None, "and nothing has its folder");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_up_told_an_address_something_else_has_says_that_it_is_not_this_factorys_and_ends() {
     let home = scratch("address-taken");
     let _ended = Ended(&home);
@@ -126,7 +126,7 @@ async fn an_up_told_an_address_something_else_has_says_that_it_is_not_this_facto
 /// What an `up` does beside another that keeps the factory's daemon,
 /// with the test as that other: it holds what a keeper holds, for as
 /// long as it says, so that each order is made and none is waited for.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_up_beside_another_ends_where_that_ones_daemon_is_up_and_waits_where_it_is_not() {
     let mut daemon = Daemon::start("serve").await;
     let data = daemon.dir.join("data");

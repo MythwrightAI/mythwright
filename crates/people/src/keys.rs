@@ -8,6 +8,13 @@
 //! was made with is kept on it (`credentials.made_with`); a key made
 //! before that was kept says nothing, and is withdrawn by itself.
 //!
+//! So is every agent let in by an invitation made with one of them, and
+//! every such invitation that still waits (card 1517): an agent this
+//! factory does not start would otherwise keep a way in for whoever held
+//! the key. The agent stays, with what it opens, and is let in again by
+//! another invitation. One let in before that was kept says no key, and is
+//! left as it is.
+//!
 //! What a withdrawn key applied is stopped by whoever withdraws it, which
 //! is the runner's to do (`runner::Engine::applied_with`): this keeps
 //! and says the withdrawing, and says too whether what it applied was left
@@ -36,6 +43,10 @@ pub struct Withdrawing {
     pub key: Credential,
     /// The keys made with it, and with those, all the way down.
     pub made_with: Vec<Credential>,
+    /// The agents whose credential came of an invitation made with one of them, by name, each with that key.
+    pub agents: Vec<(String, String)>,
+    /// The agents such an invitation still waits for, the same way.
+    pub invited: Vec<(String, String)>,
 }
 
 impl Withdrawing {
@@ -43,6 +54,35 @@ impl Withdrawing {
     pub fn all(&self) -> impl Iterator<Item = &Credential> {
         std::iter::once(&self.key).chain(&self.made_with)
     }
+
+    /// With the agents and the invitations that go with those keys.
+    fn read(
+        connection: &rusqlite::Connection,
+        key: Credential,
+        made_with: Vec<Credential>,
+    ) -> rusqlite::Result<Withdrawing> {
+        let mut read = Withdrawing { key, made_with, agents: Vec::new(), invited: Vec::new() };
+        let mut asked = connection.prepare(
+            "SELECT subject FROM credentials WHERE kind = 'agent' AND made_with = ?1 AND revoked IS NULL",
+        )?;
+        let (mut agents, mut invited) = (Vec::new(), Vec::new());
+        for key in read.all() {
+            for agent in asked.query_map([&key.id], |row| row.get::<_, String>(0))? {
+                agents.push((agent?, key.id.clone()));
+            }
+            let waiting = crate::enrolled::waiting_of(connection, CredentialKind::Agent, &key.id)?;
+            invited.extend(waiting.into_iter().map(|(agent, _)| (agent, key.id.clone())));
+        }
+        agents.sort();
+        invited.sort();
+        (read.agents, read.invited) = (agents, invited);
+        Ok(read)
+    }
+}
+
+/// Those of `all` that came of the key `key`, by name.
+fn of_key(all: &[(String, String)], key: &str) -> Vec<String> {
+    all.iter().filter(|(_, with)| with == key).map(|(agent, _)| agent.clone()).collect()
 }
 
 /// The columns a credential is read by.
@@ -100,16 +140,19 @@ fn made_with(connection: &rusqlite::Connection, id: &str) -> rusqlite::Result<Ve
 
 impl Identity {
     /// What withdrawing the key `id` would withdraw, as `by` would ask it:
-    /// the key and the keys made with it. Nothing is changed.
+    /// the key, the keys made with it, and the agents and invitations that
+    /// go with them. Nothing is changed.
     pub async fn withdrawing(&self, id: &str, by: &Principal) -> Result<Withdrawing> {
-        let key = id.to_string();
-        let (found, under) = self
-            .journal
+        let (id, by) = (id.to_string(), by.clone());
+        self.journal
             .db()
-            .call(move |connection| Ok((one(connection, &key)?, made_with(connection, &key)?)))
-            .await?;
-        let key = theirs(found, id, by, false)?;
-        Ok(Withdrawing { key, made_with: under })
+            .call(move |connection| {
+                Ok(match theirs(one(connection, &id)?, &id, &by, false) {
+                    Ok(key) => Ok(Withdrawing::read(connection, key, made_with(connection, &id)?)?),
+                    Err(refused) => Err(refused),
+                })
+            })
+            .await?
     }
 
     /// Withdraws the key `id`, as `by`, and every key made with it: from
@@ -128,13 +171,29 @@ impl Identity {
                 Err(refused) => return Ok(Err(refused)),
             };
             let under = made_with(transaction, &id)?;
-            let withdrawing = Withdrawing { key, made_with: under };
+            let withdrawing = Withdrawing::read(transaction, key, under)?;
             for each in withdrawing.all() {
                 transaction.execute(
                     "UPDATE credentials SET revoked = ?2 WHERE id = ?1 AND revoked IS NULL",
                     params![each.id, now],
                 )?;
                 let mut said = json!({ "key": each.id, "name": each.name, "account": each.subject });
+                // And the agents it let in, and whoever it would have.
+                let (agents, invited) =
+                    (of_key(&withdrawing.agents, &each.id), of_key(&withdrawing.invited, &each.id));
+                transaction.execute(
+                    "UPDATE credentials SET revoked = ?2 WHERE kind = 'agent' AND made_with = ?1 AND revoked IS NULL",
+                    params![each.id, now],
+                )?;
+                for (_, hash) in crate::enrolled::waiting_of(transaction, CredentialKind::Agent, &each.id)? {
+                    writing.forget(crate::enrolled::INVITATIONS, &hash)?;
+                }
+                if !agents.is_empty() {
+                    said["agents"] = json!(agents);
+                }
+                if !invited.is_empty() {
+                    said["invited"] = json!(invited);
+                }
                 if each.id != id {
                     said["with"] = json!(id);
                 }

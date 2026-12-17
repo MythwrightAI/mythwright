@@ -11,7 +11,7 @@ fn stands(name: &str) -> String {
     )
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_made_to_run_one_blueprint_applies_it_from_the_terminal_and_is_refused_another_by_name() {
     let rig = Rig::signed_in().await;
     let dir = scratch("runnamed");
@@ -39,7 +39,6 @@ async fn a_key_made_to_run_one_blueprint_applies_it_from_the_terminal_and_is_ref
 #[tokio::test]
 async fn the_owner_gives_one_blueprints_permission_by_its_name_and_a_member_holds_it_already() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     let identity = &rig.node.as_ref().unwrap().app.studio.identity;
     let ada = identity.accounts().await.unwrap().remove(0).principal();
     let code = identity.invite(&ada, None).await.unwrap();

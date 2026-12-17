@@ -4,7 +4,7 @@ fn fleet_file() -> String {
     brand::text_file("fleet")
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn help_is_short_names_the_product_and_says_how_a_blueprint_is_written() {
     let dir = scratch("help");
     let overview = run_in(&dir, "http://127.0.0.1:1", &[], &["help"]).await.ok();
@@ -34,7 +34,7 @@ async fn help_is_short_names_the_product_and_says_how_a_blueprint_is_written() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_command_with_no_daemon_to_talk_to_says_how_to_start_one() {
     let dir = scratch("nodaemon");
     let ran = run_in(&dir, "http://127.0.0.1:1", &[], &["status"]).await;
@@ -49,7 +49,7 @@ async fn a_command_with_no_daemon_to_talk_to_says_how_to_start_one() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_run_story_from_a_terminal() {
     let rig = Rig::new().await;
     let cli = brand::CLI;
@@ -236,7 +236,7 @@ async fn the_first_run_story_from_a_terminal() {
     assert!(out.err.contains(&format!("`{cli} login`")), "{}", out.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_another() {
     let rig = Rig::signed_in().await;
     let none = rig.run(&["metrics", "--labels"]).await.ok();
@@ -282,7 +282,7 @@ async fn measurements_are_split_by_a_label_a_blueprint_gave_and_narrowed_to_anot
     assert!(unsaid.err.contains("`--label cart` should be `name=value`"), "{}", unsaid.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     let rig = Rig::signed_in().await;
     let file = rig.dir.join("fails.bp");
@@ -312,7 +312,7 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_uses_the_same_command_signed_in_as_its_slot() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "general"]).await.ok();
@@ -361,7 +361,7 @@ async fn an_agent_uses_the_same_command_signed_in_as_its_slot() {
 /// `actions <name>` lists an action's arguments, and under them what an
 /// argument says is written inside it: each key and each of its words
 /// by where it is written, with its sentence.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     let rig = Rig::signed_in().await;
     let table = rig.run(&["actions", "collection.ensure"]).await.ok();
@@ -387,7 +387,7 @@ async fn an_action_is_listed_with_what_is_written_inside_its_arguments() {
     assert!(!rig.run(&["help", "events"]).await.ok().contains("Reference"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     let hub = Rig::signed_in().await;
     let member = Rig::signed_in().await;
@@ -510,7 +510,7 @@ async fn a_second_device_is_invited_on_the_hub_and_joins_with_the_invitation() {
     assert_eq!(gone.err.trim(), "error: there is no device called `builder-1` in this fleet");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
     let rig = Rig::signed_in().await;
     let applied = rig
@@ -530,7 +530,7 @@ async fn a_blueprint_that_ships_with_the_product_is_applied_by_its_name() {
     assert!(missing.err.contains("is a file, and a file is not applied"), "{}", missing.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_project_is_added_with_a_board_and_a_fleet_and_told_bare_with_neither() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -564,7 +564,7 @@ async fn a_project_is_added_with_a_board_and_a_fleet_and_told_bare_with_neither(
     assert!(none.err.contains("has no board yet"), "{}", none.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_project_is_added_without_what_it_is_told_to_leave_out_and_what_goes_with_that_is_said() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;

@@ -65,7 +65,6 @@ const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env:
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Shop');
@@ -155,8 +154,8 @@ try {
     await rowMenu(page).waitFor();
   };
   /** Presses `first` in the open menu, and then `then` in the menu beside it. */
-  const besideTo = async (page, first, then) => {
-    await line(page, first).click();
+  const besideTo = async (page, first, then, which = 'first') => {
+    await line(page, first)[which]().click();
     await beside(page).waitFor();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.row-beside')).visibility !== 'hidden');
     const offered = (await beside(page).locator(':scope > button .truncate').allTextContents()).map((one) => one.trim());
@@ -255,8 +254,12 @@ try {
   // ── Moved into Elsewhere by Move to…, listed on Shop's page ──────────────
   await menuOf(resourcesOf(page), page, '#design: more');
   const ofLink = (await rowMenu(page).locator(':scope > button .truncate').allTextContents()).map((one) => one.trim());
-  expect(`a link's menu to offer Move to… and Remove link and no Rename…, got ${ofLink.join(', ')}`, ofLink.includes('Move to…') && ofLink.includes('Remove link') && !ofLink.includes('Rename…'));
-  await besideTo(page, 'Move to…', 'Elsewhere');
+  // The channel's own lines come first, as in the Channels panel (card 1477, `channelmenu.mjs`), and then the link's: the
+  // last Move to… and what follows it.
+  const own = ofLink.slice(ofLink.lastIndexOf('Move to…'));
+  expect(`a link's menu to end with the link's own Move to… and Remove link, and no Rename… of it, got ${ofLink.join(', ')}`, own.includes('Move to…') && own.includes('Remove link') && !own.includes('Rename…'));
+  expect(`the channel's lines before them, got ${ofLink.join(', ')}`, ofLink.indexOf('Move to…') < ofLink.lastIndexOf('Move to…'));
+  await besideTo(page, 'Move to…', 'Elsewhere', 'last');
   await drawn(page, ['Elsewhere/', 'Elsewhere/Style guide~', 'Elsewhere/design~', 'Board', 'Pricing~', 'Glossary~'], '#design moved into Elsewhere');
   await drawn(theirs, ['Elsewhere/', 'Elsewhere/Style guide~', 'Elsewhere/design~', 'Board', 'Glossary~'], "#design moved on Nell's page too");
   await shop(page).locator(':scope > .nav-row .nav-item, :scope > .nav-line > .nav-item').first().click();

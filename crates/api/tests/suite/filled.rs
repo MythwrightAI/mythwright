@@ -92,6 +92,20 @@ async fn listed(rig: &Rig) -> Vec<Value> {
     rig.read("/api/fills?project=shop").await["pipelines"].as_array().unwrap().clone()
 }
 
+/// A pipeline as it is shown at `at` once it is at `version` or past it. Its version is counted from the lines of its
+/// row's history, which are written as the journal is read after the row is (`studio::history`): read at once after a
+/// change, it was the version before (card 1448). Each line written is waited for, and none coming fails the test.
+pub(crate) async fn at_version(rig: &Rig, at: &str, version: u64) -> Value {
+    loop {
+        let mark = rig.mark();
+        let shown = rig.read(at).await;
+        if shown["version"].as_u64().is_some_and(|now| now >= version) {
+            return shown;
+        }
+        rig.event("collection.history", |event| event.seq > mark).await;
+    }
+}
+
 #[tokio::test]
 async fn a_contract_is_refused_at_the_door_a_sentence_for_each_thing_wrong() {
     let rig = shop().await;
@@ -238,7 +252,7 @@ async fn a_pipeline_paused_fills_nothing_and_changed_hears_what_its_contract_now
     said(&rig, &other, "build.done", "x", json!({ "name": "d" })).await;
     let names: Vec<Value> = rows(&rig, "builds").await.into_iter().map(|row| row["name"].clone()).collect();
     assert_eq!(names, [json!("b"), json!("d")]);
-    let shown = rig.read("/api/fills/shop/Builds").await;
+    let shown = at_version(&rig, "/api/fills/shop/Builds", 2).await;
     // Its rounds are all there, of before it was paused and since.
     assert_eq!(shown["rounds"].as_array().unwrap().len(), 2, "{shown}");
     assert_eq!(shown["version"], json!(2), "{shown}");

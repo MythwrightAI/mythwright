@@ -322,16 +322,23 @@ impl Store {
             .await
     }
 
-    /// Creates the run a `poll:` handler begins for what it read changing,
-    /// and keeps what it read as what it last read, together (under
-    /// [`crate::beside::POLL`], by `memory`): what was read is taken for
-    /// seen only where a run was begun for it. Kept before the run was
-    /// written, a reading the run never came of (the handler told to take
-    /// no more as it read, the write refused, the daemon gone between the
-    /// two) was the next reading's to be held to, and the change it was
-    /// set nothing off.
-    pub async fn insert_polled_run(&self, run: RunInfo, memory: &str, read: &Value) -> Result<()> {
-        let (memory, read) = (memory.to_string(), read.to_string());
+    /// Creates the run a handler that goes by the clock begins, and keeps
+    /// beside it, under `beside` by `memory`, what it is begun for,
+    /// together: what a `poll:` handler read ([`crate::beside::POLL`]),
+    /// the time of day an `at:` handler fires for ([`crate::beside::AT`]).
+    /// Either is taken for done only where a run was begun for it. Kept
+    /// before the run was written, a reading or a time the run never came
+    /// of (the handler held or told to take no more, the write refused,
+    /// the daemon gone between the two) was the next one's to be held to,
+    /// and the change, or that day's run, was lost.
+    pub async fn insert_run_beside(
+        &self,
+        run: RunInfo,
+        beside: &'static str,
+        memory: &str,
+        value: &Value,
+    ) -> Result<()> {
+        let (memory, value) = (memory.to_string(), value.to_string());
         let place = self.journal.last_seq();
         self.db
             .call(move |connection| {
@@ -340,7 +347,7 @@ impl Store {
                 transaction.execute_kept(
                     "INSERT INTO kv (namespace, key, value) VALUES (?1, ?2, ?3)
                      ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value",
-                    params![crate::beside::POLL, memory, read],
+                    params![beside, memory, value],
                 )?;
                 transaction.commit()
             })

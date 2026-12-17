@@ -7,10 +7,21 @@ pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
         "automations" | "automation" => format!(
-            "{cli} record list <project> automations
-{cli} record add <project> automations title=... table=<table> when=matches if='[...]' then='[...]' on=true
-{cli} record set <automation> on=false
+            "{cli} automation list [<project> [<table>]]
+{cli} automation add <project> <table> --then <json> [--if <json>] [--when matches|added|changed] [--title <words>] [--limit <n>|usual]
+{cli} automation try <project> <table> --then <json> [--if <json>] [--when ...] [<record>]
+{cli} automation set <automation> [--then <json>] [--if <json>] [--when ...] [--title <words>] [--limit <n>|usual]
+{cli} automation on|off <automation>
+{cli} record list <project> automations
 {cli} apply std/automations --project <project> --environment ''
+
+`automation list` says each of a table's automations, of a project's
+tables, or of every project's you may read: whether it is on, when it acts
+and its title, what is wrong with it where it does nothing, and what it
+last acted on. `add` makes one, checked as the client checks it, and it is
+on; `try` says, for the newest row or the one named, whether it matches
+and what each thing it does would say, and does nothing; `set` changes what
+one says, and `on` and `off` switch it.
 
 An automation does something by itself when a row of a table is added
 (`when=added`), is added or changed (`changed`), or comes to match

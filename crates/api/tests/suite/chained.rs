@@ -68,7 +68,6 @@ async fn timing(rig: &Rig, after: u64) {
 #[tokio::test]
 async fn a_card_that_waits_is_told_to_each_rung_of_the_chain_in_turn_while_it_waits_as_it_did() {
     let (rig, clock) = ticking().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     rig.event("record.created", |event| event.data["collection"] == "tells").await;

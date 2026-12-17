@@ -22,6 +22,9 @@ with more authority than whoever asked for it.
   - a table a blueprint acts on says `takes` (`studio::declared`, and
     `Collection::may_change` wherever a record is changed);
   - an event is emitted with `emit:<topic>`, from a step as from outside;
+    what only the factory knows is said by an action as the factory itself
+    (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
+    1573), of the step's instance, so only its own hear it, and asks nothing;
   - a handler that counts what its own children emit says `scope: own`;
   - giving an agent work takes holding what it holds
     (`agents::actions::pick`), naming one on a card among it
@@ -50,8 +53,11 @@ with more authority than whoever asked for it.
 - A conductor (`std/conductor`, `conducting`) runs as a principal of the
   kind `Bot` (`kernel::Principal::conductor`): `conductor:<project>`, or
   `conductor:@` for the factory's, its actor its id whole. It holds only
-  `blueprints:run`, `blueprints:read` and `projects:read`
-  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more:
+  `blueprints:run`, `blueprints:read`, `projects:read` and `channels:read`
+  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more.
+  It reads channels to hear what an agent asks (card 1480), and writes in
+  none but through its own action, `conductor.reply`, under an agent's
+  message of its place:
   every action's capability is asked of what applies it. Unlike `System`
   it is walled like anybody, finds only its own in the Trash and is never
   what an unreadable principal is read as. What it changes is an action
@@ -137,11 +143,17 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   (two while it changes keys), whom it may vouch for, how long a session it
   opens lasts (a day unless said), and the subjects cut off one by one.
 - Naming one, or saying it again, takes `admin` and `elevated:grant`, since
-  it lets people in. It also takes the premium or enterprise tier, as
-  inviting does, and a key no other issuer holds.
+  it lets people in, and a key no other issuer holds. It takes no plan, as
+  inviting takes none (decision 0046).
 - Removing one and cutting a subject off take `admin` alone, so that access
   is taken back as quickly as it can be. Letting a subject back takes
   `elevated:grant` again.
+- A key of small order is nobody's: a signature that checks under one can be
+  made up by anybody. `link::signed` takes none as a key (`is_small`), and
+  nothing signed under one checks (card 1564). An issuer kept with one
+  before that signs nobody in, and its line in `mw issuer list` says why
+  (`Issuer::refused`). Named again with its right key, everybody it let in
+  has their sessions ended and their keys withdrawn.
 - The factory never reaches an issuer. Nothing here names an address of
   ours, and the `offline` gate holds that. The key is checked by aws-lc-rs
   (`link::signed`), and no signature is written here.
@@ -336,7 +348,8 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   what it is.
   What a blueprint's meta `requires` is asked of whoever applies it after
   its definition is read and before anything is started or changed
-  (`runner::asked::required`), and checked as it is loaded and wherever it
+  (`runner::asked::required`), the refusal naming each scope lacking and the command that gives it
+  (`mw give` to a person, a new key's `--scope`, an agent's `agent set --scope`), and checked as it is loaded and wherever it
   is read (`behaviour::requires_well`: a scope `named`, never one held
   only while elevated). Tests: the API suite's `runnamed.rs` and
   `behalfrun.rs` (with `greeted.rs`, `flags.rs`, `deploys.rs`), the CLI
@@ -354,6 +367,29 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   method that writes a file. A library's document written so is changed
   as its file is. Reading stays `projects:read`. Tests: the API suite's
   `fileswrite.rs`, the kernel suite's `scopes.rs`.
+- `projects:begin` (card 1422) is a new project's first steps and nothing
+  else: a project begun from a brief, its interview started, its team
+  proposed and applied, its workspace set up and its first cards made
+  ready (`setup::started`). Each step is done as whoever asks, holding for
+  that step, in a project they open, what its actions take (`HOLDS`) and
+  no more, so the bot's ceiling holds it without `projects:write`.
+  Making an environment and applying a pipelines file run commands, and
+  take what they take by hand. Tests: the API suite's `firststeps.rs`.
+- `projects:remove` (card 1463) removes a project whole: what runs for it
+  stopped, its agents taken away, its channels archived, the project in the
+  Trash. It is held by its name alone (`BY_NAME_ONLY`): holding `projects`,
+  which every agent does unless its slot says otherwise, does not hold it;
+  `*` does. `/api/meta` says so of the verb (`by_name`), and the client's
+  `covers` asks the same. Tests: the API suite's `projectremoved.rs`.
+- `gates:write` (card 1550, decision 0047) has fewer people asked: a project's
+  mode away from Guided or to Agent decides, a step's `gate` off, what it
+  `asks` cleared, and such a row or its table taken away. Members hold it
+  (`MEMBER_SCOPES`), no agent does unless given it by name. A field says which
+  way it goes (`eases`, `typed::eased`), asked wherever a cell is written
+  (`fields::may_set`), a row or a table removed, or a table declared again.
+  Asking more takes what changing the row does. Not closed by it: a project's
+  own blueprint standing in for `std/guided-step`, which `projects:write`
+  writes. Tests: the API suite's `gatesopened.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or
@@ -409,6 +445,13 @@ gives nothing in a project not opened.
   A row naming somebody directly decides their reach over a group's. Every
   change is one write with its `identity.member.*` event, heard by `admin`,
   and says `withdrawn`, so that an open stream asks again.
+- An agent opens no more than whoever made it (card 1517). As it is made it
+  is `whole` where its maker is (`Opener::whole_of`, `people::heldto`), and where they do not
+  open everything that is kept (`heldto::HELD`), so that a workspace made
+  later takes it in only with them. Who opens less than an agent does not
+  invite it again (`may_invite_again`).
+- An agent from before that is left as it is: `GET /api/members/wider` and
+  `agent wider` list those that open more than their maker.
 - `admin` changes it (`/api/members`, `/api/projects/{id}/members`,
   `/api/workspaces/{id}/members`, the `reach` routes). Admins are no
   boundary: they may name themselves anywhere, and each change says who.
@@ -944,6 +987,10 @@ session. So whoever could have a command run could be the owner.
   (`Principal::unasked`, `kernel::principal::ASKED_BY_NAME`): a key that
   runs commands is made asking for `shell` by name. A test that wants a
   member's key asks for `MEMBER_SCOPES`.
+- An agent let in by an invitation made with a key goes with the key, as a
+  key made with it does: its credential keeps the key (`made_with`), and an
+  invitation that waits is taken away in the same write (card 1517). One let
+  in before that was kept names no key and is left.
 - A withdrawn key stops what it applied (`people::keys`, then
   `Engine::applied_with` and `stop_withdrawn`) unless told to leave it
   (`leave`; `?leave=true`, `--leave`), and withdraws every key made with
@@ -983,6 +1030,20 @@ session. So whoever could have a command run could be the owner.
   caller description whose signature would not cover the body, or that
   reads an unsigned time, is refused when it is configured
   (`Caller::refused`); never loosen the check itself.
+- A signed call that was taken is kept in the write that says its event
+  (`Journal::emit_once`, the journal's table `taken_once`), in whichever
+  journal keeps that event. So it is known again after a restart (card 1555).
+- It is kept until its signature stops being good: `within` after it was
+  signed, not after it came. Nothing else lets it go, neither how many came
+  after it nor its caller described again. It goes as the next call is
+  taken, or within the hour (`journal::housekept`).
+- `within` is a day at most. Made longer, what was too old by then stays
+  so (`Caller::not_before`), since nothing remembers it any more.
+- Two callers are never checked with one secret, by one name or two. A
+  signature does not cover whom it was sent to, so each would take the
+  other's calls. The second is refused as it is described.
+- A service that sends again with a new signature is not known by this:
+  that takes the service's own id of what it sends, which is not built.
 - Who emitted an event is `source.actor` (`user:`, `key:<id>`,
   `caller:<name>`), set by the route and never by what was sent. A key is
   named by its id, since its name is chosen by its maker.
@@ -1404,7 +1465,8 @@ session. So whoever could have a command run could be the owner.
   `‹secret›` wherever it appears in a text (one shorter than 6 bytes is
   not sought), and bearer tokens, `Authorization` and `Cookie` headers by
   their keys, private key blocks, Luhn-checked card numbers and emails
-  each as its mark unless the project turns that pattern off. A project
+  each as its mark unless the project turns that pattern off. An
+  attribute's name is masked as its value is (card 1542). A project
   may keep only the attribute keys it names, and keep those it groups by
   as an HMAC-SHA-256 with a key of its own, sealed beside the secrets and
   carried by no copy, never the value. What is counted is how many values
@@ -1459,6 +1521,19 @@ session. So whoever could have a command run could be the owner.
   with the real binary (`crates/cli/tests/suite/keyed.rs`).
 
 ## HTTP and the client
+
+- **A request a proxy brings is not from this machine** (card 1509, `served::came`). What stands in
+  front of the daemon asks from 127.0.0.1 for somebody who may be anywhere. A request is from here
+  only where its connection is, no forwarding header is there (`folders::reached::FORWARDING`), and it
+  was asked at a local address or `localhost`.
+- A route takes `Came` and never reads the connection's address itself; the API suite's `proxied.rs`
+  reads the sources for it. It decides whose count a wrong password is in, whether the data folder is
+  told, who may make the first account or stop a factory nobody owns, and which place a refused
+  device is put off by.
+- A proxy that says nothing of itself and names the daemon by its local address cannot be told from a
+  program here. So being here opens nothing more than the above.
+- Over HTTPS (`over_https`, as the proxy or the browser's `Origin` says) the session's cookie is
+  `Secure`.
 
 - A request is answered only when addressed to an IP address,
   `localhost`, or a name the daemon was told (`crates/served/src/guard.rs`).
@@ -1736,7 +1811,7 @@ session. So whoever could have a command run could be the owner.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the
-  daemon; held to the system's limits of memory, the processor and a
+  daemon; held to limits of its own on memory, the processor and a
   file's size, and stopped by the daemon at its time. Running one takes
   `extensions:<package>` of the package that says the runners, and
   reading the page; a run is heard by whoever may read the page, or by

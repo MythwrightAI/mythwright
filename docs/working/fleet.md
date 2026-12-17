@@ -307,6 +307,12 @@ the simulation, stopped at each point and restarted.
   A working stage tracks a card by its row; a planning stage has a
   long-lived instance per card while it is in the column. Either way the
   agent is whoever holds the conversation (`plan:<card>`, `lane:<card>`).
+- **A card that leaves a planning column has its proposal stopped there**
+  (`went` of `std/planning`, card 1493), in the card's turn, before what
+  the stage begins as it comes back. The proposal stops itself too, in its
+  own time: a card sent back within a millisecond of done was begun again
+  under the same key while it was open, taken over, then stopped. A card
+  coming back now has a proposal of its own (`planned.rs`).
   Something new done with a card in a column is a word in a row and a
   blueprint of that name, never a second pipeline or Rust.
 - **The stages are Rust behaviours** (`crates/behaviours`: `working.rs`,
@@ -436,7 +442,7 @@ the simulation, stopped at each point and restarted.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 8 and
+- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
@@ -985,7 +991,11 @@ channel says what its agents are held to (`docs/working/channels.md`,
   for, do the usual. What a card is owed says, in one call, which thing is
   begun and whether anything comes first (`lists` of `review.owed` and
   `work.owed`, i.e. `agents::begun::first`, with cases); the list is gone
-  through before a review or plan only then.
+  through before a review or plan only then. Where nobody of the fleet
+  reviews (`review.owed` says `person`), it is gone through all the same,
+  and the card waits for a person only once the list comes to the review
+  (`std/reviewing` 22). Version 21 skipped it there and said nothing, so
+  no comparison was raced: it never ran the list for those cards.
 - What comes next, what a segment is handed, what a command's exit means,
   and what is wrong with a list are blocks that know no card or stage
   (`agents::segments`: `segments.next`, `fitted`, `segments.ran`,

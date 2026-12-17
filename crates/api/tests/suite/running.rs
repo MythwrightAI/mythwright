@@ -104,7 +104,6 @@ async fn what_a_channel_runs_is_told_only_to_whoever_reads_the_channel_and_what_
     };
     // A member reads what runs in an open channel, and of one kept from
     // them hears what they would of a channel that is not there.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let member = crate::kept::person(&rig, "Mira").await.token;
     assert_eq!(keys(&running(&rig, &member, "design").await.1), ["design-updates"]);
     let (kept_from, refused) = running(&rig, &member, &kept).await;

@@ -13,14 +13,14 @@ import { isLink, keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { collections, listedOf, lookAt, trees, turned, turnedTo } from '../store.ts';
+import { channels, collections, listedOf, lookAt, trees, turned, turnedTo } from '../store.ts';
 import { treeCalled, underOf } from '../related.ts';
 import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
 import { parentOf } from '../util.ts';
-import { More } from './grouped.tsx';
+import { forChannel, More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
@@ -38,6 +38,7 @@ import { TrustMark } from './trusted.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
+import { dragProject, dropProject, mayPlace } from './projectplaced.tsx';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
@@ -49,7 +50,7 @@ import { refreshCollections, tablesUnread } from '../tablesread.ts';
  * outline where somebody put it there. The arrow beside the name folds
  * all of it away.
  */
-export function ProjectTree({ project, more }: { project: Project; more?: ComponentChildren }) {
+export function ProjectTree({ project, more, inside }: { project: Project; more?: ComponentChildren; inside?: ComponentChildren }) {
   const { id, name } = project;
   const found = useContext(Sought);
   // Its lines carried to another place, by whoever may arrange it (`outlinedrag.tsx`).
@@ -65,7 +66,9 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
   // Whether its tables could not be read (`tablesread.ts`): said under it, with a way to ask again, until they are.
   const unread = id in tablesUnread.value;
   // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and says so unfolded.
-  const any = laid.length > 0 || unread;
+  const any = laid.length > 0 || unread || !!inside;
+  // Dragged onto another project's row, or onto a group's, it is put there; dropped on, what was dragged is put under it (card 1476).
+  const may = mayPlace();
   // Its name opens its page and unfolds it, so that what it has is in view under it: the row stays where it is and
   // what it has comes below it. Its toggle is what folds it again. One with nothing under it is only opened.
   const opened = () => {
@@ -87,11 +90,14 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       more={more}
       onContextMenu={projectMenu(project)}
       under={carried}
+      row={{ ...dragProject(id, may), ...dropProject({ under: id }, may) }}
     >
       {/* Nothing here is gathered under a word for what the project is: one may be a shop's code or the research
           for a book, and its board is of its work whichever it is. */}
       <Laids project={project} laid={laid} />
       {unread && <TablesUnread project={id} />}
+      {/* The projects put under it, each a project of its own drawn as one always is. */}
+      {inside}
     </Line>
   );
 }
@@ -146,8 +152,11 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   if (isLink(thing)) {
     const called = linkCalled(project.id, thing);
     const page = linkedBy(thing);
+    // A channel's link has its channel's menu first, as its line in the Channels panel has it (card 1477), then the link's own.
+    const channel = page?.kind === 'channel' ? channels.value.find((one) => one.id === page.id) : undefined;
+    const items = () => [...(channel ? forChannel(channel) : []), ...thingLines(project, thing), hideLine(project, thing, mayArrange())];
     return (
-      <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />}>
+      <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={items} />}>
         {/* A linked page unfolds into the pages under it, as the Pages panel draws them (card 1035). */}
         {page?.kind === 'page' && !found && <LinkedPages page={page.id} />}
       </LinkLine>

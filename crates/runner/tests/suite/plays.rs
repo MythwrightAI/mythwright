@@ -36,6 +36,8 @@ pub(crate) mod meets;
 pub(crate) mod steps;
 // What a behaviour waits for.
 mod waits;
+// What a wait hears of the step decided beside it.
+pub(crate) mod listened;
 // Whose events a behaviour hears and says.
 mod whose;
 // Runs that take turns, each judged when its turn comes.
@@ -57,6 +59,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     compared::behaviours(shipped);
     handlers::behaviours(shipped);
     left::behaviours(shipped);
+    listened::behaviours(shipped);
     meta::behaviours(shipped);
     meets::behaviours(shipped);
     steps::behaviours(shipped);

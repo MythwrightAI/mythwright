@@ -94,7 +94,7 @@ accounts it reaches.
 - Taking a key from an issuer signs all its accounts out and withdraws
   their keys, since which key opened which session is not kept. An issuer
   changes keys by naming the next beside the old first.
-- Naming an issuer takes the premium or enterprise tier, as inviting does.
+- Naming an issuer took the premium or enterprise tier, as inviting did. Since decision 0046 neither takes a plan.
 - If the owner chooses asking each time instead, this entry is superseded
   and the door and its checks stay; what is checked changes.
 

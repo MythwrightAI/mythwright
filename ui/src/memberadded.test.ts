@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentLine, agentsFound, beginsAs, lineOfKey, linesOffered, opensOn, invitedSaid, inviting, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
+import { agentLine, agentsFound, beginsAs, lineOfKey, linesOffered, opensOn, invitedSaid, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
 
 const open = { id: 'general', name: 'general', members: [{ actor: 'user:ada', name: 'Ada' }] };
 const kept = { id: 'ch_porch', name: 'ch_porch', kept: true, title: 'porch', members: [{ actor: 'user:ada', name: 'Ada' }] };
@@ -10,7 +10,7 @@ const MEMBER = ['projects', 'channels', 'board', 'records', 'blueprints', 'agent
 test('who is offered what beside a channel goes by what the daemon would refuse', () => {
   const cases: [string, Parameters<typeof kindsOffered>, string][] = [
     ['the owner, on a plan for one', [open, as(['*']), false], 'agent,person,bot,council'],
-    ['the owner, inviting', [open, as(['*']), true], 'agent,person,bot,council'],
+    ['the owner', [open, as(['*']), true], 'agent,person,bot,council'],
     // A member holds no shell, which std/bot lists under its permissions.
     ['a member', [open, as(MEMBER), false], 'agent,person,council'],
     ['one who may not change agents', [open, as(['channels', 'blueprints', 'agents:read']), false], 'person,council'],
@@ -32,13 +32,6 @@ test('the dialog begins on the kind asked for where it is offered, else the firs
   assert.equal(beginsAs(['agent', 'person', 'bot'], 'bot'), 'bot');
   assert.equal(beginsAs(['person'], 'agent'), 'person');
   assert.equal(beginsAs([]), null);
-});
-
-test('inviting a person is offered to whoever may, and the plan is said only to whoever manages the installation', () => {
-  assert.equal(inviting(true, ['*']), 'invite');
-  assert.equal(inviting(false, ['*']), 'plan');
-  assert.equal(inviting(false, ['admin']), 'plan');
-  assert.equal(inviting(false, MEMBER), 'nothing');
 });
 
 test('an invited person is told that registering does not bring them in', () => {

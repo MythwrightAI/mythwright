@@ -307,6 +307,17 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("title", String, "what the channel is called, where it is kept to its members")
         .maybe("project", String, "the project the channel belongs to"),
         EventSpec::new(
+            "decide.tuned",
+            "The factory's settings of its questions were changed (card 1479): the most choices a `decide` block \
+             offers, and past how many its choices are drawn with a box to find one. Heard by anybody signed in, whose \
+             client draws every question by them.",
+        )
+        .field("changed", Object, "each setting changed, by its name, with what it is now (nothing: its default)")
+        .field("most", Int, "the most choices a block offers now (`decide.most`)")
+        .field("find_after", Int, "past how many choices a block is drawn with a box to find one (`decide.find_after`)")
+        .field("group_after", Int, "past how many choices under no heading the conductor suggests headings (`decide.group_after`)")
+        .field("by", String, "who changed them"),
+        EventSpec::new(
             "channel.decided",
             "A question asked in a message (a `decide` block) was answered, with a choice, words of the answerer's own, \
              or both, by somebody who may write in its channel (card 1372): heard as the message is, by whoever reads \
@@ -459,5 +470,8 @@ pub fn events() -> Vec<EventSpec> {
     // Who may be told of each: whoever may read channels, and of an
     // inbox whoever may read their own, which each event then holds to
     // its owner by what it takes (`crate::inbox`).
-    behaviour::events::heard(all, &[("channel", "channels:read"), ("inbox", "inbox:read")])
+    behaviour::events::heard(
+        all,
+        &[("channel", "channels:read"), ("inbox", "inbox:read"), ("decide", behaviour::events::ANYONE)],
+    )
 }

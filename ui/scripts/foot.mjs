@@ -389,7 +389,7 @@ try {
     await pick(nav).click();
     await opened(spaceMenu);
   };
-  const DOES = 'New workspace… | System | Log out';
+  const DOES = 'New workspace… | System | Invite members | Log out';
   // What a menu offers is what there was when it was opened: the project is waited for where the menu says how many.
   await listed(
     async () => {
@@ -403,12 +403,12 @@ try {
     `S Shop front 2 workspaces | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
     'the menu to say the workspace with what it holds and who is signed in, to offer what is done, and each workspace',
   );
-  // Settings and signing out are set apart at the foot of the menu: a line is drawn over Settings, and none between it and Log out.
+  // System, inviting and signing out are set apart at the foot of the menu: a line is drawn over System, and none between them.
   await openSpace(resources);
   const apart = await spaceMenu.getByRole('menuitem').evaluateAll((all) => all.filter((one) => one.classList.contains('apart')).map((one) => one.innerText.trim()).join(' | '));
-  expect(`System alone to be set apart, with Log out under it, got "${apart}"`, apart === 'System');
-  const last = await spaceMenu.evaluate((drawn) => [...drawn.children].slice(-2).map((one) => one.innerText.trim()).join(' | '));
-  expect(`System and Log out to be the menu's last two lines, got "${last}"`, last === 'System | Log out');
+  expect(`System alone to be set apart, with the rest under it, got "${apart}"`, apart === 'System');
+  const last = await spaceMenu.evaluate((drawn) => [...drawn.children].slice(-3).map((one) => one.innerText.trim()).join(' | '));
+  expect(`System, Invite members and Log out to be the menu's last lines, got "${last}"`, last === 'System | Invite members | Log out');
   await page.keyboard.press('Escape');
   await spaceMenu.waitFor({ state: 'detached' });
   await overhead('Resources', pick(resources), spaceMenu, 'at the usual width', 'foot-05-the-workspace-opened.png');
@@ -430,15 +430,13 @@ try {
   await listed(async () => String(await inSight(part.getByRole('heading', { name: 'Workspace', exact: true }))), 'true', 'the workspace\'s part of Settings to be in view');
   await listed(() => part.getByLabel('Name', { exact: true }).inputValue(), 'Shop front', 'the part to be of the workspace the menu was of');
   expect('who is here not to be shown until it is asked for', (await people.count()) === 0);
-  // Inviting is offered to somebody who may invite as things stand, and to nobody else: not on a plan for one person.
+  // Inviting is offered to whoever manages the factory, with nothing to choose first (card 1535).
   await page.locator('.tabs .tab', { hasText: 'Start' }).first().click();
-  const tier = (plan) => page.evaluate((to) => fetch('/api/tier', { method: 'POST', headers: { 'content-type': 'application/json', 'x-page-key': localStorage['page-key'] }, body: JSON.stringify({ tier: to }) }).then((answer) => answer.status), plan);
-  expect('the plan to be changed', (await tier('premium')) === 200);
   await again();
   await side('Resources');
   await pick(resources).waitFor();
   await openSpace(resources);
-  expect(`inviting to be offered to somebody who may, after Settings, got "${await lines(spaceMenu)}"`, (await lines(spaceMenu)) === DOES.replace('System | ', 'System | Invite members | '));
+  expect(`inviting to be offered to somebody who may, after Settings, got "${await lines(spaceMenu)}"`, (await lines(spaceMenu)) === DOES);
   await spaceMenu.getByRole('menuitem', { name: 'Invite members', exact: true }).click();
   await spaceMenu.waitFor({ state: 'detached' });
   await page.locator('.settings-shown[data-section="people"]').waitFor();

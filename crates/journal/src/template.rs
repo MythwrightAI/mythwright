@@ -19,11 +19,14 @@
 //! first asked for. Once it is said to be made whole ([`Db::made`]) one
 //! of its kind is made from that, by the same steps run by the same code
 //! ([`crate::steps::run`]) in a database in memory, and kept for as long
-//! as the program runs. Each made after it is a copy of that one, put
-//! into its file through the database's own backup before the file is
-//! first opened: nothing else has it open, and nothing of a log is left
-//! behind. Such a database then finds every list it is asked to run run
-//! already, and runs none of it.
+//! as the program runs, as the image of its file (`sqlite3_serialize`).
+//! Each made after it is a copy of that one: the image written whole
+//! into its file before the file is first opened, so that nothing else
+//! has it open and nothing of a log is left behind. Making them through
+//! the database's backup, under the one lock of every kind, held each
+//! node's start behind every other's (card 1468). Such a database then
+//! finds every list it is asked to run run already, and is not asked to
+//! run any of them again ([`Making::ran`]).
 //!
 //! **A copy is held to what it would have been.** What each database of
 //! the kind was asked to run is kept as it goes, a copy's too, and when
@@ -52,7 +55,6 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use kernel::{Error, Result};
 use rusqlite::Connection;
-use rusqlite::backup::{Backup, StepResult};
 
 use crate::db::{PAGE, db_error};
 use crate::disk::Disk;
@@ -77,10 +79,10 @@ type Asked = Vec<(&'static str, &'static [&'static str])>;
 /// How many rows each list's steps wrote, by the list's name.
 type Changed = BTreeMap<&'static str, u64>;
 
-/// A database of one kind as its steps make it, in memory, and what they
-/// were.
+/// A database of one kind as its steps make it, as the image of its
+/// file, and what they were.
 struct Template {
-    db: Connection,
+    image: Arc<[u8]>,
     asked: Asked,
     changed: Changed,
 }
@@ -109,6 +111,8 @@ fn templates() -> &'static Mutex<BTreeMap<String, Template>> {
 pub(crate) struct Making {
     kind: String,
     copied: bool,
+    /// What the database it is a copy of was made by: nothing for one made by its steps.
+    ran: Asked,
     asked: Mutex<Asked>,
     /// How many rows each list's steps wrote as they were run in it.
     changed: Mutex<Changed>,
@@ -133,6 +137,13 @@ impl Making {
     pub(crate) fn copied(&self) -> bool {
         self.copied
     }
+
+    /// Whether it is a copy of a database made by `steps` under `namespace`, which it then has run already: asked
+    /// to run them, it asks nothing of its database. What it was asked for is still held to what that one was made
+    /// by, as it is made whole ([`made`]).
+    pub(crate) fn ran(&self, namespace: &'static str, steps: &'static [&'static str]) -> bool {
+        self.copied && self.ran.iter().any(|(was, made)| *was == namespace && *made == steps)
+    }
 }
 
 /// Before the file at `path` is opened: where it is not there and is to
@@ -143,41 +154,45 @@ pub(crate) fn begin(path: &Path, made: Made, kind: &str, disk: Disk) -> Result<O
     if made != Made::Copied || path.exists() {
         return Ok(None);
     }
-    let copied = match templates().lock().expect("template lock").get(kind) {
-        Some(template) => {
-            copy(&template.db, path, disk)?;
-            true
+    // Only the image is taken under the lock, and the file is written outside it.
+    let image = templates()
+        .lock()
+        .expect("template lock")
+        .get(kind)
+        .map(|template| (template.image.clone(), template.asked.clone()));
+    let ran = match image {
+        Some((image, asked)) => {
+            copy(&image, path, disk)?;
+            Some(asked)
         }
-        None => false,
+        None => None,
     };
     Ok(Some(Arc::new(Making {
         kind: kind.to_string(),
-        copied,
+        copied: ran.is_some(),
+        ran: ran.unwrap_or_default(),
         asked: Mutex::default(),
         changed: Mutex::default(),
         made: AtomicBool::new(false),
     })))
 }
 
-/// Puts `template` into a file at `path` that nothing has open, through
-/// the database's own backup, and lets the file go.
-fn copy(template: &Connection, path: &Path, disk: Disk) -> Result<()> {
+/// Writes the image of a template into a new file at `path` that nothing has open, kept on the disk before it is
+/// opened where the disk is waited for.
+fn copy(image: &[u8], path: &Path, disk: Disk) -> Result<()> {
+    use std::io::Write;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let within =
-        |err: rusqlite::Error| db_error(err).context(format!("copying a template to {}", path.display()));
-    let mut into = Connection::open(path).map_err(within)?;
-    into.execute_batch(&format!("PRAGMA synchronous = {}; PRAGMA page_size = {PAGE};", disk.synchronous()))
-        .map_err(within)?;
-    let backup = Backup::new(template, &mut into).map_err(within)?;
-    match backup.step(-1).map_err(within)? {
-        StepResult::Done => Ok(()),
-        other => Err(Error::internal(format!(
-            "a template was not copied to {} whole, the backup said {other:?}",
-            path.display()
-        ))),
+    let within = |err: std::io::Error| {
+        Error::internal(format!("a template could not be copied to {}: {err}", path.display()))
+    };
+    let mut file = std::fs::File::create_new(path).map_err(within)?;
+    file.write_all(image).map_err(within)?;
+    if disk == Disk::Waited {
+        file.sync_all().map_err(within)?;
     }
+    Ok(())
 }
 
 /// Says that the database `making` follows is made whole: every list it
@@ -197,9 +212,9 @@ pub(crate) fn made(making: &Making) -> Result<()> {
     let mut templates = templates().lock().expect("template lock");
     let Some(template) = templates.get(&making.kind) else {
         // The first of its kind made whole, which no copy is.
-        let (db, changed) = build(&asked)?;
+        let (image, changed) = build(&asked)?;
         alike(making, &changed)?;
-        templates.insert(making.kind.clone(), Template { db, asked, changed });
+        templates.insert(making.kind.clone(), Template { image, asked, changed });
         return Ok(());
     };
     if template.asked != asked {
@@ -243,8 +258,9 @@ fn said(asked: &Asked) -> String {
 
 /// A database in memory made by the steps `asked`, as a file is made:
 /// its pages as big, and its rules as a database in a file is opened
-/// with; and how many rows each list's steps wrote in it.
-fn build(asked: &Asked) -> Result<(Connection, Changed)> {
+/// with; as the image of its file, and how many rows each list's steps
+/// wrote in it.
+fn build(asked: &Asked) -> Result<(Arc<[u8]>, Changed)> {
     let mut db = Connection::open_in_memory().map_err(db_error)?;
     db.execute_batch(&format!(
         "PRAGMA page_size = {PAGE}; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;"
@@ -257,5 +273,6 @@ fn build(asked: &Asked) -> Result<(Connection, Changed)> {
         crate::steps::run(&mut db, namespace, steps, "a template made for a test")?;
         changed.insert(namespace, db.total_changes() - before);
     }
-    Ok((db, changed))
+    let image: Arc<[u8]> = Arc::from(&*db.serialize(rusqlite::MAIN_DB).map_err(db_error)?);
+    Ok((image, changed))
 }

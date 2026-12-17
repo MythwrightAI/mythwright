@@ -56,6 +56,7 @@ import { ShownAs } from './shownchart.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
 import { ColumnDescription } from './describing.tsx';
 import { fieldDescription } from '../described.ts';
+import { useAboveTip } from './headtip.tsx';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
 export interface Heads {
@@ -125,6 +126,7 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
   const carriedNow = useRef(false);
   const may = choosing !== null && heads !== undefined;
   const mine = sort.find((one) => one.field === field.name) ?? null;
+  const tipped = useAboveTip(fieldDescription(field) ?? (may && !known ? 'What can be done with this column; held and moved, it is carried to another place' : 'What can be done with this column'));
 
   /** Taken hold of: moved sideways past a few pixels it is carried, and let go it stands where the line was. */
   const hold = (event: PointerEvent) => {
@@ -204,9 +206,13 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
         class="grid-head"
         aria-haspopup="menu"
         aria-expanded={open}
-        // What the column is for, where anything says, as Notion shows a property's description on hovering its name.
-        title={fieldDescription(field) ?? (may && !known ? 'What can be done with this column; held and moved, it is carried to another place' : 'What can be done with this column')}
-        onPointerDown={hold}
+        // What the column is for, where anything says, as Notion shows a property's description on hovering its name: over
+        // the head, never over its rows as the browser's own tip was (card 1461, `headtip.tsx`).
+        {...tipped.on}
+        onPointerDown={(event) => {
+          tipped.hush();
+          hold(event);
+        }}
         onClick={(event) => {
           // A press that carried the column opens nothing; one from the keyboard never carried anything.
           if (carriedNow.current && event.detail !== 0) return void (carriedNow.current = false);
@@ -219,6 +225,7 @@ export function ColumnHead({ field, known, sort, onSort, choosing, where, heads,
         <span class="truncate">{heading(field)}</span>
         {mine && <span class="faint">{mine.down ? '↓' : '↑'}</span>}
       </button>
+      {tipped.tip}
       {open && (
         <HeadMenu
           field={field}

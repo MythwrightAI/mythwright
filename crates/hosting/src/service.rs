@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kernel::duration;
+use kernel::spent::{Owner, Part};
 use kernel::{Cancel, Fields, Source};
 use runner::ActionError;
 use rusqlite::params;
@@ -419,6 +420,8 @@ impl Hosting {
             handed: spec.secrets.clone(),
             wraps: self.wraps(),
             walled,
+            memory: self.memory().clone(),
+            owner: Owner::new(Part::Service, name, None),
         })
     }
 

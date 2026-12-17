@@ -86,6 +86,56 @@ blueprint of its name, and a project's own fleet text (the
 `fleet.bp` 0.1.0 wrote) hands the fleet it started up to the project and
 ends. Nothing is to be applied again.
 
+## From 0.5.2 to 0.5.3
+
+A factory 0.5.0, 0.5.1 or 0.5.2 made is taken up by 0.5.3 as it starts,
+with its work in hand. Before 0.5.3 is tagged, the upgrade is played on
+factories 0.5.0 and 0.5.2 themselves made, with a fleet's cards in hand on
+stand-ins for agents' programs: stopped, and started by 0.5.3 on their
+data, each is to finish every card with none failed.
+
+- **Before anything, copy the data folder** with the daemon stopped, or
+  `mw apply std/snapshot --param to=<folder>`. Once 0.5.3 has started on
+  it, 0.5.2 and before refuse it, saying its tables are at a version newer than
+  that build understands, and the copy is the way back.
+- Nothing is to be applied, and no blueprint is retired. An instance on a
+  version a blueprint has moved past is answered by the new one as the
+  daemon starts: `std/pipeline`, `std/pipeline-at`, `std/environments`,
+  `std/proposal-round` and `std/council`. A merge train begun under
+  `std/merge-train` 1 goes on as it was.
+- **A fleet's rows before a review now run where nobody reviews.** A row of
+  `segments` at the review stage, such as a project's tests, never ran on a
+  fleet with no reviewer. It runs now, and a failing row sends the card
+  back. Look at what such rows run before you start 0.5.3.
+- **Memory is held.** On Linux with the user's service manager, what the
+  factory starts is held to half the machine's memory, and each thing to
+  half of that. `mw memory all none` and `mw memory each none` hold
+  nothing, as 0.5 did (`mw help memory`).
+- **The plan is gone, with no old name kept**: `mw tier`,
+  `POST /api/tier`, the event `identity.tier`, and `tier` in what
+  `/api/me` and `/api/accounts` answer. Inviting takes the right to manage
+  the factory, whatever the plan was.
+- **Removing a project whole takes `projects:remove`**, which only the
+  owner holds until they give it. An agent that holds projects no longer
+  removes one; Move to Trash… still forgets a project for whoever may
+  change projects.
+- What the blueprints that ship hold for secrets is `secrets:use`, and
+  `std/pipeline` asks each topic it says by name and `inbox:write`. A key
+  that applies pipelines and is refused is told the scope and the command
+  that gives it.
+- **An agent opens no more than whoever made it.** Agents made before are
+  left as they are: `mw agent wider` lists those that open more than their
+  maker, and `mw agent narrow <name>` narrows one.
+- A new project whose name is another project's, in any capitals, is
+  refused by every door, naming that project. `project.begin` with `anew`
+  no longer numbers a taken name (`x 2`): it makes a new project or none.
+- A caller from outside described with a `within` longer than a day is
+  held to a day.
+- A request that comes through a proxy on the same machine is no longer
+  taken as coming from it: it is told no data folder and makes no first
+  account.
+- The release notes ([releases.md](releases.md), *0.5.3*) say what is new.
+
 ## From 0.5.1 to 0.5.2
 
 A factory 0.5.1 made is taken up by 0.5.2 as it starts, with its work in

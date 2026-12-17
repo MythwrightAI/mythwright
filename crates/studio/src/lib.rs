@@ -52,6 +52,7 @@ mod keeping;
 pub mod laid;
 mod left;
 pub mod mockups;
+mod moded;
 pub mod named;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
@@ -101,7 +102,7 @@ use runner::Engine;
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
 pub use collections::{Collection, Collections, FieldsKept, Record, Store, View};
-pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn, Tier};
+pub use identity::{Account, Came, Credential, CredentialKind, Identity, SignedIn};
 pub use models::Card;
 pub use projects::{Change, Entry, Holdings, Project, Projects};
 pub use records::{Checked, Checking, Records};
@@ -224,6 +225,8 @@ impl Studio {
         projects
             .placed()
             .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
+        // And given back from the Trash with the channels its forgetting made the workspace's own (card 1483).
+        projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
         Ok(Studio {
             identity,
             themes,

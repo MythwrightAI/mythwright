@@ -32,6 +32,9 @@ use serde_json::{Value, json};
 use crate::turns::{MOST_RESTARTS, TurnInfo, TurnRequest};
 use crate::{Agents, Slot};
 
+/// How many letters of what an agent is told its queuing says, as what it was asked (`about`).
+const ABOUT_MOST: usize = 120;
+
 pub(crate) use slotted::together::{Answer, Unbegun, say};
 
 impl Agents {
@@ -105,6 +108,14 @@ impl Agents {
             }
             if let Some(message) = &request.reply_to {
                 data["reply_to"] = json!(message);
+            }
+            // What gave it and what it asks, so that the Agent requests table says what was asked (card 1461): the
+            // blueprint whose step it is, and the first line of what its agent is told.
+            if let Some(blueprint) = request.labels.get("blueprint").filter(|one| !one.is_empty()) {
+                data["blueprint"] = json!(blueprint);
+            }
+            if let Some(about) = kernel::text::first_line(&request.prompt, ABOUT_MOST) {
+                data["about"] = json!(about);
             }
             // The name that asked it, first: whatever keeps what came of a name finds it before the turn it gave.
             if let Some(named) = &named {

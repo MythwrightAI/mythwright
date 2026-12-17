@@ -1,7 +1,10 @@
 //! A handler that fires at a time of day (`at:`, `behaviour::at`). When
-//! it last fired is kept beside its instance's rows before the run it
-//! starts is written, so a time that came while the conductor was stopped
-//! is fired once as it is back (the last of them), and none twice.
+//! it last fired is kept beside its instance's rows in the write that
+//! makes the run it starts (`Store::insert_run_beside`), so a time that
+//! came while the conductor was stopped or held is fired once as it is
+//! back (the last of them), and none twice. Kept before the run, a time
+//! whose run never came of it (held, ended, the write refused, the daemon
+//! gone between the two) was taken for fired, and that day's run was lost.
 
 use std::time::Duration;
 
@@ -30,17 +33,23 @@ impl Handler {
             self.engine.inner.store.process(&self.live.id).await.ok().flatten().map(|made| made.created);
         let (mut last, keep) = behaviour::at::begun(kept.as_ref(), &text, clock.now_ms(), made);
         if keep {
-            let _ = journal.kv_set(runs::beside::AT, &memory, &behaviour::at::kept(&text, last)).await;
+            let began = behaviour::at::kept(&text, last);
+            let _ = self.engine.tried(|| journal.kv_set(runs::beside::AT, &memory, &began)).await;
         }
         loop {
             let now = clock.now_ms();
             match at.due(last, now) {
                 Ok(due) => {
-                    last = due;
-                    let _ = journal.kv_set(runs::beside::AT, &memory, &behaviour::at::kept(&text, due)).await;
+                    let fired = behaviour::at::kept(&text, due);
                     let data = json!({ "handler": self.trigger.name, "at": due });
-                    self.start(json!({ "topic": "timer", "ts": clock.now_ms(), "data": data }), &journal, 0)
-                        .await;
+                    let event = json!({ "topic": "timer", "ts": clock.now_ms(), "data": data });
+                    let begun = self.begin(event, &journal, 0, Some((runs::beside::AT, &fired))).await;
+                    if !begun && (self.cancel.is_cancelled() || self.retired()) {
+                        return;
+                    }
+                    // Not begun, as its run could not be written, it is not
+                    // fired again until a start finds it still due.
+                    last = due;
                 }
                 Err(None) => return,
                 Err(Some(next)) => tokio::select! {

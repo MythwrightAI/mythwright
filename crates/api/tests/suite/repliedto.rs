@@ -61,7 +61,6 @@ async fn told_after(rig: &Rig, owner: &str, mark: u64) {
 #[tokio::test]
 async fn a_person_replied_to_in_a_thread_is_told_as_if_named_once_and_never_of_their_own_reply() {
     let rig = rig("api-repliedto-thread", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let general = channel(&rig, &mira.token, json!({ "name": "general" })).await;
     let top = say(&rig, &mira.token, &general, json!({ "body": "The quince is in." })).await;
@@ -106,7 +105,6 @@ async fn a_person_replied_to_in_a_thread_is_told_as_if_named_once_and_never_of_t
 #[tokio::test]
 async fn a_person_replied_to_in_a_channel_they_no_longer_read_is_not_told() {
     let rig = rig("api-repliedto-kept", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let kept = channel(&rig, &mira.token, json!({ "name": "Quince review", "kept": true })).await;
     let path = format!("/api/channels/{kept}/members");
@@ -126,7 +124,6 @@ async fn a_person_replied_to_in_a_channel_they_no_longer_read_is_not_told() {
 #[tokio::test]
 async fn a_person_replied_to_on_a_card_finds_it_in_their_inbox_once_where_also_named() {
     let rig = rig("api-repliedto-card", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let id = card(&rig).await;
     let (status, said_by_nell) = say_as(&rig, &nell.token, &id, "Blue or green?", None).await;

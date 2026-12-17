@@ -12,6 +12,10 @@
 //! - **Hashed keys** ([`Rules::hashed`]): a value of a key a project groups by is kept as a keyed hash, the same for
 //!   the same value within the project and another in another project, never the value.
 //!
+//! - **An attribute's name** is masked as its value is ([`Redaction::names`], card 1542): an application may as well
+//!   key something by a secret or an address. Two names that come to one word are told apart, so neither value is lost.
+//!   What a project names (the keys kept, the keys hashed) and a header are known by the name as it was sent.
+//!
 //! What is redacted is what a decoder reads, before an item is made of it ([`Redacting`], a [`Sink`] in front of
 //! another): so no item, no event and no row is made of anything unredacted, and a digest an item's id is made of is
 //! of what is redacted too. What it did is counted by rule ([`Counts`]), never what it found.
@@ -244,7 +248,7 @@ fn keys(list: &str, value: &Value) -> Result<Vec<String>, String> {
     Ok(keys)
 }
 
-/// How many values a request's redaction masked, by rule, and how many it dropped and hashed.
+/// How many values and names a request's redaction masked, by rule, and how many it dropped and hashed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
     pub secrets: u64,
@@ -331,6 +335,34 @@ impl Redaction {
         hashed_any(&self.key, value)
     }
 
+    /// The names among `keys` that hold something to be masked, each with what it is kept as: masked as a value is, and
+    /// counted once. Where that is already a name there, it is that and a number (`‹email› 2`), in the order they came;
+    /// a name said twice is one name. Those a row is made of ([`ALWAYS_KEPT`]) are left as they are.
+    fn names<'k>(&mut self, keys: impl Iterator<Item = &'k str> + Clone) -> BTreeMap<String, String> {
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        let mut changed: Vec<(&str, String)> = Vec::new();
+        let mut taken: BTreeSet<String> = BTreeSet::new();
+        for key in keys.filter(|key| seen.insert(key)) {
+            let masked = if ALWAYS_KEPT.contains(&key) { key.to_string() } else { self.text(key) };
+            if masked == key {
+                taken.insert(masked);
+            } else {
+                changed.push((key, masked));
+            }
+        }
+        let mut names = BTreeMap::new();
+        for (key, masked) in changed {
+            let mut name = masked.clone();
+            let mut nth = 1;
+            while !taken.insert(name.clone()) {
+                nth += 1;
+                name = format!("{masked} {nth}");
+            }
+            names.insert(key.to_string(), name);
+        }
+        names
+    }
+
     /// A value with every text in it masked.
     fn any(&mut self, value: &mut Any) {
         match value {
@@ -351,15 +383,26 @@ impl Redaction {
         }
     }
 
-    /// The values of a `kvlistValue`, each under its key.
+    /// The values of a `kvlistValue`, each under its key, and the keys.
     fn under(&mut self, attrs: &mut Attrs) {
         for (key, value) in attrs.iter_mut() {
             self.keyed(key, value);
         }
+        self.renamed(attrs);
+    }
+
+    /// `attrs` with their names masked: after their values, which go by the names as they were sent.
+    fn renamed(&mut self, attrs: &mut Attrs) {
+        let names = self.names(attrs.iter().map(|(key, _)| key.as_str()));
+        for (key, _) in attrs.iter_mut() {
+            if let Some(name) = names.get(key) {
+                key.clone_from(name);
+            }
+        }
     }
 
     /// Attributes as the project keeps them: those not named dropped where it names any, those it groups by hashed,
-    /// and every other masked.
+    /// and every other masked, its name too.
     pub fn attrs(&mut self, attrs: &mut Attrs) {
         if let Some(allowed) = &self.rules.allowed {
             let before = attrs.len();
@@ -374,9 +417,10 @@ impl Redaction {
                 self.keyed(key, value);
             }
         }
+        self.renamed(attrs);
     }
 
-    /// A JSON value with every text in it masked, and the value of every key that names a header: what is said on a
+    /// A JSON value with every text in it masked, every key too, and the value of every key that names a header: what is said on a
     /// telemetry topic by another way than the OTLP routes, which has no attributes to keep or hash.
     pub fn json(&mut self, value: &mut Value) {
         match value {
@@ -390,6 +434,13 @@ impl Redaction {
                     } else {
                         self.json(one);
                     }
+                }
+                let names = self.names(fields.keys().map(String::as_str));
+                if !names.is_empty() {
+                    let was = std::mem::take(fields);
+                    fields.extend(
+                        was.into_iter().map(|(key, one)| (names.get(&key).cloned().unwrap_or(key), one)),
+                    );
                 }
             }
             _ => {}

@@ -204,7 +204,6 @@ async fn what_a_keystroke_finds_by_name_is_what_reading_every_process_and_run_wh
     let seed = seeded(&rig, 6, 30).await;
     more_runs(&rig, 40).await;
     // Somebody whose name is two words, found by both as they are typed.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let invited = rig.send("/api/invites", json!({ "email": "nell@example.com" })).await;
     let body = json!({ "email": "nell@example.com", "name": "Nell Quarry", "password": "correct horse",
                        "invite": invited["code"] });

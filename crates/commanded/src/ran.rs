@@ -21,7 +21,7 @@ pub async fn runs(client: &Client, args: &Args) -> Result<(), String> {
                     text(run, "flow").into(),
                     text(run, "status").into(),
                     ago(now, run["started"].as_i64().unwrap_or(now)),
-                    text(run, "error").into(),
+                    unwritten(run, now).unwrap_or_else(|| text(run, "error").into()),
                 ]
             })
             .collect();
@@ -44,11 +44,24 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         if let Some(error) = found["error"].as_str() {
             lines.push(format!("error: {error}"));
         }
+        lines.extend(unwritten(&found, now_ms()));
         lines.extend(kept_from(&found));
         lines.extend(let_go(&found));
         lines.join("\n")
     });
     Ok(())
+}
+
+/// What is said of a run that reads as going on because the journal does
+/// not take how it ended, or what came of a step of it.
+fn unwritten(run: &Value, now: i64) -> Option<String> {
+    let of = run.get("unwritten").filter(|of| of.is_object())?;
+    Some(format!(
+        "{} could not be written down ({}): tried again since {}, and it reads as running until then",
+        text(of, "what"),
+        text(of, "why"),
+        ago(now, of["since"].as_i64().unwrap_or(now))
+    ))
 }
 
 /// What is said of a run whose steps' detail was let go.

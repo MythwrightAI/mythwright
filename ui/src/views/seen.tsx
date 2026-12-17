@@ -30,6 +30,7 @@ import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
 import { AgentFacts } from './agentfacts.tsx';
+import { showAskedOf } from './agentrequests.tsx';
 import { HeldBy, PersonHeldBy } from './heldby.tsx';
 import { PrivateNote } from './privatenote.tsx';
 import { Standing } from './who.tsx';
@@ -127,6 +128,10 @@ export function AgentSeen({ slot }: { slot: string }) {
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}
       <h3>What it was last asked</h3>
       <LastAsked slot={slot} turns={turns} work={turn} doing={turn ? atWork(turn) : null} />
+      {/* Everything asked of it, wherever from, as the factory's Agent requests fixed to it (card 1461). */}
+      <button type="button" class="ghost seen-asked-of" onClick={() => showAskedOf(slot)}>
+        Asked of it
+      </button>
     </div>
   );
 }

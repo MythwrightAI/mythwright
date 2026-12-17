@@ -393,7 +393,14 @@ pub(crate) async fn ask(
     if outside {
         let card = args.get("about").and_then(|about| about.get("card")).and_then(Value::as_str);
         let place = card.map(str::to_string).or_else(|| text(args, "channel")).unwrap_or_default();
-        let told = crate::seated::Told { place, by: cx.principal(), options: &options, until };
+        let work = text(args, "work");
+        let told = crate::seated::Told {
+            place,
+            by: cx.principal(),
+            options: &options,
+            until,
+            work: work.as_deref(),
+        };
         agents.tell_seat(&slot, &asked, told).await;
     }
     Ok(Asked::Turn(asked))
@@ -763,6 +770,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
             .arg("external", T::Bool, EXTERNAL)
             .arg("waits", T::String, "with `external`: how long an external agent is waited for to answer, as `4h` (default `1d`); then its seat is called off, having chosen neither")
+            .arg("work", T::String, "with `external`: what an external agent is told it is asked to do, in place of sitting in a seat, as `work a step of Brief`")
             .arg("program_apart", T::String, PROGRAM_APART)
             // The same done twice where it says which asking it is, and
             // refused by itself where it does not (`task`).

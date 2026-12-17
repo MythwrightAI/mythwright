@@ -4,7 +4,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_emoji_is_added_from_a_file_listed_reacted_with_and_removed_into_the_trash_from_the_terminal() {
     let rig = Rig::signed_in().await;
     assert!(rig.run(&["emoji", "list"]).await.ok().contains("no emoji of its own yet"));

@@ -9,7 +9,7 @@ fn everywhere() -> &'static str {
     "(`--url`, `--profile`, `--token`, `--as`, `--json`, `--workers` and `--help`)"
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_flag_a_command_does_not_read_is_refused_before_anything_is_sent_naming_it_and_the_command() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -60,7 +60,7 @@ async fn a_flag_a_command_does_not_read_is_refused_before_anything_is_sent_namin
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_flags_every_command_takes_are_taken_by_each() {
     let rig = Rig::signed_in().await;
     let status = rig.run(&["status", "--json", "--url", &rig.url, "--workers", "2"]).await.ok();
@@ -72,7 +72,7 @@ async fn the_flags_every_command_takes_are_taken_by_each() {
     assert!(help.contains("agent add"), "{help}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_flag_a_word_after_the_command_reads_is_taken() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

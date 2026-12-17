@@ -2,7 +2,7 @@
 //! (`people::handle`), held to the table the client's own rule is held
 //! to, and who a word names among the accounts there are.
 
-use people::{CredentialKind, Tier, handle, held, named};
+use people::{CredentialKind, handle, held, named};
 
 use crate::Rig;
 
@@ -50,7 +50,6 @@ async fn a_word_names_every_account_called_so_as_each_is_now_and_nobody_where_it
     let owner =
         identity.register("ada@example.com", "Ada Lovelace", "correct horse", None, true).await.unwrap();
     let owner = owner.account.principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let join = async |email: &str, name: &str| {
         let code = identity.invite(&owner, Some(email)).await.unwrap();
         identity.register(email, name, "correct horse", Some(&code), false).await.unwrap().account.principal()
@@ -104,7 +103,6 @@ fn somebody(id: &str, name: &str, email: &str) -> people::Account {
         email: email.into(),
         name: name.into(),
         role: "member".into(),
-        tier: Tier::Free,
         created: 0,
         given: Vec::new(),
     }

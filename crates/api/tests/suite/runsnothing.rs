@@ -73,7 +73,7 @@ async fn a_factory_that_runs_nothing_refuses_a_shell_step_saying_where_to_send_i
     assert!(marker.exists());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_that_runs_nothing_sends_a_shell_step_to_the_device_named_for_programs() {
     let hub = running_nothing("api-runsnothing-hub").await;
     let member = Rig::device("member-box").await;
@@ -153,7 +153,7 @@ async fn a_factory_that_runs_nothing_starts_no_agents_program_and_says_why() {
     assert!(!status.is_success() && tried.to_string().contains(SAID), "{status} {tried}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_that_runs_its_programs_runs_a_step_here_whatever_device_is_named_for_programs() {
     let hub = Rig::new().await;
     let member = Rig::device("member-box").await;

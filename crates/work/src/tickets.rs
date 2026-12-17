@@ -342,3 +342,97 @@ pub fn given(tickets: &[Value], kinds: &[Value], choices: &Map<String, Value>) -
         Given { came: Gave::Unfit, given: Vec::new(), why: wrong.join("; ") }
     }
 }
+
+/// Every way a plan's `tickets` do not hold together, each a sentence; none where they do (card 1420). A ticket has
+/// a `title`; what it waits on (`after`) and what it is part of (`part_of`) are places in the list of other tickets
+/// that are there, counted from 1; none wait on each other in a ring; and the milestone it is for (`milestone`) is
+/// one of `milestones`, where any are named.
+pub fn checked(tickets: &[Value], milestones: &[String]) -> Vec<String> {
+    let count = tickets.len();
+    let mut reasons = Vec::new();
+    let mut waits: Vec<Vec<usize>> = vec![Vec::new(); count];
+    let place = |value: &Value| value.as_u64().and_then(|at| usize::try_from(at).ok());
+    for (at, ticket) in tickets.iter().enumerate() {
+        let nth = at + 1;
+        if ticket["title"].as_str().is_none_or(|title| title.trim().is_empty()) {
+            reasons.push(format!("ticket {nth} has no `title`"));
+        }
+        match &ticket["after"] {
+            Value::Null => {}
+            Value::Array(places) => {
+                for one in places {
+                    match place(one) {
+                        Some(on) if on == nth => reasons.push(format!("ticket {nth} waits on itself")),
+                        Some(on) if on >= 1 && on <= count => waits[at].push(on - 1),
+                        _ => reasons.push(format!(
+                            "ticket {nth} waits on {one}, and there is no such ticket: there are {count}, counted from 1"
+                        )),
+                    }
+                }
+            }
+            other => reasons.push(format!(
+                "`after` of ticket {nth} is the places in the list of the tickets it waits on ([1, 2]); it is {other}"
+            )),
+        }
+        match &ticket["part_of"] {
+            Value::Null => {}
+            one => match place(one) {
+                Some(of) if of == nth => reasons.push(format!("ticket {nth} is part of itself")),
+                Some(of) if of >= 1 && of <= count => {}
+                _ => reasons.push(format!(
+                    "ticket {nth} is part of {one}, and there is no such ticket: there are {count}, counted from 1"
+                )),
+            },
+        }
+        let milestone = ticket["milestone"].as_str().map(str::trim).unwrap_or_default();
+        if !milestone.is_empty()
+            && !milestones.is_empty()
+            && !milestones.iter().any(|one| one.trim() == milestone)
+        {
+            reasons.push(format!(
+                "ticket {nth} is for the milestone `{milestone}`, which the plan does not name: it names {}",
+                milestones.iter().map(|one| format!("`{}`", one.trim())).collect::<Vec<_>>().join(", ")
+            ));
+        }
+    }
+    if let Some(ring) = ring(&waits) {
+        let named: Vec<String> = ring.iter().map(|at| (at + 1).to_string()).collect();
+        reasons.push(format!(
+            "tickets {} wait on each other in a ring, so none of them can begin",
+            named.join(", ")
+        ));
+    }
+    reasons
+}
+
+/// The first ring of tickets that wait on each other, in the order they wait, where there is one.
+fn ring(waits: &[Vec<usize>]) -> Option<Vec<usize>> {
+    // 0: not looked at; 1: on the path being walked; 2: done with.
+    let mut state = vec![0u8; waits.len()];
+    let mut path: Vec<usize> = Vec::new();
+    fn walk(at: usize, waits: &[Vec<usize>], state: &mut [u8], path: &mut Vec<usize>) -> Option<Vec<usize>> {
+        state[at] = 1;
+        path.push(at);
+        for &on in &waits[at] {
+            match state[on] {
+                1 => {
+                    let from = path.iter().position(|one| *one == on).unwrap_or(0);
+                    return Some(path[from..].to_vec());
+                }
+                0 => {
+                    if let Some(found) = walk(on, waits, state, path) {
+                        return Some(found);
+                    }
+                }
+                _ => {}
+            }
+        }
+        path.pop();
+        state[at] = 2;
+        None
+    }
+    (0..waits.len()).find_map(|at| match state[at] {
+        0 => walk(at, waits, &mut state, &mut path),
+        _ => None,
+    })
+}

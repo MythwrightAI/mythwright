@@ -1,7 +1,9 @@
 //! What the command line says of a project's table as a whole: removed
 //! into the Trash, and given back whole from there; of one of its
-//! columns, said or changed as the client changes it; and of a board's
-//! columns and the colour each is drawn in.
+//! columns, said or changed as the client changes it; what it is about
+//! (its rows a window at a time, what a view counts, its comments and
+//! speakers, what names a row); and of a board's columns and the colour
+//! each is drawn in.
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
@@ -62,7 +64,43 @@ tables names in a column, steers or sits beside.
 The client offers the same as Remove… on a table's menu in the side panel,
 on a library's in the Pages panel and in a table's settings.
 
+{cli} table columns add <project> <table> <label> [--kind <kind>] [--of <a,b>] [--like <column>] [--button <json>]
+{cli} table columns remove <project> <table> <column>
+
+A column added, as Add a property adds one: what its head says, what it
+holds (`--kind`, text where none is said), what a choice offers or a
+relation names (`--of`), the column it is a copy of (`--like`), and of a
+button what a press does (`--button`). It is said with the name it is
+known by, which `table column` takes. `remove` takes away a column
+somebody added, with what the rows held in it; a column the table
+declares is its declaration's.
+
+{cli} table rows <project> <table> [--view <view>] [--sort <a,-b>] [--find <words>] [--query <line>] [--fields <a,b>] [--limit <n>] [--after <place>|--before <place>]
+{cli} table counted <project> <table> [--view <view>] [--figures <column:figure,...>] [--find <words>] [--query <line>]
+{cli} table commented <project> <table>
+{cli} table talked <project> <table>
+{cli} record named <record> [--table <table> --field <column>]
+
+What a table is about, read as the client reads it beside its rows.
+`rows` is a window of the rows a view shows (every row where no view is
+said), as you changed the view and have not saved it: sorted by columns
+between commas, each greatest first after `-`, held to words searched for
+and to a line in the syntax of issue trackers' search, with the fields
+asked, a hundred at a time unless --limit says (two hundred at most); the
+line after the last says how to read on (--after).
+
+`counted` says how many rows the view shows of how many the table has, how
+many are in each band of the column it is gathered by, and its figures, or
+those asked (`points:sum,due:filled`). Where it has not counted every row,
+it says so and how many it looked through. `commented` says how many
+comments each row has, and `talked` who said something on each, people
+and agents alike. `record named` says the rows that name a row: of each
+relation turned on to show on its table, or of the one said. Analytics,
+its history a window at a time, is `table activity` (`{cli} help
+analytics`).
+
 {cli} table column <project> <table> <field>
+{cli} table column <project> <table> <field> --icon <icon> | --icon declared
 {cli} table column <project> <table> <field> --label <words> | --file on|off|declared | --show-on on|off | --show-chart <json>|off
 {cli} table column <project> <table> <field> --kind <kind> [--of <a,b>] | --of <a,b> | --rename <option> --to <option>
 {cli} table column <project> <table> <field> --colour <option>=<colour>... | --colour declared | --blocked-start <word> | --freed stays|ready | --button <json>
@@ -73,6 +111,8 @@ One column of a table, said as it is (its name, what it holds, and what
 somebody chose of it), or changed one thing at a time, as its menu in the
 client changes it:
 
+  --icon          the icon its head is drawn with, by its name
+                  (`calendar-days`), or as its table declares it
   --label         what its head says; \"\" for its name again
   --file          whether its words name a file of this machine, opened
                   from where they are shown (a text column), or as its

@@ -21,7 +21,7 @@ import { BoxesApart } from './views/boxes.tsx';
 import { CodeBlock } from './views/codeblock.tsx';
 import { withMentions } from './views/mentioned.tsx';
 import { withOwnEmoji } from './views/ownemoji.tsx';
-import { PageLink } from './views/pagelink.tsx';
+import { LibraryLink, PageLink } from './views/pagelink.tsx';
 import { ProseTable } from './views/prosetable.tsx';
 import { HeldApart } from './views/heldapart.tsx';
 import { tableWritten } from './tables.ts';
@@ -347,6 +347,11 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
       <PageLink topic={span.topic} reply={span.reply}>
         {inside}
       </PageLink>,
+    ],
+    libraryLink: (span, inside) => [
+      <LibraryLink project={span.project} name={span.name}>
+        {inside}
+      </LibraryLink>,
     ],
     cite: (note, source) => [<Cite note={note} source={source} />],
     picture: (picture, figure) => <Pictured picture={picture} record={record} figure={figure} />,

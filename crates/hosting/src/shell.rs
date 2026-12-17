@@ -12,7 +12,6 @@ use serde_json::{Value, json};
 
 use crate::Hosting;
 use crate::proc::{KillOnDrop, Launch, Proc, Tail};
-use crate::watch::Watch;
 
 /// Lines of each stream kept for the step's output; the full text is in the log.
 const KEEP_LINES: usize = 40;
@@ -71,7 +70,7 @@ impl Action for Shell {
             hosting.owns(proc.pid, step_owner(&cx));
             // From here on a restart can find the process again.
             cx.checkpoint(proc.saved()).await?;
-            follow(cx, args, proc, hosting.watch()).await
+            follow(cx, args, proc, &hosting).await
         })
     }
 
@@ -86,7 +85,7 @@ impl Action for Shell {
             };
             cx.log('s', &format!("picked up process {} after a restart", proc.pid));
             hosting.owns(proc.pid, step_owner(&cx));
-            follow(cx, args, proc, hosting.watch()).await
+            follow(cx, args, proc, &hosting).await
         })
     }
 }
@@ -156,11 +155,14 @@ pub(crate) fn launch_from(
         handed: cx.secrets().clone(),
         wraps: hosting.wraps(),
         walled,
+        memory: hosting.memory().clone(),
+        owner: step_owner(cx),
     })
 }
 
 /// Follows a process to its end, relaying its output to the step's log.
-async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, watch: &Watch) -> ActionResult {
+async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -> ActionResult {
+    let watch = hosting.watch();
     let started = cx.clock().now_ms();
     let mut guard = KillOnDrop::new(proc.pid, cx.engine().clone());
     let mut tails = [Tail::new(&proc.out, 'o'), Tail::new(&proc.err, 'e')];
@@ -197,6 +199,12 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, watch: &Watch) -> Ac
     relay(&mut tails, true);
     guard.disarm();
     proc.clean();
+    // Where something of it was ended for lack of memory, how it ended says so.
+    let memory = hosting.memory().ended(proc.pid);
+    if let Some(memory) = &memory {
+        cx.log('s', memory);
+    }
+    let memory = memory.map(|said| format!(". {said}")).unwrap_or_default();
 
     let duration_ms = cx.clock().now_ms() - started;
     let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
@@ -213,14 +221,14 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, watch: &Watch) -> Ac
         Some(code) => {
             let last = stderr.lines().last().or_else(|| stdout.lines().last()).unwrap_or_default();
             let detail = if last.is_empty() { String::new() } else { format!(": {last}") };
-            Err(ActionError::new(format!("exited with code {code}{detail}")).with_data(
+            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(
                 json!({ "code": code, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }),
             ))
         }
         // Killed by a signal, or its status was lost. That is not a zero.
-        None => Err(ActionError::new("ended without an exit code (killed, or its status was lost)")
-            .with_data(
-                json!({ "code": null, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }),
-            )),
+        None => Err(ActionError::new(format!(
+            "ended without an exit code (killed, or its status was lost){memory}"
+        ))
+        .with_data(json!({ "code": null, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }))),
     }
 }

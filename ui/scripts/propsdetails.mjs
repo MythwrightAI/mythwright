@@ -19,7 +19,7 @@
 // environment variables are those of walkthrough.mjs.
 //
 // As the list of checks said it (docs/working/client-checks.md, moved here by card 1331):
-// a document's properties at the top of Details in its drawer (card 840), a group under a quiet Properties
+// a document's properties near the top of Details in its drawer (card 840), after For you (card 1485), a group under a quiet Properties
 // heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
 // drawer attached, flush right from the page's top, over its top row on that side, to the foot with the row of
 // tabs across the top over it (card 1218), square, no shadow, a rule at its left, the page beside it keeping its
@@ -165,7 +165,7 @@ try {
   expect(`Title, then Tags and Public (as the library declares them, card 1057) the first lines, then the page's (its Web page first where it has one) and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Public') === 2 && labels.indexOf('Template') === (labels[3] === 'Web page' ? 4 : 3) && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
   // Each group under a quiet heading of its own, Properties then Page, apart from what follows by a rule (the owner).
   const groups = await details(desk).locator('.details-group').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.querySelector(':scope > .details-group-head')?.textContent ?? '', getComputedStyle(one).borderTopStyle]));
-  expect(`Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');
+  expect(`For you, Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['For you', 'For youOnly you'], ['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');
   const first = lines[0];
   expect(`one label column and one value column, each label alike, ${JSON.stringify(lines)}`, lines.every((one) => Math.abs(one.left - first.left) <= 0.5 && Math.abs(one.valueLeft - first.valueLeft) <= 0.5 && one.size === first.size && one.colour === first.colour));
   expect(`each label's tip its whole name first, ${JSON.stringify(lines.map((one) => one.tip))}`, lines.every((one) => (one.tip ?? '').startsWith(one.label)));

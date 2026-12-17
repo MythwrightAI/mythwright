@@ -94,6 +94,13 @@ pub fn key_of(text: &str) -> Result<[u8; PUBLIC]> {
     };
     let bytes = URL_SAFE_NO_PAD.decode(text.trim()).map_err(|_| refused())?;
     let key: [u8; PUBLIC] = bytes.try_into().map_err(|_| refused())?;
+    if link::signed::is_small(&key) {
+        return Err(Error::invalid(format!(
+            "`{}` is nobody's key: it is a point of small order, under which anybody can make a signature that \
+             checks. Ask the issuer for the public half of the key it signs with",
+            shortened(text)
+        )));
+    }
     if !link::signed::is_key(&key) {
         return Err(refused());
     }

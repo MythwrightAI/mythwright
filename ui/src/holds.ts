@@ -17,8 +17,8 @@ export interface Area {
   area: string;
   /** What holding it allows, where the area is one thing with no parts. */
   does?: string | null;
-  /** What may be done there, each with what it allows. Holding the area holds every one. */
-  verbs: { verb: string; does: string }[];
+  /** What may be done there, each with what it allows. Holding the area holds every one, but one held by its name alone (`by_name`). */
+  verbs: { verb: string; does: string; by_name?: boolean }[];
   /** The scope it is a part of beside itself, as one blueprint's is of applying any: holding that holds all of it. */
   part_of?: string | null;
 }
@@ -74,11 +74,13 @@ export function tableOf(scopes: string[], areas: Area[]): Held[] {
     const through = !own && area.part_of && covers(scopes, area.part_of, areas) ? area.part_of : undefined;
     const bare = own || through !== undefined;
     const narrow = scopes.filter((scope) => scope.startsWith(`${area.area}:`)).map((scope) => scope.slice(area.area.length + 1));
-    const verbs = parts.length === 0 ? (bare ? ['all'] : []) : parts.filter((verb) => bare || narrow.includes(verb));
+    // One held by its name alone is not held by holding the area, but by everything (`*`) or by its name.
+    const named = byName(area);
+    const verbs = parts.length === 0 ? (bare ? ['all'] : []) : parts.filter((verb) => everything || (bare && !named.includes(verb)) || narrow.includes(verb));
     return {
       area: area.area,
       verbs,
-      whole: bare || (parts.length > 0 && verbs.length === parts.length),
+      whole: parts.length === 0 ? bare : verbs.length === parts.length,
       // Held with another scope, what it names of its own is kept, so that it outlasts that scope taken away.
       only: own ? [] : narrow.filter((word) => !parts.includes(word)),
       says: area.does ?? area.verbs.map((one) => `${said(one.verb)}: ${one.does}`).join('; '),
@@ -142,8 +144,11 @@ export function scopesAfter(scopes: string[], areas: Area[], area: string, verbs
     }
     const now = changed ? verbs : row.verbs;
     const parts = about?.verbs.map((one) => one.verb) ?? [];
-    const whole = about ? (parts.length === 0 ? now.length > 0 : parts.every((verb) => now.includes(verb))) : row.whole;
-    if (whole) out.push(row.area);
+    // The area is written where all it holds by itself is held; what is held by its name alone is written beside it.
+    const named = about ? byName(about) : [];
+    const theArea = parts.filter((verb) => !named.includes(verb));
+    const whole = about ? (parts.length === 0 ? now.length > 0 : theArea.every((verb) => now.includes(verb))) : row.whole;
+    if (whole) out.push(row.area, ...named.filter((verb) => now.includes(verb)).map((verb) => `${row.area}:${verb}`));
     else out.push(...parts.filter((verb) => now.includes(verb)).map((verb) => `${row.area}:${verb}`));
     // What is held of it under a word of its own stays unless the whole area now covers it or it was taken to nothing.
     if (!whole && !(changed && now.length === 0)) out.push(...row.only.map((word) => `${row.area}:${word}`));
@@ -157,7 +162,8 @@ export function scopesAfter(scopes: string[], areas: Area[], area: string, verbs
  */
 export function covers(held: string[], scope: string, areas: Area[] = []): boolean {
   const area = scope.split(':')[0]!;
-  if (held.includes('*') || held.includes(scope) || held.includes(area)) return true;
+  const named = byName(areas.find((one) => one.area === area)).includes(scope.slice(area.length + 1));
+  if (held.includes('*') || held.includes(scope) || (held.includes(area) && !named)) return true;
   const whole = areas.find((one) => one.area === area)?.part_of;
   return !!whole && covers(held, whole);
 }
@@ -214,4 +220,9 @@ export function rowOf<R extends { data: Record<string, unknown> }>(agent: string
 export function saidOf(row: { data: Record<string, unknown> }): string[] | null {
   const holds = row.data.holds;
   return Array.isArray(holds) && holds.length > 0 ? holds.map(String) : null;
+}
+
+/** The things done in `area` that are held by their own name alone, never by holding the area (`by_name`). */
+function byName(area: Area | undefined): string[] {
+  return (area?.verbs ?? []).filter((one) => one.by_name).map((one) => one.verb);
 }

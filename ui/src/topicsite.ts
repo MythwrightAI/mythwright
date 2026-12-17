@@ -227,6 +227,8 @@ function ownOf(asked: Asked, drawn: Drawn): Own<string> {
       const to = asked.links?.[span.topic];
       return to === undefined ? inside : [HTML.el('a', { class: 'page-link', href: to, 'data-topic': span.topic }, inside)];
     },
+    // A project's library is no page of a site: its words stand alone.
+    libraryLink: (_span, inside) => inside,
     cite: (note, _source) => [HTML.el('sup', { class: 'cite', 'data-cite': note.label }, [HTML.el('a', { class: 'cite-mark', href: `#source-${note.n}`, 'aria-label': `Source ${note.n}` }, [String(note.n)])])],
     picture,
     codeBlock: (text, lang) => {

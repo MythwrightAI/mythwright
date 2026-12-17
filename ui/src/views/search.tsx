@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, SEARCH_LIMIT } from '../api.ts';
 import type { Hit } from '../api.ts';
 import { chips, said, without } from '../queried.ts';
+import { isArchived } from '../archived.ts';
 import { heldHits, merged } from '../heldhits.ts';
 import type { Held } from '../heldhits.ts';
 import { stopped } from '../sent.ts';
@@ -67,6 +68,16 @@ function lookedAt(): string | undefined {
   if (!tab) return undefined;
   if (tab.kind === 'project') return tab.id;
   return 'project' in tab && typeof tab.project === 'string' ? tab.project : undefined;
+}
+
+/**
+ * Whether a hit is an archived channel or conversation, or something said in one: found as ever, and said to be archived,
+ * as its page says at its head (card 1456), by what the page read of the channels.
+ */
+function archivedIn(hit: Hit): boolean {
+  const channel = hit.link.channel;
+  if (!channel || (hit.kind !== 'message' && hit.kind !== 'channel')) return false;
+  return isArchived(channels.value.find((one) => one.id === channel || one.name === channel));
 }
 
 /** Where a hit is, in words: its project, and where in it where that says more. */
@@ -176,6 +187,7 @@ export function HitLine({ hit, chosen, onChoose, onOpen }: { hit: Hit; chosen: b
         <span class="badge plain">{kindOf(hit)}</span>
         {hit.kind === 'topic' && hit.link.id && <TopicIcon id={hit.link.id} size={14} />}
         <strong class="truncate">{hit.title}</strong>
+        {archivedIn(hit) && <span class="badge plain hit-archived">Archived</span>}
         <span class="grow" />
         {whereOf(hit) && <span class="faint truncate hit-where">{whereOf(hit)}</span>}
       </span>

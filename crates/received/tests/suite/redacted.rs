@@ -240,3 +240,62 @@ fn what_is_said_another_way_has_its_texts_and_its_headers_masked() {
     );
     assert_eq!(Redaction::none().text("ada@example.com"), "ada@example.com", "none does nothing");
 }
+
+#[test]
+fn an_attributes_name_is_masked_as_its_value_is_and_no_value_is_lost_where_two_come_to_one_name() {
+    let nested =
+        json!({ "key": "ctx", "value": { "kvlistValue": { "values": [text("by.ada@example.com", "n")] } } });
+    let attrs = vec![
+        text("tok-planted-9", "one"),
+        text("user.id", "u-1"),
+        text("mail.ada@example.com", "first"),
+        text("mail.bob@example.com", "second"),
+        text("mail.ada@example.com", "said again"),
+        nested,
+    ];
+    let (kept, counts) = redacted(&Rules::default(), b"k", attrs.clone());
+    assert_eq!(
+        kept,
+        json!({
+            "‹secret›": "one", "user.id": "u-1", "‹email›": "said again", "‹email› 2": "second",
+            "ctx": { "‹email›": "n" },
+        }),
+        "a name said twice is one name still, the last of it kept"
+    );
+    assert_eq!(
+        (&counts["masked"]["secrets"], &counts["masked"]["emails"]),
+        (&json!(1), &json!(3)),
+        "{counts}"
+    );
+
+    // What a project names it names as it is sent, and what is kept of it is masked all the same.
+    let rules = Rules::default()
+        .changed(&json!({ "allowed": ["tok-planted-9", "user.id"], "hashed": ["tok-planted-9"] }))
+        .unwrap();
+    let (kept, _) = redacted(&rules, b"k", attrs);
+    assert!(kept["‹secret›"].as_str().is_some_and(|one| one.starts_with("hash:")), "{kept}");
+    assert_eq!(kept.as_object().map(|all| all.len()), Some(2), "{kept}");
+
+    // A header is known by the name it came by, and a name that is there already is not written over.
+    let mut redaction = Redaction::new(Rules::default(), vec!["tok-planted-9".into()], b"");
+    let mut said = json!({ "‹secret›": 1, "tok-planted-9": 2, "tok-planted-9.cookie": "sid=1", "plain": 3 });
+    redaction.json(&mut said);
+    assert_eq!(said, json!({ "‹secret›": 1, "‹secret› 2": 2, "‹secret›.cookie": "‹header›", "plain": 3 }));
+}
+
+#[test]
+fn the_names_offered_as_a_tables_columns_are_masked_too() {
+    let mut redaction = Redaction::new(Rules::default(), vec!["tok-planted-9".into()], b"");
+    let attrs = vec![text("seen.tok-planted-9", "1"), text("region", "eu")];
+    let batch = received::redacted(
+        &request(attrs),
+        Encoding::Json,
+        Signal::Metrics,
+        (&Limits::default(), WARN),
+        &mut redaction,
+    )
+    .unwrap();
+    let keys = received::keys_of(&batch.items);
+    assert!(keys.iter().any(|key| key == "seen.‹secret›"), "{keys:?}");
+    assert!(!format!("{keys:?}").contains("tok-planted-9"), "{keys:?}");
+}

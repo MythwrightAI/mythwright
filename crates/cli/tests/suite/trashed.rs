@@ -14,7 +14,6 @@ async fn the_trash_names_who_deleted_each_thing_and_says_who_that_is_only_where_
     assert!(listed.contains("project `Plain` (plain)  by Ada  goes "), "{listed}");
 
     // Another Ada, from a home of her own, deletes something too.
-    rig.run(&["tier", "premium"]).await.ok();
     let invited = rig.run(&["invite", "ada.two@example.com"]).await.ok();
     let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
     let home = scratch("another-ada");

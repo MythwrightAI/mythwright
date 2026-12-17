@@ -266,7 +266,6 @@ async fn a_document_of_a_library_is_found_as_one_at_the_heading_nearest_what_mat
 async fn projects_channels_people_agents_and_runs_are_found_by_what_they_are_called_by_whoever_may_read_them()
 {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Riverside Shop", "set_up": false })).await;
     let nell = person(&rig, "Nell Quarry", "nell@example.com").await;
     rig.send("/api/channels", json!({ "name": "quarry-talk" })).await;
@@ -358,7 +357,6 @@ async fn a_page_of_a_wiki_is_found_at_the_heading_nearest_what_matched_as_a_docu
 #[tokio::test]
 async fn how_many_things_the_index_holds_is_told_only_to_whoever_manages_the_factory() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     life(&rig).await;
     let mira = person(&rig, "Mira", "mira@example.com").await;
     let search = &rig.node().app.studio.search;

@@ -330,9 +330,11 @@ described once, by the factory's owner, with the topic its calls are said
 as, the secret's name, and where the signature is; then the service sends
 to `POST /in/{caller}`, with no key at all. The signature is HMAC-SHA256,
 checked over the bytes as they arrived before anything is read; a call
-that says when it was signed is refused once it is older than `within`,
-and one sent again within that time is answered as it was the first time,
-and not said again. The event's actor is `caller:<name>`.
+that says when it was signed is refused once it is older than `within` (a
+day at most), and one sent again within that time is answered as it was the
+first time, and not said again, the daemon started again between them or
+not. The event's actor is `caller:<name>`. Each caller has a secret of its
+own: one checked with another caller's is refused.
 
 ```
 $ mw secret set pay-signing < signing.txt
@@ -489,6 +491,8 @@ $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/collections/shop/board/rows?
 `GET /api/collections/{project}/{name}/rows/counted` counts what a view
 holds, by band, with `figures` (`points:sum`). A place handed out is the
 daemon's, as a cursor is: hand it back as it came.
+From a terminal, `mw table rows` reads the same windows and `mw table
+counted` the same counts (`mw help table`).
 
 ## From beginning to end: a card worked
 
@@ -575,6 +579,9 @@ $ curl -s -H "Authorization: Bearer $KEY" $URL/api/projects
 
 `projects_folder` is where the factory makes projects; a project moved
 into a folder of it (`mw project move`) is listed under that folder.
+`under` and `group` say the project or the group a project is drawn in,
+where `POST /api/projects/{id}/place` put it; each is empty where neither
+is so, or where the key does not open the project it is under.
 
 `POST /api/projects` with `{"name": "stock"}` makes one, set up as `mw
 project create` sets it up (a board, a fleet, a library). It answers the

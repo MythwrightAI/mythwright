@@ -10,6 +10,13 @@ use axum::http::request::Parts;
 /// browser's cookie (`studio::Came`).
 pub const PAGE_KEY: &str = "x-page-key";
 
+/// What a request says of the door it came through, where it is one that says (the command line says
+/// [`COMMAND_LINE`]): only what is kept of what it made (`project.created`'s `through`, card 1462), never who it is
+/// or what it may do, which its credential alone says.
+pub const DOOR: &str = "x-door";
+/// What the command line says it is, as [`DOOR`].
+pub const COMMAND_LINE: &str = "command line";
+
 /// The token a request carries and whether it came in a browser's cookie:
 /// a bearer token, or the cookie called `cookie` and no other the browser
 /// sent.

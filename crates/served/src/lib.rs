@@ -7,7 +7,9 @@
 //! notice that they were replaced ([`client`]);
 //! whether a request was addressed to this daemon and comes from where it
 //! may ([`guard`], with the names it answers to); what is sent past what a
-//! route takes, read through before a refusal goes back ([`sent`]); a
+//! route takes, read through before a refusal goes back ([`sent`]);
+//! whether a request came from this machine or was brought by a proxy on
+//! it ([`came`]); a
 //! library's documents followed where they are and served as pages
 //! ([`library`]); what a way in is ([`ways`]), and mockups and a
 //! project's pages served under one ([`mockups`], [`pages`]); a project's
@@ -42,6 +44,7 @@
 pub mod arriving;
 pub mod asked;
 pub mod attachments;
+pub mod came;
 pub mod carried;
 mod cleared;
 pub mod client;

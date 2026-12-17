@@ -51,7 +51,7 @@ fn both_at(version: &str) -> Vec<(String, Value)> {
     vec![("helper".into(), Value::from(version)), ("tracker".into(), Value::from(version))]
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn packages_that_each_need_the_others_new_version_are_updated_together_or_not_at_all() {
     let (made, app) = copied("onestep");
     let beside = app.join("extensions");

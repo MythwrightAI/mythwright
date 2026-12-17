@@ -57,10 +57,6 @@ pub struct Inner {
     pub ways: served::ways::Ways,
     /// The client's files gzipped once each, as they were first asked for (`served::squeezed`).
     pub squeezed: served::squeezed::Kept,
-    /// The calls taken lately from callers that sign (`crate::callers`).
-    /// Held while one is taken, so that the same call sent twice at once
-    /// is said once.
-    pub seen: tokio::sync::Mutex<crate::callers::Seen>,
     /// What each project's signals received over OTLP are held to, as they are now (`crate::routes::otlp`).
     pub otlp: crate::routes::otlp::Buckets,
     /// Each file being connected, held while a decision of it is checked
@@ -176,7 +172,6 @@ impl App {
             names,
             ways: served::ways::Ways::default(),
             squeezed: Default::default(),
-            seen: Default::default(),
             otlp: Default::default(),
             deciding: Default::default(),
             stop,
@@ -260,8 +255,17 @@ impl Bearing {
     }
 }
 
-/// Who a request is from, if it says, held to how its token came.
+/// Who a request is from, if it says, held to how its token came: and, where it is an external agent asking with its
+/// own credential, it is at work (`agents::connected`, card 1490), which asks only memory.
 pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
+    let who = who_as_is(parts, app).await?;
+    app.agents.worked(&who);
+    Ok(who)
+}
+
+/// Who a request is from, if it says, held to how its token came, and nothing more: for the event stream, whose
+/// being open is being connected and is no request at work.
+pub async fn who_as_is(parts: &Parts, app: &App) -> Result<Principal, Error> {
     // Asked inside the daemon for somebody it had already let in, as they
     // were let in (`crate::commands`). Nothing sent to it can say this.
     if let Some(within) = parts.extensions.get::<crate::commands::Within>() {
@@ -306,6 +310,41 @@ impl FromRequestParts<App> for Said {
         let who = who(parts, app).await?;
         let actor = who.key.as_ref().map(|id| format!("key:{id}")).unwrap_or_else(|| who.actor());
         Ok(Said { who, actor })
+    }
+}
+
+/// Through which door a request came, as what it makes keeps it (card 1462): the client, by the cookie it signs in
+/// with; the command line, which says so; the factory's bot, asking as whoever spoke to it; and otherwise the API,
+/// which a script or another application speaks. Nothing it may do rests on this: its credential alone says that.
+pub struct Door(pub String);
+
+impl Door {
+    pub const CLIENT: &str = "the client";
+    pub const BOT: &str = "the bot";
+    pub const COMMAND_LINE: &str = "the command line";
+    pub const API: &str = "the API";
+
+    /// The door `parts` came through.
+    pub fn of(parts: &Parts, app: &App) -> Door {
+        if parts.extensions.get::<crate::commands::Within>().is_some() {
+            return Door(Door::BOT.into());
+        }
+        if carried(parts, &app.place.cookie).is_some_and(|(_, cookie)| cookie) {
+            return Door(Door::CLIENT.into());
+        }
+        let said = parts.headers.get(served::carried::DOOR).and_then(|said| said.to_str().ok());
+        match said {
+            Some(said) if said == served::carried::COMMAND_LINE => Door(Door::COMMAND_LINE.into()),
+            _ => Door(Door::API.into()),
+        }
+    }
+}
+
+impl FromRequestParts<App> for Door {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, app: &App) -> Result<Self, Self::Rejection> {
+        Ok(Door::of(parts, app))
     }
 }
 

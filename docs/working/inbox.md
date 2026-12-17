@@ -107,8 +107,30 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ProjectLine`, `TOPICS.project`, its name opening nothing since no one library is its own), each called by its own
   name (`calledInProject`). Everything else of a line (its id, `data-outline`, menu, carry, keys) is the library's, as it
   was. A library the reader may not read is not among the pages, so a project none of whose libraries they may read has
-  no line. The panel's box finds a project's documents by the project and by the library, holding a project's line of
-  several open (`topicItems`). Nothing moved: a library still cannot be carried into a wiki's tree.
+  no line. A library of a project the page no longer has (forgotten, card 1464) is left out by `topicsListedNow`
+  as the store lets go of the project, whatever a reading of the pages says; given back, it is listed again. The panel's box finds a project's documents by the project and by the library, holding a project's line of
+  several open (`topicItems`). A library may be placed among the pages, below; nothing else of it is carried into a
+  wiki's tree.
+- **A library may be placed among the pages** (card 1474, the owner, 2026-12-14: "can we make it so project
+  libraries are linkable in the pages section though?"). Placed under a page of a wiki, it is an entry there that
+  stands for the library, and is not listed with the libraries at the foot. Nothing of the library moves or is copied.
+- The page it is under keeps it: `libraries` of its row (`kernel::topics::libraries`), a list of the library's
+  page id and its position as JSON, an own field of the topic's model the keeper alone writes. A library is under
+  one page at most; where two say so, the first in the order the pages stand holds it (`libraryheld.rs`).
+- It is placed by `move_to` of the library's page (`page move shop-docs --under <page> [--before <page>]`, Move to…
+  on its line, or carried there in the panel). `--top`, With the libraries, or carried to the top puts it back.
+- It goes under a page of any owner, since it stays its project's and placing it changes no owner. A page goes before
+  it as before any page (`with_held` puts it among the tree's lines for the landing). One write says
+  `topic.library.placed` of each page that holds it now or no longer.
+- `GET /api/pages` lists it with `parent` and `position` there, for whoever reads that page; anybody else finds it
+  with the libraries. The page it is under going to the Trash puts it back; given back, it is under it again.
+- In the client (`shelf.ts`: `libraryLands`, `landsBefore`; `wikis.ts`: `libraryMovesFor`) its line has
+  `data-place`, the library's mark where placed, and Move to… for whoever may arrange pages. A project given
+  another id (card 1326) is not followed: its library is back with the libraries. `libraryplaced.mjs` checks it.
+- **Rename… on a project's one library renames the project** (card 1475): its menu offers Rename… after New
+  discussion, for whoever holds `projects:write`, as `mw project rename` does. The name is written in the line itself
+  (`ProjectNameField` in `wikitree.tsx`), saved on Enter or as it is left and let be by Escape; its id and folder stay.
+  A name another project has is refused in a sentence and the field stays. `projectrename.mjs` checks it.
 - **A library is titled by its project wherever it is named** (card 787): the daemon's `title` of one is `Shop Docs`
   (`shelf::Names`: the project's name, or its id for whoever may not read projects), so the crumbs over a document, the
   pages offered for a link (`in Shop Docs`), Linked from, what several pages are told apart by, a new page's dialog and
@@ -127,8 +149,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `find` refuses a library's page with a sentence (`Shelved::refused`), and
   what a document does as a page (answer, follow, visuals, live writing)
   goes through `Topics::page` instead since card 735; `move_to` moves a
-  document under a page of its library (`carried`) and refuses anything else
-  of a library, carried or carried into, and `place` refuses one. `save` writes through the records' door
+  document under a page of its library (`carried`), places a library among the
+  pages (`libraryheld`, card 1474) and refuses anything else of a library,
+  carried or carried into; `place` refuses one. `save` writes through the records' door
   (`Records::checked`, `write`), so its file is written as a library's record
   always was, and a cover is held to `kernel::topics::fits` there (a library
   has no model to hold it at the records' door). A page made under a library's
@@ -444,6 +467,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 ### Links and sources
 
+- A link to a project's library names its project's id, `[words](library:<project>)`, or
+  `library:<project>/<name>` for one of several (card 1474). `library:<project>` leads to the
+  project's one library, or of several to `docs`, else the first by name (`chosen`).
+- It is read by `kernel::topics::libraries` (`library_link`) and by `prose.ts` through
+  `libraryLinkOf` in `pagelinks.ts`, case for case with `ui/src/librarylinkcases.json`.
+  A project renamed or its folder moved keeps its id, so the link still leads there.
+- In the client it is `LibraryLink` (`views/pagelink.tsx`): the library's mark and the words,
+  opening the library's page, found among the pages read (`libraryLineOf`). One the reader
+  cannot read is `CANNOT_OPEN_LIBRARY`. A site draws its words alone (`topicsite.ts`).
+- In the editor it is a link as any other (`normalizeLink` keeps it whole), opened when pressed
+  (`openLinked`). `[[` writes a library chosen by its project (`linkAddressOf`). The daemon
+  reads it as a page's name too: `page show library:shop`, `/api/pages/library:shop`.
 - A link to a page is a Markdown link to its id, `[words](topic:<id>)`, or
   `topic:<id>#<reply>` for a reply: read by `kernel::topics::linked`
   (`links_in`, `link_of`) and by the client's `prose.ts` through
@@ -1282,8 +1317,15 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 - **The head of the box** has, beside what writes a conversation, a gear (`inbox-told-settings`) that shows System at
   What you are told (`showSettings('told')`, `/system/told`; Notifications before card 1307). At the head of its list,
   a line for each other workspace where something waits unread in a channel (`elsewhere` of `chosen.ts`,
-  `elsewhereSays` in `ui/src/elsewhere.ts`, `inbox-elsewhere`), which shows it (`hold`): the rail's dot counts them, so
+  `elsewhereSays` in `ui/src/elsewhere.ts`, `ElsewhereLine` in `views/unreadhere.tsx`): the rail's dot counts them, so
   the box says where they are. They were the notifications' panel's before card 1307.
+- **A line of another workspace says what pressing it does** (card 1478): Switch to <workspace>, which holds the side
+  panel to it (`hold`) and unfolds there Unread in channels, a part of the box listing that workspace's channels where
+  something waits, the one said in last first, each with its count and its newest line, opening it. Its count is split
+  into what people and agents said and what the factory's tools said (its bot, a conductor, `system`), and Mark
+  tools' read reads the tools' share alone. Unread counts are the page's own, counted as messages come
+  (`unread` of `store.ts`); `unreadheard.ts` puts each on its author's side, its plain values `unreadkinds.ts`.
+  `unreadsplit.mjs` checks it.
 - Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs` (the box with notices, keys and the head), `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
@@ -1931,7 +1973,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to sixteen split by `|` (card 1377), with `name:`, `asks:`,
+  `ui/src/decidecases.json`) is a question's choices, two to the factory's `decide.most` split by `|` (card 1479), with `group:`, `name:`, `asks:`,
   `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
   block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
@@ -1979,6 +2021,34 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   they are laid out (`movedTo`, the columns read from the grid as drawn). Checked by the API
   suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
 
+## Long lists of choices (cards 1479, 1480)
+
+- **The factory's settings of its questions** (`kernel::topics::decide::Limits`, kept in the factory journal's `kv`
+  as `decide`/`settings`, `talk::decided`): `decide.most`, the most choices a block offers (100; 2 to 1000);
+  `decide.find_after`, past how many it is drawn with a box to find one (12); `decide.group_after`, past how many
+  choices under no heading the conductor suggests headings (10; 0 for never). `GET /api/decide/settings` for
+  anybody signed in, `PUT` for `admin`, said as `decide.tuned` (heard by anybody); `mw decide --settings`, `--set`.
+- **Read with the setting**: a page's and a message's blocks are read by `decides_within` and `decide_of_within`
+  with `decide.most` as it is kept, so a block past it is `wrong` in a sentence that names the setting. The
+  client reads the settings once and on `decide.tuned` (`ui/src/decidelimits.ts`, `holdMost` in `decide.ts`).
+- **Groups**: a line `group: <heading>` puts the choices after it, to the next, under that heading; one before the
+  first is under none. A group of no choices, or a choice offered twice in a block, is `wrong`. Each block is
+  handed out with `groups` (`[{ name, choices }]`), and a choice is named by its words, its group's and its words
+  (`Colour/Red`, `Decide::choice`) or its number.
+- **Drawn long** (`views/decidelong.tsx`, `sectionsOf`, `found` in `decide.ts`): a block with groups, or with more
+  choices than `decide.find_after`, is drawn as sections under their headings, each a grid, a group folded past
+  six with `N more`; past the setting a box above them finds choices by their words or their group's. The keys 1
+  to 9 and 0 press the first ten shown, the arrows move within a section's grid and on to the next, Home and End
+  go to the ends; in the box, Down goes to the first found and Enter presses it. Checked by the API suite's
+  `msglong.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/decidelong.mjs`.
+- **The conductor's soft rule** (`std/conductor` 6, `behaviours::conducts::grouped`): it hears `channel.message`
+  said by an agent, each in its own turn, in its own place (a project's, or the factory's for a channel of none).
+  Where a block offers more choices under no heading than `decide.group_after`, it answers under the message,
+  addressed to the agent, in its told text `conductor/group-choices.md` (`{agent}`, `{count}`, `{after}`), through
+  `conductor.reply`. The block stands and is answered as posted. Its setting `group_choices` turns it off for one
+  conductor; the factory's `decide.group_after` at 0 turns it off everywhere. 5 is kept; `conductedraced.rs` races
+  6 against 5.
+
 ## A page's tabs (card 1275)
 
 - **A `tabs` block** of a page's body (four marks round it where it holds blocks of code) is tabs, each `## `
@@ -1994,15 +2064,34 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - **Drawn** by `proseDrawn` (`tabbed`): each tab's heading counted among the article's (its slug on the tab,
   `data-section`), what is under it drawn as the article's blocks; `Own.tabs` is `views/tabsblock.tsx`, a WAI-ARIA
   tablist (arrows move, Enter or Space choose), every panel drawn and all but one `hidden`, each with its heading
-  `.tabs-printed`, shown only in print (`tabsblock.css`). Where no `tabs` is given (a page on a site,
+  `.tabs-printed`, shown only in print (`tabsblock.css`). The row scrolls across where its tabs are wider than the page and
+  never up and down (card 1484): a tab is as tall as the row, its line under it standing on the rule. Where no `tabs` is given (a page on a site,
   `topicsite.ts`) every tab is drawn one after another under its heading. The tab chosen is kept per reader in
   this browser under their account (`tabchosen.ts`, keyed by page, the tabs' names and how many blocks of the same
-  names come before it); in the editor the block is a drawing (`RENDERERS.tabs`), changed with Edit as text, and
-  `/tabs` puts in three. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
+  names come before it). In the editor the block is typed in place (below), and `/tabs` puts in three, the caret in
+  the first. Contents: an entry for a tab chooses it, one inside a hidden tab opens it first
   (`revealTab`); the section being read is of what shows. In the editor, Contents (`sectionsIn`) reads each
-  tab's button followed by the headings of its panel (`[role=heading]`, not its printed heading), so an entry for
-  one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
+  tab's button followed by the headings of its panel (`[role=heading]`, or the editor's own in a typed tab, not its
+  printed heading), so an entry for one in a hidden tab opens it there too. Read, the open tab's link mark (`TabDrawn.beside`, `headingMarks`) stands
   beside the row (`.tabs-top`), its link the tab's slug, which `useSections` takes to the tab and chooses it.
+- **Written in place in the editor** (card 1486): a tabs block at the top of a page is a `layout_block` of
+  `tabs` (`laidframe.ts`'s `tabsInside`, `write/laidread.ts`), each tab a `layout_part` keeping its heading line
+  as written (`tab`), its words the editor's blocks, written, pasted and shared live as any. `write/tabsview.ts`
+  draws the row as the page does (same classes and roles, the choice kept by `tabchosen.ts` with the page read's
+  key) over the tabs' panels, the others `hidden`; the caret taken into a hidden tab shows it (`tabsFollowed`).
+  Its tabs are changed where they stand (card 1529, `write/tabsrow.ts` over `write/tabsedit.ts`, with cases): renamed
+  by a double press or F2, added by the + after the last, moved by dragging or the tab's menu, removed by that menu,
+  which asks where the tab holds anything. Each is one change of the page. No two are called the same, since the tab
+  chosen is known by its name. The block whole as text is Edit as text in its grip's menu, as every drawn block's is
+  (`laidText`, `drawnTextAt`; `linesOf`'s `text`). Written
+  back (`laidwrite.ts`'s `tabsLines`), each tab is its heading line and its words; one untouched keeps its text,
+  and the empty lines it ended with, byte for byte (`write/tabstyped.test.ts`). A tabs block in a part (in a
+  column), or in a tab, stays a block of code; one in a tab is drawn as its code with why (`tabsPlaced`'s `nested`).
+  A question in a typed tab is found where it stands (`decidesIn`'s `at`) and read by the page as before.
+- **A `##` heading written in a tab is a tab** at once (`write/tabsplit.ts`, `tabsSplitting`): in the text every
+  second-level heading of a tabs block begins a tab, so once its words are written and the caret leaves it (Enter, a
+  click, a paste) the tab is split there, the heading the new tab's name and what stood under it its words. Nothing
+  moves while it is typed; an empty one stays; another writer's change splits nothing (`write/tabsplit.test.ts`).
 - **Two blocks of the same tabs in the editor** keep their choices apart as read mode does: the editor's drawing is
   handed the block's `same` (`sameBefore`, counting top-level tabs blocks of the same names before its position)
   in its text (`tabsPlaced`), which `RENDERERS.tabs` reads (`tabsPlacedOf`) and adds through `Prose`'s `shape`.
@@ -2055,6 +2144,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   of the API suite).
   Whatever tells the same thing from two places at once makes them take turns,
   as `std/told` does (`one_at_a_time`).
+
+- `std/pipeline` 9 tells whoever applied it, why `missed`, of a row of the clock that came due and
+  ran nothing (card 1573): about the row where its pipeline cannot be run, about the process where
+  what keeps the clock failed (its own `run.failed`, `slipped`). It requires `inbox:write` as it is
+  applied, so the telling is never what is refused.
 
 ### A fleet's telling: `std/told`
 

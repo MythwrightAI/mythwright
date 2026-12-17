@@ -22,7 +22,7 @@ async fn turns(daemon: &Daemon, agent: &str) -> Vec<(String, String, String)> {
         .collect()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_turn_in_hand_is_called_off_from_the_terminal_and_its_agent_takes_what_waits() {
     let hold = Hold::new().await;
     let waits = argv(&["swallow", "held", &hold.address(), "builder", "say", "done"]);

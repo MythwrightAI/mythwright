@@ -173,6 +173,14 @@ pub const FIELDS: &[Row] = &[
          more, beside cells that say what that does",
     ),
     (
+        "*.eases",
+        "object",
+        "for a choice or a flag whose value has a person asked, which way it goes that has fewer asked, and what that \
+         takes: `from`, the values that have one asked, left for any that is none of them; `to`, those that have \
+         nobody asked, come to from any other; and `takes`, a scope or a list of them (`eases: { to: [false], takes: \
+         gates:write }`). Having more people asked takes what changing the record does",
+    ),
+    (
         "*.button",
         "any",
         "of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in \

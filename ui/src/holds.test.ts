@@ -148,3 +148,15 @@ test('an area held with what it is a part of reads as held, and is never written
   assert.deepEqual(scopesAfter(['board', 'run'], areas, 'run', []), ['board']);
   assert.deepEqual(scopesAfter(['board:read'], areas, 'run', ['all']), ['board:read', 'run']);
 });
+
+test('a scope held by its name alone is not held by holding its area, but by its name or by everything', () => {
+  const areas = [{ area: 'projects', verbs: [{ verb: 'read', does: 'r' }, { verb: 'write', does: 'w' }, { verb: 'remove', does: 'x', by_name: true }] }];
+  assert.equal(covers(['projects'], 'projects:write', areas), true);
+  assert.equal(covers(['projects'], 'projects:remove', areas), false);
+  assert.equal(covers(['projects', 'projects:remove'], 'projects:remove', areas), true);
+  assert.equal(covers(['*'], 'projects:remove', areas), true);
+  const row = tableOf(['projects'], areas)[0]!;
+  assert.deepEqual([row.verbs, row.whole], [['read', 'write'], false]);
+  assert.deepEqual(scopesAfter(['projects'], areas, 'projects', ['read', 'write', 'remove']), ['projects', 'projects:remove']);
+  assert.deepEqual(scopesAfter(['projects', 'projects:remove'], areas, 'projects', ['read', 'write']), ['projects']);
+});

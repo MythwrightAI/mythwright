@@ -201,6 +201,9 @@ pub async fn begin(
             let input = more(&mut command);
             let mut child = adapter::start(command, program, &input).await?;
             if let Some(pid) = child.id() {
+                if let Some(hosting) = &turn.hosting {
+                    hosting.memory().place(pid);
+                }
                 owned(turn, pid);
             }
             let group = Some(Group::of(&child));
@@ -271,6 +274,11 @@ impl Running {
                 let said = match code {
                     Some(code) => format!("exit status: {code}"),
                     None => "killed, or how it ended was lost".to_string(),
+                };
+                // Where something of it was ended for lack of memory, that is why.
+                let said = match process.ended_for_memory() {
+                    Some(why) if code != Some(0) => format!("{said}. {why}"),
+                    _ => said,
                 };
                 Ok(Ended { code, said })
             }

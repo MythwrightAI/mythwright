@@ -24,6 +24,8 @@ export interface Asked {
   band?: string | null;
   /** Words searched for among the columns the view shows. */
   find?: string | null;
+  /** A line the rows are always held to beside the view's own filter (`typed::queried`): what a table fixed to one thing says (card 1461). */
+  q?: string | null;
   from?: From;
   limit?: number;
 }
@@ -79,6 +81,7 @@ export function addressed(asked: Asked, figures?: Record<string, string>): strin
   // A band of the rows that say nothing is said as nothing, which is a band all the same.
   if (asked.band !== undefined && asked.band !== null) parts.push(['band', asked.band]);
   if (asked.find) parts.push(['find', asked.find]);
+  if (asked.q) parts.push(['q', asked.q]);
   const from = asked.from;
   if (from && 'after' in from) parts.push(['after', from.after]);
   else if (from && 'before' in from) parts.push(['before', from.before]);
@@ -102,7 +105,7 @@ export const rowsApi = {
   window: (project: string, name: string, asked: Asked) => call<Answer>('GET', `/collections/${part(project)}/${part(name)}/rows${addressed(asked)}`),
   /** Each of `ids` as the view shows it now: whether it does, and the row; none for one that is not a row of it. */
   seen: (project: string, name: string, asked: Asked, ids: string[]) =>
-    call<{ rows: { id: string; in: boolean; row: Read | null }[] }>('GET', `/collections/${part(project)}/${part(name)}/rows${withIds({ view: asked.view, sort: asked.sort, zone: asked.zone, find: asked.find }, ids)}`),
+    call<{ rows: { id: string; in: boolean; row: Read | null }[] }>('GET', `/collections/${part(project)}/${part(name)}/rows${withIds({ view: asked.view, sort: asked.sort, zone: asked.zone, find: asked.find, q: asked.q }, ids)}`),
   /** What is counted of a view of `name`: the figures asked, or the view's own. */
   counted: (project: string, name: string, asked: Asked, figures?: Record<string, string>) =>
     call<Counted>('GET', `/collections/${part(project)}/${part(name)}/rows/counted${addressed({ ...asked, from: undefined, limit: undefined }, figures)}`),

@@ -16,7 +16,7 @@ async fn said(
     (ran, (*event).clone())
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_build_runs_as_it_would_alone_and_is_said_with_its_figures() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -48,7 +48,7 @@ async fn a_build_runs_as_it_would_alone_and_is_said_with_its_figures() {
     assert_eq!(event.source.from.as_deref(), Some(format!("{} measure", brand::CLI).as_str()));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_failing_build_exits_with_its_own_code_and_is_said_failed() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -63,7 +63,7 @@ async fn a_failing_build_exits_with_its_own_code_and_is_said_failed() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_test_run_is_said_with_how_many_passed_and_failed_as_its_output_says() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -92,7 +92,7 @@ async fn a_test_run_is_said_with_how_many_passed_and_failed_as_its_output_says()
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn with_no_factory_answering_the_command_runs_all_the_same_and_that_is_said_once() {
     let rig = Rig::signed_in().await;
     let port = crate::ports::free();

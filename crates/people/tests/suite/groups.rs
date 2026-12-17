@@ -4,7 +4,7 @@
 //! group, or a place in one, as it is taken away.
 
 use kernel::{ErrorKind, Principal};
-use people::{CredentialKind, Identity, Tier};
+use people::{CredentialKind, Identity};
 
 use crate::Rig;
 
@@ -12,7 +12,6 @@ use crate::Rig;
 async fn two(identity: &Identity) -> (Principal, String, String) {
     let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
     let owner = owner.account.principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let code = identity.invite(&owner, None).await.unwrap();
     let grace =
         identity.register("grace@example.com", "Grace", "correct horse", Some(&code), true).await.unwrap();

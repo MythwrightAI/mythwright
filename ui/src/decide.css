@@ -35,3 +35,16 @@
 @media (hover: hover) {
   .ProseMirror .writer-drawn > .decide > .decide-row { padding-right: calc(112px * var(--size)); }
 }
+/* A long list of choices (card 1479, `views/decidelong.tsx`): a box to find one above them, each group a section under
+   its heading with how many it holds, folded past a few with a faint link to show the rest. As moonglass draws a list
+   of choices: plain headings, square corners, the theme's colours. */
+.decide-long { display: grid; gap: calc(6px * var(--density)); width: min(100%, 44rem); min-width: 0; }
+.decide-find { width: min(100%, 22rem); }
+.decide-sections { display: grid; gap: calc(8px * var(--density)); min-width: 0; }
+.decide-section { display: grid; gap: 4px; min-width: 0; }
+.decide-group { font-size: calc(12px * var(--size)); font-weight: 600; letter-spacing: 0.01em; }
+.decide-more { justify-self: start; font-size: calc(12px * var(--size)); }
+.decide-none { margin: 0; font-size: calc(12px * var(--size)); }
+.decide-long .decide-choices.decide-grid { width: 100%; }
+/* Beside a long list, what stands in its row (Comment, who chose and when) is at its foot, not half way down it. */
+.decide-row:has(> .decide-long) { align-items: flex-end; }

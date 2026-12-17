@@ -26,7 +26,6 @@ async fn named(vouches: &[&str]) -> (Rig, kernel::ManualClock) {
     let rig =
         Rig::with("api-issuers", move |config, _| config.clock = Some(std::sync::Arc::new(theirs))).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let body = json!({ "keys": [stated::key_text(&acme().public())], "vouches": vouches });
     let (status, made) = rig.call(Method::PUT, "/api/issuers/acme", Some(&rig.token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{made}");

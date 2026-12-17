@@ -19,7 +19,6 @@ use crate::kept::{Told, key, person, signed_in};
 /// and an agent that joined the factory with what an agent usually holds:
 /// its token.
 async fn shop(rig: &Rig) -> String {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Quay", "labels": ["ui"] })).await;

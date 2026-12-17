@@ -165,7 +165,11 @@ fn hashed(invitation: &Value) -> String {
 
 /// `inbox accept` and `inbox decline`: the invitation a line of one's box asks, by the line's id or the invitation's.
 pub async fn decided(client: &Client, args: &Args) -> Result<(), String> {
-    let doing = args.word(1).unwrap_or_default();
+    // Asked only as `inbox accept` and `inbox decline` (`inbox.rs`).
+    let doing = match args.word(1) {
+        Some("decline") => "decline",
+        _ => "accept",
+    };
     let word = args.need(2, "the line that asks, by its id as `inbox` lists it, or the invitation's id")?;
     let id = match client.get(&format!("/api/inbox/{}", encode(word))).await {
         Ok(line) if line["kind"] == "invited" && line["why"] == "invited" => text(&line, "about").to_string(),

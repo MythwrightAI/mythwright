@@ -101,3 +101,64 @@ pub fn still_running(running: &Value) -> Vec<String> {
     }
     lines
 }
+
+/// `project remove`: a project removed whole (card 1463), or with `--look` what that would take away. What runs for
+/// it is stopped, its agents taken away and its channels archived, and it goes into the Trash, given back as one.
+pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
+    let id = args.need(2, "the project to remove")?;
+    let path = format!("/api/projects/{}/remove", encode(id));
+    if args.has("look") {
+        let found = client.get(&path).await?;
+        show(client, &found, || {
+            format!("removing {id} would take away\n  {}\nnothing was changed", goes(&found))
+        });
+        return Ok(());
+    }
+    let gone = client.post(&path, json!({})).await?;
+    show(client, &gone, || {
+        let removed = &gone["removed"];
+        let mut said = vec![match gone["trash"].as_str() {
+            Some(trash) => format!(
+                "removed `{id}`, into the Trash as `{trash}`: `{cli} trash restore {trash}` gives it back, with its \
+                 channels and what ran for it; its files are where they were",
+                cli = brand::CLI
+            ),
+            None => format!("removed `{id}`; it is not kept, and its files are where they were"),
+        }];
+        let count = |key: &str| list(&removed[key]).len();
+        said.push(format!(
+            "  stopped {} running, took {} agents away and archived {} channels",
+            count("stopped"),
+            count("agents"),
+            count("channels")
+        ));
+        for left in list(&removed["left"]) {
+            let what = left["agent"].as_str().or(left["channel"].as_str()).unwrap_or_default();
+            said.push(format!("  left {what}: {}", text(left, "why")));
+        }
+        said.join("\n")
+    });
+    Ok(())
+}
+
+/// What removing a project would take away, as the daemon counted it.
+fn goes(found: &Value) -> String {
+    let names = |key: &str, field: &str| -> Vec<String> {
+        list(&found[key])
+            .iter()
+            .filter_map(|one| one.as_str().or(one[field].as_str()).map(str::to_string))
+            .collect()
+    };
+    let said = |what: &str, all: Vec<String>| match all.as_slice() {
+        [] => format!("no {what}"),
+        all => format!("{what}: {}", all.join(", ")),
+    };
+    [
+        said("running", names("running", "blueprint")),
+        said("agents", names("agents", "name")),
+        said("channels", names("channels", "name").iter().map(|name| format!("#{name}")).collect()),
+        said("tables", names("tables", "name")),
+        format!("{} cards on its board", found["cards"].as_u64().unwrap_or(0)),
+    ]
+    .join("\n  ")
+}

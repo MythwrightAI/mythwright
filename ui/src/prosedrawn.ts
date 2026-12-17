@@ -60,6 +60,8 @@ export interface Own<N> {
   href(to: string): Attrs | null;
   /** A link to a page of the topics, its words drawn. */
   page(span: Spanned<'page'>, inside: N[]): N[];
+  /** A link to a project's library, its words drawn (card 1474). */
+  libraryLink(span: Spanned<'library'>, inside: N[]): N[];
   /** A footnote's marker, its source drawn where it has one. */
   cite(note: Note, source: N[] | null): N[];
   /** A picture, in a line (`figure` false) or a figure of its own. */
@@ -137,6 +139,7 @@ export function spansDrawn<N>(spans: Span[], m: Maker<N>, own: Own<N>, noted: No
     if (span.is === 'ink') return [span.side === 'text' ? m.el('span', { class: 'ink', 'data-color': span.ink }, drawn(span.inside)) : m.el('mark', { class: 'ink-ground', 'data-bg': span.ink }, drawn(span.inside))];
     if (span.is === 'image') return [own.picture(span, false)];
     if (span.is === 'page') return own.page(span, drawn(span.inside));
+    if (span.is === 'library') return own.libraryLink(span, drawn(span.inside));
     if (span.is === 'cite') {
       const note = noted.byLabel.get(span.label);
       return note ? own.cite(note, note.spans ? drawn(note.spans) : null) : [];
@@ -175,7 +178,7 @@ export function cellParts(spans: Span[]): { whole: boolean; spans: Span[] }[] {
         if (breaksInside(piece)) parts.push({ whole: true, spans: [{ is: 'text', text: piece }] });
         else plain({ is: 'text', text: piece });
       }
-    } else if ((span.is === 'link' || span.is === 'page') && breaksInside(saidOf(span.inside))) parts.push({ whole: true, spans: [span] });
+    } else if ((span.is === 'link' || span.is === 'page' || span.is === 'library') && breaksInside(saidOf(span.inside))) parts.push({ whole: true, spans: [span] });
     else plain(span);
   }
   return parts;

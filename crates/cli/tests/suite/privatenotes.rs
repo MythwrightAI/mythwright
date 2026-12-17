@@ -3,7 +3,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_private_note_is_kept_said_changed_and_cleared_from_the_terminal() {
     let rig = Rig::signed_in().await;
     let none = rig.run(&["note", "agent:scout"]).await.ok();

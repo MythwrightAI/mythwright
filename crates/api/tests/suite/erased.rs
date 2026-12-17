@@ -57,8 +57,16 @@ async fn comment(it: &Said, body: &str) -> u64 {
         event.data["words"].as_str().is_some_and(|words| words.contains(heard.as_str()))
     };
     it.rig.event("test.again", move |event| event.seq > mark && again(event)).await;
-    let lines = said(&it.rig, &it.card, 1).await;
-    seq(lines.iter().rev().find(|line| line["data"]["body"] == body).unwrap())
+    // Its line of the card's history is written as the journal is read after it (`studio::history`), so it is waited
+    // for by its words: by their count, the comments before it were already enough.
+    loop {
+        let mark = it.rig.mark();
+        let lines = said(&it.rig, &it.card, 1).await;
+        if let Some(line) = lines.iter().rev().find(|line| line["data"]["body"] == body) {
+            return seq(line);
+        }
+        it.rig.event("collection.history", move |event| event.seq > mark).await;
+    }
 }
 
 /// The runs whose page shows `words`.

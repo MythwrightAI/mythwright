@@ -68,7 +68,6 @@ const BODY = [
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Lines', '--body', BODY, '--json')).stdout).id;
   const bodyNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.body ?? '';
 

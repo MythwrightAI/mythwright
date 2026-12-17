@@ -11,6 +11,7 @@ mod modules_own;
 mod said;
 mod sandboxed;
 mod scripts;
+mod simmed;
 mod warm;
 
 use behaviour::Behaviour;

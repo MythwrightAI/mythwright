@@ -4,7 +4,7 @@
 
 use crate::{Rig, STANDIN, soon};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn switched_on_measure_says_with_the_projects_key_and_an_agent_its_build_under_its_own_name() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

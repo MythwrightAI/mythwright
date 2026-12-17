@@ -27,6 +27,13 @@ pub struct Resources {
     pub host: String,
 }
 
+/// This device's memory, in bytes; none where the system does not say.
+pub(crate) fn memory() -> u64 {
+    let Ok(mut system) = System::new() else { return 0 };
+    system.refresh_memory();
+    system.total_memory()
+}
+
 /// Reads this device's resources. `path` picks the volume to report on.
 pub fn resources(path: &std::path::Path) -> Result<Resources, String> {
     let mut system = System::new().map_err(|err| format!("cannot read system information: {err}"))?;

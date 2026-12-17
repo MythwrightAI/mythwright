@@ -137,7 +137,14 @@ export function Applying(props: ApplyingProps) {
  * list starts from it.
  */
 export function ParamField({ param, now, known, onSet }: { param: GraphParam; now: string; known: Fields; onSet: (text: string) => void }) {
-  const name = (
+  // In the words its blueprint says it is read as, where it says (card 1572: `How many must approve`, not
+  // `needed (number)`); else by its name and what kind of thing it is.
+  const name = param.label ? (
+    <span class="comparing-label">
+      {param.label}
+      {param.required && <span class="faint"> (needed)</span>}
+    </span>
+  ) : (
     <span class="comparing-label">
       {param.name}{' '}
       <span class="faint">
@@ -146,6 +153,7 @@ export function ParamField({ param, now, known, onSet }: { param: GraphParam; no
       </span>
     </span>
   );
+  const called = param.label || param.name;
   const says = param.description && (
     <span class="comparing-said">
       <Prose text={param.description} />
@@ -159,11 +167,11 @@ export function ParamField({ param, now, known, onSet }: { param: GraphParam; no
   const starts = param.type === 'list' && choices.length === 0 ? asItems(startOf(param, known) ?? []) : null;
   const field =
     choices.length > 0 ? (
-      <Select label={param.name} chosen={now ? [now] : []} options={choices.map(String)} onChange={(chosen) => onSet(chosen.length > 0 ? String(chosen[0]) : '')} />
+      <Select label={called} chosen={now ? [now] : []} options={choices.map(String)} onChange={(chosen) => onSet(chosen.length > 0 ? String(chosen[0]) : '')} />
     ) : starts ? (
-      <Select label={param.name} chosen={listed(now) ?? starts} options={starts} many makes ordered onChange={(list) => onSet(JSON.stringify(list))} />
+      <Select label={called} chosen={listed(now) ?? starts} options={starts} many makes ordered onChange={(list) => onSet(JSON.stringify(list))} />
     ) : param.type === 'bool' ? (
-      <Choose label={param.name} value={now} options={['true', 'false']} onChange={(chosen) => onSet(chosen)} />
+      <Choose label={called} value={now} options={['true', 'false']} onChange={(chosen) => onSet(chosen)} />
     ) : null;
   if (field) {
     // Not a label: pointing at its words would press what is first in it.

@@ -145,38 +145,6 @@ const ATTEMPT_WINDOW_MS: i64 = 15 * 60 * 1000;
 /// oldest.
 const MAX_REMEMBERED: usize = 1024;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Tier {
-    Free,
-    Premium,
-    Enterprise,
-}
-
-impl Tier {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Tier::Free => "free",
-            Tier::Premium => "premium",
-            Tier::Enterprise => "enterprise",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Tier> {
-        match text {
-            "free" => Some(Tier::Free),
-            "premium" => Some(Tier::Premium),
-            "enterprise" => Some(Tier::Enterprise),
-            _ => None,
-        }
-    }
-
-    /// Whether this tier may bring other people in.
-    pub fn allows_team(self) -> bool {
-        self != Tier::Free
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Account {
     pub id: String,
@@ -184,7 +152,6 @@ pub struct Account {
     pub name: String,
     /// `owner` for the account that set this installation up, else `member`.
     pub role: String,
-    pub tier: Tier,
     pub created: i64,
     /// What they were given beyond what their role holds, each by
     /// somebody who held it and `admin` ([`crate::given`]).
@@ -219,6 +186,8 @@ impl Account {
             // And reacting alone, which a member does where they write, for the owner to give a key or a person
             // that may only read (card 1168).
             scopes.push("react".into());
+            // And removing a project whole, which holding `projects` does not hold (card 1463): the owner's to give.
+            scopes.push(kernel::principal::PROJECTS_REMOVE.into());
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());
@@ -380,13 +349,14 @@ pub(crate) fn read_account(row: &rusqlite::Row<'_>) -> rusqlite::Result<Account>
         email: row.get(1)?,
         name: row.get(2)?,
         role: row.get(3)?,
-        tier: Tier::parse(&row.get::<_, String>(4)?).unwrap_or(Tier::Free),
-        created: row.get(5)?,
-        given: crate::given::read(row.get(6)?),
+        created: row.get(4)?,
+        given: crate::given::read(row.get(5)?),
     })
 }
 
-pub(crate) const ACCOUNT: &str = "id, email, name, role, tier, created, given";
+/// An account's columns. One more, `tier`, is the plan a factory from before said it was on (decision 0046): nothing reads
+/// it, and it is written `free` for an account made now, since the column takes no nothing.
+pub(crate) const ACCOUNT: &str = "id, email, name, role, created, given";
 
 /// What one write of a registration came to.
 enum Registered {
@@ -515,7 +485,6 @@ impl Identity {
             email: email.clone(),
             name: name.to_string(),
             role: if first { "owner" } else { "member" }.to_string(),
-            tier: Tier::Free,
             created: self.journal.now_ms(),
             given: Vec::new(),
         };
@@ -539,9 +508,9 @@ impl Identity {
             let written = writing.transaction().execute(
                 &format!(
                     "INSERT INTO accounts (id, email, name, password, role, tier, created) \
-                     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 {only_first}"
+                     SELECT ?1, ?2, ?3, ?4, ?5, 'free', ?6 {only_first}"
                 ),
-                params![row.id, row.email, row.name, hash, row.role, row.tier.as_str(), row.created],
+                params![row.id, row.email, row.name, hash, row.role, row.created],
             )?;
             if written == 0 {
                 return Ok(Registered::Taken);
@@ -613,7 +582,7 @@ impl Identity {
                 optional(connection.query_row(
                     &format!("SELECT {ACCOUNT}, password FROM accounts WHERE email = ?1"),
                     [&lookup],
-                    |row| Ok((read_account(row)?, row.get(7)?)),
+                    |row| Ok((read_account(row)?, row.get(6)?)),
                 ))
             })
             .await?;
@@ -843,7 +812,7 @@ impl Identity {
                 .db()
                 .call(move |connection| {
                     optional(connection.query_row(
-                        "SELECT a.id, a.email, a.name, a.role, a.tier, a.created, a.given
+                        "SELECT a.id, a.email, a.name, a.role, a.created, a.given
                          FROM sessions s JOIN accounts a ON a.id = s.account
                          WHERE s.token = ?1 AND s.expires > ?2",
                         params![hash, now],
@@ -955,32 +924,6 @@ impl Identity {
             })
             .await?;
         Ok(id.map(|id| format!("user:{id}")))
-    }
-
-    /// The tier of the installation: its owner's.
-    pub async fn tier(&self) -> Result<Tier> {
-        let tier: Option<String> = self
-            .journal
-            .db()
-            .call(|c| {
-                optional(c.query_row("SELECT tier FROM accounts WHERE role = 'owner' LIMIT 1", [], |row| {
-                    row.get(0)
-                }))
-            })
-            .await?;
-        Ok(tier.and_then(|tier| Tier::parse(&tier)).unwrap_or(Tier::Free))
-    }
-
-    /// Sets the installation's tier. Until the hosted service is connected
-    /// this is the factory owner's word; with it, the service's.
-    pub async fn set_tier(&self, by: &Principal, tier: Tier) -> Result<()> {
-        by.require("admin")?;
-        self.journal.db().call(move |c| c.execute("UPDATE accounts SET tier = ?1", [tier.as_str()])).await?;
-        let _ = self
-            .journal
-            .emit("identity.tier", Source::actor(by.actor()), json!({ "tier": tier.as_str() }))
-            .await;
-        Ok(())
     }
 }
 

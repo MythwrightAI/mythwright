@@ -3,7 +3,7 @@
 //! account invited given its rows in the write that makes it, so that one that fails leaves its invitation unused.
 
 use kernel::{ErrorKind, Opens, Principal};
-use people::{CredentialKind, Identity, Reach, Tier};
+use people::{CredentialKind, Identity, Reach};
 
 use crate::Rig;
 
@@ -11,7 +11,6 @@ use crate::Rig;
 async fn two(identity: &Identity) -> (Principal, String) {
     let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
     let owner = owner.account.principal();
-    identity.set_tier(&owner, Tier::Premium).await.unwrap();
     let code = identity.invite(&owner, None).await.unwrap();
     let grace =
         identity.register("grace@example.com", "Grace", "correct horse", Some(&code), true).await.unwrap();
@@ -252,7 +251,6 @@ async fn the_owner_opens_every_project_and_anybody_else_what_their_rows_say_at_e
     let identity = &rig.identity;
     let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
     let ada = owner.account.principal();
-    identity.set_tier(&ada, Tier::Premium).await.unwrap();
     placed(&rig, &[("shop", "home"), ("yard", "home"), ("pier", "lab")]).await;
     let code = identity.invite(&ada, None).await.unwrap();
     let grace =

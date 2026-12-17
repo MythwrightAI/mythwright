@@ -13,6 +13,15 @@ use runs::{ProcessFilter, ProcessInfo, RunInfo};
 
 use crate::engine::Engine;
 
+impl Engine {
+    /// An instance's runs, the latest first, from whichever conductor keeps it.
+    pub async fn runs(&self, process: &str, limit: usize) -> Result<Vec<RunInfo>> {
+        let keeper = self.keeper(process).await;
+        let runs = keeper.inner.store.runs(process, limit).await?;
+        Ok(runs.into_iter().map(|run| keeper.with_unwritten(run)).collect())
+    }
+}
+
 /// Instances by what `filter` asks: a parent's, from the conductor that
 /// keeps the parent; a project's, from the conductor that runs it; and
 /// otherwise from all of them, the newest first.
@@ -73,11 +82,13 @@ pub(crate) async fn recent_runs(
     project: Option<String>,
 ) -> Result<Vec<RunInfo>> {
     if engine.inner.set.alone() {
-        return engine.inner.store.recent_runs(limit, project).await;
+        let all = engine.inner.store.recent_runs(limit, project).await?;
+        return Ok(all.into_iter().map(|run| engine.with_unwritten(run)).collect());
     }
     let mut all = Vec::new();
     for one in of(engine, project.as_deref()).await? {
-        all.extend(one.inner.store.recent_runs(limit, project.clone()).await?);
+        let theirs = one.inner.store.recent_runs(limit, project.clone()).await?;
+        all.extend(theirs.into_iter().map(|run| one.with_unwritten(run)));
     }
     all.sort_by_key(|one| std::cmp::Reverse(one.started));
     all.truncate(limit);

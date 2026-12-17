@@ -23,8 +23,7 @@ anything, so the factory goes on working while it is away.
 changes keys), whom it may vouch for (`any`, every address at a domain as
 `@example.com`, or one address; `--vouch` again for each), and how long a
 session it opens lasts (a day unless said, 5m to 30d). It takes `admin`
-and elevation, since it lets people in, and the premium or enterprise tier,
-as inviting does. `list` says the issuers and this factory's id for them,
+and elevation, since it lets people in. `list` says the issuers and this factory's id for them,
 which each statement for this factory must name.
 
 A statement is checked by the key it names: it must be one of an issuer's,

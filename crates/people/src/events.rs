@@ -18,8 +18,6 @@ pub fn events() -> Vec<EventSpec> {
              sign in another way than by a link.",
         )
         .field("account", String, "whose account"),
-        EventSpec::new("identity.tier", "The plan this installation is on was set.")
-            .field("tier", String, "the plan"),
         EventSpec::new(
             "identity.signed_out",
             "Somebody ended every session they had, wherever each was begun.",
@@ -82,7 +80,9 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "what its maker called it")
         .field("account", String, "whose it was")
         .maybe("with", String, "the key whose withdrawing withdrew it: the one it was made with, or that one's maker, all the way up")
-        .maybe("leave", Bool, "what it applied was left running, as whoever withdrew it said to (`--leave`)"),
+        .maybe("leave", Bool, "what it applied was left running, as whoever withdrew it said to (`--leave`)")
+        .maybe("agents", List, "the agents let in by an invitation made with it, by name: the credential of each went with it")
+        .maybe("invited", List, "the agents an invitation made with it still waited for, by name: none of those lets anybody in now"),
         EventSpec::new(
             "identity.key.rolled",
             "A key was given another secret: the one it had is refused from then, and it is the same key, \
@@ -238,7 +238,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("offered", Bool, "whether it was offered to everybody"),
         EventSpec::new("theme.chosen", "Somebody chose another theme: heard by them alone.")
             .field("owner", String, "who chose, as an actor")
-            .field("theme", Any, "the theme's id, or nothing for the usual one"),
+            .maybe("theme", Any, "the theme's id, or nothing for the usual one"),
         EventSpec::new("theme.offered", "A theme was offered to everybody, beside the ones that ship.")
             .field("owner", String, "whose theme it is, as an actor")
             .field("theme", Object, "the theme as it now is")

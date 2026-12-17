@@ -46,7 +46,6 @@ import { TIP_MORE, asListed, fromOf, headSays, heldStill, inboxCalled, lineCalle
 import type { Line } from '../inbox.ts';
 import { inbox, lines, readsInbox, waiting } from '../inboxed.ts';
 import { opensNotice } from '../noticed.ts';
-import { elsewhereSays } from '../elsewhere.ts';
 import { showSettings } from '../settingsshown.ts';
 import { api } from '../api.ts';
 import { showReply } from '../topicshown.ts';
@@ -61,6 +60,7 @@ import { ComposeMark } from './conversed.tsx';
 import { Linked } from './inboxpage.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { signs } from './signs.tsx';
+import { ElsewhereLines, UnreadHere } from './unreadhere.tsx';
 import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
@@ -68,7 +68,7 @@ import { RowActs } from './rowacts.tsx';
 import { savedIds, savedOnce, savedOpen, toggleSaved } from '../savedmessages.ts';
 import { savedIdOfLine } from '../marking.ts';
 import { SavedEntry, SavedSide } from './savedside.tsx';
-import { elsewhere, hold, outOfSight } from '../chosen.ts';
+import { outOfSight } from '../chosen.ts';
 
 /**
  * The inbox's place on the rail: whether anything waits, and, pressed, the box in
@@ -344,16 +344,9 @@ function TheBox() {
         onFocusIn={(event) => setWithin((event.target as Element).matches(':focus-visible'))}
         onFocusOut={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && setWithin(false)}
       >
-        {/* Each other workspace where something waits in a channel: pressed, the side panel shows it. */}
-        {elsewhere.value.map((where) => (
-          <button key={where.id} class="inbox-elsewhere" data-space={where.id} onClick={() => hold({ kind: 'space', id: where.id })}>
-            <span class="inbox-elsewhere-mark" aria-hidden="true">
-              {signs.chat()}
-            </span>
-            <span class="inbox-elsewhere-what truncate">{elsewhereSays(where)}</span>
-            <span class="inbox-elsewhere-go faint">Show it</span>
-          </button>
-        ))}
+        {/* Each other workspace where something waits in a channel, Switch to it; and what waits in the channels here (card 1478). */}
+        <ElsewhereLines />
+        <UnreadHere />
         {parted.live.map((line) => (
           <Row key={line.id} line={line} />
         ))}

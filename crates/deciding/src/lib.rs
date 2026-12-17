@@ -34,6 +34,7 @@ pub mod ahead;
 pub mod asks;
 pub mod begun;
 pub mod chain;
+pub mod checked;
 pub mod chosen;
 pub mod column;
 pub mod contested;
@@ -112,6 +113,8 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     ahead::register(registry);
     // What a council's seats came to (`std/council-session`).
     council::register(registry);
+    // The checks a step of a guided process names (`std/guided-step`).
+    checked::register(registry);
 }
 
 /// Adds one action to what a behaviour can do: handed what its step was

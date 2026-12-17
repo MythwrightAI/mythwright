@@ -42,6 +42,9 @@ async fn rig(label: &str, projects: &[(&str, &[&str])]) -> (Rig, Vec<String>) {
     let mut pages = Vec::new();
     for (project, environments) in projects {
         rig.send("/api/projects", json!({ "name": project, "set_up": false })).await;
+        // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+        let moded = format!("/api/projects/{}/run-mode", project.to_lowercase());
+        rig.call(reqwest::Method::PUT, &moded, Some(&rig.token), Some(json!({ "mode": "agent" }))).await;
         for (name, role) in [("tutor", "tutor"), ("writer", "writer")] {
             let agent = json!({
                 "name": format!("{project}-{name}"), "adapter": "visualiser", "project": project, "role": role,

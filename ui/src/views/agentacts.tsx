@@ -2,7 +2,7 @@
 // on the Agents tab (`agentlist.tsx`) and an agent's menu in the side
 // panel's Members (`direct.tsx`) are made by this one function,
 // so that the two never part. Each line is there only for whoever the
-// daemon would let do it, its setup and its history for whoever reads.
+// daemon would let do it, its setup, its history and what was asked of it for whoever reads.
 //
 // What five of its lines ask before anything is done (moving it to another
 // project, saving it as a template, removing it for good, stopping one something waits for, stopping its turn) is
@@ -19,6 +19,7 @@ import { attempt, me, refreshAgents } from '../store.ts';
 import { mayTakeAway } from '../takenaway.ts';
 import { showSetup } from './agentedit.tsx';
 import { showHistory } from './agenthistory.tsx';
+import { showAskedOf } from './agentrequests.tsx';
 import { MoveAgent } from './agentmoved.tsx';
 import { StopAgent } from './agentstop.tsx';
 import type { Offered } from './rowmenu.tsx';
@@ -47,6 +48,8 @@ export function agentActs(slot: Slot): Offered[] {
   const items: Offered[] = [
     { label: 'Edit…', mark: signs.pencil(), act: () => showSetup(slot.name) },
     { label: 'History', mark: signs.clock(), act: () => showHistory(slot.name) },
+    // Every ask of it, wherever from, as the factory's Agent requests fixed to it (card 1461).
+    { label: 'Asked of it', mark: signs.sheets(), act: () => showAskedOf(slot.name) },
   ];
   // Where something waits for it, what becomes of that is asked first: what waits is asked of the daemon as Stop is pressed,
   // since a page may not have heard the latest of it yet.

@@ -118,7 +118,6 @@ async fn a_person_who_is_not_the_owner_makes_a_seat_channel_kept_to_them_and_bri
     // `agents:write` and `private:councils`, makes a seat channel with themselves in it and brings an agent in.
     let rig = walled("api-blind-seating", &[("ann", program(REJECTS))]).await;
     seats(&rig, &["ann"]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let id = mira.actor.trim_start_matches("user:");
     let (status, given) = rig

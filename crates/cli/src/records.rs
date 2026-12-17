@@ -53,7 +53,11 @@ fn stamped(record: &Value) -> Vec<String> {
 }
 
 /// What a project's collection is made of: its fields, each with its `kind`.
-async fn fields_of(client: &Client, project: &str, collection: &str) -> Result<Vec<Value>, String> {
+pub(crate) async fn fields_of(
+    client: &Client,
+    project: &str,
+    collection: &str,
+) -> Result<Vec<Value>, String> {
     let declared = client.get(&format!("/api/collections?project={}", encode(project))).await?;
     Ok(list(&declared["collections"])
         .iter()
@@ -67,7 +71,7 @@ async fn fields_of(client: &Client, project: &str, collection: &str) -> Result<V
 /// that is not one of the collection's is sent as it was written, and
 /// the daemon says which fields there are. `was` is what the record
 /// holds now, where it is there already, which `name+=value` adds to.
-fn written(
+pub(crate) fn written(
     args: &Args,
     from: usize,
     fields: &[Value],
@@ -157,7 +161,11 @@ pub fn added(given: &Map<String, Value>, was: Option<&Value>, name: &str, value:
     Value::Array(items)
 }
 
-fn said(pairs: &[&str], fields: &[Value], was: Option<&Value>) -> Result<Map<String, Value>, String> {
+pub(crate) fn said(
+    pairs: &[&str],
+    fields: &[Value],
+    was: Option<&Value>,
+) -> Result<Map<String, Value>, String> {
     let mut given = Map::new();
     for pair in pairs {
         let (name, value) = pair
@@ -242,7 +250,7 @@ async fn follow(client: &Client, project: &str, collection: &str, view: Option<&
 
 /// What a write asks of the daemon where it mends a row of a table written
 /// by what keeps it, by hand (`--override`, `typed::kept`): nothing else.
-fn over(args: &Args) -> &'static str {
+pub(crate) fn over(args: &Args) -> &'static str {
     if args.has("override") { "?override=true" } else { "" }
 }
 
@@ -283,6 +291,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 untaken(&added, format!("added {} to {}", text(&added, "id"), text(&added, "collection")))
             });
         }
+        Some("named") => commanded::rowed::named(client, args).await?,
         Some("show") => {
             let id = args.need(2, "the record")?;
             let found = client.get(&format!("/api/records/{}", encode(id))).await?;
@@ -456,6 +465,19 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let done = client.post(&path, json!({})).await?;
             show(client, &done, || format!("`{button}` of `{record}` was pressed: {}", done["did"]));
         }
+        Some("views") if args.word(4) == Some("remove") => {
+            // A saved view removed, as its menu's Delete view does: never the last one everybody sees.
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
+            let view = args.need(5, "the view, by its name as `record views` lists it")?;
+            let path =
+                format!("/api/collections/{}/{}/views/{}", encode(project), encode(collection), encode(view));
+            let left = client.call(Method::DELETE, &path, None).await?;
+            show(client, &left, || {
+                let names: Vec<&str> =
+                    list(&left["views"]).iter().filter_map(|one| one["name"].as_str()).collect();
+                format!("`{view}` of `{collection}` is removed; its views now: {}", names.join(", "))
+            });
+        }
         Some("views") => {
             // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
@@ -463,6 +485,8 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             let found = client.get(&path).await?;
             show(client, &found, || views_said(&found));
         }
+        Some("draft") => crate::drafted::draft(client, args).await?,
+        Some("batch") => crate::drafted::batch(client, args).await?,
         Some("filter") => {
             // A view's filter said, or written whole as JSON: conditions all of which hold, groups of them joined by
             // "and" or by "or" (`{"any": [...]}`, `{"all": [...]}`), or `--none`.
@@ -524,7 +548,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, filter, share or remove"
+                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
             ));
         }
         None => {

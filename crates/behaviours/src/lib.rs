@@ -157,6 +157,10 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/tutorial", include_str!("../../../behaviours/std/tutorial.js")),
     ("std/starter", include_str!("../../../behaviours/std/starter.js")),
     ("std/agent-reactions", include_str!("../../../behaviours/std/agent-reactions.js")),
+    ("std/guided", include_str!("../../../behaviours/std/guided.js")),
+    ("std/guided-step", include_str!("../../../behaviours/std/guided-step.js")),
+    ("std/simulate", include_str!("../../../behaviours/std/simulate.js")),
+    ("std/milestone", include_str!("../../../behaviours/std/milestone.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -167,12 +171,17 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
+    ("std/pipeline", "7"),
+    ("std/pipeline", "8"),
+    ("std/pipeline-at", "3"),
+    ("std/environments", "2"),
     ("std/plan", "5"),
     ("std/plan", "6"),
     ("std/told", "6"),
     ("std/told", "7"),
     ("std/docs", "2"),
     ("std/proposal", "6"),
+    ("std/proposal-round", "8"),
     ("std/requests", "1"),
     ("std/visualise", "4"),
     ("std/visualise", "5"),
@@ -190,6 +199,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "10"),
     ("std/council", "11"),
     ("std/council", "12"),
+    ("std/council", "13"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
@@ -209,6 +219,12 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/fills", "2"),
     ("std/fills", "3"),
     ("std/connect", "2"),
+    // 2 is the first a guided process's gates are opened only by a person's choice (decision 0047): whatever waits at
+    // one of 1's goes on as 2 says.
+    ("std/guided", "1"),
+    ("std/guided-step", "1"),
+    ("std/milestone", "1"),
+    ("std/simulate", "1"),
     ("std/synced", "1"),
     ("std/synced", "2"),
     ("std/log-feed", "3"),
@@ -257,6 +273,9 @@ pub fn register(into: &mut Shipped) {
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
+    let (train, keeper) = merge_train::was();
+    into.add(Arc::new(train));
+    into.add(Arc::new(keeper));
     into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));
@@ -281,6 +300,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::fifth()));
     into.add(Arc::new(conducts::fourth()));
     into.add(Arc::new(conducts::third()));
     into.add(Arc::new(conducts::before()));

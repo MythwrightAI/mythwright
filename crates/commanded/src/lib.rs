@@ -4,8 +4,12 @@
 //! external agents and devices (`extensions`, `signins`, `external`,
 //! `devices`), a project's environments and flags (`environs`,
 //! `flagged`), blueprints, runs and comparisons (`behaved`, `ran`,
-//! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), and
-//! elevating (`elevated`); with the client every command asks the daemon
+//! `compare`), pages, their branches and the design library (`topics`, `branched`, `designed`), what a
+//! table is about and its Analytics (`rowed`, `analysed`), its automations (`automated`), a service's log and the
+//! search index (`watched`), a project's telemetry (`telemetried`), a page's past, links and words and a workspace's graph (`revised`), a process and a
+//! pipeline in detail (`stepped`), one's themes and
+//! appearance (`themed`), and elevating
+//! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
 //!
@@ -19,7 +23,9 @@
 // How the command line reads its words (`manual::args`), under the name every family here says it by.
 use manual::args;
 
+pub mod analysed;
 pub mod answered;
+pub mod automated;
 pub mod behaved;
 pub mod branched;
 pub mod channels;
@@ -39,13 +45,20 @@ pub mod granted;
 pub mod inbox;
 pub mod invited;
 pub mod joined;
+pub mod memory;
 pub mod noted;
 pub mod noticed;
 pub mod pinned;
 pub mod profiled;
 pub mod ran;
 pub mod reacted;
+pub mod revised;
+pub mod rowed;
 pub mod shown;
 pub mod signins;
+pub mod stepped;
+pub mod telemetried;
+pub mod themed;
 pub mod topics;
+pub mod watched;
 pub mod workspaces;

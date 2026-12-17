@@ -25,6 +25,7 @@ made of it, by a `Sink` placed in front of the one that makes items (`received::
 secrets are always masked, wherever they appear inside a value; bearer tokens, `Authorization` and `Cookie` headers,
 private key blocks, Luhn-checked card numbers and emails are masked unless the project turns that pattern off; a
 project may keep only the attribute keys it names and keep those it groups by as a keyed hash with a key of its own.
+An attribute's name is redacted as its value is (card 1542): the same secrets and patterns, before anything is kept.
 Each request says how many values each rule met, never what. Anything that later keeps what was received (the raw
 request, O6) keeps it through the same `Sink`.
 

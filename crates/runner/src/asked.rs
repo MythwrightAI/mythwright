@@ -37,6 +37,7 @@ use serde_json::{Map, Value, json};
 use tokio::task::JoinSet;
 
 use crate::engine::Engine;
+use crate::listens::{Listening, Listens};
 use crate::run::{Halt, RunCx, Steps};
 use crate::step::{self, End, StepResult};
 
@@ -244,19 +245,47 @@ impl Engine {
 /// Refuses `by` applying `shape` where it does not hold what the blueprint `requires` of whoever applies it,
 /// naming each, before anything is started or changed: a person, a key, a step or what another instance starts alike.
 pub(crate) fn required(shape: &runs::Shape, by: &kernel::Principal) -> kernel::Result<()> {
-    let lacking: Vec<String> =
-        shape.requires.iter().filter(|scope| !by.can(scope)).map(|scope| format!("`{scope}`")).collect();
-    if lacking.is_empty() {
+    let wanting: Vec<&str> =
+        shape.requires.iter().filter(|scope| !by.can(scope)).map(String::as_str).collect();
+    if wanting.is_empty() {
         return Ok(());
     }
+    let lacking: Vec<String> = wanting.iter().map(|scope| format!("`{scope}`")).collect();
     Err(kernel::Error::denied(format!(
         "{} is not allowed to apply `{}`: it requires {} of whoever applies it, which {} does not hold, and \
-         nothing was started or changed",
+         nothing was started or changed. {}",
         by.name,
         kernel::text::unversioned(&shape.name),
         lacking.join(", "),
-        by.name
+        by.name,
+        given_how(by, &wanting)
     )))
+}
+
+/// How `by` comes to hold `scopes`, with the command that does it, in a sentence: a key holds what it was made with,
+/// a person is given it, an agent has it among its scopes. Said where applying is refused for want of it, so that
+/// whoever is refused knows at once what to ask for, and of whom.
+fn given_how(by: &kernel::Principal, scopes: &[&str]) -> String {
+    let cli = brand::CLI;
+    let each = |flag: &str| scopes.iter().map(|scope| format!("{flag}{scope}")).collect::<Vec<_>>().join(" ");
+    match by.kind {
+        _ if by.key.is_some() => format!(
+            "A key holds what it was made with: make one that holds it besides (`{cli} key <name> {}` with \
+             the others it needs)",
+            each("--scope ")
+        ),
+        kernel::PrincipalKind::User => format!(
+            "Somebody holding it and `admin` gives it (the factory's owner holds both): {}",
+            scopes.iter().map(|scope| format!("`{cli} give <email> {scope}`")).collect::<Vec<_>>().join(", ")
+        ),
+        kernel::PrincipalKind::Agent => format!(
+            "A person holding it gives it to the agent among its scopes: `{cli} agent set {} {}`, with every \
+             scope it holds now, since `--scope` says the whole of what it holds",
+            by.name,
+            each("--scope ")
+        ),
+        _ => "Whoever applies it for them must hold it".to_string(),
+    }
 }
 
 /// What an instance of `shape`, read from `source`, is keyed by where
@@ -396,7 +425,7 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                 cx.decided.ended_already(&row.step);
                 drop(settled.insert(row.step.clone(), StepResult::from_info(row)));
             }
-            false => begin(cx, &mut running, &decision, Some(row.clone())),
+            false => begin(cx, &mut running, &decision, Some(row.clone()), None),
         }
     }
     // Ended by a decision before the stop (`end`), it is ended still, as
@@ -473,11 +502,25 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                         cx.cancel.cancel();
                     }
                     let asked = runs::asked::asking(&rows, fresh.len());
-                    for decision in fresh.into_iter().filter(|_| halt.is_none()) {
-                        cx.decided.note_asked(&decision, Some(&asked));
-                        rows.push(in_hand(cx, &decision));
-                        let text = texts.remove(&decision.key);
-                        begin(cx, &mut running, &decision, text);
+                    let fresh = if halt.is_none() { fresh } else { Vec::new() };
+                    for decision in &fresh {
+                        cx.decided.note_asked(decision, Some(&asked));
+                        rows.push(in_hand(cx, decision));
+                    }
+                    // Its waits first, and what is beside them once each
+                    // has where it listens from written down.
+                    let (waits, beside): (Vec<_>, Vec<_>) = fresh.iter().partition(|one| one.does == "wait");
+                    let listens = (!waits.is_empty() && fresh.len() > 1).then(|| Listens::of(waits.len()));
+                    for decision in waits {
+                        let listening = listens.as_ref().map(Listens::one);
+                        begin(cx, &mut running, decision, texts.remove(&decision.key), listening);
+                    }
+                    let listened = match &listens {
+                        Some(listens) => listens.all().await,
+                        None => true,
+                    };
+                    for decision in beside.into_iter().filter(|_| listened) {
+                        begin(cx, &mut running, decision, texts.remove(&decision.key), None);
                     }
                 }
             }
@@ -522,14 +565,22 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     Steps { settled, views: Fields::new(), halt }
 }
 
-/// Begins `decision` as a step of the run: anew, or taken up from `prior`.
+/// Begins `decision` as a step of the run: anew, or taken up from `prior`;
+/// a wait beside others with its part in what they wait for ([`Listens`]).
 fn begin(
     cx: &Arc<RunCx>,
     running: &mut JoinSet<(String, StepResult)>,
     decision: &Decision,
     prior: Option<StepInfo>,
+    listening: Option<Listening>,
 ) {
     let step = runs::asked::step_of(decision);
+    // A wait for an event begun anew has its place in the journals now, before what is decided after it is begun:
+    // what the next says (a question in a channel whose answer it waits for) is after it (card 1487).
+    let waits = decision.does == "wait" && decision.with.get("event").is_some();
+    if prior.is_none() && waits {
+        cx.decided.place(&decision.key, cx.engine.inner.factory.now().kept());
+    }
     let mut scope = cx.scope(&Fields::new());
     // A decision over a list is handed its items beside what a step is.
     if let Some(items) = behaviour::each::items(decision) {
@@ -540,7 +591,7 @@ fn begin(
     // of events as what its run is handling.
     let chain = kernel::chain::current();
     running.spawn(crate::meets::carried(kernel::chain::within(chain, async move {
-        (key, step::exec_step(cx, step, scope, prior).await)
+        (key, step::exec_step(cx, step, scope, prior, listening).await)
     })));
 }
 

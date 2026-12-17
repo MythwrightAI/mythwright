@@ -15,7 +15,10 @@
 // every press an answer of the ones pressed; the last is not taken off. More
 // than four choices (sixteen at most, card 1377) are a grid of two columns, or
 // three past eight, each of the first ten pressed by its key (1 to 9, then 0)
-// and the arrows moving among them as they are laid out.
+// and the arrows moving among them as they are laid out. A block that puts
+// its choices under headings (`group:`), or offers more than the factory's
+// `decide.find_after`, is drawn as sections with a box to find one
+// (`decidelong.tsx`, card 1479).
 
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { drawnOf, gridOf, keyOf, movedTo } from '../decide.ts';
@@ -23,6 +26,8 @@ import type { Decide } from '../decide.ts';
 import { byAgent, chosenOf, decide, didOf, mayNotReply, notTheirs, pageDecided, readDecided } from '../decided.ts';
 import type { Asked, Decided, Where } from '../decided.ts';
 import { AskedIn, answerMessage } from '../msgdecided.ts';
+import { decideLimits } from '../decidelimits.ts';
+import { LongChoices } from './decidelong.tsx';
 import { ago } from '../util.ts';
 
 export function DecideBlock({ text, record }: { text: string; record: string | null }) {
@@ -56,7 +61,10 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
   const again = useRef<number | null>(null);
   useEffect(() => {
     if (busy || again.current === null) return;
-    group.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[again.current]?.focus({ preventScroll: true });
+    // In a long list the choice is found by its words, wherever its section has drawn it.
+    const choice = block.choices[again.current] ?? '';
+    const long = group.current?.querySelector<HTMLButtonElement>(`button.decide-choice[data-choice="${CSS.escape(choice)}"]`);
+    (long ?? group.current?.querySelectorAll<HTMLButtonElement>(':scope > button')[again.current])?.focus({ preventScroll: true });
     again.current = null;
   }, [busy]);
   // The box takes the keyboard as it opens, and only then.
@@ -97,9 +105,27 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
   };
   // More than four choices are a grid (card 1377): two columns up to eight, three past that.
   const grid = gridOf(block.choices.length);
+  // Under headings, or past the factory's `decide.find_after`, a long list drawn in sections with a box to find one.
+  const finds = block.choices.length > decideLimits.value.find_after;
+  const long = finds || (block.groups?.length ?? 0) > 0;
   return (
     <div class="decide" data-block={block.id} data-chosen={chosen.join(' | ')} data-many={many ? 'yes' : undefined} role="group" aria-label={called}>
       <div class="decide-row">
+        {long ? (
+          <LongChoices
+            block={block}
+            called={called}
+            chosen={chosen}
+            many={many}
+            can={can}
+            finds={finds}
+            holder={group}
+            press={(choice, by) => {
+              if (by === 'key') again.current = block.choices.indexOf(choice);
+              press(choice);
+            }}
+          />
+        ) : (
         <div
           class={grid ? 'pills decide-choices decide-grid' : 'pills decide-choices'}
           role={many ? 'group' : 'radiogroup'}
@@ -143,6 +169,7 @@ function Drawn({ block, where, kept }: { block: Decide; where: Where | null; kep
             );
           })}
         </div>
+        )}
         {many ? <span class="faint decide-many">One or more</span> : null}
         {replies ? (
           <button type="button" class="link decide-comment-open" aria-expanded={commenting} onClick={() => setCommenting(!commenting)}>

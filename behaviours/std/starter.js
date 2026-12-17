@@ -2,8 +2,8 @@
 // is asked to start with (a board, a library and a fleet, as the factory's
 // conductor offers it), ready for a first card. One step, `project.begin`,
 // as whoever applied this: what adding a project with `set_up` does. The
-// project is called what it is asked, with a number after it where that
-// is taken. Once it is added the factory's conductor gives it its own
+// project is called what it is asked, and is refused, saying which project
+// has it, where that is taken (card 1462). Once it is added the factory's conductor gives it its own
 // conductor, which takes up what it was set up with.
 
 var meta = {
@@ -13,7 +13,7 @@ var meta = {
   takes: [
     {
       name: "name", kind: "text", default: "My first project",
-      sentence: "What the project is called; where that is taken, with a number after it.",
+      sentence: "What the project is called; refused, saying which project has it, where that is taken.",
     },
     {
       name: "set_up", kind: "list", default: ["board", "docs", "fleet"],
@@ -33,9 +33,9 @@ var meta = {
       name: "begun, it says which project, and what it was given",
       view: {
         about: { name: "Shop", set_up: ["board"] },
-        done: [{ key: "begun", do: "project.begin", status: "ended", output: { id: "shop-2", name: "Shop 2", set_up: { given: {} } } }],
+        done: [{ key: "begun", do: "project.begin", status: "ended", output: { id: "shop", name: "Shop", set_up: { given: {} } } }],
       },
-      answer: { end: "done", said: { project: "shop-2", name: "Shop 2", set_up: { given: {} } } },
+      answer: { end: "done", said: { project: "shop", name: "Shop", set_up: { given: {} } } },
     },
     {
       name: "one that could not be begun says why",

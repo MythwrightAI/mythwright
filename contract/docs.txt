@@ -44,6 +44,7 @@ page actions/board.settle.md
 page actions/board.update.md
 page actions/board.waits.md
 page actions/branches.follow.md
+page actions/build.start.md
 page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
@@ -54,6 +55,7 @@ page actions/channel.join.md
 page actions/channel.leave.md
 page actions/channel.may_bring.md
 page actions/channel.post.md
+page actions/channel.said.md
 page actions/channel.thread.md
 page actions/collection.ensure.md
 page actions/collection.history.md
@@ -65,6 +67,7 @@ page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
 page actions/conductor.ensure.md
+page actions/conductor.reply.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
 page actions/conductor.tell.md
@@ -85,6 +88,7 @@ page actions/council.carried.md
 page actions/council.seated.md
 page actions/council.tally.md
 page actions/day.after.md
+page actions/decide.settings.md
 page actions/design.brief.md
 page actions/design.check.md
 page actions/design.init.md
@@ -120,6 +124,7 @@ page actions/inbox.tell.md
 page actions/instance.live.md
 page actions/instance.start.md
 page actions/instance.stop.md
+page actions/interview.start.md
 page actions/item.passes.md
 page actions/items.passed.md
 page actions/keep.md
@@ -152,6 +157,7 @@ page actions/process.owed.md
 page actions/profile.change.md
 page actions/profile.set.md
 page actions/project.begin.md
+page actions/project.brief.md
 page actions/project.create.md
 page actions/project.scan.md
 page actions/project.set_up.md
@@ -191,6 +197,7 @@ page actions/runs.pack.md
 page actions/search.drop.md
 page actions/search.find.md
 page actions/search.put.md
+page actions/sections.checked.md
 page actions/segments.next.md
 page actions/segments.ran.md
 page actions/segments.recorded.md
@@ -205,6 +212,8 @@ page actions/set.md
 page actions/shell.md
 page actions/sides.cross.md
 page actions/sides.owed.md
+page actions/sim.check.md
+page actions/sim.sweep.md
 page actions/source.follow.md
 page actions/source.load.md
 page actions/source.read.md
@@ -220,8 +229,12 @@ page actions/sync.shape.md
 page actions/sync.write.md
 page actions/system.answer_as.md
 page actions/system.check.md
+page actions/team.apply.md
+page actions/team.checked.md
+page actions/team.propose.md
 page actions/tells.whom.md
 page actions/text.put.md
+page actions/tickets.checked.md
 page actions/tickets.filed.md
 page actions/tickets.fit.md
 page actions/tickets.given.md
@@ -233,6 +246,7 @@ page actions/timed.read.md
 page actions/topic.visual.before.md
 page actions/topic.visual.md
 page actions/topic.visualise.md
+page actions/triggers.due.md
 page actions/triggers.fired.md
 page actions/triggers.refused.md
 page actions/triggers.timed.md
@@ -249,15 +263,18 @@ page actions/work.owed.md
 page actions/work.started.md
 page actions/work.turn.md
 page actions/work.worked.md
+page actions/workspace.set_up.md
 page commands/actions.md
 page commands/agent.md
 page commands/apart.md
 page commands/api.md
+page commands/appearance.md
 page commands/apply.md
 page commands/approve.md
 page commands/ask.md
 page commands/asked.md
 page commands/attachment.md
+page commands/automation.md
 page commands/begin.md
 page commands/blueprint.md
 page commands/board.md
@@ -309,6 +326,7 @@ page commands/logs.md
 page commands/mcp.md
 page commands/measure.md
 page commands/member.md
+page commands/memory.md
 page commands/metrics.md
 page commands/names.md
 page commands/note.md
@@ -347,7 +365,8 @@ page commands/stop.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
-page commands/tier.md
+page commands/telemetry.md
+page commands/theme.md
 page commands/to.md
 page commands/tour.md
 page commands/trash.md
@@ -361,6 +380,7 @@ page commands/version.md
 page commands/whoami.md
 page commands/workspace.md
 page events/after.again.md
+page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
@@ -384,6 +404,7 @@ page events/agent.slot.set_again.md
 page events/agent.slot.stopped.md
 page events/agent.slot.unjoined.md
 page events/agent.slot.updated.md
+page events/agent.slot.working.md
 page events/agent.turn.again.md
 page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
@@ -483,6 +504,7 @@ page events/comment.edited.md
 page events/comment.reacted.md
 page events/comment.redacted.md
 page events/comment.settled.md
+page events/decide.tuned.md
 page events/design.live.here.md
 page events/design.restored.md
 page events/design.versioned.md
@@ -513,6 +535,7 @@ page events/grant.given.md
 page events/grant.used.md
 page events/grant.withdrawn.md
 page events/handler.failed.md
+page events/handler.held.md
 page events/handler.runaway.md
 page events/hook.failed.md
 page events/identity.elevation.began.md
@@ -547,7 +570,6 @@ page events/identity.registered.md
 page events/identity.renamed.md
 page events/identity.signed_out.md
 page events/identity.taken.md
-page events/identity.tier.md
 page events/identity.views.md
 page events/inbox.away.md
 page events/inbox.chosen.md
@@ -570,6 +592,7 @@ page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
+page events/memory.ended.md
 page events/message.offer.taken.md
 page events/note.kept.md
 page events/otlp.captured.read.md
@@ -590,6 +613,7 @@ page events/part.tools.md
 page events/part.updated.md
 page events/part.vouched.md
 page events/part.waiting.md
+page events/pipeline.due.md
 page events/poll.failed.md
 page events/process.adopted.md
 page events/process.let_be.md
@@ -599,6 +623,7 @@ page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
+page events/project.begin.step.md
 page events/project.branch.moved.md
 page events/project.connect.changed.md
 page events/project.connect.changing.md
@@ -608,6 +633,7 @@ page events/project.connect.proposed.md
 page events/project.connect.removed.md
 page events/project.connect.synced.md
 page events/project.created.md
+page events/project.drawn.md
 page events/project.environment.changed.md
 page events/project.environment.down.md
 page events/project.environment.failed.md
@@ -659,6 +685,7 @@ page events/run.failed.md
 page events/run.finished.md
 page events/run.resumed.md
 page events/run.started.md
+page events/run.unwritten.md
 page events/runs.deleted.md
 page events/runs.erased.md
 page events/runs.given_back.md
@@ -709,6 +736,7 @@ page events/system.folders.md
 page events/system.icons.md
 page events/system.logs.let_go.md
 page events/system.logs.md
+page events/system.memory.md
 page events/system.move_cleared.md
 page events/system.moved_apart.md
 page events/system.named.md
@@ -739,6 +767,7 @@ page events/topic.decided.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
 page events/topic.followed.md
+page events/topic.library.placed.md
 page events/topic.live.here.md
 page events/topic.live.steps.md
 page events/topic.moved.md
@@ -840,6 +869,7 @@ page help/logs.md
 page help/mcp.md
 page help/measure.md
 page help/member.md
+page help/memory.md
 page help/metrics.md
 page help/names.md
 page help/note.md
@@ -876,6 +906,7 @@ page help/steps.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/theme.md
 page help/told.md
 page help/trash.md
 page help/tree.md

@@ -435,7 +435,7 @@ async fn an_agent_is_told_in_its_brief_what_its_slot_lets_it_do_and_told_again_w
     // What it may ask of the factory, by area, as the Tools panel says it,
     // and what it holds nothing of.
     assert!(
-        written.contains("Of the factory you may ask, by area:\n  projects: read and change\n"),
+        written.contains("Of the factory you may ask, by area:\n  projects: read, change and begin\n"),
         "{written}"
     );
     assert!(written.contains("  agents: read\n") && written.contains("  search: search the knowledge base"));

@@ -36,7 +36,7 @@ pub fn behaviour() -> Stands {
         DESCRIPTION,
         takes,
         &["place.changed", "place.send", "channel.post"],
-        &["board", "channels", "shell", "projects", "secrets"],
+        &["board", "channels", "shell", "projects", "secrets:use"],
     );
     Stands { meta, next }
 }

@@ -62,6 +62,8 @@ test('what an agent is, as the list of who is in a channel says it', () => {
   // One that joined is away while it follows nothing, and only then; one invited and not joined is not.
   assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: true, connected: null } })), 'agent (external) · away');
   assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: true, connected: 1 } })), 'agent (external)');
+  // One at work through the command line with no stream open is working, not away (card 1490).
+  assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: true, connected: null, working: 1 } })), 'agent (external) · working');
   assert.equal(agentSaid(agent('a', { adapter: 'external', external: { joined: false } })), 'agent (external)');
   assert.equal(agentSaid(agent('a', { active: false })), 'stopped');
   assert.equal(agentSaid(agent('a', { adapter: 'external', active: false })), 'stopped');

@@ -64,7 +64,6 @@ const TELLS = blueprint({
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('channel', 'create', 'general');
@@ -203,9 +202,10 @@ try {
   await listed(async () => String(/, \d+ unread in (a channel|channels) of another workspace$/.test((await called()) ?? '')), 'true', 'the inbox to say something waits in another workspace');
   await shown();
   const elsewhere = box.locator('.inbox-elsewhere');
-  await listed(async () => (await elsewhere.innerText().catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^\d+ unread in (a channel|channels)/, 'N unread in channels'), 'N unread in channels of Back office Show it', 'the box to say where it waits');
+  await listed(async () => (await elsewhere.locator('.inbox-elsewhere-count').innerText().catch(() => '')).replace(/\s+/g, ' ').trim().replace(/^\d+ unread in (a channel|channels)/, 'N unread in channels'), 'N unread in channels of Back office', 'the box to say where it waits');
   await page.screenshot({ path: `${out}/bell-4-elsewhere.png` });
-  await elsewhere.click();
+  // The line says what pressing it does (card 1478).
+  await elsewhere.getByRole('button', { name: 'Switch to Back office', exact: true }).click();
   await listed(async () => (await page.locator('.space-foot .space-said strong').first().innerText()).trim(), 'Back office', 'the side panel to be of the workspace where it waits');
 
   // ---- told again, and at a phone's width

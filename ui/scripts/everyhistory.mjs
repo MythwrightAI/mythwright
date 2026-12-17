@@ -53,7 +53,6 @@ const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env:
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('workspace', 'create', 'Back');
@@ -115,7 +114,7 @@ try {
   const tabs = page.locator('.activity-tabs').getByRole('tab');
   await shown(tabs.first(), 'Activity s tabs');
   const said = await tabs.allInnerTexts();
-  expect(`History after Log, got ${said.join(' | ')}`, said.join(' | ') === 'Processes | Recent runs | Log | History');
+  expect(`History after Log, got ${said.join(' | ')}`, said.join(' | ') === 'Processes | Recent runs | Log | History | Agent requests');
   await page.locator('.activity-tabs').getByRole('tab', { name: 'History', exact: true }).click();
   const lines = page.locator(LINE);
   await shown(lines.nth(5), 'the History s lines');

@@ -214,6 +214,7 @@ impl Records {
         plain(&collection, "taken away")?;
         self.kept_plainly(&collection, "taken away")?;
         collection.may_change(by)?;
+        ::typed::eased::removal(&collection, &record.data, by).map_or(Ok(()), Err)?;
         self.collections.not_its_own(&collection, id, by).await?;
         let said = Say::new("record.removed", said_of(&collection, by, through, Self::about(&record)));
         let said = vec![said.carrying(&collection, &record.data)];

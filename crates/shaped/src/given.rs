@@ -16,6 +16,8 @@ use crate::{Shaped, Standing};
 const APPLICATION: &[&str] = &["board", "docs"];
 /// And the internal project.
 const INTERNAL: &[&str] = &["board", "docs"];
+/// Through which door the factory's own two projects are made: by the factory itself, as it begins (card 1462).
+const THROUGH: &str = "the factory, as it began";
 
 /// What the internal project is called where it is made, before a number.
 fn internal_name() -> String {
@@ -91,7 +93,14 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
             files.push(("docs/overview.md".to_string(), readme(&name)));
             let (project, _) = studio
                 .projects
-                .create_given(&name, None, by, true, Some(&space), projects::Given { files, owed: None })
+                .create_given(
+                    &name,
+                    None,
+                    by,
+                    true,
+                    Some(&space),
+                    projects::Given { files, owed: None, through: Some(THROUGH.to_string()) },
+                )
                 .await?;
             let id = project.id.clone();
             shaped.keep(move |state| state.application = Some(id), None).await?;
@@ -121,7 +130,14 @@ pub async fn give(shaped: &Shaped, by: &Principal, account: &str, internal: Opti
             let files = vec![("docs/overview.md".to_string(), overview(&app_name, &name))];
             let (project, _) = studio
                 .projects
-                .create_given(&name, None, by, true, Some(&space), projects::Given { files, owed: None })
+                .create_given(
+                    &name,
+                    None,
+                    by,
+                    true,
+                    Some(&space),
+                    projects::Given { files, owed: None, through: Some(THROUGH.to_string()) },
+                )
                 .await?;
             let id = project.id.clone();
             shaped.keep(move |state| state.internal = Some(id), None).await?;

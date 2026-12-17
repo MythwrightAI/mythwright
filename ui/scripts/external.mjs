@@ -99,9 +99,8 @@ const handed = (said, ...args) =>
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  // A plan with more than one person: a second person, whom a card is given to by her name and who is
+  // A second person, whom a card is given to by her name and who is
   // added to a channel from its dialog (`addmember.mjs`), and somebody invited to register from there.
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joinedToo = await fetch(`${url}/api/auth/register`, {
     method: 'POST',
@@ -305,7 +304,8 @@ try {
   const who = await asWalls('whoami');
   expect(`a command asked as it to be the agent's, got "${who.said}"`, who.ok && who.said.startsWith('walls (agent:walls)'));
   // The page says so with nothing read again.
-  await until('the list to say that it has joined and is away, never having connected', async () => (await doing(page, 'walls')) === 'joined · away, never connected' || (await doing(page, 'walls')));
+  // Never connected, but it asked something as itself: working, not away (card 1490).
+  await until('the list to say that it has joined and is working, never having connected', async () => (await doing(page, 'walls')) === 'joined · working' || (await doing(page, 'walls')));
 
   // ---- connected while it follows as itself, and away the moment that program is killed ----
   const follows = spawn(binary, ['--as', 'walls', 'inbox', '--follow', '--url', url], { cwd: repo, env: theirs, stdio: ['ignore', 'ignore', 'ignore'] });
@@ -463,8 +463,9 @@ try {
   await row.click();
   const about = panel.locator('.external-about');
   await about.waitFor();
+  // Nothing follows as it, but it has asked the factory things since (its card's, its comment): working, not away (card 1490).
   const away = await about.locator('.external-presence').innerText();
-  expect(`its card to say it is away and what that means, got "${away}"`, /^Away, last connected .+: nothing answers what is said to it until it connects again$/.test(away));
+  expect(`its card to say it is working and what that means, got "${away}"`, /^Working: it asked the factory something (just now|\dm ago), and reads what is said to it as it works$/.test(away));
   const facts = await about.locator('.context-facts').innerText();
   expect(`it to be said to run outside, with nothing of a wall or a model (the agent here is called walls), and what it works with (card 1346), got "${facts}"`, facts.includes('this factory starts no program for it') && !/\bwall\b|\bmodel\b|May do|Approval mode/i.test(facts) && facts.includes('Works with'));
   expect(`the cards given to it to be listed, got "${await about.locator('.external-cards').innerText()}"`, (await about.locator('.external-cards').innerText()).includes(first) && (await about.locator('.external-cards').innerText()).includes(second));
@@ -487,8 +488,8 @@ try {
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
   // Where those who can be asked are offered, behind an @ typed in the box, it is said to read what is said for itself,
-  // and not to be idle as one that is asked is; and to be away, as nothing follows as it since its follower was killed
-  // above (card 1156).
+  // and not to be idle as one that is asked is; and to be working, not away, though nothing follows as it since its
+  // follower was killed above: it has asked the factory things since (card 1490).
   const typedIn = page.locator('.channel > .split').getByLabel('Message');
   await typedIn.click();
   await typedIn.fill('');
@@ -496,7 +497,7 @@ try {
   const askable = page.locator('.mentions.offered[aria-label="Mention"]');
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
-  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / away · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
+  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / working · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
   await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
   await typedIn.fill('');
@@ -561,7 +562,7 @@ try {
   await offeredUnder(page, { out, expect, inChannel, widths: WIDTHS });
   await nameHere('walls');
   const thereWords = await inChannel.locator('.add-agent-there').innerText();
-  expect(`one from outside that is there to be said as that, got "${thereWords}"`, /^walls is an agent from outside \(joined · away, last connected [^)]+\)\. Adding it brings it into this channel, and nothing else of it changes\.$/.test(thereWords));
+  expect(`one from outside that is there to be said as that, got "${thereWords}"`, /^walls is an agent from outside \(joined · working\)\. Adding it brings it into this channel, and nothing else of it changes\.$/.test(thereWords));
   for (const asked of ['Runs on', 'Model', 'Approval mode', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
     expect(`nothing else to be asked of it, and "${asked}" is`, (await inChannel.locator('label, .field', { hasText: new RegExp(`^${asked.replace(/[()]/g, '\\$&')}`) }).count()) === 0);
   await atWidths(page, 'the channel’s dialog adding one from outside that is there', '11-channel-there');
@@ -643,7 +644,7 @@ try {
     return (await on.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
   };
   const offeredHelper = await menuOf(page, 'helper');
-  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…');
+  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Asked of it|Stop|Move to project…|Save as template…|Remove…');
   await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
   const moving = page.locator('.modal .agent-move[data-agent="helper"]');
   await moving.getByRole('heading', { name: 'Move helper to another project' }).waitFor();
@@ -723,8 +724,9 @@ try {
     await addDialog.waitFor();
   };
   const band = (of, name) => page.locator(`.agents-of[data-of="${of}"] .agent-line[data-agent="${name}"]`);
-  const head = await page.locator('.agents-listed > .panel-head .muted').innerText();
-  expect(`the head to say agents are added here as from a channel, got "${head}"`, head === 'Add one here or from a channel’s members. Each works from its own slot.');
+  // The head says no words of its own since card 1460 (the owner, 2026-12-14): only its two buttons.
+  const headWords = await page.locator('.agents-listed > .panel-head .muted').count();
+  expect(`the head to hold no words beside its buttons, found ${headWords}`, headWords === 0);
   await openAdding();
   const projectsOffered = await addOf('The project it works in').locator('option').allInnerTexts();
   expect(`no project and the projects of the workspace showing to be offered, and none of another's, got ${projectsOffered}`, projectsOffered.join('|') === 'No project|Shop|Cafe' || projectsOffered.join('|') === 'No project|Cafe|Shop');
@@ -797,7 +799,7 @@ try {
   await line(page, 'walls').getByRole('button', { name: 'More that can be done with walls', exact: true }).click();
   await page.getByRole('menu').waitFor();
   const offered = await page.getByRole('menuitem').allInnerTexts();
-  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Stop|Move to project…|Remove…');
+  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Asked of it|Stop|Move to project…|Remove…');
   await page.getByRole('menuitem', { name: 'Stop', exact: true }).click();
   await until('the list to say that it is stopped', async () => (await doing(page, 'walls')) === 'stopped' || (await doing(page, 'walls')));
   const stopped = await asWalls('whoami');
@@ -815,7 +817,7 @@ try {
     const me = await answer.json();
     if (!me.principal) return route.fulfill({ response: answer });
     me.principal.scopes = HOLDS;
-    // Nor may they invite anybody: the factory's owner may, on the plan this one is on.
+    // Nor may they invite anybody: whoever manages the factory may.
     me.can_invite = false;
     await route.fulfill({ response: answer, json: me });
   });
@@ -823,7 +825,7 @@ try {
   await agentsOf(less);
   await line(less, 'walls').waitFor();
   expect('somebody who may not add agents to be offered neither adding nor inviting', (await less.getByRole('button', { name: 'Add or invite an agent', exact: true }).count()) === 0);
-  expect(`the head to say nothing of adding to them, got "${await less.locator('.agents-listed > .panel-head .muted').innerText()}"`, (await less.locator('.agents-listed > .panel-head .muted').innerText()) === 'Each works from its own slot.');
+  expect('the head to say nothing of adding to them', (await less.locator('.agents-listed > .panel-head .muted').count()) === 0);
   expect('them still to be shown that it is external', (await runsOn(less, 'walls')) === 'external');
   // Nor beside a channel, where an agent this factory runs and one from outside are both added from Add agent.
   await less.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
@@ -853,7 +855,7 @@ try {
   await line(less, 'walls').getByRole('button', { name: 'More that can be done with walls', exact: true }).click();
   await less.getByRole('menu').waitFor();
   const lessMay = (await less.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
-  expect(`them to be offered its setup and its history alone, got ${lessMay}`, lessMay.join('|') === 'Edit…|History');
+  expect(`them to be offered its setup and its history alone, got ${lessMay}`, lessMay.join('|') === 'Edit…|History|Asked of it');
   await less.waitForTimeout(200);
   await less.keyboard.press('Escape');
   await less.getByRole('menu').waitFor({ state: 'detached' });

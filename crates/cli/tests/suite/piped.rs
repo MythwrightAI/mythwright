@@ -7,7 +7,7 @@
 
 use crate::Rig;
 
-const BUILDS: &str = r#"name = "Builds"
+pub(crate) const BUILDS: &str = r#"name = "Builds"
 fills = "builds"
 
 [source]
@@ -29,7 +29,7 @@ kind = "text"
 change = "duration"
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pipeline_is_set_from_a_file_and_listed_with_where_its_rows_came_from_and_a_round_shows_what_it_wrote()
  {
     let rig = Rig::signed_in().await;
@@ -86,7 +86,7 @@ async fn a_pipeline_is_set_from_a_file_and_listed_with_where_its_rows_came_from_
     assert!(none.contains("shop has no pipeline yet"), "{none}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_pipelines_a_projects_triggers_run_are_listed_beside_those_that_fill_by_what_sets_each_off_and_what_it_runs()
  {
     let rig = Rig::signed_in().await;
@@ -115,7 +115,7 @@ days = 30
 when = "every 6h"
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_pipeline_that_keeps_a_table_to_its_last_days_is_set_from_a_file_and_listed_by_what_it_keeps() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

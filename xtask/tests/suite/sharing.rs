@@ -44,19 +44,19 @@ fn the_tests_of_one_module_are_spread_between_the_shares() {
 }
 
 #[test]
-fn on_fewer_than_sixteen_processors_the_tests_run_as_cargo_runs_them() {
+fn on_fewer_than_sixteen_processors_no_program_is_shared_out_and_two_run_side_by_side() {
     for processors in [1, 2, 4, 8, 15] {
-        assert_eq!(room(processors), Room { shares: 1, at_once: 1, threads: processors });
+        assert_eq!(room(processors), Room { shares: 1, at_once: 2, threads: processors });
         assert_eq!(shares(&tests(1000), room(processors)), None);
     }
-    // Told of none, it is still one.
-    assert_eq!(room(0), Room { shares: 1, at_once: 1, threads: 1 });
+    // Told of none, it is still one processor.
+    assert_eq!(room(0), Room { shares: 1, at_once: 2, threads: 1 });
 }
 
 #[test]
 fn with_more_processors_processes_run_side_by_side_on_eight_threads_each_and_a_quarter_more_at_once() {
-    assert_eq!(room(16), Room { shares: 2, at_once: 2, threads: 8 });
-    assert_eq!(room(20), Room { shares: 2, at_once: 2, threads: 10 });
+    assert_eq!(room(16), Room { shares: 2, at_once: 3, threads: 8 });
+    assert_eq!(room(20), Room { shares: 2, at_once: 3, threads: 10 });
     assert_eq!(room(32), Room { shares: 4, at_once: 5, threads: 8 });
     assert_eq!(room(64), Room { shares: 8, at_once: 10, threads: 8 });
 }

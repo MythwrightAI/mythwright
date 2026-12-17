@@ -49,7 +49,7 @@ async fn packed(name: &str) -> (crate::Scratch, Journal, Store, Vec<String>) {
                 error: (name == "second").then(|| format!("a \"quoted\" error of {n}")),
                 ..step(&id, 1, StepStatus::Ok)
             };
-            store.put_step_saying(one, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
+            crate::put(&store, one).await;
         }
         ids.push(id);
     }

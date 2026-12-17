@@ -81,6 +81,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'elevation.end', name: 'End elevated access', context: 'anywhere' },
   // A project's setting, for the project of the page in front (`views/visualsetting.tsx`).
   { id: 'visuals.picked', name: 'Visuals picked as a page is written', context: 'anywhere' },
+  { id: 'project.mode', name: 'How its work is run', context: 'anywhere' },
   { id: 'colour.light', name: 'Colour: light', context: 'anywhere' },
   { id: 'colour.dark', name: 'Colour: dark', context: 'anywhere' },
   { id: 'colour.automatic', name: 'Colour: as the system asks', context: 'anywhere' },

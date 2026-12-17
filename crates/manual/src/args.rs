@@ -35,10 +35,44 @@ const TAKES_VALUE: &[&str] = &[
     "title",
     // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
     "show-on",
+    // A column added as a copy of another (`table columns add --like`).
+    "like",
+    // What an automation goes by and does, as JSON (`automation add --if … --then …`).
+    "if",
+    "then",
     // Why a card moved to its board's last column was closed, and the card it duplicates (`board move --closed-as`).
     "closed-as",
     // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
     "query",
+    // A window of a table's rows: how it is sorted, words searched for, the fields each row is handed with, and what
+    // is counted of the view (`table rows`, `table counted --figures points:sum`).
+    "sort",
+    "find",
+    "fields",
+    "figures",
+    // A table's history held to a span and a row (`table activity --until … --record …`).
+    "until",
+    "record",
+    // How many of a service's last lines are read (`services log --tail`).
+    "tail",
+    // What a project's telemetry is held to, and the signal of its captures (`telemetry set`, `telemetry captured`).
+    "level",
+    "written",
+    "received",
+    "events",
+    "tables",
+    "capture",
+    "capture-days",
+    "capture-bytes",
+    "redaction",
+    "signal",
+    // A theme's colours, its light version's and its look, as JSON (`theme make --colours …`); not `look`, which
+    // `agent remove`, `project remove` and `repack` take as a switch.
+    "colours",
+    "light",
+    "looks",
+    // The relation whose rows name a row (`record named <record> --table … --field …`).
+    "table",
     "duplicate-of",
     "show-chart",
     "blocked-start",

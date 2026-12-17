@@ -104,7 +104,6 @@ async fn a_flag_set_in_one_environment_is_its_variable_there_alone_and_its_histo
 async fn turning_a_flag_on_under_a_rule_that_names_others_waits_for_one_of_them_and_turning_it_off_never_waits()
  {
     let rig = shop().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let row = flag(&rig, json!({ "name": "new-checkout" })).await;
     let rules = "/api/projects/shop/environments/prod/rules";
@@ -153,7 +152,6 @@ async fn turning_a_flag_on_under_a_rule_that_names_others_waits_for_one_of_them_
 #[tokio::test]
 async fn a_key_that_holds_less_is_refused_and_one_of_somebody_the_rule_names_asks_as_itself() {
     let rig = shop().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     flag(&rig, json!({ "name": "new-checkout" })).await;
     let rules = "/api/projects/shop/environments/prod/rules";
@@ -305,7 +303,6 @@ async fn a_percentage_flag_is_started_as_two_ways_given_its_part_and_the_rest_an
 
 /// Shop with its prod's rule naming Grace as approving, and her session.
 async fn approved_by_grace(rig: &Rig) -> crate::kept::Person {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(rig, "Grace").await;
     let rules = "/api/projects/shop/environments/prod/rules";
     let (status, set_rule) = rig

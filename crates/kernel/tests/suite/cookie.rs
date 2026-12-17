@@ -22,10 +22,12 @@ fn a_cookie_is_found_by_its_name_among_those_a_browser_sent() {
 #[test]
 fn the_session_cookie_is_kept_from_scripts_and_other_sites() {
     assert_eq!(
-        kept("mw_session", "tok", 30),
+        kept("mw_session", "tok", 30, false),
         "mw_session=tok; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000"
     );
-    assert_eq!(kept("s", "", 0), "s=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+    assert_eq!(kept("s", "", 0, false), "s=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+    // Served over HTTPS, it is sent over nothing else.
+    assert_eq!(kept("s", "t", 1, true), "s=t; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400; Secure");
 }
 
 #[test]

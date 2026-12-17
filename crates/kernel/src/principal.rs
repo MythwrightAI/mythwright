@@ -53,6 +53,17 @@ pub const SCOPES: &[(&str, &str)] = &[
     ("projects:read", "list projects and read their files"),
     ("projects:write", "create projects and change their files"),
     (
+        "projects:begin",
+        "begin a project from a brief and carry it through its first steps, and nothing else of a project: its \
+         interview started, its team proposed and applied, its environments and pages set up and its first cards \
+         made ready; each step does only what it says, as whoever asks",
+    ),
+    (
+        "projects:remove",
+        "remove a project whole: stop what runs for it, take its agents away, archive its channels and put it in the \
+         Trash, from where it is given back as one. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
         "files:write",
         "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
          files, its own blueprints, nor the application project's files, which take `projects:write`",
@@ -91,6 +102,11 @@ pub const SCOPES: &[(&str, &str)] = &[
         "read one's own private notes on members (people and agents), which nobody else reads, the member included",
     ),
     ("notes:write", "keep, change and clear one's own private notes on members"),
+    (
+        "gates:write",
+        "have fewer people asked: take a project's mode off Guided or let its agent decide, switch a step's gate off, \
+         and clear what a step asks a person before. Asking more people takes no more than changing the row does",
+    ),
     ("board:read", "read work items"),
     ("board:write", "create, change and move work items"),
     ("records:read", "read the records of the collections blueprints declared"),
@@ -259,6 +275,10 @@ impl Area {
 pub struct Verb {
     pub verb: &'static str,
     pub does: &'static str,
+    /// Held by its own name alone, never by holding its area ([`BY_NAME_ONLY`]): said, so that a client asks what
+    /// the daemon asks.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub by_name: bool,
 }
 
 /// Every scope the system checks, by area and in the order they are
@@ -280,7 +300,7 @@ pub fn areas() -> Vec<Area> {
             }
         };
         match verb {
-            Some(verb) => all[at].verbs.push(Verb { verb, does }),
+            Some(verb) => all[at].verbs.push(Verb { verb, does, by_name: BY_NAME_ONLY.contains(scope) }),
             None => all[at].does = Some(does),
         }
     }
@@ -310,6 +330,11 @@ pub const FILES: &str = "files";
 
 /// What changing projects takes, of which writing their files ([`FILES`]) is a part.
 pub const PROJECTS_WRITE: &str = "projects:write";
+
+/// What carrying a new project through its first steps takes, and nothing else of a project (card 1422): its holder
+/// begins one from a brief, starts its interview, proposes and applies its team, sets its workspace up and makes its
+/// first cards ready, each as whoever asks.
+pub const PROJECTS_BEGIN: &str = "projects:begin";
 
 /// The scopes one of an area is a part of beside its area, as `run:<name>` is of `blueprints:run`: holding
 /// that scope holds every one of the area.
@@ -364,6 +389,7 @@ pub const MEMBER_SCOPES: &[&str] = &[
     "secrets:use",
     "emit",
     "extensions",
+    GATES_WRITE,
 ];
 
 /// What a key is never given unless it is asked for by name: running
@@ -435,14 +461,31 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     }
     let area = scope.split(':').next().unwrap_or(scope);
     let part_of = PART_OF.iter().find(|(part, _)| *part == area).map(|(_, whole)| *whole);
-    held.iter().any(|held| held == "*" || held == scope || held == area)
+    // One held only by its name is not held by holding its area, which every agent holds of projects.
+    let by_area = !BY_NAME_ONLY.contains(&scope);
+    held.iter().any(|held| held == "*" || held == scope || (by_area && held == area))
         || part_of.is_some_and(|whole| covers(held, whole))
 }
 
+/// What removing a project whole takes (card 1463): its processes stopped, its agents taken away, its channels
+/// archived. Held by its name alone ([`BY_NAME_ONLY`]).
+pub const PROJECTS_REMOVE: &str = "projects:remove";
+
+/// Having fewer people asked: a project's mode away from Guided or to the agent deciding, a step's gate off, what it
+/// asks before cleared (decision 0047).
+pub const GATES_WRITE: &str = "gates:write";
+
+/// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
+/// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given
+/// it by name.
+pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE];
+
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
-/// What a conductor holds ([`Principal::conductor`]).
-pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
+/// What a conductor holds ([`Principal::conductor`]): and reading channels, to hear what an agent asks there and
+/// answer it under its message (card 1480), never to write in one but through its own action (`conductor.reply`).
+pub const CONDUCTOR_SCOPES: &[&str] =
+    &["blueprints:run", "blueprints:read", "projects:read", "channels:read"];
 
 impl Principal {
     pub fn system() -> Self {

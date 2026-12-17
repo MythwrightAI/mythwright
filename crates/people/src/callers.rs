@@ -19,8 +19,8 @@
 //! - **what was signed**: a line with `{body}` in it, and `{time}` or
 //!   `{header:<name>}` where the service signs those too.
 //! - **when it was signed**, where the service says: a call older than
-//!   `within` is not taken, and one that was taken is not taken again while
-//!   it could still be sent again ([`Seen`]).
+//!   `within`, a day at most, is not taken, and one that was taken is not
+//!   taken again while it could still be sent again ([`Caller::once`]).
 //!
 //! A service that signs no time can be sent again by anyone who saw the
 //! call, for as long as its secret stands. That is the service's choice
@@ -32,13 +32,12 @@
 //! this crate's, and what it was handed of a request (its headers) it is
 //! handed as a lookup by name, which the route answers from the request.
 
-use std::collections::{HashMap, VecDeque};
-
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use behaviour::RESERVED_TOPICS;
 use behaviour::is_topic;
 use hmac::{Hmac, KeyInit, Mac};
+use journal::Once;
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
@@ -51,8 +50,9 @@ pub const KEPT_AS: &str = "callers";
 /// secret sends two; more than a few is somebody making work.
 const OFFERED: usize = 8;
 
-/// How many calls one caller's taken calls are remembered for, at most.
-const REMEMBERED: usize = 10_000;
+/// How old a call may be at most, whatever its caller says. What was taken
+/// is kept for as long as it is good, and is good to whoever saw it pass.
+const MOST: i64 = 24 * 3600 * 1000;
 
 /// How something is written down as text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,6 +109,12 @@ pub struct Caller {
     /// How old a call may be.
     #[serde(default = "five_minutes")]
     pub within: String,
+    /// Nothing signed before this is taken, in milliseconds since 1970:
+    /// where `within` was made longer, what was too old by then stays so
+    /// ([`Caller::after`]). The daemon's to say, and nobody's who
+    /// describes one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_before: Option<i64>,
 }
 
 /// Why `name` may not be a caller's name, if it may not. A name is the end
@@ -154,8 +160,31 @@ impl Caller {
         if self.time_header.is_empty() { &self.header } else { &self.time_header }
     }
 
+    /// How old a call may be, in milliseconds: never more than a day, for
+    /// one described as longer before there was a most.
     pub fn within_ms(&self) -> Result<i64, String> {
-        kernel::duration::parse(&self.within).map(|ms| ms as i64).map_err(|err| format!("`within`: {err}"))
+        let within = kernel::duration::parse(&self.within).map_err(|err| format!("`within`: {err}"))?;
+        Ok(i64::try_from(within).unwrap_or(MOST).min(MOST))
+    }
+
+    /// This description as it is kept in place of `before`, the one there
+    /// was, at `now`. What was taken is remembered until its signature
+    /// stops being good, and then let go; a longer `within` would make it
+    /// good again with nobody remembering it. So what was too old when it
+    /// was made longer is never taken.
+    pub fn after(self, before: Option<&Caller>, now: i64) -> Caller {
+        let Some(before) = before else { return Caller { not_before: None, ..self } };
+        let (was, is) = (before.within_ms().unwrap_or(MOST), self.within_ms().unwrap_or(MOST));
+        let not_before = if is > was { Some(now - was) } else { None };
+        Caller { not_before: not_before.max(before.not_before), ..self }
+    }
+
+    /// What a call that `name` proved is said once for, where it says when
+    /// it was signed: its signature, for as long as it is good, which is
+    /// `within` after it was signed and not after it came.
+    pub fn once(&self, name: &str, proved: &Proved) -> Option<Once> {
+        let until = proved.at? + self.within_ms().unwrap_or(MOST);
+        Some(Once { of: format!("caller:{name}"), what: proved.signature.clone(), until })
     }
 
     fn parts(&self) -> Result<Vec<Part<'_>>, String> {
@@ -236,7 +265,15 @@ impl Caller {
             }
             _ => {}
         }
-        self.within_ms().err()
+        match kernel::duration::parse(&self.within) {
+            Err(err) => Some(format!("`within`: {err}")),
+            Ok(within) if i64::try_from(within).is_ok_and(|within| within <= MOST) => None,
+            Ok(_) => Some(format!(
+                "`within` is a day at most (`1d`), and this says `{}`: what a service sent is good to whoever \
+                 saw it pass for that long. Five minutes is what most services need",
+                self.within
+            )),
+        }
     }
 
     /// Whether `body`, sent with the headers `headers` finds by name (each
@@ -275,8 +312,15 @@ impl Caller {
                 if (now - at).abs() > self.within_ms()? {
                     return Err(format!(
                         "this call says it was signed more than {} from now, and one that old is not taken",
-                        self.within
+                        kernel::duration::format(self.within_ms()? as u64)
                     ));
+                }
+                if self.not_before.is_some_and(|before| at < before) {
+                    return Err(
+                        "this call says it was signed before this caller was told to take older ones, when \
+                                it was too old already"
+                            .to_string(),
+                    );
                 }
                 (said, Some(at))
             }
@@ -353,49 +397,5 @@ fn read(text: &str, written: Written) -> Option<Vec<u8>> {
                 })
                 .collect()
         }
-    }
-}
-
-/// The calls taken lately, by the signature each proved itself with.
-///
-/// A call that says when it was signed is good until it is `within` old,
-/// and until then anyone who saw it could send it again. So one that was
-/// taken is remembered that long, and sent again it is answered as it was
-/// the first time and said no second time. This is kept in memory: a
-/// daemon that restarts forgets it, and for what is left of `within` a call
-/// it took before could be taken once more.
-#[derive(Default)]
-pub struct Seen {
-    callers: HashMap<String, VecDeque<Taken>>,
-}
-
-struct Taken {
-    signature: String,
-    /// When it stops being good, on the journal's clock.
-    until: i64,
-    seq: u64,
-}
-
-impl Seen {
-    /// The event a call with this signature was said as, if it was taken
-    /// and is still good.
-    pub fn before(&mut self, caller: &str, signature: &str, now: i64) -> Option<u64> {
-        let taken = self.callers.get_mut(caller)?;
-        while taken.front().is_some_and(|first| first.until < now) {
-            taken.pop_front();
-        }
-        taken.iter().find(|one| one.signature == signature).map(|one| one.seq)
-    }
-
-    pub fn took(&mut self, caller: &str, signature: String, until: i64, seq: u64) {
-        let taken = self.callers.entry(caller.to_string()).or_default();
-        if taken.len() >= REMEMBERED {
-            taken.pop_front();
-        }
-        taken.push_back(Taken { signature, until, seq });
-    }
-
-    pub fn forget(&mut self, caller: &str) {
-        self.callers.remove(caller);
     }
 }

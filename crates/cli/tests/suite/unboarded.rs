@@ -65,16 +65,7 @@ async fn a_card_an_agent_has_in_hand_is_refused_saying_who_and_how_to_call_its_r
     let hold = Hold::new().await;
     let dir = crate::scratch("unboarded");
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = api::Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..api::Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     config
         .adapters
         .push(("writer".into(), argv(&["swallow", "held", &hold.address(), "worker", "say", "done"])));

@@ -47,7 +47,6 @@ async fn unread(rig: &Rig, token: &str) -> u64 {
 #[tokio::test]
 async fn whoever_made_an_invitation_is_told_when_it_is_declined_or_withdrawn_by_somebody_else() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, ola, pia) = (
         person(&rig, "Mira").await,
         person(&rig, "Nell").await,
@@ -101,7 +100,6 @@ async fn whoever_made_an_invitation_is_told_when_it_is_declined_or_withdrawn_by_
 #[tokio::test]
 async fn an_invitation_stands_once_its_maker_leaves_the_channel_and_is_withdrawn_by_its_managers_alone() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, ola, pia) = (
         person(&rig, "Mira").await,
         person(&rig, "Nell").await,
@@ -160,7 +158,6 @@ async fn an_invitation_stands_once_its_maker_leaves_the_channel_and_is_withdrawn
 #[tokio::test]
 async fn invitations_to_register_that_name_a_channel_wait_with_it_and_remove_takes_the_channel_from_them() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/channels", json!({ "name": "orchard" })).await;
     rig.send("/api/channels", json!({ "name": "attic" })).await;
     let ola = person(&rig, "Ola").await;

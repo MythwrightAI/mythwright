@@ -27,6 +27,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("duration_ms", Int, "how long it ran")
             .maybe("error", String, "why, when it did not end well")
             .maybe("ended", String, "the outcome a blueprint ended it with, where one decided it"),
+        run("run.unwritten", "How a run ended, or what came of one of its steps, could not be written down, and is tried again until it is. Passed on and never kept, since the journal is what refuses. It is said once for each; the run reads as going on until it is kept, and says what it waits for (`unwritten`).")
+            .field("what", String, "what could not be written: how it ended, or what came of a step")
+            .field("why", String, "why the journal refused it"),
         step("step.started", "A step began, or began again. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .field("attempt", Int, "which try this is, from 1")
             .field("verb", String, "`do`, `call`, `spawn` or `task`")
@@ -126,6 +129,13 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new("handler.failed", "A handler could not start listening.")
             .field("handler", String, "its name")
             .field("error", String, "why"),
+        EventSpec::new(
+            "handler.held",
+            "A handler met the hold on new work, as the daemon drains to stop: it begins and asks nothing, and what \
+             set it off is left for the next start.",
+        )
+        .field("handler", String, "its name")
+        .field("waits", String, "what it was to do: `run`, a run begun; `poll`, its source asked"),
         EventSpec::new(
             "handler.runaway",
             "An event was not handled: it was at the end of a long chain of events, each said while the one \

@@ -441,7 +441,7 @@ try {
   const notices = await showInbox(page);
   const press = notices.locator('.inbox-elsewhere');
   await press.waitFor();
-  await press.click();
+  await press.getByRole('button', { name: /^Switch to / }).click();
   await listed(() => showing(notices), 'Front', 'the panel to be of the workspace where something waits, in one press');
   // The channel is showing in that set, so it has come into view and is read: nothing waits any more.
   await listed(groups, FRONT_NOW, 'that workspace\'s tabs');

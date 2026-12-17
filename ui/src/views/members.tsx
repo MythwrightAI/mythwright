@@ -1,7 +1,7 @@
 // Members: everybody in the factory, a page of its own under Factory in
 // the Resources panel, opened by the Members line's name (its arrow
-// unfolds the same people, agents and bots under it, `direct.tsx`). Four
-// tabs in its head, the people, the agents, what the agents were asked and the bots, as the members
+// unfolds the same people, agents and bots under it, `direct.tsx`). Three
+// tabs in its head, the people, the agents and the bots, as the members
 // of a workspace are set out in the settings of tools for working together.
 //
 // People is who has an account here, as the Members line lists them
@@ -21,8 +21,7 @@
 // Agents is what was the Agents page, moved (`agents.tsx`): its choice of
 // whose agents are shown stands in the page's head while the tab shows.
 //
-// Agent requests is every ask of an agent, in flight and done, as the factory's table of them (`agentrequests.tsx`,
-// card 1245).
+// What the agents were asked is Activity's (`agentrequests.tsx`, card 1461), and each agent's own from its menu.
 //
 // Bots is the factory's own bot and every bot of a channel (`bots.tsx`).
 //
@@ -40,7 +39,6 @@ import { lineTitle } from '../direct.ts';
 import { MEMBERS_CALLED, MEMBERS_TABS, type MembersTab, membersAsked, membersTabOf, sayMembersShowing } from '../membersshown.ts';
 import { me, tabs } from '../store.ts';
 import { Empty } from '../ui.tsx';
-import { AgentRequestsTab } from './agentrequests.tsx';
 import { AgentsNarrow, AgentsTab } from './agents.tsx';
 import { BotsTab } from './bots.tsx';
 import { everybody, offeredFor, readPeople, waitingWith } from './direct.tsx';
@@ -52,10 +50,14 @@ import { reveal, sideways } from './sideways.ts';
 import { Face } from './signs.tsx';
 import { GroupsLine } from './heldby.tsx';
 import { SlideMark } from './slidemark.tsx';
+import { DrawerGear, useDrawerGoesWith } from './pagetop.tsx';
+import { MEMBERS_DRAWER, MEMBERS_GEAR, membersDrawerOpen, openMembersDrawer } from './membersdrawer.tsx';
 
 /** `at` is the tab it was kept at, where that was said: one kept from when the agents were a page of their own. */
 export function MembersView({ at }: { at?: string }) {
-  const [tab, setTab] = useKept<MembersTab>('members.tab', () => membersAsked.peek()?.at ?? membersTabOf(at));
+  const [kept, setTab] = useKept<MembersTab>('members.tab', () => membersAsked.peek()?.at ?? membersTabOf(at));
+  // A tab kept that is no tab of the page now (the agent requests, which are Activity's) shows the people.
+  const tab = membersTabOf(kept);
   const row = useRef<HTMLDivElement>(null);
   // A tab somebody asked for (an address, an agent's name pressed elsewhere): taken once, here or as the page is next drawn.
   // Taken as it is asked when this is run: one asked again since the page was drawn is the one taken, and not put away unseen.
@@ -72,17 +74,16 @@ export function MembersView({ at }: { at?: string }) {
   }, [at]);
   useEffect(() => sayMembersShowing(tab), [tab]);
   useEffect(() => reveal(row.current), [tab]);
+  useDrawerGoesWith(MEMBERS_DRAWER);
   return (
     <div class="members-page">
       <div class="view-head">
         <h1>Members</h1>
         {/* Whose agents are shown, on the title's line at its right while the agents show; the tabs under it (card 1101). */}
-        {tab === 'agents' && (
-          <>
-            <span class="grow" />
-            <AgentsNarrow />
-          </>
-        )}
+        <span class="grow" />
+        {tab === 'agents' && <AgentsNarrow />}
+        {/* The page's drawer: its Settings, whose Team section says how many agents of each kind each project's team asks for (card 1460). */}
+        <DrawerGear open={membersDrawerOpen()} label={MEMBERS_GEAR} onPress={() => openMembersDrawer(true)} />
         <div class="view-tabs super-tabs members-tabs">
           <div class="view-tabs-list" role="tablist" aria-label="Members" ref={row} onWheel={sideways}>
             {MEMBERS_TABS.map((one) => (
@@ -95,7 +96,7 @@ export function MembersView({ at }: { at?: string }) {
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>
-        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : tab === 'requests' ? <AgentRequestsTab /> : <BotsTab />}
+        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : <BotsTab />}
       </div>
     </div>
   );

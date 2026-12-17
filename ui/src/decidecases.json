@@ -206,7 +206,8 @@
           "who": "people",
           "wrong": true
         }
-      ]
+      ],
+      "most": 16
     },
     {
       "says": "a block of another language is no decide block, and one under it has no question",
@@ -321,7 +322,7 @@
       ]
     },
     {
-      "says": "a block takes up to sixteen choices, one a line or split by `|`, and several of them as one answer where it says `many`",
+      "says": "a block takes sixteen choices and more, up to the factory's `decide.most`, one a line or split by `|`, and several of them as one answer where it says `many`",
       "body": "Which features first?\n\n```decide\nLayers\nUndo\nExport\nThemes\nGrid\nSnap\nZoom\nRulers\nGuides\nComments\nHistory\nSearch\nmany: yes\n```\n\nWhich letter?\n\n```decide\nA | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P\n```\n",
       "blocks": [
         {
@@ -368,6 +369,93 @@
           ],
           "asks": [],
           "who": "people"
+        }
+      ]
+    },
+    {
+      "says": "a block's choices may be put under headings, `group:` starting each, and one before the first is under none",
+      "body": "Which colour?\n\n```decide\nAny\ngroup: Warm\nRed | Orange\nYellow\ngroup: Cool\nBlue | Green\n```\n",
+      "blocks": [
+        {
+          "id": "which-colour",
+          "question": "Which colour?",
+          "choices": [
+            "Any",
+            "Red",
+            "Orange",
+            "Yellow",
+            "Blue",
+            "Green"
+          ],
+          "asks": [],
+          "who": "people",
+          "groups": [
+            {
+              "name": "Warm",
+              "choices": [
+                "Red",
+                "Orange",
+                "Yellow"
+              ]
+            },
+            {
+              "name": "Cool",
+              "choices": [
+                "Blue",
+                "Green"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "says": "a group with no choices, and a choice offered twice, are wrong",
+      "body": "Which?\n\n```decide\nRed | Blue\ngroup: Later\n```\n\nWhich again?\n\n```decide\ngroup: A\nRed | Blue\ngroup: B\nred\n```\n",
+      "blocks": [
+        {
+          "id": "which",
+          "question": "Which?",
+          "choices": [
+            "Red",
+            "Blue"
+          ],
+          "asks": [],
+          "who": "people",
+          "groups": [
+            {
+              "name": "Later",
+              "choices": []
+            }
+          ],
+          "wrong": true
+        },
+        {
+          "id": "which-again",
+          "question": "Which again?",
+          "choices": [
+            "Red",
+            "Blue",
+            "red"
+          ],
+          "asks": [],
+          "who": "people",
+          "groups": [
+            {
+              "name": "A",
+              "choices": [
+                "Red",
+                "Blue"
+              ]
+            },
+            {
+              "name": "B",
+              "choices": [
+                "red"
+              ]
+            }
+          ],
+          "wrong": true
         }
       ]
     }

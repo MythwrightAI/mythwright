@@ -4,9 +4,11 @@
 //! factory's conductor offers). `project.set_up` sets up only the project
 //! its own instance is of, and a project that is not there yet is nobody's.
 //!
-//! The project is called what was asked, or, `anew`, that with a number
-//! after it where that is taken. Not `anew`, a project of the name that
-//! is there is given what it was not yet, as one that is added is.
+//! The project is called what was asked, and is refused, saying which
+//! project has it, where that is taken and `anew` asks for a new one (card
+//! 1462): never made into another called that with a number after it. Not
+//! `anew`, a project of the name that is there is given what it was not
+//! yet, as one that is added is.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
@@ -16,9 +18,6 @@ use serde_json::{Value, json};
 use studio::Studio;
 
 use crate::usual;
-
-/// The most numbers tried after a name that is taken.
-const TRIED: usize = 100;
 
 pub fn register(registry: &mut Registry, studio: Studio) {
     let spec = ActionSpec::new(
@@ -34,7 +33,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         "what it starts with: `true` for the usual's rows that are on, or a list of their names (`board`, \
          `docs`, `fleet`)",
     )
-    .arg("anew", T::Bool, "a new project whatever is there: where the name is taken, the first free with a number after it")
+    .arg("anew", T::Bool, "a new project, or none: where the name is a project's already, refused, saying which")
     .capability("projects:write")
     .output("id", "the project's id")
     .output("name", "what it is called")
@@ -67,12 +66,12 @@ async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionR
             (project, given)
         }
         None => {
-            let called = free(studio, &name).await?;
             let documents = usual::documents(Some(rows.as_slice()));
+            // Nothing is marked owed: an action stopped before its end is asked again, and finds the project made.
+            let given = projects::Given { through: Some(through(cx)), ..projects::Given::default() };
             let (project, _) = studio
                 .projects
-                // Nothing is marked owed: an action stopped before its end is asked again, and finds the project made.
-                .create_begun(&called, None, who, documents, None, None)
+                .create_given(&name, None, who, documents, None, given)
                 .await
                 .map_err(|err| ActionError::new(err.message))?;
             (project.clone(), usual::give(cx.engine(), &project, who, &rows).await)
@@ -81,18 +80,11 @@ async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionR
     Ok(json!({ "id": project.id, "name": project.name, "set_up": given }))
 }
 
-/// `name`, or the first of `name 2`, `name 3`, … that no project is called.
-async fn free(studio: &Studio, name: &str) -> Result<String, ActionError> {
-    for nth in 1..=TRIED {
-        let called = match nth {
-            1 => name.to_string(),
-            nth => format!("{name} {nth}"),
-        };
-        if studio.projects.get(&kernel::text::slug(&called)).await.is_err() {
-            return Ok(called);
-        }
+/// Through which door a project made by this action was asked for: the blueprint whose step it was, or, done by
+/// the factory for whoever asked with no run around it (`Engine::act`), the factory's door.
+pub fn through(cx: &runner::ActionCx) -> String {
+    match cx.behaviour() {
+        "" => "the factory, asked of a step".to_string(),
+        blueprint => format!("blueprint {}", kernel::worded::bare(blueprint)),
     }
-    Err(ActionError::new(format!(
-        "every name from `{name}` to `{name} {TRIED}` is a project's already; give another"
-    )))
 }

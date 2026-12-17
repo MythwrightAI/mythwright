@@ -113,6 +113,16 @@ pub const KINDS: &[Kind] = &[
         channel: false,
     },
     Kind {
+        name: "process",
+        folder: "process",
+        tables: &[typed::run_mode::TABLE],
+        about: "How the project's work is run: `mode` is `guided` (a person approves each gate of a guided process), \
+                `autopilot` (the default: a gate passes as its checks pass), `agent` (its agent decides) or `direct` \
+                (you direct it). The record is kept in every mode.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
         name: "hosting",
         folder: "hosting",
         tables: &["flags"],

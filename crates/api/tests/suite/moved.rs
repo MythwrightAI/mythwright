@@ -87,7 +87,7 @@ async fn told(rig: &Rig, project: &str, n: u64) {
 /// beside; then it listens, and runs again for that. Listening by the time the start said `system.started`, or taken
 /// up from before, it runs again for that too (K1, its runs kept at each start; train 132's crowd found each of them
 /// under way at a stop).
-async fn settled(rig: &Rig, project: &str, mark: u64, fresh: bool) {
+pub(crate) async fn settled(rig: &Rig, project: &str, mark: u64, fresh: bool) {
     let said = rig.event("system.started", |event| event.seq > mark).await.seq;
     let finished = |id: String, flow: &'static str, after: u64| {
         rig.event("run.finished", move |event| {

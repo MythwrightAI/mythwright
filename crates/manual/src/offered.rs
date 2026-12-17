@@ -40,6 +40,7 @@ const OFFERED: &[&str] = &[
     "runs",
     "run",
     "logs",
+    "memory",
     "actions",
     "example",
     "examples",
@@ -103,7 +104,7 @@ const REFUSED: &[(&[&str], &str)] = &[
     (&["docs", "store", "credential"], "works on this machine and not in the factory"),
     (&["register", "login", "logout"], "signs this machine in or out"),
     (
-        &["key", "keys", "invite", "tier", "member", "members"],
+        &["key", "keys", "invite", "member", "members"],
         "hands out credentials, says who opens what or changes what the installation is",
     ),
     (

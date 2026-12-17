@@ -296,6 +296,7 @@ pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -
         kind: kind.into(),
         default,
         sentence: sentence.into(),
+        label: String::new(),
         choices: Vec::new(),
         optional: false,
     }

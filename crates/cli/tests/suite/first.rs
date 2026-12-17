@@ -6,7 +6,7 @@
 
 use crate::{Rig, run_in, scratch};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -59,6 +59,27 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
     let back = rig.run(&["trash", "restore", trashed]).await.ok();
     assert!(back.starts_with("gave back project `Plain`"), "{back}");
     assert!(rig.run(&["project", "list"]).await.ok().contains("plain"));
+    // Who made each, through which door, and a name that is taken refused (card 1462).
+    let who = rig.run(&["project", "list", "--who"]).await.ok();
+    let plain = who.lines().find(|line| line.starts_with("plain")).unwrap_or_default();
+    assert!(plain.contains(" by user:") && plain.ends_with("through the command line"), "{who}");
+    let taken = rig.run(&["project", "create", "--bare", "Plain"]).await;
+    assert_ne!(taken.code, 0);
+    let taken = taken.err;
+    assert!(taken.contains("there is already a project Plain (`plain`"), "{taken}");
+    // Removed whole, and given back as one (card 1463).
+    let look = rig.run(&["project", "remove", "plain", "--look"]).await.ok();
+    assert!(
+        look.starts_with("removing plain would take away\n  no running")
+            && look.trim_end().ends_with("nothing was changed"),
+        "{look}"
+    );
+    let removed = rig.run(&["project", "remove", "plain"]).await.ok();
+    let (_, trashed) = removed.split_once("into the Trash as `").unwrap_or_else(|| panic!("{removed}"));
+    let trashed = trashed.split('`').next().unwrap();
+    assert!(!rig.run(&["project", "list"]).await.ok().contains("plain"));
+    rig.run(&["trash", "restore", trashed]).await.ok();
+    assert!(rig.run(&["project", "list"]).await.ok().contains("plain"));
     // Kept for nought days, a project is forgotten as it always was.
     rig.run(&["trash", "--keep", "0"]).await.ok();
     assert_eq!(
@@ -67,7 +88,7 @@ async fn forgetting_a_project_says_what_still_runs_for_it_and_what_stops_each() 
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_things_anybody_types_each_have_help_of_their_own() {
     let dir = scratch("first-help");
     let cli = brand::CLI;
@@ -121,7 +142,7 @@ async fn the_first_things_anybody_types_each_have_help_of_their_own() {
 /// one is the system's shell, which is found whatever the path says: run
 /// there, this would open a browser on whoever runs the tests.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn open_says_where_the_client_is_whether_or_not_a_browser_comes_up() {
     let dir = scratch("open");
     let nothing = dir.join("nothing-to-run");

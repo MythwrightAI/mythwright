@@ -38,3 +38,9 @@
 .conductor-decided, .conductor-when { flex: none; }
 .conductor-command { justify-content: flex-start; max-width: 100%; min-width: 0; overflow: hidden; }
 .conductor-command code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Activity's Agent requests, and an agent's Asked of it in the drawer (card 1461): the factory's table, how long it keeps them under it. */
+.agent-requests-page { display: grid; gap: 12px; min-width: 0; }
+.agent-requests-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--dim); }
+.agent-requests-kept label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; }
+.agent-requests-kept input { width: 6em; }

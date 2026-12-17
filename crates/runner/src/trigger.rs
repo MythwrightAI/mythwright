@@ -39,11 +39,13 @@ use crate::engine::{Engine, Live};
 use crate::run::{self, RunCx};
 use crate::turns::Again;
 use before::Behind;
+use held::Kept;
 use runs::written::{Ends, Written};
 
 mod at;
 mod before;
 mod heard;
+mod held;
 mod places;
 mod polled;
 mod started;
@@ -572,12 +574,12 @@ impl Handler {
         // place is left just before it, as everything earlier was handed
         // over or was not its, and in every other journal where it had got
         // to. Nothing where a handler that came back has its place.
-        let back = self.heard.back.clone();
+        let (back, engine) = (self.heard.back.clone(), self.engine.clone());
         let hand_back = async |inbox: &Inboxes, saved: &mut HashMap<String, u64>, of: &Journal, seq: u64| {
             if !back.is_cancelled() {
                 let before = seq.saturating_sub(1);
                 if before > saved.get(of.name()).copied().unwrap_or(0) {
-                    let _ = store.set_place(id, name, of.name(), before).await;
+                    let _ = engine.tried(|| store.set_place(id, name, of.name(), before)).await;
                 }
                 keep(inbox, saved, 1, of.name()).await;
             }
@@ -731,7 +733,7 @@ impl Handler {
                 (None, None) => journal.last_seq(),
             };
             if fresh.is_some() || (kept.is_none() && somewhere) {
-                let _ = store.set_place(id, name, journal.name(), cursor).await;
+                let _ = self.engine.tried(|| store.set_place(id, name, journal.name(), cursor)).await;
             }
             saved.insert(journal.name().to_string(), cursor);
             let listened = self.engine.inner.delivery.of(&journal).listen(&self.engine, wanted(cursor));
@@ -753,7 +755,8 @@ impl Handler {
     /// to be come back to when the conductor next starts.
     async fn refuse(&self, journal: &Journal, event: &Event, chain: Chain, place: u64) {
         let (id, name) = (&self.live.id, &self.trigger.name);
-        let _ = self.engine.inner.store.set_place(id, name, journal.name(), place).await;
+        let store = &self.engine.inner.store;
+        let _ = self.engine.tried(|| store.set_place(id, name, journal.name(), place)).await;
         let within_ms = (self.engine.own().now_ms() - chain.since).max(0);
         let error = format!(
             "this `{topic}` is the {depth}th in a chain of events each said while the one before was being \
@@ -861,13 +864,14 @@ impl Handler {
         self.begin(event, heard_in, seq, None).await;
     }
 
-    /// [`Handler::start`], for what a poll `read` too where one did, which
-    /// is kept as what it last read in the write that makes the run.
+    /// [`Handler::start`], for what a handler that goes by the clock `kept`
+    /// too where it does (what a poll read, the time an `at:` fires for),
+    /// kept beside its instance in the write that makes the run.
     /// Whether what set it off is done with: begun, or turned down by its
     /// `when`; not where nothing was begun because the handler was ended
     /// or told to take no more, or the run could not be written, which
     /// leaves it to be come to again.
-    async fn begin(&mut self, event: Value, heard_in: &Journal, seq: u64, read: Option<&Value>) -> bool {
+    async fn begin(&mut self, event: Value, heard_in: &Journal, seq: u64, kept: Option<Kept<'_>>) -> bool {
         // One that takes its turn by a key is written down first and waits
         // for its turn afterwards (below): this handler must not wait with
         // it, or what comes to every other key would.
@@ -890,8 +894,9 @@ impl Handler {
             (None, None) => false,
         };
         if turn.is_some() && passed_by() {
-            if let Some(read) = read {
-                let _ = self.engine.own().kv_set(runs::beside::POLL, &self.memory(), read).await;
+            if let Some((beside, value)) = kept {
+                let (own, memory) = (self.engine.own(), self.memory());
+                let _ = self.engine.tried(|| own.kv_set(beside, &memory, value)).await;
             }
             return true;
         }
@@ -905,10 +910,11 @@ impl Handler {
             return false;
         }
         // The daemon is draining to stop: nothing new is begun, and this
-        // handler takes nothing more. The event has no run and its place
-        // has not moved, so the next daemon hands it over again.
+        // handler takes nothing more. The event has no run, and neither its
+        // place nor what a clock's handler keeps has moved, so the next
+        // daemon hands it over again.
         if self.engine.holds_new_work() {
-            return std::future::pending().await;
+            return self.held("run").await;
         }
         let journal = self.engine.own();
         let run = RunInfo {
@@ -924,11 +930,12 @@ impl Handler {
             finished: None,
             steps: Vec::new(),
             archived: None,
+            unwritten: None,
         };
         let id = run.id.clone();
         let store = &self.engine.inner.store;
-        let written = match read {
-            Some(read) => store.insert_polled_run(run, &self.memory(), read).await,
+        let written = match kept {
+            Some((beside, value)) => store.insert_run_beside(run, beside, &self.memory(), value).await,
             None => store.insert_triggered_run(run, &self.trigger.name, heard_in.name(), seq).await,
         };
         if written.is_err() {

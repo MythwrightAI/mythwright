@@ -60,6 +60,8 @@ export interface GraphParam {
   description: string | null;
   /** The values it may have, when the blueprint says which; otherwise none. */
   choices: Json[];
+  /** What a person reads it as, where its blueprint says (card 1572); its name otherwise. */
+  label?: string | null;
 }
 export interface Graph {
   name: string;

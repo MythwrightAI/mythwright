@@ -35,7 +35,7 @@ impl Store {
                      WHERE id = ?1",
                     params![id, named, definition.revision, text, now],
                 )?;
-                said(writing, says)
+                said(writing, &says)
             })
             .await
             .map(|_| ())
@@ -69,7 +69,7 @@ impl Store {
                     params![id, note, now],
                 )?;
                 if written == 1 {
-                    said(writing, says)?;
+                    said(writing, &says)?;
                 }
                 Ok(())
             })

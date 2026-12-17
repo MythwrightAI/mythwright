@@ -604,9 +604,10 @@ the stand-in program (`crates/hosting/standin`).
 
 | File | Told | Blanks |
 |---|---|---|
-| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `docs` `allowed` `steps` `standing` |
+| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `memory` `docs` `allowed` `steps` `standing` |
 | `brief/place.md`, `brief/place-project.md` | where it works | `cwd` `project`; `project` |
 | `brief/keys.md` | the keys it is handed, by variable | `keys` |
+| `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
@@ -730,6 +731,15 @@ the stand-in program (`crates/hosting/standin`).
   wrapper work goes before that wait.
 - Whether such a program can be taken up is decided in one place
   (`kept::KeptProgram::is_there`): alive first, then how it ended.
+
+**What a program may use of memory** (`hosting::memory`, card 1519). Every
+program started is placed in a group of its own before it starts anything:
+a kept one by its wrapper before it is told to go (`KeptProgram::started`),
+any other as it is started, with what it started in that moment. New code
+that starts a program calls `Memory::place` with its number and says whose it
+is (`Hosting::owns`). `Memory::ended` says why one was ended, for whoever says
+how it ended. A service's health check and the factory's own git are not
+placed. A turn's brief says its limit (`brief/memory.md`).
 
 ## Git
 
@@ -964,6 +974,11 @@ external agent is in a kept channel as a person is.
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
   left in hand for it. The one exception is a seat (below).
+- **What a list says it is doing** (`externalDoing` and `inHand` in `ui/src/external.ts`, card 1459): the
+  cards given to it in Doing, the column a card is worked in, the one changed last named first (`working
+  on shop-9 and 2 more`). Review, Staging and every column after wait on somebody else, so an agent with
+  cards only there reads as it stands (`joined · connected`), not working. A board with no Doing counts
+  what is past its first column and before its last.
 - **What names nobody, where it is the one talked to** (`heard.rs`,
   `Agents::tell_heard` in `external.rs`, card 1373): a person's message
   naming nobody goes to its box where a started agent's would be a turn: in
@@ -1008,6 +1023,16 @@ external agent is in a kept channel as a person is.
   (`StopOnDrop`), a card moved away, a council decided, the agent stopped
   (`on_stop: fail`). Tests: the agents suite's `seats.rs`, the API suite's
   `seatedout.rs`.
+- **Any step's work may be an external agent's, and it is reminded once**
+  (card 1421). `agent.task` with `external` and `work` says what the line
+  asks in place of a seat (`work step 1 of 3 of Brief, Spec`), as
+  `std/guided-step` does. Once three quarters of a seat's time have gone by
+  with it still waiting, its agent is reminded in its box
+  (`seated::NUDGED_AT`): a line of its own, `why: nudged`, said by the turn
+  as `<turn>:nudged`, so a daemon started again past that point says it once.
+  A step that ends on a page or a file (`ends` of its row) tells its agent
+  with `inbox.tell` and waits for the change, asking no answer. Tests: the
+  API suite's `guidedout.rs`.
 - **A seat may be kept off the program that did the work**
   (`program_apart` of `agent.task`, `chosen::Apart`, card 1337): the
   worker by name (or `agent:<name>`, as a card's assignee says it), its
@@ -1112,6 +1137,29 @@ external agent is in a kept channel as a person is.
   connected` or `away, last connected …`. Removing forgets the in-memory count
   before the credential goes (so its stream closing writes nothing) and the
   `kv` row in its write; a copy forgets the namespace.
+- **Working** (`crates/agents/src/connected.rs`, card 1490, decision 0045): an
+  external agent with no stream open is working where it asked anything under
+  its own credential within the factory's `agent.active_for` (15 min unless
+  said, `0s` for never, a day at most; `kv` `agent.settings`/`active_for`,
+  `crates/agents/src/activefor.rs`, `GET`/`PUT
+  /api/agents/presence/active-for`, `mw agent active-for`, by whoever holds
+  `agents:write` and never an external agent; the row and
+  `agent.active_for.set` one write, holding at once). Every request the API
+  lets in is counted (`api::state::who` calls `Agents::worked`, memory only);
+  the event stream is not (`who_as_is`), opening it being connected. The
+  first request of an agent neither connected nor working is one write
+  through the same queue: `kv` `agent.worked`/`<name>` `{ since }` and
+  `agent.slot.working`. One task per working agent (`Presence::watch`) waits
+  on the journal's clock for `agent.active_for` past its last request, again
+  from a later one, then writes `{ since, left }` and `agent.slot.away` with
+  `worked: true`. A stream opened while it works is connected, the work row
+  closed in that write; a last stream whose grace runs out leaves it working
+  (`agent.slot.working` with `left`) only where it asked after that stream
+  closed (`closed` forgets what it asked while connected). A stop
+  in order says it away with the connected; stopping the agent ends it at
+  once. `Standing` says `working` (its last request) and `last_worked`; the
+  client's `presenceOf`, `isAway`, `markOf` and `agentSaid` and `agent list`
+  say `working`. A copy and removing forget `agent.worked`.
 - **Said to whoever names it while it is away** (`crates/agents/src/away.rs`,
   card 1156, E4 of `docs/design/external-agents.md`): where `tell_named` has
   just told it a message names it and nothing is connected under its
@@ -1133,7 +1181,7 @@ external agent is in a kept channel as a person is.
   while it is away is said in its thread with no note after it; and only for
   a message said while this daemon has been counting who is connected (its
   `ts` not before `Presence::began`): a message heard again after a stop gets
-  none. Nor where it is connected, or left after the message was said, or
+  none. Nor where it is connected or working, or left (or last worked) after the message was said, or
   was within its grace then (`Presence::there_at`; the listener may come to
   a message a moment after it was said): it was there to be told. The note names it without `@`, so it tells nobody and asks nobody.
   The client says `away` under it in each `@` list (`under`'s `away`,
@@ -1268,6 +1316,12 @@ external agent is in a kept channel as a person is.
   projects in panel order, the factory's own last under every narrowing
   (they work for any workspace, card 870), stopped agents last. A check reading every agent picks All
   workspaces (`agentsPage` in `ui/scripts/apart.mjs`).
+- A project's team is no part of a band (card 1460). A fleet agent's line names the team row it was
+  brought up by (`TeamRowLink` in `views/teamrows.tsx`, `teamRowOf` in `ui/src/teamcount.ts`), and
+  its name opens the row. How many each row asks for is changed in the page's drawer (`views/membersdrawer.tsx`).
+- The drawer is opened by the gear at the page's head and by Settings beside Add or invite an agent.
+  Its Settings tab has one section, Team: each project's kinds of agent, a line each, with the model,
+  how many run of how many are asked, and the count changed in place. A row asking for none is folded.
 - What an agent is doing is `doingNow` (`ui/src/doing.ts`), from turn events
   read once with `Arriving` and followed after; a kept channel's turn shows
   the agent idle to outsiders.
@@ -1381,10 +1435,15 @@ external agent is in a kept channel as a person is.
   `agents:read` and `agents:write`; 1 to 3,650): as a row is added, at most once an hour, rows last written before
   then go to the Trash a window of a thousand at a time (`Collections::expire`), said `agent.requests.expired`. No
   timer: a factory nobody asks anything keeps its old rows until the next ask.
-- **In the client** it is the Members page's third tab, Agent requests (`views/agentrequests.tsx`, `/#/members/requests`),
-  the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views All and
-  By agent, and how long rows are kept under it, changed in place by whoever may change the agents.
-  `agentrequests.mjs` checks it.
+- **In the client** it is Activity's last tab, Agent requests (`views/agentrequests.tsx`, card 1461), beside Processes,
+  Recent runs, Log and History; its address from when it was the Members page's (`/#/members/requests`) opens it there.
+  It is the factory's table drawn by `RecordsView` (filter, sort, group, saved views; read only, `byhand.ts`), its views
+  All and By agent, each newest first (`sorts` on `asked_at`, down), and how long rows are kept under it, changed in place
+  by whoever may change the agents.
+- **Asked of it**: each agent's menu (`agentacts.ts`) and where it is read about (`seen.tsx`) open the same table in the
+  drawer fixed to that agent (`Fixed` of `RecordsView`): a window and its count are held by the line `agent:"agent:<name>"`
+  (`?q=`, which `rows/counted` reads too), and a table read whole is narrowed to the agent's rows in the client.
+  `agentrequests.mjs` checks both.
 
 ## The built-in assistant
 
@@ -1412,6 +1471,10 @@ external agent is in a kept channel as a person is.
   an event waits with its place unmoved (`Engine::hold_new_work`, in
   `Handler::start`); a turn no run asked for (`kind` `message`) is not begun
   (`agents::drained`). A turn a running run asks for is begun.
+- A handler that goes by the clock waits the same way. A poll asks its source
+  nothing, and keeps its last reading. A time of day keeps the time it last
+  fired, since that is written only with the run it begins. Each says so once
+  (`handler.held`), and the next start comes to what it missed.
 - It waits for turns and runs to end, re-checked only on `run.finished` and
   `agent.turn.finished`, under a bound (ten minutes default, a day at most; a
   row of the timers table in `docs/architecture.md`), then stops anyway,

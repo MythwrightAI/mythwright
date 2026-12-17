@@ -1,11 +1,47 @@
 //! What the command line says of the limits a person changes while the
 //! daemon runs: how often work is tried again and how much an agent is
-//! shown, each a setting with what ships as its default.
+//! shown, and how much memory what the factory starts may use, each a
+//! setting with what ships as its default.
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "memory" => format!(
+            "{cli} memory
+{cli} memory all <amount | usual | none>
+{cli} memory each <amount | usual | none>
+
+How much of this machine's memory what the factory starts may use, so that
+one agent's work cannot take all of it and the machine down with it. `all`
+is for everything it starts together; `each` is for each thing it starts (an
+agent's turn, a step, a service, a page's block of code), with everything
+that thing starts in turn. Shared memory is counted. The daemon itself is in
+neither. The same is in System, under Memory. It is for whoever manages the
+factory, holds at once for what runs already, and is kept over a restart.
+
+  {cli} memory all 12GB       at most 12 GB for everything together
+  {cli} memory each 800MB     at most 800 MB for each thing started
+  {cli} memory all usual      what is worked out from the machine again
+
+The usual for everything is half of the machine's memory, less where that
+would leave the system under 4 GB; for each thing it is half of that.
+Where whoever started the daemon holds it to a limit of their own, neither
+is above that one.
+
+Past a limit the system ends what uses the most of what is under it: for
+`each`, a program of that one turn, step or service, and nothing of another.
+Its step or turn says so where it fails, the inbox of the factory's owner
+says it once an hour, and `{cli} memory` lists the last ones. An agent is
+told its limit in its brief. Nothing is swapped to the disk to get round a
+limit.
+
+Limits are held on Linux, by the service manager every user has there
+(systemd, with the `memory` controller handed to its users). On macOS and
+Windows, and on a Linux without that, nothing is held, and `{cli} memory`
+says so and why. A limit is against accident: a program with no wall runs as
+whoever runs the daemon, and could leave it."
+        ),
         "limits" | "limit" => format!(
             "{cli} record set <project>-stages-<n> again_most=2 | {cli} settings apply <project> boards
 {cli} apply --process <the board's std/cards> --param history=60 --param comments=80

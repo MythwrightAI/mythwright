@@ -36,7 +36,6 @@ async fn pins(rig: &Rig, token: &str, channel: &str) -> Vec<String> {
 #[tokio::test]
 async fn a_channels_managers_pin_tabs_for_everybody_in_it_and_each_sees_those_they_may_read() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let (status, made) =
@@ -108,7 +107,6 @@ async fn a_channels_managers_pin_tabs_for_everybody_in_it_and_each_sees_those_th
 #[tokio::test]
 async fn the_tabs_somebody_pins_for_themselves_are_kept_with_their_account_and_nobody_elses() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let mine = json!({
         "tools": ["media", "channel"],

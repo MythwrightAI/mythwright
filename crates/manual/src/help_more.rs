@@ -90,8 +90,11 @@ pub fn analytics() -> String {
 {cli} board activity <project> --views [--since 7d]
 {cli} board activity <project> --counts [--since 7d]
 {cli} board activity <project> --times [--limit N] [--after C]
+{cli} table activity <project> <table> [--by WHO] [--kind K] [--since 7d] [--until T] [--record R] [--limit N] [--before AT]
+{cli} table activity <project> <table> --views|--counts [--since 7d]
 
-A board's Analytics, as its head's Analytics in the client shows it.
+A board's Analytics, as its head's Analytics in the client shows it, and
+any table's with `table activity`, as its Analytics tab shows it.
 
 First, everything that happened to its cards, newest first: each line of
 each card's history (made, moved, finished, given to somebody, labelled,
@@ -128,10 +131,10 @@ cards at a time (100 at most) in the order of their numbers; the line
 after the last says how to read on (--after). The same is on each card,
 in its Stages tab and in `{cli} board path <card> --json` (`times`).
 
-Reading any of it takes what reading the board takes. Any other table's
-is read the same way through the API
-(GET /api/collections/<project>/<table>/activity and .../analytics).
-With --json, exactly what the daemon answered."
+`table activity` reads another table's the same way, held also to what
+happened --until a time and to one --record; --times is a board's alone.
+Reading any of it takes what reading the table takes. With --json,
+exactly what the daemon answered."
     )
 }
 
@@ -423,6 +426,8 @@ pub fn search() -> String {
         "{cli} search <words...> [--kind KIND] [--project P] [--in P] [--limit N]
 {cli} search --settings
 {cli} search --set NAME=VALUE [--set NAME=VALUE]...
+{cli} search --index
+{cli} search --reindex
 
 Searches everything you may read, on this machine: files, documents of a
 library, messages, cards, rows of every table, topics and what was said on
@@ -461,6 +466,12 @@ counts (`kind.card`, ...), what the project looked at counts
 (`recent.weight`, `recent.half_life`), whether words typed wrong are tried
 as near ones (`typos`), and how far a search reads to fill a page for
 somebody who may read little (`most_read`).
+
+`--index` says how far the index is: up to date, or how much of what
+there is it has read; how many things it holds is said only to whoever
+manages the factory. `--reindex` reads everything for search again from
+the start, and returns at once (that takes `search`); a search meanwhile
+finds what has been read so far.
 
   {cli} search checkout kind:card label:ui
   {cli} search --set weight.title=8 --set kind.message=0.5"

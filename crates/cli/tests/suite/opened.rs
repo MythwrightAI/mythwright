@@ -26,7 +26,7 @@ async fn spend(url: &str, link: &str) -> (u16, Value) {
     (status, answer.json().await.unwrap_or_default())
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_start_makes_the_owner_and_signs_its_command_line_in_with_nothing_to_register() {
     // With the workspace of the factory's own parts, which a daemon of
     // these tests is otherwise not given.
@@ -93,7 +93,7 @@ async fn the_first_start_makes_the_owner_and_signs_its_command_line_in_with_noth
     let _ = std::fs::remove_dir_all(elsewhere);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_terminal_signed_in_as_nobody_is_signed_in_as_the_owner_by_this_machine() {
     let daemon = Daemon::start("serve").await;
     daemon.run(&["logout"]).await.ok();

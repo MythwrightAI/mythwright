@@ -58,6 +58,17 @@ export function useKeptRef<T>(name: string, first: T): { current: T } {
 const within = (root: Element): Element[] => [root, ...root.querySelectorAll('*')];
 const sign = (one: Element): string => signOf(one.tagName, one.classList);
 
+/**
+ * Where `part` is among the parts of its kind under `root`, as `within` finds them: asked of the page by a selector of
+ * its tag and its classes, and only what that finds held to its kind. Read of every element as each scroll was heard,
+ * a list of three thousand lines spent 30 ms of script on every step of the wheel, a frame missed each time (card 1442).
+ */
+function nthOf(root: Element, part: Element): number {
+  const kind = sign(part);
+  const like = `${CSS.escape(part.localName)}${[...part.classList].map((one) => `.${CSS.escape(one)}`).join('')}`;
+  return [root, ...root.querySelectorAll(like)].filter((one) => sign(one) === kind).indexOf(part);
+}
+
 /** Where a part that was scrolled is, among what is found now. */
 export function partAt(root: Element, kept: Scrolled): Element | null {
   if (kept.nth < 0) return root;
@@ -141,9 +152,8 @@ export function Returned({ scope, find, children }: { scope: string; find: () =>
     // next may be drawn in the same place.
     const keep = () => {
       for (const [one] of scrolled) if (!root.contains(one)) scrolled.delete(one);
-      const all = within(root);
       for (const [part, was] of scrolled) {
-        if (part !== root) scrolled.set(part, { ...was, sign: sign(part), nth: all.filter((one) => sign(one) === sign(part)).indexOf(part) });
+        if (part !== root) scrolled.set(part, { ...was, sign: sign(part), nth: nthOf(root, part) });
       }
       remember(scope, 'scrolled', [...scrolled.values()].filter((one) => one.top !== 0 || one.left !== 0));
     };

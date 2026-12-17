@@ -2,7 +2,9 @@
 /* At the head, after what it is about: the word with its box, and Unarchive for whoever may; each whole, giving way to nothing. */
 .archived-head { display: inline-flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
 .archived-mark { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: calc(999px * var(--round)); color: var(--dim); font-size: calc(12px * var(--size)); white-space: nowrap; }
-.archived-head button { white-space: nowrap; }
+/* Unarchive's word laid out at a line-height of 1 and centred as a whole, as the buttons at the right of a page's head are
+   (`head.css`): at the usual line-height its letters stood two pixels above the title's (card 1457). */
+.archived-head button { white-space: nowrap; line-height: 1; }
 /* Where the composer was, as wide as it was and where it stood: one line, nothing to type in. */
 .archived-line { box-sizing: border-box; display: flex; align-items: flex-start; gap: 8px; width: min(720px, calc(100% - 40px)); margin: 0 auto 44px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: calc(12px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .archived-line .sign { flex: none; margin-top: 2px; }
@@ -19,3 +21,5 @@
   .channel > .split > .view-head .archived-mark { padding: 2px 6px; }
   .channel > .split > .view-head .archived-word, .channel > .split > .view-head .archived-head button { display: none; }
 }
+/* A search's hit in an archived channel or conversation, said so beside its title (card 1456), never giving way. */
+.hit .hit-archived { flex: none; color: var(--dim); }

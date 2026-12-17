@@ -4,7 +4,7 @@
 use crate::Rig;
 use crate::followed::Following;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_tables_rows_followed_are_printed_then_each_as_it_changes() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop", "--bare"]).await.ok();

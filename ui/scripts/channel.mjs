@@ -126,10 +126,10 @@ try {
   await page.getByRole('button', { name: 'Add agent', exact: true }).click();
   await page.getByText('builder is listening').waitFor();
 
-  // A human: on the free plan there is nobody to add, and it says what would change that.
+  // A human: nobody else has an account yet, so an invitation is offered, with no plan to choose first (card 1535).
   await add('A person');
   await adding.getByText('Nobody else has an account here yet.').waitFor();
-  await adding.getByText('The free plan is for one person.').waitFor();
+  await adding.getByRole('button', { name: 'Make an invitation', exact: true }).waitFor();
   await page.screenshot({ path: `${out}/channel-2-human.png` });
   await adding.getByRole('button', { name: 'Done' }).click();
 
@@ -889,7 +889,7 @@ try {
     const offers = page.getByRole('listbox', { name: 'What conductor takes' });
     await offers.waitFor();
     const offered = async () => (await offers.getByRole('option').locator('code').allInnerTexts()).map((one) => one.trim());
-    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 41 && (await offered()).includes('approve <ask>') && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
+    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 47 && (await offered()).includes('project build <project>') && (await offered()).includes('approve <ask>') && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
     await page.keyboard.type('bo');
     expect(`what is typed to narrow them, got ${(await offered()).join(' | ')}`, (await offered()).join(' | ') === 'board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]... | board move <card> <column> [--note TEXT] [--give N] | board give <card> <agent>|<person>|nobody | board set <card> <field=value>... | board press <card> <action> [--back] | board history <card> | board cost <card>');
     await page.screenshot({ path: `${out}/channel-20-conductor-offers.png` });

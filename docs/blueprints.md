@@ -209,7 +209,7 @@ saying which.
 | `name` | What it is called: a word with no `/`, or the name of one that ships (`std/lane-round`), which it then stands in for ([below](#making-one-that-ships-your-own)). |
 | `version` | Which meaning this is; the hash of its text where it says none. |
 | `description` | What it is for, in a sentence: `mw blueprint show` says it first. |
-| `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below). |
+| `takes` | Its settings, each `{ name, kind, default, sentence }`, read as `view.about` (below); a `label` says what its Settings ask it as, in words. |
 | `hears` | For one that stands and waits: the events, time of day or `poll` it is begun for (below). |
 | `does` | The actions it may decide, by name (`mw actions` lists them; below). |
 | `holds` | What it may use beyond what its actions take, at the most (`board`, `agents`, `shell`): each step is refused, as it is decided, where whoever started it lacks what that step takes. |
@@ -324,7 +324,8 @@ applied: `mw apply`, applying a process again, a step that calls or
 starts one (as whoever applied the blueprint the step is of), what a
 fleet's rows and an agent's slot start, and what is started again after
 a restart. What the blueprint's steps take is held on top, step by step,
-and so is what its meta `requires`, before anything is started. One that
+and so is what its meta `requires`, before anything is started: refused, it
+names each scope lacking and the command that gives it. One that
 calls another needs that one's too.
 
 ### Starting one by hand
@@ -818,6 +819,7 @@ How to read the tables:
 | `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `collection.ensure` | `fields.*.eases` | object | for a choice or a flag whose value has a person asked, which way it goes that has fewer asked, and what that takes: `from`, the values that have one asked, left for any that is none of them; `to`, those that have nobody asked, come to from any other; and `takes`, a scope or a list of them (`eases: { to: [false], takes: gates:write }`). Having more people asked takes what changing the record does |
 | `collection.ensure` | `fields.*.button` | any | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer; a list of them for several buttons side by side in each cell, each with its own words |
 | `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
 | `collection.ensure` | `fields.*.button.label` | string | the words on it: its column's heading where none |
@@ -922,6 +924,7 @@ How to read the tables:
 | `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `record.add` | `declaring.*.eases` | object | for a choice or a flag whose value has a person asked, which way it goes that has fewer asked, and what that takes: `from`, the values that have one asked, left for any that is none of them; `to`, those that have nobody asked, come to from any other; and `takes`, a scope or a list of them (`eases: { to: [false], takes: gates:write }`). Having more people asked takes what changing the record does |
 | `record.add` | `declaring.*.button` | any | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer; a list of them for several buttons side by side in each cell, each with its own words |
 | `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
 | `record.add` | `declaring.*.button.label` | string | the words on it: its column's heading where none |

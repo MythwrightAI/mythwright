@@ -58,7 +58,8 @@ impl Topics {
     /// "history" }] }`, an answer `{ "choice", "by", "who", "at" }` or null, and the history oldest first.
     pub async fn decided(&self, named: &str, by: &Principal) -> Result<Value> {
         let record = self.page(named, by).await?;
-        let blocks = decide::decides(&Topic::read(&record.data).body);
+        let most = self.studio.channels.decide_limits().await?.most;
+        let blocks = decide::decides_within(&Topic::read(&record.data).body, most);
         let page = record.id.clone();
         let kept = self
             .journal
@@ -106,7 +107,9 @@ impl Topics {
         crate::not_a_part(&found)?;
         let (table, record) = self.studio.collections.record(&found.id).await?;
         let title = Topic::read(&record.data).title;
-        let wanted = decide::decide_of(&Topic::read(&record.data).body, block).map_err(Error::invalid)?;
+        let most = self.studio.channels.decide_limits().await?.most;
+        let wanted =
+            decide::decide_of_within(&Topic::read(&record.data).body, block, most).map_err(Error::invalid)?;
         if let Some(wrong) = &wanted.wrong {
             return Err(Error::invalid(format!("`{block}` cannot be answered as it is written: {wrong}.")));
         }
@@ -238,6 +241,7 @@ impl Topics {
             "asks": block.asks,
             "many": block.many,
             "wrong": block.wrong,
+            "groups": block.groups.iter().map(|one| json!({ "name": one.name, "choices": one.choices })).collect::<Vec<_>>(),
             "answer": answer,
             "history": said,
         })

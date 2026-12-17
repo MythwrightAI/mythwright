@@ -75,7 +75,6 @@ async fn choose(rig: &Rig, token: &str, kind: &str, body: Value) -> (StatusCode,
 async fn a_card_added_by_somebody_else_is_told_in_the_inbox_of_a_member_of_its_project_once_and_nobody_elses()
 {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, odo) =
         (person(&rig, "Mira").await, person(&rig, "Nell").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
@@ -140,7 +139,6 @@ steps:
 #[tokio::test]
 async fn a_notice_of_a_row_of_a_private_table_is_told_nobody_who_cannot_read_it() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let (shop, talk) = project_with(&rig, "Shop", &mira).await;
     say(&rig, &nell.token, &talk, json!({ "body": "me too" })).await;
@@ -185,7 +183,6 @@ async fn a_notice_of_a_row_of_a_private_table_is_told_nobody_who_cannot_read_it(
 #[tokio::test]
 async fn the_works_news_is_told_only_once_turned_on_for_a_person_a_project_and_everybody() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
 
@@ -322,7 +319,6 @@ async fn a_kind_is_checked_against_what_its_event_carries_and_one_that_ships_is_
 #[tokio::test]
 async fn a_notice_is_a_line_of_the_inbox_read_put_away_and_saved_as_any_and_counted_with_them() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
     choose(&rig, &mira.token, "card.added", json!({ "told": true })).await;
@@ -386,7 +382,6 @@ async fn a_notice_is_a_line_of_the_inbox_read_put_away_and_saved_as_any_and_coun
 #[tokio::test]
 async fn a_kind_turned_off_puts_nothing_in_the_inbox_and_turned_on_again_it_does() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, odo) =
         (person(&rig, "Mira").await, person(&rig, "Nell").await, person(&rig, "Odo").await);
     let (shop, talk) = project_with(&rig, "Shop", &mira).await;
@@ -428,7 +423,6 @@ async fn a_kind_turned_off_puts_nothing_in_the_inbox_and_turned_on_again_it_does
 #[tokio::test]
 async fn what_the_bell_kept_is_carried_into_the_inbox_unread_and_put_away_as_it_was_and_nothing_is_lost() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
     choose(&rig, &mira.token, "card.added", json!({ "told": true })).await;
@@ -492,7 +486,6 @@ async fn what_the_bell_kept_is_carried_into_the_inbox_unread_and_put_away_as_it_
 #[tokio::test]
 async fn a_factory_whose_kinds_shipped_on_is_carried_to_the_new_ones_and_what_a_person_said_stays() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     project(&rig, "Shop", &mira).await;
     // As a program from before card 760 left them: every kind that ships on, written by nobody.
@@ -548,7 +541,6 @@ async fn rung_of(rig: &Rig, token: &str, owner: &str, kind: &str, after: u64) ->
 #[tokio::test]
 async fn a_new_version_running_is_told_in_everybodys_inbox_once_and_opens_what_is_new() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let owner = rig.call(Method::GET, "/api/me", Some(&rig.token), None).await.1["actor"]
         .as_str()

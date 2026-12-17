@@ -64,6 +64,26 @@ impl Handles {
         Ok(implied)
     }
 
+    /// The keys among `keys` that name a channel drawn in no tree, by itself or by a link to it: an archived one (card
+    /// 1456: 83 archived conversations, and an archived channel, filled the owner's panel), and a conversation (card
+    /// 1482). An archived channel is listed where archived things are asked for (the Archived part of the channels and
+    /// of the inbox), and is back where it stood once it is given back; a conversation is the inbox's, listed there by
+    /// its subject. Both are found by search and by their address. Asked once, of the channels `by` reads: one they
+    /// read none of is none of theirs to draw either.
+    async fn drawn_nowhere(&self, keys: &[String], by: &Principal) -> HashSet<String> {
+        let of_channel = |key: &str| link_of(key).unwrap_or(key).starts_with("channel:");
+        if !keys.iter().any(|key| of_channel(key)) {
+            return HashSet::new();
+        }
+        let read = self.studio.channels.readable(by).await.unwrap_or_default();
+        let gone: HashSet<String> = read
+            .into_iter()
+            .filter(|channel| channel.archived.is_some() || channel.conversation)
+            .map(|channel| format!("channel:{}", channel.id))
+            .collect();
+        keys.iter().filter(|key| gone.contains(link_of(key).unwrap_or(key))).cloned().collect()
+    }
+
     /// Whether `by` may follow what `key` names.
     async fn follows(&self, key: &str, by: &Principal) -> bool {
         match address_of(key) {
@@ -79,9 +99,11 @@ impl Handles {
         let id = self.studio.workspaces.get(workspace).await?.id;
         let kept = self.kept(&id).await?;
         let implied = self.implied(&id).await?;
+        let keys: Vec<String> = kept.things().into_iter().chain(implied.iter().cloned()).collect();
+        let nowhere = self.drawn_nowhere(&keys, by).await;
         let mut may = HashSet::new();
-        for key in kept.things().into_iter().chain(implied.iter().cloned()) {
-            if self.follows(&key, by).await {
+        for key in keys {
+            if !nowhere.contains(&key) && self.follows(&key, by).await {
                 may.insert(key);
             }
         }

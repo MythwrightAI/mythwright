@@ -84,6 +84,16 @@ pub const ALL: &[Gate] = &[
         run: crate::glossary::glossary,
     },
     Gate {
+        name: "headless",
+        slow: false,
+        why: "everything the client does, a person or an agent does from a terminal by a named command, which \
+              is a door to the same route and adds no rule of its own; a route the client calls that no command \
+              sends is listed in docs/api/headless.md with why (the client's own plumbing, served to a browser \
+              only, reached another way, or still to close), what is still to close only shrinks, and what the \
+              client keeps in the browser alone is listed with what it is",
+        run: headless,
+    },
+    Gate {
         name: "prose",
         slow: false,
         why: "the public guides and the index of the documents are what somebody new reads first, and a paragraph \
@@ -604,6 +614,66 @@ fn size(repo: &Repo, _: &Scope) -> GateResult {
 /// The release notes are what each release said, and are not rewritten.
 const PROSE_ROOM: &[(&str, usize)] =
     &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 10)];
+
+/// How many routes the client calls are listed as still to close in `docs/api/headless.md`: lowered as each is
+/// given its command, never raised.
+const HEADLESS_ROOM: usize = 53;
+
+/// Every route the client calls, held to a command that sends it or a row of `docs/api/headless.md`.
+fn headless(repo: &Repo, _: &Scope) -> GateResult {
+    let files = repo.files();
+    let read = |wanted: &dyn Fn(&str) -> bool| -> Vec<(String, String)> {
+        files
+            .iter()
+            .filter(|file| wanted(file))
+            .filter_map(|file| repo.read(file).map(|text| (file.clone(), text)))
+            .collect()
+    };
+    let client = read(&|file| {
+        file.starts_with("ui/src/")
+            && (file.ends_with(".ts") || file.ends_with(".tsx"))
+            && !file.contains(".test.")
+    });
+    let commands = read(&|file| {
+        (file.starts_with("crates/cli/src/") || file.starts_with("crates/commanded/src/"))
+            && file.ends_with(".rs")
+    });
+    let guides: Vec<String> =
+        ["docs/api/routes.md", "docs/api.md"].iter().filter_map(|file| repo.read(file)).collect();
+    let guides: Vec<&str> = guides.iter().map(String::as_str).collect();
+    let reached = xtask::headless::reached(&guides, &client, &commands);
+    let keeping = client
+        .iter()
+        .filter(|(_, text)| xtask::headless::keeps_in_the_browser(text))
+        .map(|(file, _)| file.clone())
+        .collect();
+    // The words the command line answers to, as its dispatch quotes them.
+    let words = repo
+        .read("crates/cli/src/main.rs")
+        .map(|text| {
+            xtask::lexed::lexed(&text, xtask::lexed::Language::Rust)
+                .literals
+                .iter()
+                .filter_map(xtask::lexed::Literal::text)
+                .collect()
+        })
+        .unwrap_or_default();
+    let Some(list) = repo.read(xtask::headless::FILE) else {
+        return Err(vec![format!(
+            "{} is not there: it lists each route the client calls that no command sends, with why",
+            xtask::headless::FILE
+        )]);
+    };
+    let cli = repo.brand("cli").unwrap_or_default();
+    xtask::headless::judged(&xtask::headless::Judged {
+        reached: &reached,
+        list: &list,
+        keeping: &keeping,
+        commands: &words,
+        cli: &cli,
+        room: HEADLESS_ROOM,
+    })
+}
 
 /// The index of the documents and every public guide, held to `PROSE_ROOM`.
 fn prose(repo: &Repo, _: &Scope) -> GateResult {

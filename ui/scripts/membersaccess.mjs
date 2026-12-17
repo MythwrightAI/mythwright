@@ -56,7 +56,6 @@ const asked = async (who, path) => JSON.parse((await who('api', 'GET', path)).st
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('workspace', 'create', 'Front');
   await cli('project', 'create', 'shop', '--bare');
   await cli('project', 'create', 'depot', '--bare', '--workspace', 'front');

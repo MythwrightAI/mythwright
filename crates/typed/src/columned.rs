@@ -142,6 +142,9 @@ pub fn said(one: &Value) -> String {
     if let Some(label) = one["label_chosen"].as_str() {
         lines.push(format!("called: {label}"));
     }
+    if let Some(icon) = one["icon_chosen"].as_str() {
+        lines.push(format!("icon: {icon}"));
+    }
     if let Some(file) = one["file_chosen"].as_bool() {
         lines.push(format!("opens a file: {}", if file { "yes" } else { "no" }));
     }

@@ -156,7 +156,7 @@ impl Collections {
                 .db()
                 .call(move |connection| {
                 connection
-                    .prepare("SELECT seq, ts, topic, actor, who, said, data FROM record_history WHERE record = ?1 ORDER BY seq")?
+                    .prepare_cached("SELECT seq, ts, topic, actor, who, said, data FROM record_history WHERE record = ?1 ORDER BY seq")?
                     .query_map([&record], |row| {
                         Ok(Line {
                             seq: row.get::<_, i64>(0)? as u64,
@@ -318,7 +318,7 @@ impl Collections {
         let record = record.to_string();
         let found = self.rows(project).db().call(move |connection| {
             let mut asked =
-                connection.prepare("SELECT who FROM record_history WHERE record = ?1 AND seq = ?2")?;
+                connection.prepare_cached("SELECT who FROM record_history WHERE record = ?1 AND seq = ?2")?;
             let mut rows = asked.query_map(params![record, seq as i64], |row| row.get::<_, String>(0))?;
             rows.next().transpose()
         });
@@ -339,7 +339,7 @@ impl Collections {
     ) -> Option<String> {
         let record = record.to_string();
         let found = self.rows(project).db().call(move |connection| {
-            let mut asked = connection.prepare(
+            let mut asked = connection.prepare_cached(
                 "SELECT actor, data FROM record_history WHERE record = ?1 AND seq = ?2 AND topic = ?3",
             )?;
             let mut rows = asked

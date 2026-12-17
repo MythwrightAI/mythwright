@@ -42,6 +42,8 @@ pub async fn keep(journal: Journal) {
             // old, as the factory's does.
             let mut taken = Ok(0);
             for each in journal.every() {
+                // Asked again in an hour, and by the next that is taken.
+                let _ = each.let_go_of_taken().await;
                 let done = each.prune_events(now - KEEP_EVENTS_MS, KEEP_EVENTS_MIN).await;
                 taken = taken.and(done);
             }

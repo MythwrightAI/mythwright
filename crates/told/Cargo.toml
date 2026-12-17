@@ -28,6 +28,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 studio = { workspace = true }
 talk = { workspace = true }
+typed = { workspace = true }
 tokio = { workspace = true }
 
 [[test]]

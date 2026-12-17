@@ -31,7 +31,7 @@ impl Store {
                 params![id, by, was],
             )?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });
@@ -57,7 +57,7 @@ impl Store {
                 params![id, decided, supervisor],
             )?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });

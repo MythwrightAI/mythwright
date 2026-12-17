@@ -19,6 +19,7 @@ pub mod cover;
 pub mod decide;
 pub mod held;
 pub mod laid;
+pub mod libraries;
 pub mod linked;
 pub mod page;
 pub mod styled;

@@ -138,7 +138,8 @@ async fn a_library_is_called_by_its_project_wherever_it_is_named_so_that_no_two_
     assert_eq!(rig.read("/api/pages/till-docs").await["page"]["data"]["title"], "Till Docs");
     let linking = rig.read(&format!("/api/pages/{topic}/linked")).await;
     assert_eq!(linking["linked"][0]["wiki"]["title"], "Shop Docs", "{linking}");
-    let (_, said) = asked(&rig, Method::POST, "/api/pages/till-docs/move", json!({ "under": null })).await;
+    let (_, said) =
+        asked(&rig, Method::POST, &format!("/api/pages/{topic}/move"), json!({ "under": "till-docs" })).await;
     assert!(said.contains("is a project's library, `till`'s"), "{said}");
 
     // The project called something else is what they are called by then: their ids, and their files, stay.

@@ -245,15 +245,28 @@ pub async fn whoami(client: &Client) -> Result<(), String> {
     Ok(())
 }
 
+/// Who made a project, when and through which door, as `project list --who` says it: what was not kept of one made
+/// before it was, said so.
+fn made(project: &Value) -> String {
+    let when = project["created"].as_i64().map(kernel::flags::moment_of).unwrap_or_default();
+    match (text(project, "made_by"), text(project, "made_through")) {
+        ("", _) => format!("made {when}, by whom not kept"),
+        (by, "") => format!("made {when} by {by}"),
+        (by, door) => format!("made {when} by {by}, through {door}"),
+    }
+}
+
 pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         None | Some("list") => {
+            // With who made each, when, and through which door (card 1462): read before anything is asked.
+            let who = args.has("who");
             let projects = client.get("/api/projects").await?;
             show(client, &projects, || {
                 let rows: Vec<Vec<String>> = list(&projects["projects"])
                     .iter()
                     .map(|project| {
-                        vec![
+                        let mut row = vec![
                             text(project, "id").into(),
                             text(project, "name").into(),
                             text(project, "path").into(),
@@ -261,7 +274,11 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                             // up as it stood, whose own files do not stand
                             // in for the behaviours that ship.
                             if project["trusted"] == false { "not trusted" } else { "" }.into(),
-                        ]
+                        ];
+                        if who {
+                            row.push(made(project));
+                        }
+                        row
                     })
                     .collect();
                 if rows.is_empty() {
@@ -274,6 +291,9 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         Some("environment" | "environments") => return crate::environs::run(client, args).await,
         Some("branches") => return crate::environs::branches(client, args).await,
         Some("git") => return crate::gitseen::run(client, args).await,
+        Some("brief" | "interview" | "team" | "workspace" | "build" | "mode") => {
+            return crate::begunsteps::run(client, args).await;
+        }
         Some("create") => {
             // A setup the factory keeps, by its name, in the place of its default.
             let setup = args.value("setup");
@@ -460,6 +480,32 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 .await?;
             show(client, &moved, || text(&moved, "said").to_string());
         }
+        Some("place") => {
+            let id = args.need(2, "which project")?;
+            let (under, group, top) = (args.value("under"), args.value("group"), args.has("top"));
+            let body = match (under, group, top) {
+                (Some(under), None, false) => json!({ "under": under }),
+                (None, Some(group), false) => json!({ "group": group }),
+                (None, None, true) => json!({}),
+                _ => {
+                    return Err(format!(
+                        "say one place for `{id}`: `--under <project>`, `--group <name>` or `--top` \
+                         (`{} help project`)",
+                        brand::CLI
+                    ));
+                }
+            };
+            let placed = client.post(&format!("/api/projects/{id}/place"), body).await?;
+            show(client, &placed, || {
+                let (under, group) = (text(&placed, "under"), text(&placed, "group"));
+                let at = match (under.is_empty(), group.is_empty()) {
+                    (false, _) => format!("under `{under}`"),
+                    (true, false) => format!("in the group {group}"),
+                    (true, true) => "at the top".to_string(),
+                };
+                format!("`{id}` is drawn {at} in the side panel, for everybody; its folder is where it was")
+            });
+        }
         Some("outline") => crate::outlined::outline(client, args).await?,
         Some("tree") => {
             let tree = client.get(&format!("/api/projects/{}/tree", args.need(2, "the project")?)).await?;
@@ -504,9 +550,10 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                 said.join("\n")
             });
         }
+        Some("remove") => return crate::removed::project(client, args).await,
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan, move or forget"
+                "`project {other}` is not a command; try list, create, tree, scan, move, forget or remove"
             ));
         }
     }
@@ -683,6 +730,11 @@ pub async fn processes(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn process(client: &Client, args: &Args) -> Result<(), String> {
+    match args.word(1) {
+        Some("versions") => return commanded::stepped::versions(client, args).await,
+        Some("steps") => return commanded::stepped::steps(client, args).await,
+        _ => {}
+    }
     // `process label <id> +ready -pipeline`: labels added and taken away.
     if args.word(1) == Some("label") {
         let id = args.need(2, "the process's id")?;

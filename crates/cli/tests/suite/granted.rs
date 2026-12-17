@@ -4,7 +4,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_grant_is_given_listed_shown_and_withdrawn_from_the_terminal_and_never_given_by_an_agent() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "orchard"]).await.ok();
@@ -65,7 +65,7 @@ async fn a_grant_is_given_listed_shown_and_withdrawn_from_the_terminal_and_never
     assert!(told.contains("grant give <agent> --channel C --to <member>"), "{told}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_posts_under_a_grant_from_the_terminal_and_read_says_whom_it_was_for() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();
@@ -103,7 +103,7 @@ async fn an_agent_posts_under_a_grant_from_the_terminal_and_read_says_whom_it_wa
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_grant_given_from_the_terminal_ends_when_its_card_reaches_a_value() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();

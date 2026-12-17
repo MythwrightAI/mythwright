@@ -16,6 +16,7 @@ fn usage() -> String {
     format!(
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
+         write <page> [--body TEXT|--file PATH] [--title T] | revisions <page> | linked <page> | \
          discussion <page> on|off | web <page> on|off | branch <page> [list|make <name>|choose <branch>] | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
          decide <page> <block> [<choice>] [--comment TEXT] | blocks <page> [<id>] | move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
@@ -261,7 +262,12 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
             };
             show(client, &moved, || {
                 let under = moved["data"]["parent"].as_str().map_or("the top", |page| page);
+                let library = moved["data"]["kind"] == "library";
                 match (args.has("top") || args.value("under").is_some(), under) {
+                    // A library at the top is listed with the libraries, after the wikis (card 1474).
+                    (true, "the top") if library => {
+                        format!("with the libraries: {}", topics::printed::line(&moved))
+                    }
                     (true, "the top") => format!("a wiki of its own: {}", topics::printed::line(&moved)),
                     (true, page) => format!("under {page}: {}", topics::printed::line(&moved)),
                     (false, _) => topics::printed::line(&moved),
@@ -380,6 +386,9 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                 format!("{visual} taken away, its file into the Trash: {}", topics::printed::line(&gone))
             });
         }
+        Some("revisions") => return crate::revised::revisions(client, args).await,
+        Some("linked") => return crate::revised::linked(client, args).await,
+        Some("write") => return crate::revised::write(client, args).await,
         Some(_) => return Err(usage()),
     }
     Ok(())
@@ -493,17 +502,38 @@ pub(crate) fn decided_line(block: &Value) -> String {
     let answer = &block["answer"];
     let chosen =
         |one: &str| list(&answer["chosen"]).iter().any(|chosen| chosen == one) || answer["choice"] == one;
-    let choices: Vec<String> = list(&block["choices"])
-        .iter()
-        .filter_map(Value::as_str)
-        .map(|one| if chosen(one) { format!("[{one}]") } else { one.to_string() })
-        .collect();
+    let marked = |all: &Value| -> String {
+        list(all)
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|one| if chosen(one) { format!("[{one}]") } else { one.to_string() })
+            .collect::<Vec<_>>()
+            .join(" | ")
+    };
+    // Under headings where it puts its choices under any (card 1479): what stands before the first, then each group.
+    let groups = list(&block["groups"]);
+    let choices = match groups.is_empty() {
+        true => marked(&block["choices"]),
+        false => {
+            let grouped: Vec<&Value> = groups.iter().flat_map(|one| list(&one["choices"])).collect();
+            let before: Vec<Value> =
+                list(&block["choices"]).iter().filter(|one| !grouped.contains(one)).cloned().collect();
+            let mut parts: Vec<String> = Vec::new();
+            if !before.is_empty() {
+                parts.push(marked(&Value::Array(before)));
+            }
+            parts.extend(
+                groups.iter().map(|one| format!("{}: {}", text(one, "name"), marked(&one["choices"]))),
+            );
+            parts.join("; ")
+        }
+    };
     let question = match text(block, "question") {
         "" => String::new(),
         question => format!(" {question}"),
     };
     let many = if block["many"] == true { " (one or more)" } else { "" };
-    let mut out = format!("decide {}:{question}  {}{many}", text(block, "block"), choices.join(" | "));
+    let mut out = format!("decide {}:{question}  {choices}{many}", text(block, "block"));
     if let Some(wrong) = block["wrong"].as_str() {
         out.push_str(&format!("  (not answered as written: {wrong})"));
     } else if answer.is_object() {

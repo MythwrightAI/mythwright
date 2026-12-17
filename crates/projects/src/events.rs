@@ -27,6 +27,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("path", String, "where its files are")
             .field("brownfield", Bool, "the folder was there before, with files in it")
             .maybe("committed", String, "its first commit, short: the files the factory started it with, committed as it was made")
+            .maybe("by", String, "who made it, as an actor: a person, an agent, a key by its id (`key:…`) or a conductor")
+            .maybe("through", String, "through which door it was made: `the client`, `the command line`, `the API`, `the bot` or `blueprint <name>`")
             .maybe("restored", Bool, "that it was given back from the Trash, where it was forgotten"),
         EventSpec::new("project.removed", "A project was taken away.").field("project", String, "its id"),
         EventSpec::new(
@@ -38,6 +40,16 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "what it is called now")
         .field("was", String, "what it was called")
         .field("by", String, "who called it so, as an actor"),
+        EventSpec::new(
+            "project.drawn",
+            "Where a project is drawn in the side panel was changed, for everybody: under another project, in a \
+             group, or at the top. Its folder is where it was. Which project or group is read with the project, by \
+             whoever opens both. Kept with its row, in the factory's own journal.",
+        )
+        .field("project", String, "its id")
+        .field("to", String, "`under` another project, in a `group`, or at the `top`")
+        .field("was", String, "the same, of where it was")
+        .field("by", String, "who put it there, as an actor"),
         EventSpec::new(
             "project.id.changing",
             "A project is to be known by another id from the factory's next start, which carries everything that \

@@ -319,8 +319,8 @@ impl Stage {
     /// one event's in the whole factory, so it is looked for among what
     /// was said after the place, and never held against another number.
     async fn set_off_after(&self, run: &str, place: &str) -> bool {
-        let shown = self.daemon.run(&["run", run, "--json"]).await;
-        let by = serde_json::from_str::<Value>(shown.out.trim()).unwrap_or_default()["event"].clone();
+        // What `run <id> --json` prints, asked of the API with no process of the program started for it.
+        let by = self.read(&format!("/api/runs/{run}"), &[]).await["event"].clone();
         let (Some(seq), Some(topic)) = (by["seq"].as_u64(), by["topic"].as_str()) else { return true };
         let after =
             self.read("/api/events/recent", &[("after", place), ("topics", topic), ("limit", "1000")]).await;
@@ -828,7 +828,7 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
     Played { places }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
     let mut cases = cases();
     assert!(!cases.is_empty(), "there are packages whose blueprints are held to their word");
@@ -840,7 +840,12 @@ async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
     // but only as many are played at once as there are processors: every
     // one of them started together, forty daemons on four processors, a
     // command of one was not answered in the time a command is given.
-    let room = std::thread::available_parallelism().map_or(2, |processors| processors.get().max(2));
+    // As many as the program runs tests at a time where it is told (`RUST_TEST_THREADS`): a share of the suite's tests
+    // run in a process of its own is told the processors it has, and took every processor there is for this one.
+    let told = std::env::var("RUST_TEST_THREADS").ok().and_then(|said| said.parse::<usize>().ok());
+    let room = told
+        .or_else(|| std::thread::available_parallelism().ok().map(usize::from))
+        .map_or(2, |processors| processors.max(2));
     let at_once = std::sync::Arc::new(tokio::sync::Semaphore::new(room));
     let playing: Vec<_> = cases
         .into_iter()

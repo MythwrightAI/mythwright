@@ -419,7 +419,7 @@ impl World {
                 }
                 let place = text("item");
                 self.gathered.insert(format!("/w/{place}"), items);
-                json!({ "came": "gathered", "dir": format!("/w/{place}") })
+                json!({ "came": "gathered", "dir": format!("/w/{place}"), "commit": format!("commit-of-{place}") })
             }
             // The gates, a child of the train's own: cancelled while they run,
             // where the play says, or what they came to.
@@ -439,6 +439,8 @@ impl World {
                     self.moves -= 1;
                     return json!({ "came": "diverged" });
                 }
+                // It is told the commit its gates ran on, and no other is landed.
+                assert_eq!(with["commit"], json!(format!("commit-of-{}", text("item"))));
                 let place = format!("/w/{}", text("item"));
                 self.into.extend(self.gathered[&place].clone());
                 json!({ "came": "forwarded", "at": "abc123" })
@@ -570,6 +572,35 @@ fn a_card_whose_branch_does_not_go_with_the_rest_goes_back_and_a_smaller_train_g
     // Nothing waits, and going again lands nothing more.
     play(&mut world, json!({ "topic": "train.go", "data": { "train": "train-review", "card": "shop-1" } }));
     assert_eq!(world.into, ["shop-1"]);
+}
+
+/// A train begun under version 1 goes on as it was: it says no commit, and its cards' instances keep to a train of 1.
+#[test]
+fn a_train_of_the_version_before_lands_its_branch_wherever_that_is() {
+    let (train, keeper) = behaviours::merge_train::was();
+    let riding = json!({ "riding": [{ "card": "shop-1" }], "waiting": [] });
+    let heard = map(json!({ "topic": "train.go", "data": { "train": "train-review", "card": "" } }));
+    let done = vec![
+        ended("row", "record.list", stages(json!({}))),
+        ended("riding", "set", riding),
+        ended("gather-1", "place.gather", json!({ "came": "gathered", "dir": "/w/a", "commit": "c0ffee" })),
+    ];
+    let about = map(json!({ "project": "shop", "here": "review", "train": "train-review" }));
+    let view = View { about, done, heard: Value::Object(heard), by: "go".into(), ..View::default() };
+    let last = |keeper: &dyn Behaviour| {
+        let answer = asked(keeper, &view);
+        let forward = answer["do"].as_array().unwrap().iter().find(|one| one["do"] == "place.forward");
+        forward.unwrap_or_else(|| panic!("{answer}"))["with"].clone()
+    };
+    assert_eq!(last(&keeper).get("commit"), None);
+    assert_eq!(last(&Keeper::default())["commit"], "c0ffee");
+    for (train, of) in
+        [(&train, "std/merge-train-keeper@1"), (&MergeTrain::default(), "std/merge-train-keeper@2")]
+    {
+        let done = vec![ended("row", "record.list", stages(json!({})))];
+        let answer = asked(train, &View { about: card_about(), done, ..View::default() });
+        assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["blueprint"], of);
+    }
 }
 
 #[test]

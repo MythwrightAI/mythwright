@@ -66,6 +66,28 @@ struct Of {
 /// read without them (`costed.rs` in the API suite).
 pub const BESIDE: &str = "step.written_beside";
 
+/// What was held of a run and is being written ([`Held::take`]): its
+/// steps in the order they came here, and what is said of them.
+#[derive(Default)]
+pub struct TakenOut {
+    steps: Vec<(u64, StepInfo)>,
+    says: Vec<Say>,
+}
+
+impl TakenOut {
+    pub fn is_empty(&self) -> bool {
+        self.steps.is_empty() && self.says.is_empty()
+    }
+
+    pub fn steps(&self) -> impl Iterator<Item = &StepInfo> {
+        self.steps.iter().map(|(_, info)| info)
+    }
+
+    pub fn says(&self) -> &[Say] {
+        &self.says
+    }
+}
+
 impl Of {
     /// Holds a step's record, in place of the one held of it: where it
     /// was, for one that is held already, and after everything that
@@ -78,11 +100,11 @@ impl Of {
         self.held.insert(info.step.clone(), (place, info));
     }
 
-    /// What is held, in the order it came.
-    fn in_order(held: impl IntoIterator<Item = (u64, StepInfo)>) -> Vec<StepInfo> {
+    /// What is held, in the order it came, each with its place in it.
+    fn in_order(held: impl IntoIterator<Item = (u64, StepInfo)>) -> Vec<(u64, StepInfo)> {
         let mut steps: Vec<(u64, StepInfo)> = held.into_iter().collect();
         steps.sort_by_key(|(place, _)| *place);
-        steps.into_iter().map(|(_, info)| info).collect()
+        steps
     }
 }
 
@@ -168,7 +190,8 @@ impl Held {
     /// The steps of `run` as they stand, in the order they began.
     pub fn of(&self, run: &str) -> Vec<StepInfo> {
         let runs = self.runs.lock().expect("held lock");
-        Of::in_order(runs.get(run).into_iter().flat_map(|of| of.held.values().cloned()))
+        let held = Of::in_order(runs.get(run).into_iter().flat_map(|of| of.held.values().cloned()));
+        held.into_iter().map(|(_, info)| info).collect()
     }
 
     /// Whether anything of `run` is held.
@@ -188,6 +211,19 @@ impl Held {
     /// Holds the steps of `run` no longer: they are written down.
     pub fn written(&self, run: &str) {
         self.runs.lock().expect("held lock").remove(run);
+    }
+
+    /// Holds the record of a step that ended because the journal refused
+    /// what was to be written of it, with what is said of that: it goes
+    /// with whatever its run writes next, its ending at the latest. It is
+    /// at work no longer, and nothing more of it is held for being quiet.
+    pub fn refused(&self, info: StepInfo, says: Vec<Say>) {
+        let mut runs = self.runs.lock().expect("held lock");
+        let of = runs.entry(info.run.clone()).or_default();
+        of.going.remove(&info.step);
+        of.quiet.remove(&info.step);
+        of.hold(info);
+        of.says.extend(says);
     }
 
     /// Notes whether a step of a run that is kept is at work, from what
@@ -213,11 +249,27 @@ impl Held {
     /// steps of a run that go side by side could each send in the other
     /// order, and a step passed over once and run the next time round
     /// would be written as passed over after it was written as running.
-    pub fn take(&self, run: &str) -> (Vec<StepInfo>, Vec<Say>) {
+    pub fn take(&self, run: &str) -> TakenOut {
         let mut runs = self.runs.lock().expect("held lock");
-        let Some(of) = runs.get_mut(run) else { return Default::default() };
+        let Some(of) = runs.get_mut(run) else { return TakenOut::default() };
         let (held, says) = (std::mem::take(&mut of.held), std::mem::take(&mut of.says));
-        (Of::in_order(held.into_values()), says)
+        TakenOut { steps: Of::in_order(held.into_values()), says }
+    }
+
+    /// Holds again what was taken to be written and was not kept: each
+    /// where it was among what is held, before whatever came since, and
+    /// what is said of them first. One of which something later is held
+    /// by now is left as that says.
+    pub fn give_back(&self, run: &str, taken: &TakenOut) {
+        if taken.is_empty() {
+            return;
+        }
+        let mut runs = self.runs.lock().expect("held lock");
+        let of = runs.entry(run.to_string()).or_default();
+        for (place, info) in &taken.steps {
+            of.held.entry(info.step.clone()).or_insert_with(|| (*place, info.clone()));
+        }
+        of.says.splice(0..0, taken.says.iter().cloned());
     }
 }
 

@@ -59,13 +59,17 @@ the test program in `crates/hosting/standin`.
   `Db::open_unwaited` where a suite opens a journal's file (the runner's
   rig), `Config::disk` for a node in the test's process (the API and CLI
   suites' rigs), and `JOURNAL_DISK=unwaited` for a daemon the CLI suite
-  starts (set where `Daemon` starts one). A daemon that is run is never
+  starts (`as_a_tests` in its `main.rs`, which every start there says).
+  There too, `MEMORY_LIMITS=unheld` has it hold no limit on memory, which
+  would ask the service manager of whoever runs the tests for a unit; the
+  API suite's nodes hold none (`Config::stands_between`). The test of the
+  limits (`heldmemory.rs`) says `HOLDS_MEMORY`, and skips where none is held. A daemon that is run is never
   told; what a power loss may take depends on the waits
   (`journal::checkpoint`). A test of the disk itself opens with `Db::open`
   (the journal suite), and only a waiting database counts a commit as on
   the disk (`Db::kept_to_the_disk`). A new rig that opens a journal's
   file, or makes a node, says the same.
-- A node the API suite's rig makes is made as a copy (`Config::made`,
+- A node the API and CLI suites' rigs make is made as a copy (`Config::made`,
   `journal::Made::Copied`, `journal::template`): each database it makes
   anew (its own, its search index, a project's journal) is a copy of the
   first of its kind this test program made, which was made by its steps
@@ -82,10 +86,14 @@ the test program in `crates/hosting/standin`.
   every other rig, makes them by their steps.
 - A node a test makes hashes the passwords registered with it with the
   least the hash takes (`Config::hashing`, `people::Hashing::Least`, in
-  the API suite's rig): its owner is registered as each test begins,
+  the API and CLI suites' rigs): its owner is registered as each test begins,
   and hashed as hard as a run factory hashes, that was a twentieth of
   the suite. A test of how a password is kept says `Hard` itself
   (`access.rs`). A daemon that is run is never told.
+- A test that asks for a runtime of several threads says how many
+  (`worker_threads = 4` in the API and CLI suites): left unsaid, it is a
+  thread for every processor, and on thirty-two that was thirty-two for
+  each such test among the eight a process runs at once (card 1467).
 - Something that decides by what was measured says what it does when
   nothing was measured: absent is never quietly a pass (a canary stage
   that saw no connection emits `slot.unwatched` in `std/slot`).

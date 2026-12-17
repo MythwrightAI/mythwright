@@ -77,7 +77,6 @@ steps:
 
     // Somebody not in the kept channel is handed nothing of its bot; a key
     // that reads channels and not what is applied is handed no instance.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     assert_eq!(named(&bots(&rig, &grace.token).await), [("Parrot".to_string(), "general".to_string())]);
     let reads = key(&rig, &grace.token, &["channels:read"]).await;
@@ -193,7 +192,6 @@ async fn a_bot_given_a_kept_channels_id_joins_that_channel_and_no_open_channel_i
     assert_eq!(names(&rig).await, before);
 
     // Somebody not in it is told there is no such channel, and nothing is made.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let theirs = applied(&kept, "nosy");
     let (_, answer) = rig.call(Method::POST, "/api/apply", Some(&grace.token), Some(theirs)).await;

@@ -15,4 +15,4 @@ To show something drawn (a chart, a diagram, an animation), write it as one .htm
 
 A mockup (a page to try a design with) is not attached: it is a folder of its own in the project, `mockups/<name>/`, holding an `index.html` and whatever that page uses beside it. A variant of one is another such folder whose file `mockup.yaml` has the line `of: <the other's folder>`.
 
-Files you create belong in the project directory. Say what you did, briefly: your final message is posted for the people you are working with.${wall}${keys}${docs}${allowed}${steps}${standing}
+Files you create belong in the project directory. Say what you did, briefly: your final message is posted for the people you are working with.${wall}${keys}${memory}${docs}${allowed}${steps}${standing}

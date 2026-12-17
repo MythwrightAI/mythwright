@@ -16,6 +16,11 @@ fn shown(block: &Decide) -> Value {
     if block.many {
         said["many"] = json!(true);
     }
+    if !block.groups.is_empty() {
+        let groups: Vec<Value> =
+            block.groups.iter().map(|one| json!({ "name": one.name, "choices": one.choices })).collect();
+        said["groups"] = json!(groups);
+    }
     if block.wrong.is_some() {
         said["wrong"] = json!(true);
     }
@@ -26,7 +31,9 @@ fn shown(block: &Decide) -> Value {
 fn every_decide_block_is_read_as_the_client_reads_it() {
     for case in cases()["decides"].as_array().unwrap() {
         let body = case["body"].as_str().unwrap();
-        let read: Vec<Value> = decide::decides(body).iter().map(shown).collect();
+        // A case may say what the factory's `decide.most` is; else it is its default.
+        let most = case["most"].as_u64().map_or(decide::Limits::default().most, |most| most as usize);
+        let read: Vec<Value> = decide::decides_within(body, most).iter().map(shown).collect();
         assert_eq!(Value::Array(read), case["blocks"], "{}", case["says"]);
     }
 }
@@ -145,16 +152,64 @@ fn whom_a_block_is_for_is_asked_of_people_agents_and_anyone_alike_and_words_alon
 }
 
 #[test]
-fn a_block_takes_up_to_sixteen_choices_one_a_line_or_split_and_several_of_them_where_it_says_many() {
+fn a_block_held_to_sixteen_takes_sixteen_choices_one_a_line_or_split_and_several_of_them_where_it_says_many()
+{
     let letters: Vec<String> = (b'A'..=b'Q').map(|one| char::from(one).to_string()).collect();
     let body = format!(
         "Which?\n\n```decide\n{}\nmany: yes\n```\n\nToo many?\n\n```decide\n{}\n```\n",
         letters[..16].join("\n"),
         letters.join(" | ")
     );
-    let blocks = decide::decides(&body);
+    let blocks = decide::decides_within(&body, 16);
     assert_eq!((blocks[0].choices.len(), &blocks[0].wrong), (16, &None));
     let asked: Vec<String> = ["16", "10", "a"].iter().map(|one| one.to_string()).collect();
     assert_eq!(blocks[0].chosen(&asked).unwrap(), ["A", "J", "P"]);
     assert!(blocks[1].wrong.as_deref().is_some_and(|wrong| wrong.contains("offers 2 to 16 choices")));
+}
+
+#[test]
+fn a_block_offers_as_many_choices_as_the_factory_says_a_hundred_where_nobody_says() {
+    let of = |count: usize| {
+        let choices: Vec<String> = (1..=count).map(|nth| format!("Choice {nth}")).collect();
+        format!("Which?\n\n```decide\n{}\n```\n", choices.join("\n"))
+    };
+    assert_eq!(decide::Limits::default(), decide::Limits { most: 100, find_after: 12, group_after: 10 });
+    assert!(decide::decides(&of(100))[0].wrong.is_none());
+    let refused = decide::decides(&of(101))[0].wrong.clone().unwrap();
+    assert!(refused.contains("offers 2 to 100 choices") && refused.contains("`decide.most`"), "{refused}");
+    assert!(decide::decides_within(&of(101), 150)[0].wrong.is_none());
+    assert!(decide::decides_within(&of(17), 16)[0].wrong.is_some());
+}
+
+#[test]
+fn a_choice_is_named_by_its_group_and_its_words_and_a_choice_offered_twice_is_wrong() {
+    let body = "Which?\n\n```decide\nNone\ngroup: Colour\nRed | Blue\ngroup: Size\nSmall\nLarge\n```\n";
+    let block = &decide::decides(body)[0];
+    assert_eq!(block.choices, ["None", "Red", "Blue", "Small", "Large"]);
+    assert_eq!(block.groups.len(), 2);
+    assert_eq!(block.choice("colour/blue").unwrap(), "Blue");
+    assert_eq!(block.choice("Size / Large").unwrap(), "Large");
+    assert_eq!(block.choice("large").unwrap(), "Large");
+    assert!(block.choice("Size/Red").is_err());
+    let twice = &decide::decides("Which?\n\n```decide\ngroup: A\nRed | Blue\ngroup: B\nred\n```\n")[0];
+    assert!(twice.wrong.as_deref().unwrap().contains("offered twice"), "{twice:?}");
+    let empty = &decide::decides("Which?\n\n```decide\nRed | Blue\ngroup: B\n```\n")[0];
+    assert!(empty.wrong.as_deref().unwrap().contains("offers no choices"), "{empty:?}");
+}
+
+#[test]
+fn the_settings_of_the_factorys_questions_are_read_held_to_their_bounds_and_changed_by_name() {
+    let said = |value: Value| value.as_object().unwrap().clone();
+    assert_eq!(decide::Limits::read(&said(json!({ "most": 40 }))).unwrap().most, 40);
+    assert!(decide::Limits::read(&said(json!({ "most": 1 }))).unwrap_err().contains("from 2 to 1000"));
+    assert!(decide::Limits::read(&said(json!({ "fewest": 3 }))).unwrap_err().contains("`decide.most`"));
+    let now =
+        decide::Limits::changed(&said(json!({ "most": 40 })), &said(json!({ "decide.find_after": "5" })))
+            .unwrap();
+    assert_eq!(
+        decide::Limits::read(&now).unwrap(),
+        decide::Limits { most: 40, find_after: 5, group_after: 10 }
+    );
+    let back = decide::Limits::changed(&now, &said(json!({ "most": null }))).unwrap();
+    assert_eq!(decide::Limits::read(&back).unwrap().most, 100);
 }

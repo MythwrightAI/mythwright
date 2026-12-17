@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{required, text};
 use crate::handed;
 use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::state::{App, Auth, Door};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -19,6 +19,7 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}", get(project).patch(project_rename).delete(project_forget))
         .route("/projects/{id}/trust", post(project_trust))
         .route("/projects/{id}/move", post(project_move))
+        .route("/projects/{id}/place", post(project_place))
         .route("/projects/{id}/fleet", post(fleet_init))
         .route("/projects/{id}/starts", post(project_starts))
         .route("/starts", get(starts_settings))
@@ -46,12 +47,14 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // The projects whoever asks opens, and no other (decision 0012, D8).
     let mut listed = app.studio.projects.list().await?;
     listed.retain(|project| who.opens(&project.id));
+    let listed: Vec<_> = listed.into_iter().map(|project| project.seen_by(&who)).collect();
     Ok(Json(json!({ "projects": listed, "projects_folder": made_in })))
 }
 
 async fn project_create(
     State(app): State<App>,
     Auth(who): Auth,
+    Door(door): Door,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let path = text(&body, "path").map(std::path::PathBuf::from);
@@ -78,8 +81,10 @@ async fn project_create(
     let (name, projects) = (required(&body, "name")?, &app.studio.projects);
     // What it is to be given is written with its row, and owed until it is begun (`setup::owed`, card 1416).
     let owed = asked.as_deref().and_then(|rows| setup::owed::owing(rows, &who));
+    // And through which door it was asked for, kept with whoever asked (card 1462).
+    let given = projects::Given { owed, through: Some(door), ..projects::Given::default() };
     let (project, first_commit) =
-        projects.create_begun(name, path, &who, documents, workspace.as_deref(), owed).await?;
+        projects.create_given(name, path, &who, documents, workspace.as_deref(), given).await?;
     let mut answer = json!(project);
     // Whether what the factory started it with is its first commit, and
     // what to do where it is not.
@@ -143,7 +148,7 @@ async fn reporting_in(
 
 async fn project(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
-    Ok(Json(json!(app.studio.projects.get(&id).await?)))
+    Ok(Json(json!(app.studio.projects.get(&id).await?.seen_by(&who))))
 }
 
 /// Calls a project something else: `{ "name": ... }`, what people read
@@ -173,8 +178,8 @@ async fn project_rename(
         }
     }
     let mut answer = match name {
-        Some(name) => json!(app.studio.projects.rename(&id, name, &who).await?),
-        None => json!(app.studio.projects.get(&id).await?),
+        Some(name) => json!(app.studio.projects.rename(&id, name, &who).await?.seen_by(&who)),
+        None => json!(app.studio.projects.get(&id).await?.seen_by(&who)),
     };
     if let Some(to) = new_id {
         let move_folder = body.get("move_folder").and_then(Value::as_bool).unwrap_or(false);
@@ -220,7 +225,35 @@ async fn project_trust(
         .get("trusted")
         .and_then(Value::as_bool)
         .ok_or_else(|| Error::invalid("`trusted` is needed: true, or false to take it back"))?;
-    Ok(Json(json!(app.studio.projects.trust(&id, trusted, &who).await?)))
+    Ok(Json(json!(app.studio.projects.trust(&id, trusted, &who).await?.seen_by(&who))))
+}
+
+/// Puts a project where it is drawn in the side panel, for everybody: `{ "under": "<project>" }`, `{ "group":
+/// "<name>" }`, or neither for the top (card 1476). Its folder stays where it is. The project as it is now.
+async fn project_place(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let to = match (text(&body, "under"), text(&body, "group")) {
+        (Some(_), Some(_)) => {
+            return Err(Error::invalid(
+                "a project is under another project or in a group, not both: say one",
+            )
+            .into());
+        }
+        (Some(under), None) => {
+            // One the caller does not open is answered as one that is not there (decision 0012, D8).
+            if !who.opens(under) {
+                return Err(Error::not_found(format!("there is no project `{under}`")).into());
+            }
+            projects::Place::Under(under.to_string())
+        }
+        (None, Some(group)) => projects::Place::Group(group.to_string()),
+        (None, None) => projects::Place::Top,
+    };
+    Ok(Json(json!(app.studio.projects.place(&id, to, &who).await?.seen_by(&who))))
 }
 
 /// Moves a project's folder: `{ "to": "/a/whole/path" }`, a folder that
@@ -236,7 +269,7 @@ async fn project_move(
         folders::project_folder::Movers { studio: &app.studio, agents: &app.agents, hosting: &app.hosting };
     let moved =
         folders::project_folder::move_folder(&movers, &id, std::path::Path::new(to), &who, None).await?;
-    let mut answer = json!(app.studio.projects.get(&id).await?);
+    let mut answer = json!(app.studio.projects.get(&id).await?.seen_by(&who));
     answer["moved"] = json!(moved);
     answer["said"] = json!(moved.sentence());
     Ok(Json(answer))

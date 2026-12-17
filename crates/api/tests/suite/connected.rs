@@ -160,7 +160,6 @@ async fn a_file_is_made_a_table_from_the_agents_contract_once_the_person_who_ask
     assert!(inbox.to_string().contains("scout's contract for data/customers.csv waits for you"), "{inbox}");
 
     // Somebody else may not decide it, and an approval that does not check is refused in a sentence.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = crate::kept::person(&rig, "Grace").await;
     let (status, refused) = rig
         .call(

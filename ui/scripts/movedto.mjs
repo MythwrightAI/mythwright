@@ -125,13 +125,13 @@ export function movedTo(had) {
     await more(tree('shop'), 'More for Shop');
     await rowMenu().waitFor();
     // Beside a folder made in it, it called something else (`views/outline.tsx`) and taking back that it is trusted
-    // (`views/trusted.tsx`, offered the owner), which no workspace is; and its Secrets (card 939).
-    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move folder… | Secrets | Stop trusting… | Move to… | Move to Trash…');
+    // (`views/trusted.tsx`, offered the owner), which no workspace is; and its Secrets (card 939). Last is Remove…, for whoever may remove a project whole (card 1463).
+    expect(`a project's menu to have one line that moves it and no workspace of its own, got "${await lines(rowMenu())}"`, (await lines(rowMenu())) === 'Pin to the top | New… | Rename… | Move folder… | Secrets | Stop trusting… | Move to… | Remove…');
     expect('the line to say it opens a menu', (await moveLine().getAttribute('aria-haspopup')) === 'menu' && (await moveLine().getAttribute('aria-expanded')) === 'false');
     // Rested on, it opens what it holds beside it.
     await moveLine().hover();
     await beside().waitFor();
-    expect(`what it opens to be the workspaces, the one it is in marked and nothing to press, and a new one, got "${await lines(beside())}"`, (await lines(beside())) === 'Annex | Shop front ✓ (here) | Works | New workspace…');
+    expect(`what it opens to be the workspaces, the one it is in marked and nothing to press, and a new one, and then where in the panel it is drawn (card 1476), got "${await lines(beside())}"`, (await lines(beside())) === 'Annex | Shop front ✓ (here) | Works | New workspace… | In the side panel | At the top ✓ (here) | New group…');
     expect('what it opens to be a menu called what the line moves it to', (await page.getByRole('menu', { name: 'Move to', exact: true }).count()) === 1);
     expect(`the line to say it is open`, (await moveLine().getAttribute('aria-expanded')) === 'true');
     expect(`nothing of the side panel to have moved`, (await still(page)) === before);

@@ -50,7 +50,6 @@ impl Scenario for Held {
     async fn stage(&self) -> Play {
         let (rig, at) = node_with_stand_ins("api-envheld").await;
         rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
-        rig.send("/api/tier", json!({ "tier": "premium" })).await;
         let grace = person(&rig, "Grace").await;
         rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
         let rules = json!({ "approve": ["Grace"], "branches": ["main"] });

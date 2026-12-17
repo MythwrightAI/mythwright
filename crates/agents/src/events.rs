@@ -42,7 +42,7 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot("agent.slot.joined", "An agent this factory does not start handed its invitation over, and has its credential.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
-        slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up: it is let in again by an invitation.")
+        slot("agent.slot.unjoined", "An agent this factory does not start gave its credential up, or it went with the key its invitation was made with: it is let in again by an invitation.")
             .maybe("project", String, "the project the agent is listed with, where it is with one"),
         slot(
             "agent.slot.connected",
@@ -60,14 +60,32 @@ pub fn events() -> Vec<EventSpec> {
         .field("closed", Int, "when its last stream closed, in milliseconds since 1970: when it left, if it is said away")
         .field("until", Int, "when its grace runs out, in milliseconds since 1970"),
         slot(
+            "agent.slot.working",
+            "An agent this factory does not start is working with no event stream open (card 1490): it asked \
+             something under its own credential while it was away, or its last stream closed and its grace ran out \
+             within `agent.active_for` of its last request. Said once, however many requests it makes; it is said \
+             away once `agent.active_for` goes by with none.",
+        )
+        .field("since", Int, "when it began working, in milliseconds since 1970")
+        .maybe("left", Int, "where it was connected until then, when its last stream closed, in milliseconds since 1970")
+        .maybe("project", String, "the project the agent is listed with, where it is with one"),
+        slot(
             "agent.slot.away",
             "An agent this factory does not start is away: the last event stream under its own credential closed and \
-             none opened again within its grace, or the daemon stopped in order with one open.",
+             none opened again within its grace, or it was working and `agent.active_for` went by with no request, \
+             or the daemon stopped in order with one open or with it working.",
         )
-        .field("since", Int, "when it connected, in milliseconds since 1970")
-        .field("left", Int, "when it left, in milliseconds since 1970: when its last stream closed")
+        .field("since", Int, "when it connected, or began working, in milliseconds since 1970")
+        .field("left", Int, "when it left, in milliseconds since 1970: when its last stream closed, or its last request where it was working")
         .maybe("project", String, "the project the agent is listed with, where it is with one")
-        .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open"),
+        .maybe("worked", Bool, "true where it was working with no stream open, not connected")
+        .maybe("stopping", Bool, "true where the daemon said it as it stopped, with the stream still open or it working"),
+        EventSpec::new(
+            "agent.active_for.set",
+            "How long after its last request an agent this factory does not start reads as working, with no event \
+             stream open, was said (`agent.active_for`, card 1490).",
+        )
+        .field("active_for", Int, "how long, in milliseconds; 0 for never, connected only by a stream"),
         slot(
             "agent.slot.leaving",
             "An agent is given no more work, and is stopped when it has finished what it has.",
@@ -100,7 +118,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("asking", String, "what the asking is, in a word of the asker's own, where it says one (a council's seat is `<word>:<seat>`)")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
             .maybe("channel", String, "the channel it answers in")
-            .maybe("reply_to", String, "the message it answers, where a message asked for it"),
+            .maybe("reply_to", String, "the message it answers, where a message asked for it")
+            .maybe("blueprint", String, "the blueprint whose step gave it, where one did")
+            .maybe("about", String, "the first line of what its agent is told, cut to 120 letters: what it was asked"),
         turn(
             "agent.turn.handed",
             "A turn waiting for an agent that was stopped was given to another of its role, as stopping it said \

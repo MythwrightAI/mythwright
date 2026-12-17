@@ -58,7 +58,6 @@ let browser = null;
 const pages = [];
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await run(binary, ['register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code, '--url', url], { cwd: repo, env: as(hers) });
   const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Chosen', '--body', BODY, '--json')).stdout).id;

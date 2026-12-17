@@ -852,6 +852,7 @@ impl Records {
         not_a_board(&collection, "taken away")?;
         collection.may_change(by)?;
         ::typed::models::not_removed_held(&collection, &record.id, &record.data)?;
+        ::typed::eased::removal(&collection, &record.data, by).map_or(Ok(()), Err)?;
         self.collections.not_its_own(&collection, id, by).await?;
         let mended =
             self.collections.kept_from(&collection, by, through, (self.writing, "taken away")).await?;

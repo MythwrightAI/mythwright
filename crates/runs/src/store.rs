@@ -294,6 +294,10 @@ pub struct RunInfo {
     pub steps: Vec<StepInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archived: Option<crate::archive::Archived>,
+    /// What of it the journal refuses to keep, while it is asked again:
+    /// said by the conductor that runs it, and in no row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unwritten: Option<crate::unwritten::Unwritten>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -445,7 +449,7 @@ impl Store {
                         info.supervisor,
                     ],
                 )?;
-                said(writing, says)?;
+                said(writing, &says)?;
                 Ok(Ok(true))
             })
             .await?;
@@ -765,7 +769,7 @@ impl Store {
                         };
                     }
                 }
-                said(writing, says)
+                said(writing, &says)
             })
             .await
             .map(|_| ())
@@ -843,7 +847,7 @@ impl Store {
                     for (handler, journal, from) in places {
                         crate::places::make(transaction, &id, &handler, &journal, from)?;
                     }
-                    said(writing, says)?;
+                    said(writing, &says)?;
                 }
                 let owes = match (kept, below) {
                     (true, _) => Below::Kept,

@@ -12,7 +12,7 @@
 //! the factory's command.
 #![cfg(unix)]
 
-use api::{Config, Node};
+use api::Node;
 use serde_json::Value;
 
 use crate::fleets::event_after;
@@ -37,16 +37,7 @@ async fn rig() -> Rig {
 pub(crate) async fn rig_running(name: &str, posts: String) -> Rig {
     let dir = crate::scratch(name);
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     config.adapters.push(("poster".into(), vec!["sh".into(), "-c".into(), posts]));
     let node = Node::start(config).await.unwrap();
     let rig = Rig { url: node.url(), node: Some(node), dir, order };

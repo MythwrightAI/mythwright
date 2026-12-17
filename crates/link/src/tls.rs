@@ -61,6 +61,37 @@ pub fn client() -> reqwest::Client {
     }
 }
 
+/// Whether `address` is plain HTTP (`http://`), which no TLS is spoken to.
+pub fn plain(address: &str) -> bool {
+    address.get(..7).is_some_and(|scheme| scheme.eq_ignore_ascii_case("http://"))
+}
+
+/// A client for asking one address: one of plain HTTP reads none of the system's roots, and one over TLS is made as
+/// [`client`] makes one. A command of the command line asks one factory at one address, nearly always the one on this
+/// machine, and read every root for it each time: a third of what a short command took (card 1466), and a command
+/// that panicked on a system with no roots to read. The plain one follows no redirect to TLS, which it could not
+/// check. Where the roots could not be read for one over TLS, that is said.
+pub fn for_address(address: &str) -> Result<reqwest::Client, String> {
+    ready();
+    if !plain(address) {
+        return builder()
+            .build()
+            .map_err(|err| format!("no connection over TLS can be made to {address}, as this system's roots could not be read: {err}"));
+    }
+    let follows = reqwest::redirect::Policy::custom(|attempt| {
+        if plain(attempt.url().as_str()) && attempt.previous().len() < 10 {
+            attempt.follow()
+        } else {
+            attempt.stop()
+        }
+    });
+    reqwest::Client::builder()
+        .tls_certs_only(Vec::new())
+        .redirect(follows)
+        .build()
+        .map_err(|err| format!("no client could be made to ask {address}: {err}"))
+}
+
 /// A client to be built as its caller says.
 pub fn builder() -> reqwest::ClientBuilder {
     ready();
@@ -68,4 +99,42 @@ pub fn builder() -> reqwest::ClientBuilder {
         Some(config) => reqwest::Client::builder().tls_backend_preconfigured(config),
         None => reqwest::Client::builder(),
     }
+}
+
+/// Why no connection over TLS was made, where `err` is that one was not: what is wrong with the certificate the other
+/// side answered with, in words that follow "it", or what else kept the two from agreeing. Nothing where `err` is of
+/// anything else.
+pub fn refused(err: &(dyn std::error::Error + 'static)) -> Option<String> {
+    use rustls::CertificateError as Wrong;
+    let mut at = Some(err);
+    while let Some(one) = at {
+        if let Some(said) = one.downcast_ref::<rustls::Error>() {
+            return Some(match said {
+                rustls::Error::InvalidCertificate(wrong) => {
+                    let why = match wrong {
+                        Wrong::UnknownIssuer => "nobody this machine trusts vouches for it".to_string(),
+                        Wrong::Expired | Wrong::ExpiredContext { .. } => "it is out of date".to_string(),
+                        Wrong::NotValidYet | Wrong::NotValidYetContext { .. } => {
+                            "it is not good yet, or this machine's clock is wrong".to_string()
+                        }
+                        Wrong::NotValidForName | Wrong::NotValidForNameContext { .. } => {
+                            "it is another name's".to_string()
+                        }
+                        Wrong::Revoked => "it was taken back".to_string(),
+                        other => other.to_string(),
+                    };
+                    format!("answered with a certificate this machine does not trust: {why}")
+                }
+                other => format!("made no connection over TLS: {other}"),
+            });
+        }
+        // What an error of reading or writing was made of is asked of it, for its source is what that came of, and is
+        // passed over.
+        let within = one.downcast_ref::<std::io::Error>().and_then(std::io::Error::get_ref);
+        at = match within {
+            Some(within) => Some(within),
+            None => one.source(),
+        };
+    }
+    None
 }

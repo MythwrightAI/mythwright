@@ -46,8 +46,17 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     let came = |how: &str, merged: &[String], had: &[String], nothing: &[String], with: &str, said: &str| {
         Ok(json!({
             "came": how, "dir": place, "branch": branch, "merged": merged, "had": had, "nothing": nothing,
-            "with": with, "said": said,
+            "with": with, "said": said, "commit": "",
         }))
+    };
+    // Gathered, with the commit that holds it: what is tested there is
+    // that, and `place.forward` is told it.
+    let gathered = async |at: &std::path::Path, merged: &[String], had: &[String], nothing: &[String]| {
+        let commit = it.does(at, &["rev-parse", "HEAD"]).await?.out.trim().to_string();
+        came("gathered", merged, had, nothing, "", "").map(|mut came| {
+            came["commit"] = json!(commit);
+            came
+        })
     };
     // What is gathered: the branches of the items handed, in order, then
     // the branches named, in order.
@@ -167,7 +176,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
         }
     }
     if owed.is_empty() {
-        return came("gathered", &[], &had, &nothing, "", "");
+        return gathered(&at, &[], &had, &nothing).await;
     }
     // Merged with the branch let go of, so that it moves once, to all of it.
     it.does(&at, &["checkout", "--quiet", "--detach"]).await?;
@@ -192,7 +201,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     // The branch is moved to what the merges came to, and checked out there.
     it.does(&at, &["checkout", "--quiet", "-B", &branch]).await?;
     it.note(&format!("{branch} has {} gathered", merged.join(", ")));
-    came("gathered", &merged, &had, &nothing, "", "")
+    gathered(&at, &merged, &had, &nothing).await
 }
 
 /// Merges `branch` into what the place has checked out, with nothing left

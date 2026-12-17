@@ -8,7 +8,6 @@ use crate::{Rig, run_in, scratch};
 #[tokio::test]
 async fn a_channels_invitations_are_made_listed_answered_and_withdrawn_from_a_terminal() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     rig.run(&["channel", "create", "orchard"]).await.ok();
     let said = rig.run(&["channel", "invitations", "orchard"]).await.ok();
     assert!(said.contains("a person added is added straight away; no invitation waits"), "{said}");
@@ -64,7 +63,6 @@ async fn a_channels_invitations_are_made_listed_answered_and_withdrawn_from_a_te
 async fn an_invitation_to_register_is_listed_with_its_channel_and_has_the_channel_taken_from_it_from_a_terminal()
  {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     rig.run(&["channel", "create", "orchard"]).await.ok();
     rig.run(&["channel", "invite", "orchard", "--email", "nell@example.com"]).await.ok();
     let waiting = rig.run(&["channel", "invitations", "orchard"]).await.ok();

@@ -92,6 +92,8 @@ let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Learn');
+  // A simulation here is its agent's to make in one turn (std/visualise), as under its mode agent (card 1424).
+  await cli('project', 'mode', 'learn', 'agent');
   await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
   const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
   const visualsNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.visuals ?? [];

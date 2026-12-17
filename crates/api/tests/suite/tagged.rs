@@ -81,7 +81,6 @@ async fn say(rig: &Rig, token: &str, record: &str, body: &str) {
 #[tokio::test]
 async fn somebody_named_on_a_record_they_may_read_is_told_in_their_box_by_every_door_and_nobody_else_is() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     for asked in [

@@ -324,7 +324,6 @@ async fn what_a_cell_the_ask_leaves_as_it_is_took_while_the_row_says_so_is_shown
 async fn an_ask_is_taken_back_by_a_key_of_its_askers_that_may_be_shown_it_and_one_that_may_not_changes_nothing()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     settings(&rig).await;
     // A key of Nell's, who may not set what takes `admin`, asks for it.
     let nell = crate::kept::person(&rig, "Nell").await;

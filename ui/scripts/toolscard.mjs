@@ -167,9 +167,7 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   // to the panel's top, where what scrolls there would cut it off: at the usual size, a window too low for it
   // under the box, and a phone's.
   {
-    // Somebody to name: who is offered is whom being named tells, and that is never whoever writes. Inviting
-    // somebody takes a tier that has more than one person.
-    await cli('tier', 'premium');
+    // Somebody to name: who is offered is whom being named tells, and that is never whoever writes.
     const code = JSON.parse((await cli('invite', '--json')).stdout).code;
     const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'nell@example.com', name: 'Nell', password: 'correct horse', invite: code }) });
     expect(`Nell to have registered, got ${joined.status}`, joined.ok);

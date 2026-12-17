@@ -19,6 +19,8 @@
 //! written as, is a function of the text and the steps written
 //! ([`runs::left`]).
 
+use std::sync::{Arc, Mutex};
+
 use kernel::{Result, Source};
 use runs::left::{cancelled, flow_of};
 use runs::{Ending, RunInfo, RunStatus, to_say};
@@ -82,7 +84,8 @@ impl Engine {
             says,
             becomes: None,
         };
-        store.end_run(ending).await?;
+        let ending = Arc::new(Mutex::new(ending));
+        self.tried(|| store.end_run_by(&ending)).await?;
         self.notify_run_finished(&whole.id);
         Ok(())
     }

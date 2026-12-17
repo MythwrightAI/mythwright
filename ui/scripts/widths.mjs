@@ -367,7 +367,6 @@ try {
   await saveForEveryone();
   await show(page);
   await saveForEveryone();
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'grace@example.com', name: 'Grace', password: 'correct horse', invite: code }) });
   expect(`a second person to have joined, got ${joined.status}`, joined.ok);

@@ -381,8 +381,9 @@ ceilings, one test binary per crate) are at the end.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
   file watching (`hosting::Watch`), routers and rollouts, this device
-  measured as the daemon runs (`hosting::sampled`, `device.sample`), and a
-  command run and measured for `measure` (`hosting::measured`, with the
+  measured as the daemon runs (`hosting::sampled`, `device.sample`), the
+  limits on the memory of what is started (`hosting::memory`; what they
+  come to is `kernel::memory`'s), and a command run and measured for `measure` (`hosting::measured`, with the
   test counts read from its output in `hosting::tested`, which came here
   because `kernel` and `cli` were at their ceilings).
 - **`studio`**: a project's tables, records, histories, board, views,
@@ -625,8 +626,8 @@ ceilings, one test binary per crate) are at the end.
   is filled from an environment (`environments::filled`) and a secret's
   value is in the request handed to the route and nowhere else
   (`sent`). What a request may say is `written`, with its cases. A
-  request whose path is an address (`http://…`) is sent by the daemon to
-  that address (`outside`), only for whoever holds `http:send`. What is
+  request whose path is an address (`http://…`, `https://…`) is sent by the
+  daemon to that address (`outside`), only for whoever holds `http:send`. What is
   checked of each answer (status, a JSON path's value, how soon) is
   `checks`, with its cases, kept with the answer. A folder of them run as
   one is `collected` (`requests.ran`, measured), and the steps any
@@ -784,8 +785,13 @@ ceilings, one test binary per crate) are at the end.
   `inbox`, `followed`, `follows`, `noticed`, `pinned`, `workspaces`),
   packages, sign-ins, external agents and devices, a project's
   environments and flags, blueprints, runs and comparisons (`behaved`,
-  `ran`, `compare`), pages and the design library (`topics`, `designed`)
-  and elevating; with the client every command asks the daemon through
+  `ran`, `compare`), pages and the design library (`topics`, `designed`),
+  a table's rows, Analytics and automations (`rowed`, `analysed`,
+  `automated`), a service's log and the search index (`watched`), a
+  project's telemetry (`telemetried`), a page's past, links and words
+  and a workspace's graph (`revised`), a process and a pipeline in
+  detail (`stepped`), one's themes and appearance (`themed`) and
+  elevating; with the client every command asks the daemon through
   (`client`, `joined`, `profiled`) and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under

@@ -71,7 +71,7 @@ async fn a_request_is_saved_in_its_folder_and_one_that_cannot_be_sent_or_would_c
 
     let (_, other) = key(&rig, &["records"]).await;
     for (asked, says) in [
-        (json!({ "method": "GET", "path": "https://elsewhere.example/api/meta" }), "built with no TLS"),
+        (json!({ "method": "GET", "path": "ftp://elsewhere.example/api/meta" }), "neither a path of the API"),
         (
             json!({ "method": "GET", "path": "/api/meta", "headers": "Authorization: Bearer key_x" }),
             "never with a token",

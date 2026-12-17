@@ -28,7 +28,7 @@ pub const NAME: &str = "std/reviewing";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where cards are reviewed, and sent on or back as the review comes out.";
-pub const VERSION: &str = "21";
+pub const VERSION: &str = "22";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
@@ -75,10 +75,11 @@ pub fn behaviour() -> Stands {
 /// The same under the versions it shipped at before: before it merged
 /// with what the row's `merges` names, which the text then took (18),
 /// before a card's own review policy (19), and before a card it is not for
-/// passed through (20). A stage begun under any of them goes on, with what
-/// it keeps, under what it is now.
-pub fn was() -> [Stands; 3] {
-    ["18", "19", "20"].map(|version| {
+/// passed through (20), and before what the rows lay before a review was gone
+/// through where nobody of the fleet reviews (21). A stage begun under any of
+/// them goes on, with what it keeps, under what it is now.
+pub fn was() -> [Stands; 4] {
+    ["18", "19", "20", "21"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -440,23 +441,18 @@ fn due(steps: &mut Steps) -> Option<()> {
     });
     let owed = steps.must("owed", "review.owed", asked)?;
     let came = owed.text_or("/came", "");
+    // Where nobody of the fleet reviews, what the rows lay before the review (a project's tests) is gone through all
+    // the same, and the card waits for a person only once the list has come to the review: a row is the project's
+    // setting whoever looks, and before version 22 it was skipped there with nothing said.
+    let person_first = came == "person" && owed.holds("/lists");
     if came == "held" {
         steps.must("hold", "board.hold", json!({ "id": id }))?;
     }
     if came == "left" && !channel.is_empty() {
         steps.must("enough", "channel.post", json!({ "channel": channel, "body": owed.at("/said") }))?;
     }
-    if came == "left" || came == "person" {
-        let what =
-            json!({ "card": id, "review": "", "person": came == "person", "most": row(steps, "rounds") });
-        steps.must("left", "keep", json!({ "in": "reviewing", "by": "card", "what": what }))?;
-    }
-    if came == "person" {
-        let said = json!({
-            "topic": "card.waits", "card": id, "project": project, "stage": column, "kind": "review",
-            "why": owed.at("/said"),
-        });
-        steps.must("waits", "emit", said)?;
+    if came == "left" || (came == "person" && !person_first) {
+        waits_or_left(steps, &id, &came, &owed)?;
     }
     if came == "left" {
         let said = json!({
@@ -466,7 +462,7 @@ fn due(steps: &mut Steps) -> Option<()> {
         steps.must("said", "emit", said)?;
     }
     let mut listed = Gone::default();
-    let lists = came == "review" && owed.holds("/lists");
+    let lists = (came == "review" || person_first) && owed.holds("/lists");
     if lists {
         let going = Going {
             at: "list",
@@ -511,6 +507,9 @@ fn due(steps: &mut Steps) -> Option<()> {
         steps.must("ended", "emit", said)?;
     }
     let begins = !lists || listed.failed || listed.at("/begins").is_null() || listed.holds("/begins");
+    if person_first && begins && !listed.failed {
+        return waits_or_left(steps, &id, &came, &owed);
+    }
     if came != "review" || !begins || listed.failed {
         return Some(());
     }
@@ -574,6 +573,21 @@ fn due(steps: &mut Steps) -> Option<()> {
         steps.must("unbegun", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
         let message = review.error.clone().unwrap_or_else(|| "the review could not be begun".into());
         steps.must("refused", "fail", json!({ "message": message }))?;
+    }
+    Some(())
+}
+
+/// A card nobody of the fleet is to look at, or that was sent back as often as is allowed: kept as left, so that it
+/// is owed nothing more here, and, waiting for a person, said to wait and why.
+fn waits_or_left(steps: &mut Steps, id: &str, came: &str, owed: &Did) -> Option<()> {
+    let what = json!({ "card": id, "review": "", "person": came == "person", "most": row(steps, "rounds") });
+    steps.must("left", "keep", json!({ "in": "reviewing", "by": "card", "what": what }))?;
+    if came == "person" {
+        let said = json!({
+            "topic": "card.waits", "card": id, "project": steps.text("project"), "stage": row_text(steps, "column"),
+            "kind": "review", "why": owed.at("/said"),
+        });
+        steps.must("waits", "emit", said)?;
     }
     Some(())
 }

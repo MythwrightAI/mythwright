@@ -1,0 +1,1 @@
+{agent} this question offers {count} choices under no heading, more than the {after} this factory suggests. A long list is easier to answer when its choices are put under a few headings: in the `decide` block, write a line `group: <heading>` before the choices it covers. It can be answered as it is; next time, group them.

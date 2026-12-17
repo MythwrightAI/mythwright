@@ -118,7 +118,8 @@ async fn slot_said(rig: &Rig, mark: u64, topic: &str, name: &str) {
 }
 
 /// Closes a stream that is `name`'s last, lets its grace run out once the daemon says it closed, and waits for it to
-/// be said away.
+/// be said away: where it asked anything lately, it is working once its grace runs out (card 1490), and away once the
+/// factory's `agent.active_for` has gone by with nothing more asked.
 pub(crate) async fn leave(rig: &Rig, clock: &ManualClock, stream: reqwest::Response, name: &str) {
     let (mark, mut live) = (rig.mark(), rig.node().app.journal.live());
     drop(stream);
@@ -127,8 +128,24 @@ pub(crate) async fn leave(rig: &Rig, clock: &ManualClock, stream: reqwest::Respo
     })
     .await;
     on(clock, 10_000);
+    let then = soon(&format!("{name} to be said away or working"), async {
+        loop {
+            let event = live.recv().await.unwrap();
+            let topic = event.topic.as_str();
+            if (topic == "agent.slot.away" || topic == "agent.slot.working") && event.data["slot"] == name {
+                return topic.to_string();
+            }
+        }
+    })
+    .await;
+    if then == "agent.slot.working" {
+        on(clock, ACTIVE_FOR);
+    }
     slot_said(rig, mark, "agent.slot.away", name).await;
 }
+
+/// The usual `agent.active_for`, in milliseconds: how long an external agent that asked anything reads as working.
+pub(crate) const ACTIVE_FOR: i64 = 15 * 60_000;
 
 #[tokio::test]
 async fn naming_an_away_agent_in_a_projects_channel_has_its_conductor_say_so_once_in_that_thread() {
@@ -317,7 +334,6 @@ async fn after_a_stop_with_no_word_the_note_is_keyed_by_when_it_connected_and_is
 #[tokio::test]
 async fn naming_it_in_a_conversation_it_is_in_posts_no_note() {
     let (rig, _, shop) = clocked("api-awaynote-conversation").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     joined(&rig, "walls", READS).await;
     let to = json!({ "to": ["walls"], "subject": "The quay", "text": "@walls who mends it?" });
     let (status, written) =
@@ -336,7 +352,7 @@ async fn naming_it_in_a_conversation_it_is_in_posts_no_note() {
 
 #[tokio::test]
 async fn an_ask_decided_for_an_away_agent_is_said_in_its_thread_with_no_away_note() {
-    let (rig, _, shop) = clocked("api-awaynote-ask").await;
+    let (rig, clock, shop) = clocked("api-awaynote-ask").await;
     rig.board("shop").await;
     let walls = joined(&rig, "walls", READS).await;
     let card = rig.send("/api/board/shop/items", json!({ "title": "Hang the gate" })).await;
@@ -352,6 +368,10 @@ async fn an_ask_decided_for_an_away_agent_is_said_in_its_thread_with_no_away_not
     assert_eq!(status, StatusCode::OK, "{came}");
     assert_eq!(came["came"], "asked", "{came}");
     let ask = came["ask"]["ask"].as_str().unwrap().to_string();
+    // Having asked, it is working (card 1490): away once the factory's `agent.active_for` goes by with nothing asked.
+    let mark = rig.mark();
+    on(&clock, ACTIVE_FOR);
+    slot_said(&rig, mark, "agent.slot.away", "walls").await;
 
     // Decided by Ada while it is away: the conductor says so in its thread, naming it, which tells it.
     let mark = rig.mark();
@@ -418,4 +438,42 @@ async fn nothing_is_said_where_the_agent_may_not_read_the_channel() {
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said.iter().all(|body| body.starts_with("walls ")), "{said:?}");
     assert!(notes_in(&rig, &other).await.is_empty());
+}
+
+#[tokio::test]
+async fn naming_an_agent_working_with_no_stream_says_nothing_and_once_away_says_when_it_last_worked() {
+    let (rig, clock, shop) = clocked("api-awaynote-working").await;
+    let walls = joined(&rig, "walls", READS).await;
+    joined(&rig, "gate", READS).await;
+    rig.send(&format!("/api/channels/{shop}/members"), json!({ "actor": "agent:walls" })).await;
+    on(&clock, 60_000);
+    // It says something through the command line, with no stream open: it is working (card 1490).
+    let mark = rig.mark();
+    say(&rig, &walls, &shop, "Hinges are on.", None).await;
+    slot_said(&rig, mark, "agent.slot.working", "walls").await;
+    let last = clock.now_ms();
+
+    on(&clock, 5 * 60_000);
+    let mark = rig.mark();
+    let asked = id(&say(&rig, &rig.token, &shop, "@walls is the gate hung?", None).await);
+    told(&rig, mark, "agent:walls", &asked).await;
+    // Gate, named after it and away, is said to be: walls, named first, would have been said to be before it.
+    let other = id(&say(&rig, &rig.token, &shop, "@gate and the latch?", None).await);
+    noted(&rig, mark, &other).await;
+    assert!(notes_in(&rig, &asked).await.is_empty(), "nothing is said of an agent at work");
+
+    // Silent for the factory's `agent.active_for` since it last asked: away, and said so with when it last worked.
+    on(&clock, 10 * 60_000);
+    slot_said(&rig, mark, "agent.slot.away", "walls").await;
+    let mark = rig.mark();
+    let after = id(&say(&rig, &rig.token, &shop, "@walls and the hinges?", None).await);
+    let note = noted(&rig, mark, &after).await;
+    assert_eq!(
+        note.data["body"],
+        json!(
+            "walls is an external agent and is away (last working 15 minutes ago): nothing answers for it until it \
+             connects again, and it sees this then"
+        )
+    );
+    assert_eq!(note.data["said_by"]["run"], json!(format!("away:walls:{last}")), "{:?}", note.data);
 }

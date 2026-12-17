@@ -77,7 +77,7 @@ fn card(number: i64, title: &str) -> Value {
     })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_store_program_keeps_what_it_was_given_across_its_own_restart() {
     let dir = scratch("store");
     let file = dir.join("kept").join("cards.db");
@@ -145,7 +145,7 @@ async fn the_store_program_keeps_what_it_was_given_across_its_own_restart() {
 }
 
 #[cfg(target_os = "linux")]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_store_program_asked_to_stop_as_it_says_where_it_is_stops_as_one_that_was_asked() {
     use tokio::io::AsyncReadExt;
     let dir = scratch("store-early");
@@ -256,7 +256,7 @@ async fn finish(mut daemon: Daemon, mut hosted: Hosted) {
     assert!(soon("the daemon to exit", daemon.child.wait()).await.unwrap().success());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_store_blueprint_makes_a_database_hosts_it_and_gives_out_where_it_answers() {
     let daemon = daemon_with_a_project().await;
     let mut hosted = Hosted::default();
@@ -318,7 +318,7 @@ fn the_documented_behaviours() -> Vec<String> {
         .collect()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_behaviour_of_ones_own_makes_a_store_and_a_board_kept_in_it_as_the_documentation_says() {
     let daemon = daemon_with_a_project().await;
     let mut hosted = Hosted::default();

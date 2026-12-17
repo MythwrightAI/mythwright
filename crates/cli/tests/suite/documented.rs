@@ -73,7 +73,7 @@ async fn help_json_names_every_command_this_program_answers_and_no_other() {
     for command in described["commands"].as_array().unwrap() {
         let name = command["name"].as_str().unwrap();
         // A command nobody can read how to write is no command for a person.
-        if !["credential", "tier"].contains(&name) {
+        if name != "credential" {
             assert!(!command["forms"].as_array().unwrap().is_empty(), "`help` writes `{name}` out nowhere");
         }
     }
@@ -362,74 +362,94 @@ fn typed(form: &str) -> Vec<String> {
         .collect()
 }
 
-#[tokio::test]
+/// How many commands the test of every flag has running at once. Asked one after another, its five hundred
+/// commands, each a process of this program, were the longest test of the suite (card 1466); each is asked of
+/// nothing, so they wait on nothing but a processor.
+const ASKED_AT_ONCE: usize = 4;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn each_flag_help_says_of_a_command_is_one_the_command_reads() {
     let dir = scratch("documented-flags");
     let described = described(&dir).await;
-    let mut wrong = Vec::new();
+    let at_once = std::sync::Arc::new(tokio::sync::Semaphore::new(ASKED_AT_ONCE));
+    let mut asking = tokio::task::JoinSet::new();
     for command in described["commands"].as_array().unwrap() {
         let name = command["name"].as_str().unwrap();
         if ACT_HERE.contains(&name) {
             continue;
         }
-        let forms: Vec<&str> =
-            command["forms"].as_array().unwrap().iter().map(|form| form.as_str().unwrap()).collect();
+        let forms: Vec<String> = command["forms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|form| form.as_str().unwrap().to_string())
+            .collect();
         for flag in command["flags"].as_array().unwrap().iter().map(|flag| flag.as_str().unwrap()) {
             if WRITES_WHAT_IT_IS_GIVEN.contains(&(name, flag)) {
                 continue;
             }
-            // Asked of each way of writing the command, those that write
-            // the flag first, until one of them reads it: a flag is the
-            // command's where one of its ways takes it.
-            let written = format!("--{flag}");
-            let mut ways: Vec<&str> = forms.iter().copied().filter(|form| form.contains(&written)).collect();
-            ways.extend(forms.iter().copied().filter(|form| !form.contains(&written)));
-            let mut tried: BTreeSet<Vec<String>> = BTreeSet::new();
-            let mut refused = Vec::new();
-            let read = 'read: {
-                for form in ways.iter().copied().chain([name]) {
-                    let words = typed(form);
-                    if !tried.insert(words.clone()) {
-                        continue;
-                    }
-                    let valued = forms.iter().any(|form| takes_a_value(form, flag));
-                    for value in [valued, !valued] {
-                        let mut asked = words.clone();
-                        asked.push(written.clone());
-                        if value {
-                            asked.push("x".into());
-                        }
-                        let asked: Vec<&str> = asked.iter().map(String::as_str).collect();
-                        let ran = run_in(&dir, NOWHERE, &[], &asked).await;
-                        if ran.err.contains("needs a value") {
-                            continue;
-                        }
-                        if !ran.err.contains(&format!("takes no `{written}`"))
-                            && !ran.err.contains("takes no `--")
-                            && !ran.err.contains("is not a command")
-                        {
-                            break 'read true;
-                        }
-                        refused.push(format!("`{}`: {}", asked.join(" "), ran.err.trim()));
-                        break;
-                    }
-                }
-                false
-            };
-            if !read {
-                wrong.push(format!(
-                    "`{name}` and `{written}`, refused each way it is written:\n  {}",
-                    refused.join("\n  ")
-                ));
-            }
+            let (dir, name, flag, forms, at_once) =
+                (dir.clone(), name.to_string(), flag.to_string(), forms.clone(), at_once.clone());
+            asking.spawn(async move {
+                let _turn = at_once.acquire_owned().await.expect("nothing closes it");
+                refused_each_way(&dir, &name, &flag, &forms).await
+            });
         }
     }
+    let mut wrong = Vec::new();
+    while let Some(asked) = asking.join_next().await {
+        wrong.extend(asked.expect("a flag is asked of its command"));
+    }
+    // Said in the order of the commands, whatever order they were answered in.
+    wrong.sort();
     assert!(
         wrong.is_empty(),
         "flags `help` says of a command that the command does not read:\n{}",
         wrong.join("\n")
     );
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// What is wrong with `--flag` of the command `name`, written in `forms`: nothing where one of the ways it is written
+/// reads it, and each way it was refused where none does.
+async fn refused_each_way(dir: &Path, name: &str, flag: &str, forms: &[String]) -> Option<String> {
+    // Asked of each way of writing the command, those that write
+    // the flag first, until one of them reads it: a flag is the
+    // command's where one of its ways takes it.
+    let written = format!("--{flag}");
+    let mut ways: Vec<&str> =
+        forms.iter().map(String::as_str).filter(|form| form.contains(&written)).collect();
+    ways.extend(forms.iter().map(String::as_str).filter(|form| !form.contains(&written)));
+    let mut tried: BTreeSet<Vec<String>> = BTreeSet::new();
+    let mut refused = Vec::new();
+    for form in ways.iter().copied().chain([name]) {
+        let words = typed(form);
+        if !tried.insert(words.clone()) {
+            continue;
+        }
+        let valued = forms.iter().any(|form| takes_a_value(form, flag));
+        for value in [valued, !valued] {
+            let mut asked = words.clone();
+            asked.push(written.clone());
+            if value {
+                asked.push("x".into());
+            }
+            let asked: Vec<&str> = asked.iter().map(String::as_str).collect();
+            let ran = run_in(dir, NOWHERE, &[], &asked).await;
+            if ran.err.contains("needs a value") {
+                continue;
+            }
+            if !ran.err.contains(&format!("takes no `{written}`"))
+                && !ran.err.contains("takes no `--")
+                && !ran.err.contains("is not a command")
+            {
+                return None;
+            }
+            refused.push(format!("`{}`: {}", asked.join(" "), ran.err.trim()));
+            break;
+        }
+    }
+    Some(format!("`{name}` and `{written}`, refused each way it is written:\n  {}", refused.join("\n  ")))
 }
 
 /// The forms whose second word is another command's own name, which the
@@ -446,6 +466,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("board", "give"),
     // A grant given (`grant give`), beside giving a person a scope (`give`).
     ("grant", "give"),
+    // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
+    ("project", "workspace"),
     ("board", "history"),
     ("channel", "docs"),
     // A channel's invitations (`channel invite`, card 278), beside an invitation to register (`invite`).
@@ -480,6 +502,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("page", "follow"),
     // A page's question answered (`page decide`, card 1237), as a message's is (`decide`, card 1372).
     ("page", "decide"),
+    // A theme offered to everybody (`theme offer`), as the client's Offer to everybody says it, beside a message's offer.
+    ("theme", "offer"),
 ];
 
 #[tokio::test]

@@ -18,10 +18,11 @@
 //! `into` in a place of the train's own (`place.gather`: whole or not at
 //! all; a card whose branch does not go with those before it is sent back
 //! with git's words, and the rest gathered again); the row's `gates` run
-//! once on what was gathered; passed, `into` brought forward to it at once
-//! (`place.forward`: a fast-forward, so the branch holds all of the train
-//! or none of it; gathered again where `into` moved meanwhile) and each
-//! card said landed. Failed, which cards broke it is found by halving
+//! once on what was gathered; passed, `into` brought forward at once to the
+//! commit they ran on (`place.forward`: a fast-forward, so the branch holds
+//! all of the train or none of it; gathered again where `into` moved
+//! meanwhile; refused where the train's own branch did, its cards left
+//! with why) and each card said landed. Failed, which cards broke it is found by halving
 //! ([`breakers`]: each half gathered and gated on its own, keyed by the
 //! cards in it, so a stop finds what was found) and those go back
 //! (`on_fail = "back"`) with the gates' words while the rest land; or a
@@ -43,7 +44,9 @@ pub const DESCRIPTION: &str =
     "Gathers a stage's approved cards into a train, gates it once, and lands them together.";
 /// What the keeper is for, in a sentence.
 pub const KEEPER_DESCRIPTION: &str = "Keeps a stage's merge train: the cards waiting gathered, gated once and landed together, those that broke it sent back.";
-pub const VERSION: &str = "1";
+/// 2 is the first that lands the commit its gates ran on and no other
+/// (card 1563). A card's own instance begun under 1 goes on with a train of 1.
+pub const VERSION: &str = "2";
 
 /// How many things a card's own instance hears at most while it waits on
 /// its train: what became of it, and each time somebody routed it.
@@ -51,6 +54,14 @@ const HEARD: usize = 16;
 
 pub struct MergeTrain {
     meta: Meta,
+}
+
+/// The versions before this one, which instances may be on.
+pub fn was() -> (MergeTrain, Keeper) {
+    let (mut train, mut keeper) = (MergeTrain::default(), Keeper::default());
+    train.meta.version = "1".into();
+    keeper.meta.version = "1".into();
+    (train, keeper)
 }
 
 impl Default for MergeTrain {
@@ -80,19 +91,19 @@ impl Behaviour for MergeTrain {
     }
 
     fn next(&self, view: &Value) -> Result<Value, Failed> {
-        Ok(next(&view_of(view)?))
+        Ok(next(&view_of(view)?, &self.meta.version))
     }
 }
 
-/// What is next for a card's own instance.
-pub fn next(view: &View) -> Value {
+/// What is next for a card's own instance, under `version`, which its train is of too.
+pub fn next(view: &View, version: &str) -> Value {
     let mut plan = Plan::new(view);
     // A card a person passed is merged for them at once, as each card is
     // by the version of `std/merge-each` this version began beside.
     if plan.by_hand() {
         return merge_each::next(view, false);
     }
-    match card(&mut plan) {
+    match card(&mut plan, version) {
         Some(came) => end(&came.came, came.said()),
         None => plan.answer(),
     }
@@ -103,13 +114,13 @@ pub fn train_of(here: &str) -> String {
     format!("train-{here}")
 }
 
-fn card(plan: &mut Plan<'_>) -> Option<Came> {
+fn card(plan: &mut Plan<'_>, version: &str) -> Option<Came> {
     let (item, project) = (plan.text("item").to_string(), plan.text("project").to_string());
     let merging = merging::read(plan)?;
     let (here, _) = plan.columns();
     let train = train_of(&here);
     let keeper = json!({
-        "blueprint": behaviour::named(KEEPER, VERSION),
+        "blueprint": behaviour::named(KEEPER, version),
         "key": train,
         "params": { "project": project, "here": here, "train": train },
         "wait": true,
@@ -328,7 +339,7 @@ impl Behaviour for Keeper {
     }
 
     fn next(&self, view: &Value) -> Result<Value, Failed> {
-        Ok(keeper(&view_of(view)?))
+        Ok(keeper(&view_of(view)?, self.meta.version != "1"))
     }
 }
 
@@ -341,8 +352,9 @@ fn ids(cards: &[Value]) -> Vec<String> {
     cards.iter().map(|card| text_at(card, "/card").to_string()).collect()
 }
 
-/// What is next for the train.
-pub fn keeper(view: &View) -> Value {
+/// What is next for the train; `held` where it lands the commit its gates
+/// ran on and no other.
+pub fn keeper(view: &View, held: bool) -> Value {
     let mut plan = Plan::new(view);
     let heard = view.heard.clone();
     // By the handler the run was begun for, which a run taken up again
@@ -352,8 +364,8 @@ pub fn keeper(view: &View) -> Value {
         by => by.to_string(),
     };
     let done = match by.as_str() {
-        "joined" => joined(&mut plan, &heard["data"]),
-        "go" => went(&mut plan),
+        "joined" => joined(&mut plan, &heard["data"], held),
+        "go" => went(&mut plan, held),
         "moved" | "board.item.moved" => moved(&mut plan, &heard["data"]),
         // Its own run, as it is applied: it stands, and waits for cards.
         _ => Some(()),
@@ -378,13 +390,13 @@ fn taking(plan: &Plan<'_>) -> bool {
     plan.view.done("riding").is_some_and(|done| done.status == behaviour::DoneStatus::InHand)
 }
 
-fn joined(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
+fn joined(plan: &mut Plan<'_>, data: &Value, held: bool) -> Option<()> {
     if taking(plan) {
         return None;
     }
     if let Some(riding) = taken(plan) {
         let merging = merging::read(plan)?;
-        return train(plan, &merging, riding);
+        return train(plan, &merging, riding, held);
     }
     let card = text_at(data, "/card").to_string();
     let there =
@@ -412,7 +424,7 @@ fn joined(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
     if now.len() < merging.size {
         return Some(());
     }
-    train(plan, &merging, now)
+    train(plan, &merging, now, held)
 }
 
 /// A card moved out of the stage's column by somebody while it waited for
@@ -436,26 +448,27 @@ fn moved(plan: &mut Plan<'_>, data: &Value) -> Option<()> {
     Some(())
 }
 
-fn went(plan: &mut Plan<'_>) -> Option<()> {
+fn went(plan: &mut Plan<'_>, held: bool) -> Option<()> {
     if taking(plan) {
         return None;
     }
     if let Some(riding) = taken(plan) {
         let merging = merging::read(plan)?;
-        return train(plan, &merging, riding);
+        return train(plan, &merging, riding, held);
     }
     let now = waiting(plan, "waiting");
     if now.is_empty() {
         return Some(());
     }
     let merging = merging::read(plan)?;
-    train(plan, &merging, now)
+    train(plan, &merging, now, held)
 }
 
 /// What one gathering came to.
 enum Tested {
-    /// Gathered and gated, in this place.
-    Passed(String),
+    /// Gathered and gated, in this place, at this commit (empty, where its
+    /// gathering said none).
+    Passed(String, String),
     /// This card's branch did not go with those before it; what git said.
     Conflict(String, String),
     /// The gates failed, and what they printed.
@@ -489,8 +502,9 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
         let card = text_at(&gathered, "/with").trim_start_matches("lane/").to_string();
         return Some(Tested::Conflict(card, text_at(&gathered, "/said").to_string()));
     }
+    let commit = text_at(&gathered, "/commit").to_string();
     if merging.gates.is_empty() || text_at(&gathered, "/came") == "none" {
-        return Some(Tested::Passed(place));
+        return Some(Tested::Passed(place, commit));
     }
     // Run as a child of the train's own, one for each gathering of each
     // train (keyed by what set the train off), so that a cancel heard while
@@ -529,7 +543,7 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
         }
     };
     if code == 0 {
-        return Some(Tested::Passed(place));
+        return Some(Tested::Passed(place, commit));
     }
     clear(plan)?;
     Some(Tested::Failed(words))
@@ -537,7 +551,7 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
 
 /// One train of the cards waiting: taken, gathered, gated and landed, or
 /// sent back, each card once.
-fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> {
+fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>, held: bool) -> Option<()> {
     // Taken already by this run: those it took, and the rest as they were.
     let (riding, rest) = match taken(plan) {
         Some(riding) => {
@@ -647,10 +661,14 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                     say(plan, "train.left", &card, "stuck", &why)?;
                 }
             }
-            Tested::Passed(place) => {
+            Tested::Passed(place, commit) => {
                 let mut forward = json!({ "item": place, "make": true });
                 if let Some(into) = &merging.into {
                     forward["onto"] = json!(into);
+                }
+                // What the gates ran on, and nothing put on its branch since.
+                if held && !commit.is_empty() {
+                    forward["commit"] = json!(commit);
                 }
                 if merging.push {
                     forward["remote"] = json!(merging.remote);
@@ -749,7 +767,7 @@ fn breakers(
         let tag = format!("{tag}{name}");
         Some(match tried(plan, merging, &tag, part)? {
             Tested::Failed(_) => Ok(true),
-            Tested::Passed(place) => {
+            Tested::Passed(place, _) => {
                 plan.decide(
                     &format!("clear-{tag}"),
                     "place.clear",

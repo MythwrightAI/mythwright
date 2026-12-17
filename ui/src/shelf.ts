@@ -13,6 +13,11 @@
 // is named, and under its project's line it is its name alone. A page made under one is a
 // document of the library, named by its title in the folder that page holds
 // its pages in.
+//
+// A library may be placed among the pages (card 1474): under a page of a wiki, where it is listed and no
+// longer with the libraries, as the daemon lists it (`topics::libraryheld`). It is carried there, before a
+// page or another placed library, and back with the libraries by being carried to the top
+// (`libraryLands`); nothing of it moves.
 
 import type { Tab } from './tab.ts';
 import type { TopicLine } from './topicpage.ts';
@@ -82,4 +87,26 @@ export function documentLands(lines: readonly Placed[], node: string, into: stri
   if (page.parent === under.id || !page.file || !under.file) return false;
   const stem = page.file.replace(/\.md$/, '');
   return under.file !== stem && !under.file.startsWith(`${stem}/`) && under.id !== page.id;
+}
+
+/**
+ * Whether a library carried in the tree may land under `into` before `before` (card 1474): under a page of a wiki,
+ * before a page or a library under it, or at the top, which puts it back with the libraries where it is placed. Nothing
+ * where what is carried is no library.
+ */
+export function libraryLands(lines: readonly Placed[], node: string, into: string | null, before: string | null): boolean | null {
+  const library = lines.find((one) => one.id === node);
+  if (library?.kind !== 'library') return null;
+  if (into === null) return Boolean(library.parent);
+  const under = lines.find((one) => one.id === into);
+  if (!under || under.kind !== undefined) return false;
+  if (before === null) return true;
+  const next = lines.find((one) => one.id === before);
+  return Boolean(next && next.id !== node && next.parent === into && (next.kind === undefined || next.kind === 'library'));
+}
+
+/** Whether a page carried may go before `before`: anything but a library's page, or a library placed among the pages. */
+export function landsBefore(lines: readonly Placed[], before: string | null): boolean {
+  const next = before === null ? null : lines.find((one) => one.id === before);
+  return !next?.kind || (next.kind === 'library' && Boolean(next.parent));
 }

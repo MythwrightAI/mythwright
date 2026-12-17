@@ -44,6 +44,14 @@ const DAY: &str = "shop-days:monday";
 /// The project `shop` with both libraries, a document in each, their discussions on.
 async fn shop(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.call(
+        reqwest::Method::PUT,
+        "/api/projects/shop/run-mode",
+        Some(&rig.token),
+        Some(json!({ "mode": "agent" })),
+    )
+    .await;
     let applied =
         rig.send("/api/apply", json!({ "source": LIBRARIES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

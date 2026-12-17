@@ -144,7 +144,11 @@ async fn counted(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = drafted(&app, &query, (&project, &name), &who).await?;
+    let mut asked = drafted(&app, &query, (&project, &name), &who).await?;
+    // Held to a line as a window is (`?q=`), so that what is counted is what the rows are (card 1461).
+    if let Some(line) = said(&query.q) {
+        acting::queried::queried(&app.studio, (&project, &name), line, &mut asked, &who).await?;
+    }
     let figures = match listed(query.figures.as_deref()) {
         None => None,
         Some(said) => {

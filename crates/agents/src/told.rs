@@ -178,6 +178,11 @@ impl Agents {
                 format!("\n\n{}", tell(&prompts::KEYS, &[("keys", &under.join(", "))]))
             }
         };
+        // And how much memory what it starts may use, where that is held.
+        let memory = match self.inner.hosting.memory().most() {
+            Some(most) => format!("\n\n{}", tell(&prompts::MEMORY, &[("most", &most)])),
+            None => String::new(),
+        };
         // One behind a wall is told what it will find, so that it does not
         // take a folder that is not there, or a commit that is refused,
         // for something gone wrong: what it may do with git is its slot's
@@ -199,6 +204,7 @@ impl Agents {
             ("place", &place),
             ("wall", &wall),
             ("keys", &handed),
+            ("memory", &memory),
             ("docs", docs),
             ("allowed", &allowed),
             ("steps", &steps),

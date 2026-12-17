@@ -59,7 +59,6 @@ async fn kept(rig: &Rig, mira: &Person, ola: &Person) -> String {
 #[tokio::test]
 async fn a_person_added_to_a_channel_that_adds_straight_away_is_in_it_and_told_in_their_inbox() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     rig.send("/api/channels", json!({ "name": "orchard" })).await;
     let mark = rig.mark();
@@ -84,7 +83,6 @@ async fn a_person_added_to_a_channel_that_adds_straight_away_is_in_it_and_told_i
 #[tokio::test]
 async fn a_channel_that_asks_first_keeps_an_invitation_and_its_invitee_joins_only_on_accepting_it() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, ola) =
         (person(&rig, "Mira").await, person(&rig, "Nell").await, person(&rig, "Ola").await);
     let id = kept(&rig, &mira, &ola).await;
@@ -150,7 +148,6 @@ async fn a_channel_that_asks_first_keeps_an_invitation_and_its_invitee_joins_onl
 #[tokio::test]
 async fn how_a_channels_invitations_go_is_said_by_its_managers_and_by_nobody_else() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, ola) = (person(&rig, "Mira").await, person(&rig, "Ola").await);
     let id = kept(&rig, &mira, &ola).await;
     let mark = rig.mark();
@@ -185,7 +182,6 @@ async fn how_a_channels_invitations_go_is_said_by_its_managers_and_by_nobody_els
 async fn an_invitation_is_declined_by_its_invitee_withdrawn_by_its_maker_or_a_manager_and_kept_from_anybody_else()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, ola, pia) = (
         person(&rig, "Mira").await,
         person(&rig, "Nell").await,
@@ -250,7 +246,6 @@ async fn an_invitation_runs_out_a_week_after_it_was_made() {
         config.clock = Some(std::sync::Arc::new(theirs));
     });
     let rig = Rig::owned(rig.await).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     rig.send("/api/channels", json!({ "name": "orchard" })).await;
     asks_first(&rig, &rig.token, "orchard", true).await;
@@ -290,7 +285,6 @@ async fn an_agent_added_to_a_channel_that_asks_first_is_brought_in_straight_away
 #[tokio::test]
 async fn a_person_invited_to_register_from_a_channel_is_added_or_asked_as_it_says_once_they_register() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/channels", json!({ "name": "orchard" })).await;
     let kept = rig.send("/api/channels", json!({ "name": "Quince", "kept": true })).await;
     let kept = kept["id"].as_str().unwrap().to_string();

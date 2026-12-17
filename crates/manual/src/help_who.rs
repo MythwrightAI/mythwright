@@ -569,12 +569,21 @@ inbox hold neither until they are given it (`{cli} help key`,
         ),
         "environment" | "environments" => crate::help_envs::environments(),
         "project" | "projects" => format!(
-            "{cli} project list | project tree <project> | project forget <project>
+            "{cli} project list [--who] | project tree <project> | project forget <project>
+{cli} project remove <project> [--look]
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project brief <name> [--brief TEXT]
+{cli} project interview <project> [--blueprint NAME] [--agent NAME]
+{cli} project team <project> propose <file>
+{cli} project team <project> apply
+{cli} project workspace <project> <file>
+{cli} project build <project>
+{cli} project mode <project> [guided|autopilot|agent|direct]
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name> [--id <new-id> [--move-folder]]
 {cli} project aliases [--days N]
 {cli} project move <project> <dir>
+{cli} project place <project> --under <project> | --group <name> | --top
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
@@ -582,6 +591,17 @@ inbox hold neither until they are given it (`{cli} help key`,
 
 A project is its tables, libraries, board, channels, agents and processes,
 and its home folder. Its address is `project:<id>` (`{cli} help resource`).
+
+`project list --who` says who made each project, when, and through which
+door (the client, the command line, the API, the bot or a blueprint). A
+name that is a project's already is refused, saying which project has it.
+
+`project forget` puts a project in the Trash and stops nothing it runs.
+`project remove` takes all of it away: it stops what runs for it, takes its
+agents away, archives its channels and puts it in the Trash. `--look` says
+what would go and changes nothing. Given back from the Trash, its channels
+come back and its fleet starts again. It takes `projects:remove`, which the
+owner holds and may give; its folder stays on the disk.
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is
@@ -622,6 +642,47 @@ starts with: what is listed above is what ships, and a factory may keep
 setups of its own, saved from the dialog that adds a project, one of them
 its default. `--setup NAME` sets it up as the setup the factory keeps
 under that name, `--with` and `--without` naming rows of it.
+
+A new project's first steps are each one command, and the same asked of
+the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by
+a process such as an interview's gates. Each takes `projects:begin` and
+nothing more, and is done as you, credited to you:
+
+  project brief      a project from a brief: its board, library and channel,
+                     no team yet; `--brief` is its first page, `Brief`
+  project interview  its interview started: `std/guided` unless `--blueprint`
+                     names another, its steps worked by `--agent`
+  project team       `propose <file>` writes the team a file of the project
+                     says as a draft, which changes nothing; `apply` applies
+                     it, giving the project a fleet where it has none
+  project workspace  environments, a pipelines file and pages, from a TOML
+                     file of the project: `environments = [...]`,
+                     `pipelines = \"\"\"...\"\"\"` and `[[pages]]` with `title`, `body`
+  project build      the cards of its first column that wait on nothing
+                     still open moved to Ready
+
+An environment and a pipeline run commands, so they take what they take by
+hand; the rest is done holding what its step needs.
+
+`project mode` says how a project's work is run, and with a mode changes
+it (`projects:write`): `guided`, a person approves each gate of a guided
+process; `autopilot`, the default, a gate passes as its checks pass, and a
+person is asked when a step runs out of rounds or spends, publishes or
+deletes; `agent`, its agent decides; `direct`, you direct it in the
+channel. Under the last two no guided process works its steps. The record
+is kept in every mode. It is the project's `process` settings file too.
+
+Having fewer people asked takes `gates:write`, which the owner and members
+hold, and an agent only where a person gave it: `guided` to any other mode,
+any to `agent`, a step's `gate` off, what a step `asks` cleared. Asking more
+takes no more than changing the row does.
+
+Under `autopilot` nobody is asked before an agent's program is started for
+a step, again for each of its rounds, or before it writes in the project's
+own folder. What it spends cannot be taken back, and neither can what it
+does to files there, unless they are in git and were committed before. A
+step that spends, publishes or deletes is asked of a person only where its
+row says so (`asks`).
 
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none
@@ -677,6 +738,13 @@ refused while something works in the folder (an agent's turn, a running
 service, a step's program), saying what, and inside the factory's own
 data. It takes writing the project, and `admin` outside the factory's own
 place for projects.
+
+`project place` says where a project is drawn in the side panel, for
+everybody: under another project (`--under`), in a group with a name
+(`--group`), or at the top (`--top`). Its folder stays where it is on the
+disk, and it stays a project of its own. A project is never put under
+itself or under one that is under it. Forgotten, what was under it goes to
+the top. It takes writing projects.
 
 `project outline <project>` says how the project's things are arranged in
 the side panel, for everybody who reads it: folders of the arrangement's
@@ -745,6 +813,7 @@ of the repository the files are `examples/research/`."
             "{cli} workspace list | workspace create <name> | workspace rename <workspace> <name>
 {cli} workspace remove <workspace> [--to <workspace>]
 {cli} workspace put <workspace> <project> | workspace take <project>
+{cli} workspace graph <workspace> [--project P]... [--kind topic|document|card|record]...
 {cli} project create <name> [--workspace <workspace>]
 {cli} channel create <name> --workspace <workspace> | channel belongs <name> --workspace <workspace>
 
@@ -771,6 +840,12 @@ not its id, so nothing that names it moves.
 `workspace put` puts a project that is there in a workspace, out of
 whichever it was in. `workspace take` is refused: a project is never in no
 workspace, and leaves one by being put in another.
+
+`workspace graph` says its things as a graph, as the client's Graph draws
+it: its pages, its projects' library documents, cards and records, each
+with how many links come in and go out, then each link, written in words
+or a field that names another. Only what you may read is in it; `--project`
+and `--kind` narrow it.
 
 `workspace remove` takes a workspace away and nothing that was in it. One
 with projects, or channels of its own, goes only with where they go

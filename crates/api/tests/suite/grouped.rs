@@ -42,7 +42,6 @@ fn group<'a>(listed: &'a Value, name: &str) -> &'a Value {
 async fn what_a_group_holds_is_held_by_its_people_and_agents_from_their_next_request_and_goes_with_their_place()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     rig.send("/api/agents", json!({ "name": "helper" })).await;
     let helper = token_of(&rig, "helper");
@@ -112,7 +111,6 @@ async fn what_a_group_holds_is_held_by_its_people_and_agents_from_their_next_req
 #[tokio::test]
 async fn nobody_gives_by_a_group_what_they_do_not_hold_and_an_agent_puts_itself_in_none() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let id = grace.actor.trim_start_matches("user:");
     let (status, given) =

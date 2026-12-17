@@ -22,11 +22,13 @@ use runs::{Hook, Step, WatchCond};
 use kernel::duration;
 
 use kernel::{Cancel, Fields};
+use runs::again::Patience;
 use runs::holes;
 use runs::{Say, StepStatus, to_say};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedReceiver;
 
+use crate::refused;
 use crate::run::RunCx;
 use crate::step::{Call, Done, dispatch, view, with_self};
 use runs::sink::{Sink, log_id};
@@ -257,6 +259,19 @@ pub(crate) async fn started(cx: &RunCx, step: &str, entries: usize) -> Option<u6
     kept["at"].as_u64().filter(|_| all)
 }
 
+/// Writes `kept`, how far what is done around `step` has come, and says
+/// with it what is to be said ([`kept_around`] reads it).
+async fn put_down(cx: &RunCx, step: &str, kept: &Value, says: &[Say]) -> kernel::Result<()> {
+    let store = &cx.engine.inner.store;
+    let (of, kept) = ((!step.is_empty()).then_some(step), kept.clone());
+    match (cx.run_id.is_empty(), says.is_empty()) {
+        (true, true) => store.save_stop(&cx.live.id, kept).await,
+        (true, false) => store.save_stop_saying(&cx.live.id, kept, says.to_vec()).await,
+        (false, true) => store.save_hooks(&cx.run_id, of, kept).await,
+        (false, false) => store.save_hooks_saying(&cx.run_id, of, kept, says.to_vec()).await,
+    }
+}
+
 /// What is kept of what is done around `step` (of the run, with no
 /// step; of the instance as it stops, with no run), as it is written.
 async fn kept_around(cx: &RunCx, step: &str) -> kernel::Result<Value> {
@@ -375,14 +390,10 @@ impl Around {
         if let Some(place) = &self.elsewhere {
             kept["elsewhere"] = place.clone();
         }
-        let store = &cx.engine.inner.store;
-        let of = (!step.is_empty()).then_some(step);
-        let _ = match (cx.run_id.is_empty(), says.is_empty()) {
-            (true, true) => store.save_stop(&cx.live.id, kept).await,
-            (true, false) => store.save_stop_saying(&cx.live.id, kept, says).await,
-            (false, true) => store.save_hooks(&cx.run_id, of, kept).await,
-            (false, false) => store.save_hooks_saying(&cx.run_id, of, kept, says).await,
-        };
+        // What is done next rests on it: taken up without it, a step whose
+        // action had ended was acted again, and an entry done twice.
+        let write = || put_down(cx, step, &kept, &says);
+        let _ = refused::kept(&cx.engine, Patience::Answer, None, write).await;
     }
 
     async fn keep(&mut self, cx: &RunCx, step: &str) {

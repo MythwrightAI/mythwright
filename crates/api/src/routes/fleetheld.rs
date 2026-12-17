@@ -2,10 +2,11 @@
 //! and asked of them as whoever applied its processes, never as that person. So nobody is left opening less than an
 //! agent of a project they open: a change that would leave a person so is refused, naming the agents and how each is
 //! narrowed to its own project; and so is one that would leave an agent opening more than a person of its project.
-//! And an agent is narrowed to its own project by whoever manages the factory (`POST /agents/{name}/narrow`).
+//! And an agent is narrowed to its own project by whoever manages the factory (`POST /agents/{name}/narrow`), who is
+//! shown which open more than whoever made them (`GET /members/wider`, card 1517).
 
 use axum::extract::{Path, State};
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, Opens};
 use serde_json::{Value, json};
@@ -15,7 +16,7 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/agents/{name}/narrow", post(narrow))
+    Router::new().route("/agents/{name}/narrow", post(narrow)).route("/members/wider", get(wider))
 }
 
 /// How an agent is narrowed to its own project, said in every refusal.
@@ -228,6 +229,51 @@ pub(super) async fn may_place(
         brand::CLI,
         brand::CLI
     )))
+}
+
+/// The agents that open more than whoever made them does now, each with who that is and which projects it opens beyond
+/// them: one made before an agent was held to its maker, or whose maker opens less since. They are left as they are, for
+/// whoever manages the factory to narrow. One whose maker is not known, or was no person and no agent, is not said.
+async fn wider(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require("admin")?;
+    let asked =
+        journal::EventQuery { topics: "agent.slot.created".into(), limit: 1_000_000, ..Default::default() };
+    let mut made: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for event in app.journal.read_every(asked).await? {
+        // The last of a name: one taken away and brought in again is whoever's brought it in again.
+        if let (Some(slot), Some(actor)) = (event.data["slot"].as_str(), &event.source.actor) {
+            made.insert(slot.to_string(), actor.clone());
+        }
+    }
+    let keys = app.studio.identity.credentials().await?;
+    let accounts = app.studio.identity.accounts().await?;
+    let opener = app.studio.identity.opener();
+    let mut wider = Vec::new();
+    for slot in app.agents.slots().await? {
+        let Some(by) = made.get(&slot.name) else { continue };
+        // A key is its maker's, and opens what they do.
+        let maker = match by.strip_prefix("key:") {
+            Some(id) => match keys.iter().find(|key| key.id == id) {
+                Some(key) => format!("user:{}", key.subject),
+                None => continue,
+            },
+            None => by.clone(),
+        };
+        if !maker.starts_with("user:") && !maker.starts_with("agent:") {
+            continue;
+        }
+        let (theirs, its) = (opener.opens_of_actor(&maker), app.agents.principal_of(&slot).opens);
+        if theirs.covers(&its) {
+            continue;
+        }
+        let account = maker.strip_prefix("user:").and_then(|id| accounts.iter().find(|one| one.id == id));
+        wider.push(json!({
+            "agent": slot.name, "project": slot.project, "made_by": by,
+            "made_by_name": account.map_or_else(|| maker.clone(), |one| one.name.clone()),
+            "beyond": theirs.beyond(&its),
+        }));
+    }
+    Ok(Json(json!({ "agents": wider })))
 }
 
 /// Narrows an agent to its own project: out of every workspace, and off every project but its own (decision 0012).

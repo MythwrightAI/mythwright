@@ -25,7 +25,7 @@ import { held, hold } from '../chosen.ts';
 import { hashed } from '../kept.ts';
 import { covers } from '../holds.ts';
 import { pinning } from '../latelykept.ts';
-import { asking as askingMade, me, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
+import { asking as askingMade, me, meta, projects, projectsFolder, toast, turn, turned, unread } from '../store.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { forgetWorkspaces, readWorkspaces, spaces, workspaces } from '../spaces.ts';
 import { listed, removeClosed, spaceOf, usualOf } from '../workspaces.ts';
@@ -42,9 +42,11 @@ import { newTabLines } from './newtab.tsx';
 import { Turning } from './turning.tsx';
 import { CHANNELS } from '../folds.ts';
 import { TrashProject } from './trash.tsx';
+import { RemoveProject } from './removeproject.tsx';
 import { placed } from '../foldered.ts';
 import type { Placed } from '../foldered.ts';
 import { ProjectsFolder } from './foldered.tsx';
+import { dropProject, placeLines } from './projectplaced.tsx';
 import { forgetLine, projectLines, projectRename, shownLine } from './outline.tsx';
 import { secretsLine } from './projectsecrets.tsx';
 import { trustLines } from './trusted.tsx';
@@ -63,12 +65,15 @@ type Asked =
   | { kind: 'remove'; workspace: Workspace }
   // Asked before something is moved: what it says, and what moves it once somebody says yes.
   | { kind: 'move'; question: Question; move: () => Promise<unknown>; refusal?: (said: string, status: number | null) => string }
-  | { kind: 'trash'; project: Project };
+  | { kind: 'trash'; project: Project }
+  // Removed whole, what runs for it and its agents and channels with it (card 1463).
+  | { kind: 'removing'; project: Project };
 
 /** What is being asked about a workspace or a channel's belonging, until it is answered. */
 const asking = signal<Asked | null>(null);
 
-const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
+// As the daemon holds it, a scope held by its name alone among it (`projects:remove`).
+const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope, meta.value?.scopes ?? []);
 
 /** Does it, and says in a toast why it could not be done. */
 async function done(work: () => Promise<unknown>): Promise<boolean> {
@@ -117,8 +122,10 @@ function forProject(project: Project): Offered[] {
   // Trusting it, or taking that back, for whoever manages the factory (`trusted.tsx`).
   // Its keys, from its row too (card 939, `projectsecrets.tsx`).
   const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
-  if (!holds('projects:write')) return items;
-  return [...items, moveLine(project), ...forgetLine(project), trashLine(project)];
+  // Removed whole by whoever may (`projects:remove`); moved to the Trash alone, leaving what runs, by whoever may change projects.
+  const away = holds('projects:remove') ? [removeLine(project)] : holds('projects:write') ? [trashLine(project)] : [];
+  if (!holds('projects:write')) return [...items, ...away];
+  return [...items, moveLine(project), ...forgetLine(project), ...away];
 }
 
 /** The line that moves a project to another workspace, or to a new one, for whoever may change projects. */
@@ -128,11 +135,15 @@ function moveLine(project: Project): Offered {
     (place) => askMoveProject(project, place),
     () => (asking.value = { kind: 'new', project: project.id }),
   );
-  return { label: 'Move to…', mark: signs.move(), apart: true, sub, act: () => {} };
+  // And where it is drawn in the side panel, whichever workspace it is in (card 1476).
+  return { label: 'Move to…', mark: signs.move(), apart: true, sub: [...sub, ...placeLines(project)], act: () => {} };
 }
 
 /** Set apart at the foot, as what takes something away: behind a question that says what goes with it (`TrashProject`). */
 const trashLine = (project: Project): Offered => ({ label: 'Move to Trash…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'trash', project }) });
+
+/** Set apart at the foot: removes a project whole, behind a question that says what goes with it (`RemoveProject`). */
+const removeLine = (project: Project): Offered => ({ label: 'Remove…', mark: signs.bin(), look: 'grave', apart: true, act: () => (asking.value = { kind: 'removing', project }) });
 
 /** The project a channel is being made for from its group's menu in the Channels panel, while the dialog that makes it is open. */
 export const madeFor = signal<string | null>(null);
@@ -245,7 +256,7 @@ function Branch(props: { at: string; name: string; locked?: boolean; said: strin
  * was listed, in the folders they are in on the disk. `tree` draws one project,
  * with what it is handed at the end of its row.
  */
-export function ProjectsListed(props: { tree: (project: Project, more: ComponentChildren) => ComponentChildren }) {
+export function ProjectsListed(props: { tree: (project: Project, more: ComponentChildren, inside: ComponentChildren) => ComponentChildren }) {
   const now = held.value;
   const shown = listed(projects.value, workspaces.value, now);
   // The workspace's tree (card 865, G3), once it was arranged: drawn in its place, with each group drawn as always.
@@ -253,19 +264,31 @@ export function ProjectsListed(props: { tree: (project: Project, more: Component
   // Read as the workspaces are, whichever is shown, and kept up by what is said of it (`tree.ts`): showing one asks nothing.
   const arranged = space ? trees.value[space] : undefined;
   const may = covers(me.value?.principal.scopes ?? [], 'projects:write');
-  const group = (project: Project) => props.tree(project, <More label={`More for ${project.name}`} items={() => forProject(project)} />);
-  if (space && arranged && arranged.nth > 0) return <WorkspaceTree workspace={space} group={group} may={may} />;
-  // Under the folders they are in on the disk, where they were put together in one (`foldered.ts`).
+  const more = (project: Project) => <More label={`More for ${project.name}`} items={() => forProject(project)} />;
+  // Under the folders they are in on the disk, where they were put together in one, or the project or group each was put in (`foldered.ts`).
   const drawn = (laid: Placed<Project>[]): ComponentChildren =>
     laid.map((one) =>
       'folder' in one ? (
-        <ProjectsFolder key={`folder:${one.folder}`} folder={one.folder} name={one.name} written={one.written}>
+        <ProjectsFolder key={`folder:${one.folder}`} folder={one.folder} name={one.name} written={one.written} group={one.group} row={one.group ? dropProject({ group: one.name }, may) : undefined}>
           {drawn(one.under)}
         </ProjectsFolder>
       ) : (
-        props.tree(one.project, <More label={`More for ${one.project.name}`} items={() => forProject(one.project)} />)
+        props.tree(one.project, more(one.project), one.inside.length ? drawn(one.inside) : null)
       ),
     );
+  if (space && arranged && arranged.nth > 0) {
+    // In a workspace's own arrangement each project stands where it was arranged, but one put under another or in a group: the
+    // groups are after what was arranged, and no folder of the disk is drawn.
+    const laid = placed(shown, null);
+    const inside = new Map(laid.flatMap((one) => ('folder' in one ? [] : [[one.project.id, one.inside] as const])));
+    const group = (project: Project) => props.tree(project, more(project), inside.get(project.id)?.length ? drawn(inside.get(project.id) ?? []) : null);
+    const elsewhere = new Set(shown.filter((one) => !inside.has(one.id)).map((one) => one.id));
+    return (
+      <WorkspaceTree workspace={space} group={group} may={may} elsewhere={elsewhere}>
+        {drawn(laid.filter((one) => 'folder' in one))}
+      </WorkspaceTree>
+    );
+  }
   return (
     <>
       {drawn(placed(shown, projectsFolder.value))}
@@ -319,6 +342,7 @@ export function AskSpace() {
   if (asked.kind === 'remove') return <RemoveSpace key={asked.workspace.id} workspace={asked.workspace} onClose={close} />;
   if (asked.kind === 'move') return <MoveTo key={asked.question.title} asked={asked} onClose={close} />;
   if (asked.kind === 'trash') return <TrashProject key={asked.project.id} project={asked.project} onClose={close} />;
+  if (asked.kind === 'removing') return <RemoveProject key={asked.project.id} project={asked.project} onClose={close} />;
   return <SpaceName asked={asked} onClose={close} />;
 }
 

@@ -386,7 +386,7 @@ async fn soon_said(rig: &Rig, id: &str, line: &str, seq: u64) -> Vec<String> {
 /// hundred times of an address nothing listens at, which Windows takes
 /// two seconds to refuse each time.
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_store_that_has_stopped_takes_no_connection_whatever_the_process_is_starting_at_the_time() {
     let rig = Rig::new().await;
     // Something else in this process starting programs, one after another.

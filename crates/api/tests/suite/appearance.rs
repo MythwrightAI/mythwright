@@ -31,7 +31,6 @@ async fn keeps(rig: &Rig, token: &str, body: Value) -> Value {
 async fn how_what_somebody_reads_looks_is_theirs_wherever_they_sign_in_and_nobody_elses() {
     let owned = Rig::new().await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(rig, "Mira").await;
     let narrow = key(rig, &mira.token, &["channels"]).await;
     let reads = key(rig, &mira.token, &["themes:read"]).await;

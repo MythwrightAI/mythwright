@@ -100,7 +100,7 @@ async fn turns(daemon: &Daemon, agent: &str) -> Vec<String> {
         .collect()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_drained_stop_waits_for_the_turn_in_hand_begins_nothing_new_and_stops_once_it_has_ended() {
     let hold = Hold::new().await;
     let (mut daemon, asked) = factory(&hold).await;
@@ -152,7 +152,7 @@ async fn a_drained_stop_waits_for_the_turn_in_hand_begins_nothing_new_and_stops_
     assert_eq!(asked.of("helper"), 1);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_drained_stop_past_its_bound_says_what_it_cut_off_and_what_becomes_of_each() {
     let hold = Hold::new().await;
     let (mut daemon, asked) = factory(&hold).await;
@@ -220,7 +220,7 @@ async fn down(daemon: &mut Daemon) {
     soon("the daemon to stop", daemon.child.wait()).await.unwrap();
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_slot_turned_to_outlive_the_daemon_mid_turn_has_its_program_go_on_through_a_stop_and_answer_once() {
     let hold = Hold::new().await;
     let (mut daemon, asked) = factory(&hold).await;
@@ -242,7 +242,7 @@ async fn a_slot_turned_to_outlive_the_daemon_mid_turn_has_its_program_go_on_thro
     assert_eq!(asked.of("builder"), 1, "asked once, by the daemon that is gone");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_slot_turned_not_to_outlive_the_daemon_mid_turn_has_its_program_ended_by_the_stop_and_begun_again()
 {
     let hold = Hold::new().await;

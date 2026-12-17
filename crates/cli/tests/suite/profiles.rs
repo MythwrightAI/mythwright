@@ -67,8 +67,8 @@ impl Home {
             .env("HOME", &self.0)
             .env("XDG_CONFIG_HOME", self.0.join("config"))
             .env("XDG_DATA_HOME", self.0.join("share"))
-            // Its factories are the test's: given no workspace of their parts.
-            .env(brand::env_var("WORKSPACE"), "off")
+            // Its factories are the test's (`as_a_tests`): given no workspace of their parts, nor waiting for the disk.
+            .envs(crate::as_a_tests())
             .stdin(Stdio::null());
         command
     }
@@ -195,7 +195,7 @@ pub(crate) fn path(dir: &Path) -> &str {
     dir.to_str().unwrap()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_factories_started_by_name_have_their_own_data_address_and_sign_in_and_are_found_by_name() {
     let home = Home::new("env-two");
     let cli = brand::CLI;
@@ -315,7 +315,7 @@ async fn two_factories_started_by_name_have_their_own_data_address_and_sign_in_a
     assert!(both.err.contains("give one"), "{}", both.err);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_factories_called_the_same_are_not_reached_by_the_name() {
     let home = Home::new("env-same");
     let one = home.start(&["--profile", "dev1"]).await;
@@ -354,7 +354,7 @@ async fn two_factories_called_the_same_are_not_reached_by_the_name() {
     assert_eq!(lines_of(&home.run(&["profiles"]).await.ok(), "dev1").len(), 2);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_data_folder_is_one_profiles_for_good_however_it_is_started() {
     let home = Home::new("env-stamp");
     let data = home.0.join("data");
@@ -385,7 +385,7 @@ async fn a_data_folder_is_one_profiles_for_good_however_it_is_started() {
     assert!(home.run(&["--profile", "prod", "status"]).await.ok().contains("(prod) on "));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_with_no_profile_is_given_one_by_starting_it_once_with_the_name() {
     let home = Home::new("env-name-it");
     let data = home.0.join("data");
@@ -419,7 +419,7 @@ async fn a_factory_with_no_profile_is_given_one_by_starting_it_once_with_the_nam
     assert!(lines_of(&home.run(&["profiles"]).await.ok(), "prod")[0].contains(&url));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_has_taken_a_stopped_factorys_address_is_not_sent_its_session() {
     let home = Home::new("env-taken");
     let (_own, address) = own_address();
@@ -444,7 +444,7 @@ async fn what_has_taken_a_stopped_factorys_address_is_not_sent_its_session() {
 
 /// Card 1376: a factory with a profile keeps its session under the profile's name, so a command that said its
 /// address and not its name went unsigned in, and each scratch home had to sign in again with `login --here`.
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_with_a_profile_said_by_its_address_is_signed_in_to_as_its_profile_and_nothing_else_is() {
     let home = Home::new("env-by-address");
     let (_own, address) = own_address();

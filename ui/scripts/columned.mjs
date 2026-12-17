@@ -509,7 +509,6 @@ try {
   await page.locator('tr[data-row="shop-stock-4"]').waitFor();
 
   // ---- somebody who may not: a table they may not change, and a credential that lacks the scope
-  await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joinedIn = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

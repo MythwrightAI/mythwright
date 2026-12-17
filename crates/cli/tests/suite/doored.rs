@@ -17,7 +17,6 @@ async fn members(rig: &Rig, name: &str) -> Value {
 #[tokio::test]
 async fn agent_add_and_invite_put_who_comes_in_in_the_groups_said() {
     let rig = Rig::signed_in().await;
-    rig.run(&["tier", "premium"]).await.ok();
     rig.run(&["group", "make", "reviewers", "--scope", "search"]).await.ok();
     rig.run(&["group", "make", "deploys", "--scope", "environments:secrets"]).await.ok();
 

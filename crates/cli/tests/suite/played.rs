@@ -75,7 +75,7 @@ async fn said(daemon: &Daemon, topics: &str, words: &[&str]) {
     .await;
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_blueprint_played_in_a_factory_that_says_what_is_handed_is_read_step_by_step_stopped_at_a_step_and_gone_on_with()
  {
     let mut daemon = Daemon::start_told("serve", None, None, &["--handed"]).await;
@@ -143,7 +143,7 @@ child (ok)
     assert!(soon("the daemon to exit", daemon.child.wait()).await.unwrap().success());
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn down_told_a_blueprint_and_no_step_says_what_is_missing() {
     let daemon = Daemon::start("serve").await;
     let refused = daemon.run(&["down", "--of", "hello"]).await;

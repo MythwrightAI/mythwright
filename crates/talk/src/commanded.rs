@@ -28,6 +28,7 @@ pub const REACHES: &[&str] = &[
     "emit",
     "inbox:read",
     "inbox:write",
+    "projects:begin",
     "projects:read",
     "records:read",
     "records:write",
@@ -111,6 +112,24 @@ pub const TAKES: &[(&str, &str)] = &[
     ("inbox away <line>", "put a line of your inbox away"),
     ("project environment <project>", "a project's environments"),
     ("project environment <project> <env> run <branch>", "load an environment from a branch"),
+    (
+        "project brief <name> [--brief TEXT]",
+        "begin a project from a brief: its board, library and channel, no team yet",
+    ),
+    ("project interview <project> [--blueprint NAME] [--agent NAME]", "start a project's interview"),
+    (
+        "project team <project> propose <file>",
+        "propose a project's team from a file of it, as a draft that changes nothing",
+    ),
+    ("project team <project> apply", "apply the team proposed for a project"),
+    (
+        "project workspace <project> <file>",
+        "set a project's environments, pipelines and pages up from a file of it",
+    ),
+    (
+        "project build <project>",
+        "start building: the first cards that wait on nothing are moved to be worked",
+    ),
     ("compare [list]", "what is being compared"),
     ("compare show <name>", "one comparison"),
     ("compare end <name> [--goes <way>]", "end a comparison"),

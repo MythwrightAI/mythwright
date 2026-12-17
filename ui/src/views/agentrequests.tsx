@@ -1,18 +1,23 @@
-// The Agent requests: the third tab of the Members page, beside the agents (card 1245). Every time an agent was asked,
-// wherever from (a channel's message, a reply, a card, a page or a document, a council's seat, a blueprint's step),
+// The Agent requests: a tab of the Activity page, beside its Processes, Recent runs, Log and History (card 1245; moved
+// from the Members page by card 1461, the owner: "what is agent requests doing in members?"). Every time an agent was
+// asked, wherever from (a channel's message, a reply, a card, a page or a document, a council's seat, a blueprint's step),
 // and every name of one that asked nobody, with why: the factory's own table of them (`@/agent-requests`, kept by the
 // daemon's `requested` from the events that say what came of each ask, as they come), drawn as any table is
-// (`RecordsView`), so it is filtered, sorted, gathered and looked at in views a person saves. Its rows are the
-// factory's, so it offers no new row and no cell to change (`byhand.ts`); each is read only by whoever opens both where
-// it was asked and its agent. Under it, how long the factory keeps them, changed in place by whoever may change the
-// agents (`PUT /api/agents/requests/kept`).
+// (`RecordsView`), so it is filtered, sorted, gathered and looked at in views a person saves, newest first as it opens.
+// Its rows are the factory's, so it offers no new row and no cell to change (`byhand.ts`); each is read only by whoever
+// opens both where it was asked and its agent. Under it, how long the factory keeps them, changed in place by whoever may
+// change the agents (`PUT /api/agents/requests/kept`).
+//
+// Each agent's Asked of it (`showAskedOf`, from its menu and from where it is read about) is the same table in the
+// drawer, fixed to that agent (`Fixed`): its views and filters are all there, and none lets go of the agent.
 
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import { covers } from '../holds.ts';
-import { attempt, collections, me } from '../store.ts';
+import { attempt, collections, drawer, me } from '../store.ts';
 import { refreshCollections } from '../tablesread.ts';
 import { RecordsView } from './records.tsx';
+import type { Fixed } from './records.tsx';
 
 /** The factory's own place for tables, and its table of the asks of agents. */
 export const FACTORY = '@';
@@ -63,20 +68,26 @@ function KeptFor() {
   );
 }
 
-/** Every ask of an agent, as the factory's table of them. */
-export function AgentRequestsTab() {
+/** Every ask of an agent, as the factory's table of them; or, given one agent, those of that agent alone, in the drawer. */
+export function AgentRequestsTab({ agent }: { agent?: string }) {
   // The factory's own tables are read as a project's are, the first time they are asked for.
   useEffect(() => void refreshCollections(FACTORY), []);
   const read = collections.value[FACTORY];
   const table = (read ?? []).find((one) => one.name === AGENT_REQUESTS);
+  const fixed: Fixed | undefined = agent ? { field: 'agent', value: `agent:${agent}`, again: () => showAskedOf(agent), called: `Asked of ${agent}` } : undefined;
   return (
-    <div class="view-body agent-requests-page">
+    <div class={agent ? 'agent-requests-page asked-of-it' : 'agent-requests-page'} data-agent={agent}>
       {table ? (
-        <RecordsView project={FACTORY} name={AGENT_REQUESTS} trail={false} />
+        <RecordsView key={agent ?? ''} project={FACTORY} name={AGENT_REQUESTS} trail={false} aside={agent !== undefined} fixed={fixed} />
       ) : (
         <p class="faint">{read ? 'The agent requests are read by whoever may read the agents.' : 'Reading the agent requests…'}</p>
       )}
-      <KeptFor />
+      {!agent && <KeptFor />}
     </div>
   );
+}
+
+/** What was asked of the agent `slot`, in the drawer: the factory's Agent requests fixed to it (card 1461). */
+export function showAskedOf(slot: string): void {
+  drawer.value = { title: `${slot}: asked of it`, body: () => <AgentRequestsTab key={slot} agent={slot} /> };
 }

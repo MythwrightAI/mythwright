@@ -6,7 +6,7 @@
 //! page it answers on); the project's tutor makes the visual; and once it
 //! is made the factory says so under the comment, linking to the page.
 
-use api::{Config, Node};
+use api::Node;
 use serde_json::Value;
 
 use crate::fleets::{event_after, now};
@@ -41,16 +41,7 @@ async fn rig() -> Rig {
         "```",
     ];
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     config.adapters.push(("helper".into(), crate::standin::argv(&helper)));
     config.adapters.push(("tutor".into(), crate::standin::argv(&tutor)));
     let node = Node::start(config).await.unwrap();
@@ -69,11 +60,13 @@ async fn replies(rig: &Rig) -> (Value, Vec<Value>) {
     (shown, replies)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made_and_linked_from_its_thread()
 {
     let rig = rig().await;
     rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.run(&["project", "mode", "learn", "agent"]).await.ok();
     let body = "# Scaling out\n\n## Load\n\nRequests queue when load rises past what one machine serves.\n";
     let made = rig.run(&["page", "make", "Scaling", "out", "--body", body, "--project", "learn"]).await.ok();
     let id = made.split_whitespace().nth(1).expect(&made).to_string();

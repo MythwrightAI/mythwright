@@ -103,6 +103,7 @@ pub async fn step(
     wall: Option<&[OsString]>,
     env: &[(String, String)],
     held: &Held,
+    memory: &hosting::memory::Memory,
 ) -> Result<Ended, String> {
     let mut words: Vec<OsString> = wall.map(<[OsString]>::to_vec).unwrap_or_default();
     words.extend(holding(held).into_iter().map(OsString::from));
@@ -126,6 +127,12 @@ pub async fn step(
     let began = Instant::now();
     let mut child = command.spawn().map_err(|err| format!("`{}` could not be started: {err}", argv[0]))?;
     let leader = child.id();
+    // With everything it starts, shared memory too, which the limits it is given above count for each process alone.
+    if let Some(leader) = leader {
+        memory.place(leader);
+        let block = kernel::spent::Owner::new(kernel::spent::Part::Program, "a page's block of code", None);
+        memory.owns(leader, &block);
+    }
     let most = held.output;
     let output = child.stdout.take().map(|out| tokio::spawn(kept(out, most)));
     let errors = child.stderr.take().map(|err| tokio::spawn(kept(err, most)));

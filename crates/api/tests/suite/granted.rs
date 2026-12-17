@@ -19,7 +19,6 @@ use crate::kept::{key, person};
 /// `helper` and `reviewer`, and `helper`'s credential.
 pub(crate) async fn general(rig: Rig) -> (Rig, String) {
     // Others are invited to try what they may do.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
     rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
     rig.send("/api/channels/general/agents", json!({ "name": "reviewer" })).await;

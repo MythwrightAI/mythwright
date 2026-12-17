@@ -111,6 +111,9 @@ async fn a_councils_ballots_are_rows_kept_private_each_written_before_its_seat_i
         let (status, read) = as_agent(&rig, "cleo", &format!("/api/collections/shop/{table}/records")).await;
         assert_ne!(status, StatusCode::OK, "{table}: {read}");
     }
+    // Once the index has taken in what has happened: it is brought up to date a moment after, and further after where
+    // every project's events are in the factory's one journal (card 1545).
+    rig.node().app.studio.search.catch_up().await.unwrap();
     let (_, found) = rig.get("/api/search?q=wrong").await;
     assert!(found.to_string().contains("council-ballots"), "the owner finds bo's ballot: {found}");
     let (_, found) = as_agent(&rig, "cleo", "/api/search?q=wrong").await;

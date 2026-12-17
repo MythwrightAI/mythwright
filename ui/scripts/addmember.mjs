@@ -4,7 +4,7 @@
 // which plays its agent from outside and hands this its page, its helpers
 // and a factory with Shop, its channels `yard` (open) and `porch` (kept to
 // its members), the agents helper, walls (from outside), quarry-hand and
-// rover, on a plan with more than one person.
+// rover.
 //
 // Held here: the list of the agents there are under an agent's name
 // (`offeredUnder`: what each line says, an agent from outside said to be

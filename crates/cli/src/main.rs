@@ -6,7 +6,6 @@
 //! between the daemon and the tool that talks to it.
 
 mod activated;
-mod analysed;
 mod applied;
 // How the command line reads its words came out of this crate when it was at its ceiling
 // (`manual::args`), and is offered here under the name it had.
@@ -15,11 +14,13 @@ use manual::args;
 // ask through (`commanded::client`) and what they print with (`commanded::shown`), and are offered here under the
 // names they had.
 use commanded::{
-    answered, behaved, channels, client, compare, designed, devices, elevated, emojied, environs, extensions,
-    external, flagged, follows, granted, inbox, noted, profiled, ran, reacted, signins, topics, workspaces,
+    analysed, answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied,
+    environs, extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted,
+    signins, topics, workspaces,
 };
 mod asked;
 mod attached;
+mod begunsteps;
 mod bots;
 mod callers;
 mod coded;
@@ -30,6 +31,7 @@ mod connected;
 mod created;
 mod credential;
 mod docs;
+mod drafted;
 mod drained;
 mod earlier;
 mod examples;
@@ -75,6 +77,7 @@ mod trash;
 mod treed;
 mod typecmd;
 mod unboarded;
+mod withdrawn;
 mod work;
 
 use std::process::ExitCode;
@@ -92,6 +95,10 @@ fn main() -> ExitCode {
     if raw.next().is_some_and(|word| word == hosting::wrapped::WRAPS) {
         let words: Vec<std::ffi::OsString> = raw.collect();
         return ExitCode::from(hosting::wrapped::wraps(&words).clamp(0, 255) as u8);
+    }
+    // Or as what keeps the factory's unit of the system's service manager there (`hosting::memory`).
+    if std::env::args_os().nth(1).is_some_and(|word| word == hosting::memory::HOLDS) {
+        return ExitCode::from(hosting::memory::holds().clamp(0, 255) as u8);
     }
     // And so whatever this process starts from here on may be wrapped by
     // this program started again.
@@ -300,6 +307,7 @@ async fn act(args: &Args) -> ExitCode {
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
         "logs" => ran::logs(&client, args).await,
+        "memory" => memory::run(&client, args).await,
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
@@ -328,6 +336,7 @@ async fn act(args: &Args) -> ExitCode {
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,
+        "automation" | "automations" => automated::automation(&client, args).await,
         "page" | "pages" => topics::page(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
@@ -344,7 +353,15 @@ async fn act(args: &Args) -> ExitCode {
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,
         "example" | "examples" => examples::example(&client, args).await,
-        "services" => collab::services(&client).await,
+        "telemetry" => commanded::telemetried::telemetry(&client, args).await,
+        "services" => match args.word(1) {
+            Some("log") => commanded::watched::log(&client, args).await,
+            None => collab::services(&client).await,
+            Some(other) => Err(format!(
+                "`services {other}` is not a command: `services` lists what runs, and `services log <name>` says \
+                 what one printed"
+            )),
+        },
         "device" | "devices" => devices::device(&client, args).await,
         "names" | "name" => devices::names(&client, args).await,
         "package" | "packages" => extensions::extension(&client, args).await,
@@ -353,7 +370,7 @@ async fn act(args: &Args) -> ExitCode {
         "caller" | "callers" => callers::caller(&client, args).await,
         "issuer" | "issuers" => issuers::issuer(&client, args).await,
         "form" | "forms" => formed::form(&client, args).await,
-        "invite" | "tier" | "key" | "keys" | "give" => collab::admin(&client, args).await,
+        "invite" | "key" | "keys" | "give" => collab::admin(&client, args).await,
         "group" | "groups" => grouped::group(&client, args).await,
         "member" | "members" => members::member(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
@@ -364,6 +381,8 @@ async fn act(args: &Args) -> ExitCode {
         "part" => parted::run(&client, args).await,
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
+        "theme" | "themes" => commanded::themed::theme(&client, args).await,
+        "appearance" => commanded::themed::appearance(&client, args).await,
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
         "resource" | "resources" => resourced::resource(&client, args).await,

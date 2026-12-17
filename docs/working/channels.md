@@ -89,7 +89,10 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   it belongs where it did and nothing of it changes; whoever may not read it
   is handed no link to it.
 - A forgotten project leaves its channels to its workspace, in the forgetting
-  write (`forget_project`).
+  write (`forget_project`), and its entry in the Trash keeps which (`channels`).
+- Given back from the Trash, it takes those channels back in the same write
+  (`restore_channels`, card 1483): each still there and no project's is its own
+  again. One removed in between stays in the Trash; one given to another project stays there.
 - The rule is enforced in one place, `Workspaces::settle` (via
   `Studio::settle`): it makes a missing workspace, puts unplaced projects and
   ownerless channels in the usual one, and emits each as the system; with
@@ -430,8 +433,12 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   read in its place (`placeAsked`, one in a tab of a tabs block too) and the message through `AskedIn`
   (`ui/src/msgdecided.ts`). A block of `many`
   is choices pressed on and off, each press an answer, the last one left kept. `channel.decided` has the message
-  read again wherever it is held. Its inbox line opens the channel at the message. Checked by the API suite's
+  read again wherever it is held, and so does `channel.message` of words that may hold a block, so that one said
+  while the channel is open is pressable at once. Its inbox line opens the channel at the message. Checked by the API suite's
   `msgdecided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/msgdecide.mjs`.
+- **Long lists** (cards 1479, 1480): its choices under `group:` headings, as many as the factory's `decide.most`,
+  drawn with a box to find one past `decide.find_after`, and the conductor's note to an agent that asks with more
+  choices under no heading than `decide.group_after`: *Long lists of choices* in `inbox.md`.
 
 ## The Channel tab of the Tools panel
 

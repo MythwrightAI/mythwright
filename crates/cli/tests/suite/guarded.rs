@@ -11,7 +11,7 @@ steps:
   theirs: { do: emit, with: { topic: theirs.ran } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trusts_it_from_the_terminal() {
     let rig = Rig::signed_in().await;
     let repository = rig.dir.join("their-repository");
@@ -56,7 +56,7 @@ async fn a_folder_that_was_there_is_said_not_to_be_trusted_until_its_owner_trust
     assert!(line(&rig.run(&["project", "list"]).await.ok(), "shop").ends_with("not trusted"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_daemon_is_told_a_name_it_answers_to_from_the_terminal_and_the_name_is_taken_back_there() {
     let rig = Rig::signed_in().await;
     let before = rig.run(&["names"]).await.ok();
@@ -84,7 +84,7 @@ async fn the_daemon_is_told_a_name_it_answers_to_from_the_terminal_and_the_name_
     assert!(help.contains("names add box.example.net"), "{help}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_made_from_the_terminal_holds_what_its_maker_does_unless_told_less_and_never_more() {
     let rig = Rig::signed_in().await;
     // Told no scope, it is its maker's own: the owner's here.
@@ -130,6 +130,8 @@ mod listening {
             .args(["--adapter", "builtin"])
             .env_clear()
             .envs(crate::kept_on_windows())
+            // A daemon of a test's, as every one this suite starts is (`as_a_tests`).
+            .envs(crate::as_a_tests())
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("HOME", &dir)
             // Where the command line keeps its session, as `run_in` says it: the
@@ -163,7 +165,7 @@ mod listening {
         (running, said)
     }
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn a_daemon_that_listens_beyond_this_machine_says_what_that_means_as_it_starts() {
         let (running, said) = said_starting_at("0.0.0.0:0").await;
         assert!(said.contains("warning: listening at 0.0.0.0:"), "{said}");
@@ -182,7 +184,7 @@ mod listening {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_run_set_off_by_something_kept_from_whoever_asks_says_so_from_a_terminal_and_shows_nothing_its_steps_said()
  {
     let rig = Rig::signed_in().await;

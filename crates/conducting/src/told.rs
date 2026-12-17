@@ -92,6 +92,27 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     let it = conducting.clone();
     registry.add_fn(
         ActionSpec::new(
+            "conductor.reply",
+            "Answer an agent's message under it, in its thread, as the conductor of the message's place (card \
+             1480): a project's in that project's channels, the factory's in channels of none. Only a message an \
+             agent said. The same done again finds what it said.",
+        )
+        .required("message", T::String, "the agent's message, by its id")
+        .required("body", T::String, "what is said")
+        .output("said", "the message's id")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                it.reply(&cx, &me, &text(&args, "message"), &text(&args, "body")).await
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
             "conductor.tell",
             "Tell whoever applied a failure of its own that it failed, and why, in their inbox; the factory's \
              owner where nobody holds what applied it now. Told once, whoever asks again.",
@@ -306,6 +327,39 @@ impl Conducting {
         }
         let place = talk::Place { said_by: Some(&said_by), about: project, ..talk::Place::default() };
         let said = self.channels.post_speaker(&own, &channel, body, place).await.map_err(failed)?;
+        Ok(json!({ "said": said.id }))
+    }
+
+    /// Answers the agent's message `id` under it, as `me`, the conductor of its channel's place
+    /// ([`conductor.reply`]): refused for a message no agent said, or one of another place's channel.
+    async fn reply(&self, cx: &ActionCx, me: &ProcessInfo, id: &str, body: &str) -> ActionResult {
+        let own = talk::Channels::daemon("a conductor answers an agent's message of its own place under it");
+        let message = self.channels.message(&own, id).await.map_err(failed)?;
+        let channel = self.channels.get(&own, &message.channel).await.map_err(failed)?;
+        if !message.author.starts_with("agent:") {
+            return Err(ActionError::new(format!(
+                "`{id}` was said by no agent: a conductor answers an agent's alone"
+            )));
+        }
+        if channel.project != me.project {
+            return Err(ActionError::new(format!(
+                "`{id}` is in a channel of another place, whose conductor answers it"
+            )));
+        }
+        let said_by = said_by(cx, "");
+        if cx.again()
+            && let Some(said) = self.channels.said_already(&own, &said_by).await.map_err(failed)?
+        {
+            return Ok(json!({ "said": said.id }));
+        }
+        let under = message.thread.as_deref().unwrap_or(&message.id);
+        let place = talk::Place {
+            said_by: Some(&said_by),
+            thread: Some(under),
+            about: channel.project.as_deref(),
+            ..talk::Place::default()
+        };
+        let said = self.channels.post_speaker(&own, &channel.id, body, place).await.map_err(failed)?;
         Ok(json!({ "said": said.id }))
     }
 

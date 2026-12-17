@@ -32,7 +32,7 @@ use rusqlite::params;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::identity::{Account, Identity, SignedIn, Tier, digest, normalise_email};
+use crate::identity::{Account, Identity, SignedIn, digest, normalise_email};
 use crate::keys::Withdrawing;
 use crate::stated::{self, Said};
 
@@ -92,6 +92,21 @@ pub struct Issuer {
     /// Who named it, as an actor.
     pub by: String,
     pub created: i64,
+    /// Why nothing signed with one of its keys is believed, where one is no
+    /// key: one kept by a program from before that was looked at.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused: Option<String>,
+}
+
+/// Why what is signed with one of `keys` is not believed, if one is nobody's
+/// key (card 1564).
+fn unbelieved(keys: &[String]) -> Option<String> {
+    let why = keys.iter().find_map(|key| stated::key_of(key).err())?;
+    Some(format!(
+        "what is signed with one of its keys signs nobody in: {}. Name it again with its right keys, which ends \
+         the sessions and withdraws the keys of everybody it let in",
+        why.message
+    ))
 }
 
 /// What taking access away came to: the sessions ended, and the keys
@@ -128,9 +143,11 @@ fn misnamed(name: &str) -> Option<String> {
 
 fn read_issuer(row: &rusqlite::Row<'_>) -> rusqlite::Result<Issuer> {
     let list = |text: String| serde_json::from_str::<Vec<String>>(&text).unwrap_or_default();
+    let keys = list(row.get(1)?);
     Ok(Issuer {
         name: row.get(0)?,
-        keys: list(row.get(1)?),
+        refused: unbelieved(&keys),
+        keys,
         vouches: list(row.get(2)?),
         session: row.get(3)?,
         cut: list(row.get(4)?),
@@ -264,11 +281,6 @@ impl Identity {
                 lasts
             }
         };
-        if !self.tier().await?.allows_team() {
-            return Err(Error::denied(
-                "an issuer brings people in as inviting does, which takes the premium or enterprise tier",
-            ));
-        }
         let (name, actor, now) = (name.to_string(), crate::given::actor_of(by), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
@@ -303,6 +315,7 @@ impl Identity {
                 cut: cut_list,
                 by: was.as_ref().map(|was| was.by.clone()).unwrap_or_else(|| actor.clone()),
                 created: was.as_ref().map(|was| was.created).unwrap_or(now),
+                refused: None,
             };
             let list = |words: &[String]| serde_json::to_string(words).unwrap_or_default();
             transaction.execute(
@@ -507,7 +520,6 @@ impl Identity {
             email,
             name: said.name.trim().to_string(),
             role: String::new(),
-            tier: Tier::Free,
             created: now,
             given: Vec::new(),
         };
@@ -547,8 +559,6 @@ impl Identity {
                 &membered,
                 (&issuer.name, &said.sub),
                 made,
-                None,
-                true,
             )?;
             let (account, was_made) = match found {
                 Ok(found) => found,

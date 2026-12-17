@@ -24,10 +24,15 @@ use serde_json::{Value, json};
 use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
+pub mod grouped;
 pub mod policy;
 
+pub use grouped::behaviour;
+
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = "5";
+pub const VERSION: &str = grouped::VERSION;
+/// Version 5, which said nothing of an agent's long list of choices under no heading.
+pub const FIFTH: &str = "5";
 /// Version 4, which kept no place's runs: nothing packed them.
 pub const FOURTH: &str = "4";
 /// Version 3, which did not look again once it listened: what was made or
@@ -115,10 +120,11 @@ pub fn offers() -> Value {
 /// Version 5: as version 4, and each keeps its place's runs, as it first
 /// runs, at each start and once it listens: the process that packs them
 /// each night (`runs.keep`, which applies `std/runs-kept` as it and looked
-/// after by it, or finds it there).
-pub fn behaviour() -> Stands {
+/// after by it, or finds it there). Registered for as long as instances may
+/// be on it.
+pub fn fifth() -> Stands {
     let mut stands = fourth();
-    stands.meta.version = VERSION.into();
+    stands.meta.version = FIFTH.into();
     // What 4 ended on as it first ran, at a start or once it listened, 5 ends on once it has kept its runs.
     // And what 4 did not say once it listened, 5 says.
     stands.meta.cases.retain(|case| {

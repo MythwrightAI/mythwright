@@ -189,6 +189,17 @@ impl Topics {
         if named.starts_with(&format!("{}-", crate::FACTORY)) {
             return Ok(None);
         }
+        // A library by its project's id, as a page links one (`library:shop`, `library:shop/guides`; card 1474).
+        if let Some(link) = kernel::topics::libraries::library_link(named) {
+            let of: Vec<Collection> =
+                self.libraries(by).await?.into_iter().filter(|one| one.project == link.project).collect();
+            let names: Vec<&str> = of.iter().map(|one| one.name.as_str()).collect();
+            let name = link.name.as_deref().or_else(|| kernel::topics::libraries::chosen(&names));
+            return Ok(name
+                .and_then(|name| of.iter().find(|one| one.name == name))
+                .cloned()
+                .map(Shelved::Library));
+        }
         let (wiki, place) = named.split_once(':').unwrap_or((named, ""));
         for library in self.libraries(by).await? {
             if wiki_of(&library) != wiki {
@@ -218,6 +229,11 @@ impl Topics {
     /// Whether the document at `path` of `library` is in a folder kept from `by`.
     fn kept_from(&self, library: &Collection, path: &str, by: &Principal) -> bool {
         self.studio.projects.is_kept_from(&library.project, &file_of(library, path), by)
+    }
+
+    /// A library as the wiki it is, as the pages list it.
+    pub(crate) async fn library_page(&self, library: &Collection, by: &Principal) -> Result<Value> {
+        Ok(library_shown(library, &self.names(by).await?, LAST))
     }
 
     /// Every page of every library `by` may read, as pages are listed, each with how many replies it has: the

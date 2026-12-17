@@ -33,7 +33,7 @@ async fn reset(home: &Home, more: &[&str], name: &str, answers: &str) -> Ran {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_profile_started_over_is_asked_twice_stopped_and_its_folder_put_aside_and_never_the_one_asked() {
     let home = Home::new("startedover");
     let mut prod = home.start(&["--profile", "prod"]).await;

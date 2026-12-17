@@ -172,14 +172,15 @@ try {
   await projectRow('yard').hover();
   await projectRow('yard').getByRole('button', { name: 'More for Yard', exact: true }).click();
   const lines = (await page.getByRole('menu').getByRole('menuitem').allInnerTexts()).map((line) => line.trim());
-  expect(`the Trash the last line of a project's menu, got ${lines.join(' | ')}`, lines.at(-1) === 'Move to Trash…');
-  await page.getByRole('menu').getByRole('menuitem', { name: 'Move to Trash…' }).click();
-  await asks.getByRole('heading', { name: 'Move Yard to the Trash?' }).waitFor();
-  await asks.getByText('kept in the Trash for 30 days', { exact: false }).waitFor();
+  // The owner, who holds `projects:remove`, is offered Remove…, which takes all of it into the Trash (card 1463).
+  expect(`Remove… the last line of a project's menu, got ${lines.join(' | ')}`, lines.at(-1) === 'Remove…');
+  await page.getByRole('menu').getByRole('menuitem', { name: 'Remove…' }).click();
+  await asks.getByRole('heading', { name: 'Remove Yard?' }).waitFor();
+  await asks.getByText('It goes into the Trash', { exact: false }).waitFor();
   const question = (await asks.innerText()).replace(/\s+/g, ' ');
-  expect(`the question to say nothing stops, its files stay and how long it is kept, got ${question}`, question.includes('Nothing it runs is stopped') && question.includes('its files stay where they are on the disk') && question.includes('kept in the Trash for 30 days'));
+  expect(`the question to say what stops, that its files stay and that it comes back, got ${question}`, question.includes('what runs for it is stopped') && question.includes('Its files stay where they are on the disk') && question.includes('it all comes back'));
   await page.screenshot({ path: `${out}/trashed-1-project-asked.png` });
-  await asks.getByRole('button', { name: 'Move to Trash', exact: true }).click();
+  await asks.getByRole('button', { name: 'Remove', exact: true }).click();
   await page.locator('.toast', { hasText: 'Yard: Moved to Trash, kept 30 days.' }).waitFor();
   await projectRow('yard').waitFor({ state: 'detached' });
   expect('its files where they were', (await stat(join(data, 'projects', 'yard'))).isDirectory());
@@ -367,7 +368,6 @@ try {
   await page.screenshot({ path: `${out}/trashed-6-setting.png` });
 
   // A member sees what they could read, and is offered nothing to give back: nothing of a private channel they were not in.
-  await cli('tier', 'premium');
   await cli('channel', 'create', 'Winter plans', '--kept');
   const winter = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels.find((one) => one.title === 'Winter plans').id;
   await cli('post', winter, 'the medlar count');
@@ -395,7 +395,7 @@ try {
   const theirRow = theirs.getByRole('navigation', { name: 'Resources' }).locator('[data-project="shop"] > .nav-row');
   await theirRow.hover();
   await theirRow.getByRole('button', { name: 'More for Shop', exact: true }).click();
-  const theirLines = await theirs.getByRole('menu').getByRole('menuitem', { name: 'Move to Trash…' }).count();
+  const theirLines = await theirs.getByRole('menu').getByRole('menuitem', { name: /^(Move to Trash|Remove)…$/ }).count();
   expect(`a member offered the Trash for a project as the route lets them, got ${theirLines} with ${scopes.join(',')}`, (theirLines === 1) === writes);
   await theirs.keyboard.press('Escape');
   await theirs.getByRole('button', { name: 'System', exact: true }).click();

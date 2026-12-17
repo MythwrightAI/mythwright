@@ -113,7 +113,6 @@ async fn a_changed_answer_keeps_the_ones_before_in_its_history_and_a_comment_alo
 #[tokio::test]
 async fn the_pages_maker_and_whoever_the_block_asks_are_told_and_not_whoever_answered() {
     let (rig, page, walls) = rig("api-decided-told").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let (status, answered) =
         decide(&rig, &nell.token, &page, json!({ "block": "ship-it-on-friday", "choice": "Yes" })).await;
@@ -201,7 +200,6 @@ async fn a_question_in_a_tab_is_found_answered_kept_and_told_as_any_other() {
 #[tokio::test]
 async fn an_agent_a_question_asks_replies_under_it_and_whoever_asked_there_is_told_but_it_never_chooses() {
     let (rig, page, walls) = rig("api-decided-replied").await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let asked = json!({ "block": "ship-it-on-friday", "comment": "What does walls recommend?" });
     let (status, said) = decide(&rig, &nell.token, &page, asked).await;

@@ -217,6 +217,23 @@ export function documentMovesFor(tree: Tree, page: string, library: string): Mov
   return moves;
 }
 
+/**
+ * Where Move to… offers to put a project's library (card 1474): back with the libraries (the top), and every page of
+ * `wikis` (those the panel lists) at its depth, whoever's each is, since placing a library changes no owner; where it
+ * is now marked.
+ */
+export function libraryMovesFor(tree: Tree, library: string, wikis: readonly string[]): Move[] {
+  const above = tree.above.get(library) ?? null;
+  const moves: Move[] = [{ kind: 'top', here: above === null }];
+  const walk = (id: string, depth: number) => {
+    if (id === library) return;
+    moves.push({ kind: 'page', id, depth, here: above === id });
+    for (const one of besideOf(tree, id)) walk(one.id, depth + 1);
+  };
+  for (const wiki of wikis) walk(wiki, 0);
+  return moves;
+}
+
 /** Another owner Move to… offers to give a page to: a project, or a workspace's own. */
 export type Owner = { kind: 'project' | 'workspace'; id: string; name: string };
 

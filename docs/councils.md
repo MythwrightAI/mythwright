@@ -44,13 +44,19 @@ mw apply std/council --key council-shop-review \
 | `report` | what your thread is told: `reasons`, each seat's word and why; `count`, each seat's word alone | `reasons` |
 | `discussion` | `none`: each seat answers alone; `asked`: each is first asked whether to talk it over, and where more than half say `talk`, its agents do; `always`: its agents talk it over first; empty: as `mode` says | empty |
 
+In the client, the add dialog asks two of these in words: *How many must
+approve*, of a verdict (more than half, all of them or a number up to the
+seats), and *How long each has to answer*, from ten minutes to a day. Each
+says what is usual, and only what is chosen otherwise is set.
+
 Settings that make no sense (a seat that is no seat, `discuss` with fewer
 than two agents, an asker that is no agent or sits on it) are refused as
 it is applied, in a sentence. It is listed
 by `mw bots` and on the Members page's Bots, its blueprint `std/council`;
 `mw stop <instance>` takes it out of the channel. To change its settings,
 apply it again under the same key, or press its Settings… under Running
-here in the channel's Tools panel.
+here in the channel's Tools panel. Its Settings ask each in words, as the
+New council window does: How many must approve, How long each has to answer.
 
 ## Asking it
 

@@ -19,7 +19,7 @@ fn hash_said(checked: &str) -> String {
     after[..64].to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_package_is_installed_from_its_archive_only_with_its_sha256_and_the_listing_says_its_version_and_source()
  {
     let rig = crate::Rig::signed_in().await;

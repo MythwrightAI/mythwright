@@ -50,7 +50,6 @@ async fn fetched(
 
 /// Somebody invited who does not manage the factory: their token.
 async fn member(rig: &Rig) -> String {
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });

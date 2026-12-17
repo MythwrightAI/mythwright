@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use api::{Config, Node};
+use api::Node;
 use kernel::Event;
 
 use crate::{Rig, soon};
@@ -38,16 +38,7 @@ async fn rig() -> Rig {
     let writes = vec!["swallow", "append", "CHANGES.md", "changed", "say", "I changed a file."];
     let looks = vec!["swallow", "say", "It does what the card asks.", "say", "DECISION: approve"];
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some("builtin".into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
     for (name, does) in [("planner", plans), ("writer", writes), ("critic", looks)] {
         config.adapters.push((name.into(), crate::standin::argv(&does)));
     }

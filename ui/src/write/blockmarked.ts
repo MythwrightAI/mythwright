@@ -67,6 +67,8 @@ export function editorBlockAt(doc: Doc, id: string): number | null {
 export function namedAt(state: EditorState, pos: number, random?: () => number): { id: string; tr: Transaction | null } | null {
   const node = state.doc.nodeAt(pos);
   // A typed block says its id among its keys, which the editor keeps on it: the line is put first there.
+  // A tabs block typed in place (card 1486) is no layout block, and takes no id: its first is one inside it.
+  if (node?.type.name === 'layout_block' && /^\s*tabs\b/i.test(String(node.attrs.params ?? ''))) return null;
   if (node?.type.name === 'layout_block') {
     const own = laidBlocks(laidText(node))[0];
     if (!own || own.wrong) return null;

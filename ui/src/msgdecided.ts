@@ -22,6 +22,7 @@ export const AskedIn = createContext<{ message: string; channel: string; blocks:
 export function blockOfDecided(one: Decided): Decide {
   const block: Decide = { id: one.block, question: one.question, choices: one.choices, asks: one.asks, who: one.who, wrong: one.wrong };
   if (one.many) block.many = true;
+  if (one.groups?.length) block.groups = one.groups;
   return block;
 }
 
@@ -88,4 +89,12 @@ async function readAsked(message: string, channel: string | undefined): Promise<
 stream.on('channel.decided', (event) => {
   const { id, channel } = event.data as { id?: string; channel?: string };
   if (id) void readAsked(id, channel);
+});
+
+// A message that comes as it is said carries no questions of its own (the event says its words, not what the daemon
+// read of them): one whose words may hold a `decide` block has them read, so that it is pressable at once, as one read
+// with its channel is.
+stream.on('channel.message', (event) => {
+  const { id, channel, body } = event.data as { id?: string; channel?: string; body?: string };
+  if (id && body?.includes(DECIDE)) void readAsked(id, channel);
 });

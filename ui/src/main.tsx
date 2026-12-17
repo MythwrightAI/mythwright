@@ -23,6 +23,8 @@ import './ownstylekept.ts';
 import './startscreenkept.ts';
 import './toolstabskept.ts';
 import './ownemoji.ts';
+// What the factory says of its questions: how many choices a block offers, and when one is drawn with a box to find one.
+import './decidelimits.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
 import './panefade.ts';

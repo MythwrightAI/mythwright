@@ -4,7 +4,7 @@
 //! the words the agent is told (a setting of the behaviour that asks it),
 //! and the two set side by side.
 
-use api::{Config, Node};
+use api::Node;
 
 use crate::{Rig, soon};
 
@@ -20,16 +20,8 @@ async fn rig(on: &str) -> Rig {
     let answers = ["say", "Sales by day.", "say", "DECISION: answered"];
     let answers = crate::standin::argv(&[&asked[..], &checks[..], &answers[..]].concat());
     let order = std::sync::Arc::new(journal::Order::default());
-    let mut config = Config {
-        listen: "127.0.0.1:0".parse().unwrap(),
-        device: Some("test-device".into()),
-        default_adapter: Some(on.into()),
-        walls: Some(api::Walls::Open),
-        stands_between: true,
-        disk: journal::Disk::Unwaited,
-        order: Some(order.clone()),
-        ..Config::new(dir.join("data"))
-    };
+    let mut config = crate::Rig::config(&dir, &order, "127.0.0.1:0");
+    config.default_adapter = Some(on.into());
     config.adapters.push(("scholar".into(), answers));
     let node = Node::start(config).await.unwrap();
     let rig = Rig { url: node.url(), node: Some(node), dir, order };
@@ -85,7 +77,7 @@ async fn shown(rig: &Rig, lines: &[&str]) -> String {
     .await
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_first_runs_experiment_sets_two_ways_of_asking_side_by_side_from_the_terminal() {
     let rig = rig("scholar").await;
     shop_with_the_experiment(&rig).await;
@@ -132,7 +124,7 @@ async fn the_first_runs_experiment_sets_two_ways_of_asking_side_by_side_from_the
     assert!(swept.contains("body Sales by day."), "{kept}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn on_the_assistant_that_is_built_in_the_experiment_runs_and_says_that_nothing_was_answered() {
     let rig = rig("builtin").await;
     shop_with_the_experiment(&rig).await;
@@ -157,7 +149,7 @@ async fn on_the_assistant_that_is_built_in_the_experiment_runs_and_says_that_not
     assert!(!kept.contains("tags research"), "{kept}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn other_words_loaded_as_a_version_of_its_own_are_what_a_comparison_started_again_asks_in() {
     let rig = rig("scholar").await;
     shop_with_the_experiment(&rig).await;

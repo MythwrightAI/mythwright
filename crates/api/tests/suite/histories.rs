@@ -26,7 +26,6 @@ async fn factory(label: &str) -> (Rig, ManualClock) {
     let moved = clock.clone();
     let rig = Rig::with(label, |config, _| config.clock = Some(Arc::new(moved))).await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     for name in ["Shop", "Mill"] {
         rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
         rig.board(&name.to_lowercase()).await;

@@ -25,6 +25,8 @@ async fn under(rig: &Rig, project: &str) -> Vec<String> {
 async fn a_simulation_asked_from_a_terminal_of_a_page_of_a_project_with_one_environment_is_made_under_it() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "BigLeagues"]).await.ok();
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.run(&["project", "mode", "bigleagues", "agent"]).await.ok();
     rig.run(&["project", "environment", "bigleagues", "dev", "add"]).await.ok();
     let body = "# Patches\n\n## Win rates\n\nWin rates move with each patch.\n";
     rig.run(&["page", "make", "Patches", "--body", body, "--project", "bigleagues"]).await.ok();
@@ -65,6 +67,8 @@ async fn a_visual_asked_from_a_terminal_in_a_project_with_several_environments_n
  {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.run(&["project", "mode", "shop", "agent"]).await.ok();
     for name in ["dev", "prod"] {
         rig.run(&["project", "environment", "shop", name, "add"]).await.ok();
     }

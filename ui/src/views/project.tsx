@@ -17,7 +17,8 @@ import type { Board, Channel, Hit, Instance, Message, Run } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { byName } from '../find.ts';
 import { Assignee } from './assignee.tsx';
-import { agents, channels, fileVersions, lookAt, narrowTo, openTab, projects, trees, used } from '../store.ts';
+import { agents, channels, fileVersions, lookAt, me, narrowTo, openTab, projects, trees, used } from '../store.ts';
+import { madeSaid } from '../projectmade.ts';
 import { GiveBoard } from './giveboard.tsx';
 import { pipelinesOf } from '../pipelines.ts';
 import { projectRename } from './outline.tsx';
@@ -112,6 +113,8 @@ export function ProjectHome({ id }: { id: string }) {
     openTab(tab);
   };
 
+  // Who made it, through which door and when (card 1462).
+  const made = madeSaid(project, me.value?.actor ?? null, when(project.created));
   return (
     <div>
       <div class="view-head">
@@ -119,6 +122,7 @@ export function ProjectHome({ id }: { id: string }) {
           <h1>{project.name}</h1>
           <NotTrusted project={id} />
           <code class="faint truncate">{project.path}</code>
+          {made && <span class="muted project-made">{made}</span>}
         </Titled>
         <span class="grow" />
         {/* Its environments are a line of the gear: a project with none has no line for them in the side panel. */}

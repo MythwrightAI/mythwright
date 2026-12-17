@@ -113,7 +113,8 @@ pub(crate) async fn rearm(engine: &Engine, live: &Arc<Live>, from: Option<Places
         if matches!(trigger.source, TriggerSource::Event(_)) && !had.contains(&trigger.name) {
             for journal in engine.hears_from(live, super::everywhere(trigger)) {
                 let (name, place) = (journal.name(), from.of(journal.name()));
-                let _ = engine.inner.store.set_place(&live.id, &trigger.name, name, place).await;
+                let store = &engine.inner.store;
+                let _ = engine.tried(|| store.set_place(&live.id, &trigger.name, name, place)).await;
             }
         }
     }

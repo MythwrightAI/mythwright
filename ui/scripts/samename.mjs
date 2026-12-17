@@ -168,7 +168,6 @@ try {
   await page.screenshot({ path: `${out}/samename-3-one-heading.png` });
 
   // ── What is private, from both sides ─────────────────────────────────
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', '--bare', 'Vault');

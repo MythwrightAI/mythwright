@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, filter, share or remove"
+            "try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
         ),
         "{}",
         unknown.err
@@ -704,7 +704,7 @@ steps:
       fields: { title: { type: text, required: true } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_and_by_hand_again() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

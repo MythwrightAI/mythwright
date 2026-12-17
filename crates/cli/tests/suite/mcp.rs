@@ -91,7 +91,7 @@ impl Door {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_nothing_of_the_machine() {
     let rig = Rig::signed_in().await;
     let (cli, product) = (brand::CLI, brand::DISPLAY);
@@ -276,7 +276,7 @@ async fn listed(rig: &Rig) -> String {
     line.unwrap_or_else(|| panic!("walls is not listed:\n{listed}")).to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn agent_connect_waiting_through_the_door_answers_what_waited_and_ends() {
     let (rig, home) = walls_joined("mcp-waiting").await;
     #[cfg(unix)]
@@ -299,15 +299,16 @@ async fn agent_connect_waiting_through_the_door_answers_what_waited_and_ends() {
     assert!(again.contains("@walls hang the gate") && again.contains("@walls and paint it"), "{again}");
     assert!(again.contains("2 lines wait for you"), "{again}");
 
-    // Asking opened no stream, so the agent reached only through the door reads as away.
-    assert!(listed(&rig).await.contains("joined, away, never connected"), "{}", listed(&rig).await);
+    // Asking opened no stream, so the agent reached only through the door is not connected: it is working, having
+    // asked (card 1490).
+    assert!(listed(&rig).await.contains("joined, working"), "{}", listed(&rig).await);
     drop(door.input.take());
     let ended = soon("the door to end once its standard input did", door.child.wait()).await.unwrap();
     assert!(ended.success(), "{ended}");
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn agent_connect_waiting_a_while_through_the_door_answers_the_line_told_within_its_two_minutes() {
     let (rig, home) = walls_joined("mcp-wait").await;
     #[cfg(unix)]
@@ -329,7 +330,7 @@ async fn agent_connect_waiting_a_while_through_the_door_answers_the_line_told_wi
     let _ = std::fs::remove_dir_all(&home);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn following_through_the_door_is_refused_with_what_to_ask_instead() {
     let (rig, home) = walls_joined("mcp-follow").await;
     #[cfg(unix)]

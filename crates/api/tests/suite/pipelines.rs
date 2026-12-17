@@ -248,7 +248,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("gates.ran", |event| event.data["note"] == "stopped").await;
     // And the step that asked, taken up, has what it asked for, whichever began it.
     let asked =
-        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@7" && event.data["flow"] == "on.go";
+        |event: &kernel::Event| event.data["blueprint"] == "std/pipeline@9" && event.data["flow"] == "on.go";
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
@@ -341,7 +341,6 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     for name in ["staging", "prod"] {
         rig.send("/api/projects/shop/environments", json!({ "name": name })).await;
     }
@@ -411,7 +410,6 @@ async fn a_row_somebody_the_environments_rule_does_not_name_wrote_waits_for_a_go
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(saved)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
     // What goes under prod is Ada's to let go on, and she applied the triggers.
     let rules = json!({ "approve": ["ada@example.com"] });
@@ -490,7 +488,7 @@ async fn a_branch_that_moves_is_said_for_a_project_whose_branches_are_followed_a
     row(&rig, json!({ "pipeline": "pipelines-gates", "on": "branch", "branch": "main" })).await;
     let gone_by = |event: &kernel::Event| {
         event.seq > before
-            && event.data["blueprint"] == "std/pipeline@7"
+            && event.data["blueprint"] == "std/pipeline@9"
             && event.data["flow"] == "on.changed"
     };
     rig.event("run.finished", gone_by).await;
@@ -540,7 +538,7 @@ async fn a_row_of_every_runs_its_pipeline_each_time_so_long_has_gone_and_one_of_
     // Made before the time comes, it fires for it whenever it comes to listen.
     let nightly = json!({ "pipeline": "pipelines-gates", "on": "at", "at": "03:30 UTC", "key": "nightly" });
     let nightly = row(&rig, nightly).await;
-    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@3")
+    rig.event("instance.started", |event| event.seq > mark && event.data["blueprint"] == "std/pipeline-at@4")
         .await;
     clock.advance(Duration::from_secs(5400));
     let due = rig.event("pipeline.due", |event| event.seq > mark).await;

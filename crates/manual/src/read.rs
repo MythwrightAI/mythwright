@@ -43,15 +43,15 @@ pub fn members(kept: &Value) -> String {
     lines.join("\n")
 }
 
-/// Who looked, and how many views each day.
-pub fn views(project: &str, views: &Value) -> String {
+/// Who looked at `looked_at` (`shop's board or its cards`), and how many views each day.
+pub fn views(looked_at: &str, views: &Value) -> String {
     let mut said = Vec::new();
     if views["kept"] == false {
         said.push("Views are not kept in this factory just now.".to_string());
     }
     let viewers = list(&views["viewers"]);
     if viewers.is_empty() {
-        said.push(format!("Nobody looked at {project}'s board or its cards in this span."));
+        said.push(format!("Nobody looked at {looked_at} in this span."));
     } else {
         let mut rows = vec![vec!["who".to_string(), "views".to_string(), "last".to_string()]];
         rows.extend(viewers.iter().map(|one| {
@@ -71,11 +71,11 @@ pub fn views(project: &str, views: &Value) -> String {
     said.join("\n\n")
 }
 
-/// Who did what, a row each, in the order of who did anything last.
-pub fn counts(counts: &Value) -> String {
+/// Who did what to its `rows` (`cards`), a row each, in the order of who did anything last.
+pub fn counts(counts: &Value, rows: &str) -> String {
     let all = list(counts);
     if all.is_empty() {
-        return "Nobody did anything to its cards in this span.".to_string();
+        return format!("Nobody did anything to its {rows} in this span.");
     }
     let heads = ["who", "made", "moved", "finished", "changed", "commented", "lines"];
     let mut rows = vec![heads.iter().map(|head| head.to_string()).collect::<Vec<_>>()];

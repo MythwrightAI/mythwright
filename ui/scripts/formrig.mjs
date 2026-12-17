@@ -45,7 +45,6 @@ export async function factory(name, out) {
   const url = await saysWhere(daemon);
   const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', 'Shop', '--bare');
   await loaded(cli, home, TABLES);
   await cli('apply', 'leads', '--project', 'shop');

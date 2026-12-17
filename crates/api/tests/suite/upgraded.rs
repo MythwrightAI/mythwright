@@ -159,7 +159,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/lane-round@17", 2),
         ("std/pool@10", 2),
         ("std/review@14", 1),
-        ("std/reviewing@21", 1),
+        ("std/reviewing@22", 1),
         ("std/role@7", 3),
         ("std/told@8", 1),
         ("std/turn@11", 2),
@@ -526,7 +526,6 @@ async fn a_factory_from_before_membership_opens_to_everybody_what_it_did_and_so_
     assert_eq!(members(&rig).await, before);
 
     // And after the step: an account invited, a workspace, a project and a slot each open what they would have.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let code = rig.send("/api/invites", json!({})).await["code"].as_str().unwrap().to_string();
     let grace =
         json!({ "email": "grace@example.com", "name": "Grace", "password": "correct horse", "invite": code });
@@ -766,7 +765,7 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
             left += connection
                 .execute(
                     "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots', '$.procedured'),
-                         behaviour = replace(behaviour, '@13', '@6'), source = replace(source, '@13', '@6')
+                         behaviour = replace(behaviour, '@14', '@6'), source = replace(source, '@14', '@6')
                      WHERE key = 'council-shop-design'",
                     [],
                 )
@@ -860,8 +859,8 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     let (_, channel) = crate::sat::shop(&rig, &["ann"]).await;
     crate::sat::council(&rig, json!({ "seats": ["agent:ann"] })).await;
     rig.stop().await;
-    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@13', '@7'), \
-                source = replace(source, '@13', '@7')";
+    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@14', '@7'), \
+                source = replace(source, '@14', '@7')";
     assert_eq!(left_as(&rig, "council-shop-review", edit), 1, "the council is left on 7");
     rig.start().await;
 

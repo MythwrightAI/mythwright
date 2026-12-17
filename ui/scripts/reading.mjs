@@ -43,7 +43,7 @@
 // section marked; Linked from with the three pages of a series gathered into
 // one folded line that unfolds; Edit and Save after a letter typed and taken
 // back keeping the post byte for byte, the table in the editor as its text;
-// Aa's Typeface (For you in the Design panel, card 1221) Serif on the article's
+// Aa's Typeface (For you, first in the drawer's Details, card 1485) Serif on the article's
 // words and headings, kept after a reload and on the phone, Sans again; nothing
 // over anything else, nothing fetched elsewhere. Run it with `LOOK` and
 // `SCHEME=light` too.
@@ -392,15 +392,15 @@ try {
   const face = () => read.locator('.topic-post .prose-text').first().evaluate((one) => getComputedStyle(one).fontFamily);
   const headingFace = () => read.locator('.topic-post .prose-heading').first().evaluate((one) => getComputedStyle(one).fontFamily);
   expect('sans letters before anything is chosen', !/Iowan|Georgia|serif$/.test(await face()));
-  // Aa's Typeface is For you's in the Design panel (card 1221).
-  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
-  await page.locator('[data-appearance="typeface=serif"]').click();
+  // Aa's Typeface is For you's, first in the drawer's Details, which the gear opens (card 1485).
+  await page.locator('.topic-top .topic-drawer-open').click();
+  await page.locator('.topic-drawer [data-appearance="typeface=serif"]').click();
   await page.waitForFunction(() => /Iowan Old Style/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected the article in serif once Serif is chosen');
   });
   expect('its headings in the same face', /Iowan Old Style/.test(await headingFace()));
-  await page.keyboard.press('Alt+Shift+B');
-  await page.locator('.design-pane').waitFor({ state: 'detached' });
+  await page.locator('.topic-top .topic-drawer-open').click();
+  await page.locator('.topic-drawer').waitFor({ state: 'detached' });
   await page.screenshot({ path: shot('11-serif') });
   await page.reload();
   await shown(table, 'the article read again');
@@ -428,8 +428,8 @@ try {
   await phone.screenshot({ path: shot('14-phone-mindmap') });
 
   // Sans again, for whoever reads next.
-  await page.locator('.topic-top').getByRole('button', { name: 'Design', exact: true }).click();
-  await page.locator('[data-appearance="typeface=sans"]').click();
+  await page.locator('.topic-top .topic-drawer-open').click();
+  await page.locator('.topic-drawer [data-appearance="typeface=sans"]').click();
   await page.waitForFunction(() => !/Iowan/.test(getComputedStyle(document.querySelector('.topic-post .prose-text')).fontFamily), null, { timeout: 5000 }).catch(() => {
     throw new Error('expected sans again once Sans is chosen');
   });

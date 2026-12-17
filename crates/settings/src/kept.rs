@@ -142,12 +142,17 @@ impl Settings {
 
     /// Gives `project` the table a file of `kind` says where it is one a
     /// project is given only as it is first asked for: how long its runs
-    /// are kept (`crate::runs_kept`), as its file is written or applied,
+    /// are kept (`crate::runs_kept`) and how its work is run
+    /// (`crate::run_mode`), as its file is written or applied,
     /// by whoever may change the project.
     async fn given(&self, project: &str, kind: &Kind, by: &Principal) -> Result<()> {
         if kind.tables == [typed::runs_kept::TABLE] {
             by.require("projects:write")?;
             crate::runs_kept::given(&self.studio, project).await?;
+        }
+        if kind.tables == [typed::run_mode::TABLE] {
+            by.require("projects:write")?;
+            crate::run_mode::given(&self.studio, project).await?;
         }
         Ok(())
     }

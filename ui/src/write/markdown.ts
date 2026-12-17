@@ -3,7 +3,8 @@
 // marker (`[^1]`) and a footnote's source (`[^1]: …` on a line of its own)
 // beside it, so that a topic's sources go through the editor as they were
 // written (`cited.ts` says the form). A link to a page (`[words](topic:…)`,
-// `pagelinks.ts`) is a link as any other and needs nothing here. A table
+// `pagelinks.ts`), or to a project's library (`[words](library:…)`), is a link
+// as any other, kept as it was written. A table
 // (`tables.ts`) is kept as the text it was written as, as a box's block of
 // code is: no editor of tables is built in, and one that read it into cells
 // would write it back laid out its own way. It is edited as its lines.
@@ -120,12 +121,14 @@ export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
         },
       ],
     },
+    // A tab of a tabs block (card 1486) keeps its heading line as written (`tab`), drawn as the row of tabs, not as words.
     layout_part: {
       content: '(block | laid)+',
       isolating: true,
       defining: true,
-      toDOM: () => ['div', { 'data-laid-part': '' }, 0],
-      parseDOM: [{ tag: 'div[data-laid-part]' }],
+      attrs: { tab: { default: '' } },
+      toDOM: (node) => ['div', { 'data-laid-part': node.attrs.tab }, 0],
+      parseDOM: [{ tag: 'div[data-laid-part]', getAttrs: (dom) => ({ tab: (dom as HTMLElement).getAttribute('data-laid-part') ?? '' }) }],
     },
   }),
   // Colours outermost, then as the library has them, struck and underlined before a link and code.
@@ -313,7 +316,7 @@ export function footnotes(md: MarkdownIt): void {
   md.block.ruler.before('reference', 'footnote_def', source, { alt: ['paragraph'] });
   md.block.ruler.before('paragraph', 'pipe_table', table, { alt: ['paragraph'] });
   const normal = md.normalizeLink.bind(md);
-  md.normalizeLink = (url) => (url.startsWith('topic:') ? url : normal(url));
+  md.normalizeLink = (url) => (url.startsWith('topic:') || url.startsWith('library:') ? url : normal(url));
 }
 
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
@@ -324,7 +327,7 @@ export const parser = new MarkdownParser(schema, new Reader('commonmark', { html
   ...defaultMarkdownParser.tokens,
   fence: { block: 'code_block', getAttrs: (token) => ({ params: token.info || '', fence: token.markup || '```' }), noCloseToken: true },
   layout_block: { block: 'layout_block', getAttrs: (token) => token.meta as Record<string, string> },
-  layout_part: { block: 'layout_part' },
+  layout_part: { block: 'layout_part', getAttrs: (token) => ({ tab: (token.meta?.tab as string | undefined) ?? '' }) },
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
   color: { mark: 'color', getAttrs: (token) => ({ ink: token.meta?.ink }) },

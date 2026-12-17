@@ -69,3 +69,30 @@ test('a library is called by its name under its project, with a capital and spac
   assert.equal(calledInProject('docs'), 'Docs');
   assert.equal(calledInProject('life-days_old'), 'Life days old');
 });
+
+test('a library is carried under a page of a wiki, before a page or a placed library there, and to the top only where it is placed', async () => {
+  const { landsBefore, libraryLands } = await import('./shelf.ts');
+  const page = (id: string, parent: string | null) => ({ id, project: null, parent });
+  const library = (id: string, parent: string | null) => ({ id, kind: 'library' as const, project: id.split('-')[0]!, library: 'docs', parent });
+  const lines = [
+    page('@-topics-1', null),
+    page('@-topics-2', '@-topics-1'),
+    library('shop-docs', null),
+    library('till-docs', '@-topics-1'),
+    { id: 'shop-docs:guides', kind: 'folder' as const, project: 'shop', library: 'docs', parent: 'shop-docs' },
+  ];
+  assert.equal(libraryLands(lines, 'shop-docs', '@-topics-1', null), true, 'at the end of the pages under a page');
+  assert.equal(libraryLands(lines, 'shop-docs', '@-topics-1', '@-topics-2'), true, 'before a page there');
+  assert.equal(libraryLands(lines, 'shop-docs', '@-topics-1', 'till-docs'), true, 'before a library placed there');
+  assert.equal(libraryLands(lines, 'shop-docs', '@-topics-2', '@-topics-1'), false, 'before a page that is not there');
+  assert.equal(libraryLands(lines, 'shop-docs', 'till-docs', null), false, 'under a library');
+  assert.equal(libraryLands(lines, 'shop-docs', 'shop-docs:guides', null), false, 'under a folder of one');
+  assert.equal(libraryLands(lines, 'shop-docs', null, null), false, 'with the libraries already');
+  assert.equal(libraryLands(lines, 'till-docs', null, '@-topics-1'), true, 'back with the libraries');
+  assert.equal(libraryLands(lines, '@-topics-2', null, null), null, "a page's own landing");
+  assert.equal(landsBefore(lines, 'till-docs'), true, 'a page before a placed library');
+  assert.equal(landsBefore(lines, 'shop-docs'), false, 'never among the libraries');
+  assert.equal(landsBefore(lines, 'shop-docs:guides'), false);
+  assert.equal(landsBefore(lines, '@-topics-2'), true);
+  assert.equal(landsBefore(lines, null), true);
+});

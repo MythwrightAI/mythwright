@@ -24,22 +24,26 @@ pub struct Room {
     /// How many shares a program's tests may be put in.
     pub shares: usize,
     /// How many processes run at a time: a quarter more than the
-    /// processors would give each its eight threads. Tests wait on files
-    /// and on the programs they start as well as on a processor, and a
-    /// process left over is not then kept waiting for a whole round (five
-    /// of eight threads on thirty-two processors took 11 s where four at
-    /// a time took 15).
+    /// processors would give each its eight threads, and at least one
+    /// more. Tests wait on files and on the programs they start as well as
+    /// on a processor, and a process left over is not then kept waiting
+    /// for a whole round (five of eight threads on thirty-two processors
+    /// took 11 s where four at a time took 15). With one share, one more
+    /// is the second program: the command line's suite run beside the
+    /// API's, where on fewer than sixteen processors it waited for all of
+    /// it (card 1467).
     pub at_once: usize,
     /// How many tests each process runs at a time.
     pub threads: usize,
 }
 
-/// The room there is on `processors`. On fewer than sixteen it is one
-/// process at a time with a thread for each: as cargo runs the tests.
+/// The room there is on `processors`. On fewer than sixteen no program
+/// is shared out, each runs a thread for each processor as cargo runs
+/// them, and two run at a time.
 pub fn room(processors: usize) -> Room {
     let processors = processors.max(1);
     let shares = (processors / WIDTH).max(1);
-    Room { shares, at_once: shares + shares / 4, threads: processors / shares }
+    Room { shares, at_once: shares + (shares / 4).max(1), threads: processors / shares }
 }
 
 /// `tests` put in shares, for a program that has that many: every

@@ -17,6 +17,7 @@
 //! to all of them: signing in, and the event stream.
 
 mod across;
+mod activefor;
 mod agented;
 mod analysed;
 mod appearance;
@@ -41,6 +42,7 @@ mod experiments;
 mod external;
 mod files;
 mod filled;
+mod firststeps;
 mod fleet;
 mod fleetheld;
 mod forms;
@@ -57,6 +59,7 @@ mod live;
 mod machine;
 mod membered;
 mod members;
+mod memory;
 mod nested;
 mod noted;
 mod offered;
@@ -73,6 +76,7 @@ pub(crate) mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
+mod runmode;
 pub(crate) mod saved;
 mod settled;
 mod setups;
@@ -89,7 +93,7 @@ mod work;
 use std::convert::Infallible;
 use std::time::Duration;
 
-use axum::extract::{ConnectInfo, Query, State};
+use axum::extract::{Query, State};
 use axum::http::header::SET_COOKIE;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
@@ -105,6 +109,7 @@ use studio::SignedIn;
 
 use crate::http::{ApiResult, measure};
 use crate::state::{App, Auth};
+use served::came::{Came, over_https};
 
 pub fn router(app: App) -> Router {
     let api = Router::new()
@@ -128,6 +133,7 @@ pub fn router(app: App) -> Router {
         .merge(agented::routes())
         .merge(calledoff::routes())
         .merge(requested::routes())
+        .merge(activefor::routes())
         .merge(batched::routes())
         // Several reads in one request, each answered by its own route as whoever asked them all (card 1296).
         .merge(together::routes())
@@ -154,12 +160,15 @@ pub fn router(app: App) -> Router {
         .merge(recordfiles::routes())
         .merge(reviewed::routes())
         .merge(begun::routes())
+        .merge(firststeps::routes())
+        .merge(runmode::routes())
         .merge(themes::routes())
         .merge(parts::routes())
         .merge(arranged::routes())
         .merge(views::routes())
         .merge(forms::routes())
         .merge(across::routes())
+        .merge(memory::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
@@ -202,6 +211,7 @@ pub fn router(app: App) -> Router {
         .merge(crate::letgo::routes())
         .merge(crate::aliased::routes())
         .merge(crate::trash::routes())
+        .merge(crate::removed::routes())
         .merge(crate::opened::routes())
         .merge(external::routes())
         .merge(releases::routes())
@@ -438,7 +448,7 @@ pub(crate) async fn signed_in(
     let cookies = headers.get(axum::http::header::COOKIE).and_then(|sent| sent.to_str().ok());
     let signed =
         app.studio.identity.for_page(signed, kernel::cookie::sent(cookies, &app.place.cookie)).await?;
-    let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30);
+    let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30, over_https(headers));
     // With its key, what the page says in the address of what its browser
     // fetches by itself (`served::carried::SHOWN`).
     let shows = signed.page.as_deref().map(studio::Identity::shows);
@@ -457,7 +467,7 @@ async fn shows(Auth(_): Auth, headers: HeaderMap) -> ApiResult<Json<Value>> {
 
 async fn register(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: Came,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
@@ -469,9 +479,9 @@ async fn register(
             required(&body, "name")?,
             required(&body, "password")?,
             text(&body, "invite"),
-            // Where the connection came from, which nothing in the request
-            // can change: the first account is made on this machine.
-            from.ip().is_loopback(),
+            // The first account is made on this machine, and not through
+            // what a proxy brings to it.
+            came.here,
         )
         .await?;
     // A factory has a workspace from when somebody owns it, called after
@@ -485,14 +495,14 @@ async fn register(
 
 async fn login(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: Came,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
     let (email, password) = (required(&body, "email")?, required(&body, "password")?);
-    // Where the connection came from, which nothing in the request can
-    // change: tries from this machine are counted apart from all others.
-    let signed = app.studio.identity.sign_in_from(email, password, from.ip().is_loopback()).await?;
+    // Tries from this machine are counted apart from all others, and those
+    // a proxy on it brings are all others' (`served::came`).
+    let signed = app.studio.identity.sign_in_from(email, password, came.here).await?;
     signed_in(&app, signed, &body, &headers).await
 }
 
@@ -503,6 +513,7 @@ async fn login(
 /// withdrawn by its own name.
 async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiResult<Response> {
     let (parts, body) = request.into_parts();
+    let secure = over_https(&parts.headers);
     let asked: Value = axum::body::to_bytes(body, 4096)
         .await
         .ok()
@@ -530,7 +541,7 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     } else if let Some(token) = crate::state::token_of(&parts, &app.place.cookie) {
         app.studio.identity.sign_out(&token).await?;
     }
-    let expired = kernel::cookie::kept(&app.place.cookie, "", 0);
+    let expired = kernel::cookie::kept(&app.place.cookie, "", 0, secure);
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
 }
 
@@ -540,7 +551,6 @@ async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiRes
         kernel::PrincipalKind::User => app.studio.identity.account(&who.id).await.ok(),
         _ => None,
     };
-    let tier = app.studio.identity.tier().await?;
     // Whether a person has a password to sign in with another way than a
     // link: an owner the factory made has none until they set one.
     let password = match &account {
@@ -559,8 +569,7 @@ async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiRes
         "account": account,
         "password": password,
         "elevation": elevation,
-        "tier": tier,
-        "can_invite": tier.allows_team() && who.can("admin"),
+        "can_invite": who.can("admin"),
     })))
 }
 
@@ -598,7 +607,7 @@ async fn events(
     // stream went on for somebody who was nobody.
     let withdrawn = app.studio.identity.withdrawn();
     let bearing = crate::state::Bearing::of(&parts, &app);
-    let who = crate::state::who(&parts, &app).await?;
+    let who = crate::state::who_as_is(&parts, &app).await?;
     // An external agent asking with its own credential is connected while this is open (`agents::connected`): what
     // says so goes with the stream, however it ends.
     let present = app.agents.connected(&who).await;

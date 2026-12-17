@@ -10,7 +10,10 @@
 // what it comes to, Add council staying unpressable until somebody is
 // seated, and New agent from a template… offered, which shows the form of a
 // new agent in its place and comes back to the council's as it was (card
-// 1076). Added, review is among who is in the channel as a council, and
+// 1076). How many must approve and how long each has to answer are asked in
+// words, more than half and as long as it takes said as usual; a number past
+// the seats is said in the foot, and she chooses All of them and 30 minutes
+// (card 1566), which its settings say in words once it is added. Added, review is among who is in the channel as a council, and
 // under #shop in the side panel, in a group of its own, Councils. She writes "@review look
 // at the branch shop-12": the council says in the thread under it who it
 // asks, marked council, and where they answer (#shop-review-room), and in
@@ -50,7 +53,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { openAdding, pickLine } from './adding.mjs';
 import { pageCrowded } from './crowded.mjs';
-import { sideSettled, toolsAtRest } from './drawer.mjs';
+import { drawerAtRest, sideSettled, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfoldAll, unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -146,6 +149,39 @@ try {
   // This walk follows an open council, whose seats answer in its room (councils P3 asks apart where walls allow it,
   // which blind.rs and the blind simulation hold): said so in the dialog.
   await form.locator('label', { hasText: 'Where each answers' }).locator('select').selectOption('no');
+  // The window's end, where what it comes to is asked and what follows it, at the desk and at a phone's width, by touch.
+  const toItsEnd = (modal) =>
+    modal.evaluate((one) => {
+      for (const scrolls of [one, ...one.querySelectorAll('*')]) {
+        if (scrolls.scrollHeight > scrolls.clientHeight + 4 && getComputedStyle(scrolls).overflowY !== 'visible') scrolls.scrollTop = scrolls.scrollHeight;
+      }
+    });
+  await toItsEnd(page.locator('.modal'));
+  await page.locator('.modal').screenshot({ path: `${out}/council-0-window-desk.png` });
+  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await shop(phone, true);
+  const small = await openAdding(phone, { tap: true });
+  await pickLine(small, 'A council');
+  await small.locator('.add-council').waitFor();
+  await apart(phone, '.modal', "in the dialog at a phone's width");
+  await phone.screenshot({ path: `${out}/council-4-phone.png` });
+  await toItsEnd(phone.locator('.modal'));
+  await phone.screenshot({ path: `${out}/council-0-window-phone.png` });
+  await phone.context().close();
+
+  // How many must approve and how long each has are asked here in words, each saying what is usual (card 1566), and not
+  // only under the council's settings by their names.
+  const approve = form.locator('label', { hasText: 'How many must approve' }).locator('select');
+  const within = form.locator('label', { hasText: 'How long each has to answer' }).locator('select');
+  const usual = [await approve.locator('option:checked').innerText(), await within.locator('option:checked').innerText()];
+  expect(`more than half and as long as it takes said as usual, got ${usual}`, usual.join() === 'More than half (usual),As long as it takes (usual)');
+  await approve.selectOption({ label: 'A number of them' });
+  const many = form.locator('label', { hasText: 'How many' }).locator('input[type="number"]');
+  await many.fill('3');
+  expect(`a number past the seats said in the foot, got "${await form.locator('.modal-foot .faint').innerText()}"`, (await form.locator('.modal-foot .faint').innerText()) === 'How many must approve is a number from 1 to 2.' && (await add.isDisabled()));
+  await approve.selectOption({ label: 'All of them' });
+  expect('no number asked for all of them', (await many.count()) === 0);
+  await within.selectOption({ label: '30 minutes' });
   await apart(page, '.modal', 'in the dialog at the desk');
   await page.screenshot({ path: `${out}/council-1-adding.png` });
   await add.click();
@@ -190,6 +226,44 @@ try {
   expect(`only Ada and the council in the asking thread, got ${authors}`, authors.every((one) => one === 'Ada' || one === 'review'));
   await page.screenshot({ path: `${out}/council-2-thread.png` });
 
+  // ── Its Settings, from what runs in #shop: asked in the words the New council window asks them in (card 1572) ──────
+  if ((await page.locator('.context').count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();
+  await toolsAtRest(page).waitFor();
+  await page.locator('.context').getByRole('tab', { name: /^Channel\b/ }).click();
+  const councilLine = page
+    .locator('.context')
+    .getByRole('region', { name: 'What runs in this channel' })
+    .locator('.runsin-line', { has: page.locator('.runsin-name > .truncate', { hasText: /^std\/council@\d+$/ }) });
+  await councilLine.getByRole('button', { name: /^Settings of std\/council@/ }).click();
+  await drawerAtRest(page).waitFor();
+  const settingsForm = page.locator('.drawer form.applying');
+  // Pictured first, where it asks how many must approve (by its name and kind before card 1572), and then read.
+  const needing = settingsForm.locator('.comparing-label', { hasText: /^(How many must approve|needed \()/ });
+  await needing.scrollIntoViewIfNeeded();
+  await page.locator('.drawer').screenshot({ path: `${out}/council-9-settings-desk.png` });
+  // At a phone's width, with the side panel put away as a phone has it.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const collapse = page.getByRole('button', { name: 'Collapse the side panel' });
+  if (await collapse.isVisible()) await collapse.click();
+  await page.locator('.shell > .sidebar').waitFor({ state: 'detached' });
+  await sideSettled(page);
+  await needing.scrollIntoViewIfNeeded();
+  await page.locator('.drawer').screenshot({ path: `${out}/council-9-settings-phone.png` });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const expand = page.getByRole('button', { name: 'Expand the side panel' });
+  if (await expand.isVisible()) await expand.click();
+  const asks = await settingsForm.locator('.comparing-label').evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  for (const words of ['How many must approve', 'How long each has to answer', 'How they answer', 'What it comes to', 'Who sits on it']) {
+    expect(`the council's Settings to ask "${words}", got ${JSON.stringify(asks)}`, asks.some((one) => one === words || one === `${words} (needed)`));
+  }
+  expect(`no setting asked by its name and kind, got ${JSON.stringify(asks)}`, !asks.some((one) => /\((number|string|list)/.test(one) || /^(needed|within|mode) /.test(one)));
+  await apart(page, '.drawer', 'the council\'s Settings at the desk');
+  await settingsForm.getByRole('button', { name: 'Not now', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
+  // Back to the thread it was asked in, opened again from what is said of its replies.
+  await asked.locator('.thread-replies, .replies, button', { hasText: /repl/ }).first().click();
+  await opening.waitFor();
+
   // ── Read about from its face ────────────────────────────────────────────────
   await opening.locator('.avatar').first().click();
   const panel = toolsAtRest(page);
@@ -197,7 +271,7 @@ try {
   await about.waitFor();
   await about.locator('.council-settings li').first().waitFor();
   const lines = await about.locator('.council-settings li').allInnerTexts();
-  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when more than half choose approve, not when one says reject.');
+  expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | Each agent’s seat has 30 minutes to answer; past it, it has not answered. | Open: every seat answers in the council’s room, which anybody who reads channels reads. | A verdict: approved when 2 of 2 choose approve, not when one says reject.');
   expect('where its seats answer', (await about.locator('.council-room-open').innerText()) === '#shop-review-room');
   // Ann and bo were brought into #shop as they were added, from before the council: each listed with Remove.
   const before = about.locator('.council-before li');
@@ -207,6 +281,7 @@ try {
   await page.screenshot({ path: `${out}/council-3-about.png` });
   await before.filter({ has: page.getByText('ann', { exact: true }) }).getByRole('button', { name: 'Remove from channel' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.council-seen .council-before li').length === 1, null, { timeout: 10_000 });
+
 
 
   // ── Its sessions and its seats' answers, each a table of the project's, written by nobody by hand ─────
@@ -268,15 +343,6 @@ try {
   // only to the council, which counts it as no answer: what a seat says in its ballot's thread is the API suite's.)
   const handed = (await ballots.allInnerTexts()).join(' | ');
   expect(`a ballot for ann and one for bo, got ${handed}`, handed.includes('Ballot 1 of 2, for ann') && handed.includes('Ballot 2 of 2, for bo'));
-
-  // ── A phone's width, by touch ───────────────────────────────────────────────
-  const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await shop(phone, true);
-  const small = await openAdding(phone, { tap: true });
-  await pickLine(small, 'A council');
-  await small.locator('.add-council').waitFor();
-  await apart(phone, '.modal', "in the dialog at a phone's width");
-  await phone.screenshot({ path: `${out}/council-4-phone.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

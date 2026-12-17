@@ -40,8 +40,8 @@ export type Tab =
   | { kind: 'api' }
   /**
    * Everybody in the factory, a tab each for the people, the agents and the bots: the factory's page, under Resources. `at`
-   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `requests`, `bots`), said where it was opened at the agents (a tab kept
-   * from when they were a page of their own) or by an address of the bots or the agent requests, and no part of what the tab is known by.
+   * is the tab it shows (`membersshown.ts`: `people`, `agents`, `bots`), said where it was opened at the agents (a tab kept
+   * from when they were a page of their own) or by an address of the bots, and no part of what the tab is known by.
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
@@ -313,8 +313,10 @@ export function fromKept(hash: string): Tab | null {
     return null;
   }
   const [kind, first, ...rest] = parts;
-  // So is the Members page, which has no word of its own a project could not take (`addressOf`).
-  if (kind === 'members') return !first ? { kind } : (first === 'bots' || first === 'requests') && rest.length === 0 ? { kind, at: first } : null;
+  // So is the Members page, which has no word of its own a project could not take (`addressOf`). Its Agent requests are
+  // Activity's since card 1461: what kept them is Activity (an address of them opens it at them, `tabAt`).
+  if (kind === 'members' && first === 'requests' && rest.length === 0) return { kind: 'activity' };
+  if (kind === 'members') return !first ? { kind } : first === 'bots' && rest.length === 0 ? { kind, at: first } : null;
   if (!first || rest.some((one) => one === '')) return null;
   const more = rest.join('/');
   switch (kind) {
@@ -596,7 +598,7 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   // taken, and are said as a thing is said whose word a project took (`/#/...`).
   if (tab.kind === 'members') {
     const part = shown.part ?? tab.at;
-    return part === 'agents' ? '/agents' : part === 'bots' || part === 'requests' ? `/#/members/${part}` : '/#/members';
+    return part === 'agents' ? '/agents' : part === 'bots' ? '/#/members/bots' : '/#/members';
   }
   // Settings at the section it shows, as a path and not after a `#`: `/settings/secrets` (card 984).
   if (tab.kind === 'settings') return pathOf({ kind: 'settings', at: shown.part ?? tab.at }, known);
@@ -718,6 +720,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   const hashAt = address.indexOf('#');
   const [path, after] = hashAt < 0 ? [address, ''] : [address.slice(0, hashAt), address.slice(hashAt + 1)];
   if (after.startsWith('/')) {
+    // The Agent requests' address from when they were the Members page's: Activity, at them (card 1461).
+    if (after === '/members/requests') return { tab: { kind: 'activity' }, shown: { part: 'requests' } };
     const tab = fromKept(after);
     return tab ? { tab, shown: {} } : null;
   }

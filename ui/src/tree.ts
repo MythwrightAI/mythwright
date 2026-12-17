@@ -106,9 +106,10 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// What may have changed a tree, or what it implies: each read is read again.
+// What may have changed a tree, or what it implies: each read is read again. An archived channel, a conversation as any,
+// is drawn in no tree, and is back where it stood once given back (card 1456; `crates/resources/src/arranged.rs`).
 if (typeof window !== 'undefined') {
-  stream.on(['workspace.arranged', 'project.placed', 'project.created', 'project.removed', 'channel.placed', 'channel.removed', 'workspace.removed'], (event) => {
+  stream.on(['workspace.arranged', 'project.placed', 'project.created', 'project.removed', 'channel.placed', 'channel.removed', 'channel.archived', 'channel.unarchived', 'workspace.removed'], (event) => {
     const asked = event.data?.workspace as string | undefined;
     for (const workspace of Object.keys(trees.peek())) if (!asked || asked === workspace || event.topic !== 'workspace.arranged') void readTree(workspace).catch(() => undefined);
   });

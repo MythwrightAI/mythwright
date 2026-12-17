@@ -28,7 +28,7 @@ async fn asked(rig: &Rig, at: &str, method: Method, path: &str) -> (StatusCode, 
     (status, response.json().await.unwrap_or(Value::Null))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_writes_until_it_has() {
     let mut rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
@@ -83,7 +83,7 @@ async fn a_daemon_started_again_answers_reads_before_it_has_taken_up_and_holds_w
     assert_eq!(rig.read("/api/meta").await["taking_up"], Value::Null);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_start_says_where_its_time_went_phase_by_phase() {
     let mut rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;

@@ -429,7 +429,9 @@ press a block on. Pressed again it closes; so do Alt, Shift and B, and the
 palette's *Design this page*.
 
 **For you** is how the page reads for you alone, kept with your account. It
-is the same on a library's documents, and System has it under Appearance:
+is not in the Design panel: it is the first group of Details, which the
+gear at the head of the page opens. It is the same on a library's
+documents, and System has it under Appearance:
 
 - text a size larger or smaller;
 - width Standard (the usual measure) or Wide (the page's);
@@ -924,11 +926,10 @@ they are, live with others, the block drawn as the page draws it. Its `key:
 value` lines are hidden (the Design panel changes them). Only the typed words
 change: every fence, key and `---` is saved as it was.
 
-**Edit as text**, at a block's top right, shows its whole text to change what
+**Edit as text**, at a block's top right and in its grip's menu, shows its whole text to change what
 typing cannot (a key, a column more or less). **Done** writes it and
 **Cancel** puts it away. Some blocks are drawn and changed only with Edit as
-text: one that cannot be read as its layout, a tabs block, a box, and blocks
-of keys alone (a button, a gallery, a component, a form).
+text: one that cannot be read as its layout, a box, and blocks of keys alone (a button, a gallery, a component, a form).
 
 **Moved by its grip.** Every block in a section, column or card has a grip,
 as the page's blocks have.
@@ -1056,8 +1057,16 @@ one you chose last on that page, kept in this browser.
 
 - Tab reaches the row; the arrows move along it, Home and End to its ends,
   and Enter or Space chooses.
-- In the `/` menu, **Tabs** puts in a block of three to name. It is drawn in
-  the editor as read, and changed with **Edit as text**.
+- In the `/` menu, **Tabs** puts in a block of three, Notes, News and
+  Markets, ready to write in the first.
+- In the editor each tab is written in place, as the rest of the page is:
+  choose it in the row and type, paste or use the `/` menu under it.
+- Press a tab twice, or F2 on it, to rename it where it stands: Enter keeps
+  the name, Escape leaves it. The **+** after the last tab adds one.
+- A right press on a tab, or the menu key, offers Rename, Move left, Move
+  right and Remove, which asks first where the tab holds words. Dragging a tab
+  moves it too.
+- The block whole as text is in the menu of its grip (⋮⋮): **Edit as text**.
 
 What it holds is the page's own words:
 
@@ -1238,8 +1247,9 @@ what](#who-sees-what).
 ## Questions answered on the page
 
 A page that asks its readers something can have each question answered where
-it is written. Under the question, a block in the language `decide` holds two
-to sixteen choices, split by `|` or one a line:
+it is written. Under the question, a block in the language `decide` holds from
+two choices to as many as the factory's `decide.most` says (a hundred where
+nobody says), split by `|` or one a line:
 
 ````markdown
 1. Should a change to a blueprint restart what runs on it?
@@ -1262,6 +1272,14 @@ up to eight and three past that.
 - The answer can be changed. **History** lists every answer, the first first.
 - In the `/` menu, **Choices to decide** puts one in, `Yes | No` to write
   over.
+- A line `group: <heading>` puts the choices after it under that heading.
+  Groups are drawn as sections, each folded past six choices with a link to
+  show the rest.
+- Past twelve choices (the factory's `decide.find_after`), a box above them
+  finds a choice as its words are typed. Down goes to the first one found,
+  and Enter chooses it.
+- `mw decide --settings` lists the settings, and `mw decide --set most=150`
+  changes one for whoever may change the factory's settings.
 
 A block may also say, each on its own line:
 

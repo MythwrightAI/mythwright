@@ -95,7 +95,6 @@ async fn the_door_of_a_kept_channel_is_its_members_and_answers_everybody_else_as
     let rig = &rig;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, otto) =
         (person(rig, "Mira").await, person(rig, "Nell").await, person(rig, "Otto").await);
     let mut manages: Vec<&str> = kernel::principal::MEMBER_SCOPES.to_vec();
@@ -295,7 +294,6 @@ async fn agents_come_through_the_door_of_a_kept_channel_only_as_they_may_be_in_o
     })
     .await;
     let rig = &Rig::owned(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     rig.send("/api/channels", json!({ "name": "general" })).await;
     rig.send("/api/agents", json!({ "name": "helper" })).await;
@@ -441,7 +439,6 @@ async fn a_blueprint_asks_for_a_kept_channel_and_finds_the_one_it_made_or_one_ke
  {
     let rig = Rig::owned(Rig::with("api-kept-ensure", |_, _| {}).await).await;
     let rig = &rig;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     // What applying the text as `token` came to: the step that makes
     // sure of the channel, as it ended.

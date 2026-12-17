@@ -24,12 +24,13 @@ impl Projects {
                 rows.collect()
             })
             .await?;
-        let made = real(&self.root);
-        Ok(read.into_iter().map(|project| Self::whose(&made, project)).collect())
+        let (made, places) = (real(&self.root), self.places().await?);
+        Ok(read.into_iter().map(|project| Self::drawn(Self::whose(&made, project), &places)).collect())
     }
 
     pub async fn get(&self, id: &str) -> Result<Project> {
         let lookup = id.to_string();
+        let places = self.places().await?;
         self.journal
             .db()
             .call(move |connection| {
@@ -40,7 +41,7 @@ impl Projects {
                 ))
             })
             .await?
-            .map(|project| Self::whose(&real(&self.root), project))
+            .map(|project| Self::drawn(Self::whose(&real(&self.root), project), &places))
             .ok_or_else(|| self.missing(id))
     }
 

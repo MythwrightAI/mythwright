@@ -1,7 +1,8 @@
 //! What is said to whoever names an external agent while it is away (decision 0023; `docs/design/external-agents.md`,
 //! §1.6, card 1156): the channel's speaker, its project's conductor or the factory's bot in a channel of no project,
 //! says in the message's thread, once a thread for each time it is away, that nothing answers for it until it
-//! connects again (`slotted::external::away_note`).
+//! connects again (`slotted::external::away_note`). An agent working with no stream open (decision 0045, card 1490) is
+//! not away, and nothing is said of it.
 //!
 //! Said where [`Agents::tell_named`] has just told the agent, so only where it may read the channel and not in a
 //! conversation it is in; and only for what a person or another agent said, never what the factory said itself (the
@@ -35,10 +36,13 @@ impl Agents {
         if self.presence_of(&slot.name, &mut standing).await.is_err() {
             return;
         }
-        // Connected after the message was said, and so when it was or since: it has been told, and nothing is said.
-        // A stop with no word says only when it connected, which was before a message said under this daemon.
-        let left = standing.last_connected.filter(|_| !standing.until_stopped);
-        if standing.connected.is_some() || left.is_some_and(|left| left > heard.ts) {
+        // Connected or working after the message was said, and so when it was or since: it has been told, and nothing
+        // is said. A stop with no word says only when it connected, which was before a message said under this daemon.
+        let left = standing.last_connected.filter(|_| !standing.until_stopped).max(standing.last_worked);
+        if standing.connected.is_some()
+            || standing.working.is_some()
+            || left.is_some_and(|left| left > heard.ts)
+        {
             return;
         }
         let (note, run) = away_note(&slot.name, &standing, slot.active, self.inner.journal.now_ms());

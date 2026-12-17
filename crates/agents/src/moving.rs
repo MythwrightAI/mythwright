@@ -64,7 +64,7 @@ impl Agents {
         // An environment is of the project it was left in.
         slot.environment = String::new();
         slot.updated = self.inner.journal.now_ms();
-        self.write_slot(slot.clone()).await?;
+        self.write_slot(slot.clone(), by).await?;
         let data =
             json!({ "slot": slot.name, "adapter": slot.adapter, "project": slot.project, "wall": slot.wall });
         let _ = self.inner.journal.emit("agent.slot.updated", Source::actor(by.actor()), data).await;

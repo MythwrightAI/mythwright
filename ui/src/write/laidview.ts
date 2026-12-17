@@ -3,12 +3,15 @@
 // by side, cards in a grid, with the same classes, so that a page drawn as a
 // web page and its previews draw it so here too), with its words typed in
 // place, live with others as any words of the page are. Its keys are not
-// shown: the Design panel changes them.
+// shown: the Design panel changes them. A tabs block is drawn as its row of
+// tabs over its tabs' words, one tab shown (`tabsview.ts`, card 1486).
 //
 // What typing in place cannot show (a key, a line of its own between two
 // columns, a block that should be one no more) is changed with Edit as
-// text, at its top right as a drawn block's is (`drawn.ts`): its text, as
-// it is written, in a box of its own, with Done and Cancel. Done changes the
+// text, at its top right as a drawn block's is (`drawn.ts`), and in the menu
+// of its grip; a tabs block has it in that menu alone, its tabs being changed
+// where they stand (`tabsrow.ts`, card 1529). It shows its text, as it is
+// written, in a box of its own, with Done and Cancel. Done changes the
 // block to what the box says, as one change of the page (so undone, saved
 // and sent to others as one), and only where it says something else;
 // what no longer reads as a typed block is drawn as a drawn block is.
@@ -23,10 +26,17 @@ import { fenced, headOf } from '../layouts.ts';
 import { fenceFor, langOf } from '../laidframe.ts';
 import { keysWorn, tokenVariable } from '../layoutdrawn.ts';
 import { layoutWritten, parted } from './laidwrite.ts';
+import { tabPanel, tabsDrawn } from './tabsview.ts';
 import { parsed, partWritten } from './markdown.ts';
 
 /** Where each typed block drawn begins in its editor now, by the element it is drawn as (`.laid`). */
 const placed = new WeakMap<Element, () => number | undefined>();
+
+/** What shows each typed block's text, by the element it is drawn as. */
+const texts = new WeakMap<Element, () => void>();
+
+/** What shows the text of the typed block drawn as `dom`, to change it; nothing where it is none. */
+export const laidText = (dom: unknown): (() => void) | null => (dom instanceof Element ? (texts.get(dom) ?? null) : null);
 
 /** Where the typed block drawn at `laid` (or anything in it) begins in its editor; nothing for none. */
 export function laidAt(inside: Element): number | undefined {
@@ -44,7 +54,7 @@ export function textInside(node: Node): string {
 const PART_CLASS: Record<string, string> = { section: 'laid-section-inner', columns: 'laid-column', cards: 'laid-card' };
 
 /** A part of a typed block: drawn as a column, a card or a section's inside is. */
-export function laidPartView(_node: Node, view: EditorView, getPos: () => number | undefined): NodeView {
+export function laidPartView(node: Node, view: EditorView, getPos: () => number | undefined): NodeView {
   const dom = document.createElement('div');
   let lang = 'columns';
   try {
@@ -53,6 +63,8 @@ export function laidPartView(_node: Node, view: EditorView, getPos: () => number
   } catch {
     // Drawn where its block is not yet known: as a column.
   }
+  // A tab of a tabs block (card 1486): a panel of its row, shown or hidden by it (`tabsview.ts`).
+  if (lang === 'tabs') return tabPanel(node);
   dom.className = PART_CLASS[lang] ?? 'laid-column';
   return { dom, contentDOM: dom };
 }
@@ -66,14 +78,18 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
   const lang = langOf(String(node.attrs.params ?? ''));
   const dom = document.createElement('div');
   dom.className = 'writer-laid';
-  const body = document.createElement(lang === 'section' ? 'section' : 'div');
+  // A tabs block (card 1486) is its row of tabs over its tabs' words (`tabsview.ts`).
+  const tabs = lang === 'tabs' ? tabsDrawn(node, view, getPos, page) : null;
+  if (tabs) dom.classList.add('writer-tabs');
+  const body = tabs?.block ?? document.createElement(lang === 'section' ? 'section' : 'div');
   const edit = document.createElement('button');
   edit.type = 'button';
   edit.className = 'writer-drawn-edit writer-laid-edit';
   edit.contentEditable = 'false';
   edit.textContent = 'Edit as text';
   edit.title = "Show the block's text to change it: its keys, and the lines between its parts";
-  dom.append(edit, body);
+  if (tabs) dom.append(body);
+  else dom.append(edit, body);
   placed.set(dom, getPos);
   let panel: HTMLElement | null = null;
   // Shown as its text, the text wears the ids it says, and is outlined where the panel chose one of them, as a drawn
@@ -88,6 +104,7 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
   // The custom properties its keys set, as the page draws them (`layoutdrawn.ts`): taken off again as its keys change.
   let worn: string[] = [];
   const mark = () => {
+    if (tabs) return tabs.draw(node);
     body.className = `laid laid-${lang}`;
     body.dataset.layout = lang;
     const keys = String(node.attrs.keys ?? '');
@@ -130,7 +147,7 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
     area.textContent = was;
     area.rows = Math.min(24, was.split('\n').length + 1);
     area.spellcheck = false;
-    area.setAttribute('aria-label', `The ${lang === 'section' ? 'section' : lang}'s text`);
+    area.setAttribute('aria-label', lang === 'tabs' ? "The tabs' text" : `The ${lang}'s text`);
     const done = document.createElement('button');
     done.type = 'button';
     done.className = 'writer-drawn-done';
@@ -176,6 +193,7 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
     dom.append(box);
     area.focus();
   };
+  texts.set(dom, open);
   edit.addEventListener('mousedown', (event) => event.preventDefault());
   edit.addEventListener('click', (event) => {
     event.preventDefault();
@@ -185,7 +203,7 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
 
   return {
     dom,
-    contentDOM: body,
+    contentDOM: tabs?.panels ?? body,
     update(next) {
       if (next.type !== node.type || langOf(String(next.attrs.params ?? '')) !== lang) return false;
       node = next;
@@ -193,16 +211,19 @@ export function laidBlockView(first: Node, view: EditorView, getPos: () => numbe
       return true;
     },
     // Its own buttons and text box are its own; a mark put on it by the panel (`data-chosen`) changes nothing written.
-    stopEvent: (event) => edit.contains(event.target as globalThis.Node) || (panel?.contains(event.target as globalThis.Node) ?? false),
+    stopEvent: (event) => edit.contains(event.target as globalThis.Node) || (panel?.contains(event.target as globalThis.Node) ?? false) || (tabs?.top.contains(event.target as globalThis.Node) ?? false),
     ignoreMutation: (mutation) => {
       const target = mutation.target as globalThis.Node;
-      if (edit.contains(target) || panel?.contains(target)) return true;
+      if (edit.contains(target) || panel?.contains(target) || tabs?.top.contains(target)) return true;
+      // The row's block holds its row and the tabs' words: only the words are the editor's.
+      if (tabs && target === body) return mutation.type !== 'selection';
       // Its own element holds its button, its text box and what it holds: only what it holds is the editor's.
       if (target === dom && mutation.type !== 'selection') return true;
       return mutation.type === 'attributes' && target === body;
     },
     destroy: () => {
       stop();
+      tabs?.destroy();
       shut(false);
     },
   };

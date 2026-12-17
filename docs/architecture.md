@@ -704,6 +704,14 @@ Only Linux has a program to hold one today. [places.md](places.md) is the
 design for the rest: containers or small virtual machines a package
 declares.
 
+**How much memory is not the wall's.** It is held beside it, with a wall or
+without (`hosting::memory`, card 1519): one limit for everything the factory
+starts, and one for each turn, step, service and block of code with all it
+starts in turn. On Linux each is a control group in a unit the user's own
+service manager hands over (`Delegate`). Past a limit the system ends what
+uses the most there, and never the daemon, which is in none of them. Where a
+system has no such thing, nothing is held, and System and `mw memory` say so.
+
 ## Being told, not looking
 
 The daemon follows things other programs change: the output of everything
@@ -734,6 +742,7 @@ What still runs on a timer, in full:
 
 | What | How often | Grows with |
 |---|---|---|
+| A run's write the journal refused, asked again (`runs::again::Patience`; on the journal's clock) | 50 ms, then longer each time, a minute at most | writes refused and not yet kept |
 | A service's health check | what its blueprint says (default 2 s) | services that have one |
 | `every:` and `poll:` triggers, waits, timeouts, retries | what the blueprint says | blueprints that ask |
 | `at:` triggers at a time of day in a zone (`trigger/at.rs`; a time missed while away fires once on return), and each `at` row of a project's `triggers` (`std/pipeline-at`) | once a day, or on the days it says | handlers and `triggers` rows that say `at` |
@@ -748,6 +757,7 @@ What still runs on a timer, in full:
 | A file kept in sync as it changes, waiting to be quiet (`[sync] when = "watch"`: `sources::timed`, `SETTLE`; the file itself is followed) | 2 s after a change, once | pipelines that say `watch`, while their file is written |
 | A seat of a review or a council given to an external agent, waiting for its answer (`agents::seated`, on the journal's clock, armed again for each waiting seat at start; at its end called off, choosing neither) | once each, at its end (a day unless `seat_waits`, `waits` or `agent.task`'s `waits` says) | seats waiting for an external agent |
 | An external agent's grace after its last event stream closed (`agents::connected`, `after_grace`, on the journal's clock; said away at its end where none opened again) | once each closing, at its end (10 s unless its slot's `grace` says, an hour at most) | external agents whose last stream just closed |
+| An external agent working with no stream open (`agents::connected`, `watch`, on the journal's clock; said away at its end where it asked nothing since) | once each time it begins working, and again from its last request (15 min unless `agent.active_for` says, a day at most) | external agents that asked something with no stream open |
 | A session's elevated access running out (`Identity::expire_elevations`, asleep until the first one ends) | once each, at its end (ten minutes unless said) | sessions elevated now |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, what a program at work printed (`Changes::or_looking`), and a machine file a tab follows (`hosting::machine::Followed`) | 250 ms | steps, services and programs at work; machine files open in a tab |

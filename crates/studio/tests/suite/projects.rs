@@ -110,7 +110,11 @@ async fn a_project_says_whose_its_folder_is_by_where_the_folder_is_and_nothing_i
         })
         .await
         .unwrap();
-    assert_eq!(columns, ["id", "name", "path", "brownfield", "created", "trusted"]);
+    // But who made it and through which door, which a row keeps from card 1462 on.
+    assert_eq!(
+        columns,
+        ["id", "name", "path", "brownfield", "created", "trusted", "made_by", "made_through"]
+    );
 }
 
 #[tokio::test]

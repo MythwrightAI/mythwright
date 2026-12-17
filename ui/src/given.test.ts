@@ -16,7 +16,6 @@ const account = (role: string, holds: string[], given: string[] = []): Listed =>
   email: 'grace@example.com',
   name: 'Grace',
   role,
-  tier: 'premium',
   created: 0,
   holds,
   given,

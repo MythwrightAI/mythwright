@@ -89,7 +89,6 @@ async fn ended(rig: &Rig, run: &str) -> Value {
 async fn a_run_waits_for_somebody_who_did_not_start_it_and_goes_on_once_they_let_it() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace: Person = person(&rig, "Grace").await;
 
     let run = applied(&rig, &rig.token, SHIP, None).await;
@@ -160,7 +159,6 @@ async fn under_an_environment_that_says_who_approves_only_they_decide_its_starte
  {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let base = "/api/projects/shop/environments";
     rig.send(base, json!({ "name": "prod" })).await;
@@ -209,7 +207,6 @@ async fn under_an_environment_that_says_who_approves_only_they_decide_its_starte
 async fn an_ask_that_waited_as_long_as_its_step_is_given_is_expired_and_nobody_approves_it_after() {
     let (rig, clock) = ticking().await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let run = applied(&rig, &rig.token, QUICK, None).await;
     let ask = asked(&rig, &run).await.data["ask"].as_str().unwrap().to_string();

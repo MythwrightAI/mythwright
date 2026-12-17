@@ -3,8 +3,8 @@
 // pressed again it closes. It is the page's drawer, on the right of the page
 // (the whole screen on a phone, as the drawer is), alone in it, in parts:
 //
-// - **For you**: how the page reads for you alone, Aa's six as Aa had them,
-//   kept with your account (`appearancekept.ts`), nobody else's.
+// - **For you** is no longer here (card 1485): how the page reads for you alone
+//   is the first group of the drawer's Details (`ForYou`), under the gear.
 // - **This page**: the page's own, for everyone who reads it, saved as each
 //   is changed (no Save for everyone, spec q6): the Web page switch first,
 //   then its template, width, cover and colours, the same rows as Details'
@@ -83,10 +83,35 @@ function Pills({ label, value, options, onChoose, mark }: { label: string; value
   );
 }
 
+/**
+ * How the page reads for you alone: Aa's six as Aa had them, kept with your account (`appearancekept.ts`), nobody
+ * else's. The first group of the drawer's Details, under the gear (card 1485), and no part of Design, which is the
+ * page's own for everybody.
+ */
+export function ForYou() {
+  const worn = appearance.value;
+  return (
+    <Part name="For you" whose={false} note="How the page reads for you alone: Aa's six.">
+      <div class="stack design-lines">
+        {APPEARANCE.filter((one) => !one.settingsOnly).map(({ setting, label, words }) => (
+          <Pills
+            key={setting}
+            label={label}
+            value={worn[setting]}
+            options={words.map((one): [string, string] => [one.word, one.label])}
+            onChoose={(word) => void keepAppearance(appearanceChanged(appearance.peek(), setting as AppearanceSetting, word))}
+            mark={(word) => ({ 'data-appearance': `${setting}=${word}` })}
+          />
+        ))}
+        {!writesAppearance() && <p class="faint design-note">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
+      </div>
+    </Part>
+  );
+}
+
 /** The panel, as the page's drawer draws it. */
 export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayChange: boolean; set: Setter }) {
   const [said, setSaid] = useState<string | null>(null);
-  const worn = appearance.value;
   // Each change of the page's own is saved as it is made, and the panel says so.
   const saving: Setter = async (fields) => {
     setSaid('Saving…');
@@ -105,22 +130,6 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
           {DESIGN_KEYS}
         </kbd>
       </div>
-
-      <Part name="For you" whose={false} note="How the page reads for you alone: Aa's six.">
-        <div class="stack design-lines">
-          {APPEARANCE.filter((one) => !one.settingsOnly).map(({ setting, label, words }) => (
-            <Pills
-              key={setting}
-              label={label}
-              value={worn[setting]}
-              options={words.map((one): [string, string] => [one.word, one.label])}
-              onChoose={(word) => void keepAppearance(appearanceChanged(appearance.peek(), setting as AppearanceSetting, word))}
-              mark={(word) => ({ 'data-appearance': `${setting}=${word}` })}
-            />
-          ))}
-          {!writesAppearance() && <p class="faint design-note">Kept in this browser only: keeping it with your account needs `themes:write`.</p>}
-        </div>
-      </Part>
 
       <Part name="This page" whose note={mayChange ? "The page's own, saved as you change it, as its words are: everyone sees it here and on its site." : "The page's own: only someone who may write the page changes it."}>
         {!topic.project && <p class="faint design-note">It is of no project, so its template, width and colours are the site's that shows it.</p>}

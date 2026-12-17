@@ -52,7 +52,7 @@ pub const KNOWS: &[(&str, usize)] = &[("journal", crate::SCHEMA.len())];
 /// The tables this crate keeps, each of which it has said goes into a copy
 /// or is emptied in one. A table that no crate lists is emptied
 /// ([`keep_tables`]): one added later does not travel by being forgotten.
-pub const TABLES: &[&str] = &["schema_versions", "events", "kv", "metrics", "journals"];
+pub const TABLES: &[&str] = &["schema_versions", "events", "kv", "metrics", "journals", "taken_once"];
 
 fn text(path: &Path) -> Result<&str> {
     path.to_str().ok_or_else(|| {
@@ -163,12 +163,14 @@ pub fn versions(connection: &Connection) -> rusqlite::Result<Vec<(String, i64)>>
 /// Removes the journal's own part of what does not go into a copy: the
 /// measurements, and what this factory has yet to say of its own journal
 /// (that its index of when was made anew), which is not so of the copy's.
-/// Returns how many rows that was.
+/// Returns how many rows that was. And what was taken once from outside
+/// ([`crate::once`]): a copy has none of the callers that send it.
 pub fn leave_out(connection: &Connection) -> rusqlite::Result<usize> {
     let noted = connection.execute(
         "DELETE FROM kv WHERE namespace = ?1 AND key = ?2",
         [crate::REINDEXED.0, crate::REINDEXED.1],
     )?;
+    connection.execute("DELETE FROM taken_once", [])?;
     Ok(noted + connection.execute("DELETE FROM metrics", [])?)
 }
 

@@ -128,6 +128,15 @@ pub fn events() -> Vec<EventSpec> {
              told of that one alone",
         ),
         topic(
+            "topic.library.placed",
+            "A project's library was placed among the pages (card 1474): under the page this is said of, or moved \
+             among the pages there, or taken from under it, back with the libraries or under another page. Nothing \
+             of the library moved: the page keeps where it stands, and it is listed there from now on.",
+        )
+        .field("placed", String, "the library, by its page's id (`shop-docs`)")
+        .field("holds", Bool, "whether the page holds it now")
+        .maybe("position", Number, "where it stands among the pages under the page now; nothing where it holds it no longer"),
+        topic(
             "topic.blocks.kept",
             "What a change of a page's sub-pages left was taken up by the keeper of their places, and nothing of the \
              page's body, nor of where its sub-pages stand, needed changing (card 905, B1). It tells nobody.",

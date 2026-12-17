@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use axum::extract::{ConnectInfo, State};
+use axum::extract::State;
 use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::routing::{post, put};
@@ -57,12 +57,10 @@ async fn once(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
 /// program on this machine, which folder it is proved by. Where the folder
 /// is says nothing that opens it: only somebody who can read its secret
 /// proves anything, and a command line told only an address finds it so.
-async fn asked(
-    State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
-) -> ApiResult<Json<Value>> {
+/// Nobody a proxy on this machine asks for is told it.
+async fn asked(State(app): State<App>, came: served::came::Came) -> ApiResult<Json<Value>> {
     let nonce = app.studio.identity.nonce();
-    Ok(Json(match from.ip().is_loopback() {
+    Ok(Json(match came.here {
         true => json!({ "nonce": nonce, "data": app.place.data }),
         false => json!({ "nonce": nonce }),
     }))

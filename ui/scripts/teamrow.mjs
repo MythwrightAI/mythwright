@@ -8,17 +8,22 @@
 // - The side panel lists Shop's team as Team, beside its other tables,
 //   though it sits beside the board; pressed, it opens as any table does,
 //   with a row for the architect and one for the worker.
-// - On the Members page's Agents tab, Shop's band begins with its team's
-//   rows, architect × 1 and worker × 1; the worker's count is changed in
-//   place to 2, which the daemon keeps, and a second worker comes up; and a
-//   row's name opens its form.
+// - On the Members page's Agents tab (card 1460), Shop's band has no count
+//   boxes; shop-worker-1's line names its team row, "a worker · team row
+//   worker ×1", which opens the row. The tab's head says its heading with
+//   Settings beside Add or invite an agent, on one line, and no words.
+//   Settings opens the page's drawer at its Team section: Shop's worker and
+//   architect each a line (worker 1/1), the reviewer at 0 folded under it;
+//   the worker's count is changed there to 2, which the daemon keeps, a
+//   second worker comes up and is counted 2/2; the page's gear puts the
+//   drawer away and opens it again; a kind's name opens its row.
 // - Removing shop-worker-1 says it cannot be removed as things stand, in the
 //   daemon's sentence as it was, with a button beside it, Open the worker
 //   row, which opens that row's form, where its count is set or the row
 //   taken away.
 // - `mw agent remove` says the row's address too.
 //
-// Each at 1280 wide and on a phone 390 wide, nothing of the band's team or the
+// Each at 1280 wide and on a phone 390 wide, nothing of the Agents head, the drawer's Team or the
 // dialog over anything else or past the window, with a picture of each. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -129,7 +134,6 @@ try {
   };
   /** Shop's band on the Members page's Agents tab. */
   const band = (page) => page.locator('.agents-of[data-of="shop"]');
-  const teamRow = (page, title) => band(page).locator('.team-row').filter({ has: page.locator('.team-row-open', { hasText: new RegExp(`^${title}$`) }) });
 
   for (const [width, how] of [
     [1280, { viewport: { width: 1280, height: 860 } }],
@@ -149,34 +153,69 @@ try {
     for (const title of ['architect', 'worker']) await page.getByRole('row').filter({ hasText: title }).first().waitFor();
     await page.screenshot({ path: `${out}/teamrow-2-table-${width}.png` });
 
-    // ---- Members, Agents: the band begins with its team's rows ------------------------
+    // ---- Members, Agents: no counts at the head of a band; each agent names its team row (card 1460) ----
     await agentsPage(page, out, tap);
     // On a phone the side panel is folded away again once the page is reached.
     if (how.isMobile) await folded(page);
-    await teamRow(page, 'architect').waitFor();
-    await teamRow(page, 'worker').waitFor();
-    const first = await band(page).locator('.team-rows').boundingBox();
-    const line = await band(page).locator('.agent-line').first().boundingBox();
-    expect(`the team's rows to come before the band's agents at ${width}`, first && line && first.y + first.height <= line.y + 1);
-    const crowded = await pageCrowded(page, '.agents-of[data-of="shop"] .team-rows');
-    expect(`nothing of the team's rows over anything else or past the window at ${width}: ${crowded.join('; ')}`, crowded.length === 0);
+    const worker = band(page).locator('.agent-line[data-agent="shop-worker-1"]');
+    await worker.locator('.agent-team').waitFor();
+    expect(`no count boxes at the head of Shop's band at ${width}, got ${await band(page).locator('.team-rows, .team-count').count()}`, (await band(page).locator('.team-rows, .team-count').count()) === 0);
+    const named = (await worker.locator('.agent-team').innerText()).replace(/\s+/g, ' ').trim();
+    expect(`shop-worker-1 to name its team row, "a worker · team row worker ×1", got "${named}"`, named === 'a worker · team row worker ×1');
+    // The head: its heading, then Settings and Add or invite an agent side by side on one line, and no words between.
+    const head = page.locator('.agents-listed > .panel-head');
+    const headSaid = (await head.innerText()).replace(/\s+/g, ' ').trim();
+    expect(`the Agents head to say no more than its heading and buttons, got "${headSaid}"`, !/slot/i.test(headSaid));
+    const [settingsBox, addBox, headBox] = [await head.locator('.agents-settings').boundingBox(), await head.locator('.add-or-invite-agent').boundingBox(), await head.boundingBox()];
+    expect(
+      `Settings beside Add or invite an agent, on its line and before it, both inside the head at ${width}, got ${JSON.stringify([settingsBox, addBox, headBox])}`,
+      settingsBox && addBox && headBox && Math.abs(settingsBox.y + settingsBox.height / 2 - (addBox.y + addBox.height / 2)) <= 0.5 && settingsBox.x + settingsBox.width <= addBox.x && settingsBox.x >= headBox.x && addBox.x + addBox.width <= headBox.x + headBox.width + 0.5,
+    );
+    const crowded = await pageCrowded(page, '.agents-listed > .panel-head');
+    expect(`nothing of the Agents head over anything else or past the window at ${width}: ${crowded.join('; ')}`, crowded.length === 0);
     await page.screenshot({ path: `${out}/teamrow-3-members-${width}.png` });
+    // Its team row's name opens the row.
+    await press(page, worker.locator('.agent-team .team-row-open'));
+    await drawerAtRest(page).getByText('worker').first().waitFor();
+    await page.keyboard.press('Escape');
+
+    // ---- Settings opens the page's drawer at Team: each kind of Shop's agents, the one at 0 folded -----------------
+    await press(page, head.locator('.agents-settings'));
+    const kinds = page.locator('.members-drawer [data-section="team"] .team-of[data-project="shop"]');
+    await kinds.waitFor();
+    const kind = (role) => kinds.locator(`.team-kind[data-role="${role}"]`);
+    await kind('worker').waitFor();
+    await kind('architect').waitFor();
+    const workerSaid = (await kind('worker').innerText()).replace(/\s+/g, ' ').trim();
+    expect(`the worker's line to say its name, model and 1 running of 1, got "${workerSaid}"`, workerSaid.startsWith('worker') && workerSaid.includes('1/1'));
+    expect(`the reviewer, asked for by none, folded under Shop's line, got ${await kind('reviewer').count()}`, (await kind('reviewer').count()) === 0);
+    await press(page, kinds.locator('.team-zero-fold'));
+    await kind('reviewer').waitFor();
+    const drawerCrowded = await pageCrowded(page, '.members-drawer');
+    expect(`nothing of the drawer's Team over anything else or past the window at ${width}: ${drawerCrowded.join('; ')}`, drawerCrowded.length === 0);
+    await page.screenshot({ path: `${out}/teamrow-3b-settings-${width}.png` });
     if (width === 1280) {
-      // The count changed in place: the daemon keeps it, and a second worker comes up.
-      const count = teamRow(page, 'worker').getByRole('spinbutton', { name: 'How many worker agents' });
+      // The count changed in place there: the daemon keeps it, and a second worker comes up and is counted running.
+      const count = kind('worker').getByRole('spinbutton', { name: 'How many worker agents' });
       expect(`the worker's count to say 1, got ${await count.inputValue()}`, (await count.inputValue()) === '1');
       await count.fill('2');
       await count.press('Enter');
       await until('the daemon to keep the worker row at 2', async () => /shop-worker-2/.test((await cli('agent', 'list')).stdout));
       await band(page).locator('.agent-line[data-agent="shop-worker-2"]').waitFor();
+      await kind('worker').locator('.team-kind-running', { hasText: '2/2' }).waitFor();
       await count.fill('1');
       await count.press('Enter');
-      // A row's name opens its form.
-      await press(page, teamRow(page, 'architect').locator('.team-row-open'));
-      const drawer = drawerAtRest(page);
-      await drawer.getByText('architect').first().waitFor();
-      await page.keyboard.press('Escape');
+      // The gear at the page's head puts the drawer away, and opens it again.
+      const gear = page.locator('.members-page > .view-head .topic-drawer-open');
+      await press(page, gear);
+      await kinds.waitFor({ state: 'detached' });
+      await press(page, gear);
+      await kinds.waitFor();
+      // A kind's name opens its row.
+      await press(page, kind('architect').locator('.team-kind-open'));
+      await drawerAtRest(page).getByText('architect').first().waitFor();
     }
+    await page.keyboard.press('Escape');
 
     // ---- the dialog: the sentence as it was, and a button to the row -------------------
     const dialog = await askRemoval(page, 'shop-worker-1', tap);
@@ -199,7 +238,7 @@ try {
   }
   expect(`no errors on the page, got ${problems.join('; ')}`, problems.length === 0);
   await browser.close();
-  console.log('teamrow: the team listed as Team, its rows at the head of its band, and the dialog that opens the row');
+  console.log('teamrow: the team listed as Team, each agent naming its row, the counts in the drawer\'s Team, and the dialog that opens the row');
 } catch (err) {
   failed = err;
 } finally {

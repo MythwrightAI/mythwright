@@ -47,7 +47,6 @@ const SCOPE = 'environments:secrets';
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'environment', 'shop', 'prod', 'add');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;

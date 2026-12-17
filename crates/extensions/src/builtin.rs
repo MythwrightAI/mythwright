@@ -145,7 +145,13 @@ impl Builtin {
                     "What should the project be called? Say \"set up a new project <name>\".".into(),
                 );
             };
-            return Some(match self.studio.projects.create(&name, None, by).await {
+            // Through the built-in assistant, which is a door of its own (card 1462).
+            let given = projects::Given {
+                through: Some("the built-in assistant".to_string()),
+                ..projects::Given::default()
+            };
+            let made = self.studio.projects.create_given(&name, None, by, true, None, given).await;
+            return Some(match made.map(|(project, _)| project) {
                 Ok(project) => {
                     let files: Vec<String> = self
                         .studio

@@ -8,6 +8,9 @@ pub fn pages() -> String {
         "{cli} page list [--discussions] [--status open|answered|closed|standing] [--followed]
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
+{cli} page write <page> [--body TEXT | --file PATH] [--title T]
+{cli} page revisions <page>
+{cli} page linked <page>
 {cli} page discussion <page> on | off
 {cli} page web <page> on | off
 {cli} page branch <page> [list] | make <name...> [--from <branch>] | choose <branch> [--trash-others]
@@ -31,6 +34,12 @@ A page is made for one purpose and carries what makes it useful: a title,
 a body written as a document and a summary of what is known now. It is a
 workspace's or a project's, as a channel is, and is named by its title,
 whatever its capitals, or by its id (`@-topics-3`).
+
+`write` saves its words whole, from a file or as said, and its title, as
+the client saves what is typed: from what it said as it was read, so that
+what somebody wrote in it meanwhile is joined to them and said so.
+`revisions` says what it said before, oldest first, each by whom and when;
+`linked` says the pages whose words link to it.
 
 A page may have a discussion: replies, each under the page or under the
 reply it answers, an answer, where it stands (open, answered, closed or
@@ -74,6 +83,13 @@ document's history is its file's git history. `move <document> --under <page>`
 moves it under another page of its library, and its file with it: what was
 said on it and the links to it go with it to its new id.
 
+A library is listed after the wikis until it is placed among the pages:
+`move shop-docs --under <page>` puts it under that page, before the page
+`--before` names or at the end, and it is listed there and nowhere else.
+It stays its project's library, moved or copied nowhere, and `move shop-docs
+--top` puts it back with the libraries. It may be named by its project too:
+`library:shop`, or `library:shop/guides` for one of several.
+
 Its replies are nested eight deep (`--to`, the number `show` prints before
 one); a reply to one at the eighth stands beside it. `answer` marks the
 reply that answered the page, which is then answered; `--none` opens it
@@ -97,7 +113,9 @@ A page links another as `[words](topic:<id>)`, or one of its replies as
 the page linked to says it is linked from this one. A library's document
 is linked by its id the same way (`topic:shop-docs:guides:install`); a
 character of an id that is not a letter, a digit or one of `@_.:-` is
-written as its bytes (`%20` for a space). A source is a
+written as its bytes (`%20` for a space). A project's library is linked by
+its project's id, `[the handbook](library:shop)`, which leads to its one
+library or its `docs`; `library:shop/guides` names one of several. A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
@@ -176,7 +194,9 @@ told, and everything else that can be followed, is `{cli} help follow`.
 
 A page asks a question where it is written with a `decide` block under
 it: a fenced block whose language is `decide`, its choices on a line
-split by `|`, or one a line (two to sixteen), and, if wanted, `name:
+split by `|`, or one a line (two to the factory's `decide.most`, a hundred
+where nobody says: `{cli} help decide`), lines `group: <heading>` putting
+the choices after them under that heading, and, if wanted, `name:
 <id>`, `asks: @name` (told of each answer, beside the page's maker), `who:
 people` (the usual), `agents` or `anyone`, and `many: yes` where one answer
 is several choices:
@@ -187,9 +207,11 @@ is several choices:
     ```
 
 The client draws it as buttons, more than four as a grid whose first ten
-are chosen by the keys 1 to 9 and 0; `show` prints each with its id, the
+are chosen by the keys 1 to 9 and 0, groups as sections under their
+headings, and past twelve choices with a box to find one by its words; `show` prints each with its id, the
 choice made, by whom and when, and what was commented. `decide` answers
-one: the block by its id, the choice by its words or its number, and
+one: the block by its id, the choice by its words, its group's and its
+words (`Colour/Red`) or its number, and
 `--comment` what you say with it (or alone). A block is known by its
 `name`, or else by its question (the words above it), so text written
 above or below it moves nothing; an answer changed keeps the ones before.

@@ -29,7 +29,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { copySaid, copyWord, drawerOf, partsOf, undrawnSaid } from '../codeblocks.ts';
 import type { Copied } from '../codeblocks.ts';
 import { fenced, LAYOUT_LANGUAGES } from '../layouts.ts';
-import { TABS, tabsPlacedOf } from '../tabsblock.ts';
+import { NESTED, TABS, tabsPlacedOf } from '../tabsblock.ts';
 import type { Own, TabDrawn } from '../prosedrawn.ts';
 import { Prose } from '../ui.tsx';
 import { BoxBlock } from './boxes.tsx';
@@ -83,6 +83,14 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   // In the editor it is handed its questions read in the page and how many of the same tabs stand before it (`tabsPlaced`).
   [TABS]: (text, _code, record) => {
     const placed = tabsPlacedOf(text);
+    // In a tab of a tabs block typed in place (card 1486): tabs inside a tab, shown as their code with why, as the page shows them.
+    if (placed.nested)
+      return (
+        <div class="code-undrawn" data-lang={TABS}>
+          <CodeBox text={placed.text} />
+          <p class="faint code-undrawn-said">{NESTED}</p>
+        </div>
+      );
     const shape = (own: Own<ComponentChildren>): Own<ComponentChildren> => ({ ...own, ...(own.tabs ? { tabs: (tabs: TabDrawn<ComponentChildren>[], same: number) => own.tabs!(tabs, same + placed.same) } : {}) });
     return <Prose text={fenced(TABS, placed.text)} attached={record ?? undefined} shape={placed.same > 0 ? shape : undefined} />;
   },

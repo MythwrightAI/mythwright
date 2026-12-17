@@ -52,7 +52,7 @@ pub enum Goes {
 
 /// Refuses a path that is neither one of this factory's API, saying no
 /// more than a path (a query, which is its own field), nor an address
-/// outside the factory: an `http://` one, or one that begins `{{name}}`
+/// outside the factory: an `http://` or `https://` one, or one that begins `{{name}}`
 /// and is checked once filled. Says which it is.
 pub fn path(said: &str) -> Result<Goes> {
     if crate::outside::is_address(said) {

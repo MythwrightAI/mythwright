@@ -184,6 +184,63 @@ async fn a_stopped_agent_named_is_a_row_not_asked_with_why() {
     assert_eq!((&named.data["asked"], &named.data["why"]), (&json!(false), &json!("it is stopped")));
 }
 
+/// The ids of the rows a window of the agent requests answers, in order, and what is counted of it: `ask` after `rows`.
+async fn window(rig: &Rig, ask: &str) -> (Vec<String>, Value) {
+    let path = format!("/api/collections/@/agent-requests/rows{ask}");
+    let (status, answer) = rig.call(Method::GET, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let ids = answer["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap().to_string())
+        .collect();
+    let path = format!("/api/collections/@/agent-requests/rows/counted{ask}");
+    let (status, counted) = rig.call(Method::GET, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{counted}");
+    (ids, counted)
+}
+
+// The table opens newest first, and an agent's own Asked of it is the same table held to that agent by a line, its rows
+// and what is counted of them alike (card 1461).
+#[tokio::test]
+async fn the_agent_requests_open_newest_first_and_held_to_one_agent_count_only_its_rows() {
+    let rig = Rig::with("api-agentrequests-newest", |config, _| {
+        config.adapters.push(("echo".into(), crate::standin::argv(&["say", "Done."])));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    for name in ["scout", "ranger"] {
+        rig.send("/api/agents", json!({ "name": name, "adapter": "echo", "template": "helper" })).await;
+        let (status, said) =
+            rig.call(Method::DELETE, &format!("/api/agents/{name}"), Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+    }
+    let channel = rig.send("/api/channels", json!({ "name": "lobby" })).await;
+    let channel = channel["id"].as_str().unwrap().to_string();
+    let mut asked = Vec::new();
+    for words in ["@scout first?", "@ranger second?", "@scout third?"] {
+        rig.send(&format!("/api/channels/{channel}/messages"), json!({ "body": words })).await;
+        asked.push(
+            row_at(&rig, "not-asked", |row| row["words"] == words).await["id"].as_str().unwrap().to_string(),
+        );
+    }
+    let tables = rig.read("/api/collections?project=@").await;
+    let table =
+        tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "agent-requests").cloned();
+    let views = table.expect("the factory's Agent requests")["views"].clone();
+    for view in views.as_array().unwrap() {
+        assert_eq!(view["sorts"], json!([{ "field": "asked_at", "down": true }]), "{view}");
+    }
+    let newest: Vec<String> = asked.iter().rev().cloned().collect();
+    let (ids, counted) = window(&rig, "?view=all&sort=asked_at&down=1").await;
+    assert_eq!(ids, newest, "newest first");
+    assert_eq!((&counted["count"], &counted["of"]), (&json!(3), &json!(3)), "{counted}");
+    let (ids, counted) = window(&rig, "?view=all&sort=asked_at&down=1&q=agent%3A%22agent%3Ascout%22").await;
+    assert_eq!(ids, [asked[2].clone(), asked[0].clone()], "scout's alone, newest first");
+    assert_eq!(counted["count"], json!(2), "what is counted is held to the line: {counted}");
+}
+
 #[tokio::test]
 async fn a_reader_sees_only_the_asks_of_where_they_may_read_and_of_agents_they_may_read() {
     let rig = Rig::new().await;

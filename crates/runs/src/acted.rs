@@ -45,13 +45,12 @@ impl ActionError {
 }
 
 impl ActionError {
-    /// Whether this is a database saying that it has ended: what was
-    /// asked of it and not done when its thread went is refused in
-    /// these words (`journal::Db`), to whoever is still there to hear.
-    /// That is the daemon going, where this conductor's journal has
-    /// shut or it was halted, and nothing the action did.
+    /// Whether this is a database saying that it has ended
+    /// ([`crate::again::gone`]): the daemon going, where this
+    /// conductor's journal has shut or it was halted, and nothing the
+    /// action did.
     pub fn gone(&self) -> bool {
-        self.message.ends_with("the database thread has stopped")
+        crate::again::gone(&self.message)
     }
 }
 

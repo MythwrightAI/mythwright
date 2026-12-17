@@ -3,7 +3,7 @@
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn words_of_an_article_a_page_links_to_are_commented_on_from_a_terminal() {
     let rig = Rig::signed_in().await;
     let queues = "https://example.com/queues";

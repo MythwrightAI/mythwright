@@ -118,6 +118,8 @@ export async function mayNot({ browser, page, url, out, expect, problems, USUAL 
     const me = await answer.json();
     if (!me.principal) return route.fulfill({ response: answer });
     me.principal.scopes = holds;
+    // Who may invite is said apart from the scopes (`can_invite`, the right to manage the factory), and goes with them.
+    me.can_invite = holds.includes('admin');
     await route.fulfill({ response: answer, json: me });
   });
   await less.goto(url);

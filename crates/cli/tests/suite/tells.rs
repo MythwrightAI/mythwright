@@ -15,7 +15,7 @@ steps:
     with: { to: applier, says: "The night's build is green.", why: built, about: "${params.about}" }
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_a_blueprint_told_somebody_is_in_their_inbox_from_a_terminal_in_its_own_words() {
     let rig = Rig::signed_in().await;
     let file = rig.dir.join(brand::text_file("nightly"));

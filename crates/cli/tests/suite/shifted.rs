@@ -17,7 +17,7 @@ async fn moved(rig: &Rig, args: &[&str]) -> Ran {
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_projects_folder_is_moved_from_a_terminal_and_refused_where_it_cannot_go() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

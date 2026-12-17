@@ -128,7 +128,6 @@ async fn commented(rig: &Rig, token: &str) -> Vec<Value> {
 #[tokio::test]
 async fn somebody_named_on_a_page_is_told_with_where_the_page_is_now_and_a_wiki_says_none() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = crate::kept::person(&rig, "Nell").await;
     let handbook = id(&rig.send("/api/pages", json!({ "discussion": true, "title": "Handbook" })).await);
     let deploying = id(&rig

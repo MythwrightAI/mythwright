@@ -243,6 +243,9 @@ pub const TOPIC: Model = Model {
         // The page it is a branch of, and its name (`kernel::topics::branch`, card 1221 P7): the keeper's alone.
         Has { name: kernel::topics::branch::OF, kind: "text", required: false, own: true },
         Has { name: kernel::topics::branch::NAME, kind: "text", required: false, own: true },
+        // The projects' libraries placed under it among the pages, each and where it stands (`kernel::topics::libraries`,
+        // card 1474): the keeper's alone.
+        Has { name: kernel::topics::libraries::LIBRARIES, kind: "list", required: false, own: true },
     ],
     home: None,
     doors: "the page's own commands (New page, Move to… and Follow in the Pages panel and on its page, \
@@ -266,6 +269,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::UNPLACED,
         kernel::topics::branch::OF,
         kernel::topics::branch::NAME,
+        kernel::topics::libraries::LIBRARIES,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(crate::parts::fits),
@@ -391,6 +395,22 @@ pub const RUNS_KEPT: Model = Model {
     holds: None,
 };
 
+/// How a project runs its work (`crate::run_mode::TABLE`, card 1426): the one row a guided process reads at each gate
+/// and whatever begins one reads first, checked at every door that writes it (a cell, a settings file, `project
+/// mode`).
+pub const RUN_MODE: Model = Model {
+    name: crate::run_mode::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: "mode", kind: "choice", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::run_mode::fits),
+    holds: None,
+};
+
 /// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
 /// done, read in the write of every row of that table and checked at every door that writes one.
 pub const AUTOMATION: Model = Model {
@@ -432,8 +452,19 @@ pub const FILL: Model = Model {
 };
 
 /// Every model there is.
-pub const MODELS: &[Model] =
-    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, RUNS_KEPT, AUTOMATION, FILL];
+pub const MODELS: &[Model] = &[
+    CARD,
+    ACTION,
+    TOPIC,
+    REQUEST,
+    RESPONSE,
+    PAGE_VISUALS,
+    COMMAND_WALL,
+    RUNS_KEPT,
+    RUN_MODE,
+    AUTOMATION,
+    FILL,
+];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

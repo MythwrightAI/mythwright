@@ -163,7 +163,6 @@ async fn a_reply_is_kept_under_its_comment_and_read_back_in_order_with_whom_it_r
 #[tokio::test]
 async fn somebody_named_in_a_reply_is_told_and_the_line_says_it_was_a_reply_and_opens_at_it() {
     let rig = rig("api-replied-named", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let id = card(&rig).await;
     say(&rig, &id, "Blue or green?", None).await;
@@ -190,7 +189,6 @@ async fn somebody_named_in_a_reply_is_told_and_the_line_says_it_was_a_reply_and_
 #[tokio::test]
 async fn a_private_tables_replies_are_read_and_told_only_where_the_table_is_read() {
     let rig = rig("api-replied-private", &[]).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let applied = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");

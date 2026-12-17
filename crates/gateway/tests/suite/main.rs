@@ -13,6 +13,7 @@ mod placing;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod sealed;
+mod smallorder;
 mod tls;
 mod versions;
 

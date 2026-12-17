@@ -41,17 +41,19 @@ import { chosenEmoji, colonTyping, putEmoji, shortcodeFound, shortcodeOf, shortc
 import { EmojiButton } from './reactions.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import { whoSign } from './signs.tsx';
-import { awayNow, reads, runsOn } from './who.tsx';
+import { awayNow, reads, runsOn, workingNow } from './who.tsx';
 
 /** What is said under somebody offered: on a record what being named does there, in a topic and on a card how each agent stands and what it runs on. */
 function underOf(one: Mentionable, among: 'record' | 'topic' | 'card', unasked?: string): string {
   // An external agent with nothing connected is said to be away wherever it is offered: nothing answers for it yet.
   const away = one.kind === 'agent' && awayNow(one.handle);
-  if (among === 'record') return one.kind === 'agent' ? `agent (external)${away ? ' · away' : ''}` : one.name;
+  const busy = one.kind === 'agent' && workingNow(one.handle);
+  if (among === 'record') return one.kind === 'agent' ? `agent (external)${away ? ' · away' : busy ? ' · working' : ''}` : one.name;
   if (one.kind !== 'agent') return offeredUnder(one);
   const outside = reads(one.handle);
   const slot = agents.value.find((agent) => agent.name === one.handle);
-  const state = outside ? null : agentState(one.handle in working.value, slot);
+  // One from outside at work with no stream open is said to be working, as one the factory starts is on a turn.
+  const state = outside ? (busy ? 'working' : null) : agentState(one.handle in working.value, slot);
   return offeredUnder(one, { state, on: outside ?? runsOn(one.handle), away, answers: !outside && state !== 'stopped', unasked });
 }
 
@@ -143,7 +145,7 @@ export function TagBox({
     const area = box.current;
     if (!area || !linking) return;
     setLinking(null);
-    put(completePage(area.value, area.selectionStart, linking.from, one.page));
+    put(completePage(area.value, area.selectionStart, linking.from, one.page, topics.peek()));
   };
   const chooseEmoji = (emoji: string) => {
     const area = box.current;

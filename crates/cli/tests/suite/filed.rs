@@ -52,7 +52,7 @@ async fn read(dir: &Path, url: &str, args: &[&str]) -> (Ran, Vec<u8>) {
     (ran, output.stdout)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_picture_is_written_read_back_byte_for_byte_and_removed_into_the_trash_from_a_terminal() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
@@ -128,7 +128,7 @@ steps:
       fields: { title: { type: text, required: true }, body: { type: text }, path: { type: text } }
 ";
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_key_that_holds_less_is_refused_a_projects_files_as_the_routes_refuse_it() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Life", "--bare"]).await.ok();
@@ -180,7 +180,7 @@ async fn a_key_that_holds_less_is_refused_a_projects_files_as_the_routes_refuse_
         .ok();
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_writes_a_document_into_a_library_with_its_own_credential() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
@@ -214,7 +214,7 @@ async fn run_as(dir: &Path, url: &str, args: &[&str]) -> String {
     crate::run_in(dir, url, &[], args).await.ok()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_file_removed_says_first_which_messages_attach_it_and_an_attachment_is_taken_off_a_message() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;

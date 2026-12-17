@@ -430,7 +430,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and is shown as it was left.
 - Every thing has an address: the factory's pages by word (`/system`, `/activity`,
   `/measurements`, `/trash`, `/secrets`, `/releases`, `/profile`), the Members page at its
-  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (no
+  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (its
+  Agent requests' old `/#/members/requests` opens Activity at them, card 1461; no
   project is refused that word: adding one to `kernel::paths::RESERVED` is a daemon change), a channel
   (`/channels/<id>`), a package's page (`/extensions/<name>`), and the start page `/`
   (`addressOf`, `tabAt`). Project things are covered in `client-panels.md`.
@@ -1445,8 +1446,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   files pasted, dropped or chosen at once are attached before the reader is asked first, *Ask before attaching*, in
   Settings alone; `views/attachmany.tsx`, card 1184; a setting kept before it was a word reads as `10`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and offers
-  Aa's six in its head, one line each: a topic page and a library's document as For you in its Design
-  panel (card 1221, `views/designpanel.tsx`, the button Design in Aa's place, Alt+Shift+B, the command
+  Aa's six in its head, one line each: a topic page and a library's document as For you, the first group
+  of its drawer's Details under the gear (card 1485, `ForYou` of `views/designpanel.tsx`; in the Design
+  panel from card 1221 until then, whose button Design stands in Aa's place, Alt+Shift+B, the command
   `page.design`, `pagedesign.ts`), any other (the inbox's page, a file's) as `<Appearance />`
   (`views/appearance.tsx`), as does a page peeked at in the drawer, its Text alone. The panel is the
   page's drawer at the pane `design` (no tab of it, `topicdrawer.ts`); its This page is Details' Page

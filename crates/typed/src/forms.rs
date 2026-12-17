@@ -132,6 +132,7 @@ impl Form {
                 || field.takes_each
                 || field.takes_named.is_some()
                 || field.stands
+                || field.eases.is_some()
         }) {
             return refused(format!(
                 "is not made: writing its field `{}` takes more than writing a row, and a form's sender holds only that",

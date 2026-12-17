@@ -66,7 +66,6 @@ async fn somebody_named_in_a_channel_finds_it_in_their_inbox_which_nobody_else_r
     let rig = &owned;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     // Keys that hold less: one of Nell's that reads channels and no box,
     // one of hers that reads her box and marks nothing in it, and one of
@@ -431,7 +430,6 @@ fn of_a_box(heard: &str) -> String {
 #[tokio::test]
 async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_and_nothing_in_any() {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let general = channel(&rig, &mira.token, json!({ "name": "general" })).await;
     say(&rig, &mira.token, &general, json!({ "body": "@ada said before there was a box" })).await;
@@ -497,7 +495,6 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
 async fn a_key_that_only_changes_a_box_has_each_change_made_and_answered_and_one_that_only_reads_it_is_refused_first()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = person(&rig, "Nell").await;
     let (changes, reads) =
         (key(&rig, &nell.token, &["inbox:write"]).await, key(&rig, &nell.token, &["inbox:read"]).await);

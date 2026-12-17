@@ -66,6 +66,8 @@ pub struct Writing<'a> {
     after: Vec<(Journal, String, Source, Value, bool)>,
     /// What is done once this write is kept ([`Writing::once_kept`]).
     once_kept: Vec<Box<dyn FnOnce()>>,
+    /// What is done where this write is not kept ([`Writing::once_lost`]).
+    once_lost: Vec<Box<dyn FnOnce()>>,
 }
 
 impl<'a> Writing<'a> {
@@ -203,6 +205,14 @@ impl<'a> Writing<'a> {
         self.once_kept.push(Box::new(effect));
     }
 
+    /// Has `effect` done where what is written here is not kept, on the
+    /// database's thread and before whoever asked is told: for what was
+    /// taken out of memory to be written, which is put back there for the
+    /// next write to take. Not at all where it is kept.
+    pub fn once_lost(&mut self, effect: impl FnOnce() + 'static) {
+        self.once_lost.push(Box::new(effect));
+    }
+
     /// How many events have been said here so far.
     pub fn said(&self) -> usize {
         self.said.len()
@@ -326,24 +336,38 @@ impl Journal {
                 said: Vec::new(),
                 after: Vec::new(),
                 once_kept: Vec::new(),
+                once_lost: Vec::new(),
             };
+            let lose = |once_lost: Vec<Box<dyn FnOnce()>>| once_lost.into_iter().for_each(|effect| effect());
             let did = match work(&mut writing) {
                 Ok(did) => did,
                 Err(err) => {
                     inner.undraw(&writing.drew);
+                    lose(writing.once_lost);
                     return Err(err);
                 }
             };
-            let (said, run, drew, after, once_kept) =
-                (writing.said, writing.run, writing.drew, writing.after, writing.once_kept);
+            let Writing { said, run, drew, after, once_kept, once_lost, .. } = writing;
             // Said after the place the journal shut at: it is no part of
             // what happened, and neither is what was written with it.
             if !(said.is_empty() && after.is_empty()) && inner.shut.is() {
                 inner.undraw(&drew);
+                lose(once_lost);
                 return Ok(None);
             }
-            transaction.commit()?;
+            if let Err(err) = transaction.commit() {
+                inner.undraw(&drew);
+                lose(once_lost);
+                return Err(err);
+            }
             inner.put_back(before, run, drew);
+            if !once_lost.is_empty() {
+                crate::gather::then(move |kept| {
+                    if !kept {
+                        lose(once_lost);
+                    }
+                });
+            }
             // Asked for before the events' own, so done before anybody is told.
             for effect in once_kept {
                 crate::gather::then(move |kept| {

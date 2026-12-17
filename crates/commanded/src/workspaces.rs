@@ -116,9 +116,10 @@ pub async fn workspace(client: &Client, args: &Args) -> Result<(), String> {
                 format!("{} is in {}", text(&placed, "project"), text(&placed, "workspace"))
             });
         }
+        Some("graph") => return crate::revised::graph(client, args).await,
         Some(other) => {
             return Err(format!(
-                "`workspace {other}` is not a command; try list, create, rename, remove, put or take"
+                "`workspace {other}` is not a command; try list, create, rename, remove, put, take or graph"
             ));
         }
     }

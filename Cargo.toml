@@ -6,7 +6,7 @@ members = ["crates/*", "xtask", "examples/kv-cache", "desktop"]
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -125,7 +125,8 @@ base64 = "0.23.1"
 # pure-Rust backend and no C library.
 flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }
-rusqlite = { version = "0.41.1", features = ["bundled", "hooks", "backup"] }
+# `serialize`: a test's database made anew is written from the image of the first of its kind (`journal::template`).
+rusqlite = { version = "0.41.1", features = ["bundled", "hooks", "backup", "serialize"] }
 # Asking a program and everything it started to stop is a call to the
 # system (a signal to its process group), which the standard library does
 # not have and which is `unsafe` written by hand; this is that call behind

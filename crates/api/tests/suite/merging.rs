@@ -137,7 +137,7 @@ async fn a_train_of_four_lands_on_the_projects_branch_at_once_and_each_card_is_d
         .filter(|one| one["key"] == "train-review")
         .collect();
     assert_eq!(keepers.len(), 1, "{instances}");
-    assert_eq!(keepers[0]["blueprint"], "std/merge-train-keeper@1");
+    assert_eq!(keepers[0]["blueprint"], "std/merge-train-keeper@2");
 }
 
 #[tokio::test]
@@ -337,7 +337,7 @@ async fn a_card_under_way_in_a_train_ends_in_it_when_the_stage_is_switched_to_ea
     };
     assert_eq!(
         (ran(&first), ran(&second)),
-        (Some(json!("std/merge-train@1")), Some(json!("std/merge-each@2")))
+        (Some(json!("std/merge-train@2")), Some(json!("std/merge-each@2")))
     );
 }
 

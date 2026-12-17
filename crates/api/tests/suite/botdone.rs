@@ -99,7 +99,6 @@ async fn what_the_bot_did_lately_is_said_as_the_histories_say_it_and_holds_nothi
     // channel. A key of theirs that holds less is handed less: one that
     // reads channels and no board, what was said where anybody reads; one
     // that reads neither, nothing.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(&rig, "Grace").await;
     let theirs: std::collections::HashSet<_> = done(&rig, &grace.token).await.into_iter().collect();
     assert_eq!(theirs, [card.clone(), open.clone()].into());

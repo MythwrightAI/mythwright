@@ -162,6 +162,8 @@ try {
     await menu().waitFor({ state: 'detached' });
   };
   const titleOf = (locator) => locator.getAttribute('title');
+  // A column head says what it is for in a tip of its own over the head (card 1461), its words its description.
+  const headSays = (locator) => locator.evaluate((head) => document.getElementById(head.getAttribute('aria-describedby') ?? '')?.textContent ?? null);
   /** Each element's `title` drawn in a box under it, as hovering shows it: a headless browser draws no tooltip of its own. */
   const tips = (on, ...placed) =>
     Promise.all(
@@ -198,7 +200,7 @@ try {
   await pictures(page, 1280);
 
   // ---- the head and a cell's chip, hovered
-  expect(`the Lane head to say what it is for, got ${await titleOf(head())}`, (await titleOf(head())) === LANE);
+  expect(`the Lane head to say what it is for, got ${await headSays(head())}`, (await headSays(head())) === LANE);
   expect(`a c chip to say its longer name and meaning, got ${await titleOf(chip('c'))}`, (await titleOf(chip('c'))) === 'Lane C: processors 16-23');
   expect(`an a chip to say its meaning alone, got ${await titleOf(chip('a'))}`, (await titleOf(chip('a'))) === 'processors 0-7');
   expect('a b chip, which nothing describes, to say nothing', (await titleOf(chip('b'))) === null);
@@ -230,7 +232,10 @@ try {
   await page.screenshot({ path: `${out}/described-menu.png` });
   await said.fill('Which cores the run was held to');
   await said.press('Enter');
-  await page.waitForFunction(() => document.querySelector('th[data-column="lane"] .grid-head')?.getAttribute('title') === 'Which cores the run was held to');
+  await page.waitForFunction(() => {
+    const head = document.querySelector('th[data-column="lane"] .grid-head');
+    return document.getElementById(head?.getAttribute('aria-describedby') ?? '')?.textContent === 'Which cores the run was held to';
+  });
   expect('the daemon keeping the description chosen', (await lane())?.description_chosen === 'Which cores the run was held to');
 
   // ---- an option opened from Options: its longer name and meaning over its colours
@@ -281,7 +286,7 @@ try {
   await signIn(small);
   await small.getByRole('tab', { name: /^All/ }).click();
   await pictures(small, 390);
-  expect('the head to say what it is for at a phone\'s width', (await titleOf(head(small))) === 'Which cores the run was held to');
+  expect('the head to say what it is for at a phone\'s width', (await headSays(head(small))) === 'Which cores the run was held to');
   expect('a c chip to say what it means at a phone\'s width', (await titleOf(chip('c', small))) === 'Lane C: processors 16-23');
 
   await phone.close();

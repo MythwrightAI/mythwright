@@ -78,7 +78,6 @@ let failed = null;
 let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('channel', 'create', 'general');
   await cli('post', 'general', SAID);
   await cli('post', 'general', SAID_INDENTED);

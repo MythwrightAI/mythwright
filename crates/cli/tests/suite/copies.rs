@@ -29,7 +29,7 @@ async fn snapshot_of_prod(home: &Home) -> (std::path::PathBuf, String) {
     (to, asked)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_is_copied_by_asking_it_for_a_snapshot_and_starting_another_from_that() {
     let home = Home::new("copy");
     let cli = brand::CLI;
@@ -102,7 +102,7 @@ async fn a_factory_is_copied_by_asking_it_for_a_snapshot_and_starting_another_fr
     assert!(home.run(&["--profile", "dev2", "board", "riverside-shop"]).await.ok().contains("Tried in dev"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn starting_from_a_snapshot_is_refused_without_a_name_under_the_same_name_and_from_what_is_not_one() {
     let home = Home::new("copy-refused");
     let _prod = home.start(&["--profile", "prod"]).await;
@@ -130,7 +130,7 @@ async fn starting_from_a_snapshot_is_refused_without_a_name_under_the_same_name_
     assert!(!other.exists() && !home.data_of("dev2").exists(), "and nothing was made for any of them");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_kept_running_is_copied_once_however_often_its_daemon_is_started_again() {
     let home = Home::new("copy-up");
     let _prod = home.start(&["--profile", "prod"]).await;

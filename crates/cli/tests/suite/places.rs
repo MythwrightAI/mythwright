@@ -48,6 +48,8 @@ impl Started {
             .args(agents)
             .env_clear()
             .envs(crate::kept_on_windows())
+            // A daemon of a test's, as every one this suite starts is (`as_a_tests`).
+            .envs(crate::as_a_tests())
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("HOME", &home)
             // Where the command line keeps its session, as `run_in` says it: the
@@ -135,7 +137,7 @@ pub(crate) fn copied(name: &str) -> (Folder, PathBuf) {
     (made, dir)
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_checkout_it_was_built_in() {
     // What there is to read, or this would say nothing.
     let checkout = checkout();
@@ -168,7 +170,7 @@ async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_che
     assert!(made.contains(" ok in "), "{made}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_copy_serves_the_client_and_offers_the_packages_that_are_beside_it() {
     let (_made, app) = copied("beside");
     std::fs::create_dir_all(app.join("ui")).unwrap();
@@ -203,7 +205,7 @@ async fn a_copy_serves_the_client_and_offers_the_packages_that_are_beside_it() {
     assert!(!others.is_empty(), "the checkout has more, which a copy does not offer");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn run_from_where_it_was_built_the_program_reads_its_checkout() {
     let checkout = checkout();
     let built = Started::from(Path::new(BINARY)).await;

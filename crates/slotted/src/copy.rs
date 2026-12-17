@@ -88,6 +88,7 @@ pub fn leave_out(connection: &Connection, at: i64) -> rusqlite::Result<Stood> {
         crate::MODELS_KEPT,
         crate::MODEL_REPORTED,
         crate::external::CONNECTED,
+        crate::external::WORKED,
     ];
     for namespace in forgotten {
         forget(connection, namespace)?;

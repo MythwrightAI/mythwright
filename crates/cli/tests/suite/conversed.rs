@@ -15,7 +15,7 @@ fn conversation_of(listed: &str, words: &str) -> String {
     line[from + 1..].split(';').next().unwrap().to_string()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_person_writes_to_an_agent_from_outside_which_reads_its_box_and_the_conversation_and_answers() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;

@@ -210,6 +210,7 @@ names it (`@conductor board`) is one of
   read <channel> | post <channel> <message...> | channel rename <channel> <name>
   inbox [--all] | inbox read <line>|--all | inbox away <line>
   project environment <project> [<env> run <branch>]
+  project brief | interview | team propose | team apply | workspace | build
   compare [list] | compare show | compare end | search <words...>
   emit <topic> [k=v]... | help
 

@@ -7,7 +7,7 @@ use tokio::io::AsyncWriteExt;
 
 use crate::{Rig, command_in, soon};
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_message_read_from_standard_input_keeps_its_lines_and_its_backslashes() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "orchard"]).await.ok();

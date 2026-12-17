@@ -129,7 +129,7 @@ pub fn behaviour() -> Stands {
         DESCRIPTION,
         takes,
         &does,
-        &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints"],
+        &["board", "channels", "agents", "shell", "projects", "secrets:use", "blueprints"],
     );
     // A round that fails leaves its card where it is for a person, and the
     // card says so, as one that ends without handing it on does.

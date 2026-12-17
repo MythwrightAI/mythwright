@@ -522,9 +522,16 @@ impl Ran {
         let mut outcome =
             Outcome { runner: runner.name.clone(), stage: "run".into(), walled, ..Outcome::default() };
         if !runner.build.is_empty() {
-            let built = limited::step(&runner.build, work, wall.as_deref(), &env, &held(limits.build))
-                .await
-                .map_err(Error::unavailable)?;
+            let built = limited::step(
+                &runner.build,
+                work,
+                wall.as_deref(),
+                &env,
+                &held(limits.build),
+                self.inner.hosting.memory(),
+            )
+            .await
+            .map_err(Error::unavailable)?;
             outcome.built_ms = Some(built.ms);
             if built.timed_out || built.exit != Some(0) {
                 let stopped = match built.timed_out {
@@ -545,9 +552,16 @@ impl Ran {
                 });
             }
         }
-        let ran = limited::step(&runner.run, work, wall.as_deref(), &env, &held(limits.seconds))
-            .await
-            .map_err(Error::unavailable)?;
+        let ran = limited::step(
+            &runner.run,
+            work,
+            wall.as_deref(),
+            &env,
+            &held(limits.seconds),
+            self.inner.hosting.memory(),
+        )
+        .await
+        .map_err(Error::unavailable)?;
         let stopped = stopped(&ran, limits);
         Ok(Outcome { stopped, ..taken(outcome, ran) })
     }

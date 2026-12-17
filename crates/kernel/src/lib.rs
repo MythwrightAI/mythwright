@@ -52,6 +52,7 @@ pub mod inside;
 pub mod installed;
 pub mod joined;
 pub mod members;
+pub mod memory;
 pub mod merged;
 pub mod near;
 pub mod onarticle;

@@ -115,7 +115,6 @@ async fn a_sites_icon_is_fetched_once_as_a_link_is_written_and_never_with_the_se
 #[tokio::test]
 async fn only_whoever_manages_the_factory_turns_fetching_icons_on() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let member = crate::kept::person(&rig, "Bea").await;
     let (status, _) =
         rig.call(Method::PUT, "/api/icons/fetching", Some(&member.token), Some(json!({ "on": true }))).await;

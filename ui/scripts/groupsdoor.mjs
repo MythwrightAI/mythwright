@@ -56,7 +56,6 @@ let failed = null;
 let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('group', 'make', 'Reviewers', '--scope', 'search');
   await cli('group', 'make', 'Deploys', '--scope', 'environments:secrets');
   await cli('channel', 'create', 'studio');

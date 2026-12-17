@@ -52,7 +52,6 @@ async fn a_theme_somebody_makes_is_theirs_wherever_they_sign_in_and_an_admin_off
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(rig, "Mira").await;
     // Keys of Mira's: one that holds nothing of themes, and one that
     // reads her own and changes none; and one of the owner's that changes

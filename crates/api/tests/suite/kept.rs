@@ -200,7 +200,6 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
     let rig = &owned;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     // Mira, who will be in the channel; Nell, who holds what a person is
     // given and is not; somebody who manages the factory with a key that
     // holds nothing private; and two keys of Mira's own.
@@ -696,7 +695,6 @@ async fn what_is_said_of_a_run_that_something_said_in_a_kept_channel_set_off_is_
     let rig = Rig::with("api-kept-runs", |_, _| {}).await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(rig, "Mira").await, person(rig, "Nell").await);
     rig.send("/api/channels", json!({ "name": "general" })).await;
     // Mira's own text hears what is said wherever she may read, prints

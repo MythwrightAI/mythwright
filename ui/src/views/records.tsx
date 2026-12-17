@@ -92,13 +92,13 @@ export function openAside(project: string, name: string): void {
  * opens it. Where it was opened from a table shown in the drawer, `back`
  * shows that table again: when the form is left, and from its head.
  */
-export function openRow(project: string, name: string, row: Row, back?: () => void, at?: number): void {
+export function openRow(project: string, name: string, row: Row, back?: () => void, at?: number, backCalled?: string): void {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   const called = titleField(table?.fields ?? []);
   sayViewed(project, name, row.id);
   drawer.value = {
     title: String((called && row.data[called.name]) || row.id),
-    body: () => <One key={row.id} project={project} name={name} row={row} back={back} at={at} />,
+    body: () => <One key={row.id} project={project} name={name} row={row} back={back} backCalled={backCalled} at={at} />,
     gone: goneBy(() => api.record(row.id)),
     page: pageOfRow(project, table, row),
   };
@@ -165,7 +165,7 @@ function RowLink({ project, name, id }: { project: string; name: string; id: str
  * `closedFor` why one field is not, where whoever draws it says so (an
  * agent's setup, `agentedit.tsx`).
  */
-export function One({ project, name, row, back, closed, closedFor, at }: { project: string; name: string; row: Row; back?: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; at?: number }) {
+export function One({ project, name, row, back, backCalled, closed, closedFor, at }: { project: string; name: string; row: Row; back?: () => void; backCalled?: string; closed?: string | null; closedFor?: (field: Field) => string | null; at?: number }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
   // A row of the table the board keeps its releases in is a release, whose page lists its cards (`releasecards.tsx`).
   const releasing = releasesOf((collections.value[project] ?? []).find((each) => each.name === 'board')?.fields ?? []);
@@ -180,7 +180,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
       {back && (
         <div class="row-acts">
           <button type="button" class="ghost link sits-back" onClick={back}>
-            ‹ All {rowWords(table, [project, projectName(project)]).many}
+            ‹ {backCalled ?? `All ${rowWords(table, [project, projectName(project)]).many}`}
           </button>
         </div>
       )}
@@ -226,11 +226,32 @@ function firstHere(event: KeyboardEvent): void {
   closeOpen();
 }
 
-export function RecordsView({ project, name, aside, trail }: { project: string; name: string; aside?: boolean; trail?: boolean }) {
+/**
+ * What a table shown fixed to one thing is held to (card 1461: an agent's Asked of it): a column and the one value its
+ * rows hold there, beside whatever the view looked at is filtered by, which nobody choosing a view lets go of; and how it
+ * is shown again in the drawer, which a row's form opened from it goes back to.
+ */
+export interface Fixed {
+  field: string;
+  value: string;
+  again: () => void;
+  /** What the way back to it from a row's form says. */
+  called: string;
+}
+
+/** The line the daemon holds a window to for what is fixed (`typed::queried`): the column and its value, quoted. */
+export const fixedLine = (fixed: Fixed): string => `${fixed.field}:"${fixed.value.replace(/"/g, '')}"`;
+
+export function RecordsView({ project, name, aside, trail, fixed }: { project: string; name: string; aside?: boolean; trail?: boolean; fixed?: Fixed }) {
   const table = (collections.value[project] ?? []).find((each) => each.name === name);
+  // Fixed to one thing, what is read and kept is that thing's alone, apart from the table's whole.
+  const held = fixed ? fixedLine(fixed) : null;
+  const keptAt = held ? `${project}/${name}?${held}` : `${project}/${name}`;
   // `null` while they are first being read.
   // What was read is shown at once when its tab shows again, and read again behind.
-  const [rows, setRows] = useKept<Row[] | null>(`rows:${project}/${name}`, null);
+  const [read, setRows] = useKept<Row[] | null>(`rows:${keptAt}`, null);
+  // Read whole, the rows of what is fixed alone; read a window at a time the daemon holds them to it.
+  const rows = useMemo(() => (read && fixed ? read.filter((row) => row.data[fixed.field] === fixed.value) : read), [read, fixed?.field, fixed?.value]);
   const [adding, setAdding] = useState(false);
   // Shown, it was looked at: once a half hour is all that is kept of it (`analytics.ts`).
   useEffect(() => sayViewed(project, name), [project, name]);
@@ -251,7 +272,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
   // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
   // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
   const find = views.find;
-  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, says, find }, table !== undefined);
+  const reading = useRowsRead(project, name, { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, says, find, q: held }, table !== undefined, `rows.read:${keptAt}`);
   const counted = reading.counted;
   // Every row is read as well only while the table is small enough (`WHOLE`), for what still goes by all of them: the
   // other layouts, what a view can be held to, a CSV written out, a row naming another of the same table. Past that
@@ -287,7 +308,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
   readNow.current = reading;
   const restored = useMemo(() => coalesce(() => readNow.current.again(), 120), []);
   useEvents(['record.created'], (event) => event.data?.restored === true && event.data?.project === project && event.data?.collection === name && restored(), [project, name, restored]);
-  const asking = { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, find };
+  const asking = { view: keptView ? views.view.name : null, sort, zone: worn.value.zone, find, q: held };
   const anyChosen = chosenCount(chosen, counted?.count ?? 0) > 0;
   // Escape lets go of them, where nothing in the table is open and, on the table's own page, no row's form is over it.
   // Listened for all along and asked of what is chosen as the key comes: listened for only once something was chosen, an
@@ -401,8 +422,8 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
   const open = (row: Row, apart?: boolean, steps?: { rows: Row[]; at: number }) => {
     // Ctrl or Cmd, or the middle button, on its Open: a row with a page opens as that page, in a tab (card 1114).
     if (apart && hasPage(table)) return openRowTab(project, name, row);
-    // From the drawer, its form takes the table's place there, and gives it back.
-    if (aside) return openRow(project, name, row, () => openAside(project, name));
+    // From the drawer, its form takes the table's place there, and gives it back: fixed as it was, where it was.
+    if (aside) return fixed ? openRow(project, name, row, fixed.again, undefined, fixed.called) : openRow(project, name, row, () => openAside(project, name));
     drawer.value = {
       title: knownBy(row, table.fields),
       body: () => (
@@ -444,7 +465,9 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
     };
   };
   // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
-  const every = counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined;
+  // Fixed to one thing, its rows alone.
+  const readEvery = () => api.records(project, name).then((all) => (fixed ? all.filter((row) => row.data[fixed.field] === fixed.value) : all));
+  const every = counted ? { read: readEvery, count: fixed ? counted.count : counted.of, again: () => reading.again() } : undefined;
   // A table its pipeline fills from telemetry has a Telemetry part in its gear: what it keeps (card 1206).
   const telemetry = useTelemetryTables(project, !byHand(table));
   const telemetered = telemetry?.tables.find((one) => one.set && one.table === name) ?? null;
@@ -484,7 +507,8 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
           )}
           {(counted || rows) && (
             <span class="muted">
-              {(counted?.of ?? rows!.length).toLocaleString()} {(counted?.of ?? rows!.length) === 1 ? words.one : words.many}
+              {/* Fixed to one thing, how many are of it, and not how many the table has. */}
+              {((fixed ? counted?.count : counted?.of) ?? rows!.length).toLocaleString()} {((fixed ? counted?.count : counted?.of) ?? rows!.length) === 1 ? words.one : words.many}
             </span>
           )}
           {where && (
@@ -500,7 +524,7 @@ export function RecordsView({ project, name, aside, trail }: { project: string; 
         {!aside && (
           <TableActs tab={{ kind: 'table', project, name }} table={table} rows={rows} tool={tools.tool} />
         )}
-        {aside && (
+        {aside && !fixed && (
           <button type="button" title="This table in a tab of its own, as wide as the page" onClick={() => {
               // What was in the drawer goes to a tab of its own: it is put away, and kept for no tab to have back.
               drawer.value = null;

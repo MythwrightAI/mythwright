@@ -104,7 +104,6 @@ let failed = null;
 let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('blueprint', 'load', 'examples/insights/shaping.js');

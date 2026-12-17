@@ -41,6 +41,7 @@ mod filed;
 mod followed;
 mod graph;
 mod laid;
+mod libraryheld;
 mod linked;
 pub mod live;
 mod made;
@@ -272,6 +273,7 @@ impl Topics {
     pub async fn list(&self, by: &Principal) -> Result<Vec<Value>> {
         by.require("records:read")?;
         let mut pages = Vec::new();
+        let mut held = Default::default();
         if let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await {
             table.may_read(by)?;
             let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
@@ -280,14 +282,19 @@ impl Topics {
             // place (decision 0012, D5).
             // Nor is a branch, which is reached from its page (card 1221, P7).
             let records = records.iter().filter(|record| !kernel::topics::branch::apart(&record.data));
-            let records = records.filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data));
-            pages.extend(records.map(|record| {
+            let records: Vec<&Record> =
+                records.filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data)).collect();
+            held = libraryheld::listed_holders(records.iter().copied());
+            pages.extend(records.into_iter().map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));
                 topic
             }));
         }
-        pages.extend(self.shelf(by).await?);
+        let mut shelf = self.shelf(by).await?;
+        // A library placed among the pages is listed under the page that holds it, for whoever reads that page (card 1474).
+        libraryheld::place_listed(&mut shelf, &held);
+        pages.extend(shelf);
         Ok(pages)
     }
 

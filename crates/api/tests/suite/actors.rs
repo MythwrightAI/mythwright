@@ -82,6 +82,18 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     (
+        "crates/conducting/src/told.rs",
+        1,
+        "a conductor answers under a message an agent said (card 1480): a message said by anybody else, a conductor \
+         (`conductor:<project>`) among them, is refused",
+    ),
+    (
+        "ui/src/projectmade.ts",
+        1,
+        "who made a project, said on its page: an agent by its name and a key by its id; anything else, a conductor \
+         (`conductor:<project>`) among it, is said as it is written, and a person as `you` or `somebody else`",
+    ),
+    (
         "crates/folders/src/renamed.rs",
         1,
         "a project's own conductor (`conductor:<project>`) is named by the project's id, so a change of the id \
@@ -174,8 +186,10 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/api/src/routes/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/api/src/routes/fleetheld.rs",
-        2,
-        "the board's work is held for a person and for an agent; a conductor is neither, and is held to nothing here",
+        4,
+        "the board's work is held for a person and for an agent; a conductor is neither, and is held to nothing here. An agent \
+         a conductor brought in is left out of those that open more than their maker (card 1517): a conductor is nobody \
+         whose reach says who asked for it",
     ),
     (
         "crates/api/src/routes/outside.rs",
@@ -501,6 +515,12 @@ const READERS: &[(&str, usize, &str)] = &[
         "asks for the speaker again only where a bot joined; a conductor is not the speaker",
     ),
     ("ui/src/tryroute.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/unreadkinds.ts",
+        2,
+        "counts a conductor among the factory's tools beside its bot and what the factory wrote (`isBot`), never \
+         among people and agents (card 1478)",
+    ),
     (
         "ui/src/util.ts",
         7,

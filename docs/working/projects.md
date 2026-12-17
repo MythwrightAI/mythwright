@@ -165,6 +165,18 @@ environment holds.
   `looked.rs` in the studio suite). Something new that writes a project's
   file through the factory holds it the same way.
 
+## Where a project is drawn
+
+- `mw project place`, `POST /api/projects/{id}/place` (`projects::under`,
+  card 1476): under another project, in a named group, or at the top, for
+  everybody, whatever its folder. Kept by the project's id in the factory's
+  durable state (`project.drawn`), in one write with the event of that name.
+- It is never under itself or one under it, checked inside the write. A
+  project forgotten takes its own place with it and leaves what was under
+  it at the top; one given another id keeps both.
+- A reader who does not open the project above is not told of it
+  (`Project::seen_by`), so the event says only what kind of place it is.
+
 ## A project's folder moved
 
 - `mw project move <project> <dir>`, `POST /api/projects/{id}/move` with
@@ -489,6 +501,83 @@ environment holds.
   only to whoever may read it, and the command line prints the command that
   ends each.
 
+## Who made a project, and a name that is taken (card 1462)
+
+- A project's row keeps who made it (`made_by`: a person, an agent, a key by its id as `key:<id>`, or a conductor)
+  and through which door (`made_through`), both said by `project.created` as `by` and `through`.
+- The doors are `the client` (its cookie), `the command line` (which sends `x-door`), `the bot`, `the API`
+  (anything else), `blueprint <name>` (`project.begin` in a step) and the factory's own (`api::state::Door`).
+- The project's page says it under its name (`projectmade.ts`), and `mw project list --who` lists it. A project
+  made before this keeps neither, and says so.
+- A name that is a project's already, by its id or its name whatever its capitals, is refused in a sentence
+  naming that project and who made it (`Projects::taken`), by every door. Nothing is made as `name 2`:
+  `project.begin`'s `anew` means a new project or none.
+
+## Removing a project whole (card 1463)
+
+- `mw project remove` and the client's Remove… (`removeproject.tsx`) say first what goes
+  (`GET /api/projects/{id}/remove`), then stop what runs for it and take its agents away
+  (`Agents::forget_project`), archive its channels and forget it into the Trash (`crates/api/src/removed.rs`).
+- What was applied for it (but its conductor and what keeps its runs) and the channels archived are kept with
+  its Trash entry (`removed`). Given back, its channels are given back and each is applied again, as whoever
+  gives it back, so its fleet brings its agents up again.
+- It takes `projects:remove`, which the owner holds and may give; whoever holds it holds, while removing, what
+  each part takes. Forgetting a project (below) still stops nothing.
+
+## A new project's first steps (card 1422)
+
+Six narrow actions carry a new project from its brief to building, each
+under `projects:begin` (spec @-topics-1377, decision 0044). They are
+registered by `setup::started` and done by the runner as whoever asks.
+
+| Action | What it does | Done by |
+|---|---|---|
+| `project.brief` | A project with its board, library and channel, no fleet; the brief its page | `project.begin`, `channel.ensure`, `page.make` |
+| `interview.start` | Its interview begun once (`std/guided` unless named), keyed `interview` | `Engine::apply` |
+| `team.propose` | The team file written as a draft (`<product>/drafts/teams/`), changing nothing | the project's files |
+| `team.apply` | Its fleet given where it has none, then the draft applied as its team file | `std/project`'s `fleet`, `Settings::apply` |
+| `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
+| `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
+
+**Every door is one path.** A blueprint's step calls the action; the API's
+`POST /api/begin/<step>`, the command line's `project brief|interview|team|
+workspace|build` and the bot's same lines ask `Engine::act`, which does the
+action as a step would, with no run around it (`runner`'s `door.rs`).
+
+**Each step is credited to whoever asked** (decision 0024), said once as
+`project.begin.step` with `action`, `project` and `by`. An action done by
+others asks them through `ActionCx::call`, as whoever asked, holding what the
+step needs. `std/conductor` is not changed: it stays a supervisor.
+
+**Tested** by the API suite's `firststeps.rs` and the CLI suite's
+`firststeps.rs`.
+
+## How a project's work is run (card 1426)
+
+A project runs its work in one of four modes, Autopilot until it is said
+(spec @-topics-1377). It is the one row of its table `run-mode`, given as
+it is first said, and the record is kept in every mode.
+
+| Mode | Who decides the next step |
+|---|---|
+| `guided` | A guided process, and a person approves each gate |
+| `autopilot` | A guided process; a gate passes as its checks pass, and a person is asked when rounds run out, or for spending, publishing or deleting |
+| `agent` | The agent, by its own judgment, with `mw` as its tools |
+| `direct` | The person, step by step in the channel |
+
+It is changed at every door alike: the palette's *How its work is run*
+(`ui/src/views/runmode.tsx`), `mw project mode <project> <mode>`,
+`PUT /api/projects/<project>/run-mode`, a cell, and its `process` settings
+file. The conductor keeps nothing of it. `interview.start` begins nothing
+under `agent` or `direct`, and a page's simulation is made by
+`std/simulate` under the first two and by `std/visualise`, in one turn of
+its agent, under the last two (`topics::visuals::maker`).
+
+Having fewer people asked takes `gates:write` (decision 0047): from `guided`
+to any other mode, and from any to `agent`. The rest takes `projects:write`.
+
+**Tested** by the API suite's `runmode.rs` and `gatesopened.rs`.
+
 ## Pipelines and triggers
 
 - A pipeline's steps run behind the wall, as whoever applied
@@ -518,6 +607,22 @@ environment holds.
   fields are grouped How it runs and What it runs, and `pipeline` offers the project's blueprints
   (`offers`). The table is declared again as the instance comes up (`instance.active`), so a
   project's triggers from before read so too; an instance on 6 is answered by 7 (`behaviours::WAS`).
+- Whoever applies `std/pipeline` is asked as they apply it for what it and its children say as them,
+  each topic by its name (`std/pipeline` 9, cards 1570, 1573): `emit:pipeline.fired`, `.refused`,
+  `emit:pool.asked` and the rest its pool says, `emit:later.over`, and `inbox:write`. A key holding
+  just those is let in; one without one is refused at once, naming each and the command that gives it.
+- That a row's time of day came is the factory's own saying (`triggers.due`, `settings::due`, asked by
+  `std/pipeline-at` 4): `pipeline.due` is said as `system`, of the step's instance, so only what started
+  it hears it (`scope: own`), and asks no `emit` of anybody. What the pipeline then runs is still held
+  to what whoever applied the triggers may do, and its own topics are theirs to hold.
+- A row of the clock that comes due and runs nothing is told in the inbox of whoever applied
+  `std/pipeline` (why `missed`): one whose pipeline cannot be run, about its row; and a failed run
+  of what keeps the clock's rows (`std/pipeline-at`, `std/later`, its own `due`, `waited`, `first`,
+  `started` and `changed`), about the process, heard as `run.failed` of its own (`slipped`).
+- What it holds for what it calls names `secrets:use`, a scope there is (8). An instance on 7 or 8
+  is answered by 9, one of `std/pipeline-at` 3 by 4. Tested by the API suite's `pipelinesheld.rs`
+  and `shippedjs.rs` (what every shipped blueprint holds or requires, the owner holds; what each
+  says in its cases, it requires).
 - They are rows and not handlers each pipeline writes, because a pipeline run
   again is applied over, which ends its own handlers.
 - Which rows fire, under which key and handed what, and which go by the clock,

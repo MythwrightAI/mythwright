@@ -84,7 +84,6 @@ const nell = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env:
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('channel', 'create', 'general');
@@ -242,7 +241,7 @@ try {
     // On a phone the panel is put away as the page opens, and is let go once it has gone: what it was left as is read where it is still drawn.
     await sideSettled(on);
     if (await membersLine(on).isVisible()) expect('pressing the name to neither fold nor unfold the line', (await membersLine(on).getAttribute('aria-expanded')) === folded);
-    expect(`People, Agents, Agent requests and Bots, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents Agent requests Bots');
+    expect(`People, Agents and Bots, People showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === '*People Agents Bots');
     await addressIs(on, '/#/members', 'at People');
     await on.waitForFunction(`${PEOPLE} === ${JSON.stringify(who.people)}`, null, { timeout: 8000 }).catch(async () => {
       throw new Error(`expected People to list "${who.people}", got "${await on.evaluate(PEOPLE)}"`);
@@ -280,7 +279,7 @@ try {
     await membersTab(on, 'Agents')[press]();
     // The workspace's agents, as the choice starts: shop-worker, of its project, and none of the factory's own.
     await on.locator('.agents-listed .agent-line[data-agent="shop-worker"]').waitFor();
-    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents Agent requests Bots');
+    expect(`Agents showing, got "${await tabsOf(on)}"`, (await tabsOf(on)) === 'People *Agents Bots');
     await addressIs(on, '/agents', 'at Agents');
     expect('the choice of whose agents in the head while Agents shows', (await on.locator('.members-page > .view-head').getByLabel(/^What is shown of /).count()) === 1);
     const agents = await pageCrowded(on, '.members-page');
@@ -349,9 +348,9 @@ try {
   }
   expect(`her own menu to be who she is and what she holds, got "${offers.Ada}"`, offers.Ada === 'Details Permissions…');
   expect(`Nell's to be who she is, a message and what she holds, got "${offers.Nell}"`, offers.Nell === 'Details Message… Permissions…');
-  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Stop Move to project… Save as template… /Remove…');
-  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Move to project… Save as template… /Remove…');
-  expect(`one from outside's to have its line's, got "${offers.scout}"`, offers.scout.startsWith('Details Message… /Edit… History'));
+  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Asked of it Stop Move to project… Save as template… /Remove…');
+  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Asked of it Move to project… Save as template… /Remove…');
+  expect(`one from outside's to have its line's, got "${offers.scout}"`, offers.scout.startsWith('Details Message… /Edit… History Asked of it'));
   await opened(page, 'Nell');
   await page.screenshot({ path: `${out}/members-2-menu.png` });
   await page.keyboard.press('Escape');
@@ -501,7 +500,7 @@ try {
   await before.goto(`${url}/agents`);
   await before.getByRole('heading', { name: 'Members', level: 1 }).waitFor();
   await before.locator('.agents-listed').waitFor();
-  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents Agent requests Bots');
+  expect(`the old address to land on Agents, got "${await tabsOf(before)}"`, (await tabsOf(before)) === 'People *Agents Bots');
   await addressIs(before, '/agents', 'kept as it was asked');
   await before.context().close();
 

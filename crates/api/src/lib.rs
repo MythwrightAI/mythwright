@@ -23,6 +23,7 @@ mod http;
 mod letgo;
 mod mockups;
 pub mod opened;
+mod removed;
 mod routes;
 mod state;
 mod taken;
@@ -290,6 +291,9 @@ impl Node {
         setup::fenced::wall_commands(&hosting, &studio, data, config.user_home.as_deref());
         if config.stands_between {
             hosting.stands_between();
+        } else {
+            // What the factory starts is held to a share of the machine's memory (`hosting::memory`).
+            hosting.holds_memory().await;
         }
         let agent_config = agents::Config {
             api_url: own_url(addr),
@@ -363,6 +367,7 @@ impl Node {
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
+        modules::simacted::register(&mut registry);
         settings::register(&mut registry, &studio, journal.now_ms());
         forms::register(&mut registry);
         sources::register(&mut registry, &studio, (&hosting, journal.now_ms()));

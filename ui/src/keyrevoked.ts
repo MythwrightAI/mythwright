@@ -24,6 +24,10 @@ export interface Revoking {
   name: string;
   /** The keys made with it, all the way down: revoked with it. */
   keys: { id: string; name: string }[];
+  /** The agents let in by an invitation made with one of them, by name: their credential goes with it. A daemon from before says none. */
+  agents?: string[];
+  /** The agents such an invitation still waits for, by name: it lets nobody in once it is revoked. */
+  invited?: string[];
   /** What they applied that is running: stopped, unless it is left. */
   running: Applied[];
   /** What was stopped, once it is revoked. */
@@ -49,16 +53,20 @@ export function appliedLine(one: Applied): string {
 export function goesWith(found: Revoking, leave: boolean): string[] {
   const keys = found.keys.map((key) => `the key ${key.name}, which was made with it`);
   const running = found.running.map((one) => `${appliedLine(one)}, ${leave ? 'left running' : 'stopped'}`);
-  return [...keys, ...running];
+  const agents = (found.agents ?? []).map((name) => `the agent ${name}, which was let in with it: it is asked in again by another invitation`);
+  const invited = (found.invited ?? []).map((name) => `the invitation that waits for ${name}`);
+  return [...keys, ...agents, ...invited, ...running];
 }
 
 /** What is said once it is revoked, in a line. */
 export function revokedSaid(done: Revoking): string {
   const keys = done.keys.length === 0 ? '' : ` with ${done.keys.length === 1 ? 'one key' : `${done.keys.length} keys`} made with it`;
+  const letIn = done.agents?.length ?? 0;
+  const agents = letIn === 0 ? '' : `; ${letIn === 1 ? 'one agent' : `${letIn} agents`} let in with it signed out`;
   const stopped = done.stopped?.length ?? 0;
   const left = done.running.length;
   const what =
     stopped > 0 ? `; ${stopped === 1 ? 'one thing' : `${stopped} things`} it applied stopped` : '';
   const still = left > 0 ? `; ${left === 1 ? 'one thing' : `${left} things`} it applied still running` : '';
-  return `${done.name} is revoked${keys}${what}${still}.`;
+  return `${done.name} is revoked${keys}${agents}${what}${still}.`;
 }

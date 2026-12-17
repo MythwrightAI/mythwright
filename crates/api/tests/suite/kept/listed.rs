@@ -66,6 +66,15 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          handed to whoever asked",
     ),
     (
+        "crates/conducting/src/told.rs",
+        "talk::Channels::daemon(\"a conductor answers an agent's message of its own place under it\");",
+        1,
+        "a conductor answering an agent's message under it (card 1480): it reads the message and its channel to \
+         hold the answer to a message an agent said in a channel of the conductor's own place, and says its words \
+         there, under that message; it answers only what it heard, which a channel kept to its members does not \
+         tell it, and hands nothing of the channel to whoever asked but the id of what it said",
+    ),
+    (
         "crates/conducting/src/greeted.rs",
         "talk::Channels::daemon(\"the factory's conductor says once what it offers, in its own channel\");",
         1,
@@ -163,6 +172,13 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
 /// Where this crate reads or follows what was said, and why nothing
 /// said of a kept channel is handed to anybody by it unasked.
 pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
+    (
+        "crates/api/src/routes/fleetheld.rs",
+        "for event in app.journal.read_every(asked).await? {",
+        1,
+        "which agents open more than whoever made them (card 1517): asked by `admin` alone, it reads that an agent was \
+         brought in (`agent.slot.created`), takes the agent's name and who brought it in, and hands on no event",
+    ),
     (
         "crates/api/src/granted.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), topics);",

@@ -267,7 +267,7 @@ async fn desktop(program: &Path, home: &Path, said: &[&str]) -> crate::Ran {
 }
 
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn desktop_starts_the_window_beside_it_with_the_flags_it_was_given_and_returns() {
     let dir = scratch("desktop-beside");
     let _ended = crate::Ended(&dir);
@@ -329,7 +329,7 @@ async fn desktop_starts_the_window_beside_it_with_the_flags_it_was_given_and_ret
 }
 
 #[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn desktop_with_no_window_beside_it_or_in_the_copy_says_where_it_looked_and_what_to_do() {
     let dir = scratch("desktop-none");
     let (package, home) = (dir.join("package"), dir.join("home"));

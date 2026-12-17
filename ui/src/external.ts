@@ -26,6 +26,10 @@ export interface Standing {
   last_connected?: number | null;
   /** Whether that was until the factory stopped without a word, which is all that is known of when it left. */
   until_stopped?: boolean;
+  /** When it last asked anything under its own credential, where it is working with no stream open (card 1490). */
+  working?: number | null;
+  /** When it last asked anything while it was working, where it is not working now and ever was. */
+  last_worked?: number | null;
 }
 
 /** As much of an agent as this reads. */
@@ -46,27 +50,35 @@ export interface Carded {
   id: string;
   status: string;
   assignee: string | null;
+  /** When it last changed, which moving it into a column is: what tells the card taken up last. */
+  updated?: number;
 }
 export interface Boarded {
   columns: string[];
   items: Carded[];
 }
 
+/** The column a card is worked in, which the card's round moves a card into as its worker takes it (`behaviours::board`). */
+export const WORKED = 'doing';
+
 /**
- * The cards given to `name` that are in hand: in a column past the
- * board's first and not its last, which is all that is known of a column
- * here, as where an order's cards are begun. One in the first column
- * nobody has begun and one in the last is done; a board of one column
- * or two has nothing in hand. In the board's own order.
+ * The cards given to `name` that it is working on: in the column a card is worked in (card 1459: Staging, Review
+ * and every column after Doing wait on somebody else, not on the agent). A board with no such column has its cards
+ * in hand in a column past its first and not its last, which is all that is known of a column there. The card
+ * changed last first, which is the one taken up last; a board of one column or two has nothing in hand.
  */
 export function inHand<C extends Carded>(board: { columns: string[]; items: C[] } | null | undefined, name: string): C[] {
   if (!board) return [];
   const last = board.columns.length - 1;
   const actor = `agent:${name}`;
-  return board.items.filter((card) => {
+  const worked = board.columns.includes(WORKED);
+  const held = board.items.filter((card) => {
+    if (card.assignee !== actor) return false;
+    if (worked) return card.status === WORKED;
     const at = board.columns.indexOf(card.status);
-    return card.assignee === actor && at > 0 && at < last;
+    return at > 0 && at < last;
   });
+  return held.map((card, at) => ({ card, at })).sort((a, b) => (b.card.updated ?? 0) - (a.card.updated ?? 0) || a.at - b.at).map(({ card }) => card);
 }
 
 /** The cards given to `name` that are not done: in any column but the last. */
@@ -86,26 +98,37 @@ export function within(until: number, now: number): string {
 }
 
 /**
- * Whether one is connected, or when it last was, in a few words: connected says an event stream is open under its
- * own credential and no more (`agents::connected` in the daemon).
+ * Whether one is connected, working, or when it last was either, in a few words: connected says an event stream is
+ * open under its own credential and no more; working, that it asked something under it lately, with none open
+ * (`agents::connected` in the daemon, card 1490).
  */
 export function presenceOf(external: Standing | null | undefined, now: number): string {
   if (external?.connected) return 'connected';
-  const last = external?.last_connected ?? null;
-  if (last === null) return 'away, never connected';
-  return `away, last connected ${ago(last, now)}${external?.until_stopped ? ' until the factory stopped' : ''}`;
+  if (external?.working) return 'working';
+  const connected = external?.last_connected ?? null;
+  const worked = external?.last_worked ?? null;
+  if (worked !== null && (connected === null || worked > connected)) return `away, last working ${ago(worked, now)}`;
+  if (connected === null) return 'away, never connected';
+  return `away, last connected ${ago(connected, now)}${external?.until_stopped ? ' until the factory stopped' : ''}`;
 }
 
 /** What its card says of whether it is connected, where it has joined and is in: what it means for whoever reads it. */
 export function presenceSaid(slot: Outside, now: number): string | null {
   if (!slot.active || !slot.external?.joined) return null;
   if (slot.external.connected) return 'Connected: it is following what the factory tells it';
+  if (slot.external.working) return `Working: it asked the factory something ${ago(slot.external.working, now)}, and reads what is said to it as it works`;
   return `${presenceOf(slot.external, now).replace(/^away/, 'Away')}: nothing answers what is said to it until it connects again`;
 }
 
-/** Whether it is away: joined, in, and with no stream open. */
+/** What a list of who is somewhere marks beside one, where it has joined and is in: away, working with no stream open, or nothing for connected. */
+export function markOf(slot: Outside): 'away' | 'working' | null {
+  if (isAway(slot)) return 'away';
+  return slot.active && slot.external?.joined && !slot.external.connected && slot.external.working ? 'working' : null;
+}
+
+/** Whether it is away: joined, in, with no stream open, and not working. */
 export function isAway(slot: Outside): boolean {
-  return slot.active && !!slot.external?.joined && !slot.external.connected;
+  return slot.active && !!slot.external?.joined && !slot.external.connected && !slot.external.working;
 }
 
 /** How one stands, in a few words: whether it has joined, whether an invitation waits, and whether it is connected. */

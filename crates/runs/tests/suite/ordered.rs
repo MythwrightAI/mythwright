@@ -16,20 +16,16 @@ use std::sync::atomic::Ordering;
 
 use journal::{Db, Journal};
 use kernel::ManualClock;
-use runs::{Ending, RunStatus, StepInfo, StepStatus, Store};
+use runs::held::Held;
+use runs::{Ending, Record, RunStatus, StepInfo, StepStatus, Store};
 use serde_json::{Value, json};
 
 use crate::apart::counting;
-use crate::{instance, kept, run, scratch, step};
+use crate::{instance, kept, put, run, scratch, step};
 
 /// A step called `name` of the run `of`, which began at `started`.
 fn called(of: &str, name: &str, status: StepStatus, started: i64) -> StepInfo {
     StepInfo { step: name.into(), started, ..step(of, 1, status) }
-}
-
-/// Writes a step's record by itself, as a step that begins or ends does.
-async fn put(store: &Store, step: StepInfo) {
-    store.put_step_saying(step, || (Vec::new(), Vec::new()), Vec::new()).await.unwrap();
 }
 
 /// A store with an instance and a run of it called `first`.
@@ -131,12 +127,15 @@ async fn steps_written_with_another_and_with_their_runs_ending_are_kept_in_the_o
     // Two that were passed over, written with the step that begins next
     // and before it.
     let passed = |name: &str| called("first", name, StepStatus::Skipped, 3);
-    let before = vec![passed("mike"), passed("alpha")];
-    let door = called("first", "door", StepStatus::Running, 3);
-    store.put_step_saying(door, move || (before, Vec::new()), Vec::new()).await.unwrap();
+    let held = Arc::new(Held::default());
+    held.put(passed("mike"));
+    held.put(passed("alpha"));
+    let door = Record { step: called("first", "door", StepStatus::Running, 3), says: Vec::new() };
+    store.put_step_saying(&Arc::new(door), &held).await.unwrap();
     // One written by itself, before something that takes time.
-    let held = vec![passed("zulu")];
-    store.put_held_saying(move || (held, Vec::new())).await.unwrap();
+    held.put(passed("zulu"));
+    store.put_held_saying("first", &held).await.unwrap();
+    assert!(!held.any("first"));
     // And those written with the run's ending, one of them written before.
     let ending = Ending {
         run: "first".into(),

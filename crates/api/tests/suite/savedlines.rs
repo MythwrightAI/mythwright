@@ -62,7 +62,6 @@ async fn listed(rig: &Rig, token: &str) -> (Vec<String>, Vec<String>) {
 async fn a_person_saves_a_told_line_which_stays_on_their_saved_list_once_put_away_and_nobody_else_hears_of_it()
  {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let nightly =
         told(&rig, &mira.actor, studio::inbox::Kind::Told, "run_1", "the nightly release is out").await;
@@ -143,7 +142,6 @@ async fn a_person_saves_a_told_line_which_stays_on_their_saved_list_once_put_awa
 #[tokio::test]
 async fn a_line_of_something_said_is_saved_as_its_message() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     rig.call(Method::POST, "/api/channels", Some(&mira.token), Some(json!({ "name": "orchard" }))).await;
     let message = say(&rig, &nell.token, "orchard", json!({ "body": "@mira the medlars" })).await;
@@ -169,7 +167,6 @@ async fn a_line_of_something_said_is_saved_as_its_message() {
 #[tokio::test]
 async fn a_person_cannot_save_or_list_a_line_of_another_or_take_theirs_off() {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let hers = told(&rig, &mira.actor, studio::inbox::Kind::Told, "run_1", "the pay figures are ready").await;
     assert_eq!(mark(&rig, &mira.token, &hers, true).await.0, StatusCode::OK);
@@ -193,7 +190,6 @@ async fn a_person_cannot_save_or_list_a_line_of_another_or_take_theirs_off() {
 async fn a_saved_line_of_a_channel_its_owner_left_is_not_shown_and_comes_back_with_them_and_with_the_channel()
 {
     let rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell) = (person(&rig, "Mira").await, person(&rig, "Nell").await);
     let (status, made) = rig
         .call(

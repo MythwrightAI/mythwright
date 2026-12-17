@@ -69,7 +69,7 @@ impl Store {
                 .transaction()
                 .execute("UPDATE instances SET labelled = ?2 WHERE id = ?1", params![id, kept])?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });

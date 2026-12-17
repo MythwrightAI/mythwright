@@ -19,7 +19,7 @@ function next(view) {
 }
 "#;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_external_agent_reads_the_seat_waiting_for_it_and_answers_it_with_the_command_line() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
@@ -63,7 +63,7 @@ async fn an_external_agent_reads_the_seat_waiting_for_it_and_answers_it_with_the
     assert!(turns.contains("The prices add up."), "{turns}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_external_agents_program_is_given_on_its_invitation_or_said_as_it_joins_and_shown_in_the_list() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();

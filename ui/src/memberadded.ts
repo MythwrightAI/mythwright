@@ -9,8 +9,7 @@
 // made or brought in by whoever may change agents, a bot is a blueprint
 // applied (`blueprints:run`, and what `std/bot` lists under
 // `permissions`), and an invitation to register is made by whoever
-// manages the installation on a plan that has more than one person
-// (`can_invite`). Here a choice is drawn only where it would not be
+// manages the installation (`can_invite`). Here a choice is drawn only where it would not be
 // refused as things stand.
 
 import { says, wordsOf } from './matching.ts';
@@ -109,17 +108,6 @@ export function lineCalled(offered: Kind[]): string | null {
 /** The kind the dialog begins on: the one asked for where it is offered, else the first offered. */
 export function beginsAs(offered: Kind[], asked?: Kind): Kind | null {
   return asked && offered.includes(asked) ? asked : (offered[0] ?? null);
-}
-
-/**
- * What the person part says of somebody with no account yet: an
- * invitation to make, for whoever may invite; for whoever manages the
- * installation on a plan for one person, that the plan is why; and
- * nothing for anybody else, who may not invite whatever the plan.
- */
-export function inviting(canInvite: boolean, scopes: string[]): 'invite' | 'plan' | 'nothing' {
-  if (canInvite) return 'invite';
-  return covers(scopes, 'admin') ? 'plan' : 'nothing';
 }
 
 /**

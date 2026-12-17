@@ -54,9 +54,13 @@ fn a_conductor_of_version_two_answers_its_own_cases_and_greets_nobody() {
 }
 
 #[test]
-fn the_factorys_conductor_offers_the_tour_and_a_project_and_reads_its_two_files_of_words() {
+fn the_factorys_conductor_offers_the_tour_and_a_project_and_reads_its_three_files_of_words() {
     let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().words, [conducts::GREETING, conducts::NOTE]);
+    assert_eq!(
+        conductor.meta().words,
+        [conducts::GREETING, conducts::NOTE, conducts::grouped::GROUP_CHOICES]
+    );
+    assert_eq!(conducts::fifth().meta().words, [conducts::GREETING, conducts::NOTE]);
     let offers = conducts::offers();
     let keys: Vec<&str> = offers.as_array().unwrap().iter().filter_map(|one| one["key"].as_str()).collect();
     assert_eq!(keys, ["tutorial", "template"]);
@@ -83,4 +87,17 @@ fn a_conductor_looks_again_at_what_it_owes_as_it_begins_to_listen() {
         conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("listening")).cloned();
     let listening = listening.expect("it hears itself become active");
     assert_eq!((listening.on.as_str(), listening.scope.as_deref()), ("instance.active", Some("own")));
+}
+
+#[test]
+fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_each_message_in_its_own_turn() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, "6");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let asked = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("asked")).unwrap();
+    assert_eq!((asked.on.as_str(), asked.turn.as_deref()), ("channel.message", Some("${event.data.id}")));
+    let fifth = conducts::fifth();
+    assert_eq!(fifth.meta().version, conducts::FIFTH);
+    fifth.meta().check_cases(&fifth).unwrap();
+    assert!(!fifth.meta().hears.iter().any(|one| one.name.as_deref() == Some("asked")));
 }

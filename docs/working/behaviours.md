@@ -84,7 +84,7 @@ version:
 | Field | What it says | Checked at load |
 |---|---|---|
 | `name`, `version` | What it is called and which meaning this is. A script's version is its content's hash unless it says one | A version is one text: loading other text under a version is refused |
-| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default and a sentence | Kinds known; every default fits |
+| `takes` | Its settings: each a name, a kind (`text`, `number`, `flag`, `list`, `table`), a default, a sentence and the words a person reads it as (`label`, card 1572; its name where none) | Kinds known; every default fits |
 | `takes_more` | That it may be handed settings beside those it names, and is shown only those it names (below) | A flag |
 | `hears` | For a behaviour that stands (a stage, a keeper): what it is begun for, each `{ on, where, turn }` (a topic, plain equalities on the event's fields, the key it takes turns by) | Topics are events the program emits; `where` is equalities only |
 | `does` | The actions it may decide, by name; one written `"code.run?"` it uses only where it is here (`Meta::optional`) | Each is an action of the registry, but for one it uses only where it is; the principal it will run as holds what each needs; what one it uses only where it is takes is granted by the rest of what it holds (`Engine::needs_of`), since it may come after whoever loaded it vouched; deciding one not here fails that decision with `behaviour::not_here` |
@@ -786,9 +786,10 @@ role its `fixer` cell names, worked on the train's own branch). Each train:
    not go with the ones before it is sent back with git's words, and the
    rest are gathered again without it).
 2. The gates are run on the gathered place, once.
-3. Passed: the project's branch is brought forward to the train's
-   (`place.forward`: a fast-forward, nothing merged again; where the
-   project's branch moved meanwhile, the train is gathered again onto it),
+3. Passed: the project's branch is brought forward to the commit the
+   gates ran on (`place.forward` with `commit`, which `place.gather` gave:
+   a fast-forward, nothing merged again; where the project's branch moved
+   meanwhile, the train is gathered again onto it),
    sent where the row says `push` (`place.send`), and each card is said to
    be merged (`train.landed`, then `card.merged` with `train`).
 4. Failed: which card broke it is found by gathering again without half
@@ -845,6 +846,15 @@ JavaScript, loaded with `mw blueprint load` and named in the same cell.
   Halving: each half is gathered and gated alone, a half that fails is
   halved again, and where neither half fails alone the later half is what
   broke it with what came before; the rest are gathered again and land.
+- **A train lands the commit its gates ran on, and no other** (card 1563,
+  version 2 of both). Its own branch may move after the gates, by anybody
+  who may write in the project's folder or by the gates' own command. Then
+  nothing is landed, and each card is left with the sentence that says so.
+  Gates that commit leave the branch as they found it. Version 1 lands
+  wherever the branch is, and stays for trains begun under it.
+- **A card merged by itself is not held so.** `std/merge-each` merges into
+  the project's branch first and runs `after` on what that made; nothing is
+  tested before. Where that fails, `after_fail` says what is done.
 - **`into`: chained trains are configuration.** Both strategies merge
   onto the branch the row's `into` names (the project's own where none):
   the card's or the train's branch is gathered onto `into` in a place of
@@ -3941,6 +3951,196 @@ its text, as its cases are before it.
 The two scripts' cases are files of their own (`behaviours/std/cases/`), a
 function `cases()` the meta calls, joined before each text by `concat!` in
 `behaviours::SCRIPTS`: one text as it ships, as a factory keeps it.
+
+## As built: a guided process (`std/guided`, card 1419)
+
+A long piece of agent work is a guided process: steps that are rows of a
+table of the project, worked one at a time by an agent, checked, and gated
+as the project's mode says (decision 0044, spec @-topics-1377). It is two
+small blueprints in JavaScript, proved there before any Rust, under the
+names a later Rust one would keep.
+
+- **`std/guided` 2** reads its steps from a table (`steps` unless `table`
+  says another), made with its fields where there is none: `title`,
+  `order`, `learn`, `who`, `checks`, `file`, `gate`, `asks`, `optional`,
+  `rounds`, `judges_words`. A person edits the rows in the client, with `mw record` or
+  from an application; the next step reads them as they stand then.
+- **`std/guided-step` 2** works one step to its end, and is called once
+  for each step the process comes to (`step-<n>`). So the process decides
+  two things a step (the rows read, and the call), and twenty steps are
+  some forty decisions of the 256 one run may make. Past a hundred steps
+  a process hands the rest on to a call of itself (`rest`), with what was
+  approved; a step near 200 decisions ends `again`, and is called anew.
+- **It ends with its last step** (card 1488): its table is declared with
+  `collection.ensure`'s `holds` off, so the process is not kept running
+  for it, and one another blueprint calls ends with its call.
+- **A step is pinned by its row's id**, never its place. The next is the
+  one after it as the rows stand once it ends; where its row was taken
+  away, the first after it of those read before that are left.
+
+**A step's rounds.** Each round the step's agent is asked in the words of
+`guided.md` (`guided/file.md`, `guided/reasons.md`, `guided/changes.md`),
+in a conversation of the step's own (`guided:<instance>`), with what the
+last round's checks found and what a person asked for. Its checks are
+then run; one that fails goes back with its sentence, up to the row's
+`rounds` (the process's, 3, where it says none). When they run out, a
+person is asked in every mode: Try again (their words are the next
+round's), Skip where the step is optional, Back to an earlier step, or
+Stop. A process never fails for a step's checks.
+
+**What a person said is judged before the gate** (card 1487). Once a
+step's checks pass, what people wrote in the process's channel since the
+step began (`channel.said`, read after the message read last) is handed
+to its agent in the words of `guided/heard.md`, and the gate waits for
+its answer, under Autopilot as under Guided. An answer that begins
+`AGAIN` works the step again with their words as its changes; `ANSWERED`
+or `ON` goes on to the gate. The rest of the answer is said in the
+channel, and the step's `said` lists each verdict (`judged`). A row's
+`judges_words` set off reads nothing; unset, it is on.
+
+**External agents and steps that end on something made** (card 1421). A
+round's turn is `agent.task` with `external`, so an agent outside the
+factory may take it, told in its box what step it is asked to work
+(`work`), waited for as long as `waits` says (a day) and reminded once
+before that runs out. A row that `ends` on `page:<id>` or `file:<path>`
+tells its agent with `inbox.tell` and waits for `topic.revised` or
+`project.file.changed`, the wait decided before the telling, as
+`std/connect` waits on an answer; the change is the round's end.
+
+**Checks** (card 1420). What each means is Rust with a table of cases in
+`deciding::checked` (the deciding suite's `checked.rs`), asked as an action
+that only decides; a step's row names which hold it, with what they need.
+
+| Check | What it holds the step to | Asked as |
+|---|---|---|
+| `file` | The row's `file` is there, and was changed since the step was given to be worked | `fs.read`, as it is (`was-<round>` before, `file-<round>` after) |
+| `sections` | The file has each section the row's `sections` lists, each saying something | `sections.checked` |
+| `tickets` | Its tickets hold together: none waits on itself or on none, no ring, `part_of` known, a `milestone` among the row's `milestones` | `tickets.checked` (`work::tickets::checked`) |
+| `team` | The project's `agents` and `stages` cover its work: every stage's role has an agent, and somebody reviews | `team.checked` |
+
+There is no check of a project's setting up: what an action may do is
+held by its blueprint's `does`, `holds` and its scopes. The lists a check
+is given are the row's, never kept in `std`, so an application's package
+names its own.
+
+**Gates.** A press is a choice of a `decide` block in the process's
+channel, named `g-<instance>-<n>`, for people only: no agent approves its
+own work. The wait on `channel.decided` is decided with the post that asks,
+before it, so a press cannot come between them.
+
+**What opens one** (card 1550, decision 0047) is Approve, by a person, on the
+message the step posted itself. The gate is one piece of script (`Gate`), the
+same in `std/guided-step`, `std/simulate` and `std/milestone`, the only
+blueprints that wait on `channel.decided`; the behaviours suite's `gates.rs`
+holds the three to be the same. What it hears that is no answer is passed
+over, and waited past from just after it (`wait-<n>-<m>`, `after`).
+
+Words with no choice leave it standing. In a step they are handed to its agent
+in the words of `guided/asked.md`: `AGAIN` works the step again with them, and
+anything else is said and the gate still waits. A release's gate and a
+simulation's say once, under the gate, that words alone choose nothing.
+
+A file that was there before passes no check: every check that reads the
+step's file holds it to have been written since the step was given to its
+agent, or since a person asked for changes. A round given for another check's
+sake need not write it again.
+
+Versions 1 of `std/guided`, `std/guided-step`, `std/simulate` and
+`std/milestone` are answered by 2 (`behaviours::WAS`): whatever waited at a
+gate of 1's goes on waiting there, and is heard as 2 hears it.
+
+| Mode | A step whose checks pass |
+|---|---|
+| `guided` | Waits for a press, unless its row says `gate` false |
+| `autopilot` (the default) | Goes on at once, unless its row `asks` to spend, publish or delete |
+| `agent`, `direct` | No guided process works a step: `std/guided` ends `stopped` with `unguided` as it begins, and a step stops at its gate |
+
+**The mode is the project's** (card 1426): the one row of its table
+`run-mode` (`typed::run_mode`), read as a process begins and again at
+each gate (`mode-<round>`), so a mode changed while a step is worked holds
+from its next gate. A process applied with `mode` of its own has more people
+asked than its project's, and never fewer: under `guided` it is guided. `projects.md` says how a person changes it.
+
+A press says where the process goes: Approve, the next step; Changes
+asked, another round in the person's words; Skip; Back to a step, which
+withdraws the approval of that step and of every one after it; or Stop.
+The process ends `done` with `approved` and `skipped` (rows' ids), or
+`stopped`.
+
+**A table with no steps** is given the rows its caller hands it
+(`defaults`), once; and a process begun at a step (`from`) may hand that
+step a person's words (`changes`): what `std/simulate` builds on.
+
+**Tested** by the API suite's `guided.rs`: three steps under autopilot with
+no press, a step that publishes waiting under autopilot, each gate pressed
+under guided with changes asked reaching the agent, an agent refused a
+press, rows reordered and taken away while a step waits, going back and
+skipping, rounds run out asking a person, and twenty steps well under the
+ceiling. `guidedplayed.rs` plays three steps under guided stopped at each
+place it is asked to try. `guidedchecked.rs` has a failed check's sentence
+reach the agent's next round and then the person, and the team check fail
+a project with no team and a team with nobody to review.
+
+## As built: a simulation as a guided process (`std/simulate`, card 1424)
+
+A page of a project asked for a simulation of a section has it made by
+`std/simulate` 2, which took over `std/visualise`'s `kind: simulation`
+(spec @-topics-1377, choice 12). `std/visualise` keeps passage explainers,
+a page of no project's simulation, and a simulation of a project run as
+`agent` or `direct`, made in one turn (`topics::visuals::maker`).
+
+- **Its steps are `std/guided`'s**, over a table of its own
+  (`<name>-steps`), given three rows where it has none (`defaults`): the
+  brief (`file`, `sections`: *What it simulates*, *Parameters*, *Measures*),
+  the model (`file`, `sim`) and the view (`file`). Their words are files
+  (`simulate/brief.md`, `model.md`, `view.md`), put together at once.
+- **`sim`** is a check a step's row names (`std/guided-step`): its file
+  read, and held to the simulation contract by `sim.check` (`visuals.md`),
+  each call held to the `fuel` the simulation was given, as its sweep is
+  (card 1489: `std/guided`'s and `std/guided-step`'s `fuel`).
+- **The run** is `sim.sweep` over `seeds` (1, 2 and 3) and each value of
+  `sweep`, `steps` each, at most `most` runs: a row a run in `<name>-runs`,
+  its seed, its parameters and its measures at its last step. A model
+  that plays much of its world in a step is given more `fuel` a call; a
+  sweep that cannot run is said in the channel and on the page, and ends it.
+- **Review** is a gate under the project's `guided`: Approve, Changes asked
+  (back to the model with their words, through `std/guided`'s `from` and
+  `changes`, and swept again) or Stop. Under `autopilot` none is asked.
+- **Publishing is one action**: the page told it is made (`topic.visual`),
+  a page of its findings made under it (each set's mean over its seeds),
+  and made a web page (`page_web`) only where `public` asked, after a
+  person presses Publish whatever the mode.
+
+**Tested** by the API suite's `simulating.rs`; the tests of a one-turn
+simulation (`visualasked.rs`, `docvisual.rs`, `visualunder.rs`,
+`topicvisuals.rs`, the CLI suite's `visualised.rs` and `visualunder.rs`,
+the `visualise` walk) run their project as `agent`.
+
+## As built: a gate for each release (`std/milestone`, card 1425)
+
+`std/milestone` 2 is started once for a release of a board (a row of its
+`releases`), and starts the next: a build of many cards is a dozen gates a
+person sees, not every card (spec @-topics-1377).
+
+- **It waits** until every card of its release is done: the board read and
+  the cards asked of `items.passed`, then `board.item.moved` of the project
+  waited for, or `every` (an hour), and read again. Past forty reads in a
+  run it hands the rest on to a call of itself.
+- **Its check** is the application's command (`command`, a program and its
+  arguments, run by `shell` with no shell between), where it has one.
+- **Its gate** asks a person on a short demo (`demo`) under the project's
+  `guided`, and under any mode where the check did not pass. Changes asked
+  are cards of the release, a line each, with the words as their reason,
+  and it waits for them too. Under `autopilot` a passed release goes on.
+- **Passed**, the release is said `released`, the next planned release (by
+  `target`, or `next`) has its free cards made ready (`build.start` with
+  its `release`), and its milestone is started (`milestone-<release>`).
+  Under `agent` and `direct` it ends `stopped` and does nothing.
+
+What a release's row adds to the check is not in it yet: the release has no
+field for a command, and giving it one is a new version of `std/board`.
+
+**Tested** by the API suite's `milestoned.rs`.
 
 ## Questions the design left open, answered
 

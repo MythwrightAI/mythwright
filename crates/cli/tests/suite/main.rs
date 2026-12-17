@@ -10,7 +10,9 @@ mod analysed;
 mod archived;
 mod articlecomment;
 mod asked;
+mod automated;
 mod away;
+mod batched;
 mod begun;
 mod behaved;
 mod beside;
@@ -24,6 +26,7 @@ mod cardtalk;
 mod circled;
 mod closedas;
 mod columned;
+mod columnsadded;
 mod committed;
 mod compared;
 mod conducted;
@@ -42,6 +45,7 @@ mod everywhere;
 mod external;
 mod filed;
 mod first;
+mod firststeps;
 mod flagged;
 mod fleets;
 mod folders;
@@ -50,6 +54,7 @@ mod formed;
 mod granted;
 mod guarded;
 mod hearing;
+mod heldmemory;
 mod histories;
 mod inbox;
 mod inhand;
@@ -82,6 +87,7 @@ mod pathed;
 mod pinnedtabs;
 mod piped;
 mod places;
+mod plainly;
 mod played;
 mod presence;
 mod pressed;
@@ -98,10 +104,12 @@ mod reporting;
 mod researched;
 mod resource;
 mod restarted;
+mod revised;
 mod ruled;
 mod runnamed;
 mod savedpinned;
 mod seated;
+mod securely;
 mod session_kept;
 mod shifted;
 mod signins;
@@ -111,14 +119,18 @@ mod spaces;
 mod spoken;
 mod standin;
 mod startedover;
+mod stepped;
 mod stopping;
 mod stores;
 mod studied;
 mod styled;
+mod tableread;
+mod telemetried;
 mod telemetrykeys;
 mod tells;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
+mod themed;
 mod threads;
 mod topics;
 mod trashed;
@@ -127,12 +139,14 @@ mod typecmd;
 mod unboarded;
 mod unredacted;
 mod unsaid;
+mod unwritten;
 mod updated;
 mod usage;
 mod variables;
 mod visualised;
 mod visualunder;
 mod waited;
+mod watched;
 mod wrapped;
 mod written;
 
@@ -143,6 +157,9 @@ mod written;
 #[cfg(unix)]
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
+/// A service outside the factory that answers over TLS (`crates/hosting/standin/secured.rs`).
+#[path = "../../../hosting/standin/secured.rs"]
+mod secured;
 
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -372,6 +389,20 @@ pub fn kept_on_windows() -> Vec<(&'static str, String)> {
     }
 }
 
+/// What a daemon this suite starts as a process of its own is told, however it is started: no test takes the power
+/// away, so it waits for the disk nowhere (`journal::disk`), and it is given no workspace of the factory's own parts,
+/// whose making was two seconds of every start (`parted.rs` plays them, and a test of them says `--workspace on`,
+/// which is heard before this). Nor does it hold what it starts to a limit on memory (`hosting::memory`), which would ask
+/// the service manager of whoever runs the tests for a unit of each (`heldmemory.rs` does). A daemon that is run is never
+/// told any of it.
+pub(crate) fn as_a_tests() -> [(String, &'static str); 3] {
+    [
+        ("JOURNAL_DISK".to_string(), "unwaited"),
+        (brand::env_var("WORKSPACE"), "off"),
+        ("MEMORY_LIMITS".to_string(), "unheld"),
+    ]
+}
+
 /// The binary, about to be run with a home of its own, so nothing is read
 /// from or written to the real user's settings.
 pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::process::Command {
@@ -385,9 +416,9 @@ pub fn command_in(dir: &std::path::Path, url: &str, args: &[&str]) -> tokio::pro
         .env("XDG_CONFIG_HOME", dir.join("config"))
         .env("XDG_DATA_HOME", dir.join("share"))
         .env(brand::env_var("URL"), url)
-        // A factory a command starts here is the test's: given no workspace
-        // of its parts, which `parted.rs` plays, and offered none.
-        .env(brand::env_var("WORKSPACE"), "off")
+        // A factory a command starts here is the test's (`as_a_tests`): given no workspace
+        // of its parts, which `parted.rs` plays, and offered none, nor waiting for the disk.
+        .envs(as_a_tests())
         .stdin(Stdio::null());
     // How the journal gathers work is said to a suite by one word
     // (`journal::gather`), and the journal here is the daemon's: the word
@@ -471,7 +502,12 @@ impl Rig {
         self.node = Some(node);
     }
 
-    fn config(dir: &std::path::Path, order: &std::sync::Arc<journal::Order>, listen: &str) -> Config {
+    /// How a node in this process is made, for every rig here that makes one: a rig that says more says it after.
+    pub(crate) fn config(
+        dir: &std::path::Path,
+        order: &std::sync::Arc<journal::Order>,
+        listen: &str,
+    ) -> Config {
         Config {
             listen: listen.parse().unwrap(),
             device: Some("test-device".into()),
@@ -482,6 +518,12 @@ impl Rig {
             // And no test takes the power away: the disk is not waited for.
             disk: journal::Disk::Unwaited,
             order: Some(order.clone()),
+            // Each database it makes anew is a copy of the first of its kind this program made by the same steps
+            // (`journal::template`), as the API suite's nodes are.
+            made: journal::Made::Copied,
+            // And the owner each test registers is hashed with the least the hash takes, as there: no test here is
+            // of how a password is kept.
+            hashing: people::Hashing::Least,
             ..Config::new(dir.join("data"))
         }
     }

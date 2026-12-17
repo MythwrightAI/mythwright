@@ -121,7 +121,6 @@ async fn what_waits_for_an_external_agent_is_grouped_by_place_oldest_first_with_
     shop(&rig).await;
     let walls = joined(&rig, "walls", HOLDS).await;
     // Somebody else to answer in a thread: inviting a person is a paid plan's.
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let general = channel(&rig, json!({ "name": "general" })).await;
     let yard = channel(&rig, json!({ "name": "yard" })).await;

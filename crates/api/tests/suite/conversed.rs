@@ -136,7 +136,6 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     let rig = &owned;
     // The owner, who reads every kept channel only while elevated, is.
     crate::kept::elevated(rig).await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     rig.send("/api/workspaces", json!({ "name": "Front" })).await;
     let (mira, nell, odo) = (person(rig, "Mira").await, person(rig, "Nell").await, person(rig, "Odo").await);
     let pru = person(rig, "Pru").await;
@@ -491,7 +490,6 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
 async fn a_factory_from_before_starts_on_this_program_with_its_channels_as_they_were_and_none_a_conversation()
 {
     let mut rig = Rig::new().await;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let mira = person(&rig, "Mira").await;
     let general =
         does(&rig, &mira.token, Method::POST, "/api/channels", Some(json!({ "name": "general" }))).await;

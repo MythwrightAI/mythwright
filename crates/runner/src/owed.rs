@@ -93,7 +93,8 @@ impl crate::Engine {
         let say = self.own_say(topic, cx.about(None), data);
         match !say.is_kept() && topic == "run.started" && cx.kept() {
             true => {
-                let _ = self.inner.store.begin_run(&cx.run_id, vec![say]).await;
+                let store = &self.inner.store;
+                let _ = self.tried(|| store.begin_run(&cx.run_id, vec![say.clone()])).await;
             }
             false => say.tell(self.own()).await,
         }

@@ -31,6 +31,8 @@ export interface Decided {
   asks: string[];
   /** Whether an answer is several of its choices (`many: yes`). */
   many?: boolean;
+  /** The headings its choices are put under (`group:`, card 1479); none where it says none. */
+  groups?: { name: string; choices: string[] }[];
   wrong: string | null;
   answer: { choice: string; chosen?: string[]; by: string; who: string; at: number } | null;
   history: Answered[];

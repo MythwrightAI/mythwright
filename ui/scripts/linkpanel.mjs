@@ -103,7 +103,6 @@ let browser = null;
 const pages = [];
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('tier', 'premium');
   const key = JSON.parse((await cli('key', 'rows', '--json')).stdout).token;
   const asking = (path, how = {}) => fetch(`${url}/api${path}`, { ...how, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' } });
   const sent = async (path, body, method = 'POST') => {

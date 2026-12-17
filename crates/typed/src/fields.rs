@@ -112,6 +112,10 @@ pub struct Field {
     /// it is what runs with no wall ([`crate::stood`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stands: bool,
+    /// Which way its value goes that has fewer people asked, and what going it takes ([`crate::eased`]): a step's
+    /// `gate` switched off, what it `asks` cleared, a project's mode away from Guided.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eases: Option<crate::eased::Eases>,
     /// What such a list stands for where a record says nothing of it
     /// (`unsaid`): the scopes that are given all the same, by whatever
     /// reads the record, and so are asked of whoever writes one that
@@ -307,6 +311,7 @@ impl Field {
             takes_each: false,
             takes_named: None,
             stands: false,
+            eases: None,
             unsaid: Vec::new(),
             hidden: false,
             suggests: Vec::new(),
@@ -476,6 +481,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         };
         let stands =
             crate::stood::read(&name, flag("stands"), takes_each, &takes, (&takes_of, &takes_named))?;
+        let eases = crate::eased::Eases::read(&name, &kind, &of, about.get("eases"))?;
         let writer_of = about.get("writer_of").map(kernel::text::display).map(|of| of.trim().to_string());
         if writer_of.is_some() && kind != "text" {
             return Err(Error::invalid(format!(
@@ -565,6 +571,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             takes_each,
             takes_named,
             stands,
+            eases,
             unsaid,
         });
     }
@@ -676,6 +683,7 @@ pub fn still_guarded(name: &str, was: &[Field], now: &[Field], by: &kernel::Prin
         let now = now.iter().find(|now| now.name == field.name);
         crate::stood::still_standing(name, field, now, by)?;
         crate::stood::still_named(name, field, now, by)?;
+        crate::eased::still_eased(name, field, now, by)?;
         // What every value took is still held to where every value takes
         // it, and what one value took, where that value or every value
         // does; each scope of several by itself, so that one taken off a
@@ -780,6 +788,9 @@ pub fn may_set<'a>(
             return Err(refused);
         }
         if let Some(refused) = crate::named::refusal(field, &collection.name, value, by) {
+            return Err(refused);
+        }
+        if let Some(refused) = crate::eased::refusal(collection, field, kept, value, by) {
             return Err(refused);
         }
         if field.takes_each {

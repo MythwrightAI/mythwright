@@ -110,7 +110,6 @@ async fn a_card_whose_agent_could_not_do_what_it_needed_is_left_for_a_person_who
  {
     let (owned, _) = rig().await;
     let rig = &owned;
-    rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let grace = person(rig, "Grace").await;
     shop(rig, json!({})).await;
     rig.event("record.created", |event| event.data["collection"] == "tells").await;

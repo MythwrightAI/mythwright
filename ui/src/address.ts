@@ -63,6 +63,7 @@ import { topics, topicsKnown } from './topicsread.ts';
 import { namedIn } from './wikipage.ts';
 import { isShelved, tabOfPage } from './shelf.ts';
 import { showRow } from './views/records.tsx';
+import { askPart } from './pageparts.ts';
 
 /** What the page has read of each project's tables. */
 const known: Known = (project) => collections.value[project];
@@ -180,6 +181,8 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
   if (tab.kind === 'members') askMembers(membersTabOf(shown.part ?? tab.at));
   // Activity and Measurements narrowed to the project the address says, as a press on `Activity of Shop` narrows them.
   if ((tab.kind === 'activity' || tab.kind === 'metrics') && shown.project) narrowTo(shown.project);
+  // Activity at the part the address says: its Agent requests, by their address from when they were the Members page's.
+  if (tab.kind === 'activity' && shown.part) askPart('activity', shown.part);
   if (tab.kind === 'board' && shown.card) return showCard(shown.card, tab.project, shown.at);
   if (tab.kind === 'table' && shown.row) return showRow(tab.project, tab.name, shown.row);
   // A topic is asked for its drawer at the tab the address says, the page alone where it says none, at the reply, revision

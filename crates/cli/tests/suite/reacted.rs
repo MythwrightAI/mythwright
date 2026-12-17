@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::Rig;
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_emoji_is_put_on_a_message_and_a_comment_listed_with_who_and_taken_back_from_the_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "orchard"]).await.ok();
@@ -45,7 +45,7 @@ async fn an_emoji_is_put_on_a_message_and_a_comment_listed_with_who_and_taken_ba
     assert!(told.contains("react <message> <emoji>") && told.contains("unreact"), "{told}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_one_marked_with_an_emoji_is_listed_across_channels_and_cards_until_it_is_taken_back() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "orchard"]).await.ok();

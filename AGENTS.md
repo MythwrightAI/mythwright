@@ -233,10 +233,10 @@ architectural decisions made, each with its reasons and the alternatives
 that lost. A proposal that goes against an accepted decision says so,
 names it, and argues for a new decision that supersedes it; it never
 reverses one quietly. Read [docs/philosophy/](docs/philosophy/README.md)
-first of all: the ideas every design is held to (anything can be changed
-by the person who runs it; everything can be observed, past, present and
-future; the factory's behaviour is flexible, a change holding near
-instantly). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
+first of all: the ideas every design is held to (first, behaviour is
+configured, never hardcoded; anything can be changed by the person who
+runs it; everything can be observed, past, present and future; the
+factory's behaviour is flexible, a change holding near instantly). [CONTRIBUTING.md](CONTRIBUTING.md) says how a change is proposed.
 
 ## What it is made of
 
@@ -521,6 +521,14 @@ When a gate fails it says why it exists.
   client or `mw`'s help, each code word is in the sources, each place is
   there. A rename on either side that misses the glossary fails, naming the
   row: change the row with the rename.
+- **What the client does, `mw` does by a named command** (`headless`).
+  Every route the client calls is sent by a command of `crates/cli` or
+  `crates/commanded`, or listed in `docs/api/headless.md` under why not:
+  the client's own plumbing, served to a browser only, reached another
+  way, or still to close. What is still to close only shrinks (its room,
+  `HEADLESS_ROOM` in `xtask/src/gates.rs`, only goes down), so a new
+  route the client calls is given its command. A file of the client that
+  keeps something in the browser alone is listed there with what it keeps.
 
 The `ui` gate type-checks, tests and builds the client.
 

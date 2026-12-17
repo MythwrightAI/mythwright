@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use axum::extract::{ConnectInfo, Path, Query, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use journal::MetricQuery;
@@ -11,7 +11,7 @@ use kernel::{Error, Source};
 use runner::ProcessFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use studio::{CredentialKind, Tier};
+use studio::CredentialKind;
 
 use super::{required, text};
 use crate::http::{ApiError, ApiResult};
@@ -30,7 +30,6 @@ pub fn routes() -> Router<App> {
         .route("/accounts", get(accounts))
         .route("/accounts/{id}/given/{scope}", axum::routing::put(give).delete(take))
         .route("/invites", post(invite))
-        .route("/tier", post(tier))
         .route("/credentials", get(credentials).post(credential_issue))
         .route("/credentials/{id}", axum::routing::delete(credential_revoke))
         .route("/credentials/{id}/withdrawing", get(credential_withdrawing))
@@ -58,7 +57,7 @@ pub fn routes() -> Router<App> {
 /// so that a daemon started to be looked at can be put away again.
 async fn stop(
     State(app): State<App>,
-    ConnectInfo(from): ConnectInfo<std::net::SocketAddr>,
+    came: served::came::Came,
     who: Result<Auth, ApiError>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
@@ -67,7 +66,7 @@ async fn stop(
             who.require("admin")?;
             Source::actor(who.actor())
         }
-        Err(_) if from.ip().is_loopback() && app.studio.identity.needs_setup().await? => Source::default(),
+        Err(_) if came.here && app.studio.identity.needs_setup().await? => Source::default(),
         Err(refused) => return Err(refused),
     };
     let body = body.map(|Json(body)| body).unwrap_or_default();
@@ -425,7 +424,7 @@ async fn accounts(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     let identity = &app.studio.identity;
     let accounts: Vec<Value> =
         identity.accounts().await?.into_iter().map(|account| listed(identity, &account)).collect();
-    Ok(Json(json!({ "accounts": accounts, "tier": app.studio.identity.tier().await? })))
+    Ok(Json(json!({ "accounts": accounts })))
 }
 
 /// An account as it is listed: with what it holds as things stand, its
@@ -566,13 +565,6 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
     Ok(Json(json!({ "code": code, "expires": expires, "groups": groups, "channels": called })))
 }
 
-async fn tier(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let tier = Tier::parse(required(&body, "tier")?)
-        .ok_or_else(|| Error::invalid("`tier` is free, premium or enterprise"))?;
-    app.studio.identity.set_tier(&who, tier).await?;
-    Ok(Json(json!({ "tier": tier })))
-}
-
 /// The credentials there are, without their tokens: all of them for
 /// whoever manages the installation, and for anybody else the keys that
 /// are their own. Asked of a workspace (`?workspace=`, card 1058), those of
@@ -617,10 +609,19 @@ fn applied_said(one: &runner::ProcessInfo) -> Value {
     json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 
+/// The agents that go with a key, or that its invitations waited for, each once by name.
+fn agents_named(of: &[(String, String)]) -> Vec<String> {
+    let mut names: Vec<String> = of.iter().map(|(agent, _)| agent.clone()).collect();
+    names.dedup();
+    names
+}
+
 /// What withdrawing the key `id` would come to, asked first so that
 /// whoever withdraws it is asked about it (as taking a secret away says
 /// what names it): the keys made with it, which go with it, and what each
-/// applied that is alive, which is stopped. Nothing is changed.
+/// applied that is alive, which is stopped; and the agents let in by an
+/// invitation made with one of them, and those such an invitation waits
+/// for, which are let in no more (card 1517). Nothing is changed.
 async fn credential_withdrawing(
     State(app): State<App>,
     Auth(who): Auth,
@@ -633,6 +634,7 @@ async fn credential_withdrawing(
         withdrawing.made_with.iter().map(|one| json!({ "id": one.id, "name": one.name })).collect();
     Ok(Json(json!({
         "key": withdrawing.key.id, "name": withdrawing.key.name, "keys": keys,
+        "agents": agents_named(&withdrawing.agents), "invited": agents_named(&withdrawing.invited),
         "running": running.iter().map(applied_said).collect::<Vec<_>>(),
     })))
 }
@@ -657,6 +659,8 @@ async fn credential_revoke(
     // Withdrawn first, so that nothing more is applied with it while what
     // it applied is stopped.
     let withdrawn = app.studio.identity.withdraw_key(&id, &who, asked.leave).await?;
+    let (agents, invited) = (agents_named(&withdrawn.agents), agents_named(&withdrawn.invited));
+    app.agents.went_with_key(&agents, &who.actor()).await;
     let ids: Vec<String> = withdrawn.all().map(|one| one.id.clone()).collect();
     let applied = app.engine.applied_with(&ids).await?;
     let (mut running, mut stopped, mut left) = (Vec::new(), Vec::new(), Vec::new());
@@ -679,6 +683,7 @@ async fn credential_revoke(
         withdrawn.made_with.iter().map(|one| json!({ "id": one.id, "name": one.name })).collect();
     Ok(Json(json!({
         "revoked": withdrawn.key.id, "name": withdrawn.key.name, "keys": keys,
+        "agents": agents, "invited": invited,
         "running": running, "stopped": stopped, "left": left,
     })))
 }

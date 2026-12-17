@@ -137,6 +137,7 @@ the session is not sent."
 {cli} agent hears <name> [<kinds>|every]
 {cli} --as <name> [--url ADDRESS] agent connect [--waiting | --wait SECONDS] [--json]
 {cli} agent grace <name> [<duration>|usual]
+{cli} agent active-for [<duration>|usual]
 {cli} agent role <name> [<role>|none]
 {cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
@@ -172,6 +173,12 @@ inbox alone, and from a template what that gives besides (`{cli} help
 templates`). The invitation lets that agent in
 once, within a day unless `--expires` says (fourteen days at most). Pass it
 on as you would a password: the factory keeps only a hash of it.
+
+The agent opens no more than whoever invites it: somebody let into one
+project invites an agent into that one, and an agent there already is
+invited again only by whoever opens all it does. An invitation made with a
+key lasts an hour unless said, a day at most, and goes with the key when
+that is withdrawn, as the credential of the agent it let in does.
 
 `agent join`, run where the agent's program runs, hands the invitation over
 and is answered the agent's credential, which is never printed. Given
@@ -218,6 +225,15 @@ the channel and in no conversation it is in, is told so in their message's
 thread by the channel's conductor (the factory's bot in a channel of no
 project), once a thread each time it is away: nothing answers for it until
 it connects again, and it sees what was said then.
+
+One that works through this command alone, with no stream open, is
+working: anything it asks with its own credential says so at once, and it
+is away again once `agent active-for` goes by with nothing asked, 15m
+unless said (`0s` for never, a day at most). Connected stands over
+working, and a last stream that closes leaves it working only where it
+asked anything after it closed. Nobody is told in a thread that it is away
+while it works. Whoever may change agents says how long, never an
+external agent; `{cli} agent list` says `working` where it is.
 
 `agent connect`, asked as the agent and kept running, is how it is told as
 it happens. It first prints what waited: every line of its inbox it has

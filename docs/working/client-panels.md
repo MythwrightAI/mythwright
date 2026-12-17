@@ -434,7 +434,7 @@ checks in `client-checks.md`.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
   what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
-  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board and a table unfold into their views (card 929;
+  (`LibraryPages` in `views/wikitree.tsx`, card 734), wherever it is placed among the pages (`pagesUnder`). A board and a table unfold into their views (card 929;
   the owner, 2026-12-04, of a table that unfolded into hundreds of rows; `viewlines.ts` with its cases,
   `views/viewrows.tsx`): the views its page offers, in its order, each a line with its layout's mark and
   its name, which opens the table on that view (`showView`) and unfolds into its rows. A view's rows are
@@ -585,6 +585,14 @@ checks in `client-checks.md`.
   box finds a folder by its name (shown as it was left) and carries its name to what is in it, so a
   project found by its own name holds its folder open (`placedItems`, `ofFolder`). A project moved
   (`project.moved`) is read again and drawn where its folder is now.
+- **A project's own place wins over its folder** (card 1476; `placed` in `foldered.ts`,
+  `views/projectplaced.tsx`): one put under another is a line at the end of that project's line, and
+  one in a group is under a folder line named so (`data-group`), for everybody. Set by dragging its
+  row onto a project's or a group's, or by Move to… on its menu (At the top, the groups, New group…,
+  Under a project). One whose parent is not listed here is at the top.
+- In a workspace's own arrangement such projects leave where they were arranged, and groups are drawn
+  after it. Dropped on a place of that arrangement, a project is taken out of the other
+  (`takenOut`). `projectplaced.mjs` checks both.
 - **How what a person arranged fits**: nothing in the panel orders projects by hand; what a person
   arranges is a project's outline (folders of things under one project, kept for everybody), what
   is pinned and recent, workspaces, and channel groups. None of it is changed by folders on the disk:
@@ -1110,8 +1118,8 @@ checks in `client-checks.md`.
   pages under it; a channel's head has it too, before its participants), Write an article or Add
   post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
   the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
-  drawer (`views/topicdrawer.tsx`: Details, Page, Comments on an article, History) at the tab last open, or goes
-  back to them from the Design panel.
+  drawer (`views/topicdrawer.tsx`: Details, For you first in it (card 1485), Page, Comments on an article,
+  History) at the tab last open, or goes back to them from the Design panel.
   Under the cover and icon, its head is the title (written in place), its status where it has one
   (`StatusBadge`, which opens the drawer at Details), a `grow`, who is here, and, to whoever may
   change it, how saving stands (`SavedMark`: Saving…, Saved, Not saved; the page is written in
@@ -1157,6 +1165,12 @@ checks in `client-checks.md`.
   its page. What the reader may not follow is not drawn; a link to something gone for good is said
   under the tree to whoever arranges it, with Unlink. What is drawn is one table of cases with the
   daemon's (`treecases.json`). `tree.mjs` checks it.
+- **A channel's line has the Channels panel's menu** (card 1477): its ⋯ and a right press offer
+  `forChannel` of `views/grouped.tsx`, the one menu both panels draw, each line held to its scopes.
+  A channel linked under a project offers the same, then the link's own lines. `channelmenu.mjs`
+  checks both.
+- **A conversation is drawn in no tree** (card 1482), by itself or linked: it is the inbox's,
+  listed there by its subject. An archived channel is drawn in none either (card 1456).
 
 ## Addresses are paths
 

@@ -48,6 +48,14 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
     crate::hold(&rig.dir.join("hold"));
     let rig = Rig::owned(rig).await;
     rig.send("/api/projects", json!({ "name": "Learn", "set_up": false })).await;
+    // A simulation here is its agent's to make in one turn (`std/visualise`), as under its mode `agent` (card 1424).
+    rig.call(
+        reqwest::Method::PUT,
+        "/api/projects/learn/run-mode",
+        Some(&rig.token),
+        Some(json!({ "mode": "agent" })),
+    )
+    .await;
     let page =
         rig.send("/api/pages", json!({ "title": "Scaling out", "body": BODY, "project": "learn" })).await;
     let page = page["id"].as_str().unwrap().to_string();

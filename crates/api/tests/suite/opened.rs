@@ -43,7 +43,7 @@ async fn spend(rig: &Rig, once: &str) -> (StatusCode, Value) {
     rig.call(Method::POST, "/api/auth/link", None, Some(json!({ "once": once }))).await
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_factory_that_makes_its_owner_has_one_before_it_answers_anybody() {
     let (rig, _, token) = made().await;
     let (_, meta) = rig.call(Method::GET, "/api/meta", None, None).await;
@@ -70,7 +70,7 @@ async fn a_factory_that_makes_its_owner_has_one_before_it_answers_anybody() {
     assert!(rig.node().made.is_none(), "a second start made another owner");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_request_from_this_machine_with_nothing_to_show_is_given_nothing() {
     let (rig, _, _) = made().await;
     let (status, body) = rig.call(Method::POST, "/api/auth/once", None, Some(json!({}))).await;
@@ -96,7 +96,7 @@ async fn a_request_from_this_machine_with_nothing_to_show_is_given_nothing() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_link_signs_its_owner_in_once_and_not_after_its_minute() {
     let (rig, clock, token) = made().await;
     let (status, made) = link_as(&rig, &token).await;
@@ -125,7 +125,7 @@ async fn a_link_signs_its_owner_in_once_and_not_after_its_minute() {
     assert_eq!(rig.call(Method::GET, "/api/me", Some(session), None).await.0, StatusCode::OK);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_link_is_asked_with_all_its_account_holds_and_a_key_that_holds_less_is_refused() {
     let (rig, _, token) = made().await;
     let narrow = json!({ "name": "reads the board", "scopes": ["board:read"] });
@@ -160,7 +160,7 @@ async fn a_link_is_asked_with_all_its_account_holds_and_a_key_that_holds_less_is
     assert_eq!(status, StatusCode::OK);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn proving_the_data_folder_gives_the_owners_link() {
     let (rig, _, _) = made().await;
     let asked = rig.call(Method::POST, "/api/auth/once/asked", None, Some(json!({}))).await.1;
@@ -174,7 +174,7 @@ async fn proving_the_data_folder_gives_the_owners_link() {
     assert_eq!(signed["account"]["role"], "owner");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_owner_with_no_password_sets_one_and_is_then_signed_in_by_it_too() {
     let (rig, _, token) = made().await;
     let (status, body) = rig
@@ -199,7 +199,7 @@ async fn an_owner_with_no_password_sets_one_and_is_then_signed_in_by_it_too() {
     assert_eq!(status, StatusCode::OK, "{made}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_workspace_made_with_the_owner_is_called_after_them_once_they_are_named_and_keeps_its_id() {
     let (rig, _, token) = made().await;
     let name = |name: &str| json!({ "name": name });
@@ -216,7 +216,7 @@ async fn the_workspace_made_with_the_owner_is_called_after_them_once_they_are_na
     assert_eq!(workspaces(&rig, &token).await[0].1, "Ada's workspace");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_workspace_somebody_called_something_else_is_not_called_after_the_owner() {
     let (rig, _, token) = made().await;
     let (status, body) = rig
@@ -234,7 +234,7 @@ async fn a_workspace_somebody_called_something_else_is_not_called_after_the_owne
     assert_eq!(workspaces(&rig, &token).await[0].1, "Print works");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_folder_to_prove_is_said_to_a_program_on_this_machine() {
     let (rig, _, _) = made().await;
     let asked = rig.call(Method::POST, "/api/auth/once/asked", None, Some(json!({}))).await.1;

@@ -28,16 +28,21 @@
 //! journal looks, says what was not said in the write that takes the
 //! note off, and nothing is looked for at any start after it.
 
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+
 use journal::{Prepared, Writing};
 use kernel::{Result, Source};
 use rusqlite::{OptionalExtension, params};
 use serde_json::Value;
 
+use crate::held::Held;
 use crate::store::{
     Definition, INSTANCE_COLUMNS, InstanceStatus, ProcessInfo, RunStatus, StepInfo, Store, collect,
 };
 
 /// Something to be said with what is written.
+#[derive(Clone)]
 pub struct Say {
     topic: &'static str,
     source: Source,
@@ -100,13 +105,17 @@ pub fn to_say(topic: &'static str, source: Source, data: Value) -> Say {
 }
 
 /// Says each of `says` in the write under way, in order.
-pub(crate) fn said(writing: &mut Writing<'_>, says: Vec<Say>) -> rusqlite::Result<()> {
+///
+/// What is said is left with whoever asked for the write, who may have
+/// to ask again in the same words where it is refused.
+pub(crate) fn said(writing: &mut Writing<'_>, says: &[Say]) -> rusqlite::Result<()> {
     for one in says {
-        let (run, step) = (one.source.run.clone(), one.source.step.clone());
+        let (source, data) = (one.source.clone(), one.data.clone());
         let seq = match one.kept {
-            true => writing.say(one.topic, one.source, one.data)?,
-            false => writing.pass_on(one.topic, one.source, one.data)?,
+            true => writing.say(one.topic, source, data)?,
+            false => writing.pass_on(one.topic, source, data)?,
         };
+        let (run, step) = (&one.source.run, &one.source.step);
         if let (true, Some(run), Some(step), true) = (one.begins, run, step, seq != 0) {
             writing.transaction().execute(
                 "UPDATE steps SET began = ?3, began_at = ?4 WHERE run = ?1 AND step = ?2",
@@ -132,6 +141,12 @@ pub enum Done {
     /// How many entries are done of what is done as an instance stops,
     /// which is done in no run: kept in the instance's own row.
     Stopping { process: String, done: usize },
+}
+
+/// A step's record as it is to be written, and what it says of the step.
+pub struct Record {
+    pub step: StepInfo,
+    pub says: Vec<Say>,
 }
 
 /// How a run ended, what is said of that, and what becomes of its
@@ -171,9 +186,11 @@ pub struct Becomes {
     /// counted); an apply or a stop that came meanwhile has the instance
     /// in hand, and this run says nothing more of it.
     pub still: Box<dyn Fn() -> bool + Send>,
-    /// Done in the write, where the instance was settled by it: what is
-    /// in hand of the instance is brought to what was written, before
-    /// anybody else can read either.
+    /// Done once the write is kept, where the instance was settled by it
+    /// ([`Writing::once_kept`]): what is in hand of the instance is
+    /// brought to what was written, before anybody is answered or told.
+    /// Done in the write itself, it was done for one that was then
+    /// refused, and what was in hand was no longer what was written.
     pub then: Option<Box<dyn FnOnce() + Send>>,
 }
 
@@ -184,8 +201,18 @@ impl Store {
     /// its steps ended, it is stopped, and nothing more is said of it
     /// here.
     pub async fn end_run(&self, ending: Ending) -> Result<bool> {
+        self.end_run_by(&Arc::new(Mutex::new(ending))).await
+    }
+
+    /// The same of an ending that stays with whoever asks, who asks again
+    /// with the same where the write is refused. What is in hand of the
+    /// instance is brought to what was written ([`Becomes::then`]) once
+    /// that is kept.
+    pub async fn end_run_by(&self, ending: &Arc<Mutex<Ending>>) -> Result<bool> {
+        let kept = ending.clone();
         let wrote = self.journal.write(move |writing| {
             let transaction = writing.transaction();
+            let ending = kept.lock().expect("ending lock");
             // What its loops had got through is only for going on with.
             transaction.execute_kept("DELETE FROM step_elements WHERE run = ?1", params![ending.run])?;
             for step in &ending.steps {
@@ -202,8 +229,8 @@ impl Store {
                     ending.now
                 ],
             )?;
-            said(writing, ending.says)?;
-            let Some(becomes) = ending.becomes else { return Ok(false) };
+            said(writing, &ending.says)?;
+            let Some(becomes) = &ending.becomes else { return Ok(false) };
             // Applied over or stopped since what it becomes was worked
             // out: the run has ended, and the instance is not its to say.
             if !(becomes.still)() {
@@ -212,8 +239,9 @@ impl Store {
             // An update gone back from is one only where the instance
             // went back: stopped meanwhile, it stays stopped.
             let mut settled = true;
-            if let Some((revert, why)) = becomes.update {
+            if let Some((revert, why)) = &becomes.update {
                 let back = revert.is_some();
+                let (revert, why) = (revert.clone(), why.clone());
                 let written =
                     crate::store::end_update(transaction, &becomes.process, revert, why, ending.now)?;
                 settled = !back || written == 1;
@@ -237,9 +265,18 @@ impl Store {
                 settled = written == 1;
             }
             if settled {
-                said(writing, becomes.says)?;
-                if let Some(then) = becomes.then {
-                    then();
+                said(writing, &becomes.says)?;
+                let has_then = becomes.then.is_some();
+                drop(ending);
+                if has_then {
+                    writing.once_kept(move || {
+                        let mut ending = kept.lock().expect("ending lock");
+                        let then = ending.becomes.as_mut().and_then(|becomes| becomes.then.take());
+                        drop(ending);
+                        if let Some(then) = then {
+                            then();
+                        }
+                    });
                 }
             }
             Ok(settled)
@@ -267,7 +304,7 @@ impl Store {
                 params![id, error, now, owes.then_some("down")],
             )?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });
@@ -289,7 +326,7 @@ impl Store {
         let wrote = self.journal.write(move |writing| {
             let written = crate::store::end_update(writing.transaction(), &id, Some(to), Some(why), now)?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });
@@ -308,7 +345,7 @@ impl Store {
                 params![id],
             )?;
             if owed == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(owed == 1)
         });
@@ -436,7 +473,7 @@ impl Store {
                     .transaction()
                     .execute("UPDATE runs SET hooks = ?2 WHERE id = ?1", params![run, kept])?,
             };
-            said(writing, says)
+            said(writing, &says)
         });
         wrote.await.map(|_| ())
     }
@@ -450,7 +487,7 @@ impl Store {
                  WHERE id = ?1 AND status IN ('starting', 'active')",
                 params![id, kept],
             )?;
-            said(writing, says)
+            said(writing, &says)
         });
         wrote.await.map(|_| ())
     }
@@ -495,7 +532,7 @@ impl Store {
                     .optional()?
                     .flatten();
                 let gave = gave.and_then(|gave| serde_json::from_str::<Value>(&gave).ok()).unwrap_or(Value::Null);
-                let says = says
+                let says: Vec<Say> = says
                     .into_iter()
                     .map(|mut one| {
                         if one.topic == "instance.finished" {
@@ -504,7 +541,7 @@ impl Store {
                         one
                     })
                     .collect();
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(written == 1)
         });
@@ -524,7 +561,7 @@ impl Store {
                 params![id, now],
             )?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(())
         });
@@ -555,7 +592,7 @@ impl Store {
                 )?;
                 if ended == 1 {
                     transaction.execute_kept("DELETE FROM step_elements WHERE run = ?1", params![run])?;
-                    said(writing, vec![finished])?;
+                    said(writing, &[finished])?;
                 }
             }
             let written = writing.transaction().execute(
@@ -564,32 +601,27 @@ impl Store {
                 params![id, note, now],
             )?;
             if written == 1 {
-                said(writing, says)?;
+                said(writing, &says)?;
             }
             Ok(())
         });
         wrote.await.map(|_| ())
     }
 
-    /// Writes a step's record, and before it whatever `before` hands over
-    /// (the steps of its run that were passed over and are written with
-    /// the run's next write, with what is said of them), and says what
-    /// the record says of the step:
-    /// that it started, or how it ended.
-    pub async fn put_step_saying(
-        &self,
-        step: StepInfo,
-        before: impl FnOnce() -> (Vec<StepInfo>, Vec<Say>) + Send + 'static,
-        says: Vec<Say>,
-    ) -> Result<()> {
+    /// Writes a step's record, and before it what is held of its run
+    /// (the steps that were passed over and are written with the run's
+    /// next write, with what is said of them), and says what the record
+    /// says of the step: that it started, or how it ended.
+    ///
+    /// The record stays with whoever asks, who asks again with the same
+    /// where the write is refused; what was held is held again then
+    /// ([`Held::give_back`]).
+    pub async fn put_step_saying(&self, record: &Arc<Record>, held: &Arc<Held>) -> Result<()> {
+        let (record, held) = (record.clone(), held.clone());
         let wrote = self.journal.write(move |writing| {
-            let (passed, of_them) = before();
-            for one in &passed {
-                crate::runs::put(writing.transaction(), one)?;
-            }
-            said(writing, of_them)?;
-            crate::runs::put(writing.transaction(), &step)?;
-            said(writing, says)
+            take_held(writing, &held, &record.step.run)?;
+            crate::runs::put(writing.transaction(), &record.step)?;
+            said(writing, &record.says)
         });
         wrote.await.map(|_| ())
     }
@@ -602,26 +634,33 @@ impl Store {
         let run = run.to_string();
         let wrote = self.journal.write(move |writing| {
             writing.transaction().execute("UPDATE runs SET begun = 1 WHERE id = ?1", [&run])?;
-            said(writing, says)
+            said(writing, &says)
         });
         wrote.await.map(|_| ())
     }
 
-    /// Writes whatever `held` hands over when the writing is done: the
-    /// steps of a run that were passed over and are not yet written, and
-    /// what is said of them. All of it, or none; nothing where there is
-    /// none.
-    pub async fn put_held_saying(
-        &self,
-        held: impl FnOnce() -> (Vec<StepInfo>, Vec<Say>) + Send + 'static,
-    ) -> Result<()> {
-        let wrote = self.journal.write(move |writing| {
-            let (passed, of_them) = held();
-            for one in &passed {
-                crate::runs::put(writing.transaction(), one)?;
-            }
-            said(writing, of_them)
-        });
-        wrote.await.map(|_| ())
+    /// Writes what is held of `run` when the writing is done: the steps
+    /// that were passed over and are not yet written, and what is said of
+    /// them. All of it, or none, which is then held as it was; nothing
+    /// where there is none.
+    pub async fn put_held_saying(&self, run: &str, held: &Arc<Held>) -> Result<()> {
+        let (run, held) = (run.to_string(), held.clone());
+        self.journal.write(move |writing| take_held(writing, &held, &run)).await.map(|_| ())
     }
+}
+
+/// Writes what is held of `run`, held no longer, and says what is said of
+/// it, in the write under way; held again, where that is not kept.
+fn take_held(writing: &mut Writing<'_>, held: &Arc<Held>, run: &str) -> rusqlite::Result<()> {
+    let taken = held.take(run);
+    if taken.is_empty() {
+        return Ok(());
+    }
+    let taken = Rc::new(taken);
+    let (back, held, of) = (taken.clone(), held.clone(), run.to_string());
+    writing.once_lost(move || held.give_back(&of, &back));
+    for one in taken.steps() {
+        crate::runs::put(writing.transaction(), one)?;
+    }
+    said(writing, taken.says())
 }

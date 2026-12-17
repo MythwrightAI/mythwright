@@ -132,7 +132,7 @@ fn said(answer: &Value) -> &str {
     answer["error"]["message"].as_str().unwrap_or_default()
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_member_joins_a_hub_by_an_invitation_and_nothing_between_them_reads_what_they_say() {
     let Fleet { hub, member, wire, invitation } = fleet().await;
 
@@ -210,7 +210,7 @@ async fn a_member_joins_a_hub_by_an_invitation_and_nothing_between_them_reads_wh
     assert_eq!(member.read("/api/devices").await["hub"], json!(null));
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_step_for_another_device_is_handed_the_secret_that_device_keeps_and_the_hub_never_has_it() {
     let Fleet { hub, member, .. } = fleet().await;
     // Each keeps one under the same name, and they are not the same.
@@ -248,7 +248,7 @@ async fn a_step_for_another_device_is_handed_the_secret_that_device_keeps_and_th
     assert!(applied.to_string().contains("there is no secret called `never-set`"), "{applied}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_step_for_another_device_that_prints_what_it_was_handed_gives_its_hub_the_secrets_name_and_never_its_value()
  {
     let Fleet { hub, member, .. } = fleet().await;
@@ -287,7 +287,7 @@ async fn a_step_for_another_device_that_prints_what_it_was_handed_gives_its_hub_
     }
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn what_a_step_for_another_device_prints_is_said_there_as_taking_what_set_its_run_off() {
     use crate::told::{RESTED, following, key, told_until_rested};
     let Fleet { hub, member, .. } = fleet().await;
@@ -337,7 +337,7 @@ async fn what_a_step_for_another_device_prints_is_said_there_as_taking_what_set_
     assert!(!told.iter().any(|event| event.to_string().contains("quince")), "{told:?}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn joining_is_refused_with_a_reason_when_it_cannot_work() {
     let Fleet { hub, member: _member, wire, invitation } = fleet().await;
     let other = Rig::device("other-box").await;
@@ -427,7 +427,7 @@ async fn joining_is_refused_with_a_reason_when_it_cannot_work() {
     drop(wire);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_invitation_of_a_hub_that_listens_on_every_address_never_says_every_address() {
     let hub = Rig::owned(
         Rig::with("api-everywhere", |config, _| config.listen = SocketAddr::from(([0, 0, 0, 0], 0))).await,
@@ -449,7 +449,7 @@ async fn an_invitation_of_a_hub_that_listens_on_every_address_never_says_every_a
     assert!(!named.to_string().contains("0.0.0.0"), "{named}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_report_that_crossed_once_is_not_taken_again() {
     let Fleet { hub, member: _member, wire, .. } = fleet().await;
     soon("the member's first report to cross", async {
@@ -480,7 +480,7 @@ async fn a_report_that_crossed_once_is_not_taken_again() {
     assert_eq!(changed.unwrap().status(), StatusCode::UNAUTHORIZED);
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_command_changed_on_the_way_is_not_done_and_the_link_is_made_again() {
     let Fleet { hub, member, wire, .. } = fleet().await;
     let marker = member.dir.join("made-once");
@@ -499,7 +499,7 @@ async fn a_command_changed_on_the_way_is_not_done_and_the_link_is_made_again() {
     assert!(hub.count_of("device.connected").await >= 2, "the link was made again");
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_member_remembers_its_hub_across_a_restart_and_keeps_no_secret_of_the_hubs() {
     let Fleet { hub, mut member, invitation, .. } = fleet().await;
     let file = member.dir.join("data/gateway/hub.json");
