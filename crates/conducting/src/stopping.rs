@@ -31,14 +31,14 @@ pub const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Who pressed, as an actor and by name, and what the key it was pressed through is called.
 pub struct By {
-    actor: String,
-    name: String,
-    through: Option<String>,
+    pub(crate) actor: String,
+    pub(crate) name: String,
+    pub(crate) through: Option<String>,
 }
 
 impl By {
     /// Whoever asked; or, of a step of what a press began under the factory's conductor, whoever pressed.
-    fn of_step(cx: &ActionCx, args: &kernel::Fields) -> By {
+    pub(crate) fn of_step(cx: &ActionCx, args: &kernel::Fields) -> By {
         let said = |key: &str| args.get(key).and_then(Value::as_str).filter(|said| !said.is_empty());
         let who = cx.principal();
         match said("by").filter(|_| who.id == Principal::conductor(None).id) {
@@ -62,7 +62,7 @@ impl By {
 }
 
 /// Refuses whoever may not do `scope` to `project`'s work, with nothing said of one they do not open.
-fn may(who: &Principal, project: &str, scope: &str) -> Result<()> {
+pub(crate) fn may(who: &Principal, project: &str, scope: &str) -> Result<()> {
     if !who.opens.project_opened(project) {
         return Err(Error::not_found(format!("there is no project `{project}`")));
     }
@@ -142,12 +142,12 @@ pub fn register(registry: &mut Registry) {
     );
 }
 
-fn failed(err: Error) -> ActionError {
+pub(crate) fn failed(err: Error) -> ActionError {
     ActionError::new(err.message)
 }
 
 /// How long, as somebody says it.
-fn lasts(said: Option<&str>) -> Result<Option<u64>> {
+pub(crate) fn lasts(said: Option<&str>) -> Result<Option<u64>> {
     match said.map(str::trim).filter(|said| !said.is_empty()) {
         None => Ok(None),
         Some(said) => match kernel::duration::parse(said).map_err(Error::invalid)? {
@@ -196,8 +196,10 @@ pub async fn standing(engine: &Engine, project: &str) -> Value {
         Some(Stands::GoingOn) => "starting",
     };
     let stopped = hold.filter(|hold| hold.stands != Stands::GoingOn);
+    let quiet = engine.quiet_of(project);
+    let state = if state == "on" && quiet.is_some() { "quiet" } else { state };
     let at_work = engine.at_work(project).await;
-    json!({ "project": project, "state": state, "stopped": stopped, "at_work": at_work })
+    json!({ "project": project, "state": state, "stopped": stopped, "quiet": quiet, "at_work": at_work })
 }
 
 /// What a person is asked before `project` is stopped with something at work; nothing where nothing is.
@@ -305,16 +307,27 @@ async fn pressed(
     params: Value,
     done: impl Fn(Option<&Hold>) -> bool,
 ) -> bool {
+    let reached = || done(engine.hold_of(project).as_ref());
+    pressed_as(engine, (project, "pause"), params, reached).await
+}
+
+/// Begins the blueprint for one press under `key` and the project, over the one before it, and waits until `reached`:
+/// whether it came to that in time.
+pub(crate) async fn pressed_as(
+    engine: &Engine,
+    (project, key): (&str, &str),
+    params: Value,
+    reached: impl Fn() -> bool,
+) -> bool {
     let mut principal = Principal::conductor(None);
-    principal.scopes.extend([STOP.to_string(), START.to_string()]);
+    principal.scopes.extend([STOP.to_string(), START.to_string(), crate::quieting::QUIET.to_string()]);
     let mut apply = Apply::new(NAME, principal);
-    apply.key = Some(format!("pause/{project}"));
+    apply.key = Some(format!("{key}/{project}"));
     apply.params = params.as_object().cloned().unwrap_or_default();
     // Pressed again with the same words it is begun again too.
     apply.force = true;
     let out = engine.journal().clock().sleep(PATIENCE);
     tokio::pin!(out);
-    let reached = || done(engine.hold_of(project).as_ref());
     let work = async {
         if engine.apply(apply).await.is_err() {
             return false;

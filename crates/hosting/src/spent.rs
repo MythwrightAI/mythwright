@@ -81,7 +81,15 @@ impl Hosting {
     pub fn owns(&self, pid: u32, owner: Owner) {
         let began = crate::proc::identity(pid).unwrap_or(0);
         self.inner.memory.owns(pid, &owner);
+        self.lowered_if_turned_down(pid, &owner);
         self.inner.spent.owners.lock().expect("spent lock").insert(pid, (began, owner));
+    }
+
+    /// The programs said to be `project`'s ([`Hosting::owns`]), by number.
+    pub(crate) fn owned_by(&self, project: &str) -> Vec<u32> {
+        let owners = self.inner.spent.owners.lock().expect("spent lock");
+        let ours = owners.iter().filter(|(_, (_, owner))| owner.project.as_deref() == Some(project));
+        ours.map(|(pid, _)| *pid).collect()
     }
 
     /// What the factory spends now, against the sample before where there

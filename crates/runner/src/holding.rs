@@ -109,6 +109,8 @@ pub trait AroundHold: Send + Sync {
     fn ended(&self, project: String) -> BoxFut<'static, Vec<String>>;
     /// `project`'s work goes on: its conductor has taken up what it left.
     fn goes_on(&self, project: String) -> BoxFut<'static, ()>;
+    /// `project`'s work is turned down, the programs begun for it to be at the priority `nice`; or back on, with none.
+    fn quiet(&self, _project: String, _nice: Option<i32>) {}
 }
 
 /// What a stop would come to for a project now, for its confirmation: what is cut where terminate is chosen, and what
@@ -131,7 +133,11 @@ pub(crate) struct Holding {
     /// The steps waited for before it is halted, each by a number of its own, with what it is called and which it is.
     finishing: Mutex<BTreeMap<u64, Finishing>>,
     next: AtomicU64,
-    told: Notify,
+    pub(crate) told: Notify,
+    /// How its project's work is turned down, where it is ([`crate::quieted`]).
+    pub(crate) quiet: Mutex<Option<crate::quieted::Quieted>>,
+    /// How many times that was written since the conductor was made.
+    pub(crate) quiet_writes: AtomicU64,
 }
 
 struct Finishing {
@@ -169,6 +175,7 @@ pub(crate) async fn within_a_step<T>(work: impl Future<Output = T>) -> T {
 impl Engine {
     /// How this conductor's project is held, as its row said when the conductor was made.
     pub(crate) async fn read_hold(&self) -> Result<()> {
+        self.read_quiet().await?;
         let kept = self.inner.own.kv_get(KEPT.0, KEPT.1).await?;
         let hold: Option<Hold> = kept.and_then(|kept| serde_json::from_value(kept).ok());
         self.take_hold(hold);
@@ -267,7 +274,7 @@ impl Engine {
         self.inner.hold_hooks.lock().expect("engine lock").push(one);
     }
 
-    fn beside_work(&self) -> Vec<Arc<dyn AroundHold>> {
+    pub(crate) fn beside_work(&self) -> Vec<Arc<dyn AroundHold>> {
         self.inner.hold_hooks.lock().expect("engine lock").clone()
     }
 
@@ -380,6 +387,7 @@ impl Engine {
     /// is held, and one going on goes on. Asked as the daemon starts, once everything its conductors ask has been brought
     /// up.
     pub async fn finish_holds(&self) {
+        self.quiet_in_time();
         let mut each = tokio::task::JoinSet::new();
         for (project, hold) in self.holds() {
             let front = self.front();

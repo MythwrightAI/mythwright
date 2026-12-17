@@ -696,8 +696,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/projects/{project}/runs-deleted` | `projects:write` | Says after how many days the project's packed runs are deleted: `days` (a number, `never`, or `usual` to go by the factory's); a span shorter than the factory's counts only where its owner says it. |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
-| `GET /api/work` | `projects:read`, `projects:stop` or `projects:start` | How a project's work stands (`?project=`), or every project's: `state`, the hold, and what is at work as the confirmation says it (`at_work`: `cut`, `finishes`). |
-| `POST /api/work` | `projects:stop`, or `projects:start` | Stops a project's work, or every project's with no `project` (`to: stopped`, `how`: `terminate` or `safe`, `for`, `wait`), or starts it again (`to: on`). With something at work and no `how`, refused with what it would cut. |
+| `GET /api/work` | `projects:read`, `projects:stop`, `projects:start` or `projects:quiet` | How a project's work stands (`?project=`), or every project's: `state` (`on`, `quiet`, `stopping`, `stopped`, `starting`), the hold, `quiet`, and what is at work as the confirmation says it (`at_work`: `cut`, `finishes`). |
+| `POST /api/work` | `projects:stop`, `projects:start` or `projects:quiet` | Stops a project's work, or every project's with no `project` (`to: stopped`, `how`: `terminate` or `safe`, `for`, `wait`); turns it down (`to: quiet`, `for`); or has it go on as it was (`to: on`). With something at work and no `how`, a stop is refused with what it would cut. |
 | `GET /api/system/memory` | `admin` | How much memory what the factory starts may use: what was said, what is held, what is used now, and what was ended for lack of it. |
 | `PUT /api/system/memory` | `admin` | Sets that, held at once: `all` and `each`, an amount (`12 GB`), `usual` or `none`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |

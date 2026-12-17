@@ -272,3 +272,63 @@ async fn every_project_is_stopped_and_started_by_one_press_and_asked_about_first
     let every = rig.read("/api/work").await;
     assert!(every["projects"].as_array().unwrap().iter().all(|one| one["state"] == "on"), "{every}");
 }
+
+/// The priority the program numbered `pid` runs at, as the system says.
+fn nice_of(pid: u32) -> i64 {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+    let after = stat.rsplit_once(')').unwrap().1;
+    after.split_whitespace().nth(16).unwrap().parse().unwrap()
+}
+
+#[tokio::test]
+async fn work_turned_down_by_an_applications_key_runs_its_programs_low_holds_its_commands_and_is_back_on_in_time()
+ {
+    if crate::kept_ways::one_journal() || !cfg!(target_os = "linux") {
+        return;
+    }
+    let (rig, _held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let hosts = "\
+blueprint: hosts
+permissions: [fleet]
+steps:
+  up: { do: service.start, with: { name: shop-web, cmd: IDLES, restart: never } }
+"
+    .replace("IDLES", &crate::standin::cmd(&["idle"]));
+    rig.send("/api/apply", json!({ "source": hosts, "project": "shop", "wait": true })).await;
+    let pid = rig.node().app.hosting.services().into_iter().find(|one| one.name == "shop-web").unwrap().pid;
+    // As low as std/pause is told, which a factory may change; the suite may itself run low, and nothing is raised.
+    let before = nice_of(pid);
+    let params = json!({ "project": "shop", "does": "quiet", "nice": 19, "quiet_for": "1h" });
+    rig.send("/api/apply", json!({ "blueprint": "std/pause", "params": params })).await;
+    rig.event("project.quiet", |event| event.data["project"] == "shop").await;
+    assert_eq!(nice_of(pid), 19, "what runs for it runs low, from {before}");
+
+    // An application's key may turn it down, and no more.
+    let app = key(&rig, &rig.token, &["projects:quiet"]).await;
+    let (status, refused) = press(&rig, &app, json!({ "to": "stopped" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let (status, now) = press(&rig, &app, json!({ "to": "quiet", "for": "1h" })).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("quiet")), "{now}");
+    assert_eq!(now["quiet"]["by_name"], "Ada", "the person whose key it is: {now}");
+
+    // A command waits, and goes once it is back on.
+    let builds = format!(
+        "blueprint: builds\npermissions: [shell]\nsteps:\n  build: {{ do: shell, with: {{ cmd: {} }} }}\n",
+        crate::standin::cmd(&["say", "built"])
+    );
+    let applied = rig.send("/api/apply", json!({ "source": builds, "project": "shop" })).await;
+    let run = applied["run"].as_str().unwrap().to_string();
+    let waits = rig.event("step.waiting", |event| event.data["quiet"] == true).await;
+    assert!(waits.data["until"].is_i64(), "{}", waits.data);
+    assert_eq!(rig.read(&format!("/api/runs/{run}")).await["status"], "running");
+    let (status, now) = press(&rig, &app, json!({ "to": "on" })).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("on")), "{now}");
+    rig.event("run.finished", |event| event.source.run.as_deref() == Some(run.as_str())).await;
+
+    // Asked for again for a moment, it is back on by itself after it.
+    press(&rig, &app, json!({ "to": "quiet", "for": "1s" })).await;
+    let over = rig.event("project.quiet_over", |event| event.data["pressed"] == false).await;
+    assert_eq!(over.data["project"], "shop");
+    assert_eq!(rig.read("/api/work?project=shop").await["state"], "on");
+}

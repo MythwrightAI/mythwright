@@ -97,6 +97,15 @@ pub(crate) async fn exec_step(
     if prior.is_none() && cx.engine.is_held() {
         return std::future::pending().await;
     }
+    // Heavy work waits while its project is turned down (`crate::quieted`).
+    let heavy = matches!(&step.kind, runs::StepKind::Do(action) if cx.engine.heavy(action));
+    if prior.is_none()
+        && heavy
+        && let Some(until) = cx.engine.heavy_waits_until()
+    {
+        cx.say("step.waiting", cx.about(Some(&step.id)), json!({ "quiet": true, "until": until })).await;
+        cx.engine.until_heavy_may_begin().await;
+    }
     let mut listening = listening;
     let journal = cx.engine.own().clone();
     let first_started = prior.as_ref().map_or_else(|| journal.now_ms(), |info| info.started);
@@ -490,6 +499,9 @@ pub(crate) async fn exec_step(
                             // with no try spent.
                             if cx.engine.is_held() {
                                 return std::future::pending().await;
+                            }
+                            if heavy {
+                                cx.engine.until_heavy_may_begin().await;
                             }
                             continue;
                         }

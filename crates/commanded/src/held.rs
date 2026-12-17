@@ -1,5 +1,5 @@
-//! `work`: the work of a project, or of every project, stopped for a while and started again (`help work`), through
-//! `/api/work`. A stop with something at work says what, and stops nothing, until it is told `--terminate` or
+//! `work`: the work of a project, or of every project, stopped for a while and started again, or turned down while an
+//! application is in use (`help work`), through `/api/work`. A stop with something at work says what, and stops nothing, until it is told `--terminate` or
 //! `--safe`, as the client's confirmation asks.
 
 use serde_json::{Value, json};
@@ -19,6 +19,25 @@ pub async fn work(client: &Client, args: &Args) -> Result<(), String> {
                 None => "/api/work".to_string(),
             };
             let now = client.get(&path).await?;
+            show(client, &now, || match project {
+                Some(_) => standing(&now),
+                None => list(&now["projects"]).iter().map(standing).collect::<Vec<_>>().join("\n"),
+            });
+            Ok(())
+        }
+        "quiet" => {
+            let lasts = args.value("for");
+            if project.is_none() && !args.has("all") {
+                return Err(format!("say which project (`{cli} work quiet <project>`), or `--all`"));
+            }
+            let mut body = json!({ "to": "quiet" });
+            if let Some(lasts) = lasts {
+                body["for"] = json!(lasts);
+            }
+            if let Some(project) = project {
+                body["project"] = json!(project);
+            }
+            let now = client.post("/api/work", body).await?;
             show(client, &now, || match project {
                 Some(_) => standing(&now),
                 None => list(&now["projects"]).iter().map(standing).collect::<Vec<_>>().join("\n"),
@@ -71,8 +90,8 @@ pub async fn work(client: &Client, args: &Args) -> Result<(), String> {
             Ok(())
         }
         other => Err(format!(
-            "`{cli} work {other}` is not a command: `show`, `stop` or `start`, then a project or `--all` (`{cli} help \
-             work`)"
+            "`{cli} work {other}` is not a command: `show`, `stop`, `start` or `quiet`, then a project or `--all` \
+             (`{cli} help work`)"
         )),
     }
 }
@@ -132,6 +151,16 @@ pub fn standing(now: &Value) -> String {
             brand::CLI
         ),
         "starting" => format!("The work of `{project}` is being started again."),
+        "quiet" => {
+            let until = now["quiet"]["until"].as_i64().unwrap_or_default();
+            let left = took(((until - now_ms()).max(0) + 59_999) / 60_000 * 60_000);
+            format!(
+                "The work of `{project}` is turned down for another {left} ({} asked): commands wait, and its programs \
+                 run at a low priority. `{} work start {project}` has it back on.",
+                text(&now["quiet"], "by_name"),
+                brand::CLI
+            )
+        }
         _ if at_work.is_empty() && finishes.is_empty() => {
             format!("The work of `{project}` goes on; nothing is at work.")
         }

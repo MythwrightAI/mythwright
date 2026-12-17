@@ -55,6 +55,10 @@ fn with_own(saved: &Value, own: Value) -> Value {
 }
 
 impl AroundHold for Holds {
+    fn quiet(&self, project: String, nice: Option<i32>) {
+        self.hosting.turned_down(&project, nice);
+    }
+
     fn at_work(&self, project: String) -> BoxFut<'static, Vec<String>> {
         let (hosting, engine) = (self.hosting.clone(), self.engine.upgrade());
         Box::pin(async move {

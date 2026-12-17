@@ -39,7 +39,8 @@ does the client. `down` asked meanwhile stops it at once."
         "work" => format!(
             "{cli} work show [<project>|--all]                          how its work stands, and what is at work
 {cli} work stop <project>|--all [--terminate|--safe] [--for 1h] [--no-wait]
-{cli} work start <project>|--all                            go on from where it was stopped
+{cli} work start <project>|--all                            go on from where it was stopped, or back on
+{cli} work quiet <project>|--all [--for 10m]                 turned down while an application is in use
 
 `work stop` stops the background work of one project, or of every project you
 open, while the daemon goes on: to give the machine back, or to change what
@@ -63,8 +64,14 @@ the daemon. `--for 1h` starts it again after an hour; `--no-wait` answers
 once nothing new begins, without waiting for what finishes. `work start` asked
 while it is being stopped cuts nothing more, and goes on.
 
-Stopping takes `projects:stop`, and starting `projects:start`, each held by
-its name alone. What a press begins is the blueprint `std/pause`, to be
+`work quiet` turns its work down instead: it goes on, but a step that runs a
+command waits, and the programs begun for it run at a low priority. It lasts
+ten minutes unless asked for again, which is what an application does while
+it is in use, and then it is back on by itself. How long, how low and whether
+a command waits are `std/pause`'s parameters.
+
+Stopping takes `projects:stop`, starting `projects:start`, and turning down
+`projects:quiet`, each held by its name alone. What a press begins is the blueprint `std/pause`, to be
 changed as any is; should that not stop the project within ten seconds, it is
 stopped without it. A project from before each had a journal of its own is
 refused, saying how to give it one (`{cli} help apart`)."

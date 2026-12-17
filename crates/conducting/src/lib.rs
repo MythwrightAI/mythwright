@@ -30,6 +30,7 @@ pub mod events;
 pub mod greeted;
 pub mod kept;
 pub mod offered;
+pub mod quieting;
 pub mod ready;
 pub mod routes;
 pub mod stopping;
@@ -169,6 +170,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
     stopping::register(registry);
+    quieting::register(registry);
     kept::register(registry, conducting);
     ready::register(registry, conducting);
     deleting::register(registry, conducting);

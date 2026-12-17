@@ -77,7 +77,8 @@ pub fn events() -> Vec<EventSpec> {
         step("step.waiting", "A `wait` step began waiting. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .maybe("event", String, "the topic it waits for")
             .maybe("ended", List, "the keys of the children it waits to have ended")
-            .maybe("until", Int, "when it gives up, in milliseconds since 1970"),
+            .maybe("until", Int, "when it gives up, in milliseconds since 1970")
+            .maybe("quiet", Bool, "a step that runs a command, waiting while its project's work is turned down"),
         process("instance.started", "A blueprint was applied and an instance of it began.")
             .field("blueprint", String, "the blueprint")
             .field("key", String, "its name within its project or its parent")
@@ -209,6 +210,14 @@ pub fn events() -> Vec<EventSpec> {
         pressed("project.held", "Nothing of a project's work is in hand any more: it was stopped, and is kept.")
             .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
             .field("ended", List, "what was ended where it was, each in words"),
+        pressed(
+            "project.quiet",
+            "The work of a project was turned down while an application is in use, or its time moved on: commands \
+             wait, and its programs run at a low priority.",
+        )
+        .field("until", Int, "when it is back on by itself, in milliseconds since 1970"),
+        pressed("project.quiet_over", "The work of a project that was turned down is back on.")
+            .field("pressed", Bool, "whether somebody had it back on, rather than its time coming"),
         pressed("project.going_on", "The work of a project goes on again from where it was stopped.")
             .field("held_ms", Int, "how long it was stopped")
             .field("cut", Bool, "whether it had come to being stopped, rather than being started while it was being stopped"),

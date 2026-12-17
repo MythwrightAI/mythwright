@@ -5,6 +5,7 @@
 use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
+use conducting::quieting;
 use conducting::stopping::{self, By};
 use kernel::{Error, Principal};
 use serde::Deserialize;
@@ -41,8 +42,8 @@ async fn which(app: &App, who: &Principal, project: Option<&str>) -> ApiResult<V
 }
 
 async fn read(State(app): State<App>, Auth(who): Auth, Query(asked): Query<Which>) -> ApiResult<Json<Value>> {
-    // Whoever stops or starts it reads how it stands, though its key holds nothing more.
-    if !(who.can(stopping::STOP) || who.can(stopping::START)) {
+    // Whoever stops, starts or turns it down reads how it stands, though its key holds nothing more.
+    if !(who.can(stopping::STOP) || who.can(stopping::START) || who.can(quieting::QUIET)) {
         who.require("projects:read")?;
     }
     let named = asked.project.is_some();
@@ -56,20 +57,20 @@ async fn read(State(app): State<App>, Auth(who): Auth, Query(asked): Query<Which
     }))
 }
 
-/// `{ "to": "stopped", "how": "terminate" | "safe", "for": "1h", "wait": true, "project": "shop" }`, or
-/// `{ "to": "on" }`. With no `project`, every project whoever asks opens.
+/// `{ "to": "stopped", "how": "terminate" | "safe", "for": "1h", "wait": true, "project": "shop" }`; `{ "to": "quiet",
+/// "for": "10m" }`, asked again while an application is in use; or `{ "to": "on" }`, which starts a stopped project
+/// and has a quiet one back on. With no `project`, every project whoever asks opens.
 async fn press(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let stop = match text(&body, "to") {
-        Some("stopped") => true,
-        Some("on") => false,
+    let to = match text(&body, "to") {
+        Some(to @ ("stopped" | "quiet" | "on")) => to,
         _ => {
             return Err(Error::invalid(
-                "say `to`: `stopped` to stop the work, or `on` to start it again from where it was",
+                "say `to`: `stopped` to stop the work, `quiet` to turn it down while an application is in use, or \
+                 `on` to have it go on as it was",
             )
             .into());
         }
     };
-    who.require(if stop { stopping::STOP } else { stopping::START })?;
     let how = stopping::how(text(&body, "how"))?;
     let projects = which(&app, &who, text(&body, "project")).await?;
     // Through a key, the person whose it is.
@@ -79,18 +80,30 @@ async fn press(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     };
     let by = By::of(&who, &called);
     let wait = body["wait"] == true;
-    let press = async |project: &str| match stop {
-        true => stopping::stop(&app.engine, project, (&who, &by), (text(&body, "for"), how), wait).await,
-        false => stopping::start(&app.engine, project, (&who, &by)).await,
+    let lasts = text(&body, "for");
+    let press = async |project: &str| match to {
+        "stopped" => stopping::stop(&app.engine, project, (&who, &by), (lasts, how), wait).await,
+        "quiet" => quieting::quiet(&app.engine, project, (&who, &by), lasts, true).await,
+        // On: a stopped project is started; one only turned down is back on.
+        _ => match app.engine.hold_of(project).is_none() && app.engine.quiet_of(project).is_some() {
+            true => quieting::quiet(&app.engine, project, (&who, &by), None, false).await,
+            false => stopping::start(&app.engine, project, (&who, &by)).await,
+        },
     };
     if text(&body, "project").is_some() {
         let project = projects.first().map(String::as_str).unwrap_or_default();
         return Ok(Json(press(project).await?));
     }
+    let scope = match to {
+        "stopped" => stopping::STOP,
+        "quiet" => quieting::QUIET,
+        _ => stopping::START,
+    };
+    who.require(scope)?;
     // Every project: those that cannot be stopped by themselves are said, and the rest done. Asked first where any of
     // them has something at work and no choice was said.
     let (each, not) = stopping::every(&app.engine, &who, projects).await;
-    if stop && how.is_none() {
+    if to == "stopped" && how.is_none() {
         let mut asked = Vec::new();
         for project in &each {
             if app.engine.hold_of(project).is_none()
@@ -105,6 +118,11 @@ async fn press(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     }
     let mut done = Vec::new();
     for project in &each {
+        // Every project on: each as it stands, those that go on already left as they are.
+        let stands = app.engine.hold_of(project).is_some() || app.engine.quiet_of(project).is_some();
+        if to == "on" && !stands {
+            continue;
+        }
         done.push(press(project).await?);
     }
     let not: Vec<Value> =

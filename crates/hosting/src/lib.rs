@@ -27,6 +27,7 @@ pub mod owned;
 pub mod placed;
 pub mod ports;
 mod proc;
+mod quieted;
 pub mod repository;
 pub mod rollout;
 mod router;
@@ -84,6 +85,8 @@ struct Inner {
     /// timer to find out.
     watch: Watch,
     services: Mutex<HashMap<String, Arc<service::Service>>>,
+    /// The projects whose work is turned down ([`quieted`]).
+    turned: quieted::Turned,
     routers: Mutex<HashMap<String, Arc<router::Router>>>,
     tasks: Mutex<Vec<AbortHandle>>,
     /// Where the daemon answers, once whoever listens has said.
@@ -147,6 +150,7 @@ impl Hosting {
                 run_dir,
                 watch,
                 services: Mutex::default(),
+                turned: Default::default(),
                 routers: Mutex::default(),
                 tasks: Mutex::default(),
                 address: OnceLock::new(),
