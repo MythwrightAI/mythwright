@@ -33,6 +33,14 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          project's channel opens (`about_run`): the run itself is read through `handed::run` by whoever opens it",
     ),
     (
+        "crates/conducting/src/unsaid.rs",
+        "let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());",
+        1,
+        "the last run of a failure whose word a conductor kept as owed, read for its id alone, which its line in \
+         the project's channel opens once it is said (`about_run`): the run itself is read through `handed::run` \
+         by whoever opens it",
+    ),
+    (
         "crates/served/src/named.rs",
         "let older = app.engine.run(whole).await.ok();",
         1,

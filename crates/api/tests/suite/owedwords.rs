@@ -73,7 +73,8 @@ fn texts_gone(data: &Path, ids: &[String]) {
 
 /// What was decided of each of `ids`, counted by what it was.
 pub(crate) async fn decided(rig: &Rig, ids: &[String]) -> std::collections::BTreeMap<String, usize> {
-    let all = rig.read("/api/processes?project=shop&roots=true&limit=0").await;
+    // Past the 500 a list hands out where it is asked for all: the project's conductor is listed beside them.
+    let all = rig.read("/api/processes?project=shop&roots=true&limit=2000").await;
     let mut by = std::collections::BTreeMap::new();
     let ours = |one: &&Value| one["id"].as_str().is_some_and(|id| ids.iter().any(|ours| ours == id));
     for one in all["instances"].as_array().unwrap().iter().filter(ours) {
