@@ -104,8 +104,8 @@ fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_ea
 
 #[test]
 fn a_conductor_of_version_seven_keeps_a_word_it_could_not_say_as_owed_and_hears_itself_added_to_a_channel() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, "7");
+    let conductor = conducts::owing::behaviour();
+    assert_eq!(conductor.meta().version, conducts::SEVENTH);
     conductor.meta().check_cases(&conductor).unwrap();
     let joined = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("joined")).unwrap();
     assert_eq!(joined.on, "channel.joined");
@@ -115,4 +115,21 @@ fn a_conductor_of_version_seven_keeps_a_word_it_could_not_say_as_owed_and_hears_
     let sixth = conducts::grouped::behaviour();
     assert!(!sixth.meta().takes.iter().any(|one| one.name == conducts::owing::KEEPS_UNSAID));
     assert!(!sixth.meta().hears.iter().any(|one| one.name.as_deref() == Some("joined")));
+}
+
+#[test]
+fn a_conductor_of_version_eight_takes_up_what_it_owes_a_page_at_a_time_and_hears_that_more_is_owed() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, "8");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let owing = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("owing")).unwrap();
+    assert_eq!((owing.on.as_str(), owing.scope.as_deref()), ("process.owing", Some("own")));
+    assert!(conductor.meta().does.iter().any(|one| one == conducts::paged::MORE));
+    let page = conductor.meta().takes.iter().find(|one| one.name == conducts::paged::PAGE).unwrap();
+    assert_eq!(page.default, Some(serde_json::json!(50)));
+    // A page of the most a page may be, three decisions each and the reads beside, stays under a run's ceiling.
+    const { assert!(80 * 3 + 16 <= behaviour::MOST_DECIDED) };
+    // Version 7 takes no page, so it reads everything it owes at once.
+    let seventh = conducts::owing::behaviour();
+    assert!(!seventh.meta().takes.iter().any(|one| one.name == conducts::paged::PAGE));
 }

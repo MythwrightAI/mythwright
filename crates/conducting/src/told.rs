@@ -229,15 +229,18 @@ impl Conducting {
     /// What `me` owes deciding, the oldest first: failures it looks after,
     /// those of its place a conductor no longer live looked after, and those
     /// nothing looked after since conductors first ran here; for the
-    /// factory's, also each project's conductor that failed. Each the newest
-    /// failure of its key, with what is decided by: whether it had stood,
-    /// and whether a newer one is under its key.
+    /// factory's, also each project's conductor that failed. Each with what
+    /// is decided by: whether it had stood, and whether a newer one is under
+    /// its key. At most `page` of them where one is said, and whether more
+    /// are owed than that: what is not handed now is kept by the runner,
+    /// undecided, for the next page.
     pub(crate) async fn failures(
         &self,
         engine: &Engine,
         project: Option<&str>,
         me: &ProcessInfo,
-    ) -> kernel::Result<Vec<Value>> {
+        page: Option<usize>,
+    ) -> kernel::Result<(Vec<Value>, bool)> {
         let mut rows = engine.undecided_of(&me.id).await?;
         rows.extend(engine.undecided_left(project).await?);
         if project.is_none() {
@@ -248,36 +251,50 @@ impl Conducting {
         if let Some(since) = self.since.get() {
             rows.extend(engine.unlooked(project, *since).await?);
         }
-        let mut seen: Vec<String> = Vec::new();
+        rows.sort_by_key(|row| row.updated);
+        let mut seen = std::collections::HashSet::new();
         let mut owed = Vec::new();
+        let mut more = false;
+        // The processes of each project, read once however many of its failures are handed: what a newer one under a
+        // key is looked for in.
+        let mut of_project: std::collections::HashMap<Option<String>, Vec<ProcessInfo>> =
+            std::collections::HashMap::new();
         for row in rows {
-            if seen.contains(&row.id) || self.found(engine, me, &row).await.is_err() {
+            if !seen.insert(row.id.clone()) || self.found(engine, me, &row).await.is_err() {
                 continue;
             }
-            seen.push(row.id.clone());
-            let filter = ProcessFilter {
-                project: row.project.clone(),
-                roots_only: true,
-                limit: 100_000,
-                ..ProcessFilter::default()
-            };
+            if page.is_some_and(|page| owed.len() >= page) {
+                more = true;
+                break;
+            }
             // A conductor is always followed by a newer one under its key, applied in its place: that is no
             // reason to let its failure be.
-            let newer = !a_conductor(&row)
-                && engine.processes(filter).await?.iter().any(|one| {
+            let newer = if a_conductor(&row) {
+                false
+            } else {
+                if !of_project.contains_key(&row.project) {
+                    let filter = ProcessFilter {
+                        project: row.project.clone(),
+                        roots_only: true,
+                        limit: 100_000,
+                        ..ProcessFilter::default()
+                    };
+                    of_project.insert(row.project.clone(), engine.processes(filter).await?);
+                }
+                of_project.get(&row.project).into_iter().flatten().any(|one| {
                     one.key == row.key
                         && one.project == row.project
                         && one.id != row.id
                         && one.created > row.created
-                });
+                })
+            };
             let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());
             owed.push(json!({
                 "instance": row.id, "name": row.key, "project": row.project, "updated": row.updated,
                 "stood": engine.ever_stood(&row.id).await?, "newer": newer, "run": run,
             }));
         }
-        owed.sort_by_key(|one| one["updated"].as_i64().unwrap_or_default());
-        Ok(owed)
+        Ok((owed, more))
     }
 
     /// Writes what `me` decided of the failure `id` ([`process.decided`]).

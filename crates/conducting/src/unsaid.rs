@@ -58,8 +58,14 @@ impl Conducting {
     /// first, each with its `instance`, `name` and the `run` that failed;
     /// none while it may not speak where they are said, since nothing
     /// would be said of them yet. Those a conductor no longer live kept are
-    /// its own too, as what that one left undecided is.
-    pub(crate) async fn unsaid(&self, engine: &Engine, me: &ProcessInfo) -> Result<Vec<Value>> {
+    /// its own too, as what that one left undecided is. At most `page` where
+    /// one is said, and whether more are owed than that.
+    pub(crate) async fn unsaid(
+        &self,
+        engine: &Engine,
+        me: &ProcessInfo,
+        page: Option<usize>,
+    ) -> Result<(Vec<Value>, bool)> {
         let project = me.project.as_deref();
         let mut rows = engine.decided_in(project, UNSAID).await?;
         if project.is_none() {
@@ -67,6 +73,7 @@ impl Conducting {
                 rows.extend(engine.decided_in(Some(&one.id), UNSAID).await?.into_iter().filter(a_conductor));
             }
         }
+        rows.sort_by_key(|row| row.created);
         let mut owed = Vec::new();
         for row in rows {
             let place = row.project.as_deref().filter(|_| !a_conductor(&row));
@@ -75,10 +82,39 @@ impl Conducting {
             {
                 continue;
             }
+            if page.is_some_and(|page| owed.len() >= page) {
+                return Ok((owed, true));
+            }
             let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());
-            owed.push(json!({ "instance": row.id, "name": row.key, "run": run, "created": row.created }));
+            owed.push(json!({ "instance": row.id, "name": row.key, "run": run }));
         }
-        owed.sort_by_key(|one| one["created"].as_i64().unwrap_or_default());
-        Ok(owed)
+        Ok((owed, false))
     }
+}
+
+/// What a conductor asks once it has done a page of what it owes and more is
+/// owed ([`conductor.more`]): `process.owing`, which it hears as its own, so
+/// that the next page is a run of its own, never past a run's ceiling.
+pub fn register(registry: &mut runner::Registry, conducting: &Conducting) {
+    use behaviour::ActionSpec;
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "conductor.more",
+            "Say that the conductor asking has done a page of what it owes and more is owed (`process.owing`), which \
+             it hears as its own and takes the next page up in a run of its own. Only the installed conductor.",
+        )
+        .output("said", "that it was said"),
+        move |cx, _| -> kernel::BoxFut<'static, runner::ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                let said = json!({ "conductor": me.id, "project": me.project });
+                // Said in the journal that keeps its place's events, where it hears its own.
+                let journal = cx.engine().journal().of(cx.project());
+                journal.emit(crate::events::OWING, cx.source(), said).await.map_err(crate::actions::failed)?;
+                Ok(json!({ "said": true }))
+            })
+        },
+    );
 }

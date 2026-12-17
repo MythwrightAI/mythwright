@@ -67,6 +67,7 @@ page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
 page actions/conductor.ensure.md
+page actions/conductor.more.md
 page actions/conductor.reply.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
@@ -617,6 +618,7 @@ page events/pipeline.due.md
 page events/poll.failed.md
 page events/process.adopted.md
 page events/process.let_be.md
+page events/process.owing.md
 page events/process.taken_over.md
 page events/process.told.md
 page events/process.unsaid.md

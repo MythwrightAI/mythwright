@@ -9,7 +9,9 @@
 //! played by `msglong.rs`), and is to do here, where no agent asks, what 5
 //! did. And 7 raced against 6: 7 is 6 that keeps a word it could not say
 //! in its channel as owed (`owedwords.rs` plays that), and is to do here,
-//! where every word can be said, what 6 did.
+//! where every word can be said, what 6 did. And 8 raced against 7: 8 is 7
+//! that takes up what it owes a page at a time (`owedpages.rs` plays that),
+//! and is to do here, where it owes less than a page, what 7 did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -158,9 +160,22 @@ async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besid
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_eight_does_what_version_seven_did_where_it_owes_less_than_a_page() {
+    let seven = played("api-conducted-7", Some(behaviours::conducts::SEVENTH)).await;
+    let eight = played("api-conducted-8", None).await;
+    assert_eq!(seven["versions"], json!(["7", "7"]), "{seven}");
+    assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
+    let (mut seven, mut eight) = (seven, eight);
+    for each in [&mut seven, &mut eight] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(seven, eight, "7 came to {seven}, 8 to {eight}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_seven_does_what_version_six_did_where_every_word_can_be_said() {
     let six = played("api-conducted-6", Some(behaviours::conducts::SIXTH)).await;
-    let seven = played("api-conducted-7", None).await;
+    let seven = played("api-conducted-7", Some(behaviours::conducts::SEVENTH)).await;
     assert_eq!(six["versions"], json!(["6", "6"]), "{six}");
     assert_eq!(seven["versions"], json!(["7", "7"]), "{seven}");
     let (mut six, mut seven) = (six, seven);

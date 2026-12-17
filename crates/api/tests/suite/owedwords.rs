@@ -17,13 +17,16 @@ use crate::watched::said_in_the_shop;
 /// How many fail at once, as the analysts played it.
 const MANY: usize = 500;
 
-/// A factory with the project Shop and its channel, the shop's conductor no member of it (nothing has spoken
-/// there for the project), and `many` counters of it that stood, made to fail together as the daemon starts.
-async fn failing_unheard(label: &str, many: usize) -> (Rig, Vec<String>, u64) {
+/// A factory with the project Shop and its channel, the shop's conductor a member of it where `heard` (its bot has
+/// spoken there) and otherwise not, and `many` counters of it that stood, made to fail together as the daemon starts.
+pub(crate) async fn failing(label: &str, many: usize, heard: bool) -> (Rig, Vec<String>, u64) {
     let (mut rig, data) = crate::apart::rig(label).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     conducted(&rig, "shop").await;
+    if heard {
+        crate::projectbots::said_by_a_step(&rig, "shop", Some("shop"), "The shop is open.").await;
+    }
     let mut ids = Vec::new();
     for nth in 0..many {
         let asked = json!({ "source": crate::apart::COUNTER, "project": "shop", "key": format!("counter-{nth}"), "wait": true });
@@ -69,7 +72,7 @@ fn texts_gone(data: &Path, ids: &[String]) {
 }
 
 /// What was decided of each of `ids`, counted by what it was.
-async fn decided(rig: &Rig, ids: &[String]) -> std::collections::BTreeMap<String, usize> {
+pub(crate) async fn decided(rig: &Rig, ids: &[String]) -> std::collections::BTreeMap<String, usize> {
     let all = rig.read("/api/processes?project=shop&roots=true&limit=0").await;
     let mut by = std::collections::BTreeMap::new();
     let ours = |one: &&Value| one["id"].as_str().is_some_and(|id| ids.iter().any(|ours| ours == id));
@@ -80,7 +83,7 @@ async fn decided(rig: &Rig, ids: &[String]) -> std::collections::BTreeMap<String
 }
 
 /// How many of `ids` a line in an inbox was told about since `mark`.
-async fn inbox_lines(rig: &Rig, ids: &[String], mark: u64) -> usize {
+pub(crate) async fn inbox_lines(rig: &Rig, ids: &[String], mark: u64) -> usize {
     let query = journal::EventQuery { topics: "inbox.told".into(), limit: 10_000, ..Default::default() };
     let told: Vec<Value> =
         rig.said(query).await.into_iter().filter(|event| event.seq > mark).map(|event| event.data).collect();
@@ -90,7 +93,7 @@ async fn inbox_lines(rig: &Rig, ids: &[String], mark: u64) -> usize {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn many_failures_whose_word_could_not_be_said_in_the_channel_are_kept_as_owed_and_none_is_marked_told()
 {
-    let (rig, ids, mark) = failing_unheard("owed-many", MANY).await;
+    let (rig, ids, mark) = failing("owed-many", MANY, false).await;
     // Every failure decided, one way or the other: as long as each comes within a wait of nothing said, however
     // long all of them take on a crowded machine.
     let mut follow = rig.follow_after(mark, "process.told,process.unsaid");
@@ -117,7 +120,7 @@ async fn many_failures_whose_word_could_not_be_said_in_the_channel_are_kept_as_o
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_word_kept_as_owed_is_said_and_told_once_the_conductor_is_added_to_the_channel_and_never_again() {
-    let (mut rig, ids, mark) = failing_unheard("owed-said", 3).await;
+    let (mut rig, ids, mark) = failing("owed-said", 3, false).await;
     rig.count("process.unsaid", 3).await;
     assert!(said_in_the_shop(&rig, mark).await.is_empty());
     // The project's bot speaks in its channel, and its conductor is a member of it from then.

@@ -26,12 +26,15 @@ use crate::stepped::{Stands, Steps, ended, takes};
 
 pub mod grouped;
 pub mod owing;
+pub mod paged;
 pub mod policy;
 
-pub use owing::behaviour;
+pub use paged::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = owing::VERSION;
+pub const VERSION: &str = paged::VERSION;
+/// Version 7, which took up everything it owed in one run, past its ceiling of decisions where that was much.
+pub const SEVENTH: &str = owing::VERSION;
 /// Version 6, which marked a failure told whose word it could not say in its channel.
 pub const SIXTH: &str = grouped::VERSION;
 /// Version 5, which said nothing of an agent's long list of choices under no heading.
@@ -378,6 +381,10 @@ fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
     if keeps {
         owing::said_owed(steps, owed)?;
     }
+    // A page done and more owed: asked for, so the next page is a run of its own (version 8).
+    if steps.int(paged::PAGE) > 0 && owed["more"] == true {
+        steps.step("more", paged::MORE, json!({}))?;
+    }
     Some(())
 }
 
@@ -411,9 +418,12 @@ pub fn next_was(view: &View) -> Value {
 }
 
 /// What it owes, read: what to take up, and for the factory's what each
-/// project's conductor comes to.
+/// project's conductor comes to. A page of it where it takes a page at a
+/// time (`page`, from version 8).
 fn owed(steps: &mut Steps) -> Option<Value> {
-    let did = steps.must("owed", "process.owed", json!({}))?;
+    let page = steps.int(paged::PAGE);
+    let with = if page > 0 { json!({ "page": page }) } else { json!({}) };
+    let did = steps.must("owed", "process.owed", with)?;
     Some(did.out)
 }
 

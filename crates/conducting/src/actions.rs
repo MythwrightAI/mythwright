@@ -18,6 +18,10 @@ use serde_json::{Value, json};
 use crate::Conducting;
 use crate::answer::live;
 
+/// The most failures a page of `process.owed` hands: a run decides three things of each (say, tell, decide), and a
+/// few beside, under its ceiling of decisions (`behaviour::MOST_DECIDED`).
+pub const MOST_PAGE: usize = (behaviour::MOST_DECIDED - 16) / 3;
+
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     let it = conducting.clone();
     registry.add_fn(
@@ -28,20 +32,30 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
              conductor that nothing live looks after, every project, those with no conductor, and the projects that \
              are gone whose conductor or what keeps their runs is live. Writes nothing.",
         )
+        .arg(
+            "page",
+            T::Number,
+            "at most so many failures handed at once, of those to decide and those whose word is owed together, the \
+             oldest first; the rest are kept, undecided, for the next page (`more`). At most 80, so that a run that \
+             decides three things of each stays under its ceiling of decisions. All of them where none is said",
+        )
         .output("adopt", "the processes to take up, by id")
         .output("projects", "every project, by id (the factory's only)")
         .output("unconducted", "the projects with no live conductor (the factory's only)")
         .output("gone", "the projects that are gone whose conductor, or what keeps their runs, is live (the factory's only)")
         .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
         .output("unsaid", "the failures whose word in the channel was kept as owed, now that it may be said there, each with its `instance`, `name` and the `run` that failed")
+        .output("more", "whether more is owed than the page handed: what is to be asked for next")
         .output("greet", "what the factory's owes saying once ever in its own channel: `greeting` on a new factory, `note` on one from before, nothing once either is said (the factory's only)")
         .idempotent()
         .deciding(),
-        move |cx, _| -> BoxFut<'static, ActionResult> {
+        move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
-                let owed = it.owed(&cx, &me).await.map_err(failed)?;
+                let page = args.get("page").and_then(Value::as_u64).filter(|page| *page > 0);
+                let page = page.map(|page| (page as usize).min(MOST_PAGE));
+                let owed = it.owed(&cx, &me, page).await.map_err(failed)?;
                 let held = if cx.project().is_none() { it.held.lock().expect("held lock").take() } else { None };
                 if let Some((reached, go)) = held {
                     reached.cancel();
@@ -174,7 +188,7 @@ impl Conducting {
     }
 
     /// What `me` owes ([`process.owed`]).
-    async fn owed(&self, cx: &ActionCx, me: &ProcessInfo) -> kernel::Result<Value> {
+    async fn owed(&self, cx: &ActionCx, me: &ProcessInfo, page: Option<usize>) -> kernel::Result<Value> {
         let project = cx.project();
         // A project gone, or in the Trash, has its conductor stopped by the factory's, which may come after it
         // hears what failed there (the daemon stopped between the two, train 91): until then it owes nothing,
@@ -190,10 +204,13 @@ impl Conducting {
                 adopt.push(one.id);
             }
         }
-        let owed = self.failures(cx.engine(), project, me).await?;
-        let unsaid = self.unsaid(cx.engine(), me).await?;
+        // A page of what failed at a time, where the conductor asks for one: what it owes beyond that, the runner keeps.
+        let (owed, more) = self.failures(cx.engine(), project, me, page).await?;
+        let (unsaid, beyond) =
+            self.unsaid(cx.engine(), me, page.map(|page| page.saturating_sub(owed.len()))).await?;
+        let more = more || beyond;
         if project.is_some() {
-            return Ok(json!({ "adopt": adopt, "owed": owed, "unsaid": unsaid }));
+            return Ok(json!({ "adopt": adopt, "owed": owed, "unsaid": unsaid, "more": more }));
         }
         let conductors: Vec<ProcessInfo> =
             live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
@@ -218,7 +235,7 @@ impl Conducting {
         }
         let greet = self.greet_owed().await?;
         Ok(json!({
-            "adopt": adopt, "owed": owed, "unsaid": unsaid, "projects": projects, "unconducted": unconducted, "gone": gone,
+            "adopt": adopt, "owed": owed, "unsaid": unsaid, "more": more, "projects": projects, "unconducted": unconducted, "gone": gone,
             "greet": greet,
         }))
     }

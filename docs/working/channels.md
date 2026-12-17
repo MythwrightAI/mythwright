@@ -598,6 +598,11 @@ value said as `null` (`usual`) is said no more.
   (`Store::decide_again`). Its setting `keep_unsaid` (true) turns it off.
   A project with no such channel has nowhere to say it: the inbox line is
   the word, and the failure is told. `owedwords.rs` plays 500 at once.
+- **A page at a time.** `std/conductor` 8 asks `process.owed` for at most
+  its `page` of failures (50; at most 80), to decide and owed together,
+  the oldest first. The rest stay undecided rows. With more owed, it says
+  `process.owing` last and hears it, so each page is a run of its own,
+  under the 256 decisions a run may make. `owedpages.rs` plays 500.
 
 ### The factory's conductor's channel, and offers (card 860, C8)
 
