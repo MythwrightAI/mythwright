@@ -35,5 +35,5 @@ export function bookmarkOfNode(node: Doc): Bookmark | null {
   return { url, words, summary: title };
 }
 
-/** Whether a block of the document drawn is a bookmark, where it stands at the top. */
+/** Whether a block of the document drawn is a bookmark, where it stands at the top of the document or of a part of a layout block (`drawn.ts`, `holdsWords`). */
 export const isBookmark = (node: Doc, top: boolean): boolean => top && bookmarkOfNode(node) !== null;

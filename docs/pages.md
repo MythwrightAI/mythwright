@@ -756,7 +756,12 @@ A link to `https://…` is drawn with its site's small icon. A paragraph that
 is nothing but one such link is a **bookmark**, drawn as a card. The card
 shows the site's icon and name, the article's date where its page gives one,
 its headline, a line of summary and its picture. The writer's link title,
-where given, stands over the page's own. A run of bookmarks is a feed.
+where given, stands over the page's own. A run of bookmarks is a feed,
+two cards to a line where what holds it is wide enough.
+
+A bookmark works the same inside a tab of a tabs block, a section, a column
+or a card, as at the page's top. A column narrower than two cards shows its
+feed one card to a line.
 
 When and how that is fetched is in [What is fetched from the
 web](#what-is-fetched-from-the-web).

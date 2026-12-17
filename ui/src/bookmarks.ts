@@ -3,10 +3,16 @@
 // links' icons (`siteicons.ts`); a list of them is a feed. Which paragraph is one is read as the daemon reads it
 // (`kernel::bookmarks`), case for case (`bookmarkcases.json`). With the setting off, or before the page was fetched, a
 // bookmark is a plain card of its link's words. Pure: what the factory kept of each is read by `bookmarkskept.ts`.
+//
+// What a layout block holds is the page's words too: a paragraph alone in a tab of a tabs block, a section, a column or
+// a card is a bookmark as one at the top is, drawn where it stands (`prosedrawn.ts`, and in the editor
+// `write/bookmarked.ts`) and fetched by the daemon alike.
 
+import { layoutOf } from './layouts.ts';
 import { read, saidOf, spans } from './prose.ts';
-import type { Span } from './prose.ts';
+import type { Block, Span } from './prose.ts';
 import { siteOf } from './siteof.ts';
+import { isTabs, tabsOf } from './tabsblock.ts';
 
 /** One bookmark: the address, the words of the link, and the summary its title says, where it says one. */
 export interface Bookmark {
@@ -74,7 +80,26 @@ export function bookmarkOfLine(line: string): Bookmark | null {
   return line.includes('\n') ? null : bookmarkOfSpans(spans(line.trim()));
 }
 
-/** The bookmarks of a text, in the order they stand. */
+/** The bookmarks of a text, in the order they stand: at its top, and in what its layout blocks hold. */
 export function held(body: string): Bookmark[] {
-  return read(body).flatMap((block) => (block.is === 'text' ? (bookmarkPieces(block.spans) ?? []).flatMap((piece) => ('bookmark' in piece ? [piece.bookmark] : [])) : []));
+  return heldIn(read(body), false);
+}
+
+/** The bookmarks of blocks, and of what each that holds words holds, as the page draws them; tabs in a tab are their code. */
+function heldIn(blocks: Block[], inTab: boolean): Bookmark[] {
+  return blocks.flatMap((block): Bookmark[] => {
+    if (block.is === 'text') return (bookmarkPieces(block.spans) ?? []).flatMap((piece) => ('bookmark' in piece ? [piece.bookmark] : []));
+    if (block.is !== 'code') return [];
+    const { lang, text } = block;
+    if (isTabs(block)) {
+      const found = inTab ? null : tabsOf(text);
+      return found && 'tabs' in found ? found.tabs.flatMap((tab) => heldIn(tab.blocks, true)) : [];
+    }
+    if (lang !== 'section' && lang !== 'columns' && lang !== 'cards') return [];
+    const found = layoutOf(lang, text);
+    if (!('layout' in found)) return [];
+    const { layout } = found;
+    const texts = layout.is === 'section' ? [layout.text] : layout.is === 'columns' ? layout.columns : layout.is === 'cards' ? layout.cards : [];
+    return texts.flatMap((text) => heldIn(read(text), false));
+  });
 }

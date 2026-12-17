@@ -4,7 +4,9 @@
 //! client reads a bookmark the same way, case for case (`ui/src/bookmarkcases.json`, `ui/src/bookmarks.ts`).
 //!
 //! **A bookmark** is a paragraph at the top of a page that is nothing but one link to an address outside, over `http`
-//! or `https`, as a person writes one or a blueprint does (LifeOS's daily note, `bookmarkLine`):
+//! or `https`, as a person writes one or a blueprint does (LifeOS's daily note, `bookmarkLine`). The words a layout block
+//! holds are the page's too ([`HOLDERS`]): a paragraph alone in a tab, a section, a column or a card is one as well,
+//! the block's marks, its keys and the lines that part its columns standing at its edges.
 //!
 //! ```text
 //! [What it is called](https://example.com/article "What the reader made of it")
@@ -46,28 +48,102 @@ pub const PICTURE_MOST: usize = 2 * 1024 * 1024;
 /// The longest a headline, a summary or a site's name is kept.
 const LONGEST: usize = 300;
 
+/// The blocks whose words are a page's own words, read for bookmarks as the page's top is: a tabs block's tabs (but in a
+/// tab, where tabs are shown as their code), a section, and the columns and cards of a block of them, as the client types
+/// them in place (`ui/src/laidframe.ts`).
+pub const HOLDERS: &[&str] = &["tabs", "section", "columns", "cards"];
+
+/// What a line of a page is, read for its bookmarks.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lined {
+    /// The page's words, at its top or in a block that holds them.
+    Words,
+    /// What a paragraph ends at in a block that holds words: its marks, its keys, a line that parts two columns.
+    Edge,
+    /// A block of code, its marks with it.
+    Code,
+}
+
+/// A block of code or a block that holds words, open: its mark, how long, and its language where it holds words.
+struct Open<'a> {
+    mark: char,
+    long: usize,
+    holds: Option<&'a str>,
+    /// Whether its keys (`background: …`, `id: …`) may still stand, at its top.
+    head: bool,
+}
+
+/// What each line of `lines` is.
+fn lined(lines: &[&str]) -> Vec<Lined> {
+    let mut open: Vec<Open<'_>> = Vec::new();
+    let mut kinds = Vec::with_capacity(lines.len());
+    for line in lines {
+        let trimmed = line.trim_start();
+        let opens = fence_of(trimmed);
+        let top = open.last();
+        if let Some(code) = top.filter(|top| top.holds.is_none()) {
+            if opens.is_some_and(|(one, length)| one == code.mark && length >= code.long) {
+                open.pop();
+            }
+            kinds.push(Lined::Code);
+            continue;
+        }
+        if let Some((mark, long)) = opens {
+            let after = trimmed.trim_start_matches(mark).trim();
+            if top.is_some_and(|top| top.mark == mark && long >= top.long && after.is_empty()) {
+                open.pop();
+                kinds.push(Lined::Edge);
+                continue;
+            }
+            let language = after.split_whitespace().next().unwrap_or_default();
+            // Tabs in a tab are shown as their code (`paged::topics::tabs`).
+            let holds = HOLDERS
+                .iter()
+                .find(|one| language.eq_ignore_ascii_case(one))
+                .copied()
+                .filter(|one| *one != "tabs" || top.is_none_or(|top| top.holds != Some("tabs")));
+            open.push(Open { mark, long, holds, head: holds.is_some_and(|one| one != "tabs") });
+            kinds.push(if holds.is_some() { Lined::Edge } else { Lined::Code });
+            continue;
+        }
+        if let Some(holder) = open.last_mut() {
+            if holder.head && head_key(line) {
+                kinds.push(Lined::Edge);
+                continue;
+            }
+            holder.head = false;
+            if matches!(holder.holds, Some("columns" | "cards")) && line.trim() == "---" {
+                kinds.push(Lined::Edge);
+                continue;
+            }
+        }
+        kinds.push(Lined::Words);
+    }
+    kinds
+}
+
+/// Whether a line is a key at the top of a block that holds words: its id, or a key of its style.
+fn head_key(line: &str) -> bool {
+    let Some((key, value)) = line.trim().split_once(':') else { return false };
+    let named = !key.is_empty() && key.chars().all(|one| one.is_ascii_alphanumeric() || "._-".contains(one));
+    named
+        && (value.is_empty() || value.starts_with([' ', '\t']))
+        && (key == "id" || crate::topics::styled::is_style_key(key))
+}
+
 /// The bookmarks of `body`, in the order they stand.
 pub fn held(body: &str) -> Vec<Bookmark> {
     let lines: Vec<&str> = body.lines().collect();
+    let kinds = lined(&lines);
     let mut found = Vec::new();
-    let mut fence: Option<(char, usize)> = None;
+    // Apart from what is round it: a blank line, a heading, the edge of the text or of the block it is in, on each side.
+    let apart = |at: Option<usize>| {
+        at.and_then(|at| lines.get(at).zip(kinds.get(at))).is_none_or(|(line, kind)| {
+            *kind == Lined::Edge || (*kind == Lined::Words && (line.trim().is_empty() || heading(line)))
+        })
+    };
     for (nth, line) in lines.iter().enumerate() {
-        let trimmed = line.trim_start();
-        let opens = fence_of(trimmed);
-        if let Some((mark, long)) = fence {
-            if opens.is_some_and(|(one, length)| one == mark && length >= long) {
-                fence = None;
-            }
-            continue;
-        }
-        if opens.is_some() {
-            fence = opens;
-            continue;
-        }
-        // Apart from what is round it: a blank line, a heading or the text's edge on each side.
-        let apart = |at: Option<&&str>| at.is_none_or(|line| line.trim().is_empty() || heading(line));
-        let alone =
-            apart(nth.checked_sub(1).and_then(|before| lines.get(before))) && apart(lines.get(nth + 1));
+        let alone = kinds[nth] == Lined::Words && apart(nth.checked_sub(1)) && apart(Some(nth + 1));
         if alone && !line.starts_with([' ', '\t']) {
             found.extend(linked_alone(line.trim_end()));
         }

@@ -39,11 +39,18 @@ import { notDrawnSaid } from '../diagrams.ts';
 import { REWRITE } from '../drawnwords.ts';
 import { cellStart } from '../tables.ts';
 
+/**
+ * Whether what a node holds stands as the document's top does: the document, and a part of a layout block typed in
+ * place (a tab, a section, a column or a card: `layout_part`), whose words are the page's (`bookmarks.ts`).
+ */
+export const holdsWords = (node: Doc | null | undefined): boolean => node?.type.name === 'doc' || node?.type.name === 'layout_part';
+
 /** What draws a block of the document as the page read draws it. */
 export interface Drawing {
   /**
    * What a block is drawn as: `table`, the language of a block of code drawn as something else, or `bookmark`; nothing
-   * for a block that is its text. `top`: whether it stands at the top of the document, in nothing else.
+   * for a block that is its text. `top`: whether it stands at the top of the document or of what a layout block holds
+   * (a tab, a section, a column or a card: `holdsWords`), in nothing else.
    */
   kindOf(node: Doc, top: boolean): string | null;
   /**
@@ -112,7 +119,7 @@ function touches(state: EditorState, pos: number, node: Doc): boolean {
 /** Where the drawn block the selection chooses whole begins, where it chooses one. */
 function chosenAt(state: EditorState, drawing: Drawing): number | null {
   const { selection } = state;
-  return selection instanceof NodeSelection && selection.node.isTextblock && drawing.kindOf(selection.node, selection.$from.depth === 0) ? selection.from : null;
+  return selection instanceof NodeSelection && selection.node.isTextblock && drawing.kindOf(selection.node, holdsWords(selection.$from.parent)) ? selection.from : null;
 }
 
 /** Whether the block at `pos` is being written: its text was asked for, the editor has the keyboard, and the selection is in it. */
@@ -210,7 +217,7 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
   const drawn: Decoration[] = [];
   state.doc.descendants((node, pos, parent) => {
     if (!node.isTextblock) return true;
-    const kind = drawing.kindOf(node, parent === state.doc);
+    const kind = drawing.kindOf(node, holdsWords(parent));
     if (!kind) return false;
     const text = drawing.textOf?.(node, kind, state.doc, pos) ?? node.textContent;
     const written = writing(state, was, pos, node);
@@ -323,7 +330,7 @@ function closeAt(view: EditorView, pos: number): void {
 function besideAt(state: EditorState, edge: number, by: 1 | -1, drawing: Drawing): number | null {
   const $edge = state.doc.resolve(edge);
   const next = by > 0 ? $edge.nodeAfter : $edge.nodeBefore;
-  if (!next?.isTextblock || !drawing.kindOf(next, $edge.depth === 0)) return null;
+  if (!next?.isTextblock || !drawing.kindOf(next, holdsWords($edge.parent))) return null;
   return by > 0 ? edge : edge - next.nodeSize;
 }
 
@@ -336,7 +343,7 @@ function past(state: EditorState, from: number, to: number, by: 1 | -1, drawing:
   if (!next) return null;
   // Into the text of a drawn block deeper down (a list's item): chosen whole too.
   const $at = next.$head;
-  if ($at.parent.isTextblock && drawing.kindOf($at.parent, $at.depth === 1)) return NodeSelection.create(state.doc, $at.before());
+  if ($at.parent.isTextblock && drawing.kindOf($at.parent, holdsWords($at.node($at.depth - 1)))) return NodeSelection.create(state.doc, $at.before());
   return next;
 }
 
@@ -352,7 +359,7 @@ function aimedAt(state: EditorState, drawing: Drawing): { pos: number; open: boo
   const { $head } = state.selection;
   if (!$head.parent.isTextblock) return null;
   const own = $head.before();
-  if (drawing.kindOf($head.parent, $head.depth === 1)) return { pos: own, open: plugin.open === own };
+  if (drawing.kindOf($head.parent, holdsWords($head.node($head.depth - 1)))) return { pos: own, open: plugin.open === own };
   const after = besideAt(state, $head.after(), 1, drawing);
   if (after !== null) return { pos: after, open: false };
   const before = besideAt(state, own, -1, drawing);
@@ -377,7 +384,7 @@ export function drawnTextAt(view: EditorView, pos: number): (() => void) | null 
   const drawing = plugin && drawingOf.get(plugin);
   const node = view.state.doc.nodeAt(pos);
   if (!drawing || !node?.isTextblock || key.getState(view.state)?.open === pos) return null;
-  return drawing.kindOf(node, view.state.doc.resolve(pos).depth === 0) ? () => openAt(view, pos) : null;
+  return drawing.kindOf(node, holdsWords(view.state.doc.resolve(pos).parent)) ? () => openAt(view, pos) : null;
 }
 
 /** The arrows, by which way they go, and towards the start (-1) or the end (1). */
@@ -408,7 +415,7 @@ export function drawnAsRead(drawing: Drawing): Plugin<Drawn> {
     const { selection } = state;
     if (!plugin?.focused || selection instanceof NodeSelection) return null;
     const { $from, $to } = selection;
-    if ($from.parent !== $to.parent || !$from.parent.isTextblock || !drawing.kindOf($from.parent, $from.depth === 1)) return null;
+    if ($from.parent !== $to.parent || !$from.parent.isTextblock || !drawing.kindOf($from.parent, holdsWords($from.node($from.depth - 1)))) return null;
     const pos = $from.before();
     if (plugin.open === pos) return null;
     const back = was?.mapping.invert().mapResult(pos, 1);

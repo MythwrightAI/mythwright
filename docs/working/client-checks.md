@@ -685,6 +685,7 @@ itself.
 | `linkclicks.mjs` | A page's links as Notion has them (cards 963, 964, 966). |
 | `articles.mjs` | A link read in the drawer; a click on a page's link, Open beside chosen (card 966). |
 | `bookmarks.mjs` | A daily note as LifeOS writes one, each pick a paragraph that is only its link with the reader's line as its title (card 967). |
+| `bookmarkholders.mjs` | A daily note whose Articles are a tab of a tabs block, beside a column and a section holding bookmarks too. |
 | `framecaption.mjs` | A daily note's line that only links a project's page, drawn as the page in a frame with the link's words as caption (card 1016). |
 | `linkbeside.mjs` | A daily note that is a library's document written by a blueprint through the runner's file action, nobody's edit (card 1018). |
 | `pasteas.mjs` | An address from a site on the loopback pasted on an empty line of a daily note (a library's document a person writes) (card 1217). |
