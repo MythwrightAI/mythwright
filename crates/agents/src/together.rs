@@ -474,6 +474,16 @@ impl Agents {
         }
         if !reply.refused.is_empty() {
             data["refused"] = json!(reply.refused);
+            // Each counted by what was refused: its program would have asked leave, with nobody there to give it.
+            if !found {
+                let mut each = std::collections::BTreeMap::<&str, usize>::new();
+                for word in &reply.refused {
+                    *each.entry(word.as_str()).or_default() += 1;
+                }
+                for (kind, count) in each {
+                    self.refused(&turn.slot, crate::refusals::ASKED, kind, count, Some(&turn.id)).await;
+                }
+            }
         }
         if !reply.helpers.is_empty() {
             data["helpers"] = json!(reply.helpers);

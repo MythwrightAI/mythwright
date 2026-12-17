@@ -780,6 +780,11 @@ a device's own numbers belong to no project. A run that was cancelled, its
 instance stopped or applied over, is counted and is not one that failed, and
 neither is an agent's turn that somebody called off.
 
+`agent.refused` counts what an agent was refused, never with what it asked: `{cli} metrics agent.refused
+--by source,adapter,kind`, where `source` is `asked` (its program would have
+asked leave), `scopes` (the factory refused its key) or `person` (it asked a
+person for a change).
+
 What a decision's `labels` said (or `--label` of `apply`) is split by and
 narrowed to in the same way: `{cli} metrics agent.turn --by variant --label experiment=cart-12` sets
 the variants of one experiment side by side. `--labels` lists the labels

@@ -613,7 +613,12 @@ impl Agents {
             let holds_keys = keys.variables();
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
-            let brief = self.preamble(&slot, turn.cwd.as_deref(), git, &holds_keys, &docs);
+            // Where it works as git has it, for one shown its repository: what it would otherwise ask git.
+            let head = match git {
+                Some(git) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
+                _ => None,
+            };
+            let brief = self.preamble(&slot, turn.cwd.as_deref(), git, head.as_ref(), &holds_keys, &docs);
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
                 home: &home_of_its_own,

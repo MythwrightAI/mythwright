@@ -554,6 +554,20 @@ the stand-in program (`crates/hosting/standin`).
   signs in with (kind and name, never a value), and that only others set its
   slot. Built from the slot each turn. A brief no turn owns any more is removed
   by the comment it begins with.
+- One shown its repository (behind a wall, `git` not `off`) is told the branch
+  its working folder has checked out, or that it has none, and the commit
+  (`told::head`, asked once a turn), beside who commits (the `git` word), so
+  that it does not ask git. Only where that folder is the top of a repository,
+  never one it sits inside. Played by the agents suite's `repositories.rs`.
+- What an agent is refused is counted by where it came from
+  (`agents::refusals`): `asked` (its program would have asked leave, as its
+  package says it tells), `scopes` (the daemon answered its key 403, counted
+  in `api::http::measure` by route) and `person` (an ask of a change it may
+  not make). Each is an `agent.refused` event and the `agent.refused`
+  measurement (`mw metrics agent.refused --by source,adapter,kind`), never with
+  what it asked. What a program's own sandbox or the wall refused is not seen
+  here for certain, and is not counted. Played by the API suite's
+  `refusedcounted.rs`.
 - A program's remembered conversation is kept with the kind of home it was
   held in (`home` of `agent.session`, `remembered` in `turns.rs`) and carried
   on only in that kind, and with the program that held it (`program`): an
@@ -610,6 +624,7 @@ the stand-in program (`crates/hosting/standin`).
 | `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
 | `steps.md` | asking it to list its steps (`Slot::steps`) | none |

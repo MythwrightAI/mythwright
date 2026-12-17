@@ -260,6 +260,9 @@ impl Bearing {
 pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
     let who = who_as_is(parts, app).await?;
     app.agents.worked(&who);
+    if let Some(asker) = parts.extensions.get::<crate::http::Asker>() {
+        asker.heard(&who);
+    }
     Ok(who)
 }
 

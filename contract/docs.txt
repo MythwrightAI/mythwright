@@ -390,6 +390,7 @@ page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
+page events/agent.refused.md
 page events/agent.requests.expired.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md

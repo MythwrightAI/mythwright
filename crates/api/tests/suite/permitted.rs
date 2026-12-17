@@ -84,7 +84,7 @@ fn approves() -> String {
 /// A factory with the fleet that ships in `shop`, whose worker's row
 /// says `permission`, on the two packages: the rig and where its
 /// stand-ins write.
-async fn factory(permission: &str) -> Rig {
+pub(crate) async fn factory(permission: &str) -> Rig {
     let rig = Rig::owned(Rig::with("api-permitted", |_, _| {}).await).await;
     for source in [package(&rig.dir), approves()] {
         rig.send("/api/packages", json!({ "source": source })).await;
@@ -107,7 +107,7 @@ async fn worker(rig: &Rig) -> Value {
 
 /// A card made ready and worked, come to review: its id, and the words
 /// its worker's program was started with.
-async fn worked(rig: &Rig, title: &str) -> (String, String) {
+pub(crate) async fn worked(rig: &Rig, title: &str) -> (String, String) {
     let id = add(rig, title, &[]).await;
     let before = rig.mark();
     move_card(rig, &id, "ready", None).await;

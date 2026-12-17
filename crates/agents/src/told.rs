@@ -28,6 +28,39 @@ fn written_by_the_factory() -> String {
     format!("<!-- Written by {} before each turn of `", brand::DISPLAY)
 }
 
+/// Where a turn works, as git has it: the branch checked out there, or
+/// none, and the commit it is at.
+pub(crate) struct Head {
+    pub branch: Option<String>,
+    pub tip: String,
+}
+
+/// Where `dir` is, as git has it; nothing where it is not the top of a
+/// repository with a commit (a folder inside another's repository is not
+/// its own), or git cannot say. Asked once a turn, as the daemon asks git
+/// everywhere (`kernel::git`), and never of the agent.
+pub(crate) async fn head(dir: &Path) -> Option<Head> {
+    let dir = dir.to_path_buf();
+    tokio::task::spawn_blocking(move || {
+        let said = |args: &[&str]| {
+            let out = kernel::git::git(&dir).args(args).stderr(std::process::Stdio::null()).output().ok()?;
+            out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        };
+        let found = said(&["rev-parse", "--show-toplevel", "--symbolic-full-name", "HEAD"])?;
+        let (top, checked_out) = found.split_once('\n')?;
+        let whole = |path: &Path| kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf());
+        if whole(Path::new(top.trim())) != whole(&dir) {
+            return None;
+        }
+        let tip = said(&["rev-parse", "--short", "HEAD"]).filter(|tip| !tip.is_empty())?;
+        let branch = checked_out.trim().strip_prefix("refs/heads/").map(str::to_string);
+        Some(Head { branch, tip })
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
 /// The file beside a home that says where in it the factory last wrote a
 /// brief, written from the home.
 const WRITTEN_AT: &str = "briefed";
@@ -155,6 +188,7 @@ impl Agents {
         slot: &Slot,
         cwd: Option<&str>,
         git: Option<crate::repository::Git>,
+        head: Option<&Head>,
         keys: &[String],
         docs: &str,
     ) -> String {
@@ -187,8 +221,24 @@ impl Agents {
         // take a folder that is not there, or a commit that is refused,
         // for something gone wrong: what it may do with git is its slot's
         // word, and the words for each are the file's.
+        // And, shown the repository, where it works as git has it: a branch or none, and the commit.
         let wall = match git {
-            Some(git) => format!("\n\n{}", tell(&prompts::WALL, &[("git", &tell(prompts::git(git), &[]))])),
+            Some(git) => {
+                let mut said = tell(prompts::git(git), &[]);
+                let at = match head {
+                    Some(Head { branch: Some(branch), tip }) => {
+                        tell(&prompts::GIT_ON, &[("branch", branch.as_str()), ("tip", tip.as_str())])
+                    }
+                    Some(Head { branch: None, tip }) => {
+                        tell(&prompts::GIT_UNBRANCHED, &[("tip", tip.as_str())])
+                    }
+                    None => String::new(),
+                };
+                if !at.trim().is_empty() {
+                    said = format!("{} {}", said.trim_end(), at.trim());
+                }
+                format!("\n\n{}", tell(&prompts::WALL, &[("git", &said)]))
+            }
             None => String::new(),
         };
         // Only where whoever set it up asked for it: what an agent is
