@@ -24,15 +24,18 @@ use serde_json::{Value, json};
 use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
+pub mod again;
 pub mod grouped;
 pub mod owing;
 pub mod paged;
 pub mod policy;
 
-pub use paged::behaviour;
+pub use again::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = paged::VERSION;
+pub const VERSION: &str = again::VERSION;
+/// Version 8, which gave a project whose conductor failed while the daemon ran a conductor again only at the next start.
+pub const EIGHTH: &str = paged::VERSION;
 /// Version 7, which took up everything it owed in one run, past its ceiling of decisions where that was much.
 pub const SEVENTH: &str = owing::VERSION;
 /// Version 6, which marked a failure told whose word it could not say in its channel.

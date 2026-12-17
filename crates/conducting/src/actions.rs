@@ -12,7 +12,7 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::NAME;
 use kernel::{BoxFut, Fields, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessInfo, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
@@ -93,8 +93,17 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
              conductor alone asks it. Found where it is there already.",
         )
         .required("project", T::String, "the project, by its id")
-        .output("instance", "its conductor")
+        .arg(
+            "again_most",
+            T::Int,
+            "where the project's conductors failed so many times within `again_within`, none is made now, and \
+             why is said (`held`): one that fails as it begins is not made again and again. None held, if 0 or \
+             not said",
+        )
+        .arg("again_within", T::String, "how far back failures are counted, as `10m`; ten minutes, if not said")
+        .output("instance", "its conductor; nothing where it was held")
         .output("created", "whether it was made now")
+        .output("held", "why none was made, where it was held; nothing otherwise")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
@@ -102,8 +111,25 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let me = it.installed(&cx).await?;
                 factorys(&cx, "conductor.ensure")?;
                 let project = text(&args, "project");
+                let most = args.get("again_most").and_then(Value::as_u64).unwrap_or(0);
+                if most > 0 {
+                    let within = text(&args, "again_within");
+                    let within = if within.trim().is_empty() { "10m".to_string() } else { within };
+                    let within = kernel::duration::parse(&within).map_err(ActionError::new)?;
+                    let since = cx.engine().journal().now_ms().saturating_sub(within as i64);
+                    let failed = failed_lately(cx.engine(), &project, since).await.map_err(failed)?;
+                    if failed >= most as usize {
+                        let why = format!(
+                            "the conductor of `{project}` failed {failed} times within {}: none is made again until \
+                             a person looks (`{cli} conductor {project}`), or the daemon starts again",
+                            kernel::duration::format(within),
+                            cli = brand::CLI
+                        );
+                        return Ok(json!({ "instance": null, "created": false, "held": why }));
+                    }
+                }
                 let applied = ensure(cx.engine(), &it, &project, &me.id).await.map_err(failed)?;
-                Ok(json!({ "instance": applied.instance, "created": applied.created }))
+                Ok(json!({ "instance": applied.instance, "created": applied.created, "held": null }))
             })
         },
     );
@@ -271,6 +297,27 @@ impl Conducting {
         let adopted = cx.engine().supervise(&row.id, &me.id, says).await.map_err(failed)?;
         Ok(json!({ "adopted": adopted }))
     }
+}
+
+/// How many conductors of `project` failed at `since` or after: the latest
+/// thousand are read, far past any `again_most` that means anything.
+async fn failed_lately(engine: &Engine, project: &str, since: i64) -> kernel::Result<usize> {
+    let filter = ProcessFilter {
+        project: Some(project.to_string()),
+        roots_only: true,
+        behaviour: Some(NAME.to_string()),
+        limit: 1_000,
+        ..ProcessFilter::default()
+    };
+    let all = engine.processes(filter).await?;
+    Ok(all
+        .iter()
+        .filter(|one| {
+            one.key == behaviours::conducts::KEY
+                && one.status == runner::InstanceStatus::Failed
+                && one.updated >= since
+        })
+        .count())
 }
 
 /// The conductor of `project`, applied as that conductor and looked after

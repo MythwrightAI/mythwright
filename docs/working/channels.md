@@ -603,6 +603,13 @@ value said as `null` (`usual`) is said no more.
   the oldest first. The rest stay undecided rows. With more owed, it says
   `process.owing` last and hears it, so each page is a run of its own,
   under the 256 decisions a run may make. `owedpages.rs` plays 500.
+- **A failed project's conductor is given again at once.** The factory's
+  `std/conductor` 9, hearing it fail while the daemon runs, decides the
+  failure and gives the project one again (`conductor.ensure`). Past
+  `again_most` failures within `again_within` (3 in `10m`) none is made
+  until the next start, and why is said (`held`). `conductoragain.rs` plays it.
+- The factory's own failing tells its owner and whoever its `told_also`
+  names, each `user:<id>` or `agent:<name>` (`conducting::answer`).
 
 ### The factory's conductor's channel, and offers (card 860, C8)
 

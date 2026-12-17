@@ -11,7 +11,10 @@
 //! in its channel as owed (`owedwords.rs` plays that), and is to do here,
 //! where every word can be said, what 6 did. And 8 raced against 7: 8 is 7
 //! that takes up what it owes a page at a time (`owedpages.rs` plays that),
-//! and is to do here, where it owes less than a page, what 7 did.
+//! and is to do here, where it owes less than a page, what 7 did. And 9
+//! raced against 8: 9 is 8 whose factory's conductor gives a project whose
+//! conductor failed one again at once (`conductoragain.rs` plays that), and
+//! is to do here, where no conductor fails, what 8 did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -162,7 +165,7 @@ async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besid
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_eight_does_what_version_seven_did_where_it_owes_less_than_a_page() {
     let seven = played("api-conducted-7", Some(behaviours::conducts::SEVENTH)).await;
-    let eight = played("api-conducted-8", None).await;
+    let eight = played("api-conducted-8", Some(behaviours::conducts::EIGHTH)).await;
     assert_eq!(seven["versions"], json!(["7", "7"]), "{seven}");
     assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
     let (mut seven, mut eight) = (seven, eight);
@@ -170,6 +173,19 @@ async fn version_eight_does_what_version_seven_did_where_it_owes_less_than_a_pag
         each.as_object_mut().unwrap().remove("versions");
     }
     assert_eq!(seven, eight, "7 came to {seven}, 8 to {eight}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_nine_does_what_version_eight_did_where_no_conductor_fails() {
+    let eight = played("api-conducted-8", Some(behaviours::conducts::EIGHTH)).await;
+    let nine = played("api-conducted-9", None).await;
+    assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
+    assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
+    let (mut eight, mut nine) = (eight, nine);
+    for each in [&mut eight, &mut nine] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(eight, nine, "8 came to {eight}, 9 to {nine}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

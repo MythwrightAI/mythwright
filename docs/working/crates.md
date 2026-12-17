@@ -675,7 +675,9 @@ ceilings, one test binary per crate) are at the end.
   `std/conductor` 7), said once it is a member there, and
   `conductor.more`, which asks for the next page of what is owed
   (`process.owing`, from `std/conductor` 8); `answer::follow` tells the owner a notice
-  once as the factory's conductor fails. The routes
+  once as the factory's conductor fails, and whoever its `told_also` names
+  (from 9). `conductor.ensure` takes `again_most` and `again_within`, and
+  makes none, saying why (`held`), past so many failures of the project's. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
   (C8): the factory's conductor's own channel, `#conductor`, made by
   `take_up` as the owner, and what it says there once ever

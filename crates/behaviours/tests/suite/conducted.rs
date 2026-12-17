@@ -119,8 +119,8 @@ fn a_conductor_of_version_seven_keeps_a_word_it_could_not_say_as_owed_and_hears_
 
 #[test]
 fn a_conductor_of_version_eight_takes_up_what_it_owes_a_page_at_a_time_and_hears_that_more_is_owed() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, "8");
+    let conductor = conducts::paged::behaviour();
+    assert_eq!(conductor.meta().version, conducts::EIGHTH);
     conductor.meta().check_cases(&conductor).unwrap();
     let owing = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("owing")).unwrap();
     assert_eq!((owing.on.as_str(), owing.scope.as_deref()), ("process.owing", Some("own")));
@@ -132,4 +132,19 @@ fn a_conductor_of_version_eight_takes_up_what_it_owes_a_page_at_a_time_and_hears
     // Version 7 takes no page, so it reads everything it owes at once.
     let seventh = conducts::owing::behaviour();
     assert!(!seventh.meta().takes.iter().any(|one| one.name == conducts::paged::PAGE));
+}
+
+#[test]
+fn a_conductor_of_version_nine_gives_a_project_whose_conductor_failed_one_again_held_past_its_settings() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, "9");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let setting =
+        |name: &str| conductor.meta().takes.iter().find(|one| one.name == name).unwrap().default.clone();
+    assert_eq!(setting(conducts::again::AGAIN_MOST), Some(serde_json::json!(3)));
+    assert_eq!(setting(conducts::again::AGAIN_WITHIN), Some(serde_json::json!("10m")));
+    assert_eq!(setting(conducts::again::TOLD_ALSO), Some(serde_json::json!([])));
+    // Version 8 takes none of them, so a project whose conductor failed is given one only at the next start there.
+    let eighth = conducts::paged::behaviour();
+    assert!(!eighth.meta().takes.iter().any(|one| one.name == conducts::again::AGAIN_MOST));
 }

@@ -301,6 +301,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::paged::behaviour()));
     into.add(Arc::new(conducts::owing::behaviour()));
     into.add(Arc::new(conducts::grouped::behaviour()));
     into.add(Arc::new(conducts::fifth()));
