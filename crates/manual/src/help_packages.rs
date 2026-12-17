@@ -4,7 +4,7 @@
 pub fn packages() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} package list | check <folder> | add <folder>... [--sha256 <hex>]... | add <name>... | update <name>...|--all | remove <name> | models <name> [--fresh] | modes <name>
+        "{cli} package list | check <folder> | add <folder>... [--sha256 <hex>]... | add <name>... | update <name>...|--all | remove <name> | models <name> [--fresh] | modes <name> | create <name> --agent <agent> [--workspace W]
 
 Out of the box an agent runs on the built-in assistant, which needs no model
 and understands only a few requests. A real agent is somebody's command-line
@@ -35,6 +35,11 @@ which models it offers.
                                 them, not the factory, and they differ from program to program;
                                 an agent is given one with `agent add --permission <mode>`
   {cli} package remove <name>
+  {cli} package create <name> --agent <agent> [--workspace W]
+                                open a channel to make a package in with an agent that runs here:
+                                the factory's conductor says there how one is made, with the guide,
+                                and tells the agent what the channel is for. Nothing is installed:
+                                what the agent writes is added with `package add` once looked at
 
 A package may say its version (`version: 1.2.0`) and what it needs: a version
 of the program, and other packages at their versions (`requires`). One whose

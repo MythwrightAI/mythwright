@@ -81,24 +81,8 @@ A named command reaches the same end by another route, or on this machine.
 
 ## Still to close
 
-Things a person does on purpose that have no command yet, in the order a person would want them.
-
-### 15. Seldom wanted
-
-| Route | What it is for |
-|---|---|
-| `GET /api/code/tests` | A page's hidden tests. |
-| `PUT /api/code/tests` | The same, changed. |
-| `POST /api/packages/create` | A channel opened to make a package with an agent. |
-| `GET /api/bookmarks` | What a bookmarked page said of itself. |
-| `POST /api/bookmarks` | A pasted address made a bookmark. |
-| `POST /api/articles` | A linked article read as plain words. |
-| `GET /api/machine/file` | A file of a folder of this machine. |
-| `GET /api/projects/{id}/design/versions/{name}` | One named version of a design, whole. |
-| `POST /api/projects/{id}/design/pins` | A comment pinned to a design's frame. |
-| `POST /api/mockups/way` | A way in to a mockup: an address for a browser. |
-| `POST /api/livepages/way` | The same, for a project's HTML pages. |
-| `POST /api/sites/way` | The same, for a project's site. |
+Things a person does on purpose that have no command yet. Nothing is listed: each has its command, and
+`HEADLESS_ROOM` is 0, so a route the client comes to call is given one as it is added.
 
 ## Kept in the browser alone
 

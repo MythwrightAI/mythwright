@@ -55,8 +55,10 @@ const TAKES_VALUE: &[&str] = &[
     // A table's history held to a span and a row (`table activity --until … --record …`).
     "until",
     "record",
-    // How many of a service's last lines are read (`services log --tail`).
+    // How many of a service's last lines are read (`services log --tail`), and where a window of a file of this
+    // machine ends (`folders read --upto`).
     "tail",
+    "upto",
     // What a project's telemetry is held to, and the signal of its captures (`telemetry set`, `telemetry captured`).
     "level",
     "written",
@@ -111,8 +113,10 @@ const TAKES_VALUE: &[&str] = &[
     "changes",
     // A visual being made, stopped with its agent's turn (`page visualise --stop`).
     "stop",
-    // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
+    // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`), and the node a
+    // comment is pinned on (`design pin --node`).
     "select",
+    "node",
     // The turn whose answer a designer's card is taken up from, and how many more it may be asked (`design recover`).
     "turn",
     "retries",

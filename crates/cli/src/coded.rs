@@ -6,6 +6,7 @@
 //! code block <page> <n> [--seconds N] [--allow W]...   run block n of a page as the page keeps it
 //! code page <page>                              the last run of each block of a page
 //! code shown <project> [all|own]                whether a project keeps runs for all who read it, or for who ran each
+//! code tests <page> [<name>] [--file F|--none]  a page's hidden tests, listed, one whole, kept or taken away
 //! ```
 //!
 //! On and off is the package being installed or not: which one it is, is
@@ -23,6 +24,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         None | Some("status") => status(client).await,
         Some(word @ ("on" | "off")) => switch(client, word == "on").await,
         Some("block") => block(client, args).await,
+        Some("tests") => commanded::seldom::tests(client, args).await,
         Some("page") => {
             let page = args.need(2, "the page, as `topic:<id>` or `file:<project>:<path>`")?;
             let runs = client.get(&format!("/api/code/runs?page={}", encode(page))).await?;

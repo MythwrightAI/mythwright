@@ -114,6 +114,7 @@ mod runnamed;
 mod savedpinned;
 mod seated;
 mod securely;
+mod seldommade;
 mod seldomread;
 mod session_kept;
 mod setupkept;

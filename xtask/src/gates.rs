@@ -617,7 +617,7 @@ const PROSE_ROOM: &[(&str, usize)] =
 
 /// How many routes the client calls are listed as still to close in `docs/api/headless.md`: lowered as each is
 /// given its command, never raised.
-const HEADLESS_ROOM: usize = 12;
+const HEADLESS_ROOM: usize = 0;
 
 /// Every route the client calls, held to a command that sends it or a row of `docs/api/headless.md`.
 fn headless(repo: &Repo, _: &Scope) -> GateResult {

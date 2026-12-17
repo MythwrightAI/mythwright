@@ -9,6 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} folders [list]
 {cli} folders add <folder> [--reader <scope>|group:<id>]
 {cli} folders remove <folder>
+{cli} folders read <file> [--tail N] [--from N] [--upto N]
 
 A column of a table whose words say where a file is (its menu's \"Opens a
 file\", or `file: true` where the table is declared) shows an Open beside
@@ -24,7 +25,9 @@ A path outside every folder said here, one that goes up by `..`, and one
 through a link that leads out of its folder are refused, and so is a
 folder that holds the factory's own data or where this command line keeps
 its sessions. What is sent is a window of the file, a megabyte at most; a
-file that is no text is said to be one.
+file that is no text is said to be one. `folders read` writes that window
+out as a tab shows it: its last part unless `--from` and `--upto` say which
+bytes, or `--tail` how many of its last; where it is, on standard error.
 
 Saying a folder, or who reads it, takes managing the factory and
 confirming it's you (`elevated:grant`, help elevate): it shows a place of

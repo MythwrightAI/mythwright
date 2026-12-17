@@ -285,6 +285,9 @@ async fn act(args: &Args) -> ExitCode {
         }
     };
     let outcome = match command {
+        "open" if matches!(args.word(1), Some("mockup" | "page" | "site")) => {
+            opened::way(&client, args).await
+        }
         "open" => opened::open(&client, args).await,
         "status" => work::status(&client).await,
         "down" => work::down(&client, args).await,

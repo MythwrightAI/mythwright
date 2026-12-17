@@ -490,7 +490,13 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("design", "history"),
     ("device", "invite"),
     ("file", "read"),
+    // A window of a file of a folder of this machine (`folders read`), as a project's file is read (`file read`).
+    ("folders", "read"),
     ("fleet", "channel"),
+    // A project's HTML page and its site opened through a way in (`open page`, `open site`), beside the commands that
+    // make pages and serve a folder.
+    ("open", "page"),
+    ("open", "site"),
     // A form read (`form read shop form_…`), as `read` is a channel's.
     ("form", "read"),
     ("inbox", "read"),

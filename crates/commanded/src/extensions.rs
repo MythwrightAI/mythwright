@@ -232,6 +232,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         // Read and checked here, as installing reads it, with no daemon asked and nothing installed.
+        Some("create") => return crate::seldom::create(client, args).await,
         Some("check") => {
             let given = args.need(2, "the package's folder, or its archive")?;
             println!("{}", agents::brought::checked(Path::new(given))?)
@@ -377,7 +378,7 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`package {other}` is not a command; there are list, check, add, update, remove and models"
+                "`package {other}` is not a command; there are list, check, add, update, remove, models and create"
             ));
         }
     }
