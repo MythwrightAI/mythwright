@@ -811,7 +811,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   the article it runs `comment.add`, as the bar over them and Ctrl or Cmd,
   Alt and M do; with nothing chosen it opens the drawer's Comments, its box
   given the keyboard, to say something of the page as a whole. A press
-  keeps the keyboard in the article. It ended the row of tools that stood
+  keeps the keyboard in the article. Under 480px it is its mark alone, as
+  Follow is (`topicpage.css`). It ended the row of tools that stood
   over the page until that row was taken away. `commenttool.mjs` checks it.
 - **Design's Writing** (`Writing` in `views/designpanel.tsx`) holds what
   that row offered and the bar over words chosen does not: Block of code,

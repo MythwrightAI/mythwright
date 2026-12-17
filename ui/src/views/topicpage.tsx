@@ -578,8 +578,11 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
             {/* Comment, its own button beside Design (it ended the row of tools that stood over the page). */}
             {mayChange && parts.article && (
-              <button type="button" class="ghost topic-comment-button" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
-                Comment
+              <button type="button" class="ghost topic-comment-button" aria-label="Comment" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
+                <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                </svg>
+                <span class="topic-comment-says">Comment</span>
               </button>
             )}
             {/* Design, where Aa was (card 1221); Aa's six are For you, first in Details under the gear (card 1485). */}

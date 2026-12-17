@@ -159,6 +159,12 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 /* Only a save that failed is said, plainly, in the colour of what is wrong; saving and saved take no room (card 844). */
 .topic-saved { align-self: center; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
+/* Comment beside Design (views/topicpage.tsx): its mark and its word, as Follow has them; at a phone's width its mark alone, so
+   that the top row stays one line beside a short path as it was before Comment stood in it. */
+.topic-comment-button { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; color: var(--faint); line-height: 1; }
+.topic-comment-button > svg { display: block; flex: none; }
+.topic-comment-button:hover { color: var(--text); }
+@media (max-width: 480px) { .topic-comment-says { display: none; } .topic-comment-button { padding: 0 6px; } }
 /* "…" at the end of a row that folds (`views/foldrow.tsx`): the composer's bar. */
 .tools-more { flex: none; color: var(--dim); letter-spacing: 0.05em; }
 .tools-more-menu { overflow-y: auto; overscroll-behavior: contain; }
