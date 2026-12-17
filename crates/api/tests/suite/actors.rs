@@ -66,7 +66,9 @@ const MEMBERED: &str = "a conductor on a card is said as `conductor`, with the b
 const HEARD_BY_HANDLE: &str = "what names a bot, a council or a conductor of the channel is matched by the \
                         handle its name makes, so a conductor named (`@shop-conductor`) answers by \
                         itself and no agent takes it up; only a person's reply asks or tells \
-                        whoever said what it answers, and none where a conductor said it";
+                        whoever said what it answers, and none where a conductor said it; and a council \
+                        that does not run is said so under what a person or an agent said, never under \
+                        what a conductor said, which is the factory's own note";
 const CLIENT_AS_A_BOT: &str = "reads `actorKind` (or the daemon's `kind`) and takes a conductor \
                                (`conductor`) as a bot by `isBot`: shown, sorted, grouped and counted \
                                with the bots, said as `conductor` where a kind is said, never as a \
@@ -145,7 +147,13 @@ const READERS: &[(&str, usize, &str)] = &[
         "tells a card's assignee only where the keeper holds it external, by `agent:`; a conductor given a \
          card is no agent and is told nothing, and a conductor giving one is named as the history names it",
     ),
-    ("crates/agents/src/heard.rs", 7, HEARD_BY_HANDLE),
+    ("crates/agents/src/heard.rs", 8, HEARD_BY_HANDLE),
+    (
+        "crates/agents/src/unheard.rs",
+        2,
+        "a council of the channel is found by its own kind (`council:<name>`) and its seats are said by name \
+         (`agent:` or `person:`): a conductor is none of these, and is never taken for a council or a seat",
+    ),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
     (
         "crates/agents/src/named.rs",
