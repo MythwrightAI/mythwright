@@ -84,6 +84,13 @@ const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a 
 /// conductor.
 const READERS: &[(&str, usize, &str)] = &[
     (
+        "crates/conducting/src/answer.rs",
+        1,
+        "who else is told when the factory's own conductor fails (its setting `told_also`): only a person (`user:<id>`) \
+         or an agent (`agent:<name>`) is kept; anything else, a conductor (`conductor:<project>`) among it, is no one \
+         to tell and is dropped",
+    ),
+    (
         "crates/conducting/src/told.rs",
         1,
         "a conductor answers under a message an agent said (card 1480): a message said by anybody else, a conductor \
