@@ -21,6 +21,9 @@ a card) on your real backlog, and read the counts side by side. Canary
 what they ship.
 
 Mythwright is a runtime for software factories, which you run yourself.
+It ships no client: the daemon, its API and the command `mw` are the
+product, and a client is a program of its own put beside it (the classic
+client, a repository of its own, is the one it served until 0.6).
 It is for small teams that build and maintain large projects with agents. People and agents
 talk in channels and work from a board.
 
@@ -544,14 +547,15 @@ to let them run), the window is a plain program, and no wall is held.
 On any system (only Linux has been run), you need:
 
 - Rust: the toolchain is pinned in `rust-toolchain.toml` and fetched by `rustup`.
-- Node 22.18 or newer as built by nodejs.org. A system's own package may
-  lack what the client's tests need, and the gate tells you so.
-- For the window, the system's web view: WebKitGTK 4.1 on Linux, WebView2
-  on Windows, nothing extra on macOS.
+- For a client, the classic client's repository beside this one
+  (`../mythwright-classic-client`), with Node 22.18 or newer as built by
+  nodejs.org and `npm install` done there once. Without it, `mw` does
+  everything and the install says no client was installed.
+- For the window, which is the classic client's too, the system's web
+  view: WebKitGTK 4.1 on Linux, WebView2 on Windows, nothing extra on macOS.
 
 ```sh
-(cd ui && npm install)          # once
-cargo xtask install --desktop   # builds; puts a copy in ~/.local/lib/mythwright, and `mw` and `mythwright` in ~/.local/bin
+cargo xtask install --desktop   # builds; puts a copy in ~/.local/lib/mythwright, with the classic client built beside, and `mw` and `mythwright` in ~/.local/bin
 mw up                           # start the daemon; it keeps itself running
 mw open                         # the client, in your browser, signed in
 ```

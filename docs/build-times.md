@@ -32,7 +32,7 @@ The commands that measure, and where each keeps what it found:
 | `cargo xtask rate` | The released program carrying cards at a sustained rate, with stand-in agents | `target/rate/rate-<commit>.json` |
 | `cargo xtask crowd` | One test run many times at once on few processors, to find one that fails now and then | `target/xtask/crowd/` |
 | `cargo xtask reinstall` | A factory installed and started again while stand-ins work | `[start]` of `build-budget.toml` |
-| `ui/scripts/restrate.mjs`, `firstload.mjs`, `reload.mjs` | The factory and the client at rest, a first load over a remote link, a cached reload | `docs/rest-history.csv`, the budget |
+| the classic client's `scripts/restrate.mjs`, `firstload.mjs`, `reload.mjs` | The factory and the client at rest, a first load over a remote link, a cached reload | `docs/rest-history.csv`, the budget |
 
 **Where a suite is slow and no test in it is.** There is no profiler on
 this machine. Time the program under `/usr/bin/time -f '%e %U %S %w'`
@@ -105,9 +105,9 @@ cited as a reason not to build something.
 | top level | Rebuilds (30 s from the bottom, 10 s from the top), 300 s from nothing, every test (`test_run_s`), packages | `cargo xtask build-times` |
 | `crate_rebuild_s`, `crate_peak_mb` | The worst rebuild after a change to one crate, and the compiler's worst memory for one | `cargo xtask crate-costs` |
 | `[card]` | What one card costs the journal: events, instances, runs, writes, commits, log frames | `costed.rs` in the API suite, every gate |
-| `[rest]` | The daemon's and a page's processor time, wakes and frames a minute at rest | `ui/scripts/restrate.mjs`, `restrate-tabs.mjs` |
-| `[firstload]` | Requests, kB and time before the client is drawn over a remote link | `ui/scripts/firstload.mjs` |
-| `[reload]` | Requests and times of a cached reload, at 1x and 4x the page's processor | `ui/scripts/reload.mjs` |
+| `[rest]` | The daemon's and a page's processor time, wakes and frames a minute at rest | the classic client's `scripts/restrate.mjs`, `restrate-tabs.mjs` |
+| `[firstload]` | Requests, kB and time before the client is drawn over a remote link | the classic client's `scripts/firstload.mjs` |
+| `[reload]` | Requests and times of a cached reload, at 1x and 4x the page's processor | the classic client's `scripts/reload.mjs` |
 | `[search]` | Each query group's p50 and p95, cold and warm, from quiet runs only | `cargo xtask search-costs` |
 | `[start]` | A start of a factory of the owner's size: first answer, everything taken up, peak memory | `cargo xtask reinstall` |
 
@@ -669,7 +669,7 @@ before the clean build and the restart faults were measured.
 ## A cached reload
 
 A reload in the desktop window or a browser kept the loading screen up
-(card 1318). `ui/scripts/reload.mjs` plays it on a factory of 25 projects
+(card 1318). the classic client's `scripts/reload.mjs` plays it on a factory of 25 projects
 and 70 agents, five reloads at the machine's speed and at four times
 slower, held to `[reload]` of `build-budget.toml`.
 

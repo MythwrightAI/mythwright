@@ -50,7 +50,8 @@ use crate::repo::Repo;
 #[path = "../../crates/kernel/src/installed.rs"]
 mod installed;
 
-/// Where the icon is drawn and its pictures are kept (`desktop/icon/README.md`).
+/// Where the icon is drawn and its pictures are kept (`desktop/icon/README.md`), in the classic client's
+/// repository, which holds the window.
 pub(crate) const ICON: &str = "desktop/icon";
 /// The builds of the client the copy has served and keeps, with their
 /// files (`xtask::generations`), kept beside the client and not in it: the
@@ -291,7 +292,7 @@ fn data_home() -> Result<PathBuf, String> {
 /// With no icon drawn yet there is still an entry, and the desktop draws
 /// what it draws for a program without one.
 fn place_menu(
-    repo: &Repo,
+    client: &Path,
     data: &Path,
     display: &str,
     name: &str,
@@ -299,7 +300,7 @@ fn place_menu(
     class: &str,
 ) -> Result<PathBuf, String> {
     for (file, place) in menu::icon_places(name) {
-        let from = repo.root.join(ICON).join(file);
+        let from = client.join(ICON).join(file);
         if from.is_file() {
             copy_to(&from, &data.join(place))?;
         }
@@ -340,13 +341,18 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
     // it. Cargo calls the profile `dev` and its folder `debug`.
     let profile = value("--profile").map_or("fast", String::as_str);
     let client = classic_client(repo, value("--client").map(PathBuf::from), &id);
-    let built = repo.root.join("target").join(if profile == "dev" { "debug" } else { profile });
+    let folder = if profile == "dev" { "debug" } else { profile };
+    // The window is the classic client's, built in its repository (decision 0050).
+    let (ours, window) = (repo.root.join("target").join(folder), client.join("target").join(folder));
     let suffix = std::env::consts::EXE_SUFFIX;
-    let programs: Vec<(String, String)> = [("factory", &cli, true), ("desktop", &id, desktop)]
-        .into_iter()
-        .filter(|(_, _, wanted)| *wanted)
-        .map(|(program, command, _)| (format!("{program}{suffix}"), format!("{command}{suffix}")))
-        .collect();
+    let programs: Vec<(PathBuf, String)> =
+        [("factory", &cli, &ours, true), ("desktop", &id, &window, desktop)]
+            .into_iter()
+            .filter(|(_, _, _, wanted)| *wanted)
+            .map(|(program, command, built, _)| {
+                (built.join(format!("{program}{suffix}")), format!("{command}{suffix}"))
+            })
+            .collect();
     if build {
         println!("building {display}");
         if client.join("node_modules").is_dir() {
@@ -354,15 +360,19 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         }
         run("cargo", &["build", "--profile", profile, "-p", "cli"], &repo.root)?;
         if desktop {
-            run("cargo", &["build", "--profile", profile, "-p", "desktop"], &repo.root)?;
+            if !client.join("desktop").is_dir() {
+                return Err(format!(
+                    "the window is the classic client's, and there is no classic client with a window in {}: put \
+                     it there, or name it with --client DIR",
+                    client.display()
+                ));
+            }
+            run("cargo", &["build", "--profile", profile, "-p", "desktop"], &client)?;
         }
     }
     for (program, _) in &programs {
-        if !built.join(program).is_file() {
-            return Err(format!(
-                "{} has not been built: run this without `--no-build`",
-                built.join(program).display()
-            ));
+        if !program.is_file() {
+            return Err(format!("{} has not been built: run this without `--no-build`", program.display()));
         }
     }
     // The product ships no client: one built beside it is installed with it, and with none the client installed
@@ -372,8 +382,8 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
 
     if linked {
         for (program, command) in &programs {
-            let at = link(&built.join(program), &bin.join(command))?;
-            println!("linked {} to {}", at.display(), built.join(program).display());
+            let at = link(program, &bin.join(command))?;
+            println!("linked {} to {}", at.display(), program.display());
         }
         println!("\nThese follow this checkout: what is built or edited here is what they run.");
     } else {
@@ -390,7 +400,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             ));
         }
         for (program, _) in &programs {
-            copy_to(&built.join(program), &to.join(program))?;
+            copy_to(program, &to.join(program.file_name().unwrap_or_default()))?;
         }
         let placed = match &dist {
             Some(dist) => {
@@ -411,8 +421,9 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             programs.len()
         );
         for (program, command) in &programs {
-            let at = link(&to.join(program), &bin.join(command))?;
-            println!("  {} runs {}", at.display(), to.join(program).display());
+            let program = to.join(program.file_name().unwrap_or_default());
+            let at = link(&program, &bin.join(command))?;
+            println!("  {} runs {}", at.display(), program.display());
         }
         if dist.is_none() {
             println!("{}", no_client_said(&client, &to.join("ui")));
@@ -427,7 +438,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             // By its whole path, wherever this was run from: an entry is
             // read by a desktop, which is nowhere in particular.
             let window = whole(&bin).unwrap_or_else(|_| bin.clone()).join(format!("{id}{suffix}"));
-            let entry = place_menu(repo, &data, &display, &name, &window, &name)?;
+            let entry = place_menu(&client, &data, &display, &name, &window, &name)?;
             println!(
                 "  {} puts it in the desktop's menu{}",
                 entry.display(),

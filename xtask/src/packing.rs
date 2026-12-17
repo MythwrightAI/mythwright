@@ -231,20 +231,26 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     if system != System::Windows {
         package::tar(made_on, "", &name, "")?;
     }
-    let window = !has("--no-window");
-    // Each crate that is a program, what cargo calls its program and what
-    // the package calls it.
-    let programs: Vec<(&str, String, String)> =
-        [("cli", "factory", &cli, true), ("desktop", "desktop", &id, window)]
-            .into_iter()
-            .filter(|(_, _, _, wanted)| *wanted)
-            .map(|(krate, program, command, _)| (krate, system.program(program), system.program(command)))
-            .collect();
-
+    // The product ships no client, and the window is the classic client's (decision 0050): a package carries the
+    // one built beside the repository, where there is one, and is made without it otherwise.
+    let client = crate::install::classic_client(repo, value("--client").map(PathBuf::from), &id);
+    let window = !has("--no-window") && client.join("desktop").is_dir();
     let profile = value("--profile").map_or(package::PROFILE, String::as_str);
     let build = value("--cargo-build").map_or("build", String::as_str);
-    let client = crate::install::classic_client(repo, value("--client").map(PathBuf::from), &id);
     let built = repo.root.join(package::built_in(target, profile));
+    let built_window = client.join(package::built_in(target, profile));
+    // Each crate that is a program, what cargo calls its program, what the package calls it, the repository it is
+    // built in and where it is built.
+    let programs: Vec<(&str, String, String, &Path, &PathBuf)> = [
+        ("cli", "factory", &cli, true, repo.root.as_path(), &built),
+        ("desktop", "desktop", &id, window, client.as_path(), &built_window),
+    ]
+    .into_iter()
+    .filter(|(_, _, _, wanted, _, _)| *wanted)
+    .map(|(krate, program, command, _, root, built)| {
+        (krate, system.program(program), system.program(command), root, built)
+    })
+    .collect();
     if !has("--no-build") {
         match elsewhere {
             None => println!("building {display} {version} as it is released"),
@@ -253,13 +259,13 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         if client.join("node_modules").is_dir() {
             run("npm", &["run", "--silent", "build"], &client)?;
         }
-        for (krate, _, _) in &programs {
+        for (krate, _, _, root, _) in &programs {
             let asked = package::build(build, profile, target, krate);
-            run("cargo", &asked.iter().map(String::as_str).collect::<Vec<_>>(), &repo.root)?;
+            run("cargo", &asked.iter().map(String::as_str).collect::<Vec<_>>(), root)?;
         }
     }
     // Before anything is put anywhere: half a package is worse than none.
-    for (_, program, _) in &programs {
+    for (_, program, _, _, built) in &programs {
         if !built.join(program).is_file() {
             return Err(format!(
                 "{} has not been built: run this without `--no-build`",
@@ -321,23 +327,23 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     let _ = fs::remove_file(&sum);
     fs::create_dir_all(&folder).map_err(|err| could_not("create", &folder, &err))?;
 
-    for (_, program, command) in &programs {
+    for (_, program, command, _, built) in &programs {
         place_program(&built.join(program), &folder.join(command))?;
     }
     // On Windows the window's program asks for Microsoft's loader of the WebView2 runtime as a library of its own
     // (`WebView2Loader.dll`), which `webview2-com-sys` carries and its build puts beside what it builds: it goes beside
     // the program, where Windows looks for it first (card 980).
     if system == System::Windows && window {
-        let loader = webview2_loader(&built, target.unwrap_or(std::env::consts::ARCH)).ok_or_else(|| {
+        let loader = webview2_loader(&built_window, target.unwrap_or(std::env::consts::ARCH)).ok_or_else(|| {
             format!(
                 "the window's program asks for WebView2Loader.dll, and the build left none under {}: build it again",
-                built.join("build").display()
+                built_window.join("build").display()
             )
         })?;
         let to = folder.join(LOADER);
         fs::copy(&loader, &to).map_err(|err| could_not("write", &to, &err))?;
     }
-    let client = match &dist {
+    let served = match &dist {
         Some(dist) => {
             let entry = fs::read_to_string(dist.join("index.html"))
                 .map_err(|err| could_not("read", &dist.join("index.html"), &err))?;
@@ -381,14 +387,13 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         // The pictures of the icon, when there are any: not the page about
         // them, the script that makes them, or the window's own pixels,
         // which are in the program.
-        icons =
-            files_under(&repo.root.join(ICON)).into_iter().filter(|file| menu::is_picture(file)).collect();
+        icons = files_under(&client.join(ICON)).into_iter().filter(|file| menu::is_picture(file)).collect();
         for file in &icons {
             let to = folder.join("icon").join(file);
             if let Some(dir) = to.parent() {
                 fs::create_dir_all(dir).map_err(|err| could_not("create", dir, &err))?;
             }
-            fs::copy(repo.root.join(ICON).join(file), &to).map_err(|err| could_not("write", &to, &err))?;
+            fs::copy(client.join(ICON).join(file), &to).map_err(|err| could_not("write", &to, &err))?;
         }
         // What puts the folder in a desktop's menu, from wherever it is
         // unpacked: an entry names its program by its whole path.
@@ -426,7 +431,7 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     // One file of it. Whoever made it is not part of it: the files are
     // nobody's in particular, and in the same order every time.
     if system == System::Windows {
-        let commands: Vec<String> = programs.iter().map(|(_, _, command)| command.clone()).collect();
+        let commands: Vec<String> = programs.iter().map(|(_, _, command, _, _)| command.clone()).collect();
         zipped(&folder, &name, &archive, &commands)?;
     } else {
         tarred(made_on, &out, &folder, &name, &archive)?;
@@ -440,7 +445,7 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         "packaged {display} {version} for {} ({processor})  ({} programs, {} files of the client, {packages} files of packages{})",
         system.called(),
         programs.len(),
-        client.len(),
+        served.len(),
         match (in_a_menu, icons.len()) {
             (false, _) => String::new(),
             (true, 0) => ", no icon yet".to_string(),

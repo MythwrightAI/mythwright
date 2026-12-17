@@ -33,13 +33,11 @@ cargo xtask timings          # how long each gate has been taking, and the slowe
 cargo xtask crowd <crate> <test>  # one test many times, several at once on a few processors: for one that fails now and then
 cargo xtask left             # what is running here that a test or a check started and nobody waits for; it ends nothing
 cargo xtask ways [one] [own] [gathered] [ungathered]  # the suites played another way than the gates play them; all four where none is named
-cargo xtask walks [--changed-since REV]  # the client's checks in a headless browser, built for and walked in groups; the last line names each that failed
 cargo xtask changes          # how many commits needed a rebuild, week by week
 cargo xtask notices          # after a dependency changed: the notices a package carries, made again
-
-cd ui && npm run check       # the client: types, tests, build
-cd ui && npm run walkthrough # drive the first-run story in a headless browser, saving pictures
 ```
+
+The classic client is checked in its own repository (`./check` there), against a daemon built here.
 
 Each rule of the repository is a gate, and a gate that fails says why it
 exists. The rules, and the things that are easy to get wrong, are in
@@ -58,7 +56,7 @@ and are as true for a person. In short:
   is put away, and a stand-in that waits ends by itself as well. The
   gates that run the tests look at what is running before and after and
   fail for what was left, naming it; a check of the client says of its
-  daemon that it ends with the check (`ui/scripts/ends.mjs`).
+  daemon that it ends with the check (the classic client's `scripts/ends.mjs`).
 - Every event is described where it is emitted. What the program
   promises is written down in `contract/` and held to: the steps its
   databases are made by, the pages it writes of itself, and each version
@@ -105,12 +103,13 @@ what each holds and where something new goes. Beside them:
 
 | Where | What it is |
 |---|---|
-| `desktop/` | A window onto the client. Built only on request (`-p desktop`). |
 | `xtask/` | The repository's own tooling: the gates, installing, packaging. Standard library only. |
-| `ui/` | The client: TypeScript, Preact, CodeMirror. |
 | `behaviours/std/` | The blueprints that ship as JavaScript, and the words they ask agents in (`prompts/`). |
 | `extensions/` | Packages for what the application does not know by name. |
 | `examples/` | Examples to read and load, among them the blueprints `mw example add` brings. |
+
+The product ships no client ([decision 0050](docs/decisions/0050-mythwright-ships-no-client.md)): the
+classic client, and the desktop window onto it, are a repository of their own kept beside this one.
 
 [docs/architecture.md](docs/architecture.md) has the decisions behind this,
 and [docs/roadmap.md](docs/roadmap.md) what is intended and not built. Read
@@ -175,8 +174,8 @@ built into a program), where `about.toml` or `about.hbs` changed, or
 where a library it names is not the version that is locked
 (`xtask/tests/suite/notices.rs`). A crate only the tests use, and a tool
 that only builds or tests the client, are in no package and move
-nothing. And the client's check fails where a package is in what was
-just built and not in the file (`cd ui && npm run check`).
+nothing. And the classic client's check fails where a package is in what
+was just built and not in the file (its `./check`).
 
 Which licences a library may be under is one list, `accepted` in
 [about.toml](about.toml), for crates and for the client's packages alike.

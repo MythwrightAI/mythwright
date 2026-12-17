@@ -54,7 +54,7 @@ fn every_library_in_the_notices_names_a_licence_and_has_its_text_and_none_is_the
     // Both halves are there, and the programs' is of every system: a crate
     // that only Windows builds and one that only macOS builds are named.
     assert!(notices::libraries(&read.crates) > 100 && notices::libraries(&read.packages) > 10);
-    for one_systems in ["windows-sys", "objc2", "inotify"] {
+    for one_systems in ["windows-sys", "objc2-core-foundation", "inotify"] {
         assert!(read.crates.iter().any(|one| one.name == one_systems), "{one_systems} is in a package");
     }
     assert!(own.iter().any(|name| name == "cli") && own.iter().any(|name| name == "xtask"), "{own:?}");

@@ -209,7 +209,7 @@ const LAYERS: &[&[&str]] = &[
     &["paging"],
     &["api", "mcp"],
     &["commanded"],
-    &["cli", "desktop", "xtask", "kv-cache"],
+    &["cli", "xtask", "kv-cache"],
 ];
 
 const MAX_FILE_LINES: usize = 1_000;
@@ -291,7 +291,6 @@ impl Scope {
                 break;
             }
         }
-        touched.remove("desktop");
         (Scope::Crates(touched.into_iter().collect()), None)
     }
 

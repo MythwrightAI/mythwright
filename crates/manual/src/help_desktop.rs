@@ -12,7 +12,9 @@ pub fn topic(name: &str) -> Option<String> {
 Opens {product}'s window and returns at once: the window's program, found
 beside this `{cli}` (in the unpacked package, or the installed copy) or else
 in the installed copy's folder, started on its own and told what this was
-told. It says which program it started and what onto.
+told. It says which program it started and what onto. The window is the
+classic client's, installed with it (`{cli} help client`): {product} ships
+neither.
 
 On Windows, told nothing of which factory, it opens onto the one in WSL
 where WSL is there (`wsl.exe`) and no factory has been set up on Windows

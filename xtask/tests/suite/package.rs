@@ -52,9 +52,12 @@ impl Tree {
         );
         write(&root.join("extensions/first/extension.yaml"), "extension: first\n");
         write(&root.join("extensions/first/notes/more.txt"), "more of it\n");
-        write(&root.join("desktop/icon/README.md"), "what an icon has to be\n");
+        write(
+            &root.parent().unwrap().join("sample-classic-client/desktop/icon/README.md"),
+            "what an icon has to be\n",
+        );
         write(&root.join("target/release/factory"), "the daemon");
-        write(&root.join("target/release/desktop"), "the window");
+        write(&root.parent().unwrap().join("sample-classic-client/target/release/desktop"), "the window");
         // The client as its build leaves it: this build's files, and the
         // files of the build before it, for pages still open on that.
         let dist = root.parent().unwrap().join("sample-classic-client/dist");
@@ -67,6 +70,11 @@ impl Tree {
             "[{\"id\":\"two\",\"files\":[\"assets/app-TWO.js\"]},{\"id\":\"one\",\"files\":[\"assets/app-ONE.js\"]}]",
         );
         tree
+    }
+
+    /// The classic client's repository, beside this one as `<id>-classic-client`.
+    fn classic(&self) -> PathBuf {
+        self.root.parent().unwrap().join("sample-classic-client")
     }
 
     fn out(&self) -> PathBuf {
@@ -103,9 +111,13 @@ impl Tree {
     /// target's folder, with the programs as that system calls them.
     fn built_for(&self, target: &str, programs: &[&str]) {
         let release = self.root.join("target").join(target).join("release");
+        // The window is the classic client's, built in its repository beside this one.
+        let windows = self.classic().join("target").join(target).join("release");
         for program in programs {
-            write(&release.join(program), &format!("{program}, for {target}"));
+            let built = if program.starts_with("desktop") { &windows } else { &release };
+            write(&built.join(program), &format!("{program}, for {target}"));
         }
+        let release = windows;
         // A window for Windows built leaves Microsoft's loader in `webview2-com-sys`'s output, a folder a processor.
         if programs.contains(&"desktop.exe") {
             for processor in ["x64", "arm64", "x86"] {
@@ -239,7 +251,7 @@ fn a_package_is_made_new_each_time_and_holds_an_icon_when_there_is_one() {
     let tree = Tree::new("again");
     assert!(tree.package(&[]).0);
     fs::remove_file(tree.root.join("extensions/first/notes/more.txt")).unwrap();
-    write(&tree.root.join("desktop/icon/icon-256.png"), "a picture");
+    write(&tree.classic().join("desktop/icon/icon-256.png"), "a picture");
     let (ok, said) = tree.package(&[]);
     assert!(ok, "{said}");
     assert!(!tree.folder().join("extensions/first/notes/more.txt").exists());
@@ -250,7 +262,7 @@ fn a_package_is_made_new_each_time_and_holds_an_icon_when_there_is_one() {
 #[test]
 fn a_package_carries_what_puts_it_in_a_desktops_menu_from_wherever_it_is_unpacked() {
     let tree = Tree::new("menu");
-    let icon = tree.root.join("desktop/icon");
+    let icon = tree.classic().join("desktop/icon");
     write(&icon.join("icon.svg"), "a drawing");
     write(&icon.join("icon-48.png"), "small");
     write(&icon.join("icon-256.png"), "middling");
@@ -351,7 +363,7 @@ fn nothing_is_packaged_until_everything_a_package_holds_is_there() {
     assert!(!tree.out().exists(), "nothing was put anywhere");
 
     write(&tree.root.join("docs/first-run.md"), &walk);
-    fs::remove_file(tree.root.join("target/release/desktop")).unwrap();
+    fs::remove_file(tree.classic().join("target/release/desktop")).unwrap();
     let (ok, said) = tree.package(&[]);
     assert!(!ok && said.contains("has not been built: run this without `--no-build`"), "{said}");
     assert!(!tree.out().exists());
@@ -553,7 +565,7 @@ fn a_package_for_windows_made_here_is_a_zip_of_that_systems_programs_and_says_it
     let tree = Tree::new("windows");
     tree.built_for(WINDOWS, &["factory.exe", "desktop.exe"]);
     // An icon there is, which is a menu's on Linux and no part of this.
-    write(&tree.root.join("desktop/icon/icon-256.png"), "a picture");
+    write(&tree.classic().join("desktop/icon/icon-256.png"), "a picture");
     let (ok, said) = tree.package(&["--target", WINDOWS]);
     assert!(ok, "{said}");
     assert!(said.contains("packaged Sample 1.2.3 for Windows (x86_64)  (2 programs, "), "{said}");
@@ -642,8 +654,8 @@ fn a_package_made_without_the_window_holds_none_and_asks_for_none() {
 
     // The same of this system's own package, which then has no menu
     // either: an entry there starts the window.
-    fs::remove_file(tree.root.join("target/release/desktop")).unwrap();
-    write(&tree.root.join("desktop/icon/icon-256.png"), "a picture");
+    fs::remove_file(tree.classic().join("target/release/desktop")).unwrap();
+    write(&tree.classic().join("desktop/icon/icon-256.png"), "a picture");
     let (ok, said) = tree.package(&["--target", "x86_64-unknown-linux-gnu", "--no-window"]);
     assert!(
         !ok && said.contains("target/x86_64-unknown-linux-gnu/release/factory has not been built"),
@@ -663,7 +675,7 @@ fn a_package_made_without_the_window_holds_none_and_asks_for_none() {
 fn a_package_for_macos_made_here_is_that_systems_folder_in_one_file() {
     let tree = Tree::new("macos");
     tree.built_for(MACOS, &["factory", "desktop"]);
-    write(&tree.root.join("desktop/icon/icon-256.png"), "a picture");
+    write(&tree.classic().join("desktop/icon/icon-256.png"), "a picture");
     let (ok, said) = tree.package(&["--target", MACOS]);
     assert!(ok, "{said}");
     let name = "sample-1.2.3-macos-aarch64";

@@ -30,7 +30,7 @@ given. Test files are named by crate, under `crates/<crate>/tests/suite/`.
 | Environments, flags, pipelines and approvals | Tested | `api`: `environs.rs`, `flags.rs`, `pipelines.rs`, `approving.rs` |
 | The inbox, conversations, discussions and the Trash | Tested | `api`: `inbox.rs`, `conversed.rs`, `discussed.rs`, `trashed.rs` |
 | Logs kept for so many days, and where the owner says | Tested | `journal`: `letgo.rs`; `api`: `letgo.rs`; `cli`: `kept_logs.rs` |
-| What the client looks like | By hand, not on every change | The headless checks of `ui/scripts` ([client-checks.md](working/client-checks.md)) |
+| What a client looks like | In the classic client's own repository | Its headless checks (its `docs/client-checks.md`); the product ships no client |
 | The project's own work, worked through a factory every day | In daily use | An outside agent works cards on its board; a person reviews |
 | Claude Code, Codex and Kimi behind a wall | By hand | Each answered which models it offers (`mw agent try`); none has worked behind one |
 | Codex and Kimi on cards | By hand | Each has answered in channels; neither has taken a card end to end |

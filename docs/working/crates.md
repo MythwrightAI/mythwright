@@ -20,15 +20,7 @@ ceilings, one test binary per crate) are at the end.
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
-- `desktop` is a workspace member but not a default one; plain
-  `cargo build` and the gates skip it (`cargo build -p desktop`;
-  `cargo clippy -p desktop --all-targets` and `cargo test -p desktop`
-  for its lints and suite). `main.rs` is the window and nothing that
-  can be decided without one: what is decided is in the library, as
-  functions of plain values with their cases in `tests/suite`, such as
-  where the window opens and what is kept of where it was left
-  (`desktop::placed`, kept in `window.json` in the user's settings
-  folder, `brand::config_dir`).
+- The desktop window is no member: it is the classic client's, in its own repository (decision 0050).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but
@@ -128,7 +120,7 @@ ceilings, one test binary per crate) are at the end.
     it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
     `before:`, `after:` and any `field:value` (a `*` at its end for a
     beginning). The client's chips read the same pieces
-    (`ui/src/queried.ts`).
+    (the classic client's `src/queried.ts`).
   - *Finding* (`finding.rs`): `finding::find`, the index asked a page at a
     time, each page ranked (`ranked.rs`: the index's score times the
     kind's weight, the project looked at, how lately it changed) and held
@@ -178,7 +170,7 @@ ceilings, one test binary per crate) are at the end.
 - **`emojis`**: the factory's own emoji (card 1253, decision 0030): a row each of
   `emoji` in the factory's own database with its picture in it, what a picture is
   told by its bytes (`kind_of`), the built-in names none may take (`shipped`, read
-  from `ui/src/emoji.ts`), adding, removing into the Trash and giving back, each one
+  from `crates/emojis/shipped/emoji.ts`), adding, removing into the Trash and giving back, each one
   write with its event, and what a reaction asks of one in the write that puts it
   (`refused_in`). Knows no channel, project or account but by their names as text.
 - **`people`**: accounts and sessions, invitations to register,
@@ -284,11 +276,11 @@ ceilings, one test binary per crate) are at the end.
   `forms`, `bound`, drawn by `render` and written out by `publish`), a
   component (`component`), what a value of each type may be (`values`),
   each read and checked as plain values and refused in a sentence held
-  to the client's by one table of cases (`ui/src/designcases.json`);
+  to the client's by one table of cases (`crates/design/tests/cases/designcases.json`);
   whether a file written may be (`design::checked`, which the file routes
   ask), the library that ships (`starter`) and the action that writes it
   (`design.init`, `actions`). Something new of a design file's form goes
-  here; drawing one is the client's (`ui/src/designrender.ts`). A topic as
+  here; drawing one is the client's (the classic client's `src/designrender.ts`). A topic as
   a page of a site (`topical`) is drawn by the client's renderer of a topic,
   kept beside the crate as one script (`drawn/topic.js`, written by the
   client's build) and run by `modules::drawn`.
@@ -730,7 +722,7 @@ ceilings, one test binary per crate) are at the end.
   says `workspace.arranged` (`events`), read as the reader may follow
   each node, its links to what is gone for good told to whoever arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
-  table with the client's (`ui/src/treecases.json`).
+  table with the client's (`crates/resources/tests/cases/treecases.json`).
   A project's ready-made insights (cards 949, 950; `insights`,
   `measuring`): its Builds, Test runs and Deploys switched on and off,
   each a pipeline set through `settings::Fills` from the contract the

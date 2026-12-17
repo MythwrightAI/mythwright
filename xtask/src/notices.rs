@@ -762,6 +762,8 @@ fn packages_half(top: &Path) -> Result<String, String> {
     let output = Command::new(tools::here("node"))
         .args(["build.mjs", "--notices"])
         .current_dir(&ui)
+        // The client reads what it is held to (`about.toml`, the packages) from the checkout it is told.
+        .env("PRODUCT_CHECKOUT", top)
         .output()
         .map_err(|err| format!("could not run `node`: {err}"))?;
     if !output.status.success() {

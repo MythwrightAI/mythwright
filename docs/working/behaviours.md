@@ -1155,7 +1155,7 @@ touches `crates/`. What each step adds:
 | The council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (four cases, as an earlier prototype had them) | The four council arrangements (argue, critic, relay, panel) as `module` ways (each a script loaded with `mw blueprint load`, and rows), restarts at every turn; the A/B race (below) |
 | Settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | Each kind of change to how work goes, with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
 | The merges | `places`' suite: `place.revert`'s cases; `general` (no merge word below `behaviours`) | A card merged each way and a train of four, stopped at every place (gathered, gates begun and ended, halved, forwarded, sent): every card merged once or sent back once, never both, the project's branch never holding part of a train; the setting changed with a card under way each way: each ends under the strategy it began | A change "merge as a train" (a row's cell) and its check; the race of the two strategies on one project (`compare show`), with stand-ins whose gates fail on a known card |
-| Each replacement | `contract/lines.txt` loses the texts' lines (written by a test since gone; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
+| Each replacement | `contract/lines.txt` loses the texts' lines (written by a test since gone; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (the classic client's `scripts/`, the Activity and run pages show asked steps by key) |
 
 **The race against the blueprint, for every replacement.** A comparison
 in a factory with a fleet and a review stage (`compare start --of std/review --way
@@ -3427,7 +3427,7 @@ policy*).
   under `finish` and `restart`, `each` against `together`), the play
   `simulated::policied` (a council given in work, the card's and the
   column's policies changed between marks, stopped at each place of the
-  council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
+  council), the CLI suite's `board review`, and the classic client's `src/cardreview.test.ts`.
 
 ## As built: where a worker's questions and reports go
 
@@ -3495,7 +3495,7 @@ rule goes is three settings with defaults that are what it always did
   `work.ended`.
 - **Shown by** `GET /api/board/{project}/rules` (`served::rules`), `mw board
   rules`, `mw help rules`, and each column's one menu in the client
-  (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
+  (the classic client's `src/views/columnmenu.tsx`), with each column's filter and sort kept
   with the board's view (`lanes` of a view, `typed::views::Lane`).
 - **Not raced.** What a running stage does is unchanged where its row says
   nothing new, but the assignee it writes; no comparison was run of 19
@@ -3503,7 +3503,7 @@ rule goes is three settings with defaults that are what it always did
 - **Held by** the API suite's `ruled.rs` (given by the bot and said so,
   paused, moved on by a person, each way of choosing, a card given to a
   person, one given to an agent, one given to another agent while worked),
-  the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
+  the CLI suite's `ruled.rs`, and the classic client's `scripts/ruled.mjs`.
 
 ## As built: who works a card and which stages it goes through, by what it is
 

@@ -177,7 +177,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   with the sentence a page's has. What was said on a document as a whole
   before is kept and read with it. In the client a document is drawn as
   any page, whose drawer's Details have the switch (`views/topicdrawer.tsx`).
-- **In the client** (`ui/src/shelf.ts`, its cases in `shelf.test.ts`) a
+- **In the client** (the classic client's `src/shelf.ts`, its cases in `shelf.test.ts`) a
   library's page opens as what it is (`tabOfPage`: a document as its file, drawn as a page since card 735,
   the library and a folder as the library's page; a topic tab that reads one,
   by an address or a link, opens it so and closes itself). A library's and a
@@ -350,7 +350,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - How the tree is read (a parent naming no page, and every page of a ring,
   read as none), whether a page may move somewhere and where it lands are
   `kernel::topics::tree` (`Tree`, `landing`, `between`), checked case for case
-  with the client's `ui/src/wikis.ts` against `ui/src/wikicases.json`.
+  with the classic client's `src/wikis.ts` against `crates/kernel/tests/cases/wikicases.json`.
 - The keeper's methods `Topics::make_under`, `move_to` and `place` (any page,
   with every page under it, given to another owner; one under another is cut
   loose from it) hold one turn for the whole tree
@@ -471,7 +471,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `library:<project>/<name>` for one of several (card 1474). `library:<project>` leads to the
   project's one library, or of several to `docs`, else the first by name (`chosen`).
 - It is read by `kernel::topics::libraries` (`library_link`) and by `prose.ts` through
-  `libraryLinkOf` in `pagelinks.ts`, case for case with `ui/src/librarylinkcases.json`.
+  `libraryLinkOf` in `pagelinks.ts`, case for case with `crates/kernel/tests/cases/librarylinkcases.json`.
   A project renamed or its folder moved keeps its id, so the link still leads there.
 - In the client it is `LibraryLink` (`views/pagelink.tsx`): the library's mark and the words,
   opening the library's page, found among the pages read (`libraryLineOf`). One the reader
@@ -482,8 +482,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A link to a page is a Markdown link to its id, `[words](topic:<id>)`, or
   `topic:<id>#<reply>` for a reply: read by `kernel::topics::linked`
   (`links_in`, `link_of`) and by the client's `prose.ts` through
-  `pageLinkOf` in `ui/src/pagelinks.ts`, case for case with
-  `ui/src/linkcases.json`. Nothing in code is a link, nor a picture's marks.
+  `pageLinkOf` in the classic client's `src/pagelinks.ts`, case for case with
+  `crates/kernel/tests/cases/linkcases.json`. Nothing in code is a link, nor a picture's marks.
   Something new that reads links reads them there.
 - Which pages link to a page is read, not kept: `Topics::linked`
   (`crates/topics/src/linked.rs`, `GET /api/pages/{id}/linked`) reads every
@@ -506,7 +506,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   whole by `GET /api/pages/<id>`.
 - Footnotes (`[^label]`, and `[^label]: …` on a line of its own) are read
   by `prose.ts` as `cite` spans and `note` blocks and numbered by
-  `notesOf` in `ui/src/cited.ts` (first use, then unused); drawn by `Cite`
+  `notesOf` in the classic client's `src/cited.ts` (first use, then unused); drawn by `Cite`
   and `NotesList` (`views/cited.tsx`). `Prose` lists a text's sources at
   its end, unless `notes="apart"`: a topic's post, whose References are
   drawn by `ArticleEnd` (`views/articleend.tsx`), with Linked from, mounted
@@ -522,12 +522,12 @@ member views. Channels themselves are in `docs/working/channels.md`.
 ### Topics in the client
 
 - Topics are a rail place of their own after Channels (`side` is `'topics'`,
-  `SideView` in `ui/src/sidepanel.ts`; Alt and 2, `RAIL` in
-  `ui/src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
+  `SideView` in the classic client's `src/sidepanel.ts`; Alt and 2, `RAIL` in
+  the classic client's `src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
   Channels (`CHANNELS_CALLED`); its store key is still `channels`.
-- The Pages panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
+- The Pages panel (`TopicsSide` in the classic client's `src/app.tsx`, `views/topics.tsx`,
   `views/wikitree.tsx`) is one tree of wikis in `position` order with their
-  pages (`listedWikis` over `readTree` in `ui/src/wikis.ts`), each with its
+  pages (`listedWikis` over `readTree` in the classic client's `src/wikis.ts`), each with its
   status; a wiki's project is said where its line is pointed at (its `title`),
   never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
@@ -537,8 +537,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   all. Fold names from the older two-node panel are dropped when read
   (`NODES_BEFORE`, `turnedNow`).
 - It lists the panel workspace's topics (`spaceOfTopic`, `holdsTopic` in
-  `ui/src/workspaces.ts`). Its search is `topicsFound` (over `topicItems` in
-  `ui/src/panelsought.ts`): title, summary's first line, status, project, and
+  the classic client's `src/workspaces.ts`). Its search is `topicsFound` (over `topicItems` in
+  the classic client's `src/panelsought.ts`): title, summary's first line, status, project, and
   the titles above it.
 - For whoever may write records (`mayMakeTopic`) each line has a `+` (makes an
   Untitled page under it, `UNTITLED`, with an inline title field, `TitleField`)
@@ -551,20 +551,20 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `POST /api/pages/{id}/move`, allowed only where `landing` says the daemon
   would accept it. Nothing is drawn ahead of the answer.
 - Topics are read when the panel is first shown and again on `record.*` of
-  `@`'s table and `topic.*` (`ui/src/topicsread.ts`), never with a body. A
+  `@`'s table and `topic.*` (the classic client's `src/topicsread.ts`), never with a body. A
   reading the daemon did not answer, or given up as the page is loaded again,
   says they are not read before it empties them (`topicsRead` first): emptied
   while they were said to be read, every page was gone to what follows them,
   and each page's fold and each page in Recents was let go of for good (found
   by card 787; `projectdocs.mjs`).
 - A topic is a tab (`{ kind: 'topic', id }`, `views/topicpage.tsx`,
-  `views/replies.tsx`, over `ui/src/topicpage.ts`, `ui/src/replies.ts`; not
+  `views/replies.tsx`, over the classic client's `src/topicpage.ts`, the classic client's `src/replies.ts`; not
   `topic.tsx`/`topic.ts`/`topic.css`, which are a channel's description). Its
   address is `/page/<words>-<number>` (card 1236, as Notion says a page): its
   title's words, small, letters of any script kept, cut at about 60 where a word
   ends, and its number (`n` of `@-topics-n`), or `/page/<number>` for a title of
-  no letters (`ui/src/pageaddress.ts`, the daemon's `kernel::topics::address`,
-  held together by `ui/src/pageaddresscases.json`). A wiki's page has the same
+  no letters (the classic client's `src/pageaddress.ts`, the daemon's `kernel::topics::address`,
+  held together by `crates/kernel/tests/cases/pageaddresscases.json`). A wiki's page has the same
   flat form: its wiki is no part of it, so a move, or a rename, keeps the number
   and so the page. Addresses resolve among the topics read (`namedIn`): an id is
   its page; words written as a page's are (`pageNumberIn`) are the page of their
@@ -583,7 +583,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   published site places its pages by its own slugs (`design::topical`), apart
   from this. Topics are kept in Recents (`lately.ts`).
 - A topic's page is an article or a thread, decided from the topic alone
-  with nothing stored (`partsOf` in `ui/src/topicpage.ts`, with its cases):
+  with nothing stored (`partsOf` in the classic client's `src/topicpage.ts`, with its cases):
   a tracked question (status open, answered or closed) is a thread
   whatever its body says, its body drawn between the answer and the
   pages (`ThreadPost`; Add post where it has none). Any other is an
@@ -597,7 +597,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   top row (`.topic-drawer-open`; the row, the gear and the drawer's tabs
   are those a document and a page run live have too, `views/pagetop.tsx`)
   and by the status badge by the title (at Details): `views/topicdrawer.tsx`, its plain values in
-  `ui/src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
+  the classic client's `src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
   where it is, the page it is under with Move to… (`WikiMoved`), who made
   it, followers), Page (how its page is drawn where a site of its project
   shows it: template, width, cover and colours, each offered by the
@@ -623,7 +623,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `#talk/r-<seq>` as they were written before, `#history`, `#history/<n>`,
   `#details`; the topic alone puts the drawer away) and by `showReply`
   (an inbox line, a search hit, a link to a reply), through `topicAsked` in
-  `ui/src/topicshown.ts`, taken up once the topic is read: `answerTo` says
+  the classic client's `src/topicshown.ts`, taken up once the topic is read: `answerTo` says
   what it comes to (a reply of a thread is marked on the page, the drawer
   put away). A `hashchange` is taken at the address it changed
   to (`event.newURL`), since by then the bar may already have been put back
@@ -632,7 +632,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   change the topic, written in place, always, in the block editor
   (`DocField` in `views/topicdoc.tsx`), as Notion's pages are: there is no
   Edit, Done, Cancel or editing state. Each saves itself
-  (`ui/src/topicsaving.ts`, with cases): `SAVE_AFTER_MS` (a second) after
+  (the classic client's `src/topicsaving.ts`, with cases): `SAVE_AFTER_MS` (a second) after
   typing stops, at once on Ctrl or Cmd and S (the editor's `Mod-s`, or
   anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
   left (hidden, closed, the tab put away), with `keepalive`. What is typed
@@ -831,7 +831,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (the owner's word, 2026-12-01): an agent named with `@` in a comment
   answers under it as a named agent does. `passagecomment.mjs` checks it
   with a stand-in tutor.
-- **A comment shows an agent working on its answer** (`ui/src/replying.ts`
+- **A comment shows an agent working on its answer** (the classic client's `src/replying.ts`
   with its cases, `replyingkept.ts`, `views/turnsunder.tsx`): under the
   last comment of a conversation an agent was asked in, followed from
   `agent.turn.queued`, `.started` and `.finished` as they come (a turn says
@@ -845,7 +845,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   is an agent that is stopped or leaving, that nobody named will answer.
   In a card in the margin, the drawer's Comments, a card's Comments and a
   channel's thread. `turnsunder.mjs` checks it with stand-ins.
-- **Threads fold** (`ui/src/threadfold.ts` with its cases,
+- **Threads fold** (the classic client's `src/threadfold.ts` with its cases,
   `views/threadfolded.tsx`): a thread of more than two comments, or with
   one of about more than eight lines, starts folded to its first comment
   and "N more", its newest and any naming whoever reads (`@` and their
@@ -939,7 +939,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and to a project from before as the daemon starts with what the journal kept of it
   (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
   as any row is: a cell of the table (beside the board so as to be no line of its own, and no table of the
-  board's Details either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
+  board's Details either: `SETTINGS` in the classic client's `src/sits.ts`), the file, `GET`/`PUT
   /api/projects/<p>/visuals` and `mw page visuals <project> [on|off] [--most N]`, the drawer's Visual and
   the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
   front), each saying beneath it that asking for one at will is never limited; Search finds its row by
@@ -1013,9 +1013,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - History reads `GET /api/pages/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain
-  values with cases in `ui/src/revisions.ts` (`historyOf`: newest first,
+  values with cases in the classic client's `src/revisions.ts` (`historyOf`: newest first,
   what changed, which earlier one a revision says all of again, shown as
-  restored), and the difference in `ui/src/worddiff.ts` (lines first, then
+  restored), and the difference in the classic client's `src/worddiff.ts` (lines first, then
   the words of each run that changed, Myers' way, written here; a run with
   nothing in common but spaces and marks is said removed whole, then added
   whole). Restore sets title, body and summary through the same `PATCH`,
@@ -1025,7 +1025,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   shown first in Comments while the topic stands answered.
 - A page shows its path above its title (`crumbsOf`), an editable title for
   whoever may change it, and the pages directly under it with *+ New page*
-  (`freshPages` in `ui/src/topicshown.ts`). It is re-read for events of itself,
+  (`freshPages` in the classic client's `src/topicshown.ts`). It is re-read for events of itself,
   of pages above or under it, of pages moved to or away (`movedHereOrAway`),
   and where the read topics show other children (`underOf`). An inbox line of
   a reply opens it with its drawer at Comments at that reply (`showReply`).
@@ -1047,7 +1047,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   picker offers the colours on its Icons tab. The daemon keeps
   what it is given and knows no set; `kernel::topics::icon_said` (with
   cases) is what `mw page icon <topic> <emoji|name|none>` holds a word to,
-  and `pageIconOf` in `ui/src/pageicon.ts` reads the field the same way,
+  and `pageIconOf` in the classic client's `src/pageicon.ts` reads the field the same way,
   drawing anything else as the plain page's. It is changed as any field is
   (`PATCH /api/records/<id>`, `record set <topic> icon=…`), a line of the
   row's history (`changed its icon from nothing to 📘`) and no revision.
@@ -1057,7 +1057,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   Pages in it and Linked from, in `[[`, a search's hits and an inbox line;
   and large above the title (`TopicHeadIcon`, `views/topicicon.tsx`): for
   whoever may change it a button that opens `IconPicker` with `emoji`
-  (Emoji and Icons tabs, `ui/src/emoji.ts`, a box, Remove); with none, Add
+  (Emoji and Icons tabs, `crates/emojis/shipped/emoji.ts`, a box, Remove); with none, Add
   icon in room kept above the title, shown where the head is pointed at
   (always under a finger). In the tree a page's line is drawn as a line of
   a project's tree is (`marked`, *A line's toggle and mark* in
@@ -1076,7 +1076,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   holds none its icon where a line's mark is; under a finger the chevron
   is always what is there. The tree's lines run to one square at every
   depth either way (`joined.mjs`), and nothing moves. Checked by
-  `ui/scripts/pageicons.mjs`.
+  the classic client's `scripts/pageicons.mjs`.
 - **A page's cover** is two model fields of `topic` (`typed::models::TOPIC`,
   both set aside from views): `cover`, what is drawn, and `cover_position`,
   a number from 0 to 100 for how far down the picture its band shows (the
@@ -1089,7 +1089,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   picture of its project's files from the top of the project, read as the
   library is; refused on a workspace's page), `gradient:<name>` or
   `colour:<name>` (`kernel::topics::cover`, with cases; the client's
-  `ui/src/pagecover.ts` reads it the same way and draws anything else as
+  the classic client's `src/pagecover.ts` reads it the same way and draws anything else as
   no cover). Every door that writes a record asks the model
   (`Model::fits`, `typed::models::values_refused` in `Records::add`,
   `checked` and the rows laid in) and refuses anything else; `checked`
@@ -1108,10 +1108,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `POST /api/records/<id>/attachments` first) and Library (the pictures
   under the project's `documents` tables' folders, `libraryPictures`). It
   sits under the head that is held while the page is written (z-index 4),
-  and the Contents column under it. Checked by `ui/scripts/covers.mjs`,
+  and the Contents column under it. Checked by the classic client's `scripts/covers.mjs`,
   the API suite's `topiccovers.rs` and the CLI's `topics.rs`.
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
-  its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
+  its page shows are read in `wholeOf`. Checked by the classic client's `scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `pagemoved.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
 
 
@@ -1214,7 +1214,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   author and reads the channel, in the write that stores the message
   (`inboxed::tell_named`, called by `Channels::insert`). Which account a word
   names is `people::handle` (checked with the client's `handleOf` against
-  `ui/src/handles.json`), installed into `talk` (`Channels::names_with`); the
+  `crates/people/tests/cases/handles.json`), installed into `talk` (`Channels::names_with`); the
   read check is the kept-channel rule (`reads_as`). A message naming nobody
   costs nothing extra. Two accounts with the same name are both told.
 - An external agent is told where messages are heard for agents
@@ -1230,7 +1230,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 
 ### The inbox in the client
 
-- The box is the reader's own in every workspace (`ui/src/inbox.ts`,
+- The box is the reader's own in every workspace (the classic client's `src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
   with a grey dot while anything waits in the box or in a channel of another
   workspace (no number; its name says how many, `inboxCalled`), from events,
@@ -1254,7 +1254,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   (`isThing`).
 - A told line about a card (its record read, `collection` `board`) is
   headed by the card, its id and title opening it, and its state as a badge
-  from the line's `why` (`stateOf` in `ui/src/toldhead.ts`: `blocked`,
+  from the line's `why` (`stateOf` in the classic client's `src/toldhead.ts`: `blocked`,
   `left`, `review`, `failed`… as `deciding::told::Of` says them; a `left`
   line sent back as often as it may be says how often). Its tab is the
   card's title and state (`cardCalled`, over `cardTitles` in `inboxed.ts`,
@@ -1275,29 +1275,29 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   next heading; or a line saying so that ends in a colon and the list after
   it. Nothing else is read into the words. The box's lines say every line
   short with no Markdown marks (`wordsOf` over `plainOf` in `prose.ts`).
-  Checked by `ui/scripts/toldreport.mjs`.
+  Checked by the classic client's `scripts/toldreport.mjs`.
 - A told line's tooltip is beside the box (`placeBeside`, `data-tip-beside`),
   long text cut at a word (`tipOf`, `TIP_LETTERS`) with a note that the whole
   is on its page (`data-tip-more`).
 - Web addresses in a told line (only that kind) are links in the box
-  (`piecesOf` in `ui/src/linked.ts`: `http://` and `https://` that
+  (`piecesOf` in the classic client's `src/linked.ts`: `http://` and `https://` that
   `supportLink` would open, trailing punctuation excluded) and on its page
   (`Prose`), opened in a new tab (`noopener noreferrer`)
-  with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
+  with no prefetch (`x-dns-prefetch-control` in the classic client's `index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
 - **A notice** (card 1307, the owner: "just ditch notifications, just make the inbox be the primary notification
   center essentially") is a line of the box as any other, in the order told, read, put away and saved as any (`Row` in
   `views/inbox.tsx`): headed Notice (`fromOf`), where it is said as the project it is of (`projectName`), its words its
   own (`says`, which say who did what), and pressed it is read and opens what it is of (`openNotice` over `opensNotice`
-  in `ui/src/noticeof.ts`: a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
+  in the classic client's `src/noticeof.ts`: a card on its board in its drawer, a row in its form, a page, a run, a project, a project's
   environments, a channel, the notes of the releases). There is no notifications panel (`noticesside.tsx` and
   `bell.ts` went, with `notifications.show`, Show notifications in the palette and Alt, Shift and N; card 1255 had
   put them in the inbox's panel and card 1293 had left them only to the keyboard).
 - **The head of the box** has, beside what writes a conversation, a gear (`inbox-told-settings`) that shows System at
   What you are told (`showSettings('told')`, `/system/told`; Notifications before card 1307). At the head of its list,
   a line for each other workspace where something waits unread in a channel (`elsewhere` of `chosen.ts`,
-  `elsewhereSays` in `ui/src/elsewhere.ts`, `ElsewhereLine` in `views/unreadhere.tsx`): the rail's dot counts them, so
+  `elsewhereSays` in the classic client's `src/elsewhere.ts`, `ElsewhereLine` in `views/unreadhere.tsx`): the rail's dot counts them, so
   the box says where they are. They were the notifications' panel's before card 1307.
 - **A line of another workspace says what pressing it does** (card 1478): Switch to <workspace>, which holds the side
   panel to it (`hold`) and unfolds there Unread in channels, a part of the box listing that workspace's channels where
@@ -1306,7 +1306,7 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
   tools' read reads the tools' share alone. Unread counts are the page's own, counted as messages come
   (`unread` of `store.ts`); `unreadheard.ts` puts each on its author's side, its plain values `unreadkinds.ts`.
   `unreadsplit.mjs` checks it.
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs` (the box with notices, keys and the head), `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
+- Checked by the classic client's `scripts/inbox.mjs`, `told.mjs`, `bell.mjs` (the box with notices, keys and the head), `notices.mjs`, `webchrome.mjs`; routes by `inbox.rs` and `notices.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
 ## The inbox and what you are told
@@ -1423,7 +1423,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   you turn it off, then Choose what else you are told ("Card moves, merges, pages you follow: each is off until you
   turn it on."). Each kind, what it is said from, a box that says whether it is told whoever reads (Yours where they
   chose, As usual to take that back), `In` a project or every project, and for whoever manages projects Everybody, the
-  project's own; re-read on `inbox.kind` and `inbox.chosen` (`kindsApi` in `ui/src/noticed.ts`).
+  project's own; re-read on `inbox.kind` and `inbox.chosen` (`kindsApi` in the classic client's `src/noticed.ts`).
 - Checked by the API suite's `notices.rs` (a card added by somebody else is told in the inbox of a member who turned
   it on once and nobody else's, across a restart, counted in the one count; the work's news only once turned on, for a
   person, a project and everybody; a kind turned off puts nothing in the inbox and turned on again does; a notice read,
@@ -1433,7 +1433,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   private table's row told nobody who cannot read it, and passed over once they may not; a kind checked against its
   event, one that ships never taken away), `asked.rs` (an approval is a told line, no notice), `inbox.rs`,
   `followers.rs`, `following.rs`; `talk`'s suite (its `whole.rs` reads the box whole); the CLI suite's `noticed.rs`
-  (`mw inbox kinds`, `on`, `off`, `usual`, `kind`, and no `mw notices`); `ui/scripts/notices.mjs`.
+  (`mw inbox kinds`, `on`, `off`, `usual`, `kind`, and no `mw notices`); the classic client's `scripts/notices.mjs`.
 
 ## Saved messages and lines (cards 707, 992)
 
@@ -1452,12 +1452,12 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   /api/saved/{message}`; `mw saved [--after <message>]`, `mw save <message>`, `mw unsave <message>` (printed by
   `told::printed::saved`). Each change is one write with `inbox.saved` (`owner`, `message`, `channel`, `saved`),
   taking `member:own:<owner>`: heard by its owner alone. Saved again or unsaved where it is not, nothing is written.
-- Client (`ui/src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
+- Client (the classic client's `src/savedmessages.ts`, read once something asks and again on `inbox.saved` and as channels are kept,
   joined or left; pure parts in `marking.ts`): the bookmark on a message's actions (`views/marked.tsx`); a Saved line
   at the head of the inbox (`SavedEntry`; under Notifications until card 1293, over the bell's foot until card 1255), showing the
   inbox's panel as the Saved list (`SavedSide` in `views/savedside.tsx`, `savedOpen`), with its way back. A line opens the
   message where it was said, in its thread where it was said in one (`openMessage`), and its bookmark takes it off.
-  Checked by `ui/scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
+  Checked by the classic client's `scripts/savedpinned.mjs`, the API suite's `savedpinned.rs` (saved and unsaved, the list each
   reader's own and said to them alone, a message no longer readable hidden and back, with its channel in the Trash)
   and the CLI suite's `savedpinned.rs`.
 - **Any line of the inbox is saved too** (card 992; the owner: a bookmark beside each line's ×). A line of something
@@ -1477,7 +1477,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   saved, its tip, `s` where the keyboard is on the line: `inbox.save` of the `side` context, `inboxLineSaved` in
   `messagekeys.ts`); Saved draws a line as the box does (`SavedOfInboxRow` in `views/savedside.tsx`) and opens it
   as the box does (`openLine`); its count says items (`savedCalled`, `savedCount`). Read again on `inbox.told` of a
-  saved line. Checked by `ui/scripts/savedlines.mjs` and the API suite's `savedlines.rs`.
+  saved line. Checked by the classic client's `scripts/savedlines.mjs` and the API suite's `savedlines.rs`.
 
 ## Conversations
 
@@ -1505,7 +1505,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - It is in no list of channels: `GET /api/channels` hands it to members with
   its mark, and every channel list leaves it out by the mark
   (`Channels::unlisted_for`, `mw channel list`, client `holdsChannel`,
-  `leftOut`, `waitingIn`, `channelsWait`; `ui/src/conversed.ts`). New channel
+  `leftOut`, `waitingIn`, `channelsWait`; the classic client's `src/conversed.ts`). New channel
   lists and channel unread counts leave it out the same way (the inbox counts
   it). `ensure_as` never finds one.
 - Opened as a channel (`Channels::open_as_channel`,
@@ -1527,16 +1527,16 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - Not built: whether a message to an agent the factory starts waits instead of
   starting a turn, and any cap on conversations between agents.
 - Tests: `conversed.rs` in `talk`, the API and command line suites;
-  `external.rs` in agents; `ui/scripts/conversed.mjs`.
+  `external.rs` in agents; the classic client's `scripts/conversed.mjs`.
 
 ## The Members line and direct messages
 
 - Everybody is under a Members line of the Factory part of the Resources panel
-  (`ui/src/direct.ts`, `views/direct.tsx`): every person with an account
+  (the classic client's `src/direct.ts`, `views/direct.tsx`): every person with an account
   (`GET /people`, re-read on registration and on unfolding), the reader first
   as `you`, and the agents of the panel's workspace (its projects' via
   `holdsProject`, and the factory's own); then the bots (`botsListed` over
-  `botLines` in `ui/src/bots.ts`): the factory's own first, then each bot of
+  `botLines` in the classic client's `src/bots.ts`): the factory's own first, then each bot of
   a channel the workspace holds (`holdsChannel`), said with its channel. A
   bot's line has no menu: it opens as the Members page's Bots tab opens it
   (`openBot`).
@@ -1562,7 +1562,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `Message…` asks for the first message and writes a conversation through the
   usual route. Unread is shown on the line (`waitsIn`) and on the folded
   Members line. Lines are `.member-line`, never `.grouped`. Checked by
-  `ui/scripts/members.mjs`, `bots.mjs`, `folding.mjs`, `sought.mjs`.
+  the classic client's `scripts/members.mjs`, `bots.mjs`, `folding.mjs`, `sought.mjs`.
 
 ## Somebody named in a comment on a record
 
@@ -1596,9 +1596,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   answers, as the history has them) and `parent`, read from the history in
   `studio::named`; the client says `on <record>, in reply to <who>`
   (`whereOf`) and opens at the reply itself, its thread unfolded (`folded` in
-  `ui/src/threads.ts`). Checked by the API suite's `replied.rs`.
+  the classic client's `src/threads.ts`). Checked by the API suite's `replied.rs`.
 - Client: it opens the record at the comment (`opensRecord` in
-  `ui/src/inbox.ts`): a card in the Tools panel beside a channel the reader is
+  the classic client's `src/inbox.ts`): a card in the Tools panel beside a channel the reader is
   in (`showCard` with `at`, `contextAt`) or on its board; a row in its form
   (`openRow`'s `at`); Comments shown, the comment marked.
 - A card's and a row's form have one row of tabs at the top (`RecordTabs` in
@@ -1627,7 +1627,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   pipeline keeps opened from the table and from its chart, and of a note.
 - The comment box is `TagBox` (`views/tagbox.tsx`, `taggable` in
   `mentions.ts`). New ways to comment emit `record.commented` with `body`, or
-  nobody named is told. Checked by `ui/scripts/tagged.mjs`.
+  nobody named is told. Checked by the classic client's `scripts/tagged.mjs`.
 - A topic's reply is a comment, so a person named in one is told the same way
   (`a_person_named_in_a_reply_is_told…` in the API suite's `topics.rs`); an
   agent the factory starts is asked and given no line. Its reply boxes are
@@ -1841,11 +1841,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   the factory, naming it, once (`Asks::told_on_card`).
 - Client: the card's Comments box offers every agent (`among: 'card'`,
   `topical`), those the factory starts said to answer when named; under the
-  box `CardTalk` (`views/cardtalk.tsx`, `ui/src/cardtalk.ts`) draws the
+  box `CardTalk` (`views/cardtalk.tsx`, the classic client's `src/cardtalk.ts`) draws the
   typing line of agents whose turn is `card:<card>` and who follows, with
   *Stop <agent>*, which says `@<agent> stop` on the card. The Agents tab says
   such a turn is `answering on <card>` (`heldIn`'s `talks`). Checked by
-  `ui/scripts/cardtalk.mjs`.
+  the classic client's `scripts/cardtalk.mjs`.
 
 ## Somebody who follows a page
 
@@ -1891,7 +1891,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   with its making, tells nobody (`kernel::following::page_change`).
 - Client: `wordsOf` says `did` for a change that is no reply; `opensRecord`
   opens the page at the reply, or at its head (`at` null). Checked by
-  `ui/scripts/tagged.mjs`.
+  the classic client's `scripts/tagged.mjs`.
 - From a terminal, `follow page:<title>`, `unfollow` and `page follow
   [--not]` are checked by the CLI suite's `topics.rs`: a reply of
   another tells, one's own does not, and nothing after unfollowing.
@@ -1953,14 +1953,14 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's question answered (card 1237)
 
 - **A `decide` block** of a page's body (`kernel::topics::decide`, cases shared with the client in
-  `ui/src/decidecases.json`) is a question's choices, two to the factory's `decide.most` split by `|` (card 1479), with `group:`, `name:`, `asks:`,
+  `crates/kernel/tests/cases/decidecases.json`) is a question's choices, two to the factory's `decide.most` split by `|` (card 1479), with `group:`, `name:`, `asks:`,
   `who:` (`people`, the usual; `agents`; `anyone`) and `many:` (`yes`: several choices are one answer, kept in the
   block's order between ` | `, `chosen` listing them; `no`, the usual). Its id is its `name`, else its question (the text block
   just above it as the page reads it: a paragraph, a heading or a list item, marks off, a link's address and a
   footnote's marker left out), written small (its first eight words of letters and digits joined by `-`), made
   unique by `-2`, `-3` in page order. So text written above or below moves no answer; the question's own words
   changed make another question, which `name:` keeps. The client reads the same from the editor's document
-  (`decidesIn` in `ui/src/decide.ts`: the textblock before the code block, a rule or a block of code there
+  (`decidesIn` in the classic client's `src/decide.ts`: the textblock before the code block, a rule or a block of code there
   leaving none) and hands the block to its drawing through `textOf`, which is given the document and the block's
   place (`write/drawn.ts`).
 - **Kept beside the page, never in it** (`topics::decided`): rows of `topic_decided` (the keeper's own table, the
@@ -1999,7 +1999,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   grid (`.decide-grid`, `gridOf` in `decide.ts`): two columns up to eight, three past that, two on a phone; the
   first ten keyed 1 to 9 and 0 (`keyOf`, shown in a faint `kbd`), the arrows, Home and End moving among them as
   they are laid out (`movedTo`, the columns read from the grid as drawn). Checked by the API
-  suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and `ui/scripts/decide.mjs`.
+  suite's `decided.rs`, the CLI suite's `decided.rs`, the kernel's `decide.rs` and the classic client's `scripts/decide.mjs`.
 
 ## Long lists of choices (cards 1479, 1480)
 
@@ -2010,7 +2010,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   anybody signed in, `PUT` for `admin`, said as `decide.tuned` (heard by anybody); `mw decide --settings`, `--set`.
 - **Read with the setting**: a page's and a message's blocks are read by `decides_within` and `decide_of_within`
   with `decide.most` as it is kept, so a block past it is `wrong` in a sentence that names the setting. The
-  client reads the settings once and on `decide.tuned` (`ui/src/decidelimits.ts`, `holdMost` in `decide.ts`).
+  client reads the settings once and on `decide.tuned` (the classic client's `src/decidelimits.ts`, `holdMost` in `decide.ts`).
 - **Groups**: a line `group: <heading>` puts the choices after it, to the next, under that heading; one before the
   first is under none. A group of no choices, or a choice offered twice in a block, is `wrong`. Each block is
   handed out with `groups` (`[{ name, choices }]`), and a choice is named by its words, its group's and its words
@@ -2020,7 +2020,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   six with `N more`; past the setting a box above them finds choices by their words or their group's. The keys 1
   to 9 and 0 press the first ten shown, the arrows move within a section's grid and on to the next, Home and End
   go to the ends; in the box, Down goes to the first found and Enter presses it. Checked by the API suite's
-  `msglong.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/decidelong.mjs`.
+  `msglong.rs`, the kernel's `decide.rs`, the classic client's `src/decide.test.ts` and the classic client's `scripts/decidelong.mjs`.
 - **The conductor's soft rule** (`std/conductor` 6, `behaviours::conducts::grouped`): it hears `channel.message`
   said by an agent, each in its own turn, in its own place (a project's, or the factory's for a channel of none).
   Where a block offers more choices under no heading than `decide.group_after`, it answers under the message,
@@ -2032,12 +2032,12 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 ## A page's tabs (card 1275)
 
 - **A `tabs` block** of a page's body (four marks round it where it holds blocks of code) is tabs, each `## `
-  heading one, holding what is under it to the next (`ui/src/tabsblock.ts`, `tabsIn`): words before the first,
+  heading one, holding what is under it to the next (the classic client's `src/tabsblock.ts`, `tabsIn`): words before the first,
   or no such heading, is wrong, said under its code (`own.undrawn`).
 - **Its words are the page's.** Which lines of a page are code is read in one place on the daemon
   (`paged::topics::tabs::seen`): a tabs block's lines are words, a block of code in it is code. So its headings
   are found by `kernel::topics::visual::{headings, section}` (a section under a tab's heading ends with the block
-  at the latest), its links count in Linked from (`linked.rs`, a case in `ui/src/linkcases.json`), search says
+  at the latest), its links count in Linked from (`linked.rs`, a case in `crates/kernel/tests/cases/linkcases.json`), search says
   the heading a passage stands under (`sought::heading_at`, which never minded blocks), and a library written out
   as pages has every tab one after another (`pages::made`, `tabs::opened`). In the client `opened` makes its
   blocks the page's for Contents (`headingsOf`) and sources (`notesOf`).
@@ -2080,7 +2080,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `decidesIn` walks a tabs block's text as a document, each block found `within` it at the block's position, in
   the page's order, so ids agree (cases in `decidecases.json`); in the editor `tabsDrawnText` puts each block's
   reading in place of its words, so it is drawn answerable (`drawnOf`, placed). Checked by the API suite's
-  `decided.rs`, the kernel's `decide.rs`, `ui/src/decide.test.ts` and `ui/scripts/tabsblock.mjs`.
+  `decided.rs`, the kernel's `decide.rs`, the classic client's `src/decide.test.ts` and the classic client's `scripts/tabsblock.mjs`.
 - **Tabs inside a tab are refused, alike on both sides**: `tabs::seen` reads a tabs block opened inside another as
   code (no heading, link or question of the page), and `proseDrawn` shows it as its code with why
   (`own.undrawn`, `NESTED`). Refused rather than drawn nested: nested tabs would need a stack in `seen`, the
@@ -2095,7 +2095,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   recipient: it takes the applier's `inbox:write`, and `about` and `place` are
   ids nobody resolves. So a told line is never skipped and its words are shown
   regardless; only opening the subject is checked, by existing routes
-  (`showThing` in `ui/src/views/inboxpage.tsx`). Nothing may read a card,
+  (`showThing` in the classic client's `src/views/inboxpage.tsx`). Nothing may read a card,
   record or channel in order to tell of it as somebody else.
 - Whose words it hands on, where they are an agent's (`agent` of
   `inbox.tell`), is kept with the line (`Line::agent`, the `inbox` table's
@@ -2155,7 +2155,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `Channels::ensure_as` gives both the same one.
 - A card that waits for nobody runs none of this (`tells.rs`). A fleet an
   earlier version started attaches nothing until applied again. Checked by
-  `ui/scripts/told.mjs` and `telling.rs` (simulation).
+  the classic client's `scripts/told.mjs` and `telling.rs` (simulation).
 
 ### A card that asks is told by naming
 
@@ -2172,8 +2172,8 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   whoever may read the card. Asked of nobody, it says so (`otherwise`,
   `unasked`) and where the fleet reports (`untold`).
 - A card's Details shows whom it waits on (`questionOf`, `waitingOn` in
-  `ui/src/journey.ts`) and leads to Comments with the box focused (`answerIn`
-  in `ui/src/cardasked.ts`); the repeated `card.asked` line is under History
+  the classic client's `src/journey.ts`) and leads to Comments with the box focused (`answerIn`
+  in the classic client's `src/cardasked.ts`); the repeated `card.asked` line is under History
   (`saidAgain`). `feature.asked` is still a told line. Checked by
   `review.mjs`, `tagged.mjs`.
 
@@ -2213,16 +2213,16 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   latest beside the median of the last few, `kernel::parts::measured`,
   counted, never scored).
 - A part may name its `tab` (`kernel::parts::tabs`, `tabsOf` in
-  `ui/src/toldread.ts`): untabbed parts go on the first, called Details where
+  the classic client's `src/toldread.ts`): untabbed parts go on the first, called Details where
   there are others; one tab draws no tab row. The page draws parts from what
-  the daemon reports (`views/reviewed.tsx` over `ui/src/reviewed.ts`): Pass
+  the daemon reports (`views/reviewed.tsx` over the classic client's `src/reviewed.ts`): Pass
   and Fail only where allowed. The cards are a table where it has the room
   its cells ask for and a card under its title where it has not, measured as
   a table as it is drawn and as its part is resized (`useGivesWay`, card 991:
   a fixed width was too little where ids or columns were long, and Pass was
   cut off beside the drawer); the line's frame is a rule on the page's own
   ground, so nothing of another ground stands between it and the drawer.
-  Checked by `ui/scripts/reviewed.mjs`, `toldtabs.mjs`.
+  Checked by the classic client's `scripts/reviewed.mjs`, `toldtabs.mjs`.
 - A new part kind is a kind of `kernel::parts` with cases, a row of `INSIDE`,
   and an arm in `told::read` with the authority reading it otherwise takes; a
   new press action is a case of `press`.

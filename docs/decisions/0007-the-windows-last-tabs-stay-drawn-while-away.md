@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [0050](0050-mythwright-ships-no-client.md)
 
 ## Date
 

@@ -260,12 +260,12 @@ the stand-in program (`crates/hosting/standin`).
   answer does (`Agents::model_in_hand`: what its program last reported, else
   what the slot runs on). The client shows a model by its provider's name
   for it wherever it knows that name (`modelOf` in `views/who.tsx`, over
-  `ui/src/modelsaid.ts`: the slot's name for the model, which `/api/agents`
+  the classic client's `src/modelsaid.ts`: the slot's name for the model, which `/api/agents`
   hands with `model_reported`; else the provider's listing of the id, or of
   the name the id's readable form ends with, so that a model somebody typed by
   its whole id is said as its program calls it (`listedAs`, also in `said`
   for what an agent runs on); else the id), both in a message's head and in deciding whether it groups with
-  the one before (`ui/scripts/modelled.mjs`). The page and the answer are
+  the one before (the classic client's `scripts/modelled.mjs`). The page and the answer are
   still two messages.
 
 
@@ -299,14 +299,14 @@ the stand-in program (`crates/hosting/standin`).
   one brought in to listen stays; a removed one is in none (`leave_all`).
   Something new that has an agent report in a channel calls `bring_asked`
   first. Tests: `members.rs` (talk), `posting.rs` (API),
-  `ui/scripts/reported.mjs`.
+  the classic client's `scripts/reported.mjs`.
 - An agent is never said to be typing: the line over where one writes says
   which people are (`channel.typing`, *What an agent is doing* in
   `docs/working/client.md`). Beside that line, words count the channel's
   agents at work (`1 agent at work`; nothing at none, card 876) and open to what each does: answering
-  (a turn that writes where it was asked, `writesThere` in `ui/src/typing.ts`),
+  (a turn that writes where it was asked, `writesThere` in the classic client's `src/typing.ts`),
   at work on a card (pressed, the card opens), with the bar of its steps.
-  Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.
+  Checked by the classic client's `scripts/carried.mjs` and `planbar.mjs`.
 
 ### What an agent does beyond the hard rules: the blueprints its slot activates (card 1177)
 
@@ -335,9 +335,9 @@ the stand-in program (`crates/hosting/standin`).
   `activates:<agent>:<blueprint>`: `Agents::activating`) and, once, `activates_usual` (what `usual` stands for, each
   with its blueprint's description); the answer of `POST /api/agents` says it too. `mw agent list` says it in a few
   words (`activates std/agent-reactions, the usual`, `activates nothing`, and what is not running); the client's
-  setup and the agent's details (Activates) say the same (`ui/src/activated.ts`). Nothing of it is a column of
+  setup and the agent's details (Activates) say the same (the classic client's `src/activated.ts`). Nothing of it is a column of
   `slots`: what an instance holds is the truth, as whose an agent is is (`bringing`). Played by the API suite's
-  `activating.rs`, the CLI's `activated.rs` and `ui/scripts/agentactivates.mjs`.
+  `activating.rs`, the CLI's `activated.rs` and the classic client's `scripts/agentactivates.mjs`.
 - The one that ships is `std/agent-reactions` (`behaviours/std/agent-reactions.js`): as a turn of its
   agent begins on a message or a comment it puts the agent's ⏳ there (`working`), and as the turn ends,
   however it ends, it takes the ⏳ off; as a turn is queued it puts the agent's `taken` emoji, none since
@@ -368,8 +368,8 @@ the stand-in program (`crates/hosting/standin`).
   take up what was said while they were not listening, so the ⏳ goes then, after a stop as before one. A
   turn called off, or ended because its agent was stopped, ends saying so as ever, and its ⏳ goes.
 - The client says nothing more under a message an agent is at work on: the line "… is on it" is gone
-  (`ui/src/athand.ts`), and what waits says who has it as before. Played by the API suite's
-  `agentreacted.rs` and `ui/scripts/agentreactions.mjs`.
+  (the classic client's `src/athand.ts`), and what waits says who has it as before. Played by the API suite's
+  `agentreacted.rs` and the classic client's `scripts/agentreactions.mjs`.
 
 ### What a turn says as it goes: its words and its steps
 
@@ -382,7 +382,7 @@ the stand-in program (`crates/hosting/standin`).
   `crate::plans::telling`; its words go through what takes a handed key out,
   as what it prints does). A list said again the same is not said twice. The
   client keeps the latest with the turn it follows (`working` in
-  `ui/src/store.ts`) and draws it as a bar of segments.
+  the classic client's `src/store.ts`) and draws it as a bar of segments.
 - Nothing asks a program for a list. A slot may ask for one: `steps` (a
   column of `slots`; `std/agent`'s and `std/role`'s setting, the fleet's
   `agents` row's cell, `--steps` of `mw agent add`, the agent's setup in the
@@ -461,7 +461,7 @@ the stand-in program (`crates/hosting/standin`).
   /api/turns/{id}/stop` (`api`'s `routes/calledoff.rs`), `mw agent turn
   stop <turn>` (`mw agent turns <name>` lists the ids), and Stop on an
   agent's line among those at work and Stop turn… in its menu, asked first
-  (`ui/src/views/turnstop.tsx`, who is offered it in `ui/src/turnstop.ts`).
+  (the classic client's `src/views/turnstop.tsx`, who is offered it in the classic client's `src/turnstop.ts`).
   The agent, its slot and the rest of its queue are kept. One in hand: its
   row is given why it ends (`<name> called it off`) in the write that says
   `agent.turn.called_off` (`by`, the actor), then its `Cancel` is called, so
@@ -575,7 +575,7 @@ the stand-in program (`crates/hosting/standin`).
   forgotten as its slot is written so (`write_slot`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
-  `sees` in `/api/agents` and the add answer, `mw agent list`, `ui/src/sees.ts`).
+  `sees` in `/api/agents` and the add answer, `mw agent list`, the classic client's `src/sees.ts`).
 - A factory started with `--runs nothing` starts no agent's program
   (`hosting::elsewhere`): a turn on an adapter that starts one
   (`Adapter::starts_a_program`, all but the built-in assistant) fails at
@@ -848,7 +848,7 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   unasked (`came.rs`, `updated.rs` check a start leaves it byte for byte).
 - What is reported is that the two differ and where (`Agents::behind_by`, over
   `agents::came::differs`): `mw package list`, `mw status`, the package's
-  line and page in the client (`ui/src/came.ts`, `views/came.tsx`), and refusal
+  line and page in the client (the classic client's `src/came.ts`, `views/came.tsx`), and refusal
   messages (`package_note`, `unparted`). Without an `origin.json` (installed
   before card 298) nothing tells a changed copy from an older shipped one, so
   nothing says newer or older.
@@ -857,7 +857,7 @@ placed. A turn's brief says its limit (`brief/memory.md`).
   program, a folder, a file, an archive or text, its path, version, SHA-256
   and the manifest as it came. `changed` (the copy differs from that manifest)
   tells an edited copy from an earlier program's; `mw package list` and the
-  client say which (`copy_words`, `ui/src/came.ts`).
+  client say which (`copy_words`, the classic client's `src/came.ts`).
 - An archive (`extensions::archived`: tar, gzipped tar, zip, read by hand with
   `flate2`) is sent by `mw` in base64 and installed only with its SHA-256
   (`api` `routes/packaged.rs`); a folder's hash is `origin::files`. Checked by
@@ -892,7 +892,7 @@ placed. A turn's brief says its limit (`brief/memory.md`).
 ## Making a package: Create extension (card 1123)
 
 - Create extension (the Extensions panel's +, the menu of Factory › Extensions;
-  `ui/src/views/extensionmade.tsx`) is From a file (`POST /api/packages`, as
+  the classic client's `src/views/extensionmade.tsx`) is From a file (`POST /api/packages`, as
   the + always was; `admin`) or With an agent: `POST /api/packages/create`
   (`channelled/src/extending.rs`), which takes `channels:write` and
   `agents:write`, refuses an agent that is not active, is stopping or runs
@@ -997,7 +997,7 @@ external agent is in a kept channel as a person is.
   nothing and goes to its inbox where it may read the channel),
   `agent.ensure`, `agent.present`, `try_program_in`. A card given to it is
   left in hand for it. The one exception is a seat (below).
-- **What a list says it is doing** (`externalDoing` and `inHand` in `ui/src/external.ts`, card 1459): the
+- **What a list says it is doing** (`externalDoing` and `inHand` in the classic client's `src/external.ts`, card 1459): the
   cards given to it in Doing, the column a card is worked in, the one changed last named first (`working
   on shop-9 and 2 more`). Review, Staging and every column after wait on somebody else, so an agent with
   cards only there reads as it stands (`joined · connected`), not working. A board with no Doing counts
@@ -1288,7 +1288,7 @@ external agent is in a kept channel as a person is.
   across a restart (`--json` gives a record's line `where` the record, `who`
   and `words` from its history, in `inbox --follow` too). Played by the API
   suite's `waitingfor.rs` and the CLI suite's `agentconnect.rs`.
-- Client (`ui/src/external.ts`, `views/external.tsx`): invited from the Agents
+- Client (the classic client's `src/external.ts`, `views/external.tsx`): invited from the Agents
   tab of Members or a channel's add dialog, invitation shown once; its line says
   `external` and, joined, `connected` or `away, last connected …`
   (`standingOf`, `presenceOf`); its card says what that means
@@ -1296,7 +1296,7 @@ external agent is in a kept channel as a person is.
   (`isAway`), and so does each `@` list (`away · external · …`, or
   `agent (external) · away` on a record); what it is doing is the cards given
   to it that are in hand (`inHand`); nothing about a program is shown.
-  Checked by `ui/scripts/external.mjs`, and the away note and the `@` lists by
+  Checked by the classic client's `scripts/external.mjs`, and the away note and the `@` lists by
   `tagged.mjs` and a conversation's head by `conversed.mjs`.
 
 ## Removing an agent
@@ -1327,25 +1327,25 @@ external agent is in a kept channel as a person is.
 
 ## The Members page's Agents tab
 
-- The second tab of the Members page (`ui/src/views/members.tsx`, the tab
+- The second tab of the Members page (the classic client's `src/views/members.tsx`, the tab
   itself `views/agents.tsx`), opened by the Members line's name under Factory
   in the Resources panel; it was a page of its own, and `/agents` and a tab kept
-  as `agents` open this tab (`tabAt` in `ui/src/tab.ts`, `BECAME` in `ui/src/tabskept.ts`). The
+  as `agents` open this tab (`tabAt` in the classic client's `src/tab.ts`, `BECAME` in the classic client's `src/tabskept.ts`). The
   first tab is People (`PeopleTab`): whoever has an account here, each line with
   the Members line's menu (`offeredFor`) and Invite someone as System has it
   (`views/invite.tsx`). Narrowed like Activity and Measurements (`Narrow`, in
   the page's head while the Agents tab shows: the workspace, a project, or All
-  workspaces). Bands (`banded` in `ui/src/agentbands.ts`):
+  workspaces). Bands (`banded` in the classic client's `src/agentbands.ts`):
   projects in panel order, the factory's own last under every narrowing
   (they work for any workspace, card 870), stopped agents last. A check reading every agent picks All
-  workspaces (`agentsPage` in `ui/scripts/apart.mjs`).
+  workspaces (`agentsPage` in the classic client's `scripts/apart.mjs`).
 - A project's team is no part of a band (card 1460). A fleet agent's line names the team row it was
-  brought up by (`TeamRowLink` in `views/teamrows.tsx`, `teamRowOf` in `ui/src/teamcount.ts`), and
+  brought up by (`TeamRowLink` in `views/teamrows.tsx`, `teamRowOf` in the classic client's `src/teamcount.ts`), and
   its name opens the row. How many each row asks for is changed in the page's drawer (`views/membersdrawer.tsx`).
 - The drawer is opened by the gear at the page's head and by Settings beside Add or invite an agent.
   Its Settings tab has one section, Team: each project's kinds of agent, a line each, with the model,
   how many run of how many are asked, and the count changed in place. A row asking for none is folded.
-- What an agent is doing is `doingNow` (`ui/src/doing.ts`), from turn events
+- What an agent is doing is `doingNow` (the classic client's `src/doing.ts`), from turn events
   read once with `Arriving` and followed after; a kept channel's turn shows
   the agent idle to outsiders.
 - Permissions are a summary (`brieflyHeld`) and, pressed, the Tools panel's
@@ -1355,15 +1355,15 @@ external agent is in a kept channel as a person is.
   first, the rest only where allowed. New things shown of an agent fit both
   layouts (`agentlist.css`, by the panel's width).
 - **Edit…** opens the whole setup in the drawer (`views/agentedit.tsx` over
-  `ui/src/agentedit.ts`, chosen by `setupOf`): an agent added by hand gets the
+  the classic client's `src/agentedit.ts`, chosen by `setupOf`): an agent added by hand gets the
   add dialog's fields (`ProgramFields`, `WhereFields`) plus reach, sign-ins,
   keys, scopes and its fork's extra params, saved as one apply
   (`POST /api/agents` with `params`); a fleet's agent gets its row's form
   (found by `held_by`, never a table name); an external agent its scopes and
   project in one `PATCH`. Closed parts follow what the daemon would refuse
-  (`closedOf`). Checked by `ui/scripts/agentedit.mjs`.
+  (`closedOf`). Checked by the classic client's `scripts/agentedit.mjs`.
 - **The model picker** (`ModelPicker` in `views/addagent.tsx`, over
-  `choices` in `ui/src/models.ts`), in the add dialog and an agent's setup:
+  `choices` in the classic client's `src/models.ts`), in the add dialog and an agent's setup:
   the program's list as it lists it, its usual one first. A line that shows
   a model's name saves that model's id, the usual one listed by a word of
   its own ("Default (recommended)") and naming a model of the list included,
@@ -1377,10 +1377,10 @@ external agent is in a kept channel as a person is.
   is further down, then See more, which shows the rest in place and opens the
   list again, then Another model; no family or version is guessed. A card's
   Members' model for the card is shortened the same way. Checked by
-  `ui/scripts/modelpick.mjs`.
+  the classic client's `scripts/modelpick.mjs`.
 - **An agent's details where it is read about** (the Tools panel beside a
   channel, or the drawer: `AgentFacts` in `views/agentfacts.tsx`, its words
-  in `ui/src/agentchanged.ts`): Runs on (program and model), May do, Sees,
+  in the classic client's `src/agentchanged.ts`): Runs on (program and model), May do, Sees,
   Works on and The web are each pressed to change them in place by whoever
   may change the agent (`changeable`: one added by hand, as `closedOf` lets
   them; what shows it more of the device only with `shell`; Works on as
@@ -1396,10 +1396,10 @@ external agent is in a kept channel as a person is.
   do, in `mw help wall`'s words. It sends what the drawer's setup sends (the
   whole setup with the one change, `POST /api/agents`; a move alone,
   `PATCH`). A fleet's agent says its row is its settings, with its setup a
-  press away. Checked by `ui/scripts/agentfacts.mjs`.
+  press away. Checked by the classic client's `scripts/agentfacts.mjs`.
 - **Add or invite an agent** is one dialog (`AddOrInviteAgent`), picked then
   filled as the channel's is (card 829): run here or from outside, a line each
-  where both are offered, else the one form at once (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
+  where both are offered, else the one form at once (`waysOffered` in the classic client's `src/agentadded.ts`: applying `std/agent`
   takes `agents:write` and `blueprints:run`; inviting `agents:write`). Run here
   uses the channel dialog's `AddAgent`, asks a project of the workspace and an
   environment where needed, and goes to `POST /api/agents` (new agents only).
@@ -1409,14 +1409,14 @@ external agent is in a kept channel as a person is.
   `mw agent move`). It keeps its state, scopes and credential, then works
   under no environment until one is set. Refused at once with work in hand.
 - **History** (`views/agenthistory.tsx`) is the latest turns (`LATEST`,
-  fifty), shown via `ui/src/agenthistory.ts` (`totals`, `endedAs` where a
+  fifty), shown via the classic client's `src/agenthistory.ts` (`totals`, `endedAs` where a
   cancelled turn is no failure, `lengths` relative to the largest, `byDay`),
   in the theme's dimmer text colour. A turn handed without words
   (`kept_from`) opens to nothing. A line opens on the asking words where the
   daemon hands them separately (`asked`), then the answer, the whole prompt
   folded below. The client never extracts words from a prompt: new prompts
   that embed somebody's words hand them separately. Checked by
-  `ui/scripts/agents.mjs`.
+  the classic client's `scripts/agents.mjs`.
 
 ## Agent requests (card 1245)
 
@@ -1512,8 +1512,8 @@ person asked for themself goes on: `TurnRequest::person`, said where it is queue
   `/api/system/drain?wait=true`). A turn on pipes (`piped`) ends with the
   daemon.
 - `mw status` and every client page report it (`draining` of `/api/meta`,
-  `system.draining`, `system.stopping`; `ui/src/drained.ts`,
+  `system.draining`, `system.stopping`; the classic client's `src/drained.ts`,
   `views/draining.tsx`).
 - New code that begins work by itself calls `Engine::holds_new_work` first.
   Tests: `drained.rs` (command line), `signins.rs` (agents),
-  `ui/scripts/drained.mjs`.
+  the classic client's `scripts/drained.mjs`.

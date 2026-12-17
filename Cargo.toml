@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "xtask", "examples/kv-cache", "desktop"]
-# `desktop` links the system webview, so it is built on request
-# (`cargo build -p desktop`) and never by a plain `cargo build` or a gate.
+members = ["crates/*", "xtask", "examples/kv-cache"]
+# The product ships no client, and the window onto one is the classic
+# client's, in its own repository (decision 0050).
 default-members = ["crates/*", "xtask", "examples/kv-cache"]
 
 [workspace.package]
@@ -152,16 +152,8 @@ pulldown-cmark = { version = "0.13.6", default-features = false, features = ["ht
 notify = "8.2.2"
 # A reader of TOML, for a project's settings files (`settings`): read with
 # where each value was written, so that what is refused names its line.
-# Already in the lockfile, by the desktop window's build; written by hand,
-# so nothing of it that writes is built.
+# Written by hand, so nothing of it that writes is built.
 toml = { version = "0.8.2", default-features = false, features = ["parse"] }
-# The desktop shell only. Nothing else may depend on these: they pull in the
-# system's GUI toolkit, which takes minutes to build and is not on servers.
-wry = "0.57.2"
-tao = "0.37.2"
-# On Linux, the room a screen leaves for windows (its work area), which
-# `tao` does not say; the same version `tao` builds, so nothing more is built.
-gtk = "0.18.2"
 # What runs a behaviour loaded while the daemon runs (`modules`): a
 # script, by one JavaScript engine built ahead of time into WebAssembly
 # (`crates/modules/engine/`), or a module of its own. Only what that

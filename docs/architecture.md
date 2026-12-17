@@ -735,7 +735,7 @@ services, whether or not any of them does anything.
   to none at rest.
 
 A factory of four projects with nothing asked of it wakes about 38 times a
-minute (`ui/scripts/restrate.mjs`, held to `[rest]` of `build-budget.toml`).
+minute (the classic client's `scripts/restrate.mjs`, held to `[rest]` of `build-budget.toml`).
 Those are the rows below that run at rest.
 
 What still runs on a timer, in full:
@@ -801,15 +801,15 @@ the next measurement worth a write, at a stop, or after an hour.
 
 TypeScript, Preact and signals, with about 65 kB of script to start. The
 code editor (CodeMirror) and the document writer are chunks fetched on
-first use. [working/client.md](working/client.md) has its rules.
+first use. the classic client's `docs/client.md` has its rules.
 
 The client is a workbench. A rail at the far left chooses what the side
 panel shows, and everything opened is a tab. Tabs are in groups, side by
 side or one above the other, dragged to split or join.
 
-The arrangement is a tree (`ui/src/panes.ts`), and every change is a
+The arrangement is a tree (the classic client's `src/panes.ts`), and every change is a
 function from one tree to the next, tested without a screen. It is drawn
-flat (`ui/src/workbench.tsx`), so moving a tab moves its view without
+flat (the classic client's `src/workbench.tsx`), so moving a tab moves its view without
 making it again.
 
 **The client has no editor of blueprints of its own.** A blueprint is
@@ -825,7 +825,7 @@ service** is a database a blueprint made and hosts ([stores.md](stores.md)).
 
 - **A build takes nothing away.** File names carry a hash of their
   content, and the entry page is replaced last. Builds from the last week
-  stay, twenty at most (`ui/scripts/generations.ts`).
+  stay, twenty at most (the classic client's `scripts/generations.ts`).
 - **The daemon is told, and says so.** It records `client.updated` when
   the entry page changes.
 - **A page offers; it does not reload under you.** It shows that a new

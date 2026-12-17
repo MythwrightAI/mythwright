@@ -104,7 +104,7 @@ seed) and `calls`. Tested by the modules suite's `simmed.rs`.
 
 ## The keys
 
-All are commands (`ui/src/simcommands.ts`, `simframes.ts`; the protocol's
+All are commands (the classic client's `src/simcommands.ts`, `simframes.ts`; the protocol's
 pure part is `simproto.ts`, with its cases), in the palette and rebound in
 System › Hotkeys.
 

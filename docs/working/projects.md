@@ -42,7 +42,7 @@ environment holds.
   (`std/prompts/<name>.md` as a behaviour names them), `packages/<folder>/
   extension.yaml` (each that came with the installation, `Config::
   packages_dir`), `themes/<id>.json` (the client's three, held to
-  `ui/src/themes.ts` by the crate's suite), and `settings/std/<name>.toml`
+  the classic client's `src/themes.ts` by the crate's suite), and `settings/std/<name>.toml`
   (each Rust behaviour that takes settings, a line a setting with its
   sentence above it, one with no default as a remark).
 - **What ships, kept beside**: each part as it was last written from what
@@ -93,7 +93,7 @@ environment holds.
   project the usual fleet where it has none and puts the card in `ready`.
   Played by the API suite's `shaped.rs`, which makes an earlier program's
   shipped text by writing what is kept beside while the node is stopped,
-  and by `ui/scripts/shaped.mjs`.
+  and by the classic client's `scripts/shaped.mjs`.
 - **The factory's own stylesheet** (`shaped::styled`): `styles/custom.css`
   of the application project, which is no part that ships (never written,
   merged or refused). `styles/` is followed with the other folders; as the
@@ -103,7 +103,7 @@ environment holds.
   page wears it again. Served by `GET /api/parts/style`; what it names beside
   it by `GET /api/parts/style/file`. The client's side is *The factory's own
   stylesheet* in `client.md`; played by the API suite's `ownstyle.rs` and
-  `ui/scripts/ownstyle.mjs`.
+  the classic client's `scripts/ownstyle.mjs`.
 - **The factory's own loading screen** (`shaped::booted`, card 1205):
   `start/booting.svg` and `start/booting.css` of the application project,
   no part that ships either, read as the client's page is served and
@@ -115,7 +115,7 @@ environment holds.
   it stands is `GET /api/parts/booting` (`mw part booting`). The client's
   side is *Starting, and the daemon away* in `client.md`; played by the API
   suite's `booting.rs`, the crate's `cleaned.rs` and
-  `ui/scripts/ownbooting.mjs`.
+  the classic client's `scripts/ownbooting.mjs`.
 
 ## A project's library and records
 
@@ -181,7 +181,7 @@ environment holds.
 
 - `mw project move <project> <dir>`, `POST /api/projects/{id}/move` with
   `to`, *Move folder…* on the project's row (`projectLines` in
-  `ui/src/views/outline.tsx`). The folder itself becomes `<dir>`, which is
+  the classic client's `src/views/outline.tsx`). The folder itself becomes `<dir>`, which is
   not there or is empty; refused inside the project, inside the factory's
   data, onto another project's path, or where the folder above cannot be
   made. Into the factory's own place for projects it takes
@@ -234,7 +234,7 @@ environment holds.
 - `mw project rename <project> [<name>] --id <new-id> [--move-folder]`,
   `PATCH /api/projects/{id}` with `id` (and `move_folder`), *Change id…*
   beside *Rename…* in the project's gear and row (`projectRename` in
-  `ui/src/views/outline.tsx`, shown to whoever holds `admin`). The
+  the classic client's `src/views/outline.tsx`, shown to whoever holds `admin`). The
   factory owner's (`admin`): every run stops with the daemon to carry it,
   and every key and script that says the id comes to say the new one.
   Refused before anything is done where the id is not what a name comes to
@@ -418,7 +418,7 @@ environment holds.
   its text says them); a row of `fleet` is `std/fleet`'s. The dialog that adds a project draws them under
   each row, folded, as the apply drawer draws a blueprint's params
   (`ParamField`), and hands on only what somebody wrote (`askedOf` in
-  `ui/src/startset.ts`). Nothing in the client names a param.
+  the classic client's `src/startset.ts`). Nothing in the client names a param.
 
 ## Setups a factory keeps
 
@@ -437,10 +437,10 @@ environment holds.
 
 - The client is handed the rows (`project_starts` of `/api/meta`) and draws a
   switch for each. Each row says where it is offered (`offered`): `adding`, in
-  the dialog that adds a project (`offeredAt` in `ui/src/starts.ts`), or the
+  the dialog that adds a project (`offeredAt` in the classic client's `src/starts.ts`), or the
   name of something it needs, on whose page it is offered (A/B testing: `board`,
   first in the Details of the Tools panel beside the board, `startDetails` in
-  `ui/src/views/starts.tsx`).
+  the classic client's `src/views/starts.tsx`).
 - `offered` only decides where a switch is drawn. By name, any row can be
   given while adding (`--with ab`, `set_up`) or to an existing project
   (`POST /api/projects/{id}/starts` with `names`, `usual::give_later`): the
@@ -455,7 +455,7 @@ environment holds.
 - While a start is being given it is asked for once (`giving` in
   `starts.tsx`); on, it is closed; lacking what it needs, closed with why; for
   somebody who may not apply, no line while off and a sentence while on.
-  Checked by `ui/scripts/detailswitch.mjs`.
+  Checked by the classic client's `scripts/detailswitch.mjs`.
 - Something new a project starts with is a row of `std/project` and nothing in
   the client; something new offered on a page is that page handing its
   Details `startDetails` (the `lead` of `TableDetails`).
@@ -566,7 +566,7 @@ it is first said, and the record is kept in every mode.
 | `direct` | The person, step by step in the channel |
 
 It is changed at every door alike: the palette's *How its work is run*
-(`ui/src/views/runmode.tsx`), `mw project mode <project> <mode>`,
+(the classic client's `src/views/runmode.tsx`), `mw project mode <project> <mode>`,
 `PUT /api/projects/<project>/run-mode`, a cell, and its `process` settings
 file. The conductor keeps nothing of it. `interview.start` begins nothing
 under `agent` or `direct`, and a page's simulation is made by
@@ -933,7 +933,7 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
 - **A table's Telemetry and New table from telemetry in the client** (card 1206, T2, T3, T7):
   a table its pipeline fills from telemetry has a line Telemetry first among its Table settings
   (`Spans · 1 filter · 7 days`, `telemetryHint`), opening a part of its panel
-  (`views/tabletelemetry.tsx`, over `ui/src/telemetrytables.ts` with cases): Fills from (the
+  (`views/tabletelemetry.tsx`, over the classic client's `src/telemetrytables.ts` with cases): Fills from (the
   signal), Services, Keeps only (the client's filter builder, `views/telemetryfilter.tsx`, card
   1227: rules joined by And or Or, in groups, each a field, a word and a value; a rule not yet
   one holds Save back; the words is, is not, starts with, is one of, is at least and is at most, the last two
@@ -1508,7 +1508,7 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   are shown to whoever holds `secrets:use`, and to an agent those marked for
   it; for anybody else the list is left out, not empty.
 - **Reached from the project, always** (card 939; the owner, on a project's page: "i dont see a place to put the
-  key"; `ui/src/views/projectsecrets.tsx`). The line Secrets of its gear and of its menu in the side panel opens its
+  key"; the classic client's `src/views/projectsecrets.tsx`). The line Secrets of its gear and of its menu in the side panel opens its
   Environments page with `dev` (else its first) in the drawer at its Secrets, kept in view as what is above it is read
   (`openEnvironment(…, 'secrets')`). With none, a dialog says it keeps its secrets per environment and makes one, `dev`
   unless named otherwise, in one step, then opens it there; to whoever may not make one it says who may. There is no

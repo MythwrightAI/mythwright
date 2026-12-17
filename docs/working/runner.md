@@ -363,7 +363,7 @@ happens when the daemon stops in the middle of any of this is in
   back unread (`crates/journal/src/cursor.rs`: `cursor`, a frame's `id`,
   `since`, `after`). A new answer that says where the journal has got to
   hands out a place beside any number; the client and the CLI keep the place
-  (`Stream.at` in `ui/src/events.ts`).
+  (`Stream.at` in the classic client's `src/events.ts`).
 - An id is a name: nothing takes one apart except a record id
   (`Collection::owns`). The data folder layout is private to the program.
 - What a program emits for itself is a printed line starting `::measure` or
@@ -438,9 +438,9 @@ happens when the daemon stops in the middle of any of this is in
   event and moves no place (`Journal::passed_after` decides). Opened from
   now it sends a frame with an `id` alone. In the client a subscription
   says how it reads again (`again`, last argument of `useEvents` and
-  `stream.on`; `followsAny` in `ui/src/events.ts`). Anything that follows
+  `stream.on`; `followsAny` in the classic client's `src/events.ts`). Anything that follows
   `run.*` or `step.*` must pass `again`: `events.test.ts` reads the source
-  for it, and `ui/scripts/reconnected.mjs` plays a cut stream.
+  for it, and the classic client's `scripts/reconnected.mjs` plays a cut stream.
 
 ## Step and run records
 

@@ -45,12 +45,18 @@ impl Tree {
     /// What a build leaves: the two programs, saying `text`.
     fn built(&self, text: &str) {
         write(&self.root.join("target/fast/factory"), text);
-        write(&self.root.join("target/fast/desktop"), &format!("{text}, in a window"));
+        // The window is the classic client's, built in its repository beside this one.
+        write(&self.classic().join("target/fast/desktop"), &format!("{text}, in a window"));
     }
 
-    /// Where the classic client's build is: beside the repository, as `<id>-classic-client/dist`.
+    /// The classic client's repository, beside this one as `<id>-classic-client`.
+    fn classic(&self) -> PathBuf {
+        self.root.parent().unwrap().join("sample-classic-client")
+    }
+
+    /// Where the classic client's build is.
     fn dist(&self) -> PathBuf {
-        self.root.parent().unwrap().join("sample-classic-client/dist")
+        self.classic().join("dist")
     }
 
     /// What a build of the client leaves: an entry page naming the build,
@@ -275,7 +281,7 @@ fn a_folder_cargo_builds_into_and_a_program_that_was_never_built_are_refused() {
 fn an_install_with_the_window_puts_its_menu_entry_and_icon_under_the_folder_it_was_given_and_in_nobodys_home()
 {
     let tree = Tree::new("menu");
-    let icon = tree.root.join("desktop/icon");
+    let icon = tree.classic().join("desktop/icon");
     write(&icon.join("icon.svg"), "a drawing");
     write(&icon.join("icon-48.png"), "small");
     write(&icon.join("README.md"), "what an icon has to be");

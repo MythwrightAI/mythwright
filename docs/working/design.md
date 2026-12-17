@@ -72,7 +72,7 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   (*Websites*, below).
 - `props`: what the kind takes (`design::tree::Kind::props`).
 - `style`: CSS properties from one list (`design::tree::PROPERTIES`,
-  `ui/src/designtree.ts` `PROPERTIES`), each with what it takes: tokens of
+  the classic client's `src/designtree.ts` `PROPERTIES`), each with what it takes: tokens of
   a type or literals (`background` a colour, `padding` dimensions, and
   `"{space.2} {space.4}"`, literal parts and references together), one of
   some words (`display`, `align-items`), literal CSS with no token
@@ -124,9 +124,9 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
 ## Checking
 
 The rules are written twice, in Rust (`crates/design`: `values`, `tokens`,
-`tree`, `component`) and in TypeScript (`ui/src/designvalues.ts`,
+`tree`, `component`) and in TypeScript (the classic client's `src/designvalues.ts`,
 `designtokens.ts`, `designtree.ts`), and held to one table of cases,
-sentence for sentence (`ui/src/designcases.json`, read by both suites).
+sentence for sentence (`crates/design/tests/cases/designcases.json`, read by both suites).
 Each refusal is one sentence naming the token or node and why: a reference
 that names no token or a group, a cycle (`` `c.a` comes back to itself:
 `c.a` → `c.b` → `c.a`. ``), a value that does not fit its type, two
@@ -162,7 +162,7 @@ a sentence saying so.
 
 ## The renderer
 
-`ui/src/designrender.ts`, small and pure, text in and text out:
+the classic client's `src/designrender.ts`, small and pure, text in and text out:
 
 - `tokensCss(tokens, place)`: every token a custom property
   (`--color-accent`), a reference the variable it names (so a token that
@@ -208,7 +208,7 @@ on the site, `article-page`), each file only where it is not
 there: the action `design.init` (`design::actions`), decided by the
 blueprint `std/design-library`. The agents' is `std/design` (*Agents*, below).
 
-The Design page (`ui/src/views/design.tsx`, a project's line `design` in
+The Design page (the classic client's `src/views/design.tsx`, a project's line `design` in
 the side panel where it has `design/tokens.json`; address `/<project>/design`)
 has one bar across its top (`views/designbar.tsx`, card 811; Figma's top
 bar is the model): what the page is called at its left, the switch between
@@ -464,7 +464,7 @@ offering the tokens of its type, where they were one line of JSON.
 
 An instance of a component can be anywhere a tree is: in a screen, and
 inside another component (nesting), as Figma has them. What it is and
-draws is `design::instance` and `ui/src/designinstance.ts`, held to the
+draws is `design::instance` and the classic client's `src/designinstance.ts`, held to the
 same cases (`designcases.json`: `resolve`, `loops`, and the trees and the
 canvas with overrides, slots and component frames).
 
@@ -594,7 +594,7 @@ what a node does as it is tapped, hovered, pressed, waited on or keyed,
 how one screen gives way to another, and where a flow starts. All of it
 is in the files: a node's `interactions` in its screen's or component's
 file, a page's `flows` in `design/canvas.json`. The rules are
-`design::prototype` and `ui/src/designprototype.ts`, held to the same
+`design::prototype` and the classic client's `src/designprototype.ts`, held to the same
 cases (`designcases.json`: the trees, `prototypes`, and the canvas).
 
 **An interaction** is a mapping on a node's `interactions` list:
@@ -826,8 +826,8 @@ A project's screens are its website (D7, as Webflow and Framer have it):
 breakpoints, pages at routes, forms, pages drawn from its tables, a live
 preview and a site published as plain files. The rules are
 `design::breakpoints`, `site`, `bound`, `forms`, `render` and `publish`,
-and `ui/src/designbreakpoints.ts`, `designsite.ts`, `designbound.ts`,
-`designforms.ts`, held to `ui/src/designsitecases.json` case for case
+and the classic client's `src/designbreakpoints.ts`, `designsite.ts`, `designbound.ts`,
+`designforms.ts`, held to `crates/design/tests/cases/designsitecases.json` case for case
 (the tree's new keys and kinds are in `designcases.json` with the rest).
 
 **Breakpoints** are the tokens under `breakpoint`, in pixels, each where it
@@ -966,13 +966,13 @@ of a screen (card 713, the first of "publish a topic as a web page"):
   order: the route's own `template`, then the topic's page settings'
   (*A page's settings*, below), then none.
 - **One renderer.** The topic is drawn by the client's renderer of a
-  topic's blocks (`ui/src/prosedrawn.ts`): each kind of block and mark
+  topic's blocks (the classic client's `src/prosedrawn.ts`): each kind of block and mark
   drawn into elements a `Maker` makes, Preact's in the client (`Prose` in
   `ui.tsx`, the boxes in `views/boxes.tsx`, a table in
   `views/prosetable.tsx`) and HTML as text on a site, what each place draws
   its own way being the maker's `Own` (a mention, a card, a file's link, a
   picture, a block of code, a page run among the words). The site's entry
-  (`ui/src/topicsite.ts`: the article as `views/topicarticle.tsx` has it,
+  (the classic client's `src/topicsite.ts`: the article as `views/topicarticle.tsx` has it,
   its note, title, summary, post with its boxes apart, series, References
   and the pages under it) is built with what it uses into one script,
   `crates/design/drawn/topic.js`, by the client's build (`npm run build`;
@@ -1004,11 +1004,11 @@ of a screen (card 713, the first of "publish a topic as a web page"):
   page of the way in is.
 - **A model on a page** (card 910, C8): ```` ```model ```` with `file:`
   (a glTF, binary glTF, OBJ or STL of the page's project), `alt:` and
-  `height:`, read alike by the client and the site (`ui/src/modelblock.ts`,
+  `height:`, read alike by the client and the site (the classic client's `src/modelblock.ts`,
   `modelcases.json`). In the factory it is the model viewer itself; on
   the site a frame of the program's own viewer, `_app/model/` (the
   client's drawing part built again with three left to the page's map
-  and no decoder, `ui/src/model/site.ts`), reading the model and what a
+  and no decoder, the classic client's `src/model/site.ts`), reading the model and what a
   glTF names beside it from `assets/_files/<project>/`, where the live
   preview serves them and an export writes them (`served::modelled`;
   what is beside a glTF by `kernel::gltf`, case for case with the
@@ -1019,7 +1019,8 @@ of a screen (card 713, the first of "publish a topic as a web page"):
 - **three in a frame** (card 910). Every page a way in sends that has a
   script is given one import map, laid under the page's own, naming
   `three` and `three/addons/` under that way in's `_app/three/`, which
-  serves three as the client's build copied it (`ui/threeshipped.mjs`:
+  serves three as the client's build copied it (the classic client's `threeshipped.mjs`, from
+  the client put beside the factory, decision 0050:
   three, its core and its addons, less what needs WebGPU, fetches from a
   CDN or decodes in a worker, and what imports one of those). `_app/` of a
   way in is the program's. An exported site whose frames import three is
@@ -1037,8 +1038,8 @@ of a screen (card 713, the first of "publish a topic as a web page"):
 
 How a topic's page is drawn where a site shows it is its author's to say
 (card 714), kept with the topic as four fields of its row
-(`kernel::topics::page`, `ui/src/pagesettings.ts`, case for case:
-`ui/src/pagesettingcases.json`), never the reader's Aa:
+(`kernel::topics::page`, the classic client's `src/pagesettings.ts`, case for case:
+`crates/kernel/tests/cases/pagesettingcases.json`), never the reader's Aa:
 
 ```text
 page_template      article-page                    a component of the library with a slot
@@ -1110,7 +1111,7 @@ background: color.surface-raised
                       submit: Send
 `````
 
-The grammar is `ui/src/layouts.ts` (`layoutOf`, `layoutText`, `fenced`;
+The grammar is the classic client's `src/layouts.ts` (`layoutOf`, `layoutText`, `fenced`;
 every block reads and is written back line for line, `layouts.test.ts`);
 one that cannot be read is drawn as its code with its sentence under it in
 the factory, as its code on the site with the sentence among the publish's
@@ -1164,7 +1165,7 @@ project's library, each its `title`, what it `says`, other words for it
 (`also`) and the Markdown it puts in (`text`), checked as it is written
 (`design::blocks`, `layoutoffered.ts`, `layoutofferedcases.json`); where
 the project has none, or the page is of no project, what ships
-(`ui/src/layoutblocks.json`, which `design.init` writes too). So a
+(`crates/design/shipped/layoutblocks.json`, which `design.init` writes too). So a
 project offers its own (a pricing table made of columns and buttons, say)
 or another wording with no change of code. What is code: the kinds of
 block and how each is read and drawn, the form of a page's settings, and
@@ -1176,8 +1177,8 @@ A design is worked on by several people and agents at once (D8), as Figma
 has it: who is on the canvas and where, edits merged, one's own undo,
 comments pinned to a spot, and a history with named versions. The rules
 that are plain values are `design::merged` (`TOGETHER`, `UNDOING`) and
-`design::pinned`, and `ui/src/designtogether.ts`, held to
-`ui/src/designtogethercases.json` case for case; the daemon's side is
+`design::pinned`, and the classic client's `src/designtogether.ts`, held to
+`crates/design/tests/cases/designtogethercases.json` case for case; the daemon's side is
 `topics::designs`, the routes `/api/projects/<id>/design/…`
 (`docs/api/routes.md`), the client's `views/designlive.tsx`,
 `designpins.tsx` and `designversions.tsx`.
