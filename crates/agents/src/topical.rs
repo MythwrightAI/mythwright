@@ -64,6 +64,7 @@ impl Agents {
         }
         let text = |key: &str| event.data.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let (id, body, author) = (text("id"), text("body"), text("by"));
+        let person = author.starts_with("user:");
         let collections = &self.inner.studio.collections;
         let Ok((_, record)) = collections.record(&id).await else { return };
         // Its replies as the topic's page reads them: those the keeper of
@@ -196,6 +197,7 @@ impl Agents {
                 asking: None,
                 asked_by: None,
                 place: project.clone(),
+                person,
             };
             if let Err(refused) = self.enqueue_named(request, &saying).await {
                 self.say_not_asked(&saying, slot, &refused.message).await;

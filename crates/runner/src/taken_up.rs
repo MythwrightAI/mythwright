@@ -79,7 +79,13 @@ impl Engine {
         // What is asked of any of them from now waits until it has
         // taken up what it keeps; what a start does itself does not
         // (`crate::set::standing`).
-        let every = self.every();
+        // One whose project's work is held is not among them: it is read
+        // from what is written until somebody has it go on.
+        let (held, every): (Vec<_>, Vec<_>) = self.every().into_iter().partition(Engine::is_held);
+        for conductor in &held {
+            conductor.halt_own();
+            conductor.stand(standing::HELD);
+        }
         for conductor in &every {
             conductor.stand(standing::STARTING);
         }

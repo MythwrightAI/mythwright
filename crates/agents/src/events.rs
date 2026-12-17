@@ -136,6 +136,12 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("by", String, "who called it off")
         .maybe("project", String, "the project its agent is in, where it is in one"),
+        turn(
+            "agent.turn.held",
+            "A turn an agent had in hand was ended as its project's work was stopped, and waits to be begun again as that \
+             goes on.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.started", "An agent began a turn.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")

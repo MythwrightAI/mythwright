@@ -337,6 +337,7 @@ pub(crate) async fn ask(
             .min()
             .map(|limit| cx.clock().now_ms() + limit),
         place: cx.project().map(str::to_string),
+        person: false,
         ..TurnRequest::default()
     };
     // Which asking this is, where the step says, and whose: whoever
@@ -872,6 +873,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 options,
                 labels: cx.labels().clone(),
                 place: cx.project().map(str::to_string),
+        person: false,
                 ..TurnRequest::default()
             };
             let id = agents.enqueue_chosen(request).await?;

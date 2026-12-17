@@ -587,6 +587,8 @@ inbox hold neither until they are given it (`{cli} help key`,
 {cli} project aliases [--days N]
 {cli} project move <project> <dir>
 {cli} project place <project> --under <project> | --group <name> | --top
+{cli} project stop <project> [--for 1h] [--no-wait]
+{cli} project start <project>
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
@@ -756,6 +758,22 @@ everybody: under another project (`--under`), in a group with a name
 disk, and it stays a project of its own. A project is never put under
 itself or under one that is under it. Forgotten, what was under it goes to
 the top. It takes writing projects.
+
+`project stop` stops the work of one project, to give the machine back or
+to change what is planned while nothing runs. Nothing new begins for it: no
+blueprint's handler, no agent's turn that work asked for, no pipeline, no
+automation. What is in hand is ended where it is and kept, and `project start`
+takes each up once: an agent's turn goes on in its conversation, and a
+step's command runs again from its start. What would be left half done
+outside (a merge, a push, a deploy) is let finish first, and the command says
+what it waits for; `--no-wait` does not wait. Its board, pages, tables,
+channels, files and services go on, and an agent a person asks themself
+answers. `--for 1h` starts it again after an hour. It stays stopped over a
+restart of the daemon. It takes `projects:hold`, which does nothing else. What
+a press begins is the blueprint `std/pause`, to be changed as any is; should
+that not stop the project within ten seconds, it is stopped without it. A
+project from before each had a journal of its own is refused, saying how to
+give it one (`{cli} help apart`).
 
 `project outline <project>` says how the project's things are arranged in
 the side panel, for everybody who reads it: folders of the arrangement's

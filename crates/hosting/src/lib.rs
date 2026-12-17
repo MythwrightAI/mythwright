@@ -16,6 +16,7 @@ pub mod events;
 pub mod fenced;
 pub mod group;
 mod here;
+mod holding;
 pub mod kept;
 pub mod machine;
 pub mod measured;
@@ -360,6 +361,8 @@ impl Hosting {
     /// Ties services and routers to the instances that hold them: when an
     /// instance stops, what it held is stopped with it.
     pub fn attach(&self, engine: &Engine) {
+        // And the programs of a project's steps end as its work is held.
+        engine.on_hold(Arc::new(holding::Holds { hosting: self.clone(), engine: engine.downgrade() }));
         let hosting = self.clone();
         engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let hosting = hosting.clone();

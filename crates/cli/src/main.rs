@@ -15,8 +15,8 @@ use manual::args;
 // names they had.
 use commanded::{
     analysed, answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied,
-    environs, extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted,
-    signins, topics, workspaces,
+    environs, extensions, external, flagged, follows, granted, held, inbox, memory, noted, profiled, ran,
+    reacted, signins, topics, workspaces,
 };
 mod asked;
 mod attached;

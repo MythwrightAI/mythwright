@@ -32,6 +32,7 @@ pub mod kept;
 pub mod offered;
 pub mod ready;
 pub mod routes;
+pub mod stopping;
 pub mod take_up;
 pub mod told;
 pub mod unsaid;
@@ -167,6 +168,7 @@ impl Conducting {
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     registry.emits(events::events());
     actions::register(registry, conducting);
+    stopping::register(registry);
     kept::register(registry, conducting);
     ready::register(registry, conducting);
     deleting::register(registry, conducting);

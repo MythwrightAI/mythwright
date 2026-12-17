@@ -689,6 +689,7 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             "library.export",
             "Write a library out as web pages that anything can serve: a page a document, with what the pages use beside them.",
         )
+        .finishing()
         .making("the web pages of the library", "collection")
         .required("collection", T::String, "the library's name")
         .arg("project", T::String, "which project (default: this instance's)")

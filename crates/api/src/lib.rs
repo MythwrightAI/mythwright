@@ -898,6 +898,8 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.now(Doing::Agents);
     app.agents.start();
     app.resuming.mark("agents");
+    // A project whose work was being stopped, or started again, as the daemon went down is brought to where it was going.
+    app.engine.finish_holds().await;
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;

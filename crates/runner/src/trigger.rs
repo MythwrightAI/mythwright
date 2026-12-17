@@ -912,8 +912,9 @@ impl Handler {
         // The daemon is draining to stop: nothing new is begun, and this
         // handler takes nothing more. The event has no run, and neither its
         // place nor what a clock's handler keeps has moved, so the next
-        // daemon hands it over again.
-        if self.engine.holds_new_work() {
+        // daemon hands it over again. And so where its project's work is
+        // held, for the conductor started as that goes on.
+        if self.engine.begins_nothing() {
             return self.held("run").await;
         }
         let journal = self.engine.own();

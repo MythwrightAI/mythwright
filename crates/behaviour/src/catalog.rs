@@ -33,6 +33,13 @@ pub struct ActionSpec {
     /// writes: a stop before that is taken up as one in the middle of
     /// its action is (`runner::holds`).
     pub idempotent: bool,
+    /// Cut half way, it would leave something outside the factory half
+    /// done (a branch merged, a site published): where its project's work
+    /// is held meanwhile it is let finish (`runner::holding`), as a step
+    /// that says `finish: true` is. No part of what an action is described
+    /// as.
+    #[serde(skip)]
+    pub finishes: bool,
     /// Says nothing, writes nothing and does nothing outside the factory:
     /// what it gives is worked out from what it is handed and what it
     /// reads. Done once more from its start after a stop, it comes to what
@@ -147,6 +154,7 @@ impl ActionSpec {
             by_name: false,
             outputs: Vec::new(),
             idempotent: false,
+            finishes: false,
             decides: false,
             makes: None,
             runs: Vec::new(),
@@ -213,6 +221,12 @@ impl ActionSpec {
 
     pub fn idempotent(mut self) -> Self {
         self.idempotent = true;
+        self
+    }
+
+    /// Says that it is let finish where its project's work is held ([`ActionSpec::finishes`]).
+    pub fn finishing(mut self) -> Self {
+        self.finishes = true;
         self
     }
 

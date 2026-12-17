@@ -89,6 +89,7 @@ was only the text machinery's own is at the end.
 | What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
 | An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
 | What is done as an instance stops, `when`, the runner's own there | meta `stops` | `stopped::what_is_done_as_something_stops…`, `meta::what_is_said_set_and_done_as_something_stops…`, `alone::what_a_start_itself_asks…` |
+| A project's work held and gone on with; what is done around it; what is let finish | `held`, `goes_on` of a meta; `finish` of a decision; an action's `finishing()` | `held::a_projects_work_held_anywhere…`, `held::what_is_held_begins_nothing…`, `held::what_would_be_left_half_done…`, `held::a_project_held_stays_held_over_a_restart…` |
 | What is done as a run goes well, fails, ends | meta `on_success`, `on_fail`, `on_finish` | `around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…`, `stopped::what_a_run_does_as_it_fails…`, `around::a_run_a_decision_ended…` |
 | What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
 | Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
@@ -826,3 +827,31 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   its blocking threads (`cli` `main`, `wound_up`), then cut off with a
   warning: dropped, a runtime waits for that work however long it takes.
   Checked by the CLI suite's `stopping.rs`.
+
+## One project's work held
+
+A project's work may be stopped and started again while the daemon goes on (decision 0048, `runner::holding`). It
+rests on what a restart does: the project's conductor is halted alone and started again on what it left.
+
+- `Engine::hold` writes the row (`project`/`held` of the project's own journal) with `project.holding` in one write.
+  From then its conductor begins nothing: no handler's run, no step of a run under way, nothing applied. Then, as a task
+  of the factory's conductor: what behaviours do as they are held (`held` of a meta, ten seconds together), what is let
+  finish waited for, the conductor halted (`standing::HELD`), and each `AroundHold` asked to end what it has at work.
+  `project.held` says it is over.
+- `Engine::start_again` writes `project.going_on` and starts the conductor; then each `AroundHold` goes on, and
+  behaviours do their `goes_on`. The row goes last.
+- A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes a hold or a
+  going on that the daemon stopped in the middle of. What a behaviour does as it is held is not done again then.
+- What is asked of a held project is answered from its rows. What would begin something is refused for a person
+  (`Engine::not_held`), and waits where a step of another project asks it (`Engine::begins`).
+- **What is let finish** (`Engine::finishes`): an action whose spec says `finishing()` (`place.merge`, `place.gather`,
+  `place.send`, `design.publish`, `library.export`, `docs.export`); a program run under one of the project's
+  environments; an action that cannot be done twice and has kept no place; and a decision that says `finish: true`. New
+  code that leaves something outside half done where it is cut says `finishing()`.
+- A step's program is ended and its record says so (`hosting::holding`): taken up, the command runs again from its start.
+- An agent's turn that work asked for is ended and written as queued again (`agents::projectheld`); one a person asked
+  for goes on (`turns.person`). No restart is counted.
+- A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.
+
+The runner's `plays/held.rs` holds the project at every place of a play and starts it again; the API suite's
+`heldwork.rs` does it with a fleet, and stops the daemon while it is held.

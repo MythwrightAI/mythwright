@@ -88,6 +88,7 @@ pub const TEMPLATES: &[(&str, &str)] = &[
 /// The behaviours that ship as JavaScript, each its name and its text.
 pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/snapshot", include_str!("../../../behaviours/std/snapshot.js")),
+    ("std/pause", include_str!("../../../behaviours/std/pause.js")),
     ("std/profile", include_str!("../../../behaviours/std/profile.js")),
     ("std/environments", include_str!("../../../behaviours/std/environments.js")),
     ("std/rolling", include_str!("../../../behaviours/std/rolling.js")),

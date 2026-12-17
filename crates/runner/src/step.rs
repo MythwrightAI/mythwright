@@ -78,6 +78,9 @@ pub(crate) struct Call<'a> {
     /// it, and not the step's own action: what it sets says nothing of
     /// the step having acted.
     pub around: bool,
+    /// Whether its step says it is let finish where its project's work is
+    /// held meanwhile (`finish: true`).
+    pub finish: bool,
     /// How long the step is given, in milliseconds, where it says.
     pub limit: Option<u64>,
 }
@@ -89,6 +92,11 @@ pub(crate) async fn exec_step(
     prior: Option<StepInfo>,
     listening: Option<Listening>,
 ) -> StepResult {
+    // Where its project's work is held, a run under way comes to no step it had not come to: it is taken up there by the
+    // conductor started as that goes on.
+    if prior.is_none() && cx.engine.is_held() {
+        return std::future::pending().await;
+    }
     let mut listening = listening;
     let journal = cx.engine.own().clone();
     let first_started = prior.as_ref().map_or_else(|| journal.now_ms(), |info| info.started);
@@ -791,6 +799,7 @@ async fn run_once(
                 list: None,
                 rule: None,
                 around: false,
+                finish: step.finish,
                 limit: step
                     .timeout
                     .as_ref()
@@ -800,7 +809,7 @@ async fn run_once(
         }
         StepKind::Call(name) | StepKind::Spawn(name) => {
             let asked = crate::child::Asked { name, args, each, sink: &sink, child, saved, again: resuming };
-            crate::child::start(cx, step, scope, asked).await
+            crate::holding::within_a_step(crate::child::start(cx, step, scope, asked)).await
         }
     }
 }
@@ -812,6 +821,11 @@ pub(crate) fn permit(shape: &Shape, principal: &Principal, capability: &str) -> 
 
 /// Invokes one action: built in, registered here, or on another device.
 pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Result<Done, ActionError> {
+    // What it asks of another project, whose work is held, waits until that goes on (`holding::within_a_step`).
+    crate::holding::within_a_step(dispatched(call, action, args)).await
+}
+
+async fn dispatched(call: Call<'_>, action: &str, args: Fields) -> Result<Done, ActionError> {
     let cx = call.cx;
     if let Some(spec) = behaviour::intrinsic(action) {
         check_args(&spec, &args)?;
@@ -941,9 +955,19 @@ pub(crate) async fn dispatch(call: Call<'_>, action: &str, args: Fields) -> Resu
             crate::Placed::Refused(why) => return Err(ActionError::new(why)),
         }
     }
+    // Cut half way, what cannot be done twice and keeps no place to be taken up from would be neither done nor not:
+    // where its project's work is held meanwhile, it is let finish; and so is a step that says so itself.
+    // So is an action that says so of itself, and what runs under one of the project's environments, which is a deploy.
+    let spec = handler.spec();
+    let deploys = !spec.idempotent && !cx.live.meta().environment.is_empty();
+    let said = call.finish || spec.finishes || deploys;
+    let finishes = (said || (!spec.idempotent && call.saved.is_none() && !call.around))
+        .then(|| cx.engine.finishes(&cx.run_id, call.step, said));
     let work = match call.saved {
         Some(saved) => handler.resume(action_cx, args, saved),
         None => handler.run(action_cx, args),
     };
-    work.await.map(Done::Out)
+    let done = work.await.map(Done::Out);
+    drop(finishes);
+    done
 }

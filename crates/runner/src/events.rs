@@ -8,6 +8,18 @@
 use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
+    // Of a press that stopped a project's work, or started it.
+    let pressed = |topic: &str, summary: &str| {
+        EventSpec::new(topic, summary)
+            .field("project", String, "the project")
+            .field("by", String, "who pressed, as an actor")
+            .field("by_name", String, "who pressed, by name")
+            .maybe(
+                "through",
+                String,
+                "what the key it was pressed through is called, where an application's was used",
+            )
+    };
     let run = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary)
             .field("flow", String, "which flow: `main`, or a handler as `on.<name>`")
@@ -187,6 +199,17 @@ pub fn events() -> Vec<EventSpec> {
         .field("files", Int, "how many files of steps went")
         .field("bytes", Int, "how many bytes those held")
         .maybe("held", String, "what was kept for being owed, in a sentence"),
+        pressed(
+            "project.holding",
+            "The work of a project was stopped for a while: nothing new begins for it, and what it has in hand is being \
+             ended and kept.",
+        )
+        .maybe("until", Int, "until when, where it was said, in milliseconds since 1970"),
+        pressed("project.held", "Nothing of a project's work is in hand any more: it was stopped, and is kept.")
+            .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
+            .field("ended", List, "what was ended where it was, each in words"),
+        pressed("project.going_on", "The work of a project goes on again from where it was stopped.")
+            .field("held_ms", Int, "how long it was stopped"),
     ];
     // What is said of a project's environments is said where they are kept
     // (`environments::events`).
@@ -206,6 +229,7 @@ pub fn events() -> Vec<EventSpec> {
             ("log", "blueprints:read"),
             ("system.profile", "blueprints:read"),
             ("system.logs", "blueprints:read"),
+            ("project", "projects:read"),
         ],
     )
 }

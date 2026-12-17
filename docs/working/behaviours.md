@@ -102,6 +102,7 @@ as a text's was:
 |---|---|---|
 | `on_success`, `on_fail`, `on_finish` | What is done as a run of it goes well, fails, and ends however it went: entries `{ "do", "with", "when" }`, filled from the run (`${run.status}`, `${params.x}`, `${state.n}`) | the same |
 | `stops` | What is done as its instance stops: actions of `does` or the runner's own (`emit`, `set`, …), each with `with` and `when` | `on_stop` |
+| `held`, `goes_on` | What is done as the work of its project is held, and as it goes on (decision 0048): written as `stops`, given ten seconds together, kept nowhere | none |
 | `carried`, `on_update` | Applied over, it is carried over where it is, and the entries of `on_update` are done in place of its steps (`${was.state.n}`) | `on_update` |
 | `in_place` | Applied over, it takes the other version where it is, nothing run again or done in place of its steps | a text that began as its own did |
 | `asked_as_carried` | Carried over, it is asked too: a run called `on_update`, its `by` `on_update`, shown `was` (`version`, `revision`, `state`, `params`), decides what is done in place of its steps | `on_update`'s steps |
@@ -214,6 +215,7 @@ done as a text's step was):
 | `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`runner`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
+| `finish` | Let finish where its project's work is stopped meanwhile, since cut half way it leaves something outside half done (decision 0048) | none |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
 | `each` | Done for each of a list: an action, a `start` or `call` for each (each child as its item says `as`, or `<key>#<position>`), or (`do: each`) a list of decisions for each item, any but another list | `for_each`, a task |
 | `device`, `env`, `labels` | Where it is done, what its program's environment holds beside the run's, what it is measured under | the same |

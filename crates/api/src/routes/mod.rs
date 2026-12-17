@@ -83,6 +83,7 @@ mod setups;
 mod signins;
 pub(crate) mod spaced;
 mod spent;
+mod stopping;
 mod talked;
 mod themes;
 mod together;
@@ -169,6 +170,7 @@ pub fn router(app: App) -> Router {
         .merge(forms::routes())
         .merge(across::routes())
         .merge(memory::routes())
+        .merge(stopping::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())

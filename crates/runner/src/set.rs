@@ -60,6 +60,10 @@ pub(crate) mod standing {
     pub const UP: u8 = 2;
     /// Stopped alone ([`super::Engine::halt_one`]).
     pub const DOWN: u8 = 3;
+    /// Stopped with its project's work ([`crate::holding`]), until somebody
+    /// has that go on: it is read from what is written, as one made is, and
+    /// only what asks it to begin something waits.
+    pub const HELD: u8 = 4;
 }
 
 tokio::task_local! {
@@ -76,6 +80,8 @@ pub(crate) struct Conductors {
     beside: RwLock<BTreeMap<String, Engine>>,
     /// One is made at a time.
     making: tokio::sync::Mutex<()>,
+    /// One project's work is held, or goes on again, at a time ([`crate::holding`]).
+    pub(crate) turns: tokio::sync::Mutex<()>,
     /// Whether the factory's conductor has been started: one made for a
     /// journal made since is started as it is made.
     started: AtomicBool,
@@ -105,7 +111,7 @@ impl Conductors {
         self.beside.read().expect("conductors lock").is_empty()
     }
 
-    fn of(&self, project: &str) -> Option<Engine> {
+    pub(crate) fn of(&self, project: &str) -> Option<Engine> {
         self.beside.read().expect("conductors lock").get(project).cloned()
     }
 
@@ -134,6 +140,12 @@ impl Engine {
     /// Whether nothing new is begun ([`Engine::hold_new_work`]).
     pub fn holds_new_work(&self) -> bool {
         self.inner.set.held.load(Ordering::SeqCst)
+    }
+
+    /// Whether this conductor begins nothing: the daemon is draining to
+    /// stop, or its project's work is held ([`crate::holding`]).
+    pub(crate) fn begins_nothing(&self) -> bool {
+        self.holds_new_work() || self.is_held()
     }
 
     /// Refuses what somebody applies while nothing new is begun.
@@ -257,7 +269,7 @@ impl Engine {
             if one.live(id).is_some() {
                 return true;
             }
-            if matches!(one.stands(), standing::STARTING | standing::DOWN)
+            if matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD)
                 && one.inner.store.process(id).await.ok().flatten().is_some_and(|kept| kept.status.is_live())
             {
                 return true;
@@ -465,7 +477,7 @@ impl Engine {
             if let Some(now) = one.inner.project.as_deref().and_then(|project| set.of(project)) {
                 one = now;
             }
-            let waits = matches!(one.stands(), standing::STARTING | standing::DOWN);
+            let waits = matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD);
             if !waits || self.front().is_halting() {
                 return one;
             }
@@ -478,7 +490,9 @@ impl Engine {
     /// itself, which does not wait for its own start.
     pub(crate) async fn up(&self, other: Engine) -> Engine {
         let itself = Arc::ptr_eq(&other.inner, &self.inner) && other.stands() != standing::DOWN;
-        if itself || Engine::is_within_a_start() {
+        // One whose project's work is held answers from what is written; what would have it begin something waits by
+        // itself, or is refused (`Engine::begins`).
+        if itself || other.stands() == standing::HELD || Engine::is_within_a_start() {
             return other;
         }
         other.when_up().await
@@ -526,7 +540,8 @@ impl Engine {
     pub async fn start_one(&self, project: &str) -> Result<usize> {
         let set = &self.inner.set;
         let _making = set.making.lock().await;
-        let Some(was) = set.of(project).filter(|one| one.stands() == standing::DOWN) else {
+        let stopped = |one: &Engine| matches!(one.stands(), standing::DOWN | standing::HELD);
+        let Some(was) = set.of(project).filter(stopped) else {
             return Err(Error::conflict(format!(
                 "the conductor of the project `{project}` was not started: only one that was stopped by \
                  itself is started by itself, and this one is running, or the project is run by the factory's own"

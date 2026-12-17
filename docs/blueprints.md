@@ -218,6 +218,7 @@ saying which.
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
+| `held`, `goes_on` | What is done as its project's work is stopped, and as it goes on again (`project stop`), written as `stops` is. |
 | `carried` | `true`: applied again with other settings, it takes them where it stands, keeps what it keeps and its runs, and is not begun again. |
 | `labels` | What each of its processes is labelled, to be found by (`mw processes --label`; below). |
 | `process_name` | What each of its processes is called where a person sees it (below). |

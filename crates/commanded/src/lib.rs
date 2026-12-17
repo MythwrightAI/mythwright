@@ -46,6 +46,7 @@ pub mod flagged;
 pub mod followed;
 pub mod follows;
 pub mod granted;
+pub mod held;
 pub mod inbox;
 pub mod invited;
 pub mod joined;

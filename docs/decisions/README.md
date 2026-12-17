@@ -114,4 +114,5 @@ index lists every entry with its status and date.
 | [0045](0045-an-external-agent-is-there-by-an-open-stream-or-by-work.md) | An external agent is there by an open stream, or by work | accepted | 2026-12-14 |
 | [0046](0046-what-an-installation-does-on-its-own-machine-is-held-back-by-no-plan.md) | What an installation does on its own machine is held back by no plan | accepted | 2026-12-15 |
 | [0047](0047-who-has-fewer-people-asked-is-a-persons-to-say.md) | Who has fewer people asked is a person's to say, and a gate opens only by a person's choice | accepted | 2026-12-15 |
+| [0048](0048-a-projects-work-is-stopped-by-the-runner-cut-or-let-finish-as-the-person-chooses.md) | A project's work is stopped by the runner, cut or let finish as the person chooses | accepted | 2026-12-16 |
 | [0049](0049-nothing-rests-on-a-write-the-journal-refused.md) | Nothing rests on a write the journal refused: it is asked again until it is kept, or said not to be | accepted | 2026-12-15 |

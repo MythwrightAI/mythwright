@@ -114,3 +114,34 @@ impl Engine {
 pub(crate) fn view(engine: &Engine) -> Value {
     engine.inner.environment.view()
 }
+
+/// The state an instance starts with: declared initial values, overridden by
+/// whatever it already had.
+pub(crate) fn initial_state(
+    engine: &crate::engine::Engine,
+    shape: &runs::Shape,
+    (params, environment): (&Fields, Value),
+    existing: &kernel::Fields,
+) -> kernel::Result<kernel::Fields> {
+    let scope = kernel::fields(serde_json::json!({
+        "params": params,
+        "profile": view(engine),
+        "environment": environment,
+    }));
+    // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
+    // need no declaring), so what it keeps is kept whole across an apply
+    // over it, as what a text declares is.
+    let mut state = match shape.flow.asked.is_some() {
+        true => existing.clone(),
+        false => kernel::Fields::new(),
+    };
+    for (key, initial) in &shape.state {
+        let value = match existing.get(key) {
+            Some(kept) => kept.clone(),
+            None => runs::holes::render(initial, &scope)
+                .map_err(|err| kernel::Error::invalid(format!("state `{key}`: {err}")))?,
+        };
+        state.insert(key.clone(), value);
+    }
+    Ok(state)
+}

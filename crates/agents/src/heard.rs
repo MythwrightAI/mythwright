@@ -548,6 +548,7 @@ impl Agents {
                 asking: None,
                 asked_by: None,
                 place: channel.project.clone(),
+                person: asker.starts_with("user:"),
             };
             // Said where the message was, when its agent will not take it
             // (it is leaving): whoever spoke to it is not left with silence.

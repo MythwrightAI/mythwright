@@ -79,6 +79,7 @@ pub mod pins;
 pub mod placed;
 mod plans;
 pub mod present;
+mod projectheld;
 pub mod prompts;
 pub mod reacting;
 pub mod real;
@@ -187,6 +188,10 @@ struct Inner {
     waiters: Mutex<HashMap<String, Vec<oneshot::Sender<()>>>>,
     /// Turns in progress, so a caller that gives up can stop one.
     running: Mutex<HashMap<String, Cancel>>,
+    /// Told as one in progress is so no longer.
+    put_back: tokio::sync::Notify,
+    /// The projects whose work is held (`crate::projectheld`).
+    held_projects: Mutex<std::collections::BTreeSet<String>>,
     /// The turns an earlier daemon left in hand, as found when this one
     /// began, and whether anybody has asked for each since: whoever asks
     /// the same of the same agent again is given that turn, once, and not
@@ -345,6 +350,8 @@ impl Agents {
                 workers: Mutex::default(),
                 waiters: Mutex::default(),
                 running: Mutex::default(),
+                put_back: Default::default(),
+                held_projects: Mutex::default(),
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,
@@ -710,6 +717,10 @@ impl Agents {
         let _ = self.inner.engine.set(engine.downgrade());
         let _ = self.inner.environs.set(engine.environments().clone());
         own::install(&self.inner.studio, engine.downgrade());
+        // A project whose work is held has its agents' turns wait, from before any is looked at.
+        let held = engine.holds().into_iter().filter(|(_, hold)| hold.stands != runner::Stands::GoingOn);
+        self.hold_turns_of(held.map(|(project, _)| project));
+        engine.on_hold(Arc::new(projectheld::Holds(self.clone())));
         let (agents, weak) = (self.clone(), engine.downgrade());
         engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let (agents, engine) = (agents.clone(), weak.upgrade());

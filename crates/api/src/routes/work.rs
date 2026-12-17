@@ -47,7 +47,18 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // The projects whoever asks opens, and no other (decision 0012, D8).
     let mut listed = app.studio.projects.list().await?;
     listed.retain(|project| who.opens(&project.id));
-    let listed: Vec<_> = listed.into_iter().map(|project| project.seen_by(&who)).collect();
+    let listed: Vec<Value> = listed
+        .into_iter()
+        .map(|project| {
+            // Its work stopped for a while is said with it, wherever it is shown (decision 0048).
+            let stopped = conducting::stopping::standing(&app.engine, &project.id)["stopped"].take();
+            let mut said = json!(project.seen_by(&who));
+            if !stopped.is_null() {
+                said["stopped"] = stopped;
+            }
+            said
+        })
+        .collect();
     Ok(Json(json!({ "projects": listed, "projects_folder": made_in })))
 }
 

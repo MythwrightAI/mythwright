@@ -161,6 +161,8 @@ page actions/profile.set.md
 page actions/project.begin.md
 page actions/project.brief.md
 page actions/project.create.md
+page actions/project.hold.md
+page actions/project.release.md
 page actions/project.scan.md
 page actions/project.set_up.md
 page actions/ready.keep.md
@@ -417,6 +419,7 @@ page events/agent.turn.again.md
 page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
 page events/agent.turn.handed.md
+page events/agent.turn.held.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
@@ -661,6 +664,9 @@ page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
 page events/project.git.changed.md
+page events/project.going_on.md
+page events/project.held.md
+page events/project.holding.md
 page events/project.id.changed.md
 page events/project.id.changing.md
 page events/project.moved.md

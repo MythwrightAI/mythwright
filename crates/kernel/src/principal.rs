@@ -64,6 +64,11 @@ pub const SCOPES: &[(&str, &str)] = &[
          Trash, from where it is given back as one. Held by this name alone: holding `projects` does not hold it",
     ),
     (
+        "projects:hold",
+        "stop the work of a project and start it again from where it was, and change nothing else of it. Held by this \
+         name alone: holding `projects` does not hold it",
+    ),
+    (
         "files:write",
         "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
          files, its own blueprints, nor the application project's files, which take `projects:write`",
@@ -471,6 +476,9 @@ pub fn covers(held: &[String], scope: &str) -> bool {
 /// archived. Held by its name alone ([`BY_NAME_ONLY`]).
 pub const PROJECTS_REMOVE: &str = "projects:remove";
 
+/// Stopping a project's work and starting it again (decision 0048).
+pub const PROJECTS_HOLD: &str = "projects:hold";
+
 /// Having fewer people asked: a project's mode away from Guided or to the agent deciding, a step's gate off, what it
 /// asks before cleared (decision 0047).
 pub const GATES_WRITE: &str = "gates:write";
@@ -478,7 +486,7 @@ pub const GATES_WRITE: &str = "gates:write";
 /// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
 /// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given
 /// it by name.
-pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE];
+pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE, PROJECTS_HOLD];
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];

@@ -298,16 +298,19 @@ impl Agents {
     async fn next(&self, slot: &str) -> Option<TurnInfo> {
         let (lookup, draining) = (slot.to_string(), self.draining());
         let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
+        // Nor one that work asked for of a project whose work is held (`crate::projectheld`).
+        let held_projects = self.held_projects();
         // While the daemon drains, one somebody said to it in a channel waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
                 &format!(
                     "SELECT {TURN} FROM turns WHERE slot = ?1 AND status IN ('answered', 'running', 'queued')
                      AND NOT (?2 AND status = 'queued' AND kind = 'message') AND NOT (?3 AND status = 'queued')
+                     AND NOT (status <> 'answered' AND NOT person AND project IN (SELECT value FROM json_each(?4)))
                      ORDER BY status = 'queued', {}rowid LIMIT 1",
                     ranked(order)
                 ),
-                rusqlite::params![lookup, draining, stopped],
+                rusqlite::params![lookup, draining, stopped, held_projects],
                 read_turn,
             ))
         };
@@ -485,9 +488,18 @@ impl Agents {
                     }
                 };
                 self.inner.running.lock().expect("agents lock").remove(&turn.id);
+                self.inner.put_back.notify_waiters();
                 outcome
             }
         };
+        // Ended as its project's work was held, and by nobody calling it off: it waits, and is begun again as that goes
+        // on (`crate::projectheld`).
+        if outcome.is_err()
+            && self.held_with_its_project(&turn)
+            && self.turn(&turn.id).await.is_ok_and(|now| now.error.is_none())
+        {
+            return self.put_back(&turn).await;
+        }
         let outcome = self.as_called_off(&turn.id, called_off, outcome).await;
 
         let finished = journal.now_ms();

@@ -95,6 +95,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         "docs.export",
         "Write everything this program says of itself into a folder of the project, as pages a library reads: its commands, its actions and events and its guides.",
     )
+    .finishing()
     .making("the pages of what the program says of itself, in the folder", "to")
     .required(
         "to",

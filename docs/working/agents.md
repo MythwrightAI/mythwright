@@ -1486,6 +1486,13 @@ external agent is in a kept channel as a person is.
   (`decision/*.md`). Nothing new an adapter does rests on the words of a
   prompt.
 
+## A project's work stopped
+
+Where a project's work is held (decision 0048, `agents::projectheld`; [restarts.md](restarts.md), *One project's work
+held*), a turn work asked for is ended and waits, and one queued meanwhile waits too (`turns::next`). A turn that a
+person asked for themself goes on: `TurnRequest::person`, said where it is queued from who wrote what it answers
+(`heard`, `carded`, `topical`), and never from the words. What an agent wrote for a person under a grant is the agent's.
+
 ## Draining the daemon
 
 - `mw down --drain [--within T]` (`/api/system/stop` with `drain`,

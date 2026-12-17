@@ -226,11 +226,16 @@ impl Engine {
             }
         }
         let own = |does: &String| behaviour::OWN.contains(&does.as_str()) || meta.does.contains(does);
-        if let Some(stop) = meta.stops.iter().find(|stop| !own(&stop.does)) {
-            let does = &stop.does;
-            return Err(format!(
-                "`{name}` is to `{does}` as it stops, which is not among what it may decide"
-            ));
+        let around = [
+            (&meta.stops, "as it stops"),
+            (&meta.held, "as its project's work is stopped"),
+            (&meta.goes_on, "as that goes on"),
+        ];
+        for (list, when) in around {
+            if let Some(stop) = list.iter().find(|stop| !own(&stop.does)) {
+                let does = &stop.does;
+                return Err(format!("`{name}` is to `{does}` {when}, which is not among what it may decide"));
+            }
         }
         // What its processes are called is filled as each is read: a hole that cannot be read is said now.
         if let Err(unread) = runs::holes::holes(&meta.process_name) {

@@ -85,6 +85,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.send",
             "Send an item's branch to a remote, as the key the step is handed if it is handed one.",
         )
+        .finishing()
         .arg("dir", T::String, "the item's place, from the top of the project")
         .arg("remote", T::String, "the remote it is sent to (default origin)")
         .output("branch", "the branch that was sent")
@@ -96,6 +97,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         registry,
         places,
         of_a_place("place.merge", "Merge an item's branch into the branch the project's folder has checked out.")
+            .finishing()
             .arg("message", T::String, "what the merge's commit says (default: the branch); a last line that says which item is put after it, `Item: <item>`")
             .arg("as", T::String, "how it goes in: `merge` (a merge commit, the default), `squash` (one commit saying `message`) or `rebase` (its commits replayed onto the project's branch in its place, its last ending in which item and onto what, and the project's branch moved on to them); one that does not go in any way is a conflict")
             .arg("bring", T::Bool, "where it no longer merges, the project's branch is merged into the item's, in its place: made at once where nothing conflicts that way, and the item's merged again; otherwise left under way with each file that conflicts marked, for whoever works the item to put right, which the commit that keeps their work ends (`place.keep`)")
@@ -192,6 +194,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.gather",
             "Gather other items' branches, and any branch named, into an item's place, each merged in turn, taking all of them or none.",
         )
+        .finishing()
         .making("a place on a branch of its own, for the item, holding what is gathered", "item")
         .arg("items", T::List, "other items whose branches are gathered, by what each is known by, in the order they are merged; one with no branch of its own has nothing to gather")
         .arg("branches", T::List, "branches of the repository gathered after them, named as the repository knows them, such as `feature` or `origin/feature`")

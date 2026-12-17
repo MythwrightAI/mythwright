@@ -63,9 +63,10 @@ impl Agents {
                 &format!(
                     "INSERT INTO turns
                          (id, slot, kind, thread, prompt, channel, reply_to, options, status, created, labels,
-                          cwd, outlives, again, most, until, asking, asked_by, nth, project, kept, hidden)
+                          cwd, outlives, again, most, until, asking, asked_by, nth, project, kept, hidden,
+                          person)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                             ?17, ?18, coalesce(?19, {}), ?20, ?21)",
+                             ?17, ?18, coalesce(?19, {}), ?20, ?21, ?22)",
                     crate::apart::of_slot(2)
                 ),
                 params![
@@ -91,6 +92,7 @@ impl Agents {
                     kept,
                     (!request.hidden.is_empty())
                         .then(|| serde_json::to_string(&request.hidden).unwrap_or_default()),
+                    request.person,
                 ],
             )?;
             // The conversation it is part of, as its beginning says it: what waits for an agent on a card is known as

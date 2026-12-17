@@ -222,7 +222,14 @@ pub fn heard_by(shape: &Shape, topic: &str) -> (bool, bool) {
                 || within(&step.inner, waits)
         })
     }
-    let own = [&shape.on_success, &shape.on_fail, &shape.on_finish, &shape.on_stop];
+    let own = [
+        &shape.on_success,
+        &shape.on_fail,
+        &shape.on_finish,
+        &shape.on_stop,
+        &shape.on_held,
+        &shape.on_goes_on,
+    ];
     // A hole in what an outside handler hears is filled with a topic that
     // may be said from outside, never one of the runner's own: the handler
     // hears nothing otherwise (`conductor`'s `Handler::heard`).

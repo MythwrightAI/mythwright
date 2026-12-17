@@ -107,7 +107,7 @@ impl Handler {
     async fn poll_once(&self, action: &str, with: &Value) -> Result<Value, String> {
         // Asking is an action, done before any run is begun: held, nothing
         // is asked, and the reading before stays the one to hold it to.
-        if self.engine.holds_new_work() {
+        if self.engine.begins_nothing() {
             return self.held("poll").await;
         }
         let cx = self.run_cx(String::new(), Value::Null, None);
@@ -142,6 +142,7 @@ impl Handler {
             list: None,
             rule: None,
             around: false,
+            finish: false,
             limit: None,
         };
         match step::dispatch(call, action, args).await {

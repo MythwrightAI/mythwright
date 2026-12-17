@@ -24,6 +24,10 @@ impl Engine {
             if self.holds_new_work() {
                 return;
             }
+            // One whose project's work is held takes nothing up until that goes on.
+            if engine.is_held() {
+                continue;
+            }
             if let Some(delivery) = engine.inner.delivery.found(journal.name()) {
                 delivery.done_with(event).await;
             }

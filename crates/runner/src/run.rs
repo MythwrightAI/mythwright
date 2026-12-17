@@ -902,6 +902,38 @@ pub(crate) async fn run_stop_hooks(engine: &Engine, live: &Arc<Live>, why: &str)
     let _ = around.alone(&cx, "on_stop", &shape.on_stop, scope, Cancel::new(), false).await;
 }
 
+/// Does a list that a behaviour says is done around no run and no step, and
+/// that keeps nothing of how far it has come: what it does as its project's
+/// work is held, and as that goes on (`held`, `goes_on`). One that cannot be
+/// done is said, and the rest are done.
+pub(crate) async fn run_alone(
+    engine: &Engine,
+    live: &Arc<Live>,
+    list: &'static str,
+    hooks: &[runs::model::Hook],
+) {
+    let (shape, principal) = live.acting();
+    // Nothing of it is kept: it goes by no run, and an instance keeps of itself only how far its stopping has come.
+    let shape = Arc::new(runs::model::Shape { durable: false, ..(*shape).clone() });
+    let cx = RunCx {
+        engine: engine.clone(),
+        live: live.clone(),
+        shape,
+        principal,
+        run_id: String::new(),
+        flow_id: "main".into(),
+        event: Value::Null.into(),
+        cancel: Cancel::new(),
+        generation: None,
+        labels: live.meta().labels,
+        under: String::new(),
+        anew: None,
+        decided: Default::default(),
+    };
+    let scope = || cx.scope(&Fields::new());
+    let _ = Around::default().alone(&cx, list, hooks, scope, Cancel::new(), false).await;
+}
+
 /// Writes down what a step did so far, or says why it could not be
 /// ([`RunCx::put_step`]).
 #[allow(clippy::too_many_arguments)]

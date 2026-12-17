@@ -46,6 +46,9 @@ pub struct TurnRequest {
     /// The project of what it is about, as whoever asks reads it from that thing's row: where its agent of no
     /// project works where it is asked, it works there (`agents::placed`). Nothing a request hands in says it.
     pub place: Option<String>,
+    /// A person themself asked for it: it answers what they said, to its agent, on a card or on a page. What an agent
+    /// said, and what a step asks, is not (decision 0048).
+    pub person: bool,
 }
 
 /// How many times a turn is begun again after a daemon was started and
@@ -126,6 +129,9 @@ pub struct TurnInfo {
     pub asking: Option<String>,
     #[serde(skip)]
     pub asked_by: Option<String>,
+    /// Whether a person themself asked for it ([`TurnRequest::person`]); not, for one from before that was kept.
+    #[serde(skip)]
+    pub person: bool,
     /// That its words were left out of this, for somebody who does not
     /// read the kept channel it is of.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -154,7 +160,7 @@ impl TurnInfo {
 pub const TURN: &str = "id, slot, kind, thread, prompt, channel, reply_to, options, status, reply, error, decision, \
                     cost_usd, input_tokens, output_tokens, created, started, finished, labels, cwd, outlives, \
                     restarts, again, most, until, project, coalesce(nth, rowid), kept, asking, asked_by, refused, hidden, \
-                    coalesce(cost_said, cost_usd > 0), helpers";
+                    coalesce(cost_said, cost_usd > 0), helpers, person";
 
 pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
     Ok(TurnInfo {
@@ -201,6 +207,7 @@ pub fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
             .get::<_, Option<String>>(33)?
             .and_then(|said| serde_json::from_str(&said).ok())
             .unwrap_or_default(),
+        person: row.get(34)?,
         kept_from: false,
         asked: None,
     })

@@ -345,7 +345,9 @@ impl ActionCx {
             Some(element) => Element::around(&element.items, Some((element.at, saved))),
             None => saved,
         };
-        self.inner.engine.save_checkpoint(&self.inner.run, &self.inner.step, saved).await
+        self.inner.engine.save_checkpoint(&self.inner.run, &self.inner.step, saved).await?;
+        self.inner.engine.placed(&self.inner.run, &self.inner.step);
+        Ok(())
     }
 
     /// Marks the instance as owning something that outlives this run, so it

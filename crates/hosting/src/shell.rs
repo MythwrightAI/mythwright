@@ -82,6 +82,11 @@ impl Action for Shell {
     }
 
     fn resume(&self, cx: ActionCx, args: Fields, saved: Value) -> BoxFut<'static, ActionResult> {
+        // Ended as its project's work was held: run again from its start, now that that goes on.
+        if crate::holding::was_cut(&saved) {
+            cx.log('s', "its project's work was stopped while this ran: run again from its start");
+            return self.run(cx, args);
+        }
         let hosting = self.hosting.clone();
         Box::pin(async move {
             let (_, _use) = cx.workdir_in_use("shell").await;

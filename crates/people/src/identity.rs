@@ -188,6 +188,7 @@ impl Account {
             scopes.push("react".into());
             // And removing a project whole, which holding `projects` does not hold (card 1463): the owner's to give.
             scopes.push(kernel::principal::PROJECTS_REMOVE.into());
+            scopes.push(kernel::principal::PROJECTS_HOLD.into());
             // And what is held only while elevated: a session holds it
             // once elevated, and nothing else ever does (`crate::elevated`).
             scopes.push(crate::elevated::owners());
