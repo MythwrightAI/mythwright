@@ -1,7 +1,7 @@
 // Blocks moved into and out of sections and columns by their grip (card
 // 1221, the page builder; `docs/pages.md`, *Laying a page out*): at 1280, a
-// paragraph of the page carried by its grip into a section (the section
-// outlined and the line inside it while it is carried), let go there and kept
+// paragraph of the page carried by its grip into a section (the line inside
+// it while it is carried, and nothing outlined), let go there and kept
 // so in the page's text; Ctrl and Z puts it back; a block of the section carried
 // out of it to the page's foot; a column's block carried into the next column;
 // and by the keyboard, Ctrl and / then Move down taking a paragraph into the
@@ -135,11 +135,11 @@ try {
     const holderOf = (words) => block(words).evaluate((one) => one.closest('.laid-section-inner, .laid-column, .laid-card').getBoundingClientRect().toJSON());
 
     if (!touch) {
-      // ---- "Outside words." carried into the section, between its heading and its words: the section outlined and the line in it.
+      // ---- "Outside words." carried into the section, between its heading and its words: the line in it, and nothing outlined (the owner asked that no box be drawn round where a block goes).
       const heading = await block('In the section').boundingBox();
       const section = await holderOf('Its words.');
       await carry('Outside words.', { x: heading.x + 40, y: heading.y + heading.height + 2 }, async ({ line, into }) => {
-        expect(`the section outlined while the block would go into it at ${width}, got ${JSON.stringify(into)} for ${JSON.stringify(section)}`, into !== null && Math.abs(into.left - section.left) < 2 && Math.abs(into.top - section.top) < 2 && Math.abs(into.width - section.width) < 2);
+        expect(`nothing outlined as the block would go into the section at ${width}, got ${JSON.stringify(into)}`, into === null);
         expect(`the line inside the section at ${width}, got ${JSON.stringify(line)}`, line !== null && line.left >= section.left - 1 && line.right <= section.right + 1 && line.top > heading.y && line.top < heading.y + heading.height + 20);
         await picture(page, `carrying-into-${width}`);
       });
@@ -169,7 +169,7 @@ try {
       const right = await block('Right').boundingBox();
       const column = await holderOf('Right words.');
       await carry('Left words.', { x: right.x + 30, y: right.y + right.height + 2 }, async ({ into }) => {
-        expect(`the right column outlined at ${width}, got ${JSON.stringify(into)} for ${JSON.stringify(column)}`, into !== null && Math.abs(into.left - column.left) < 2 && Math.abs(into.width - column.width) < 2);
+        expect(`nothing outlined as the block would go into the right column at ${width}, got ${JSON.stringify(into)}`, into === null);
       });
       const nextColumn = BODY.replace('## Left\nLeft words.', '## Left').replace('## Right\nRight words.', '## Right\n\nLeft words.\n\nRight words.');
       await kept(topic, nextColumn, `with “Left words.” in the right column at ${width}`);

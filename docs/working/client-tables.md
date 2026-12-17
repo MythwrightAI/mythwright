@@ -1935,8 +1935,8 @@ is changed on the table's page, or by the column heads here), rows chosen togeth
 - A block of a section's, a column's or a card's words (a typed layout block, card 1221) has a handle
   too, beside itself (between the columns, inside a section's padding): it is moved into and out of
   sections and columns (`write/laidmoves.ts`, with cases: every place a block may go in the order they
-  are read, the step Move up and Move down take, the move as one change). Carried, the section or
-  column it would go into is outlined (`.block-drop-into`) with the line inside it; the margin left of
+  are read, the step Move up and Move down take, the move as one change). Carried, the line shows where
+  it would go, inside the section or column, with no outline round it (the owner's word); the margin left of
   the page's words always points at a block of the page, unless the pointer is on its way from a block
   of a section to that block's grip, so a whole section or columns is carried from the margin. Move up
   and Move down step through the same places, into a section from beside it and out of it at either

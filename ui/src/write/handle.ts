@@ -208,11 +208,7 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
   const drop = document.createElement('div');
   drop.className = 'block-drop';
   drop.hidden = true;
-  // The section or column a carried block would be let go into, outlined while it would.
-  const into = document.createElement('div');
-  into.className = 'block-drop-into';
-  into.hidden = true;
-  host.append(box, drop, into);
+  host.append(box, drop);
   // Where nothing points (a finger), the handle is of the block the cursor is in.
   const touched = window.matchMedia('(hover: none)');
 
@@ -457,7 +453,6 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     const was = carry;
     carry = null;
     drop.hidden = true;
-    into.hidden = true;
     host.classList.remove('block-carrying');
     if (was?.going && view) view.dispatch(view.state.tr.setMeta(carriedKey, null));
     return was;
@@ -513,17 +508,10 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     // Back where the block was, nothing would move, and no line says otherwise.
     carry.gap = landed && fits(view.state.doc, carry.from, landed.gap) ? landed.gap : null;
     drop.hidden = carry.gap === null;
-    into.hidden = carry.gap === null || landed?.holder === null;
     if (landed) {
       drop.style.left = `${landed.across.left - from.left}px`;
       drop.style.width = `${landed.across.width}px`;
       drop.style.top = `${landed.line - from.top - 1}px`;
-      if (landed.holder) {
-        into.style.left = `${landed.holder.left - from.left}px`;
-        into.style.top = `${landed.holder.top - from.top}px`;
-        into.style.width = `${landed.holder.width}px`;
-        into.style.height = `${landed.holder.height}px`;
-      }
     }
     show(carry.from);
   });
@@ -593,7 +581,6 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
           window.removeEventListener('keydown', onEscape, true);
           box.remove();
           drop.remove();
-          into.remove();
         },
       };
     },
