@@ -697,7 +697,7 @@ fewer than six letters is left as it is, being too short to tell from a word;
 one a program prints changed (in base64, a letter at a time) is not known.",
         ),
         "emit" => format!(
-            "{cli} emit <topic> [key=value]... [--data '{{\"key\": \"value\"}}'] [--from <name>]
+            "{cli} emit <topic> [key=value]... [--data '{{\"key\": \"value\"}}'] [--from <name>] [--operation]
 
 Says an event of a topic of your own, from outside: what a blueprint that
 hears that topic then does, it does. What it carries is the pairs given, or the
@@ -720,7 +720,16 @@ signed in, `key:<id>` for a key (the id is in the answer that made it), and
 `--from` says what is saying it (`--from build.sh`), kept beside who said it as
 `event.source.from`: its own word, never checked, shown as the first step of a
 pipeline that fills a table (`{cli} help pipeline`) with the device it was said
-on, the device whose key it was or this one.",
+on, the device whose key it was or this one.
+
+`--operation` (`?operation=new`) begins an operation: the event carries a new
+operation's id as `operation`, made as it is taken in and said in the answer.
+Whatever the event sets off finds it there, even while it waits its turn, and
+whoever answers names it as `replies_to`. A blueprint's `wait` with
+`replies_to` and its `event` is then handed that answer, said before it began
+waiting or after. An answer joined only by a word of your business (\"the
+payment for O-1\") names no operation, and is heard by its topic and `where` as
+before. An event said only in passing is never kept, and answers nothing.",
             env = brand::env_var("TOKEN"),
         ),
         "caller" | "callers" => format!(

@@ -134,6 +134,7 @@ page actions/log.md
 page actions/measure.md
 page actions/message.react.md
 page actions/noop.md
+page actions/operation.begin.md
 page actions/outline.put.md
 page actions/page.make.md
 page actions/place.changed.md

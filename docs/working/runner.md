@@ -459,6 +459,23 @@ happens when the daemon stops in the middle of any of this is in
   the wait fails having asked nothing.
 - A wait over a list (`each`) keeps no place of its own and is placed anew
   at a start: nothing that ships decides one.
+- A wait that names an operation (`replies_to`, beside its `event`) is handed
+  only an event whose data says `replies_to: <that id>` (`crates/runner/src/waited.rs`).
+  The topic says who may answer; the id says which call is answered.
+- The id is the runner's, random: `operation.begin` gives one as a step's
+  output, `mw emit --operation` puts one in the event it says, and a wait with
+  `replies_to: own` makes one as it first begins. That one is kept in the
+  wait's row (`operation`) over every try and every start.
+- Such a wait first looks its answer up in every journal's `replies` table,
+  up to where each stands then, and then follows from there. So an answer
+  said before the wait began is found, and one said meanwhile is heard once.
+- `replies` is kept by triggers on `events` (the journal's last table step):
+  written with an event that answers, taken out with it. One let go of for
+  its age stays said `gone`, and a wait that comes to it ends `expired`.
+- Of several answers, the one the step settles on (first by time, journal
+  and number) is kept in its output. Two journals' clocks may tie, so it is
+  not called the earliest. Doing an operation once on the other side is that
+  side's to hold.
 - A passed-over step (its `when` failed, or its run ended first) has no
   write and no journal place of its own (`RunCx::pass_over`). Its record is
   held and written with the run's next write, held only while no other step

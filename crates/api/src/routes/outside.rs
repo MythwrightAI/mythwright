@@ -104,7 +104,7 @@ async fn emit(
     from: From,
     body: Bytes,
 ) -> ApiResult<Json<Value>> {
-    say(&app, &sayer, (&topic, from.get("from")), &body).await
+    say(&app, &sayer, (&topic, from.get("from")), (&body, begins(&from)?)).await
 }
 
 async fn emit_by_address(
@@ -123,22 +123,60 @@ async fn emit_by_address(
         )
         .into());
     }
-    say(&app, &sayer, (&topic, from.get("from")), &body).await
+    say(&app, &sayer, (&topic, from.get("from")), (&body, begins(&from)?)).await
+}
+
+/// Whether what is said begins an operation (`?operation=new`): one whose
+/// answer the sender wants named, given an id as it is taken in.
+fn begins(asked: &From) -> Result<bool, Error> {
+    match asked.get("operation").map(String::as_str) {
+        None => Ok(false),
+        Some("new") => Ok(true),
+        Some(other) => Err(Error::invalid(format!(
+            "`operation` is asked as `new`, for an id made as the event is taken in; `{other}` is not that. An \
+             answer to an operation names it in its own data, as `replies_to`"
+        ))),
+    }
 }
 
 /// Says `topic` for `sayer`, carrying what `body` is: said on the device
 /// whose credential said it, else on this one (the journal's own).
+///
+/// Asked to begin an operation, the event carries a new operation's id
+/// (`operation`), made here as it is taken in and given back with its
+/// number: whatever its event sets off finds it there (`event.data.operation`)
+/// even while it is held, and whoever answers names it (`replies_to`), so the
+/// answer is found however soon it comes. One given back and lost is read
+/// again from the event, by whoever may read what they said.
 async fn say(
     app: &App,
     sayer: &Sayer,
     (topic, from): (&str, Option<&String>),
-    body: &[u8],
+    (body, operation): (&[u8], bool),
 ) -> ApiResult<Json<Value>> {
     may_say(sayer, topic)?;
     let mut data = carried(body)?;
     crate::routes::otlp::redact_said(app, topic, &mut data).await?;
+    let made = match operation {
+        true => {
+            let Value::Object(fields) = &mut data else {
+                return Err(Error::invalid(
+                    "an event that begins an operation carries an object, which its id is put in",
+                )
+                .into());
+            };
+            let made = kernel::id::operation();
+            fields.insert("operation".into(), json!(made));
+            Some(made)
+        }
+        false => None,
+    };
     let event = app.journal.emit(topic, source_of(sayer, topic, from), data).await?;
-    Ok(Json(json!({ "topic": topic, "seq": event.seq })))
+    let mut said = json!({ "topic": topic, "seq": event.seq });
+    if let Some(made) = made {
+        said["operation"] = json!(made);
+    }
+    Ok(Json(said))
 }
 
 /// Whether `sayer` may say `topic`: a topic, not one only the system says, and one their credential holds

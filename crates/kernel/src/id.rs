@@ -52,6 +52,14 @@ fn after() -> u64 {
     NEXT.get_or_init(start).fetch_add(1, Ordering::Relaxed) & ALL
 }
 
+/// A new operation's id (`op_` and 130 random bits): what a step that hands
+/// work to another side is answered by, named in the answer's
+/// `replies_to`. Random, never one that follows the last, so that whoever
+/// was not handed it cannot name it.
+pub fn operation() -> String {
+    format!("op_{}", &secret()[..26])
+}
+
 /// A bearer secret with 256 bits of entropy, as lowercase base32.
 pub fn secret() -> String {
     random_bytes::<32>()

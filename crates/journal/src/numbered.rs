@@ -236,10 +236,12 @@ pub(crate) fn settle(connection: &mut Connection) -> rusqlite::Result<(i64, i64)
     if by_the_database(connection, "main")? && last(connection, "main")? == 0 {
         let anew = unnumbered(connection, "main")?.unwrap_or_default();
         let transaction = crate::gather::whole(connection)?;
-        // Its indexes go with it, and are made again as they were.
+        // Its indexes and triggers go with it, and are made again as they were: a trigger that keeps a table
+        // from the events (`replies`) left behind would keep nothing.
         let indexes: Vec<String> = {
             let mut statement = transaction.prepare(
-                "SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'events' AND sql IS NOT NULL",
+                "SELECT sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = 'events'
+                 AND sql IS NOT NULL ORDER BY type = 'trigger'",
             )?;
             statement.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?
         };

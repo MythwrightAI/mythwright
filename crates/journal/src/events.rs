@@ -547,7 +547,7 @@ impl Journal {
     /// clock that was ahead is not old and stays where it is; old ones
     /// after it go once one of the few after it is old too.
     pub async fn prune_events(&self, before_ts: i64, keep: u64) -> Result<usize> {
-        let last = self.last_seq();
+        let (last, now) = (self.last_seq(), self.now_ms());
         let inner = self.inner.clone();
         self.inner
             .db
@@ -582,6 +582,8 @@ impl Journal {
                     [last, before_ts],
                     |row| row.get(0),
                 )?;
+                // What answered an operation is said gone, so that a wait that comes to it says so (`replied`).
+                crate::replied::expire_old(&transaction, (last, before_ts), now)?;
                 let gone = transaction.execute_kept("DELETE FROM events WHERE seq <= ?1 AND ts < ?2", [last, before_ts])?;
                 inner.taken_up_to(u64::try_from(highest).unwrap_or(0));
                 if gone > 0 {

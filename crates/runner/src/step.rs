@@ -199,6 +199,9 @@ pub(crate) async fn exec_step(
     let mut resuming = prior.is_some();
     let mut attempt = prior.as_ref().map_or(0, |info| info.attempt.saturating_sub(1));
     let mut saved = prior.and_then(|info| (!info.saved.is_null()).then_some(info.saved));
+    // The operation a wait answers to is the step's, not a try's: carried from what was kept into every
+    // beginning, a try begun again after a stop between two tries included.
+    let mut operation = saved.as_ref().and_then(|saved| saved.get("operation").cloned());
     let mut tries = 0u32;
     let mut recoveries = 0u32;
     // What was kept of what is done around it, and of its having acted,
@@ -231,7 +234,9 @@ pub(crate) async fn exec_step(
         // Where a wait listens from and when it began are in the write
         // that says it began, before anything is done around it or by it.
         if !resuming && saved.is_none() && intrinsic::is_wait(&step) {
-            saved = Some(intrinsic::begins(&cx, &step));
+            let begun = intrinsic::begins(&cx, &step, operation.as_ref());
+            operation = begun.get("operation").cloned().or(operation);
+            saved = Some(begun);
         }
         let checkpoint = saved.clone().unwrap_or(Value::Null);
         let started = json!({

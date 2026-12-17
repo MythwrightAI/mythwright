@@ -586,9 +586,17 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
             serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.into())),
         );
     }
-    let from = args.value("from").map(|from| format!("?from={}", encode(from))).unwrap_or_default();
-    let said = client.post(&format!("/api/emit/{}{from}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || format!("said {} ({})", text(&said, "topic"), said["seq"]));
+    let mut asked: Vec<String> =
+        args.value("from").map(|from| format!("from={}", encode(from))).into_iter().collect();
+    if args.has("operation") {
+        asked.push("operation=new".into());
+    }
+    let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
+    let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
+    show(client, &said, || match said["operation"].as_str() {
+        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
+        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    });
     Ok(())
 }
 

@@ -57,6 +57,7 @@ mod trigger;
 mod unbegun;
 mod update;
 mod upgraded;
+mod waited;
 pub mod whose;
 mod why;
 pub mod words;
