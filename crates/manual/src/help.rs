@@ -722,12 +722,15 @@ signed in, `key:<id>` for a key (the id is in the answer that made it), and
 pipeline that fills a table (`{cli} help pipeline`) with the device it was said
 on, the device whose key it was or this one.
 
-`--operation` (`?operation=new`) begins an operation: the event carries a new
-operation's id as `operation`, made as it is taken in and said in the answer.
-Whatever the event sets off finds it there, even while it waits its turn, and
+`--operation` (`?operation=new`) begins an operation: a new operation's id is
+made as the event is taken in, said in the answer, and kept beside the event
+as `event.source.operation`, where nothing you say reaches. A field of your
+own called `operation` stays yours and means nothing to the factory. Whatever
+the event sets off finds the id there, even while it waits its turn, and
 whoever answers names it as `replies_to`. A blueprint's `wait` with
-`replies_to` and its `event` is then handed that answer, said before it began
-waiting or after. An answer joined only by a word of your business (\"the
+`replies_to: \"${{event.source.operation}}\"` and its `event` is then handed
+that answer, said before it began waiting or after; an event said without
+`--operation` has none, and such a wait fails saying so. An answer joined only by a word of your business (\"the
 payment for O-1\") names no operation, and is heard by its topic and `where` as
 before. An event said only in passing is never kept, and answers nothing.",
             env = brand::env_var("TOKEN"),

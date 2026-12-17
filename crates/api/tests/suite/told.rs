@@ -606,6 +606,13 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
          back what no row could be held to",
     ),
     (
+        "crates/journal/src/replied.rs",
+        "Source { instance: self.instance.clone(), takes: self.takes.clone(), ..Source::default() };",
+        1,
+        "an answer to an operation let go of for its age, told as an event from what its row kept, so that whether a \
+         wait could have been handed it is asked as the one question asks it of the event: it hands nothing over",
+    ),
+    (
         "crates/runner/src/run.rs",
         "Ok(source) => source.takes,",
         1,

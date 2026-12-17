@@ -240,7 +240,7 @@ on:
     event: order.placed
     steps:
       hold: { do: wait, with: { event: s.go } }
-      paid: { do: wait, with: { event: pay.done, replies_to: "${event.data.operation}" } }
+      paid: { do: wait, with: { event: pay.done, replies_to: "${event.source.operation}" } }
       heard: { do: emit, with: { topic: pay.heard, amount: "${steps.paid.out.event.data.amount}" } }
 "#;
     let applied = rig.send("/api/apply", json!({ "source": order, "project": "shop", "wait": true })).await;
@@ -301,4 +301,225 @@ async fn of_two_answers_in_two_journals_the_one_settled_on_is_kept_over_a_restar
     assert_eq!(said[0].data["amount"], first);
     let both = rig.said(journal::EventQuery { topics: "pay.done".into(), ..Default::default() }).await;
     assert_eq!(both[0].ts, both[1].ts, "the two answers were said at the same moment");
+}
+
+/// The step `step` of `instance` failed: what it said.
+async fn failed(rig: &Rig, instance: &str, step: &str) -> String {
+    let failed = rig
+        .event("step.failed", |event| {
+            event.source.instance.as_deref() == Some(instance) && event.source.step.as_deref() == Some(step)
+        })
+        .await;
+    failed.data["error"].as_str().unwrap_or_default().to_string()
+}
+
+#[tokio::test]
+async fn a_wait_told_to_answer_to_nothing_or_to_what_is_no_operation_is_refused_as_it_begins() {
+    let rig = shop("answered-refused").await;
+    // An order said with no operation: what its handler names comes to nothing, and another order's payment is there.
+    let order = r#"
+blueprint: order
+on:
+  placed:
+    event: order.placed
+    steps:
+      paid: { do: wait, with: { event: pay.done, replies_to: "${event.source.operation}" } }
+      heard: { do: emit, with: { topic: pay.heard, amount: "${steps.paid.out.event.data.amount}" } }
+"#;
+    let applied = rig.send("/api/apply", json!({ "source": order, "project": "shop", "wait": true })).await;
+    let instance = applied["instance"].as_str().unwrap().to_string();
+    rig.send("/api/emit/order.placed", json!({ "id": "O-2", "project": "shop" })).await;
+    answer(&rig, &json!("op_0123456789abcdefghjkmnpqrs"), 9, Some("shop")).await;
+    let said = failed(&rig, &instance, "paid").await;
+    assert!(said.contains("`replies_to` names an operation") && said.contains("`null` is none"), "{said}");
+
+    // Named as no operation is, answered to its own with nothing said, and placed after an event as well.
+    let cases = [
+        ("op_another", "names an operation", ""),
+        ("own", "says nothing", ""),
+        ("${steps.begin.out.operation}", "name one of the two", "after: 1,"),
+    ];
+    for (n, (named, why, after)) in cases.into_iter().enumerate() {
+        let source = format!(
+            "blueprint: refused-{n}\nsteps:\n  begin: {{ do: operation.begin }}\n  paid: {{ do: wait, with: {{ {after} \
+             event: pay.done, replies_to: \"{named}\" }} }}\n"
+        );
+        let instance = apply(&rig, &source).await;
+        let said = failed(&rig, &instance, "paid").await;
+        assert!(said.contains(why), "{named}: {said}");
+    }
+    let heard = rig.said(journal::EventQuery { topics: "pay.heard".into(), ..Default::default() }).await;
+    assert!(heard.is_empty(), "nothing took another order's payment: {heard:?}");
+}
+
+#[tokio::test]
+async fn only_the_operation_the_factory_began_as_an_order_was_taken_in_is_its_own_whatever_its_sender_wrote()
+{
+    let rig = shop("answered-claimed").await;
+    let order = r#"
+blueprint: order
+on:
+  placed:
+    event: order.placed
+    steps:
+      paid: { do: wait, with: { event: pay.done, replies_to: "${event.source.operation}" } }
+      heard: { do: emit, with: { topic: pay.heard, order: "${event.data.id}", amount: "${steps.paid.out.event.data.amount}" } }
+"#;
+    let applied = rig.send("/api/apply", json!({ "source": order, "project": "shop", "wait": true })).await;
+    let instance = applied["instance"].as_str().unwrap().to_string();
+    let first =
+        rig.send("/api/emit/order.placed?operation=new", json!({ "id": "O-1", "project": "shop" })).await;
+    let paid = first["operation"].clone();
+    // A second order whose sender names the first's operation in its own data: theirs, and nothing to the factory.
+    let named = json!({ "id": "O-2", "project": "shop", "operation": paid });
+    let second = rig.send("/api/emit/order.placed", named).await;
+    assert!(second["seq"].is_u64() && second.get("operation").is_none(), "{second}");
+    // A third that says `operation` of its own and asks for one: it is given one, and keeps its own word.
+    let mine = json!({ "id": "O-3", "project": "shop", "operation": "mine" });
+    let third = rig.send("/api/emit/order.placed?operation=new", mine).await;
+    let made = third["operation"].clone();
+    assert!(
+        made.as_str().is_some_and(|id| id.starts_with("op_") && id.len() == 29) && made != paid,
+        "{third}"
+    );
+    let kept = rig.event("order.placed", |event| event.data["id"] == "O-3").await;
+    let beside = serde_json::to_value(&kept.source).unwrap()["operation"].clone();
+    assert_eq!((kept.data["operation"].clone(), beside), (json!("mine"), made.clone()), "{kept:?}");
+    // Its runs take the orders one at a time: the first is paid, the second has nothing to wait for, the third is
+    // paid in its turn.
+    answer(&rig, &paid, 5, Some("shop")).await;
+    // The second has no operation of the factory's: it fails, and the first order's payment is not handed to it.
+    let refused = failed(&rig, &instance, "paid").await;
+    assert!(refused.contains("`null` is none"), "{refused}");
+    answer(&rig, &made, 6, Some("shop")).await;
+    let mut heard = Vec::new();
+    for order in ["O-1", "O-3"] {
+        let said = rig.event("pay.heard", move |event| event.data["order"] == order).await;
+        heard.push((order, said.data["amount"].clone()));
+    }
+    assert_eq!(heard, [("O-1", json!(5)), ("O-3", json!(6))]);
+    let all = rig.said(journal::EventQuery { topics: "pay.heard".into(), ..Default::default() }).await;
+    assert_eq!(all.len(), 2, "nothing was handed to the second order: {all:?}");
+}
+
+/// [`LATE`], whose wait for its answer holds it to `where`.
+const LATE_WHERE: &str = r#"
+blueprint: late-where
+steps:
+  begin: { do: operation.begin }
+  ask: { do: emit, with: { topic: pay.asked, operation: "${steps.begin.out.operation}" } }
+  hold: { do: wait, with: { event: s.go } }
+  paid: { do: wait, with: { event: pay.done, replies_to: "${steps.begin.out.operation}", where: "event.data.order == 'b'" } }
+  heard: { do: emit, with: { topic: pay.heard, amount: "${steps.paid.out.event.data.amount}" } }
+"#;
+
+#[tokio::test]
+async fn an_answer_let_go_of_that_its_wait_could_not_have_been_handed_ends_nothing_and_a_later_one_is_handed()
+{
+    let rig = shop("answered-passed-over").await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
+    let mut runs = Vec::new();
+    for (key, source) in [("a", LATE), ("b", LATE_WHERE)] {
+        let mark = rig.mark();
+        let applying = json!({ "source": source, "project": "shop", "key": key });
+        let run = rig.send("/api/apply", applying).await["instance"].as_str().unwrap().to_string();
+        let operation = asked(&rig, &run, mark).await["operation"].clone();
+        runs.push((run, operation));
+    }
+    let ((a, for_a), (b, for_b)) = (runs[0].clone(), runs[1].clone());
+    // For the first, one of another topic and one of another project; for the second, which holds to `where`,
+    // one of its topic and project.
+    let wrong_topic = json!({ "replies_to": for_a, "amount": 1, "project": "shop" });
+    rig.send("/api/emit/build.done", wrong_topic).await;
+    answer(&rig, &for_a, 2, Some("yard")).await;
+    let mut held = json!({ "replies_to": for_b, "amount": 3, "project": "shop", "order": "b" });
+    rig.send("/api/emit/pay.done", held.clone()).await;
+    for run in [&a, &b] {
+        rig.event("step.waiting", |event| {
+            event.data["event"] == "s.go" && event.source.instance.as_deref() == Some(run.as_str())
+        })
+        .await;
+    }
+    // Every journal lets go of all it has: what is left of each answer is its row, said gone (the journal's suite
+    // holds what the row keeps).
+    let factory = rig.node().app.journal.clone();
+    for journal in factory.every() {
+        journal.prune_events(i64::MAX, 0).await.unwrap();
+    }
+    let mut gone = 0;
+    for journal in factory.every() {
+        for operation in [&for_a, &for_b] {
+            let rows = journal.replies(operation.as_str().unwrap(), u64::MAX).await.unwrap();
+            assert!(rows.iter().all(|row| row.gone.is_some()), "{rows:?}");
+            gone += rows.len();
+        }
+    }
+    assert_eq!(gone, 3, "an answer of another topic, one of another project, and one held to `where`");
+    rig.send("/api/emit/s.go", json!({ "project": "shop" })).await;
+    answer(&rig, &for_a, 5, Some("shop")).await;
+    held["amount"] = json!(6);
+    rig.send("/api/emit/pay.done", held).await;
+    assert_eq!(
+        (heard(&rig, &a).await["amount"].clone(), heard(&rig, &b).await["amount"].clone()),
+        (json!(5), json!(6))
+    );
+}
+
+#[tokio::test]
+async fn a_try_begun_again_finds_the_answer_said_while_it_paused_and_asks_nothing_again() {
+    // A clock the test moves: the first try is cut by its limit, and the second begins only when the clock is moved
+    // past the pause, which is after the answer to the first is said.
+    let clock = kernel::ManualClock::new();
+    let kept = clock.clone();
+    let rig =
+        Rig::with("answered-paused", move |config, _| config.clock = Some(std::sync::Arc::new(kept))).await;
+    let rig = Rig::owned(rig).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let paused = r#"
+blueprint: paused
+steps:
+  paid:
+    do: wait
+    timeout: 1h
+    retry: { max: 3, backoff: 100ms }
+    with: { event: pay.done, replies_to: own, say: { topic: pay.asked } }
+  heard: { do: emit, with: { topic: pay.heard, amount: "${steps.paid.out.event.data.amount}", attempt: "${steps.paid.out.attempt}" } }
+"#;
+    let mark = rig.mark();
+    let run = apply(&rig, paused).await;
+    let first = asked(&rig, &run, mark).await;
+    clock.advance(std::time::Duration::from_secs(3600));
+    let paused_at =
+        rig.event("step.retrying", |event| event.source.instance.as_deref() == Some(run.as_str())).await.seq;
+    let data = json!({ "replies_to": first["operation"], "amount": 7, "attempt": 1, "project": "shop" });
+    rig.send("/api/emit/pay.done", data).await;
+    // Moved a pause on whenever something begins to sleep, until the second try has begun: a pause begun after
+    // the clock was moved is moved on again. Never as far as a try's limit.
+    let begun = async {
+        rig.event("step.started", |event| {
+            event.seq > paused_at
+                && event.source.instance.as_deref() == Some(run.as_str())
+                && event.source.step.as_deref() == Some("paid")
+        })
+        .await
+    };
+    tokio::pin!(begun);
+    loop {
+        let slept = clock.sleep_count();
+        clock.advance(std::time::Duration::from_millis(100));
+        tokio::select! {
+            _ = &mut begun => break,
+            () = clock.sleeps_started(slept + 1) => {}
+        }
+    }
+    let heard = heard(&rig, &run).await;
+    assert_eq!((heard["amount"].clone(), heard["attempt"].clone()), (json!(7), json!(1)), "{heard}");
+    let query = journal::EventQuery { topics: "pay.asked".into(), ..Default::default() };
+    let asked: Vec<_> = rig
+        .said(query)
+        .await
+        .into_iter()
+        .filter(|event| event.source.instance == Some(run.clone()))
+        .collect();
+    assert_eq!(asked.len(), 1, "asked once, by the first try: {asked:?}");
 }

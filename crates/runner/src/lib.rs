@@ -106,6 +106,7 @@ pub use runs::{LOOKED_UP, behaviour_kept};
 pub use supervised::Supervisors;
 pub use taken_up::HowFar;
 pub use update::Took;
+pub use waited::AtBound;
 pub use why::reason;
 
 /// What the runner's machinery that came out of it is handed in place of

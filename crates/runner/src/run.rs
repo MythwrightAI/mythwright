@@ -415,6 +415,7 @@ impl RunCx {
         Source {
             device: None,
             from: None,
+            operation: None,
             instance: Some(self.live.id.clone()),
             run: Some(self.run_id.clone()),
             step: step.map(str::to_string),

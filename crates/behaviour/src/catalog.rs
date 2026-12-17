@@ -374,8 +374,9 @@ pub fn intrinsics() -> Vec<ActionSpec> {
                 String,
                 "an operation the awaited event answers, named in its `replies_to`: `own`, the one this wait's `say` \
                  names (with `operation` and `attempt`), or an id `operation.begin` gave or the event that set the run \
-                 off carries. Waited for beside `event`, which says who may answer; an answer said before the wait \
-                 began is found too, the first the step settles on is kept, and the others change nothing",
+                 off began (`event.source.operation`). Waited for beside `event`, which says who may answer, and never with `after`; an answer \
+                 said before the wait began is found too, the first the step settles on is kept, and the others change \
+                 nothing. A value that is no such id (nothing, as a hole that found nothing comes to) is refused",
             )
             .output("timed_out", "true when the timeout passed before the event")
             .output("event", "the event that arrived")
@@ -384,7 +385,7 @@ pub fn intrinsics() -> Vec<ActionSpec> {
             .output("gave", "with `ended`: what each gave out, in the order they are named; nothing for one that never ran")
             .output("operation", "with `replies_to`: the operation it was answered for")
             .output("attempt", "with `replies_to`: which try of the operation the answer says it answers, where it says")
-            .output("expired", "with `replies_to`: true where the answer was said and let go of for its age")
+            .output("expired", "with `replies_to`: true where an answer it could have been handed was let go of for its age")
             .idempotent(),
         ActionSpec::new("emit", "Publish an event for anything listening.")
             .required("topic", String, "where to publish, e.g. `build.slow`")

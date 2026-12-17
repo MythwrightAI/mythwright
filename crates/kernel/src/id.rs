@@ -57,7 +57,20 @@ fn after() -> u64 {
 /// `replies_to`. Random, never one that follows the last, so that whoever
 /// was not handed it cannot name it.
 pub fn operation() -> String {
-    format!("op_{}", &secret()[..26])
+    format!("op_{}", &secret()[..OPERATION])
+}
+
+/// How many characters of a secret follow `op_` in an operation's id.
+const OPERATION: usize = 26;
+
+/// Whether `id` is shaped as [`operation`] makes one: `op_` and 26 of the
+/// characters a secret is written in. Said of what a wait is told to
+/// answer to, so that a value that is no operation of the runner's (an
+/// empty text, a word, an id of another kind) is refused there rather
+/// than waited on.
+pub fn is_operation(id: &str) -> bool {
+    id.strip_prefix("op_")
+        .is_some_and(|rest| rest.len() == OPERATION && rest.bytes().all(|byte| ALPHABET.contains(&byte)))
 }
 
 /// A bearer secret with 256 bits of entropy, as lowercase base32.

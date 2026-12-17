@@ -142,12 +142,16 @@ fn begins(asked: &From) -> Result<bool, Error> {
 /// Says `topic` for `sayer`, carrying what `body` is: said on the device
 /// whose credential said it, else on this one (the journal's own).
 ///
-/// Asked to begin an operation, the event carries a new operation's id
-/// (`operation`), made here as it is taken in and given back with its
-/// number: whatever its event sets off finds it there (`event.data.operation`)
-/// even while it is held, and whoever answers names it (`replies_to`), so the
-/// answer is found however soon it comes. One given back and lost is read
-/// again from the event, by whoever may read what they said.
+/// Asked to begin an operation, the event is said with a new operation's
+/// id, made here as it is taken in and given back with its number. It is
+/// kept beside the event (`event.source.operation`), as who said it is,
+/// and never among what the event carries: a sender writes what it carries,
+/// and could name there an operation begun for another call. So whatever
+/// the event sets off finds the id even while it is held, whoever answers
+/// names it (`replies_to`), and the answer is found however soon it comes.
+/// A field of the sender's own called `operation` stays theirs. One given
+/// back and lost is read again from the event, by whoever may read what
+/// they said.
 async fn say(
     app: &App,
     sayer: &Sayer,
@@ -157,21 +161,9 @@ async fn say(
     may_say(sayer, topic)?;
     let mut data = carried(body)?;
     crate::routes::otlp::redact_said(app, topic, &mut data).await?;
-    let made = match operation {
-        true => {
-            let Value::Object(fields) = &mut data else {
-                return Err(Error::invalid(
-                    "an event that begins an operation carries an object, which its id is put in",
-                )
-                .into());
-            };
-            let made = kernel::id::operation();
-            fields.insert("operation".into(), json!(made));
-            Some(made)
-        }
-        false => None,
-    };
-    let event = app.journal.emit(topic, source_of(sayer, topic, from), data).await?;
+    let made = operation.then(kernel::id::operation);
+    let source = Source { operation: made.clone(), ..source_of(sayer, topic, from) };
+    let event = app.journal.emit(topic, source, data).await?;
     let mut said = json!({ "topic": topic, "seq": event.seq });
     if let Some(made) = made {
         said["operation"] = json!(made);

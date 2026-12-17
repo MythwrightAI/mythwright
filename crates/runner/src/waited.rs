@@ -3,8 +3,9 @@
 //! step handed to another side (`replies_to`), looked up where it was said
 //! before anybody waited, then followed.
 
-use journal::EventQuery;
-use kernel::{Fields, duration};
+use std::sync::Arc;
+
+use kernel::{BoxFut, Fields, duration};
 use runs::again::Patience;
 use runs::holes::Cond;
 use runs::{Step, StepKind};
@@ -51,6 +52,21 @@ pub(crate) fn begins(cx: &RunCx, step: &Step, operation: Option<&Value>) -> Valu
 /// What `replies_to` says to answer to the operation the wait's own `say` names.
 const OWN: &str = "own";
 
+/// What a wait that names an operation does once it has taken where every
+/// journal stands, and before it looks up what answered before then: for
+/// a program run to be tested, which says an answer there, between the
+/// two ([`crate::Engine::at_bound`]). Handed the operation.
+pub type AtBound = Arc<dyn Fn(&str) -> BoxFut<'static, ()> + Send + Sync>;
+
+impl crate::Engine {
+    /// Has every wait that names an operation, in every conductor of the
+    /// factory, do `hook` between taking where the journals stand and
+    /// looking ([`AtBound`]). Set once; a second is not taken.
+    pub fn at_bound(&self, hook: AtBound) {
+        let _ = self.inner.set.bounded.set(hook);
+    }
+}
+
 pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionError> {
     let cx = call.cx;
     let journal = cx.engine.own();
@@ -78,8 +94,18 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
     let saved = call.saved.clone().unwrap_or(Value::Null);
     // The operation it answers to, kept in every place it writes down where it is.
     let operation = saved.get("operation").filter(|kept| kept.is_string()).cloned();
+    let says = args.get("say").is_some_and(|say| !say.is_null());
+    // Not named is a wait as any other. Named, it is an operation the runner made, or the wait is refused: a
+    // value that is none (nothing, as a hole that found nothing comes to; an empty text; a word) waited on as
+    // though nothing were named would be handed whatever answer of the topic came first, another call's.
     let replies_to = match args.get("replies_to") {
-        None | Some(Value::Null) => None,
+        None => None,
+        Some(Value::String(own)) if own == OWN && !says => {
+            return Err(ActionError::new(
+                "`replies_to: own` answers to the operation the wait's own `say` names, and this wait says \
+                 nothing: give it `say`, or name an operation `operation.begin` gave",
+            ));
+        }
         Some(Value::String(own)) if own == OWN => match operation.as_ref().and_then(Value::as_str) {
             Some(kept) => Some(kept.to_string()),
             None => {
@@ -89,18 +115,25 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 ));
             }
         },
-        Some(Value::String(named)) if !named.is_empty() => Some(named.clone()),
-        Some(_) => {
-            return Err(ActionError::new(
-                "`replies_to` names an operation: `own`, the one this wait's `say` names, or an id another step \
-                 was given (`operation.begin`, or what the event that set the run off carries)",
-            ));
+        Some(Value::String(named)) if kernel::id::is_operation(named) => Some(named.clone()),
+        Some(other) => {
+            return Err(ActionError::new(format!(
+                "`replies_to` names an operation the factory made: `own`, the one this wait's `say` names, or an id \
+                 another step was given (`operation.begin`), or the one the event that set the run off began \
+                 (`event.source.operation`). `{other}` is none: where it came from a hole, what it named was not there"
+            )));
         }
     };
     if replies_to.is_some() && args.get("event").and_then(Value::as_str).is_none() {
         return Err(ActionError::new(
             "`replies_to` is waited for beside `event`: the topic says who may answer (whoever may say it), and \
              the operation says which call is answered",
+        ));
+    }
+    if replies_to.is_some() && args.get("after").is_some() {
+        return Err(ActionError::new(
+            "`after` places a wait just after an event it heard, and `replies_to` is handed its answer wherever it \
+             was said, before the wait or after it: name one of the two",
         ));
     }
     // Only a step's own action has a place to keep in the step's record:
@@ -113,7 +146,7 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
     // What it goes on from is in its record from its beginning
     // ([`begins`]). It is written again only for one that says something,
     // before it does, and for one a program from before began.
-    let again = args.get("say").is_some_and(|say| !say.is_null()) || saved.get("from").is_none();
+    let again = says || saved.get("from").is_none();
     let cut = &call.cancel;
     let kept_operation = operation.clone();
     let checkpoint = |mut value: Value| async move {
@@ -286,6 +319,35 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
             let taken_up = !saved["cursor"].is_null();
             checkpoint(json!({ "cursor": cursor.kept(), "deadline": deadline })).await?;
             announce(&call, json!({ "event": pattern, "until": deadline })).await;
+            let filter = match args.get("where").and_then(Value::as_str) {
+                Some(text) => Some(
+                    Cond::parse(text).map_err(|err| ActionError::new(format!("`where`: {}", err.message)))?,
+                ),
+                None => None,
+            };
+            // One that names its operation looks first for an answer said before: up to where every journal
+            // stands now, and then follows from there, so that one said meanwhile is heard once. It looks before
+            // it says anything: a try begun again may find the answer to an earlier try, said while it paused,
+            // and asks nothing a second time. What it says is said after where it follows from, so whatever
+            // answers it is heard.
+            let from = match &replies_to {
+                Some(operation) => {
+                    let bound = every.now();
+                    if let Some(hook) = cx.engine.inner.set.bounded.get() {
+                        hook(operation).await;
+                    }
+                    let sought = Sought { operation, pattern, everywhere, filter: filter.as_ref() };
+                    if let Some(found) = looked_up(&call, &bound, &sought).await? {
+                        // Called off as it looked, it takes in nothing ([`crate::meets`]).
+                        if call.cancel.is_cancelled() {
+                            return Err(ActionError::cancelled());
+                        }
+                        return Ok(Done::Out(found));
+                    }
+                    bound
+                }
+                None => cursor.clone(),
+            };
             if let Some(asks) = asks {
                 let topic = asks.get("topic").and_then(Value::as_str).unwrap_or_default().to_string();
                 let said = taken_up && {
@@ -303,29 +365,10 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                     say(&call, asks).await?;
                 }
             }
-            let filter = match args.get("where").and_then(Value::as_str) {
-                Some(text) => Some(
-                    Cond::parse(text).map_err(|err| ActionError::new(format!("`where`: {}", err.message)))?,
-                ),
-                None => None,
-            };
             // What every journal says, as a handler that hears the whole
             // factory would be handed it: what is not within its reach
             // is passed over below.
-            // One that names its operation looks first for an answer said before: up to where every journal
-            // stands now, and then follows from there, so that one said meanwhile is heard once.
-            let cursor = match &replies_to {
-                Some(operation) => {
-                    let bound = every.now();
-                    let sought = Sought { operation, pattern, everywhere, filter: filter.as_ref() };
-                    if let Some(found) = looked_up(&call, &bound, &sought).await? {
-                        return Ok(Done::Out(found));
-                    }
-                    bound
-                }
-                None => cursor,
-            };
-            let mut follow = every.follow_every(cursor, pattern);
+            let mut follow = every.follow_every(from, pattern);
             loop {
                 // Until the time it kept, and not so long from when the
                 // clock was read: the clock may move before the sleep begins.
@@ -399,11 +442,18 @@ struct Sought<'a> {
 /// The answer to an operation said before the wait listened, in each
 /// journal up to `bound`: of those its step may hear, on its topic, and
 /// that hold to its `where`, the first said (by when, then journal, then
-/// number), which is the one the step keeps. Two journals' clocks may
-/// say the same moment, so this is the one it settles on, not the
-/// earliest there was. An answer let go of for its age says it expired;
-/// one whose row is there and whose event is not is the journal at odds
-/// with itself, and said so rather than waited out.
+/// number), which is the one the step keeps. That order only settles
+/// among answers found here: two journals' clocks may say the same
+/// moment, and a later moment may be written first, so it is not the
+/// earliest there was.
+///
+/// An answer let go of for its age says it expired, where the wait could
+/// have been handed it: its row keeps what says who may hear the event,
+/// which is asked as of the event, and a wait with a `where`, which the
+/// row cannot answer, or one of an event whose hearing took more than
+/// its topic, passes it over and waits on. Each row is read with its
+/// event in one statement, so one whose row is there and whose event is
+/// not is the journal at odds with itself, said so rather than waited out.
 async fn looked_up(
     call: &Call<'_>,
     bound: &journal::Places,
@@ -413,24 +463,33 @@ async fn looked_up(
     let (mut found, mut expired): (Vec<Found>, Vec<(i64, String, u64)>) = (Vec::new(), Vec::new());
     for journal in cx.engine.inner.factory.every() {
         let name = journal.name().to_string();
-        for reply in journal.replies(sought.operation, bound.of(&name)).await? {
-            if reply.gone.is_some() {
-                expired.push((reply.ts, name.clone(), reply.seq));
-                continue;
-            }
-            let read =
-                EventQuery { after: reply.seq - 1, before: reply.seq + 1, limit: 1, ..Default::default() };
-            let Some(event) = journal.read(read).await?.into_iter().next() else {
-                return Err(ActionError::new(format!(
-                    "the answer to `{}` is listed as event {} of the journal `{name}`, and that event is not there: \
-                     the journal is at odds with itself. Copy the factory aside and say so where its program is made",
-                    sought.operation, reply.seq
-                )));
+        for answer in journal.answers(sought.operation, bound.of(&name)).await? {
+            let (event, gone) = match (answer.event, answer.gone) {
+                (Some(event), _) => (event, false),
+                (None, Some(gone)) => {
+                    let told = gone.as_told(answer.seq, answer.ts);
+                    match told.filter(|_| sought.filter.is_none() && gone.takes.is_none()) {
+                        Some(event) => (event, true),
+                        None => continue,
+                    }
+                }
+                (None, None) => {
+                    return Err(ActionError::new(format!(
+                        "the answer to `{}` is listed as event {} of the journal `{name}`, and that event is not \
+                         there: the journal is at odds with itself. Copy the factory aside and say so where its \
+                         program is made",
+                        sought.operation, answer.seq
+                    )));
+                }
             };
             if !kernel::event::topic_matches_any(sought.pattern, &event.topic)
                 || !cx.engine.hears(&cx.principal, &cx.live.id, &event).await
                 || (!sought.everywhere && !cx.engine.within_reach(&cx.live, &name, &event).await)
             {
+                continue;
+            }
+            if gone {
+                expired.push((event.ts, name.clone(), event.seq));
                 continue;
             }
             if let Some(filter) = sought.filter {
@@ -452,7 +511,7 @@ async fn looked_up(
             "timed_out": false, "event": event, "place": place, "operation": sought.operation, "attempt": attempt,
         })));
     }
-    // Only where nothing there answers: a row said gone may be of any topic, which nothing is left to tell.
+    // Only where nothing there answers, and of those it could have been handed.
     Ok(expired.into_iter().min().map(|(_, heard_in, seq)| {
         json!({
             "timed_out": false, "expired": true, "event": null, "place": { "in": heard_in, "seq": seq },

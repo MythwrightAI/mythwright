@@ -355,14 +355,25 @@ const SCHEMA: &[&str] = &[
     -- way an event is written (said, written with others, moved, copied)
     -- writes it, and every way one is taken out takes it, in one write.
     -- An event let go of for its age leaves its row, said `gone`, for as
-    -- long again: a wait that comes to it says the answer expired, and
-    -- never waits for one that was said and is no longer there.
+    -- long again, and in the write that says so the row is given what of
+    -- the event says who may hear it (its topic, the project its data
+    -- names, the process that said it, what hearing it takes): a wait
+    -- that could have heard it says the answer expired, and never waits
+    -- for one that was said and is no longer there; any other passes it
+    -- over, as it would have passed over the event.
     -- No event before this is read: no wait named an operation before it.
+    -- And the operation the factory began as it took an event in, kept
+    -- beside it as who said it is, where nothing a sender writes reaches.
+    ALTER TABLE events ADD COLUMN operation TEXT;
     CREATE TABLE replies (
         operation TEXT NOT NULL,
         seq INTEGER NOT NULL,
         ts INTEGER NOT NULL,
         gone INTEGER,
+        topic TEXT,
+        project TEXT,
+        instance TEXT,
+        takes TEXT,
         PRIMARY KEY (operation, seq)
     ) WITHOUT ROWID;
     CREATE INDEX replies_seq ON replies (seq);

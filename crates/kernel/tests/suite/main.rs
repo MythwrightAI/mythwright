@@ -148,6 +148,14 @@ fn ids_sort_by_time_and_secrets_are_long() {
 }
 
 #[test]
+fn only_what_is_shaped_as_an_operation_made_by_the_runner_is_one() {
+    assert!(kernel::id::is_operation(&kernel::id::operation()));
+    let not = ["", "own", "op_", "op_another", "run_01kd0000000000000000", "OP_0123456789abcdefghjkmnpqrs"];
+    let not = not.iter().copied().chain(["op_0123456789abcdefghjkmnpqri", "op_0123456789abcdefghjkmnpqrs7"]);
+    assert!(not.clone().all(|id| !kernel::id::is_operation(id)), "{:?}", not.collect::<Vec<_>>());
+}
+
+#[test]
 fn ids_made_in_one_millisecond_sort_in_the_order_they_were_made_whatever_is_made_between() {
     // A clock that stands still, as a test's does, with another's ids
     // made in between: each id is put after the last of its millisecond

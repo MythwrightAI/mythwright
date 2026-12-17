@@ -93,6 +93,10 @@ pub(crate) struct Conductors {
     /// How many instances the conductors have taken up since they were
     /// made ([`Engine::how_far`]).
     pub taken: AtomicUsize,
+    /// What a wait that names an operation does between taking where every
+    /// journal stands and looking, for a program run to be tested
+    /// ([`crate::AtBound`]).
+    pub bounded: OnceLock<crate::AtBound>,
 }
 
 impl Conductors {

@@ -463,19 +463,47 @@ happens when the daemon stops in the middle of any of this is in
   only an event whose data says `replies_to: <that id>` (`crates/runner/src/waited.rs`).
   The topic says who may answer; the id says which call is answered.
 - The id is the runner's, random: `operation.begin` gives one as a step's
-  output, `mw emit --operation` puts one in the event it says, and a wait with
-  `replies_to: own` makes one as it first begins. That one is kept in the
-  wait's row (`operation`) over every try and every start.
-- Such a wait first looks its answer up in every journal's `replies` table,
-  up to where each stands then, and then follows from there. So an answer
-  said before the wait began is found, and one said meanwhile is heard once.
+  output, and a wait with `replies_to: own` makes one as it first begins.
+  That one is kept in the wait's row (`operation`) over every try and start.
+- `mw emit --operation` (`?operation=new`) makes one as the event is taken
+  in and keeps it beside the event (`event.source.operation`, the events'
+  `operation` column), as who said it is. A sender writes what an event
+  carries, so a field of theirs called `operation` stays theirs and counts
+  for nothing: a second order cannot name the first one's operation.
+- A wait names an operation as `own` (with a `say`) or as an id shaped as the
+  runner makes one (`kernel::id::is_operation`). Anything else is refused as
+  the wait begins: an empty value, a word, a hole that found nothing, or
+  `replies_to` beside `after`.
+- Such a wait takes where every journal stands, then looks its answer up in
+  each journal's `replies` table up to there, then says its `say` if it was
+  not said, then follows from there. An answer said before the bound is
+  found, one said after it is heard, and each once.
+- Looking before saying means a try begun again finds the answer to an
+  earlier try, said while it paused, and asks nothing a second time. Called
+  off as it looked, it takes in nothing.
 - `replies` is kept by triggers on `events` (the journal's last table step):
-  written with an event that answers, taken out with it. One let go of for
-  its age stays said `gone`, and a wait that comes to it ends `expired`.
-- Of several answers, the one the step settles on (first by time, journal
-  and number) is kept in its output. Two journals' clocks may tie, so it is
-  not called the earliest. Doing an operation once on the other side is that
-  side's to hold.
+  written with an event that answers, taken out with it, and so moved and
+  copied with it. A row is read with its event in one statement
+  (`Journal::answers`), so a prune between two reads is never taken for a
+  row whose event was lost.
+- One let go of for its age stays said `gone`, keeping the event's topic,
+  the project its data names, the process that said it and what hearing it
+  takes. A wait it could have been handed ends `expired`: on its topic, in
+  its reach, heard by its applier, with no `where` and nothing taken.
+  Any other wait passes the row over and waits on.
+- Of several answers found by the lookup, the one the step keeps is first by
+  time, then journal, then number. That order is only a tie-break among the
+  answers found: two journals' clocks may tie, and a later time may be
+  written first, so it is never the earliest there was. Live answers are
+  taken in the order they are heard.
+- Played: an answer said between the bound and the lookup (`Engine::at_bound`,
+  a seam for tests), and a project moved to a journal of its own while
+  stopped with an answer waiting: the row moves with its event, none is
+  left behind, and the wait is handed it once after the start.
+- Still open: each wait follows every journal and passes over what is not
+  its own (one listener a journal, handing each answer to the wait that
+  names it, is not built). Doing an operation once on the other side is
+  that side's to hold; no receiver here is played.
 - A passed-over step (its `when` failed, or its run ended first) has no
   write and no journal place of its own (`RunCx::pass_over`). Its record is
   held and written with the run's next write, held only while no other step
