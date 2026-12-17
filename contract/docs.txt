@@ -848,6 +848,7 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/client.md
 page help/clock.md
 page help/closed.md
 page help/code.md
