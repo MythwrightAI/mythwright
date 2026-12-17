@@ -88,22 +88,13 @@ pub async fn trash(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("restore") => {
             let id = args.need(2, "what to give back, by its id as the Trash lists it")?;
-            let back = client
-                .post(&format!("/api/trash/{}/restore", encode(id)), json!({ "beside": args.has("beside") }))
-                .await?;
-            show(client, &back, || {
-                let with = match back["restored"]["with"].as_u64() {
-                    Some(1) => ", with the record that went with it".to_string(),
-                    Some(with) => format!(", with the {with} records that went with it"),
-                    None => String::new(),
-                };
-                let said = back["said"].as_str().map(|said| format!(". {said}")).unwrap_or_default();
-                format!(
-                    "gave back {} `{}`{with}: it is at `{}`{said}",
-                    text(&back["restored"], "kind"),
-                    text(&back["restored"], "called"),
-                    text(&back, "at")
-                )
+            // Made where the factory's bot makes the same when it is said in a channel (`catalogue::trash`).
+            let back = client.request(&catalogue::trash::restore(id, args.has("beside"), None)).await?;
+            show(client, &back, || match catalogue::trash::Restored::read(&back) {
+                Ok(restored) => restored.line(),
+                Err(why) => {
+                    format!("`{id}` was asked back, and {why}: `{cli} trash` says whether it is there")
+                }
             });
         }
         Some("forget") => {

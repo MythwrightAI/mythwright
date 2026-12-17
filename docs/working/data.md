@@ -811,6 +811,10 @@ table, pinned as `name@version`.
   `trash` crate (`trash::Trash`, called by `api::trash` and `mw trash`).
   Whoever could read a thing now sees it; whoever could have deleted it
   restores or purges it.
+- A restore may be held narrower (`Trash::restore_only`, `trash::Only`): to a
+  kind, and to a project kept with a workspace, said as `only` with a channel
+  of that workspace's own (`api::trash`). What it does not allow answers as
+  not there. The factory's bot sends it for `trash restore` (decision 0051).
 - A Trash row is kept where its project's records are (`KEPT_APART`), so a
   project moved apart takes its own, and a copy of the factory takes every
   row, the folder and the setting.

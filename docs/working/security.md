@@ -1213,6 +1213,12 @@ session. So whoever could have a command run could be the owner.
   applied it and is not narrowed. A new route the bot calls adds its
   scopes to `REACHES`. Bots of `std/bot` take no commands and have no
   ceiling. Tests: `commanded.rs`, the classic client's `scripts/botdone.mjs`.
+- A form of the command line's catalogue said to the bot (decision 0051)
+  is held to the least of the poster, the most its mark reaches
+  (`catalogue::Channel::reaches`) and the ceiling. `trash restore <id>`
+  reaches `projects:read` and `projects:write`, for a project of the
+  channel's workspace, which the restore route confirms (`trash::Only`).
+  A workspace's switch only narrows, and is `admin`'s. Tests: `saidback.rs`.
 
 ## Private tables and who is told events
 

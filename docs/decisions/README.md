@@ -117,3 +117,4 @@ index lists every entry with its status and date.
 | [0048](0048-a-projects-work-is-stopped-by-the-runner-cut-or-let-finish-as-the-person-chooses.md) | A project's work is stopped by the runner, cut or let finish as the person chooses | accepted | 2026-12-16 |
 | [0049](0049-nothing-rests-on-a-write-the-journal-refused.md) | Nothing rests on a write the journal refused: it is asked again until it is kept, or said not to be | accepted | 2026-12-15 |
 | [0050](0050-mythwright-ships-no-client.md) | Mythwright ships no client: the command line and the API are its doors | accepted | 2026-12-17 |
+| [0051](0051-a-command-is-defined-once-and-said-in-a-channel-only-where-marked.md) | A command is defined once for both doors, and said in a channel only where it is marked | accepted | 2026-12-17 |

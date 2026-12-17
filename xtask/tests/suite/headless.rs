@@ -93,6 +93,17 @@ pub async fn things(client: &Client) -> Result<(), String> {
 }
 
 #[test]
+fn a_request_of_the_command_lines_catalogue_is_sent_by_its_verb_and_path() {
+    let text = r#"
+/// What `Request::asking(Verb::Delete, "/api/things/{id}", None)` would be, in words alone.
+pub fn put(id: &str, body: Value) -> Request {
+    Request::asking(Verb::Put, format!("/api/things/{}", crate::segment(id)), Some(body))
+}
+"#;
+    assert_eq!(command(text), ["PUT /api/things/{id}"]);
+}
+
+#[test]
 fn a_method_that_cannot_be_read_is_said_as_unread_and_never_guessed() {
     let text = "export const send = (method: string, id: string) => call(method, `/things/${id}`);\n";
     let read = sent(text, Side::Client, &routes(), &Bindings::new());

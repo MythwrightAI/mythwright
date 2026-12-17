@@ -1,5 +1,5 @@
 //! What the factory's bot takes is the command line's own commands, in the
-//! same words: each line of what it takes (`api::commands::TAKES`) is
+//! same words: each line of what it takes (`api::commands::takes`) is
 //! written in this program's help as it is, and each flag the bot reads is
 //! one this program reads for that command. So the two cannot come apart:
 //! a command changed here and not there, or there and not here, fails.
@@ -17,7 +17,7 @@ async fn every_command_the_bot_takes_is_one_of_this_programs_in_the_same_words_a
     // No daemon is asked: what is refused for a flag is refused before anything is sent.
     let nowhere = "http://127.0.0.1:1";
     let help = plain(&run_in(&dir, nowhere, &[], &["help"]).await.ok());
-    for (written, _) in api::commands::TAKES {
+    for (written, _) in api::commands::takes() {
         // Said in the help, or in the help of its command, which writes each of its forms out whole.
         let mut said = help.clone();
         for word in

@@ -23,6 +23,15 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("name", String, "what the bot is called")
         .maybe("holds", List, "the most it may ask, as scopes; nothing for everything its commands reach"),
+        EventSpec::new(
+            "channel.speaker_switched",
+            "A command the factory's bot may be said in a channel was switched off in a workspace's channels, or on \
+             again.",
+        )
+        .field("name", String, "what the bot is called")
+        .field("workspace", String, "the workspace's id")
+        .field("command", String, "the command, by the words it is written with (`trash restore`)")
+        .field("on", Bool, "whether it is on now"),
         EventSpec::new("channel.removed", "A channel was taken away, with what was said in it.")
             .field("channel", String, "the channel's id")
             .field("name", String, "what it was called")

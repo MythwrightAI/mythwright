@@ -277,7 +277,7 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
+`brand`, `link`, `work`, `received`, `paged` → `kernel`, `catalogue` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -293,6 +293,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted.
 - `paged`: a page as plain values: what it says of itself, its tree, cover, settings, links and tables; `kernel` offers it as `kernel::topics`.
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing here but `work` and `paged`, whose modules it offers under their old names.
+- `catalogue`: the command line's commands defined once for both doors that say them: each form's words, the request it makes, how its answer is read, and whether a channel may say it, with the most it reaches there.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
 - `sifted`: search's engine, with nothing of the factory: the index's interface and SQLite's FTS5 as functions of a connection, the query, ranking, settings, passages, words typed wrong, finding a page at a time, what is found by its name; driven alone with seeded entries in milliseconds.

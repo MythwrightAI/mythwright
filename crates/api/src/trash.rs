@@ -95,15 +95,20 @@ async fn was_of(
 }
 
 /// `{ "beside": true }` gives a file back beside whatever is at its place
-/// now, where something is.
+/// now, where something is. `{ "only": { "kind": "project", "channel": C } }`
+/// holds it to a project of the workspace whose own channel C is, as a
+/// restore said in that channel is held (`catalogue::trash`): it only
+/// narrows, so whoever sends it may.
 async fn restore(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
-    let beside = body.and_then(|Json(body)| body.get("beside").and_then(Value::as_bool)).unwrap_or(false);
-    let (entry, at, said) = of(&app).restore(&id, beside, &who).await?;
+    let body = body.map(|Json(body)| body).unwrap_or_default();
+    let beside = body.get("beside").and_then(Value::as_bool).unwrap_or(false);
+    let only = only(&app, &who, &body["only"]).await?;
+    let (entry, at, said) = of(&app).restore_only(&id, beside, only.as_ref(), &who).await?;
     if entry.kind == kernel::trash::Kind::Channel {
         app.agents.channel_back(&at, entry.at).await?;
     }
@@ -123,6 +128,46 @@ async fn restore(
         }
     }
     Ok(Json(answer))
+}
+
+/// What a restore is held to (`trash::Only`), read from what was asked: a kind, and a channel whose workspace a
+/// project is to have been in. A project's channel holds it to nothing but its own project, which is not in the
+/// Trash while its channel is there, so it is refused; so is a channel the asker cannot find, as not there.
+async fn only(app: &App, who: &kernel::Principal, asked: &Value) -> kernel::Result<Option<trash::Only>> {
+    if asked.is_null() {
+        return Ok(None);
+    }
+    let kind =
+        match &asked["kind"] {
+            Value::Null => None,
+            said => Some(serde_json::from_value::<kernel::trash::Kind>(said.clone()).map_err(|_| {
+                kernel::Error::invalid(format!("`{said}` is no kind of thing the Trash keeps"))
+            })?),
+        };
+    let Some(channel) = asked["channel"].as_str() else {
+        return Ok(Some(trash::Only { kind, workspace: None }));
+    };
+    if kind != Some(kernel::trash::Kind::Project) {
+        return Err(kernel::Error::invalid(
+            "only a project is held to a channel's workspace: say `\"kind\": \"project\"` with the channel",
+        ));
+    }
+    let reader = app.studio.channels.may_find(channel, who).await?;
+    let found = app.studio.channels.get(&reader, channel).await?;
+    if let Some(project) = found.project {
+        return Err(kernel::Error::invalid(format!(
+            "#{} is the channel of `{project}`, and gives back no other project: a project is given back in a \
+             channel of its workspace's own",
+            found.name
+        )));
+    }
+    let Some(workspace) = app.studio.workspaces.of_channel(&found.id).await? else {
+        return Err(kernel::Error::invalid(format!(
+            "#{} is of no workspace, and gives back no project",
+            found.name
+        )));
+    };
+    Ok(Some(trash::Only { kind, workspace: Some(workspace) }))
 }
 
 /// A table, a library or mockups, removed into the Trash; refused where something keeps it, among which the

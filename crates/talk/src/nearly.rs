@@ -12,14 +12,14 @@
 
 use kernel::near::{distance, edits};
 
-use crate::commanded::{Command, Reading, TAKES, Unread, reading};
+use crate::commanded::{Command, Reading, Unread, reading, takes};
 
 /// What ends a sentence or a clause, and is no part of a command's word.
 const STOPS: &[char] = &[',', '.', '!', '?', ':', ';'];
 
 /// Every word a command is written with as it is: `board`, `move`, `approve`.
 fn fixed() -> Vec<String> {
-    let mut all: Vec<String> = TAKES
+    let mut all: Vec<String> = takes()
         .iter()
         .flat_map(|(written, _)| {
             crate::taken::key(written).split(' ').map(str::to_string).collect::<Vec<_>>()
@@ -30,9 +30,9 @@ fn fixed() -> Vec<String> {
     all
 }
 
-/// What a line takes is for: `does` of its line in `TAKES`.
+/// What a line takes is for: `does` of its line in `takes`.
 fn does(written: &str) -> &'static str {
-    TAKES.iter().find(|(one, _)| *one == written).map_or("", |(_, does)| does)
+    takes().into_iter().find(|(one, _)| *one == written).map_or("", |(_, does)| does)
 }
 
 /// Words as they would be typed again: one with a space in it quoted.
@@ -85,7 +85,7 @@ pub(crate) fn shorter(words: &[&str], project: Option<&str>, written: &str, why:
 pub(crate) fn near(words: &[&str], project: Option<&str>) -> Unread {
     let fixed = fixed();
     let firsts: Vec<String> =
-        TAKES.iter().filter_map(|(written, _)| written.split(' ').next()).map(str::to_string).collect();
+        takes().iter().filter_map(|(written, _)| written.split(' ').next()).map(str::to_string).collect();
     for start in 0..words.len() {
         // A command's own words, put right where it begins: their capitals, and a stop after them. What
         // follows them is somebody's own words, kept as they were said.

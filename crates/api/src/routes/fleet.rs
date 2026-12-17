@@ -492,9 +492,16 @@ async fn name_remove(
 /// where it is written to.
 async fn speaker(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("channels:read")?;
-    let commands: Vec<Value> = crate::commands::TAKES
+    let commands: Vec<Value> = crate::commands::takes()
         .iter()
         .map(|(written, does)| json!({ "written": written, "does": does }))
+        .collect();
+    // The forms of the command line's catalogue a channel may say, each with the most it reaches there.
+    let forms: Vec<Value> = catalogue::sayable()
+        .map(|form| {
+            let reaches = form.channel.as_ref().map(|channel| channel.reaches).unwrap_or_default();
+            json!({ "key": form.key, "written": form.written, "does": form.does, "reaches": reaches })
+        })
         .collect();
     Ok(Json(json!({
         "name": app.studio.channels.speaker.name(),
@@ -502,7 +509,10 @@ async fn speaker(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Valu
         "commands": commands,
         // The most it may ask, where somebody narrowed it; what its commands reach, which it may otherwise.
         "holds": app.studio.channels.speaker.holds(),
-        "reaches": crate::commands::REACHES,
+        "reaches": crate::commands::reaches(),
+        "forms": forms,
+        // Which of them each workspace switched off in its channels, by workspace.
+        "off": app.studio.channels.speaker.off(),
     })))
 }
 

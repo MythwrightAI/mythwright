@@ -490,6 +490,7 @@ page events/channel.registering.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
+page events/channel.speaker_switched.md
 page events/channel.typing.md
 page events/channel.unarchived.md
 page events/client.updated.md

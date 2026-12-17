@@ -318,7 +318,7 @@ async fn act(args: &Args) -> ExitCode {
         "channel" | "channels" => channels::channel(&client, args).await,
         "factory" => commanded::factoried::factory(&client, args).await,
         "clock" => commanded::factoried::clock(&client, args).await,
-        "bots" if matches!(args.word(1), Some("history" | "holds")) => {
+        "bots" if matches!(args.word(1), Some("history" | "holds" | "off" | "on")) => {
             commanded::spoken::bots(&client, args).await
         }
         "bots" => bots::bots(&client).await,

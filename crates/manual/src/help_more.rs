@@ -226,13 +226,17 @@ pub fn bots() -> String {
         "{cli} bots
 {cli} bots history [--limit N]
 {cli} bots holds <scope>... | bots holds --usual
+{cli} bots off <workspace> <command...> | bots on <workspace> <command...>
 
 `bots history` says what the factory's bot did lately, newest first: what it
 wrote in a record's history and what it said in a channel, each with the
 blueprint it did it through, and only what you may read (fifty, or
 `--limit`, two hundred at most). `bots holds` narrows what it may ask to the
 scopes named, by whoever manages the factory and only what they hold;
-`--usual` gives it everything its commands reach again.
+`--usual` gives it everything its commands reach again. `bots off` switches
+a command it may be said in a channel (`trash restore`) off in the channels
+of one workspace, and `bots on` on again; each is the owner's to say, and
+takes nothing else away.
 
 Lists every bot, as the Members page's Bots does. First the factory's own,
 `conductor` unless it has been called something else (`{cli} channel speaker

@@ -2,7 +2,8 @@
 //!
 //! The product ships no client: the command line is its door, and every route the API serves (as
 //! `docs/api/routes.md` writes them down, which a test of the API's holds to the router) is held to be sent by a
-//! command of the command line (read from `crates/cli` and `crates/commanded` by `sent`), or to be listed in
+//! command of the command line (read from `crates/cli`, `crates/commanded` and the requests of `crates/catalogue` by
+//! `sent`), or to be listed in
 //! [`FILE`] under the heading that says why not: a client's own plumbing, served to a browser only, reached another
 //! way by a command it names, or still to close. What is still to close only shrinks: its rows are held to a room
 //! that is lowered as each is closed, so a new route is given its command, or listed for a reason that is no gap.

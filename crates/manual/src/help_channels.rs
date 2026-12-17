@@ -220,7 +220,7 @@ names it (`@conductor board`) is one of
   project environment <project> [<env> run <branch>]
   project brief | interview | team propose | team apply | workspace | build
   compare [list] | compare show | compare end | search <words...>
-  emit <topic> [k=v]... | help
+  emit <topic> [k=v]... | trash restore <id> | help
 
 each as `{cli} help` writes it (`@conductor help` lists them whole), with or
 without `{cli}` before it, and in a project's channel with the project left
@@ -234,7 +234,14 @@ not answered. To be understood in ordinary words, ask an agent by its name.
 In a project's channel the bot is that project's. What is running and who
 is up are that project's there; another project's board is not read, its
 card not moved and its agent not stopped, and an event said there says
-whose it is. In a channel that is no project's it is the factory's."
+whose it is. In a channel that is no project's it is the factory's.
+
+`trash restore <id>` is made where `{cli} trash restore` makes it, and is
+said only in a workspace's own channel: it gives back a project of that
+workspace, asking no more than `projects:read` and `projects:write`, and
+says only the id and that it was a project. Nothing else of the Trash is
+done in a channel. `{cli} bots off <workspace> trash restore` switches it
+off in that workspace's channels (`{cli} help bots`)."
         ),
         _ => return None,
     })

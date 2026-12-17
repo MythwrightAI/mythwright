@@ -141,6 +141,7 @@ mod themed;
 mod threads;
 mod topics;
 mod trashed;
+mod trashsaid;
 mod tree;
 mod typecmd;
 mod unboarded;

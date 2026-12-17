@@ -24,12 +24,13 @@
 //!
 //! The first set is what is asked of a factory from where its work is
 //! talked about: what is running, the board, a card moved, an agent
-//! stopped, an event said; the rest is `asking`. What is left to
-//! the command line is what takes a file or a secret, what makes or
-//! removes something that is not put back by saying so again (a project,
-//! a key, a record, an instance stopped), and applying a behaviour, which
-//! is a decision about a text and is better made where the text can be
-//! read.
+//! stopped, an event said; the rest is `asking`. Those are wired here by
+//! hand. A command of the command line's catalogue (`catalogue`) is made
+//! where `mw` makes it, and is taken only where it is marked as a
+//! channel's to say, held to the most its mark reaches (`catalogued`): each
+//! wired command moves there in turn. What is left to the command line
+//! is what takes a file or a secret, and what is not put back by saying
+//! so again.
 //!
 //! It came out of the daemon (`api::commands`) when that crate was at its
 //! ceiling: it asked nothing of the routes but to be answered by them.
@@ -42,14 +43,8 @@ use crate::commanded::{
 };
 use crate::{Channels, Message};
 
-/// How a route is asked.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Verb {
-    Get,
-    Post,
-    Patch,
-    Delete,
-}
+/// How a route is asked: the command line's catalogue's word for it, which its forms' requests say.
+pub use catalogue::Verb;
 
 /// The daemon's own routes, asked as somebody already let in: what one
 /// answered, or the words it refused in.
@@ -61,6 +56,14 @@ pub trait Routes: Send + Sync {
         path: String,
         body: Option<Value>,
     ) -> BoxFut<'a, Result<Value, String>>;
+
+    /// The same for a request a form of the command line's catalogue made, refused with the route's status
+    /// beside its words, from which the form says what every reader of a channel may read.
+    fn request<'a>(
+        &'a self,
+        who: &'a Principal,
+        request: catalogue::Request,
+    ) -> BoxFut<'a, Result<Value, catalogue::Refused>>;
 }
 
 /// Asks one of the daemon's routes as `who`.
@@ -75,8 +78,16 @@ pub(crate) async fn ask(
 }
 
 /// Does what `message` asks, as `who`, and says what came of it under the
-/// message: once, whatever it was.
-pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, message: &Message) {
+/// message: once, whatever it was, and however often it is handed on.
+/// `space` is the workspace the channel is in, where the daemon found one:
+/// what it switched off in its channels is not done there.
+pub async fn answer(
+    channels: &Channels,
+    routes: &dyn Routes,
+    who: &Principal,
+    message: &Message,
+    space: Option<&str>,
+) {
     let name = channels.speaker.name();
     // The bot answers where it was spoken to, by leave of whoever spoke:
     // they wrote there a moment ago, and where they no longer may it
@@ -96,12 +107,45 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
         (false, true) => handle,
         (false, false) => return,
     };
+    if !channels.speaker.first_heard(&message.id) {
+        return;
+    }
+    let command = Command::read(&words(after(&message.body, &called)), within);
     // What it may ask is a ceiling: it is done as whoever asked, held to
-    // no more than that, and never more than they hold.
+    // no more than that, and never more than they hold. A form of the
+    // command line's catalogue is held to the most it may reach besides.
     let holds = channels.speaker.holds();
-    let asking = holds.as_deref().map_or_else(|| who.clone(), |allow| who.within(allow));
-    let said = match Command::read(&words(after(&message.body, &called)), within) {
+    let asking = match &command {
+        Ok(Command::Catalogued { command: form, .. }) => {
+            let reaches: Vec<String> =
+                form.channel.iter().flat_map(|channel| channel.reaches).map(|one| one.to_string()).collect();
+            who.within(&reaches)
+        }
+        _ => who.clone(),
+    };
+    let asking = match holds.as_deref() {
+        Some(allow) => asking.within(allow),
+        None => asking,
+    };
+    let said = match command {
         Ok(Command::Help) => help(&name, within),
+        Ok(Command::Catalogued { command: form, .. })
+            if space
+                .is_some_and(|space| channels.speaker.off_in(space).iter().any(|off| off == form.key)) =>
+        {
+            format!(
+                "`{}` is switched off in this workspace's channels: `{} {}` in a terminal does it.",
+                form.key,
+                brand::CLI,
+                form.written
+            )
+        }
+        Ok(Command::Catalogued { command: form, said }) => {
+            let place = catalogue::Place { channel: &message.channel, project: within };
+            crate::catalogued::run(form, &said, routes, &asking, &place).await.unwrap_or_else(|refused| {
+                beyond(&name, who, &asking, holds.as_deref().unwrap_or_default(), refused)
+            })
+        }
         Ok(command) => {
             Doing::run(command, routes, &name, &asking, &message.channel, within).await.unwrap_or_else(
                 |refused| beyond(&name, who, &asking, holds.as_deref().unwrap_or_default(), refused),
@@ -146,6 +190,8 @@ impl Doing {
         let ours = |agent: &&Value| within.is_none_or(|project| agent["project"] == project);
         Ok(match command {
             Command::Help => help(speaker, within),
+            // Done before it is handed here (`answer`), held to what it reaches.
+            Command::Catalogued { .. } => return Err("That is done where it is read.".into()),
             Command::Status => {
                 let meta = get("/api/meta".into()).await?;
                 let processes = get(format!("/api/processes?live=true&limit=1000{of}")).await?;

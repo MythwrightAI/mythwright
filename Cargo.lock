@@ -125,6 +125,7 @@ dependencies = [
  "behaviours",
  "blocks",
  "brand",
+ "catalogue",
  "channelled",
  "comparisons",
  "conducting",
@@ -404,6 +405,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
+name = "catalogue"
+version = "0.5.3"
+dependencies = [
+ "brand",
+ "serde_json",
+]
+
+[[package]]
 name = "cc"
 version = "1.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -530,6 +539,7 @@ dependencies = [
  "behaviour",
  "blocks",
  "brand",
+ "catalogue",
  "commanded",
  "comparisons",
  "extensions",
@@ -599,6 +609,7 @@ dependencies = [
  "api",
  "base64",
  "brand",
+ "catalogue",
  "comparisons",
  "hosting",
  "kernel",
@@ -3391,6 +3402,7 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "brand",
+ "catalogue",
  "emojis",
  "journal",
  "kernel",

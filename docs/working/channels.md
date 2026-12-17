@@ -1113,6 +1113,31 @@ value said as `null` (`usual`) is said no more.
   `views/botholds.tsx`). A new command route adds its scopes to `REACHES`.
   Bots of `std/bot` take no commands and have no ceiling.
 
+### Commands of the catalogue (card 1636, decision 0051)
+
+- A form of the command line's catalogue (`crates/catalogue`) is defined once
+  for `mw` and the bot: its words, its request, how its answer is read. The bot
+  takes it only where its mark (`catalogue::Channel`) says a channel may.
+- It is read by its line like any (`commanded::takes`, which puts the marked
+  forms before `help`) and done by `talk::catalogued`: its request held to the
+  channel, sent by `Routes::request`, its answer and refusals said as it says.
+- What is asked is the least of three: the poster, the form's `reaches`, and the
+  ceiling where set (`bidden::answer`). `commanded::reaches` lists all of it.
+- `Speaker::switch` keeps the forms switched off by workspace (`kv`
+  `speaker`/`off`, `channel.speaker_switched`), by `admin`, through
+  `PUT /api/system/speaker/commands` and `mw bots off|on`. The daemon hands
+  `answer` the channel's workspace (`api::commands::workspace_of`, by the poster's leave).
+- A message is answered once however often it is handed on
+  (`Speaker::first_heard`, the last 1,024 kept).
+- `trash restore <id>` is said only in a workspace's own channel. Its request
+  carries `only` (`kind: project`, the channel), and `api::trash` holds the
+  restore to a project kept with that channel's workspace (`trash::Only`).
+  Anything else answers as not there; a project's channel is refused.
+- It reaches `projects:read` and `projects:write` alone, so a project removed
+  whole comes back with its channels archived and nothing applied again, and
+  the answer says it came back incomplete. The answer names the id and "a
+  project", never what it is called. Tests: `saidback.rs`, `trashsaid.rs`, `catalogued.rs`.
+
 ## Attachments
 
 ### A project's file posted in a channel

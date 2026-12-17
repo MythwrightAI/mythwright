@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel`, `catalogue` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
@@ -80,6 +80,12 @@ ceilings, one test binary per crate) are at the end.
   `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
+- **`catalogue`**: the command line's commands defined once, for `mw` and the factory's bot alike (card 1636,
+  decision 0051): each form's words, the request it makes of the daemon's routes, how its answer is read, and its
+  mark for a channel (`Channel`: the most it reaches, its request held to the channel, what it says back for every
+  reader). `mw` sends a request through its client (`Client::request`), the bot through the daemon's own routes
+  (`talk::catalogued`); neither runs the other's code. A form is a terminal's until it is marked. Stands on `brand`
+  alone; its cases are in the talk suite (`catalogued.rs`). `trash restore <id>` is the first form.
 - **`journal`**: events and the databases: one thread per database,
   writes with the events they emit (`Journal::write`, `together`), the
   giver of event numbers, places across journals (`every`) and a place

@@ -28,7 +28,7 @@
 //! changes until somebody narrows it. What a behaviour says as the bot is
 //! whoever applied it, and is not narrowed by it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::Journal;
@@ -40,6 +40,10 @@ use crate::channels::{Message, addressed};
 
 /// The namespace of the journal's small durable state the name is kept in.
 pub const NAMESPACE: &str = "speaker";
+/// Where the forms switched off in each workspace's channels are kept, in [`NAMESPACE`].
+const OFF: &str = "off";
+/// How many of the messages it heard are remembered, to answer each once.
+const REMEMBERED: usize = 1024;
 /// What the bot is called until somebody says otherwise.
 pub const DEFAULT: &str = "conductor";
 
@@ -85,6 +89,10 @@ pub struct Speaker {
     name: Arc<Mutex<String>>,
     /// What it may ask, at most; nothing for the usual.
     holds: Arc<Mutex<Option<Vec<String>>>>,
+    /// The forms of the command line's catalogue switched off in each workspace's channels, by workspace.
+    off: Arc<Mutex<HashMap<String, Vec<String>>>>,
+    /// The messages it has lately heard, the latest last: what it is told twice it answers once.
+    heard: Arc<Mutex<VecDeque<String>>>,
     /// What it was called before, each until when, the earliest first.
     was: Arc<Mutex<Vec<Was>>>,
     hearing: Arc<OnceLock<Hearing>>,
@@ -113,9 +121,23 @@ impl Speaker {
             .await?
             .and_then(|kept| serde_json::from_value(kept).ok())
             .unwrap_or_default();
+        let off: HashMap<String, Vec<String>> = journal
+            .kv_get(NAMESPACE, OFF)
+            .await?
+            .and_then(|kept| serde_json::from_value(kept).ok())
+            .unwrap_or_default();
         let (name, holds, was) =
             (Arc::new(Mutex::new(name)), Arc::new(Mutex::new(holds)), Arc::new(Mutex::new(was)));
-        Ok(Speaker { journal, name, holds, was, hearing: Arc::default(), projects: Arc::default() })
+        Ok(Speaker {
+            journal,
+            name,
+            holds,
+            off: Arc::new(Mutex::new(off)),
+            heard: Arc::default(),
+            was,
+            hearing: Arc::default(),
+            projects: Arc::default(),
+        })
     }
 
     /// What it may ask at most, as scopes; nothing where nobody narrowed
@@ -175,6 +197,77 @@ impl Speaker {
             .await?;
         *self.holds.lock().expect("speaker lock") = holds.clone();
         Ok(holds)
+    }
+
+    /// The forms of the command line's catalogue switched off in the channels of `workspace`.
+    pub fn off_in(&self, workspace: &str) -> Vec<String> {
+        self.off.lock().expect("speaker lock").get(workspace).cloned().unwrap_or_default()
+    }
+
+    /// Every workspace's forms switched off, by workspace.
+    pub fn off(&self) -> HashMap<String, Vec<String>> {
+        self.off.lock().expect("speaker lock").clone()
+    }
+
+    /// Switches the form `key` off in the channels of `workspace`, or on again: what it answers. A form a channel
+    /// may say is the only one there is to switch, and switching only takes away from what its mark lets a channel
+    /// say. The owner's to say, as what it may ask is. Kept in one write with what is said of it; the same again
+    /// writes nothing.
+    pub async fn switch(&self, workspace: &str, key: &str, on: bool, by: &Principal) -> Result<Vec<String>> {
+        by.require("admin")?;
+        if !catalogue::sayable().any(|form| form.key == key) {
+            let all: Vec<String> = catalogue::sayable().map(|form| format!("`{}`", form.key)).collect();
+            return Err(Error::invalid(format!(
+                "`{key}` is no command a channel may say, so there is nothing to switch: those are {}",
+                all.join(", ")
+            )));
+        }
+        let mut all = self.off();
+        let now = all.entry(workspace.to_string()).or_default();
+        let before = now.clone();
+        now.retain(|one| one != key);
+        if !on {
+            now.push(key.to_string());
+            now.sort();
+        }
+        let after = now.clone();
+        if after == before {
+            return Ok(after);
+        }
+        all.retain(|_, off| !off.is_empty());
+        let (kept, name, actor, space, form) =
+            (json!(all), self.name(), by.actor(), workspace.to_string(), key.to_string());
+        self.journal
+            .write(move |writing| {
+                writing.transaction().execute(
+                    "INSERT INTO kv (namespace, key, value) VALUES (?1, ?2, ?3)
+                     ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value",
+                    [NAMESPACE, OFF, &kept.to_string()],
+                )?;
+                writing.say_here(
+                    "channel.speaker_switched",
+                    kernel::Source::actor(&actor),
+                    json!({ "name": name, "workspace": space, "command": form, "on": on }),
+                )?;
+                Ok(())
+            })
+            .await?;
+        *self.off.lock().expect("speaker lock") = all;
+        Ok(after)
+    }
+
+    /// Whether the message `id` is heard for the first time: a message is answered once, however often it is
+    /// handed on, so that what it asked is done once.
+    pub fn first_heard(&self, id: &str) -> bool {
+        let mut heard = self.heard.lock().expect("speaker lock");
+        if heard.iter().any(|one| one == id) {
+            return false;
+        }
+        if heard.len() == REMEMBERED {
+            heard.pop_front();
+        }
+        heard.push_back(id.to_string());
+        true
     }
 
     /// What the bot is called now.

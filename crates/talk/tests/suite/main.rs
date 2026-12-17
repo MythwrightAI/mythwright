@@ -2,6 +2,7 @@
 
 mod answered;
 mod archived;
+mod catalogued;
 mod channels;
 mod commented;
 mod conversed;

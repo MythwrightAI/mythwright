@@ -662,6 +662,18 @@ impl Client {
         answered.json::<Value>().await.is_ok_and(|meta| meta["needs_setup"] == true)
     }
 
+    /// Sends a request a form of the command line's catalogue made (`catalogue`), as the bot sends the same
+    /// through the daemon's own routes: what it answered, or what refused it.
+    pub async fn request(&self, request: &catalogue::Request) -> Result<Value, String> {
+        let method = match request.verb {
+            catalogue::Verb::Get => Method::GET,
+            catalogue::Verb::Post => Method::POST,
+            catalogue::Verb::Patch => Method::PATCH,
+            catalogue::Verb::Delete => Method::DELETE,
+        };
+        self.call(method, &request.path, request.body.clone()).await
+    }
+
     pub async fn get(&self, path: &str) -> Result<Value, String> {
         self.call(Method::GET, path, None).await
     }

@@ -79,12 +79,37 @@ async fn discussing(client: &Client, channel: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// `bots history [--limit N]` and `bots holds <scope>... | --usual`.
+/// `bots history [--limit N]`, `bots holds <scope>... | --usual` and `bots off|on <workspace> <command...>`.
 pub async fn bots(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1).unwrap_or_default() {
         "history" => history(client, args).await,
+        doing @ ("off" | "on") => switch(client, args, doing == "on").await,
         _ => holds(client, args).await,
     }
+}
+
+/// A command the factory's bot may be said in a channel, switched off in a workspace's channels or on again
+/// (`PUT /api/system/speaker/commands`): what is off there after.
+async fn switch(client: &Client, args: &Args, on: bool) -> Result<(), String> {
+    let workspace = args.need(2, "the workspace, by its id or name")?;
+    let form = args.words_from(3).join(" ");
+    if form.is_empty() {
+        return Err(format!(
+            "say the command, as it begins (`{} bots off <workspace> trash restore`)",
+            brand::CLI
+        ));
+    }
+    let asked = json!({ "workspace": workspace, "command": form, "on": on });
+    let now = client.call(Method::PUT, "/api/system/speaker/commands", Some(asked)).await?;
+    show(client, &now, || {
+        let off: Vec<&str> = list(&now["off"]).iter().filter_map(Value::as_str).collect();
+        let name = text(&now, "name");
+        match off.is_empty() {
+            true => format!("{name} takes every command it may be said in the channels of {workspace}"),
+            false => format!("{name} takes none of these in the channels of {workspace}: {}", off.join(", ")),
+        }
+    });
+    Ok(())
 }
 
 /// What the factory's bot did lately, newest first: what it wrote in a record's history and what it said in a

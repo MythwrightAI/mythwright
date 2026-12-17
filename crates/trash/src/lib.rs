@@ -34,6 +34,35 @@ use studio::board::BOARD;
 use studio::trash::{self, Kind, Trashed};
 use studio::{Channels, Collections, Projects, Records, Studio, Workspaces};
 
+/// What a restore is held to beside who asks it: a kind of thing, and for a project the workspace it was in. Said
+/// for a restore asked in a channel, which gives back only a project of the channel's workspace.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Only {
+    pub kind: Option<Kind>,
+    /// The workspace a project was in as it went into the Trash.
+    pub workspace: Option<String>,
+}
+
+impl Only {
+    /// Whether `entry` is what it allows: of its kind, and a project of its workspace. One that kept no workspace
+    /// is of none, and so not of this one.
+    pub fn holds(&self, entry: &Trashed) -> bool {
+        let kind = self.kind.is_none_or(|kind| kind == entry.kind);
+        let workspace = self.workspace.as_deref().is_none_or(|workspace| {
+            entry.kind == Kind::Project && entry.kept["workspace"].as_str() == Some(workspace)
+        });
+        kind && workspace
+    }
+
+    /// What is said of what it does not allow, and of what is not there: the same, so that which it was is not.
+    pub fn missing(&self, id: &str) -> Error {
+        let projects = self.workspace.is_some() || self.kind == Some(Kind::Project);
+        let what = if projects { " that is a project you may give back" } else { "" };
+        let place = if self.workspace.is_some() { "the Trash of this workspace" } else { "the Trash" };
+        Error::not_found(format!("there is nothing in {place} called `{id}`{what}"))
+    }
+}
+
 /// Takes a folder of the Trash away; what cannot be is left for the next
 /// start, which takes away what is marked as going.
 fn remove_kept(folder: std::path::PathBuf) {
@@ -357,7 +386,27 @@ impl Trash {
         beside: bool,
         by: &Principal,
     ) -> Result<(Trashed, String, Option<String>)> {
-        let (journal, entry) = self.find(id, by).await?;
+        self.restore_only(id, beside, None, by).await
+    }
+
+    /// The same, held to `only` where it says: what is not what it allows answers as one that is not there, and
+    /// nothing of it is given back. Asked of the entry found, before anything is written, in the same restore.
+    pub async fn restore_only(
+        &self,
+        id: &str,
+        beside: bool,
+        only: Option<&Only>,
+        by: &Principal,
+    ) -> Result<(Trashed, String, Option<String>)> {
+        let (journal, entry) = match (self.find(id, by).await, only) {
+            (Err(missing), Some(only)) if missing.kind == kernel::ErrorKind::NotFound => {
+                return Err(only.missing(id));
+            }
+            (found, _) => found?,
+        };
+        if let Some(only) = only.filter(|only| !only.holds(&entry)) {
+            return Err(only.missing(id));
+        }
         self.could_delete(&entry, by).await?;
         let mut said = None;
         let at = match entry.kind {

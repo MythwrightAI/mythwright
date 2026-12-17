@@ -174,7 +174,7 @@ pub const ALL: &[Gate] = &[
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
     &["brand", "link", "work", "received", "paged"],
-    &["kernel"],
+    &["kernel", "catalogue"],
     &["journal", "behaviour", "sifted"],
     &["runs", "people", "manual", "windowed", "emojis"],
     &["environments"],
@@ -613,7 +613,9 @@ fn headless(repo: &Repo, _: &Scope) -> GateResult {
         .files()
         .iter()
         .filter(|file| {
-            (file.starts_with("crates/cli/src/") || file.starts_with("crates/commanded/src/"))
+            (file.starts_with("crates/cli/src/")
+                || file.starts_with("crates/commanded/src/")
+                || file.starts_with("crates/catalogue/src/"))
                 && file.ends_with(".rs")
         })
         .filter_map(|file| repo.read(file).map(|text| (file.clone(), text)))

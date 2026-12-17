@@ -1,5 +1,5 @@
 //! How what is said to the factory's bot is read: by how each command is
-//! written in the command line's own words (`commands::TAKES`), and by
+//! written in the command line's own words (`commanded::takes`), and by
 //! nothing else. A command's words are read from that line (what is fixed,
 //! what is one word, what is the rest of them, `name=value` pairs and
 //! `--flags`), so that what the bot takes, what it says it takes and what
@@ -33,6 +33,13 @@ pub struct Said {
     pub flags: HashMap<String, Vec<String>>,
     /// The `name=value` pairs, in order.
     pub pairs: Vec<(String, String)>,
+}
+
+// What a form of the command line's catalogue is said with, by the names its line writes them under.
+impl catalogue::Words for Said {
+    fn word(&self, name: &str) -> &str {
+        Said::word(self, name)
+    }
 }
 
 impl Said {

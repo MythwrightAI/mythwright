@@ -74,6 +74,7 @@ rename like any other.
 | view | same | `crates/typed/src/views.rs` | A way a table is shown: its layout, filter, sorts and columns. | |
 | form | same | `crates/typed/src/forms.rs`, `crates/forms` | A view of a table that others fill in, each send one row; filled in at `/form/<project>/<table>/<id>` and on a page; under it there, What you sent, each of the reader's own sends. A row's own page is not called its form. | |
 | Trash | same | `crates/trash` | What was taken away, kept to be given back for a while. | |
+| command it may be said in a channel | `Command` with a `Channel` (`catalogue`), `sayable`, `Catalogued` | `crates/catalogue/src/lib.rs`, `crates/talk/src/catalogued.rs` | A command of `mw`'s, defined once for both doors, that the factory's bot takes in a channel because it is marked so, held to the most it reaches there (decision 0051). | |
 | council | same | `crates/agents/src/council.rs` | Agents asked the same thing, each in a seat, and what they came to. | |
 | seat | `seats` (of `agent.task`), `enqueue_seat`, `answer_seat`, `asked_of` | `crates/agents/src/council.rs`, `crates/agents/src/seated.rs` | One place of a review or a council, given to one agent (an external agent's too, card 1336), whose answer is counted with the others'. | |
 | another_program | `another_program` (a cell of `stages`), `program_apart` (of `agent.task`), `Apart` | `crates/behaviours/src/tables.rs`, `crates/agents/src/chosen.rs` | Of a review's row: no seat goes to an agent on the program (the package) that worked the card, nor to that agent (card 1337). | |

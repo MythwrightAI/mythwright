@@ -29,6 +29,7 @@ pub mod attachments;
 mod begunsteps;
 pub mod bidden;
 pub mod bots;
+mod catalogued;
 pub mod channels;
 pub mod commanded;
 pub mod commented;
