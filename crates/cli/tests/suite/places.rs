@@ -154,15 +154,17 @@ async fn a_copy_of_the_program_in_a_folder_of_its_own_reads_nothing_from_the_che
     );
     assert_eq!(copy.runs_from().await, "installed");
 
-    // No client of the checkout's, built or not: it says what it is and
-    // what would give it one.
+    // No client of the checkout's, built or not, and the product ships
+    // none: it says so, and what would give it one.
     let page = copy.get("/").await;
-    assert!(page.contains("a copy of the program on its own"), "{page}");
+    assert!(page.contains("the product ships none, and a copy serves the client"), "{page}");
 
     copy.register().await;
     let packages = copy.run(&["package", "list"]).await;
     assert!(!packages.contains("came with this installation"), "{packages}");
-    assert!(copy.run(&["status"]).await.contains("A copy on its own: it changes only when it is replaced."));
+    let status = copy.run(&["status"]).await;
+    assert!(status.contains("A copy on its own: it changes only when it is replaced."), "{status}");
+    assert!(status.contains("It serves no client: the product ships none"), "{status}");
 
     // The behaviours that ship are the ones built into it.
     copy.run(&["project", "create", "--bare", "Shop"]).await;
