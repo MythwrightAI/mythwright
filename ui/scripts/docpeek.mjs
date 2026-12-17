@@ -157,26 +157,23 @@ try {
   expect(`the words typed in the drawer kept in its file, got ${await readFile(file, 'utf8')}`, (await readFile(file, 'utf8')).includes('Closed on Sundays.'));
   await page.screenshot({ path: `${out}/docpeek-2-written-${scheme}.png` });
 
-  // ── Scrolled while written: its path and its tools held flush at the drawer's top, on the drawer's ground (cards 1073, 1074) ──
+  // ── Scrolled while written: its path held flush at the drawer's top, on the drawer's ground (cards 1073, 1074) ──
   const held = await page.evaluate(() => {
     const top = document.querySelector('.drawer .doc-peek .topic-top');
     let scroller = top.parentElement;
     while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
     scroller.scrollTop = scroller.scrollHeight;
-    const writing = document.querySelector('.drawer .doc-peek .topic-page-head.is-writing');
     const ground = (one) => getComputedStyle(one).backgroundColor;
     return {
-      gap: (writing ?? top).getBoundingClientRect().top - (scroller.getBoundingClientRect().top + scroller.clientTop),
+      gap: top.getBoundingClientRect().top - (scroller.getBoundingClientRect().top + scroller.clientTop),
       scrolled: scroller.scrollTop,
       drawer: ground(document.querySelector('.drawer')),
       top: ground(top),
-      writing: writing ? ground(writing) : null,
     };
   });
   expect(`the document scrolled in the drawer, got ${held.scrolled}`, held.scrolled > 100);
   expect(`what is held at its top flush at the drawer's top, nothing showing over it, got ${held.gap.toFixed(1)} px between`, Math.abs(held.gap) < 0.5);
   expect(`its top row on the drawer's ground, got ${held.top} on ${held.drawer}`, held.top === held.drawer);
-  expect(`its tools held while written, on the drawer's ground, got ${held.writing} on ${held.drawer}`, held.writing === held.drawer);
   await page.screenshot({ path: `${out}/docpeek-2b-held-${scheme}.png` });
 
   // ── The arrows, and another line pressed ───────────────────────────────

@@ -2,9 +2,10 @@
 // document (`DocumentPage`): where it is in its wiki at the left of its top
 // row, each page above it pressed to open it, the last being the way up,
 // and its title the end of that, renamed in place there by whoever may
-// change it, how it stands after it (card 848: `pagewhere.tsx`). Under the
-// row, the composer's tools are a row of their own (`topicheld.tsx`).
-// Under that it is one of two things (`partsOf` in `topicpage.ts`), with
+// change it, how it stands after it (card 848: `pagewhere.tsx`). No row of
+// tools stands under it: what is done to words is on the bar over them, and
+// Comment is a button of the row, beside Design (`topicheld.tsx`). Under
+// the row it is one of two things (`partsOf` in `topicpage.ts`), with
 // nothing stored to say which:
 //
 // - An **article**, where it is no tracked question and its post says
@@ -109,7 +110,9 @@ import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdraw
 import { DesignOf, LaidSheet, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
 import { PageWhere } from './pagewhere.tsx';
-import { EditingTools, HeldBy, SavedMark, useHolding } from './topicheld.tsx';
+import { HeldBy, SavedMark, useHolding } from './topicheld.tsx';
+import { runCommand } from '../commandlist.ts';
+import { contextsAt } from '../keyed.ts';
 import type { Saver } from './topicheld.tsx';
 import { LiveFaces, LiveOf, useLive } from './topiclive.tsx';
 import { OnWordsOf, useTopicWords } from './topicwords.tsx';
@@ -316,7 +319,6 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
   useChosenOutline(() => sections.page.current, read.topic?.id ?? null);
   // Its documents saving themselves as they are written: the head says how that stands (`topicheld.tsx`). Each save
   // says what it began from and the page's sitting; what the daemon keeps is read again behind it.
-  const head = useRef<HTMLDivElement>(null);
   const saver: Saver = async (name, text, base, sitting, leaving, live) => {
     const id = read.topic?.id;
     if (!id) return null;
@@ -331,7 +333,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
       return null;
     }
   };
-  const held = useHolding(head, saver, mayChange);
+  const held = useHolding(sections.page, saver, mayChange, peek || beside !== undefined ? null : (read.topic?.id ?? null));
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
   // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
   // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
@@ -371,6 +373,14 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
     onWords.aside?.close();
     openAt('comments');
     setBoxAsked((was) => was + 1);
+  };
+  // Comment at the page's head, beside Design: on the words chosen in its article, as the bar over them and Ctrl or Cmd,
+  // Alt and M do (`comment.add`), and with none chosen on the page as a whole. Pressed, the keyboard stays where it was
+  // (`onMouseDown` on the button): in the article, with what is chosen in it.
+  const comment = () => {
+    const inDoc = document.activeElement?.closest('.topic-doc .ProseMirror') ?? null;
+    if (inDoc && runCommand('comment.add', { el: inDoc, here: contextsAt(inDoc) })) return;
+    commentOnPage();
   };
   // A document's comments asked for by name (the mark on its line in its library): its drawer opens on them, the box
   // one is said in given the keyboard, as it is opened and again while it is showing.
@@ -566,6 +576,12 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
                 </button>
               ))}
             {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
+            {/* Comment, its own button beside Design (it ended the row of tools that stood over the page). */}
+            {mayChange && parts.article && (
+              <button type="button" class="ghost topic-comment-button" data-tip="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
+                Comment
+              </button>
+            )}
             {/* Design, where Aa was (card 1221); Aa's six are For you, first in Details under the gear (card 1485). */}
             <button type="button" class={classes('ghost design-button', design.designing && 'on')} aria-pressed={design.designing} data-tip="Design: this page as a web page, for everyone who reads it (Alt+Shift+B)" onClick={design.toggle}>
               Design
@@ -624,9 +640,6 @@ export function TopicPage({ id, wiki, document: filed, peek = false, beside }: {
             }
           />
         )}
-        <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-          {mayChange && <EditingTools held={held} onComment={parts.article && !peek ? commentOnPage : undefined} />}
-        </div>
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />
         <LaidSheet project={topic.project} />

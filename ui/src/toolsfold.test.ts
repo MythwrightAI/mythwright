@@ -1,21 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COMPOSER_DROPS, COMPOSER_ORDER, DISCUSS, DROPS, droppable, droppedOf, moreOf } from './toolsfold.ts';
+import { COMPOSER_DROPS, COMPOSER_ORDER, DISCUSS, droppable, droppedOf, moreOf } from './toolsfold.ts';
 
-const ROW = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'quote', 'code', 'block', 'comment'];
-
-test('the tools drop from the row end first, the kind of line after the lists, and Comment last of all', () => {
-  assert.deepEqual(droppedOf(0, ROW), []);
-  assert.deepEqual(droppedOf(3, ROW), ['block', 'code', 'quote']);
-  assert.deepEqual(droppedOf(6, ROW), ['block', 'code', 'quote', 'bullets', 'numbers', 'lines']);
-  assert.equal(DROPS.at(-1), 'comment');
-  assert.deepEqual(droppedOf(99, ROW).length, ROW.length, 'no more than there are');
-  assert.deepEqual(droppedOf(2, ['bold', 'comment']), ['bold', 'comment'], 'only what the row has');
+test('the tools drop in the order given, none of what the row has not, and no more than there are', () => {
+  assert.deepEqual(droppedOf(0, COMPOSER_ORDER, COMPOSER_DROPS), []);
+  assert.deepEqual(droppedOf(99, ['bold', 'block'], COMPOSER_DROPS), ['block'], 'only what the row has, and of it only what can drop');
 });
 
 test('"…" offers what dropped in the row\'s order, the kind of line as each kind', () => {
-  assert.deepEqual(moreOf(['block', 'code', 'quote'], ROW, ['text', 'h1']), ['quote', 'code', 'block']);
-  assert.deepEqual(moreOf(['lines', 'strike', 'comment'], ROW, ['text', 'h1', 'h2', 'h3']), ['strike', 'text', 'h1', 'h2', 'h3', 'comment']);
+  assert.deepEqual(moreOf(['block', 'code', 'quote'], COMPOSER_ORDER, ['text', 'h1']), ['quote', 'code', 'block']);
+  assert.deepEqual(moreOf(['lines', 'strike', 'widen'], COMPOSER_ORDER, ['text', 'h1', 'h2', 'h3']), ['strike', 'text', 'h1', 'h2', 'h3', 'widen']);
 });
 
 test('the composer keeps bold, the link and the bulleted list on its bar at any width, and drops the rest from its end', () => {

@@ -639,12 +639,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   and not yet saved is kept by the tab (`draft:<name>`). The head says how
   that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), after
   the title at the end of the page's path (*A page's title at the end of its
-  path*, `client-panels.md`, card 848). The head is the composer's tools, a
-  row of their own, which while a document has the keyboard stays in sight
-  as the page scrolls (`.topic-page-head.is-writing`, what is held of it
-  said as `--held-head` to the Contents column, the editor's headings
-  scrolled to, the editor's own scrolling and the bar over words chosen):
-  `views/topicheld.tsx`.
+  path*, `client-panels.md`, card 848). No row of tools stands over the
+  page (the owner, 2026-12-17: "move this bar into design"): what is done
+  to words is on the bar over them and by its keys, Comment is a button of
+  the head beside Design, and what that bar lacks is in Design's Writing
+  (`views/topicheld.tsx`).
 - **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
@@ -798,35 +797,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   no room. The summary's editor tags its comments `summary`. A picture,
   chosen or pressed, says it takes no comment. Only whoever may change the
   topic may comment, as anywhere on it. `pagewords.mjs` checks it.
-- **The tools line stands over the reading column** (`useOverColumn` in
-  `views/topicheld.tsx`): its left and right edges are the column text's
-  and its buttons are in its middle, measured from the column's box as the
-  page's width, the Contents, how the page is read (`data-read-page`) or
-  the column itself change; a phone's width keeps it at the head's left.
-  `toolsline.mjs` checks it.
-- **The tools line never wraps** (`FoldedTools` in `views/toolsfolded.tsx`,
-  the order in `toolsfold.ts` with its cases; measured and folded by
-  `useFolding` and `FoldMenu` in `views/foldrow.tsx`, which the composer's bar
-  uses too, see client.md): measured as it is laid out,
-  what does not fit goes under "…" at the row's end, the block of code first
-  and the rest from the row's end inward, Comment last of all; given more
-  room, all are tried again. "…" opens a menu of what dropped (the kind of
-  line as Text and each heading), taken by the keys as the side panel's
-  menus are (`menukeys.ts`). `toolsfolded.mjs` checks it.
-- **The line under the tools is theirs alone** (the owner, 2026-12-04: "should
-  only show for the formatting tools"): the row (`.tools-folded`) is as wide as
-  what shows on it, Comment and "…" included, never wider than its room, and
-  the line is its own bottom border, reaching 7px (`--tools-reach`) past each
-  end and lying where the head's border is, which is kept and never drawn so
-  that nothing moves as the line comes and goes with the tools. The held head's
-  ground is still the page's across its whole width. Since the row no longer
-  grows with its room, `FoldedTools` watches the room it is laid in to try
-  every tool again where it grew (one that narrows is measured again, and more
-  drop: a room as wide as what is in it, letting all back as it narrowed,
-  never settled). `toolsfolded.mjs` checks the ends by boxes.
-- **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
-  Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
-  neither (`write/tooled.ts`).
+- **Underline and Strikethrough** are on the bar over words chosen, kept as `++` and `~~` (the owner, 2026-12-02);
+  a card's box still has neither (`write/tooled.ts`).
 - **A comment changed where it is drawn** (`views/changing.tsx` over `changed.ts`, its cases in `changed.test.ts`):
   its menu (Edit on one's own; Redact and Delete for whoever holds `admin` and `elevated:erase`, offered as held once
   elevated) and the box in place of its words, the one being changed kept in one signal so that a thread read again
@@ -834,11 +806,18 @@ member views. Channels themselves are in `docs/working/channels.md`.
   page's Comments) and `journey.tsx`'s `Line` (a card's and a record's Comments). One deleted says who deleted it, when
   and why, and is in no count the client keeps. `useJourney`, a page and the inbox read again on `comment.*`.
   `changedcomment.mjs` checks it.
-- **Comment on the tools line** under an article's title (`EditingTools`
-  in `views/topicheld.tsx`), after a divider: with words chosen in the
-  article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt
-  and M do; with nothing chosen it opens the drawer's Comments, its box
-  given the keyboard, to say something of the page as a whole.
+- **Comment beside Design** in an article's head (`comment` in
+  `views/topicpage.tsx`), to whoever may change it: with words chosen in
+  the article it runs `comment.add`, as the bar over them and Ctrl or Cmd,
+  Alt and M do; with nothing chosen it opens the drawer's Comments, its box
+  given the keyboard, to say something of the page as a whole. A press
+  keeps the keyboard in the article. It ended the row of tools that stood
+  over the page until that row was taken away. `commenttool.mjs` checks it.
+- **Design's Writing** (`Writing` in `views/designpanel.tsx`) holds what
+  that row offered and the bar over words chosen does not: Block of code,
+  with its keys. Pressed, it asks the page (`askTool`, `TOOL_ASKED` in
+  `write/blockasked.ts`), which uses it on the document last written in,
+  where its caret is (`useHolding` in `views/topicheld.tsx`).
   `commenttool.mjs` checks it.
 - **A whole passage takes a comment.**
   Words chosen over several blocks (paragraphs, a list, code) are an

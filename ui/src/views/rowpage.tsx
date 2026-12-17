@@ -22,11 +22,10 @@ import { titleField } from '../table.ts';
 import type { Row } from '../table.ts';
 import { topicsApi } from '../topicsread.ts';
 import { Empty, useEvents } from '../ui.tsx';
-import { classes } from '../util.ts';
 import { One } from './records.tsx';
 import { useKept } from './returned.tsx';
 import { DocField } from './topicdoc.tsx';
-import { EditingTools, HeldBy, useHolding } from './topicheld.tsx';
+import { HeldBy, useHolding } from './topicheld.tsx';
 import type { Saver } from './topicheld.tsx';
 import { LiveOf, useLive } from './topiclive.tsx';
 import { LinkButton, PinButton, Titled } from './pagehead.tsx';
@@ -51,7 +50,7 @@ export function RowPage({ table, row }: { table: Collection; row: Row }) {
     );
   useEffect(read, [row.id]);
   useEvents(['record.updated'], (event) => (event.data as { record?: unknown } | undefined)?.record === row.id && read(), [row.id]);
-  const head = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   const saver: Saver = async (_name, text, base, sitting, leaving, live) => {
     const asked = { fields: { [PAGE]: text }, base: { [PAGE]: base }, sitting, ...(live === undefined ? {} : { live }) };
     try {
@@ -62,15 +61,13 @@ export function RowPage({ table, row }: { table: Collection; row: Row }) {
       return null;
     }
   };
-  const held = useHolding(head, saver, writes);
+  const held = useHolding(page, saver, writes);
   const together = useLive(row.id, writes, me.value?.actor ?? '');
   return (
     <HeldBy.Provider value={held.holding}>
       <LiveOf.Provider value={together.live}>
-        <div class="topic-page row-page" data-row-page={row.id}>
-          <div ref={head} class={classes('view-head topic-page-head row-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-            {writes && <EditingTools held={held} />}
-          </div>
+        {/* No row of tools over it (as a wiki's page has none): what is done to words is on the bar over them, and by its keys. */}
+        <div ref={page} class="topic-page row-page" data-row-page={row.id}>
           <section class="row-page-text" aria-label="Page">
             {kept !== null && <DocField name="page" record={row.id} saved={kept} editable={writes} empty={writes ? EMPTY_WRITE : EMPTY_READ} />}
           </section>

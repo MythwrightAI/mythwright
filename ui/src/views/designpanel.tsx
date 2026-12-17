@@ -9,6 +9,10 @@
 //   is changed (no Save for everyone, spec q6): the Web page switch first,
 //   then its template, width, cover and colours, the same rows as Details'
 //   Page group (`topicpagetab.tsx`).
+// - **Writing**: what the row of tools that stood over the page offered and
+//   the bar over chosen words does not (a block of code), used where the
+//   caret is in the page (`askTool`, heard by `topicheld.tsx`); the rest is
+//   on that bar, in the `/` menu and by its keys.
 // - **Blocks**: what the `/` menu offers and the library's components, put
 //   on the page after the block chosen or at the caret (`designblocks.tsx`).
 // - **The block chosen**: a block pressed on the page, by its id, outlined
@@ -36,7 +40,10 @@ import type { TopicWhole } from '../topicpage.ts';
 import { tokenVariable } from '../layoutdrawn.ts';
 import { lookMarks } from '../pagelook.ts';
 import { classes } from '../util.ts';
+import type { Tool } from '../format.ts';
+import { askTool } from '../write/blockasked.ts';
 import { DesignBlocks } from './designblocks.tsx';
+import { toolSaid } from './formatting.tsx';
 import { DesignBranches } from './designbranches.tsx';
 import { libraryHeld, MakeLibrary } from './designmake.tsx';
 import { ChosenBlock } from './designchosen.tsx';
@@ -109,6 +116,27 @@ export function ForYou() {
   );
 }
 
+/** What the bar over chosen words does not offer of the tools that stood over the page: used where the caret is. */
+const WRITING: Tool[] = ['block'];
+
+/** The Writing part's tools, each used on the page's document where its caret is, as its keys use it. */
+function Writing({ topic, mayChange, onSaid }: { topic: TopicWhole; mayChange: boolean; onSaid: (said: string) => void }) {
+  return (
+    <div class="design-blocks" role="group" aria-label="Writing">
+      {WRITING.map((tool) => {
+        const { name, keys } = toolSaid(tool);
+        return (
+          // Pressed, the keyboard stays where it was: the caret, and what is chosen, are the page's.
+          <button type="button" key={tool} class="design-block-put" data-tool={tool} disabled={!mayChange} onMouseDown={(event) => event.preventDefault()} onClick={() => askTool(topic.id, tool) || onSaid('Not done: open the page to write in it')}>
+            <span>{name}</span>
+            {keys && <span class="faint">{keys}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The panel, as the page's drawer draws it. */
 export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayChange: boolean; set: Setter }) {
   const [said, setSaid] = useState<string | null>(null);
@@ -135,6 +163,10 @@ export function DesignPane({ topic, mayChange, set }: { topic: TopicWhole; mayCh
         {!topic.project && <p class="faint design-note">It is of no project, so its template, width and colours are the site's that shows it.</p>}
         {topic.project && libraryHeld(topic.project) === false && <MakeLibrary project={topic.project} mayChange={mayChange} />}
         <PageRows topic={topic} mayChange={mayChange} set={saving} place="design" />
+      </Part>
+
+      <Part name="Writing" whose note="Done where the caret is in the page. Bold, a heading, a list, a quote and Comment are on the bar over chosen words, and on their keys.">
+        <Writing topic={topic} mayChange={mayChange} onSaid={setSaid} />
       </Part>
 
       <Part name="Blocks" whose note="The blocks the page's / offers and the components of its design library.">

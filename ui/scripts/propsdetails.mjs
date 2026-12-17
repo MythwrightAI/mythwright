@@ -132,9 +132,9 @@ try {
   };
   const details = (page) => drawerAtRest(page).locator('.topic-drawer[data-pane="details"]');
   const prop = (page, name) => details(page).locator(`.topic-details-list > [data-prop="${name}"]`);
-  /** The text's first line, by its box, and how far it is under the page's head. */
+  /** The text's first line, by its box, and how far it is under the last line of the page's head (its icon's). */
   const under = async (page) => {
-    const head = await boxOf(page.locator('.topic-page-head'));
+    const head = await boxOf(page.locator('.topic-icon-row'));
     const text = await boxOf(page.locator('.topic-post .ProseMirror p').first());
     return { head, text, gap: text.top - head.bottom };
   };
@@ -144,7 +144,7 @@ try {
   expect('no toggle for the properties in the top row', (await desk.locator('.topic-top .doc-props-toggle, .topic-top button[aria-label="Properties"]').count()) === 0);
   expect('nothing of the properties on the page', (await desk.locator('.topic-page .doc-prop, .doc-props-panel, .doc-props-dock').count()) === 0);
   const closed = await under(desk);
-  expect(`the text right under the title's line, nothing between, ${JSON.stringify(closed)}`, closed.gap >= 0 && closed.gap <= 40);
+  expect(`the text right under the icon's line, nothing between, ${JSON.stringify(closed)}`, closed.gap >= 0 && closed.gap <= 40);
   await desk.screenshot({ path: `${out}/propsdetails-1-closed-${scheme}.png` });
 
   // ── Alt, Shift and R: the drawer at Details, the properties first ──────

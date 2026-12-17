@@ -11,7 +11,7 @@
 // column beside them, and a library's document, a page as every page is
 // (card 735), at its page's left too.
 // Centred: the column's middle at the page's
-// middle, the Contents just at its left and the title line over them; the
+// middle, the Contents just at its left and the icon's line over them; the
 // top row (its path and its buttons) still the page's width. The drawer
 // opened and put away moves nothing under it: every frame drawn while it
 // slides has the column where it was. With a comment on its words the
@@ -162,10 +162,10 @@ try {
     shownLast = page;
   }
   {
-    const [at, main, contents, head] = [await box(page, PAGE), await box(page, MAIN), await box(page, CONTENTS), await box(page, '.topic-page-head')];
+    const [at, main, contents, head] = [await box(page, PAGE), await box(page, MAIN), await box(page, CONTENTS), await box(page, '.topic-icon-row')];
     expect(`Left: the Contents at the page's left, got ${contents.x} for ${at.x}`, near(contents.x, at.x));
     expect(`Left: the column just right of the Contents, got ${main.x} for ${contents.right}`, near(main.x, contents.right));
-    expect(`Left: the title line over the Contents, got ${head.x}`, near(head.x, at.x));
+    expect(`Left: the icon's line over the Contents, got ${head.x}`, near(head.x, at.x));
     await topRow(page, 'at the left');
   }
   await page.screenshot({ path: `${out}/pagewidth-01-left${looked}.png` });
@@ -174,11 +174,11 @@ try {
   await choose(page, 'Centred', 'centred');
   const centred = await box(page, MAIN);
   {
-    const [at, contents, head] = [await box(page, PAGE), await box(page, CONTENTS), await box(page, '.topic-page-head')];
+    const [at, contents, head] = [await box(page, PAGE), await box(page, CONTENTS), await box(page, '.topic-icon-row')];
     expect(`Centred: the column's middle at the page's (${at.middle}), got ${centred.middle}`, near(centred.middle, at.middle));
     expect(`Centred: the column its measure, got ${centred.width}`, near(centred.width, 760));
     expect(`Centred: the Contents just at its left, got ${contents.right} for ${centred.x}`, near(contents.right, centred.x));
-    expect(`Centred: the title line over the Contents, got ${head.x} for ${contents.x}`, near(head.x, contents.x));
+    expect(`Centred: the icon's line over the Contents, got ${head.x} for ${contents.x}`, near(head.x, contents.x));
     await topRow(page, 'centred');
     await noSideways(page, 'centred');
   }
@@ -328,7 +328,7 @@ try {
 
   // ── At a phone's width the three read the same ──────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  const laidOut = () => phone.evaluate(() => ['.topic-top', '.topic-page-head', '.topic-article-main', '.topic-post .ProseMirror'].map((one) => {
+  const laidOut = () => phone.evaluate(() => ['.topic-top', '.topic-icon-row', '.topic-article-main', '.topic-post .ProseMirror'].map((one) => {
     const at = document.querySelector(one)?.getBoundingClientRect();
     return at ? [one, Math.round(at.left), Math.round(at.width)] : [one, null];
   }));

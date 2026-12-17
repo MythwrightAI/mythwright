@@ -551,7 +551,7 @@ export function DocField(props: {
         const to = event.relatedTarget as Node | null;
         if (to && event.currentTarget.contains(to)) return;
         if (!props.onLeave || props.saved.trim() !== '' || showing.current.trim() !== '' || draft !== null) return;
-        if (to instanceof Element && to.closest('.topic-editing-tools, .format-menu, .select-bar')) return;
+        if (to instanceof Element && to.closest('.format-menu, .select-bar')) return;
         props.onLeave();
       }}
     >

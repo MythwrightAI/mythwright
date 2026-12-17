@@ -171,7 +171,9 @@ try {
   const writer = writes.locator('.topic-post .ProseMirror');
   await shown(writer.locator('p', { hasText: 'Each cache keeps' }), 'the page, written in place');
   await writer.locator('p', { hasText: 'Each cache keeps' }).click();
-  await shown(writes.locator('.topic-editing-tools'), "the head's tools, the caret in the article");
+  await writes.waitForFunction(() => document.activeElement?.closest('.topic-post .ProseMirror') !== null, null, { timeout: 10000 }).catch(() => {
+    throw new Error('expected the caret in the article');
+  });
   await shown(writer.locator('.writer-drawn[data-drawn="mermaid"] .diagram-box svg'), 'the sequence diagram drawn as it is written');
   await shown(writer.locator('.writer-drawn[data-drawn="table"] table.prose-table').nth(1), 'both tables drawn as they are written');
   const written = await drawingsIn(writes, '.topic-post .ProseMirror .writer-drawn');
@@ -199,7 +201,9 @@ try {
     await shown(article.getByText('Each cache keeps').first(), `${title} ${reading ? 'read' : 'written'}`);
     if (!reading) {
       await article.locator('p', { hasText: 'Each cache keeps' }).click();
-      await shown(on.locator('.topic-editing-tools'), `the head's tools on ${title}`);
+      await on.waitForFunction(() => document.activeElement?.closest('.topic-post .ProseMirror') !== null, null, { timeout: 10000 }).catch(() => {
+        throw new Error(`expected the caret in the article of ${title}`);
+      });
     }
     return { on, article };
   };

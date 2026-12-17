@@ -14,9 +14,9 @@
 // what she wrote and getting the keyboard back; a press elsewhere keeps
 // what she wrote; and a new name typed and Enter keeps it, in the path, the
 // page's tab and the daemon. Scrolled, the title stays where it is, and
-// pressed it renames: the page does not go to its top. While she writes the
-// composer's tools are a row of their own under the top row, beginning where
-// the text begins, and stay in sight as the page scrolls. A long title is
+// pressed it renames: the page does not go to its top. While she writes no
+// row of tools stands under the top row, which holds no title but the
+// path's end, and the text begins under it. A long title is
 // cut, its whole name its tip. A library's document is the same. On a phone
 // it is renamed the same way; for somebody who may only read, the title is
 // the path's end and nothing more. The environment variables are those of
@@ -118,8 +118,9 @@ try {
   const endsIn = async (page, words, what) => {
     await title(page).filter({ hasText: words }).waitFor();
     const headings = await page.locator('.topic-page h1').count();
-    const inHead = await page.locator('.topic-page-head .topic-page-title, .topic-page-head h1').count();
-    expect(`${what}: the path ending in ${words}, the page's one heading, none in its head (headings ${headings}, in the head ${inHead})`, headings === 1 && inHead === 0);
+    // None between the top row and the text: the page's one title is in its top row, at the path's end.
+    const inHead = await page.locator('.topic-page .topic-page-title:not(.topic-top *)').count();
+    expect(`${what}: the path ending in ${words}, the page's one heading, none over its text (headings ${headings}, over the text ${inHead})`, headings === 1 && inHead === 0);
   };
 
   // ── A page of a wiki: the title is the path's end ───────────────────────
@@ -197,14 +198,12 @@ try {
   expect(`pressed, the page not taken to its top, ${scrolled} then ${after}`, near(after, scrolled, 2));
   await field(desk).press('Escape');
 
-  // ── The tools: a row of their own, where the text begins ───────────────
+  // ── Writing: no row of tools under the top row ──────────────────────────
   await desk.locator('.topic-post .ProseMirror p').nth(3).click();
-  const tools = desk.locator('.topic-page-head.is-writing .topic-editing-tools');
-  await tools.waitFor();
-  const [row, toolsBox, text] = [await box(desk.locator('.topic-top')), await box(tools), await box(desk.locator('.topic-post .ProseMirror'))];
-  expect(`the tools under the top row, in sight, ${JSON.stringify({ row, toolsBox })}`, toolsBox.top >= row.bottom - 0.5 && toolsBox.top <= row.bottom + 40);
-  expect(`the tools beginning where the text begins, ${JSON.stringify({ toolsBox, text })}`, Math.abs(toolsBox.left - text.left) <= 24);
-  expect('no title in the row of tools', (await desk.locator('.topic-page-head .topic-page-title').count()) === 0);
+  await desk.waitForFunction(() => document.activeElement?.closest('.topic-post .ProseMirror') !== null);
+  expect('no row of tools while she writes', (await desk.locator('.topic-page').getByRole('toolbar', { name: 'Formatting' }).count()) === 0);
+  const [row, text] = [await box(desk.locator('.topic-top')), await box(desk.locator('.topic-post .ProseMirror'))];
+  expect(`the text under the top row, ${JSON.stringify({ row, text })}`, text.top >= row.bottom - 0.5);
   await desk.screenshot({ path: `${out}/pagecrumb-3-writing${looked}.png` });
 
   // ── A long title is cut, its whole name its tip ────────────────────────
@@ -233,7 +232,7 @@ try {
   // ── For somebody who may only read ──────────────────────────────────────
   const reader = await signedIn(`${url}/topic/${encodeURIComponent(latency)}`, { viewport: { width: 1280, height: 860 } }, { reads: true });
   await endsIn(reader, TITLE, 'for a reader');
-  expect('nothing to press to rename it', (await press(reader).count()) === 0 && (await reader.locator('.topic-page-head').evaluate((one) => getComputedStyle(one).display)) === 'none');
+  expect('nothing to press to rename it', (await press(reader).count()) === 0);
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

@@ -23,9 +23,6 @@ import { Plugin, Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { heldOver } from './heldover.ts';
 
-import { HELD_HEAD } from './heldhead.ts';
-export { HELD_HEAD };
-
 /**
  * The editors whose caret stays where it is as they are next given the
  * keyboard, in sight or not: given back to one by what took it only for a
@@ -111,8 +108,6 @@ export function keptPlace(): Plugin {
   let tabbed: { scroller: HTMLElement; top: number } | null = null;
   // Whether the caret was put somewhere while the editor did not have the keyboard (the document itself unchanged).
   let put = false;
-  // The caret this put in sight, while nothing has moved it since.
-  let placed: Selection | null = null;
   return new Plugin({
     view: (view) => {
       const tab = (event: KeyboardEvent) => {
@@ -123,10 +118,6 @@ export function keptPlace(): Plugin {
         window.setTimeout(() => (tabbed = null));
       };
       document.addEventListener('keydown', tab, true);
-      const held = () => {
-        if (placed && view.hasFocus() && view.state.selection.eq(placed) && placeInSight(view)) placed = view.state.selection;
-      };
-      document.addEventListener(HELD_HEAD, held);
       // Given the keyboard by whatever calls `focus()` on it, it is never brought into view by that: whoever wants it
       // brought somewhere says where (a section of the Contents scrolls to its heading itself).
       const own = view.dom.focus;
@@ -137,7 +128,6 @@ export function keptPlace(): Plugin {
         },
         destroy: () => {
           document.removeEventListener('keydown', tab, true);
-          document.removeEventListener(HELD_HEAD, held);
         },
       };
     },
@@ -152,13 +142,12 @@ export function keptPlace(): Plugin {
           if (tabbed && tabbed.scroller.scrollTop !== tabbed.top) tabbed.scroller.scrollTop = tabbed.top;
           tabbed = null;
           const stays = CARET_STAYS.delete(view.dom);
-          placed = !pressed && !put && !stays && placeInSight(view) ? view.state.selection : null;
+          if (!pressed && !put && !stays) placeInSight(view);
           put = false;
           return false;
         },
         blur: () => {
           put = false;
-          placed = null;
           return false;
         },
       },

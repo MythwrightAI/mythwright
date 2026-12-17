@@ -271,10 +271,7 @@ export function placeBar(bar: HTMLElement, host: HTMLElement, words: Box): void 
   bar.style.maxWidth = `${window.innerWidth - 16}px`;
   const scroller = scrollerOf(host);
   const held = heldOver(host);
-  // What is held in sight at the top while it is written (a topic's head and its tools, `data-holds-top`) is never
-  // stood over, wherever it is: under a row above it, it ends lower than the scroller's top and its height.
-  const holding = scroller?.querySelector('[data-holds-top]')?.getBoundingClientRect().bottom ?? 0;
-  const top = Math.max(Math.max(0, scroller ? scroller.getBoundingClientRect().top : 0) + held, holding);
+  const top = Math.max(0, scroller ? scroller.getBoundingClientRect().top : 0) + held;
   const height = bar.offsetHeight || 34;
   const width = bar.offsetWidth;
   let at = words.top - height - 6;

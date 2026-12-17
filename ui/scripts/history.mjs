@@ -126,7 +126,7 @@ try {
   const article = page.locator(`.topic-page[data-topic="${back}"]`);
   const writer = article.locator('.topic-post .ProseMirror');
   await shown(writer.locator('p', { hasText: 'Roll back by the tag.' }), 'the article as the editor it always is');
-  expect('no Edit at its head', (await article.locator('.topic-page-head button.topic-edit').count()) === 0);
+  expect('no Edit at its head', (await article.locator('.topic-top button.topic-edit').count()) === 0);
   expect('no tabs on the article', (await article.getByRole('tablist').count()) === 0);
   await laid(page, 'as the article is opened');
   await page.screenshot({ path: `${out}/history-01-read${looked}.png` });

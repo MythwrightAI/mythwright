@@ -1,6 +1,5 @@
 // A row of tools that never wraps: what does not fit drops off its end, in the order the row says
-// (`toolsfold.ts`), and "…" offers what dropped. A page's tools (`toolsfolded.tsx`) and the composer's bar
-// (`composerfold.tsx`) are both drawn so. The row is measured as it is laid out and again as the room it has
+// (`toolsfold.ts`), and "…" offers what dropped. The composer's bar (`composerfold.tsx`) is drawn so. The row is measured as it is laid out and again as the room it has
 // changes: as long as it overflows, one more drops; given more room, all are tried again and drop as they must, in
 // the one frame, so nothing is seen wrapped or cut. "…" opens a menu of what dropped, taken by the keys as the side
 // panel's menus are (`menukeys.ts`).

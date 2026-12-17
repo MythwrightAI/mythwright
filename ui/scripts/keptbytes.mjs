@@ -134,7 +134,7 @@ try {
       if (body === wanted) return;
       await page.evaluate(() => new Promise((then) => setTimeout(then, 200)));
     }
-    const head = await page.locator('.topic-page-head').first().innerText().catch(() => '');
+    const head = await page.locator('.topic-top').first().innerText().catch(() => '');
     throw new Error(`expected the daemon to keep ${what}:\n${JSON.stringify(wanted)}\ngot\n${JSON.stringify(body)}\n(saves sent ${saves.length}: ${saves.map((one) => one.slice(0, 80)).join(' | ')}; the head says ${JSON.stringify(head)})`);
   };
   // Typed once the room is joined: the editor drawn while it joins takes nothing typed.

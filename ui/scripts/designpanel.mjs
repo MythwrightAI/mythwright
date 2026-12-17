@@ -1,7 +1,7 @@
 // A page's Design panel (card 1221, P1 and P3; `docs/pages.md`, *Design*): at
 // 1280 and at 390 wide, Design stands in the page's top row where Aa stood, and
 // opens the panel in the page's drawer (the whole screen on a phone), its parts
-// in order (This page, Blocks, The block chosen, Preview, Branches), no For you;
+// in order (This page, Writing, Blocks, The block chosen, Preview, Branches), no For you;
 // pressed again, or Alt, Shift and B, it closes; the key opens it too, and the
 // command palette offers it. For you is the first group of Details under the
 // gear (card 1485), and changes Aa's six as Aa did (kept with the account, worn
@@ -67,7 +67,7 @@ const BODY = [
   '',
 ].join('\n');
 
-const PARTS = ['This page', 'Blocks', 'The block chosen', 'Preview', 'Branches'];
+const PARTS = ['This page', 'Writing', 'Blocks', 'The block chosen', 'Preview', 'Branches'];
 
 let failed = null;
 let lastPage = null;

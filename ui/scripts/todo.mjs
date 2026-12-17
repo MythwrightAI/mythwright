@@ -4,7 +4,8 @@
 //
 // Ada writes in her page Tasks: `[] ` at a line's start makes a to-do list; Enter makes the next item, a thing to do
 // not yet done; Tab nests it; Enter on an empty item takes it out a step, and again ends the list. `- [ ] ` at a line's
-// start makes one too, and so do To-do list in the `/` menu and the To-do list tool, which takes it away again. A press
+// start makes one too, and so do To-do list in the `/` menu and in Turn into on the bar over words chosen, where Text
+// takes it away again. A press
 // on a box ticks it, its words drawn struck and faint; Ctrl and Enter in an item ticks it by the keyboard. The page is
 // kept as a task list of Markdown is written (`- [x] Buy milk`), read so by the daemon; reloaded, the boxes are as they were
 // left. Read by whoever may not change it, the boxes are there, ticked as they are, and a press on one changes
@@ -159,18 +160,20 @@ try {
   await item('Third').waitFor();
   expect('`- [ ] ` to make a thing to do', (await todoOf('Third')) === false);
 
-  // ---- the To-do list tool, beside the two lists: on a line of text it makes one, and pressed again takes it away
-  await writer.locator(':scope > p', { hasText: 'After.' }).click();
-  const tool = page.locator('.topic-editing-tools button[aria-label="To-do list"]');
-  await tool.waitFor();
-  const beside = await page.locator('.topic-editing-tools .format button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
-  expect(`the tool beside the two lists, got ${beside}`, beside.indexOf('To-do list') === beside.indexOf('Bulleted list') + 1 && beside.indexOf('Bulleted list') === beside.indexOf('Numbered list') + 1);
-  await tool.click();
+  // ---- To-do list in Turn into on the bar over words chosen: on a line of text it makes one, and Text takes it away
+  const turnInto = async (words, name) => {
+    await writer.locator('p', { hasText: words }).last().dblclick();
+    const bar = page.locator('.select-bar:not([hidden])');
+    await bar.waitFor();
+    await bar.getByRole('button', { name: 'Turn into', exact: true }).click();
+    await bar.getByRole('menu', { name: 'Turn into' }).getByRole('menuitemradio', { name, exact: true }).click();
+  };
+  await turnInto('After.', 'To-do list');
   await item('After.').waitFor();
-  expect('the tool to make the line a thing to do', (await todoOf('After.')) === false);
-  await tool.click();
+  expect('To-do list in Turn into to make the line a thing to do', (await todoOf('After.')) === false);
+  await turnInto('After.', 'Text');
   await writer.locator(':scope > p', { hasText: 'After.' }).waitFor();
-  expect('the tool pressed again to make it text again', (await todoOf('After.')) === undefined);
+  expect('Text in Turn into to make it text again', (await todoOf('After.')) === undefined);
   await page.screenshot({ path: `${out}/todo-1-made.png` });
 
   // ---- ticked by a press on its box, and by Ctrl and Enter; its words struck and faint

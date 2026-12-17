@@ -168,7 +168,9 @@ try {
   const writer = writes.locator('.topic-post .ProseMirror');
   await shown(writer.locator('p', { hasText: 'After the table.' }), 'the page, written in place');
   await writer.locator('p', { hasText: 'After the table.' }).click();
-  await shown(writes.locator('.topic-editing-tools'), "the head's tools, the caret in the article");
+  await writes.waitForFunction(() => document.activeElement?.closest('.topic-post .ProseMirror') !== null, null, { timeout: 10000 }).catch(() => {
+    throw new Error('expected the caret in the article');
+  });
   await shown(writer.locator('.writer-drawn[data-drawn="table"] table.prose-table'), 'the table drawn as it is written');
   await numberedAs(writes, '.topic-post .ProseMirror', READ, "the page's markers written");
   expect('no list of sources drawn in the editor', (await writer.locator('.prose-notes').count()) === 0);

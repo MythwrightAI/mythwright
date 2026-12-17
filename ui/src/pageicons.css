@@ -38,11 +38,10 @@
 /* At the head of its page, above its title (`views/topicicon.tsx`): large, and for whoever may change it a button that
    opens the picker. Add icon is in room kept for it, and shows where the head is pointed at. */
 .topic-icon-row { display: flex; align-items: flex-end; min-height: calc(30px * var(--tall)); padding: calc(12px * var(--density)) 20px 0; box-sizing: border-box; min-width: 0; }
-.topic-icon-row + .topic-page-head { padding-top: calc(6px * var(--density)); }
 .topic-icon { display: inline-grid; place-items: center; width: 64px; height: 64px; padding: 0; margin-left: -6px; border: 0; border-radius: calc(8px * var(--round)); background: transparent; }
 button.topic-icon:hover, button.topic-icon[aria-expanded="true"] { background: var(--bg2); }
 .topic-add-icon { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--tall)); padding: 0 8px; margin-left: -8px; color: var(--dim); font-size: calc(13px * var(--size)); opacity: 0; }
-.topic-icon-row:hover .topic-add-icon, .topic-page:has(> .topic-page-head:hover) .topic-add-icon,
+.topic-icon-row:hover .topic-add-icon,
 .topic-add-icon:focus-visible, .topic-add-icon[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) {
   .topic-add-icon { opacity: 1; }

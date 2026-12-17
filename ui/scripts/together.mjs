@@ -161,7 +161,7 @@ try {
   await put(her, 'second paragraph', true);
   await shown(writerOf(ada).locator('.live-chosen', { hasText: 'second paragraph' }), "the words Nell chose marked in Ada's article");
   await ada.screenshot({ path: `${out}/together-01-here${looked}.png` });
-  const wrong = await pageCrowded(ada, '.topic-page-head');
+  const wrong = await pageCrowded(ada, '.topic-top');
   expect(`nothing of Ada's head over anything else: ${wrong.join('; ')}`, wrong.length === 0);
 
   // ── What Nell types arrives ─────────────────────────────────────────────

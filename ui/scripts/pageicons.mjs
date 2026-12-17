@@ -213,7 +213,7 @@ try {
 
   // Pressed in the tree, a page's icon opens its picker under it; what is chosen there is the tree's and the page's.
   await lineOf('Getting started').locator(':scope > .nav-row > .nav-item').click();
-  await page.locator('.topic-page-head').waitFor();
+  await page.locator('.topic-page .topic-top').first().waitFor();
   await panel.getByRole('button', { name: 'Change the icon of Getting started', exact: true }).click();
   const fromTree = page.getByRole('dialog', { name: 'Icon of Getting started' });
   await fromTree.waitFor();
@@ -229,7 +229,7 @@ try {
 
   // Its page: Add icon is kept above the title, unseen until the head is pointed at.
   await lineOf('Handbook').locator(':scope > .nav-row > .nav-item').click();
-  await page.locator('.topic-page-head').waitFor();
+  await page.locator('.topic-page .topic-top').first().waitFor();
   await page.mouse.move(1200, 820);
   now = await until(page, 'Handbook', { adds: false, 'tab.said': 'page' }, 'Add icon unseen, and the plain page on the tab');
   const titleAt = now.title;

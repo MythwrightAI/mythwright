@@ -15,8 +15,8 @@
 // after a reload it is drawn from where it was kept. Change cover,
 // Library: the library's picture is offered as a tile, chosen and drawn.
 // Remove takes the cover away and Add cover is there again; one given from
-// a terminal shows with nothing read again. Edit holds the head in sight
-// over the cover as the page scrolls, and the Contents column stands under
+// a terminal shows with nothing read again. Written in, the page's top row
+// stays in sight over the cover as it scrolls, and the Contents column stands under
 // the cover, never over it. In the light, a picture pasted on Upload is
 // the cover. At a phone's width the cover is lower, its buttons at its top
 // out of the icon's way, nothing on the page lies over anything else and
@@ -142,7 +142,7 @@ try {
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    await page.locator(`.topic-page[data-topic="${handbook}"] .topic-page-head`).waitFor();
+    await page.locator(`.topic-page[data-topic="${handbook}"] .topic-top`).waitFor();
     return page;
   };
   const laidOf = (page) => page.evaluate(() => window.__laid());
@@ -284,33 +284,33 @@ try {
   placed(now, 'given from a terminal');
   await laid(page, 'with a cover');
 
-  // ── The head held in sight over it, and the Contents under it ───────────
+  // ── The top row held in sight over it, and the Contents under it ────────
   await page.mouse.move(1270, 850);
   now = await laidOf(page);
   const contents = await page.locator('nav.contents').boundingBox();
   expect(`the Contents column under the cover, never over it: ${JSON.stringify([contents, now.cover])}`, contents !== null && contents.y >= now.cover.bottom);
-  // Written in place (live editing): the article taken into, its head held in sight as the page scrolls.
+  // Written in place (live editing): the article taken into, its top row held in sight as the page scrolls.
   await page.locator('.topic-post [contenteditable="true"]').first().click();
-  await page.locator('.topic-page-head.is-writing').waitFor();
+  await page.waitForFunction(() => document.activeElement?.closest('.topic-post .ProseMirror') !== null);
   await page.evaluate(() => {
     for (let up = document.querySelector('.topic-post'); up; up = up.parentElement) if (up.scrollHeight > up.clientHeight + 1 && getComputedStyle(up).overflowY !== 'visible') up.scrollTop = 600;
   });
-  // The Contents column keeps below the held head by the height the page says of it (`--held-head`), said once the
-  // head is measured, a frame after it is held: what is checked is how it stands once that is said.
+  // The Contents column keeps below the top row by the height the page says of it (`--top-row`), said once the
+  // row is measured: what is checked is how it stands once that is said.
   await page.waitForFunction(() => {
-    const head = document.querySelector('.topic-page-head').getBoundingClientRect();
+    const head = document.querySelector('.topic-top').getBoundingClientRect();
     const contents = document.querySelector('nav.contents')?.getBoundingClientRect();
     return !contents || contents.top - head.bottom >= -1;
   }, null, { timeout: 5000 }).catch(() => {});
   const held = await page.evaluate(() => {
-    const head = document.querySelector('.topic-page-head').getBoundingClientRect();
+    const head = document.querySelector('.topic-top').getBoundingClientRect();
     const cover = document.querySelector('.topic-cover').getBoundingClientRect();
     const met = document.elementFromPoint(head.left + 20, head.top + head.height / 2);
     const contents = document.querySelector('nav.contents')?.getBoundingClientRect();
-    return { head: head.top, coverBottom: cover.bottom, seen: Boolean(met?.closest('.topic-page-head')), contents: contents ? contents.top - head.bottom : null };
+    return { head: head.top, coverBottom: cover.bottom, seen: Boolean(met?.closest('.topic-top')), contents: contents ? contents.top - head.bottom : null };
   });
-  expect(`the head held in sight with the cover scrolled away under it: ${JSON.stringify(held)}`, held.seen && held.coverBottom <= held.head + 1);
-  expect(`the Contents column below the held head, got ${held.contents}`, held.contents === null || held.contents >= -1);
+  expect(`the top row held in sight with the cover scrolled away under it: ${JSON.stringify(held)}`, held.seen && held.coverBottom <= held.head + 1);
+  expect(`the Contents column below the top row, got ${held.contents}`, held.contents === null || held.contents >= -1);
   await page.screenshot({ path: `${out}/covers-07-editing.png` });
   await page.keyboard.press('Escape');
   await page.mouse.click(1270, 850);

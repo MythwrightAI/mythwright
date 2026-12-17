@@ -3,9 +3,6 @@
    with the room at its sides the head's. A topic that is an article is its article alone, its replies in its drawer's
    Comments (`.topic-drawer`); a thread draws them on the page itself. */
 .topic-page { display: flow-root; min-height: 0; padding-bottom: 32px; }
-.topic-page-head { align-items: baseline; }
-/* The title is the end of the page's path (card 848): the head is the tools' own row, and nothing for whoever only reads. */
-.topic-page-head:empty { display: none; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
 .topic-status.is-answered { border-color: var(--ok); color: var(--text); }
@@ -76,7 +73,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-path-page { color: var(--dim); text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
 .topic-path-page:hover, .topic-path-page:focus-visible { color: var(--text); text-decoration: underline; }
 .topic-path-fold { height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); }
-.topic-top + .topic-page-head { padding-top: calc(6px * var(--density)); }
 .topic-pages-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
 .topic-pages-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 4px 6px; border-radius: calc(6px * var(--round)); color: var(--text); text-decoration: none; font-size: calc(14px * var(--size)); }
 .topic-pages-line:hover, .topic-pages-line:focus-visible { background: var(--bg1); text-decoration: none; }
@@ -154,16 +150,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
-/* A topic's page is written in place (views/topicheld.tsx): the head is the tools' own row, its title being the end of
-   the path (card 848: the tools were pushed aside on the title's line), and while a document has the keyboard it stays in
-   sight as the page scrolls. What is held is said as `--held-head` to what else stays in sight (the Contents column, the editor's
-   headings scrolled to, the bar over words chosen). How saving stands is said small at the head, and nothing moves as it
-   is said.
-   The line under it is the tools' own (below), so the head keeps a border that is never drawn, for its height: nothing
-   moves as the line comes and goes. Its ground stays the page's across its whole width, so what scrolls under it is
-   covered there too. */
-.topic-page-head:has(> .topic-editing-tools) { --tools-under: calc(6px * var(--density)); --tools-reach: 7px; padding-bottom: var(--tools-under); border-bottom: 1px solid transparent; }
-.topic-page-head.is-writing { position: sticky; top: calc(var(--top-row, 0px) - var(--top-pad, 0px)); z-index: 4; background: var(--ground, var(--bg0)); }
 .topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
 /* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
    Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
@@ -173,36 +159,10 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 /* Only a save that failed is said, plainly, in the colour of what is wrong; saving and saved take no room (card 844). */
 .topic-saved { align-self: center; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
-.topic-editing-tools { display: flex; flex: 1 1 auto; min-width: 0; align-self: center; }
-/* One row, whatever its width (`views/toolsfolded.tsx`): what does not fit goes under "…" and nothing wraps, nor scrolls. */
-.tools-folded { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; overflow: hidden; }
-/* The line under the tools (the owner, 2026-12-04: "should only show for the formatting tools"): the row is as wide as
-   what is on it, Comment and "…" included, never wider than its room, and its line is its own bottom border, reaching
-   `--tools-reach` past each end and lying where the head's border is (its padding and margins cancel, so the tools
-   stand where they did). It is hidden with them while nothing is written. The row's room is `.topic-editing-tools`,
-   which `FoldedTools` watches to try every tool again as it changes. */
-.topic-page-head > .topic-editing-tools > .tools-folded { padding: 0 var(--tools-reach) var(--tools-under); margin: 0 calc(-1 * var(--tools-reach)) calc(-1px - var(--tools-under)); border-bottom: 1px solid var(--line); }
-.tools-folded > .format { flex: none; flex-wrap: nowrap; overflow: visible; }
+/* "…" at the end of a row that folds (`views/foldrow.tsx`): the composer's bar. */
 .tools-more { flex: none; color: var(--dim); letter-spacing: 0.05em; }
 .tools-more-menu { overflow-y: auto; overscroll-behavior: contain; }
 .tools-more-menu button { display: flex; gap: 16px; justify-content: space-between; width: 100%; text-align: left; }
-/* Beginning and ending where the article's reading column's text does (`useOverColumn` in views/topicheld.tsx, which
-   measures where the column is): over the text, not over its Contents, however the page stands; what does not fit in
-   that width goes under "…". */
-.topic-editing-tools.over-column { justify-content: flex-start; margin-left: var(--over-left); margin-right: var(--over-right); }
-/* Where every tool fits, centred over the text (card 959; the owner, 2026-12-05); where some fold under "…", filling from
-   where the text begins, as before. At a phone's width it is never over the column, so it stays at the head's left. */
-.topic-editing-tools.over-column:has(> .tools-folded[data-dropped="0"]) { justify-content: center; }
-/* An edge of its room held in from the text's (`--over-shift`, `useOverColumn`) is made up for by moving the row back. */
-.topic-editing-tools.over-column > .tools-folded[data-dropped="0"] { translate: var(--over-shift, 0px) 0; }
-/* At a phone's width a line of its own, at the head's left, as it always was. */
-@media (max-width: 760px) { .topic-editing-tools { flex: 1 0 100%; margin-top: -4px; } }
-/* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
-.topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
-/* Where the workbench has no room for the drawer beside the page (under 800 px, `drawer.css`) it lies over the page's
-   right, its head too: the head, a `.view-head`, keeps as much free at its right as the drawer covers (`--over`,
-   `drawer.css`, card 1241), so its tools are left in the part of it the drawer leaves in sight. A padding of its own
-   for the drawer, kept here from before, came on top of that and left the tools no room at all. */
 /* Where a save and a change made elsewhere changed the same lines differently (views/topicchoose.tsx): over the document,
    each such place with both sides, a side chosen by a press on it. */
 .topic-choose { display: grid; gap: calc(10px * var(--density)); margin: 0 0 calc(12px * var(--density)); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(13px * var(--size)); }
@@ -213,10 +173,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-choose-side > .faint { font-size: calc(11.5px * var(--size)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .topic-choose-side > pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-choose-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-/* Comment at the end of the tools of what is being written (views/topicheld.tsx): on the words chosen, or on the page. */
-.tools-folded > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
-.topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
-.topic-comment-tool:hover { color: var(--text); }
 
 /* On a phone the top row's buttons go under where it is when they leave it too little room (a library's document's
    head has its file's Share, Source, link and pin beside a page's, card 735): its path stands whole on a line, and a

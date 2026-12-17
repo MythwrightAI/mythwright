@@ -18,8 +18,8 @@
 //     back to the editor, the reader having gone further down meanwhile;
 //   - by `focus()` called on the editor, as anything may call it.
 //
-// The page's head, held over it once the editor has the keyboard, covers
-// none of the paragraph the caret is put in. A press in the editor still
+// The page's top row, held over it as it scrolls, covers none of the
+// paragraph the caret is put in. A press in the editor still
 // puts the caret where it is pressed. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -88,8 +88,8 @@ try {
       const node = chosen?.anchorNode ?? null;
       const line = node ? (node.nodeType === 3 ? node.parentElement : node).closest('.topic-post .ProseMirror > p') : null;
       const box = scroller.getBoundingClientRect();
-      // What stays in sight over it: the page's top row, and its tools under that while it is written.
-      const held = Math.max(0, ...[...document.querySelectorAll('.topic-top, .topic-page-head.is-writing')].map((one) => one.getBoundingClientRect().bottom - box.top));
+      // What stays in sight over it: the page's top row.
+      const held = Math.max(0, ...[...document.querySelectorAll('.topic-top')].map((one) => one.getBoundingClientRect().bottom - box.top));
       const at = line?.getBoundingClientRect();
       return {
         top: scroller.scrollTop,
@@ -110,10 +110,6 @@ try {
   const keptAt = async (top, words, how) => {
     await page.waitForFunction(() => document.activeElement?.matches('.topic-post .ProseMirror'), null, { timeout: 10_000 }).catch(() => {
       throw new Error(`expected the editor to have the keyboard ${how}`);
-    });
-    // The page's head held over it once a document of it has the keyboard (`topicheld.tsx`), which the caret is put below.
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.topic-page')).getPropertyValue('--held-head').trim() !== '', null, { timeout: 10_000 }).catch(() => {
-      throw new Error(`expected the page's head held over it ${how}`);
     });
     await frames();
     const now = await where();

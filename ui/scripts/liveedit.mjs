@@ -5,7 +5,7 @@
 // Ada owns the factory and makes from a terminal an article of three
 // paragraphs (Live). Opened, it is the editor already: no Edit, Done,
 // Cancel or Editing, and no outline round it. With the keyboard in it the
-// head stays in sight with the tools under it. Typed in, the head says
+// head stays in sight, with no row of tools under it. Typed in, the head says
 // Saving… and then Saved, and the daemon keeps it with nobody pressing
 // anything; typed again in the same sitting it is still one revision, and
 // after the page is left (hidden) another. Ctrl and S saves at once and
@@ -155,7 +155,7 @@ try {
 
   const page = await signedIn(at('Live'));
   const article = page.locator(`.topic-page[data-topic="${live}"]`);
-  const head = article.locator('.topic-page-head');
+  const head = article.locator('.topic-top');
   const writer = article.locator('.topic-post .ProseMirror');
   const saved = article.locator('.topic-top .topic-saved');
   const savedSays = (word, what) =>
@@ -185,7 +185,7 @@ try {
   const same = async (what) => expect(`the article the same element ${what}`, await page.evaluate(() => window.liveWriter === document.querySelector('.topic-post .ProseMirror') && window.liveWriter.isConnected));
 
   await after(page, 'which is typed after.');
-  await shown(head.getByRole('toolbar', { name: 'Formatting' }), 'the tools at the head while the article has the keyboard');
+  expect('no row of tools on the page while the article has the keyboard', (await article.getByRole('toolbar', { name: 'Formatting' }).count()) === 0);
   expect('the head kept in sight while it does', (await head.evaluate((one) => getComputedStyle(one).position)) === 'sticky');
   await page.keyboard.type(' Typed live.');
   await savedSays('Saving…', 'as it is typed');
@@ -280,11 +280,11 @@ try {
   await same('as the words are made bold');
   await kept(page, "body.includes('**chosen and made bold**')", 'the words bold');
   await same('once the bold words are saved');
-  // Underline and Strikethrough, on the page's own tools over the article, as the page keeps them.
-  const tools = page.locator('.topic-editing-tools');
+  // Underline and Strikethrough, on the bar over the words chosen, as the page keeps them.
   for (const [name, tag, mark] of [['Underline', 'u', '++'], ['Strikethrough', 's', '~~']]) {
     await choose(page, 'chosen and made bold');
-    await tools.getByRole('button', { name, exact: true }).click();
+    await shown(bar, `the bar over words chosen, for ${name}`);
+    await bar.getByRole('button', { name, exact: true }).click();
     await shown(writer.locator(tag, { hasText: 'chosen and made bold' }), `the words ${name.toLowerCase()}d on`);
     await kept(page, `body.includes('${mark}')`, `the words kept with ${mark}`);
   }

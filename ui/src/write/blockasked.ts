@@ -3,11 +3,14 @@
 // that hears it is `blockkeyed.ts`'s `blockKeyed`.
 
 import { signal } from '@preact/signals';
+import type { Tool } from '../format.ts';
 
 /** What the panel asks an editor of a page. */
 export const KEY_ASKED = 'block-key-asked';
 export const PUT_ASKED = 'block-put-asked';
 export const TEXT_ASKED = 'block-text-asked';
+/** What the panel asks a page of its writing: a tool used where its caret is (`askTool`), heard by the page (`topicheld.tsx`). */
+export const TOOL_ASKED = 'page-tool-asked';
 
 /** Each change of an editor's words, by the page it is of: what the panel reads the chosen block again on. */
 export const editorChanged = signal<Record<string, number>>({});
@@ -30,6 +33,13 @@ export function askBlockKey(page: string, id: string, key: string, value: string
 export function askBlockPut(page: string, text: string, after: string | null): boolean {
   const detail: Asked<never> & { text: string; after: string | null } = { page, text, after, done: false };
   document.dispatchEvent(new CustomEvent(PUT_ASKED, { detail }));
+  return detail.done;
+}
+
+/** Asks the page `page` to use `tool` (`format.ts`) on the document of it last written in, where its caret is; whether one did. */
+export function askTool(page: string, tool: Tool): boolean {
+  const detail: Asked<never> & { tool: Tool } = { page, tool, done: false };
+  document.dispatchEvent(new CustomEvent(TOOL_ASKED, { detail }));
   return detail.done;
 }
 

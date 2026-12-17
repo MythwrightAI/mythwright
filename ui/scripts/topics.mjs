@@ -327,7 +327,7 @@ try {
   await shown(page, marks.first(), 'Mark as the answer under its reply once it is open');
   await page.screenshot({ path: `${out}/topics-08-status.png` });
   await laid(page, 'with a status chosen');
-  const crowdedHead = await pageCrowded(page, '.topic-page-head');
+  const crowdedHead = await pageCrowded(page, '.topic-top');
   expect(`nothing of the page's head over anything else with a status chosen: ${crowdedHead.join('; ')}`, crowdedHead.length === 0);
   expect(`the terminal to read it open, got ${(await cli('page', 'list')).stdout}`, /open\s+Card fees on refunds/.test((await cli('page', 'list')).stdout));
   await head.locator('.topic-status').click();

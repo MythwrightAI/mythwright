@@ -95,15 +95,6 @@ const TOOLS: [Tool, string, string[], ComponentChildren][] = [
     </Mark>,
   ],
   [
-    'todo',
-    'To-do list',
-    [],
-    <Mark>
-      <rect x="1.8" y="2.3" width="4" height="4" rx="1" />
-      <path d="m2.6 11.1 1 1 1.7-2M8 4.3h5.5M8 11.3h5.5" />
-    </Mark>,
-  ],
-  [
     'quote',
     'Quotation',
     ['Mod', 'Shift', '9'],
@@ -139,10 +130,7 @@ const LINES: [Tool, string][] = [
   ['h3', 'Heading 3'],
 ];
 
-/** Tools only a page's editor offers, where a box of text has no use for them: a message's boxes could not be ticked. */
-const PAGES_ONLY: readonly Tool[] = ['todo'];
-
-/** What a tool is called and its keys, as its button says them: what a row's "…" says of one off the row. */
+/** What a tool is called and its keys, as its button says them: what a row's "…" says of one off the row, and the Design panel's Writing (`designpanel.tsx`). */
 export function toolSaid(tool: Tool): { name: string; keys: string } {
   const one = TOOLS.find(([each]) => each === tool);
   if (one) return { name: one[1], keys: keysOf(tool, one[2]) };
@@ -189,8 +177,8 @@ export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { 
       unvimmed();
     };
   }, [area?.current, apply]);
-  // What is offered, less what is off the row under its "…" (`hide`, `views/toolsfolded.tsx`).
-  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools.filter(([tool]) => !PAGES_ONLY.includes(tool))).filter(([tool]) => !hide.includes(tool));
+  // What is offered, less what is off the row under its "…" (`hide`, `views/composerfold.tsx`).
+  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools).filter(([tool]) => !hide.includes(tool));
   const tab = tabbed ? undefined : -1;
   // What a tool is, with its keys: the composer draws its own (`composer.css`), and everywhere else it is said as any control's is (`tips.ts`).
   const tip = (words: string) => (apply ? { title: words } : { 'data-tip': words });
@@ -219,7 +207,7 @@ export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { 
       {mark}
     </button>
   );
-  const [first, second, third] = [offered(TOOLS.slice(0, 4)), offered(TOOLS.slice(4, 8)), offered(TOOLS.slice(8))];
+  const [first, second, third] = [offered(TOOLS.slice(0, 4)), offered(TOOLS.slice(4, 7)), offered(TOOLS.slice(7))];
   const lines = !hide.includes('lines');
   return (
     <div class="format" role="toolbar" aria-label="Formatting">

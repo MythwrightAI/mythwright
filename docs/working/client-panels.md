@@ -1079,10 +1079,10 @@ checks in `client-checks.md`.
   848, which replaced card 789's title that came there only once scrolled past) the title is the path's
   last part, always, and the page's one heading (`PageWhere` and `Title` in `views/pagewhere.tsx`,
   `pagewhere.css`): "Systems design › Foundations › Latency and throughput". There is no title row over
-  the text: under the top row the composer's tools are a row of their own (`.topic-page-head`, its
-  tools beginning where the column's text begins, `useOverColumn` in `views/topicheld.tsx`), held in
-  sight while a document has the keyboard, and nothing for whoever only reads. After the title stand
-  its status where it is tracked, who is here, and how saving stands.
+  the text, and no row of tools either (the owner, 2026-12-17): what is done to words is on the bar
+  over them, Comment is a button of the top row before Design, and what that bar lacks is in Design's
+  Writing (`views/designpanel.tsx`). After the title stand its status where it is tracked, who is here,
+  and how saving stands.
 - Whoever may change the page renames it there: pressed, or Enter on it, its words become a field in
   the part's own box, all of it chosen, as wide as what is written in it (the field and its words,
   unseen, in one cell: `.topic-path-sized`), with no edge of its own on the pointer's grey; Enter keeps
@@ -1116,7 +1116,8 @@ checks in `client-checks.md`.
 - A topic's page (`views/topicpage.tsx`) has no `PageActs`: its top row is `PageTop` (above), its
   wiki's path at the left, then Follow (`FollowButton`, offering This page and This page and the
   pages under it; a channel's head has it too, before its participants), Write an article or Add
-  post where `partsOf` offers them, Close or Open again, Design (Aa's place since card 1221: its Design panel, in
+  post where `partsOf` offers them, Close or Open again, Comment on an article to whoever may change it
+  (on the words chosen in it, else in the drawer's Comments), Design (Aa's place since card 1221: its Design panel, in
   the drawer alone, `views/designpanel.tsx`), and the gear, which opens the
   drawer (`views/topicdrawer.tsx`: Details, For you first in it (card 1485), Page, Comments on an article,
   History) at the tab last open, or goes back to them from the Design panel.
