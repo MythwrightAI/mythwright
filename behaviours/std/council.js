@@ -121,6 +121,14 @@
 // that table is. Its tables say so (`captains`), and its sessions are handed
 // `captain_kept` where it has a captain. A council of 12 not applied again
 // since keeps a table without them, and its sessions write none, as 12 did.
+//
+// Version 15: named in its channel by an agent it does not take asks from
+// (none among its `askers`, and none that sits on it), it says so under the
+// message, with who may ask it and its seats to name instead, so that
+// nobody waits on a session that was never held; not where it says it for a
+// person under a grant, which is held to what the grant names. A saying that fails
+// leaves the council as it was. Version 14 is answered by this one: it did
+// nothing in that case, and keeps nothing this changes.
 
 // The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
 // worked out from.
@@ -149,6 +157,18 @@ function captainNamed(reporter) {
   return /^agent:[^\s]+$/.test(said) ? said.slice("agent:".length) : null;
 }
 
+// What it says under a message of an agent it does not take asks from (version 15): that nobody was asked, who may
+// ask it, and the seats to name instead.
+function unasked(kept, author) {
+  var askers = (kept.askers || []).map(function (one) { return String(one).replace(/^agent:/, ""); });
+  // Nobody is named with an `@` here: a name said so would ask them.
+  var seats = (kept.seats || []).filter(function (seat) { return seat.kind === "agent" || seat.kind === "person"; })
+    .map(function (seat) { return seat.who; });
+  var who = askers.length ? "people and " + askers.join(", ") : "people alone";
+  return "The council " + kept.called + " was not asked, and held no session: it is asked by " + who + " (its `askers`), and " +
+    author + " is not among them." + (seats.length ? " To ask its seats, name them: " + seats.join(", ") + "." : "");
+}
+
 function or(value, otherwise) {
   return value === undefined || value === null ? otherwise : value;
 }
@@ -157,8 +177,8 @@ var meta = {
   name: "std/council",
   process_name: "@${params.name}",
   // 14: each setting says what a person reads it as (`label`), in the words the New council window asks it in, so its
-  // Settings ask how many must approve and not `needed (number)` (card 1572). What it does is 13's.
-  version: 14,
+  // Settings ask how many must approve and not `needed (number)`. 15: an agent it does not take asks from is told so.
+  version: 15,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", label: "Channel", kind: "text", says: "The channel it is a member of." },
@@ -500,7 +520,18 @@ function next(view) {
     // Said for a person under a grant that names it alone, by an agent that does not sit on it (version 5).
     var vouched = data.author_kind === "agent" && typeof data["for"] === "string" && data.naming === kept.called &&
       !(kept.seats || []).some(function (seat) { return seat.kind === "agent" && "agent:" + seat.who === data.author; });
-    if (data.channel !== kept.channel || !named || (data.author_kind !== "user" && !listed && !vouched)) return { end: "on" };
+    if (data.channel !== kept.channel || !named) return { end: "on" };
+    if (data.author_kind !== "user" && !listed && !vouched) {
+      // An agent that sits on it says its name in its sessions, which asks nothing; a bot is not answered; and what an
+      // agent says for a person under a grant is held to what the grant names (version 5), and told nothing more here.
+      var sits = (kept.seats || []).some(function (seat) { return seat.kind === "agent" && "agent:" + seat.who === data.author; });
+      if (data.author_kind !== "agent" || sits || typeof data["for"] === "string") return { end: "on" };
+      s.decided.push({ key: "unasked", do: "channel.post", with: { channel: data.channel, thread: data.thread || data.id, as: kept.called,
+        kind: "council", body: unasked(kept, data.author_name || data.author) } });
+      var said = s.find("unasked");
+      if (!said || said.status === "in hand") throw WAIT;
+      return { end: "on" };
+    }
     // Applied before it kept tables, it declares them now, where its channel is a project's; and what it kept in
     // tables of its own before is carried into its project's tables of councils, where no session of it is under way.
     var tables = kept.tables || null;

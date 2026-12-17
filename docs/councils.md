@@ -215,7 +215,8 @@ panel lists them, each with Remove. A person asks
 a council, and so does an agent it lists among its `askers`, which is
 heard as a person is and named as who asked; any other agent, a bot or
 a council naming it asks nothing, so what its seats say in its thread
-never asks it again. To let an agent ask one already added, apply it
+never asks it again. Another agent that names it is told so under its
+message, with the names of its seats to ask them by. To let an agent ask one already added, apply it
 again under its key with the agent among its askers (its key is the
 instance's key, `mw bots --json`):
 
@@ -224,6 +225,10 @@ mw apply std/council --key council-shop-review --param channel=shop \
   --param name=review --param 'seats=["agent:shop-architect", "agent:shop-critic"]' \
   --param 'askers=["agent:shop-helper"]'
 ```
+
+A council whose process does not run (it failed, or was stopped) hears
+nothing. The factory says so under a message that names it: that nobody
+was asked, why, and its seats' names. Apply it again to have it heard.
 
 An agent may also ask a council **for you**, under a grant you give it
 (`mw help grant`): `mw grant give shop-helper --channel shop --to @review`.

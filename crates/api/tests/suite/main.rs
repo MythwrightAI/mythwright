@@ -149,6 +149,7 @@ mod copies;
 mod costed;
 mod councilgranted;
 mod councilled;
+mod councilnamed;
 mod councils;
 mod councilsone;
 mod credited;

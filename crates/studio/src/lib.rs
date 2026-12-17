@@ -120,8 +120,8 @@ pub use talk::{
     Attachment, Attachments, Channel, Channels, Member, Message, Place, Posted, Reader, SaidBy, Speaker,
 };
 pub use talk::{
-    Conversing, Inbox, answered, archived, attachments, channels, commanded, conversed, discussed, docs,
-    door, inbox, inboxed, limited, managed, pins, reacted, renamed, speaker, taken, telling,
+    Conversing, Inbox, answered, archived, attachments, bots, channels, commanded, conversed, discussed,
+    docs, door, inbox, inboxed, limited, managed, pins, reacted, renamed, speaker, taken, telling,
 };
 
 #[derive(Clone)]
