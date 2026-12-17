@@ -47,6 +47,10 @@ opens are beside it.
   A service sends neither.
 - While the daemon starts again and takes up what it was doing, what reads
   is answered at once and what changes anything waits until it is done.
+- A request that changes something and was sent whole is done whole, even
+  when the caller closes the connection before the answer comes. Lost
+  answers are read back as events, runs or rows, and an apply sent again
+  under the same key finds the instance already there.
 
 Bodies are JSON, sent with `Content-Type: application/json`, except where
 a route takes a file's bytes (`PUT /api/projects/{id}/raw`, an attachment),

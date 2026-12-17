@@ -433,6 +433,13 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
     let mira = person(&rig, "Mira").await;
     let general = channel(&rig, &mira.token, json!({ "name": "general" })).await;
     say(&rig, &mira.token, &general, json!({ "body": "@ada said before there was a box" })).await;
+    // Each of the factory's own instances has said it is active before it stops: one not yet said is said by the
+    // start, which is no part of what this holds the start to.
+    let query = journal::EventQuery { topics: "instance.started".into(), ..Default::default() };
+    for started in rig.said(query).await {
+        let instance = started.source.instance.clone();
+        rig.event("instance.active", |event| event.source.instance == instance).await;
+    }
     rig.stop().await;
     // As a program from before left it: no table of lines nor of the
     // kinds of notice, and nothing that says its tables were ever made.

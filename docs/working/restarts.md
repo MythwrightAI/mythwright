@@ -419,6 +419,9 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
   holds a start there (`Config::held`).
+- A write is done in a task of its own, begun before the server can find
+  its connection closed (`served::finished`), so one whose caller left is
+  done all the same, held at the door or not. Checked by `leaving.rs`.
 - A start says where its time went (`served::started`, card 862): each
   phase is marked as it ends (`Phases::mark`, `Resuming::mark` once the
   node is made), those before it answers apart from those after. The

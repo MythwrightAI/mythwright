@@ -551,10 +551,11 @@ impl Node {
         // is read is answered at once, and what changes anything waits
         // until that is done (`resuming`). Each request with where it came
         // from, which is what says whether the first account is being made
-        // on this machine.
-        let router = routes::router(app.clone()).into_make_service_with_connect_info::<SocketAddr>();
+        // on this machine; what may change anything done whole, whether or not whoever asked stays for the
+        // answer (`served::finished`).
+        let router = routes::router(app.clone());
         let mut serving = Serving(Some(tokio::spawn(async move {
-            let _ = axum::serve(listener, router).await;
+            let _ = served::finished::serve(listener, router).await;
         })));
         phases.mark("client");
         phases.answers();

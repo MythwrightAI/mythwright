@@ -263,7 +263,11 @@ pub fn router(app: App) -> Router {
     // An old id of a project's that still answers is its id before any route is matched (`aliased`): a layer of the
     // router itself runs once a route is matched, too late to change what is asked.
     let aliased = middleware::from_fn_with_state(app, crate::aliased::layer);
-    Router::new().fallback_service(tower::Layer::layer(&aliased, routed))
+    // Outside all of it, since anything here may wait: what may change anything is done whole, whether or not whoever
+    // asked stays for the answer (`finished`).
+    Router::new()
+        .fallback_service(tower::Layer::layer(&aliased, routed))
+        .layer(middleware::from_fn(served::finished::layer))
 }
 
 /// An API route this daemon does not have.
