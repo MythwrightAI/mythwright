@@ -289,7 +289,7 @@ fn a_place_is_a_workspace_or_a_project_and_never_both_or_neither() {
 
 /// The table of the tree's cases, which the client reads too.
 fn wikis() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/wikicases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/wikicases.json");
     let kept = std::fs::read_to_string(path).expect("the table of wikis is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }
@@ -382,7 +382,7 @@ fn a_page_lands_between_two_and_where_there_is_no_room_the_level_is_numbered_aga
 
 /// The table of links' cases, which the client reads too.
 fn link_cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/linkcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/linkcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of links is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }

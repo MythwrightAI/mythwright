@@ -52,7 +52,7 @@ fn a_pages_colours_and_width_are_the_templates_overrides_and_what_names_nothing_
 
 #[test]
 fn what_the_menu_offers_reads_or_says_what_is_wrong_as_the_client_does() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/layoutofferedcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/layoutofferedcases.json");
     let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     for case in cases {
         let text = case["text"].as_str().unwrap();

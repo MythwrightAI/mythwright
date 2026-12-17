@@ -1,4 +1,5 @@
-//! `help desktop` and `help install`: the window opened by one word, and the
+//! `help desktop`, `help client` and `help install`: the window opened by one
+//! word, where a client comes from now that the product ships none, and the
 //! package for Windows put in place once so that the word is found.
 
 pub fn topic(name: &str) -> Option<String> {
@@ -34,6 +35,25 @@ On Linux and macOS it opens the window as running the window's program
 does, with what it was given. Where nothing is answering in WSL the window
 says so as it ends. Once `{cli} install` has put the package for Windows in
 place, `{cli} desktop` in any PowerShell opens it (`{cli} help install`)."
+        ),
+        "client" | "clients" => format!(
+            "\
+{product} ships no client: the daemon and `{cli}` do everything, and every
+route of the API is sent by a command (`{cli} help api`). A client is a
+program of its own that speaks to the API and follows the events, put
+beside the factory and served by it at its address.
+
+The classic client is the one {product} served until it shipped none: a
+repository of its own, kept in a folder called `{id}-classic-client` beside
+{product}'s repository. `cargo xtask install` builds it there (where it has
+`node_modules`) and copies its `dist` into the installed copy's `ui`;
+`--client DIR` names another folder. Where there is none, the install says
+so and leaves whatever client was installed before as it is.
+
+The daemon serves, in this order: the folder `{cli} up --ui DIR` names, the
+`ui` folder beside its program, and, for a program run from its checkout,
+the classic client built beside that checkout. With none, the address
+answers a page that says so, and `{cli} status` says it too."
         ),
         "install" => format!(
             "\

@@ -17,7 +17,8 @@ struct Tree {
 
 impl Drop for Tree {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        // The folder the repository is in, the classic client beside it too.
+        let _ = fs::remove_dir_all(self.root.parent().unwrap_or(&self.root));
     }
 }
 
@@ -30,7 +31,8 @@ impl Tree {
     fn new(name: &str) -> Tree {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let unique = format!("xtask-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
-        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique);
+        // The repository in a folder of its own, so that the classic client is beside it as it is beside the product's.
+        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique).join("sample");
         let tree = Tree { root };
         write(&tree.root.join("brand.toml"), "display = \"Sample\"\nid = \"sample\"\ncli = \"sm\"\n");
         write(&tree.root.join("Cargo.toml"), "");
@@ -46,10 +48,15 @@ impl Tree {
         write(&self.root.join("target/fast/desktop"), &format!("{text}, in a window"));
     }
 
+    /// Where the classic client's build is: beside the repository, as `<id>-classic-client/dist`.
+    fn dist(&self) -> PathBuf {
+        self.root.parent().unwrap().join("sample-classic-client/dist")
+    }
+
     /// What a build of the client leaves: an entry page naming the build,
     /// and that build's files and no others.
     fn client(&self, build: &str, files: &[&str]) {
-        let dist = self.root.join("ui/dist");
+        let dist = self.dist();
         let _ = fs::remove_dir_all(&dist);
         write(&dist.join("index.html"), &format!("<meta name=\"build\" content=\"{build}\">"));
         for file in files {
@@ -248,7 +255,7 @@ fn a_linked_install_copies_nothing_and_follows_the_checkout() {
 }
 
 #[test]
-fn a_folder_cargo_builds_into_and_a_client_that_was_never_built_are_refused() {
+fn a_folder_cargo_builds_into_and_a_program_that_was_never_built_are_refused() {
     let tree = Tree::new("refused");
     // Cargo marks the folders it builds into; a program in one of those
     // reads the checkout, which is what a copy is for not doing.
@@ -257,12 +264,7 @@ fn a_folder_cargo_builds_into_and_a_client_that_was_never_built_are_refused() {
     let (ok, said) = tree.install(&["--to", builds.to_str().unwrap()]);
     assert!(!ok && said.contains("is a folder cargo builds into"), "{said}");
 
-    fs::remove_dir_all(tree.root.join("ui/dist")).unwrap();
     let to = tree.to();
-    let (ok, said) = tree.install(&["--to", to.to_str().unwrap()]);
-    assert!(!ok && said.contains("the client has not been built"), "{said}");
-    assert!(!to.exists(), "and nothing was put anywhere");
-
     fs::remove_file(tree.root.join("target/fast/factory")).unwrap();
     let (ok, said) = tree.install(&["--to", to.to_str().unwrap()]);
     assert!(!ok && said.contains("has not been built: run this without `--no-build`"), "{said}");
@@ -344,7 +346,7 @@ fn an_install_keeps_the_builds_it_served_in_the_last_week_twenty_at_most_and_car
 #[test]
 fn an_install_takes_the_one_build_its_entry_page_is_of_and_none_of_what_the_checkout_keeps_besides() {
     let tree = Tree::new("one-build");
-    let dist = tree.root.join("ui/dist");
+    let dist = tree.dist();
     write(&dist.join("index.html"), "<meta name=\"build\" content=\"new\">");
     write(&dist.join("assets/app-NEW.js"), "part of new");
     write(&dist.join("assets/app-OLD.js"), "part of old");
@@ -372,4 +374,24 @@ fn files_in(dir: &Path) -> Vec<String> {
     walk(dir, "", &mut found);
     found.sort();
     found
+}
+
+#[test]
+fn an_install_with_no_client_beside_it_says_so_and_leaves_the_client_installed_before_as_it_is() {
+    let tree = Tree::new("no-client");
+    tree.copy(&[]);
+    fs::remove_dir_all(tree.dist()).unwrap();
+    let said = tree.copy(&[]);
+    assert!(said.contains("no client was installed: the product ships none"), "{said}");
+    assert!(said.contains("is left as it is"), "{said}");
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"one\">");
+}
+
+#[test]
+fn an_install_takes_the_client_from_the_folder_it_is_told() {
+    let tree = Tree::new("told-client");
+    let elsewhere = tree.root.join("elsewhere");
+    write(&elsewhere.join("index.html"), "<meta name=\"build\" content=\"there\">");
+    tree.copy(&["--client", elsewhere.to_str().unwrap()]);
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"there\">");
 }

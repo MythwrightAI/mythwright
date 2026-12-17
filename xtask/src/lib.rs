@@ -27,8 +27,6 @@
 //! what was counted, and `json` reads what the daemon's command line
 //! answers.
 //! `reached` says which files of a crate's suite no test program compiles.
-//! `walks` says which of the client's checks are walked and how they are
-//! shared out among groups.
 //! `ways` is the other ways
 //! the suites are played, and what a test program is told for each.
 //! `warmth` says whether a measured build began warm or cold, from what
@@ -67,7 +65,6 @@ pub mod shaped;
 pub mod sharing;
 pub mod shipped;
 pub mod tools;
-pub mod walks;
 pub mod warmth;
 pub mod ways;
 pub mod written;

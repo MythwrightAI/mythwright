@@ -8,7 +8,7 @@ use windowed::window::{Column, Order, Sort, figures, key_sql};
 
 #[test]
 fn text_that_reads_as_a_number_is_text_to_filters_sorts_and_figures_alike() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/numbercases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/numbercases.json");
     let table: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let column = Column::new("points", "number", &[]);
     let rows: Vec<(i64, Map<String, Value>)> = (1..)

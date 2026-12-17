@@ -14,7 +14,7 @@ use crate::Rig;
 /// The table the client reads too: the words of each setting, and
 /// settings with the sentence each comes to, or nothing for one that is kept.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/appearancecases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/appearancecases.json");
     let kept = std::fs::read_to_string(path).expect("the table of settings is in the client's sources");
     serde_json::from_str(&kept).expect("the table is its words and a list of cases")
 }

@@ -243,15 +243,15 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
 
     let profile = value("--profile").map_or(package::PROFILE, String::as_str);
     let build = value("--cargo-build").map_or("build", String::as_str);
-    let ui = repo.root.join("ui");
+    let client = crate::install::classic_client(repo, value("--client").map(PathBuf::from), &id);
     let built = repo.root.join(package::built_in(target, profile));
     if !has("--no-build") {
         match elsewhere {
             None => println!("building {display} {version} as it is released"),
             Some(_) => println!("building {display} {version} for {}, to be tried there", system.called()),
         }
-        if ui.join("node_modules").is_dir() {
-            run("npm", &["run", "--silent", "build"], &ui)?;
+        if client.join("node_modules").is_dir() {
+            run("npm", &["run", "--silent", "build"], &client)?;
         }
         for (krate, _, _) in &programs {
             let asked = package::build(build, profile, target, krate);
@@ -267,9 +267,8 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
             ));
         }
     }
-    let dist = ui.join("dist");
-    let entry = fs::read_to_string(dist.join("index.html"))
-        .map_err(|_| "the client has not been built: run `npm install` in ui/ first, then this again")?;
+    // The product ships no client: a package carries the one built beside it, and none where there is none.
+    let dist = crate::install::built_client(&client);
     for licence in ["LICENSE-MIT", "LICENSE-APACHE"] {
         if !repo.root.join(licence).is_file() {
             return Err(format!(
@@ -338,15 +337,29 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
         let to = folder.join(LOADER);
         fs::copy(&loader, &to).map_err(|err| could_not("write", &to, &err))?;
     }
-    let builds = fs::read_to_string(dist.join("builds.json")).ok();
-    let client = package::client_files(&files_under(&dist), &entry, builds.as_deref());
-    for file in &client {
-        let to = folder.join("ui").join(file);
-        if let Some(dir) = to.parent() {
-            fs::create_dir_all(dir).map_err(|err| could_not("create", dir, &err))?;
+    let client = match &dist {
+        Some(dist) => {
+            let entry = fs::read_to_string(dist.join("index.html"))
+                .map_err(|err| could_not("read", &dist.join("index.html"), &err))?;
+            let builds = fs::read_to_string(dist.join("builds.json")).ok();
+            let client = package::client_files(&files_under(dist), &entry, builds.as_deref());
+            for file in &client {
+                let to = folder.join("ui").join(file);
+                if let Some(dir) = to.parent() {
+                    fs::create_dir_all(dir).map_err(|err| could_not("create", dir, &err))?;
+                }
+                fs::copy(dist.join(file), &to).map_err(|err| could_not("write", &to, &err))?;
+            }
+            client
         }
-        fs::copy(dist.join(file), &to).map_err(|err| could_not("write", &to, &err))?;
-    }
+        None => {
+            println!(
+                "  no client: the product ships none, and there is no built client in {}",
+                client.display()
+            );
+            Vec::new()
+        }
+    };
     let packages = place_tree(&repo.root.join("extensions"), &folder.join("extensions"))?;
     for licence in ["LICENSE-MIT", "LICENSE-APACHE", notices::FILE] {
         let to = folder.join(licence);

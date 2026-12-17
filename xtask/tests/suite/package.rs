@@ -23,7 +23,8 @@ struct Tree {
 
 impl Drop for Tree {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        // The folder the repository is in, the classic client beside it too.
+        let _ = fs::remove_dir_all(self.root.parent().unwrap_or(&self.root));
     }
 }
 
@@ -37,7 +38,8 @@ impl Tree {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let unique =
             format!("xtask-package-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
-        let tree = Tree { root: PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique) };
+        // The repository in a folder of its own, so that the classic client is beside it.
+        let tree = Tree { root: PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique).join("sample") };
         let root = &tree.root;
         write(&root.join("brand.toml"), "display = \"Sample\"\nid = \"sample\"\ncli = \"sm\"\n");
         write(&root.join("Cargo.toml"), "[workspace.package]\nversion = \"1.2.3\"\nedition = \"2024\"\n");
@@ -55,7 +57,7 @@ impl Tree {
         write(&root.join("target/release/desktop"), "the window");
         // The client as its build leaves it: this build's files, and the
         // files of the build before it, for pages still open on that.
-        let dist = root.join("ui/dist");
+        let dist = root.parent().unwrap().join("sample-classic-client/dist");
         write(&dist.join("index.html"), "<meta name=\"build\" content=\"two\">");
         write(&dist.join("lib/chart.js"), "not a build's");
         write(&dist.join("assets/app-TWO.js"), "part of two");

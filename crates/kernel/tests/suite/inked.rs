@@ -5,7 +5,7 @@ use kernel::inked::{PALETTE, unmarked};
 use serde_json::Value;
 
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/inkcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/inkcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of colours is in the client's sources");
     serde_json::from_str(&kept).expect("the table is the palette and its cases")
 }

@@ -27,9 +27,9 @@ fn write(path: &Path, text: &str) {
 }
 
 impl Tree {
-    /// A repository with a crate, one built on it that reads a file of the
-    /// client's, and what a repository has beside its crates; all of it
-    /// committed.
+    /// A repository with a crate, one built on it that reads a file it
+    /// keeps beside its sources, and what a repository has beside its
+    /// crates; all of it committed.
     fn new(name: &str) -> Tree {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let unique = format!("xtask-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
@@ -43,14 +43,10 @@ impl Tree {
             "crates/high/Cargo.toml",
             "[package]\nname = \"high\"\n\n[dependencies]\nlow = { workspace = true }\n",
         );
-        put(
-            "crates/high/src/lib.rs",
-            "pub const STYLE: &str = include_str!(\"../../../ui/src/page.css\");\n",
-        );
+        put("crates/high/src/lib.rs", "pub const STYLE: &str = include_str!(\"../shipped/page.css\");\n");
         put("crates/apart/Cargo.toml", "[package]\nname = \"apart\"\n");
         put("crates/apart/src/lib.rs", "pub fn apart() {}\n");
-        put("ui/src/page.css", "body { margin: 0 }\n");
-        put("ui/src/app.tsx", "export const app = 1;\n");
+        put("crates/high/shipped/page.css", "body { margin: 0 }\n");
         put("docs/notes.md", "# Notes\n");
         put("extensions/first/extension.yaml", "extension: first\n");
         put("build-budget.toml", "packages = 1\n");
@@ -146,15 +142,9 @@ fn a_change_to_anything_else_outside_the_crates_affects_everything() {
 }
 
 #[test]
-fn the_clients_own_files_affect_no_crate_but_one_that_names_the_file_that_changed() {
-    // The client has a gate of its own.
-    let tree = Tree::new("scope-client");
-    assert_eq!(tree.change("ui/src/app.tsx").scope(), "no Rust crates affected");
-    // A file of the client's that a crate reads is that crate's too.
-    let tree = Tree::new("scope-client-read");
-    assert_eq!(tree.change("ui/src/page.css").scope(), "high");
-    let tree = Tree::new("scope-client-both");
-    assert_eq!(tree.change("ui/src/app.tsx").change("crates/apart/src/lib.rs").scope(), "apart");
+fn a_file_a_crate_keeps_beside_its_sources_is_that_crates() {
+    let tree = Tree::new("scope-shipped");
+    assert_eq!(tree.change("crates/high/shipped/page.css").scope(), "high");
 }
 
 impl Tree {

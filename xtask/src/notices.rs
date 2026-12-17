@@ -12,9 +12,10 @@
 //!   programs are built from for the three systems and the licence text
 //!   each carries, held to the licences `about.toml` accepts, and writes
 //!   them as records (`about.hbs`);
-//! - the client's half from the client's own build, asked which packages
-//!   are in what it serves (`node build.mjs --notices`), as the same
-//!   records.
+//! - the client's half from the build of the classic client beside the
+//!   repository (`<id>-classic-client`, which a package carries where it is
+//!   there; the product ships none), asked which packages are in what it
+//!   serves (`node build.mjs --notices`), as the same records.
 //!
 //! This reads the records, puts them in an order that is the same on any
 //! machine and lays the file out. It says at its head what it was made
@@ -654,7 +655,7 @@ pub fn not_installed(read: &Read, lock: &str) -> Vec<String> {
         .filter(|one| !installed.contains(&(one.name.clone(), one.version.clone())))
         .map(|one| {
             format!(
-                "{FILE}: it names the client's package `{}` {}, which `ui/package-lock.json` does not hold at \
+                "{FILE}: it names the client's package `{}` {}, which the classic client's `package-lock.json` does not hold at \
                  that version. Run `{COMMAND}` and commit what it writes",
                 one.name, one.version
             )
@@ -749,11 +750,12 @@ fn crates_half(top: &Path, there: &Read, now: &[(String, String)]) -> Result<Str
 /// The client's half, made by the client's own build, which says which
 /// packages are in what it serves.
 fn packages_half(top: &Path) -> Result<String, String> {
-    let ui = top.join("ui");
+    let ui = classic(top);
     if !ui.join("node_modules").is_dir() {
         return Err(format!(
             "the client's packages are not here, and their notices are read from them: run `npm install` in \
-             ui/, then `{COMMAND}` again"
+             {}, then `{COMMAND}` again",
+            ui.display()
         ));
     }
     println!("  node build.mjs --notices");
@@ -776,6 +778,18 @@ fn packages_half(top: &Path) -> Result<String, String> {
          the client is not here.\n\n{}",
         half(&groups, Of::Packages)
     ))
+}
+
+/// The classic client's repository, beside this one: `<id>-classic-client`, by the id `brand.toml` says.
+pub fn classic(top: &Path) -> std::path::PathBuf {
+    let brand = std::fs::read_to_string(top.join("brand.toml")).unwrap_or_default();
+    let id = brand
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find(|(key, _)| key.trim() == "id")
+        .map(|(_, value)| value.trim().trim_matches('"').to_string())
+        .unwrap_or_default();
+    top.parent().unwrap_or(top).join(format!("{id}-classic-client"))
 }
 
 /// What is there now for a notices file to be made from and held to.
@@ -816,7 +830,7 @@ pub fn held(top: &Path) -> Result<Vec<String>, String> {
     let mut problems = stale(&read, &marks);
     problems.extend(amiss(&read, &own));
     problems.extend(not_locked(&read, &reached));
-    if let Ok(lock) = std::fs::read_to_string(top.join("ui/package-lock.json")) {
+    if let Ok(lock) = std::fs::read_to_string(classic(top).join("package-lock.json")) {
         problems.extend(not_installed(&read, &lock));
     }
     Ok(problems)

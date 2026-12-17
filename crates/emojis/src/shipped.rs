@@ -6,7 +6,7 @@
 use std::sync::LazyLock;
 
 /// The client's list, as it is written there.
-const WRITTEN: &str = include_str!("../../../ui/src/emoji.ts");
+const WRITTEN: &str = include_str!("../shipped/emoji.ts");
 
 static NAMES: LazyLock<Vec<String>> = LazyLock::new(|| read(WRITTEN));
 

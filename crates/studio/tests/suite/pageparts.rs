@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use typed::parts::{FIXED, Part, Table, fits, part_word, parts_of};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/partcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/partcases.json");
     serde_json::from_str(
         &std::fs::read_to_string(path).expect("the table of parts is in the client's sources"),
     )

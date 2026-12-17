@@ -141,6 +141,35 @@ pub(crate) fn files_under(dir: &Path) -> Vec<String> {
     found
 }
 
+/// Where the client installed with the product is: the folder `--client` names, else the classic client's
+/// repository beside this one (`<id>-classic-client`), as the daemon run from a checkout looks for it too.
+pub(crate) fn classic_client(repo: &Repo, told: Option<PathBuf>, id: &str) -> PathBuf {
+    told.unwrap_or_else(|| {
+        let above = repo.root.parent().map_or_else(|| repo.root.clone(), Path::to_path_buf);
+        above.join(format!("{id}-classic-client"))
+    })
+}
+
+/// The built client in `folder`: its `dist`, or the folder itself where it is a build already.
+pub(crate) fn built_client(folder: &Path) -> Option<PathBuf> {
+    [folder.join("dist"), folder.to_path_buf()].into_iter().find(|dir| dir.join("index.html").is_file())
+}
+
+/// What an install with no client beside it says: the product ships none, where one would come from, and what
+/// was left as it was.
+pub(crate) fn no_client_said(folder: &Path, installed: &Path) -> String {
+    let left = if installed.join("index.html").is_file() {
+        format!("the client installed before, in {}, is left as it is", installed.display())
+    } else {
+        "the daemon serves the API, and the command line does everything".to_string()
+    };
+    format!(
+        "note: no client was installed: the product ships none, and there is no built client in {} (build it there, \
+         or name another with --client DIR); {left}",
+        folder.display()
+    )
+}
+
 /// The client: the files of the build its entry page is of first, its
 /// entry page last, and the files of the builds installed before this one
 /// that are still kept left where they are.
@@ -310,7 +339,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
     // another is asked for: this is for using the product, not for shipping
     // it. Cargo calls the profile `dev` and its folder `debug`.
     let profile = value("--profile").map_or("fast", String::as_str);
-    let ui = repo.root.join("ui");
+    let client = classic_client(repo, value("--client").map(PathBuf::from), &id);
     let built = repo.root.join("target").join(if profile == "dev" { "debug" } else { profile });
     let suffix = std::env::consts::EXE_SUFFIX;
     let programs: Vec<(String, String)> = [("factory", &cli, true), ("desktop", &id, desktop)]
@@ -320,8 +349,8 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         .collect();
     if build {
         println!("building {display}");
-        if ui.join("node_modules").is_dir() {
-            run("npm", &["run", "--silent", "build"], &ui)?;
+        if client.join("node_modules").is_dir() {
+            run("npm", &["run", "--silent", "build"], &client)?;
         }
         run("cargo", &["build", "--profile", profile, "-p", "cli"], &repo.root)?;
         if desktop {
@@ -336,10 +365,9 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             ));
         }
     }
-    // Before anything is put anywhere: half an install is worse than none.
-    if !ui.join("dist").join("index.html").is_file() {
-        return Err("the client has not been built: run `npm install` in ui/ first, then this again".into());
-    }
+    // The product ships no client: one built beside it is installed with it, and with none the client installed
+    // before is left as it is, so that an install never takes a client away.
+    let dist = built_client(&client);
     fs::create_dir_all(&bin).map_err(|err| could_not("create", &bin, &err))?;
 
     if linked {
@@ -364,7 +392,12 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         for (program, _) in &programs {
             copy_to(&built.join(program), &to.join(program))?;
         }
-        let client = place_client(&ui.join("dist"), &to.join("ui"), &to.join(CLIENT_KEPT))?;
+        let placed = match &dist {
+            Some(dist) => {
+                format!("{} files of the client", place_client(dist, &to.join("ui"), &to.join(CLIENT_KEPT))?)
+            }
+            None => "no client".to_string(),
+        };
         let packages = place_tree(&repo.root.join("extensions"), &to.join("extensions"))?;
         match revision(repo) {
             Some(revision) => replace(&to.join(NOTE), |new| fs::write(new, format!("{revision}\n")))?,
@@ -373,13 +406,16 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
             }
         }
         println!(
-            "installed {display} in {}  ({} programs, {client} files of the client, {packages} files of packages)",
+            "installed {display} in {}  ({} programs, {placed}, {packages} files of packages)",
             to.display(),
             programs.len()
         );
         for (program, command) in &programs {
             let at = link(&to.join(program), &bin.join(command))?;
             println!("  {} runs {}", at.display(), to.join(program).display());
+        }
+        if dist.is_none() {
+            println!("{}", no_client_said(&client, &to.join("ui")));
         }
         if desktop && cfg!(target_os = "linux") {
             // Where a desktop looks for it: the person's own data folder.

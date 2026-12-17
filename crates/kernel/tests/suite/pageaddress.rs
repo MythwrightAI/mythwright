@@ -4,7 +4,7 @@ use kernel::topics::address::{self, LONGEST};
 
 #[test]
 fn a_pages_words_are_its_titles_and_its_number_as_the_client_writes_them() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/pageaddresscases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/pageaddresscases.json");
     let cases: Vec<(String, String, Option<String>)> =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     assert!(!cases.is_empty());

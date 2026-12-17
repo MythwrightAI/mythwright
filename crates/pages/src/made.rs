@@ -17,7 +17,7 @@ use kernel::topics::tabs::opened;
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd, html};
 
 /// How a document looks as a page; shared with the client's editor.
-pub const STYLE: &str = include_str!("../../../ui/src/page.css");
+pub const STYLE: &str = include_str!("../shipped/page.css");
 
 fn options() -> Options {
     Options::ENABLE_TABLES

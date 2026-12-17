@@ -13,7 +13,7 @@ use serde_json::Value;
 /// Where a project's design library says what the `/` menu offers.
 pub const FILE: &str = "design/blocks.json";
 /// What ships, which a library made by `design.init` is given.
-pub const SHIPPED: &str = include_str!("../../../ui/src/layoutblocks.json");
+pub const SHIPPED: &str = include_str!("../shipped/layoutblocks.json");
 /// The most the menu is offered by one file, and the longest a title is.
 pub const MOST: usize = 100;
 pub const LONGEST_TITLE: usize = 60;

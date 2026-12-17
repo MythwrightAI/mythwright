@@ -225,6 +225,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["up", "serve"],
     &["open"],
     &["desktop"],
+    &["client", "clients"],
     &["install"],
     &["status"],
     &["register", "login", "logout", "whoami"],

@@ -5,10 +5,11 @@
 //! means (card 902). Every conversation about a pair split between the two
 //! goes through that translation, so a row that has gone stale misleads
 //! whoever reads it. What this gate holds: each word people read is found
-//! in the client (`ui/src`) or in what `mw` says of itself
-//! (`crates/manual/src`), whole, in any case, or as many of it; each code word written in
-//! backticks is found in the sources (the crates' `src`, the behaviours
-//! that ship and the client; a route by what follows `/api`, as the routes
+//! in what `mw` says of itself (`crates/manual/src`) or in the guides people
+//! read (`docs/*.md`), whole, in any case, or as many of it, since the
+//! product ships no client; each code word written in
+//! backticks is found in the sources (the crates' `src` and the behaviours
+//! that ship; a route by what follows `/api`, as the routes
 //! are written); each place written in backticks is there; and a row is
 //! marked split `on purpose` or not at all. A rename on either side that
 //! misses the glossary fails here, naming the row. It reads files and
@@ -103,15 +104,15 @@ fn whole(text: &str, word: &str) -> bool {
 fn a_source(path: &str) -> bool {
     let code = [".rs", ".js", ".ts", ".tsx", ".json"].iter().any(|ending| path.ends_with(ending));
     let crate_source = path.starts_with("crates/") && path.contains("/src/");
-    code && (crate_source || path.starts_with("behaviours/") || path.starts_with("ui/src/"))
+    code && (crate_source || path.starts_with("behaviours/"))
 }
 
-/// Whether a file is one of those that say what people read: the client's own, and what `mw` says of itself.
+/// Whether a file is one of those that say what people read: what `mw` says of itself, and the guides (but the
+/// glossary itself, which would find every word it says).
 fn read_by_people(path: &str) -> bool {
-    let client = path.starts_with("ui/src/")
-        && (path.ends_with(".ts") || path.ends_with(".tsx"))
-        && !path.ends_with(".test.ts");
-    client || (path.starts_with("crates/manual/src/") && path.ends_with(".rs"))
+    let guide = path != FILE
+        && path.strip_prefix("docs/").is_some_and(|name| name.ends_with(".md") && !name.contains('/'));
+    guide || (path.starts_with("crates/manual/src/") && path.ends_with(".rs"))
 }
 
 pub fn glossary(repo: &Repo, _: &Scope) -> GateResult {
@@ -140,7 +141,7 @@ pub fn glossary(repo: &Repo, _: &Scope) -> GateResult {
         let forms = [word.clone(), format!("{word}s"), format!("{word}es")];
         if !people_texts.iter().any(|text| forms.iter().any(|form| whole(text, form))) {
             problems.push(at(format!(
-                "people are said to read `{}`, and neither the client nor `mw`'s help says it: say the word they \
+                "people are said to read `{}`, and neither `mw`'s help nor a guide says it: say the word they \
                  read now, or take the row away",
                 row.people
             )));

@@ -31,8 +31,10 @@ fn the_notices_a_package_carries_were_made_from_what_is_bundled_now() {
     // And each library it names is the one that is locked: a crate among
     // what the programs are built from, a package in the client's lock.
     problems.extend(notices::not_locked(&read, &reached));
-    let lock = std::fs::read_to_string(top().join("ui/package-lock.json")).unwrap();
-    problems.extend(notices::not_installed(&read, &lock));
+    // The product ships no client: the packages are held to the lock of the classic client beside it, where it is.
+    if let Ok(lock) = std::fs::read_to_string(notices::classic(top()).join("package-lock.json")) {
+        problems.extend(notices::not_installed(&read, &lock));
+    }
     assert!(
         problems.is_empty(),
         "a dependency was added, updated or taken away, and the notices were not made again:\n{}\n\n`{}` \

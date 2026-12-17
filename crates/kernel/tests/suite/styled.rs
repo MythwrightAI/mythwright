@@ -6,7 +6,7 @@ use kernel::topics::styled::{self, Library};
 use serde_json::Value;
 
 fn cases() -> Value {
-    let path = format!("{}/../../ui/src/blockstylecases.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/tests/cases/blockstylecases.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

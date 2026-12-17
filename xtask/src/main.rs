@@ -31,9 +31,12 @@
 //!                              none is named
 //! cargo xtask changes [--since <ref-or-date>]
 //!                              how many commits needed a rebuild, week by week
-//! cargo xtask install [--desktop] [--to DIR] [--bin DIR]
+//! cargo xtask install [--desktop] [--client DIR] [--to DIR] [--bin DIR]
 //!                              build it, put a copy in a folder of its own
-//!                              and the command on your PATH; with
+//!                              and the command on your PATH, with the
+//!                              classic client built beside the repository
+//!                              (or the one --client names) where there is
+//!                              one, since the product ships none; with
 //!                              --desktop, the window too, and on Linux
 //!                              its entry in the desktop's menu
 //! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build]
@@ -76,12 +79,6 @@
 //!                              warm: p50 and p95 a group and a query, a row
 //!                              each in docs/search-history.csv; --last, the
 //!                              last run shown again
-//! cargo xtask walks [--changed-since REV] [--only a,b] [--except a,b]
-//!                   [--groups N] [--out DIR] [--rounds N] [--limit SECONDS]
-//!                              the client's checks of ui/scripts, built for
-//!                              and walked in groups side by side, the
-//!                              resting-rate ones alone after; what each
-//!                              printed kept under target/xtask/walks
 //! cargo xtask notices [--check]
 //!                              make THIRD-PARTY-NOTICES.md, the notices of
 //!                              what a package bundles, after a dependency
@@ -118,7 +115,6 @@ mod searchcosts;
 mod suites;
 mod tls;
 mod unsafety;
-mod walking;
 mod waying;
 
 use std::process::ExitCode;
@@ -167,11 +163,6 @@ fn main() -> ExitCode {
             Err(message) => fail(&message),
         },
         Some("ways") => match waying::run(&repo, &args[1..]) {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
-            Err(message) => fail(&message),
-        },
-        Some("walks") => match walking::run(&repo, &args[1..]) {
             Ok(true) => ExitCode::SUCCESS,
             Ok(false) => ExitCode::FAILURE,
             Err(message) => fail(&message),
@@ -226,7 +217,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | walks [--changed-since REV] [--only a,b] [--except a,b] [--groups N] [--out DIR] [--rounds N] [--limit SECONDS] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

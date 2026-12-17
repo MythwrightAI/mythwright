@@ -404,6 +404,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // Which build of the client is being served; it changes without the
         // daemon restarting.
         "client_build": app.client.build(&app.journal).await,
+        // Whether it serves a client at all: the product ships none, and serves one put beside it (`served::client`).
+        "serves_client": app.client.dir().is_some(),
         "device": app.journal.device(),
         // What this factory's profile is called, for a client to say
         // where it is at all times; nothing for a factory with none.

@@ -34,7 +34,7 @@ pub use super::grouped::{Clause, Group};
 use super::{Column, said};
 
 /// The table of what is offered, as it ships.
-pub const DEFINITION: &str = include_str!("../../../../ui/src/filtering.json");
+pub const DEFINITION: &str = include_str!("../../shipped/filtering.json");
 
 /// One condition of a view's filter, as a view keeps it: `{ field: due, is:
 /// on_or_before, value: today }`.
@@ -88,7 +88,7 @@ pub struct Days {
 
 /// The table, read once.
 pub static DEFINED: LazyLock<Definition> = LazyLock::new(|| {
-    serde_json::from_str(DEFINITION).expect("ui/src/filtering.json is the table of what a filter offers")
+    serde_json::from_str(DEFINITION).expect("shipped/filtering.json is the table of what a filter offers")
 });
 
 /// The family of conditions a column of `kind` has, where it has one.

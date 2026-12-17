@@ -149,13 +149,22 @@ pub async fn watch(client: &Client, journal: &Journal, files: &Watch) {
     }
 }
 
+/// The folder a client of the product is kept in beside its repository: the
+/// classic client (a repository of its own, since the product ships none),
+/// whose build is in `dist` there.
+pub fn classic_folder() -> String {
+    format!("{}-classic-client", brand::ID)
+}
+
 /// Where the client's files are: where the node was told, else beside the
-/// program, else, for a program run from the checkout it was built in,
-/// where the client is built there. A copy of the program anywhere else
-/// never looks in a checkout ((`folders::place`)).
+/// program (where an install puts the client it found), else, for a
+/// program run from the checkout it was built in, the classic client built
+/// beside that checkout. A copy of the program anywhere else never looks in
+/// a checkout ((`folders::place`)). The product itself ships no client.
 pub fn locate(configured: Option<&Path>) -> Option<PathBuf> {
     let beside = folders::place::program_dir().map(|dir| dir.join("ui"));
-    let checkout = folders::place::checkout().map(|root| root.join("ui").join("dist"));
+    let checkout = folders::place::checkout()
+        .and_then(|root| root.parent().map(|above| above.join(classic_folder()).join("dist")));
     configured
         .map(Path::to_path_buf)
         .into_iter()
@@ -166,14 +175,20 @@ pub fn locate(configured: Option<&Path>) -> Option<PathBuf> {
 
 /// Why there is no client, and what to do about it: which differs for a
 /// program run from its checkout and a copy on its own.
-fn no_client() -> &'static str {
+fn no_client() -> String {
+    let classic = classic_folder();
     if folders::place::checkout().is_some() {
-        "it has not been built. In the repository, run <code>npm install &amp;&amp; npm run build</code> \
-         in <code>ui/</code>, then reload."
+        format!(
+            "the product ships none, and no client is built beside this repository. Put the classic client \
+             in a folder called <code>{classic}</code> beside it, run <code>npm install &amp;&amp; npm run \
+             build</code> there, then reload."
+        )
     } else {
-        "this is a copy of the program on its own, and a copy serves the client that is in a folder \
-         called <code>ui</code> beside it. Install it again, or start it with <code>--ui</code> and \
-         where the client is."
+        format!(
+            "the product ships none, and a copy serves the client that is in a folder called <code>ui</code> \
+             beside it. Put the classic client (<code>{classic}</code>) beside the repository and install \
+             again, or start the daemon with <code>--ui</code> and where a client is built."
+        )
     }
 }
 
@@ -320,7 +335,7 @@ pub async fn serve(client: &Client, uri: Uri, booting: impl FnOnce() -> Option<B
              <body style=\"font:16px system-ui;max-width:40rem;margin:4rem auto;padding:0 1rem\">\
              <h1>{name} is running</h1>\
              <p>The daemon is up, but it has no client to serve: {why}</p>\
-             <p>The API is at <code>/api</code>; the command line works without the client.</p>",
+             <p>The API is at <code>/api</code>; the command line does everything without one.</p>",
             name = brand::DISPLAY,
             why = no_client()
         );

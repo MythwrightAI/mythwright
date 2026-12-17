@@ -1,8 +1,6 @@
 //! Which builds of the client an installed copy keeps: the rule the
-//! client's build keeps `ui/dist` by, with the same figures and the same
-//! cases (`ui/scripts/generations.test.ts`).
-
-use std::path::Path;
+//! classic client's build keeps its `dist` by, with the same figures and
+//! the same cases (its `scripts/generations.test.ts`).
 
 use xtask::generations::{self, Build, DAY, KEPT_FOR, KEPT_FOR_DAYS, KEPT_MOST};
 
@@ -16,23 +14,9 @@ fn ids(builds: &[Build]) -> Vec<&str> {
     builds.iter().map(|build| build.id.as_str()).collect()
 }
 
-/// What `generations.ts` says a figure is, by its name.
-fn said_in_the_client(name: &str) -> u64 {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui/scripts/generations.ts");
-    let text = std::fs::read_to_string(&file).unwrap();
-    let line = format!("export const {name} = ");
-    let at = text.find(&line).unwrap_or_else(|| panic!("{} says no `{line}`", file.display()));
-    let rest = &text[at + line.len()..];
-    rest[..rest.find(';').unwrap()]
-        .trim()
-        .parse()
-        .unwrap_or_else(|_| panic!("`{name}` is a number written out"))
-}
-
 #[test]
-fn an_installed_copy_keeps_its_builds_for_as_long_and_as_many_as_the_clients_own_build_does() {
-    assert_eq!(KEPT_FOR_DAYS, said_in_the_client("KEPT_FOR_DAYS"), "change both figures together");
-    assert_eq!(KEPT_MOST as u64, said_in_the_client("KEPT_MOST"), "change both figures together");
+fn an_installed_copy_keeps_its_builds_for_a_week_and_twenty_at_most_as_the_clients_own_build_does() {
+    // The classic client's `scripts/generations.ts` says the same two figures: change both together.
     assert_eq!((KEPT_FOR_DAYS, KEPT_MOST), (7, 20));
     assert_eq!(KEPT_FOR, 7 * DAY);
 }

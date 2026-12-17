@@ -5,7 +5,7 @@ use kernel::gltf;
 use serde_json::{Value, json};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/model/gltfcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/gltfcases.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

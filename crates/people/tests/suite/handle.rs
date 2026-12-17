@@ -9,7 +9,7 @@ use crate::Rig;
 /// The cases the client's `handleOf` is held to by its own test: a name
 /// and the word it is named by.
 fn cases() -> Vec<(String, String)> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/handles.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/handles.json");
     let kept = std::fs::read_to_string(path).expect("the table of handles is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a list of pairs: a name and its handle")
 }

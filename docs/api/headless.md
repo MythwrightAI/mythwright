@@ -1,19 +1,19 @@
-# What the client reaches that no command sends
+# What the API serves that no command sends
 
-Everything the client does, a person or an agent can do from a terminal with a named `mw` command.
-The `headless` gate holds that: it reads every route the client calls in `ui/src`, and every route
-`mw` sends in `crates/cli` and `crates/commanded`.
+Everything the API serves, a person or an agent can do from a terminal with a named `mw` command.
+The product ships no client, so the command line is its door. The `headless` gate holds that: it reads
+every route the API serves in `docs/api/routes.md`, and every route `mw` sends in `crates/cli` and
+`crates/commanded`.
 
-A route the client calls that no command sends is listed here, under the heading that says why.
+A route that no command sends is listed here, under the heading that says why.
 Each can still be sent with `mw api <METHOD> <path>`, which reaches any route that answers JSON.
-A route a command comes to send, or the client stops calling, is taken out of the list.
+A route a command comes to send, or the API stops serving, is taken out of the list.
 
 What is still to close only shrinks. The gate holds its rows to a room (`HEADLESS_ROOM` in
 `xtask/src/gates.rs`) that is lowered as each is given its command, so a new route is given one too.
-The gate reads a path the client hands to another file as a component's property no further.
 
-## The client's own plumbing
-
+## A client's own plumbing
+How a client works: typing, presence, live editing, batched reads and a first run's defaults.
 How the client works: typing, presence, live editing, batched reads and a first run's defaults.
 A command has what each comes to another way, or no use for it.
 
@@ -44,6 +44,8 @@ A command has what each comes to another way, or no use for it.
 | `POST /api/projects/{id}/design/live/here` | Presence on a design's canvas. |
 | `POST /api/projects/{id}/git/commits/known` | Which words of a message are commits, to link them. |
 | `POST /api/signin/issued` | Signs a page in by an issuer's statement and keeps the page's session. |
+| `GET /api/pages/{id}/articles/{key}` | An article a page links to, drawn in its block; `mw page` reads the page. |
+| `GET /api/system/across` | What a client draws across the top of every page; `mw status` says it from `/api/meta`. |
 
 ## Served to a browser only
 
@@ -65,6 +67,34 @@ Pictures, pages to open or frame, and streams a command cannot follow to their e
 | `GET /mockups/{id}` | A mockup to open. |
 | `GET /pages/{project}/{*path}` | A project's HTML page to open. |
 | `GET /sites/{project}` | A project's site to open. |
+| `GET /api/parts/style/file` | A picture or a font the factory's own stylesheet names. |
+| `GET /library/{project}/{name}` | Sends a browser on to the library's address with `/` at its end. |
+| `GET /mockups/in/{name}` | A mockup to open, by a workspace's name for its project. |
+| `GET /mockups/in/{name}/` | The same. |
+| `GET /mockups/in/{name}/{*path}` | The same, one file. |
+| `GET /pages/in/{name}` | A project's HTML page to open, by its name. |
+| `GET /pages/in/{name}/` | The same. |
+| `GET /pages/in/{name}/{*path}` | The same, one file. |
+| `GET /sites/in/{name}` | A project's site to open, by its name. |
+| `GET /sites/in/{name}/` | The same. |
+| `GET /sites/in/{name}/{*path}` | The same, one page. |
+| `POST /sites/in/{name}/{*path}` | A form of a site sent by whoever reads it. |
+| `POST /api/auth/once/asked` | A challenge a browser's link is proved with; `mw open --link` asks it below. |
+
+## Sent by other programs
+
+What another program sends the factory, never a person: a device or a hub, a sender of telemetry, a caller.
+A command has no use for them; each program has its own side.
+
+| Route | What it is |
+|---|---|
+| `POST /api/gateway/hello` | A device or a hub begins its handshake. |
+| `POST /api/gateway/hello2` | The handshake's second step. |
+| `POST /api/gateway/link` | A device links once its handshake is done. |
+| `POST /api/gateway/report` | A linked device says how it is. |
+| `POST /api/otlp/{project}/v1/{signal}` | OpenTelemetry a program sends a project. |
+| `POST /in/{caller}` | A caller the factory knows sends what happened. |
+| `POST /in/{key}/{topic}` | A program with a key of one topic says what happened; `mw emit` says it through `/api/emit`. |
 
 ## Reached another way
 
@@ -72,7 +102,10 @@ A named command reaches the same end by another route, or on this machine.
 
 | Route | Command | How |
 |---|---|---|
+| `GET /api/about/help` | `mw help --json` | The same, printed by the program itself. |
+| `GET /api/about/help/{name}` | `mw help` | The same, one command or topic. |
 | `GET /api/board/items/{id}` | `mw record show` | A card is read as the record it is. |
+| `GET /api/environments` | `mw profiles` | The same as `GET /api/profiles`, by the name it had before. |
 | `GET /api/profiles` | `mw profiles` | Read from this machine's files, not through the daemon. |
 | `POST /api/channels/{id}/agents` | `mw agent add --channel` | The same through `POST /api/agents`. |
 | `POST /api/profiles/{name}/reset` | `mw profile reset` | Done on this machine, not through the daemon. |
@@ -81,58 +114,36 @@ A named command reaches the same end by another route, or on this machine.
 
 ## Still to close
 
-Things a person does on purpose that have no command yet. Nothing is listed: each has its command, and
-`HEADLESS_ROOM` is 0, so a route the client comes to call is given one as it is added.
+Things a person does on purpose that have no command yet. While the product had a client, this list held
+what that client called; once it shipped none, it held every route the API serves, and these 15 came in
+with no command. `HEADLESS_ROOM` is 15, lowered as each is given one.
 
-## Kept in the browser alone
+### 1. Projects, workspaces and members
 
-What a file of the client keeps in `localStorage` or `sessionStorage` is no route, and no command reads it.
-Each such file is listed with what it keeps: `layout` is how a page looks, kept per browser on purpose;
-`copy` is a copy of what the factory keeps, or what it kept before; `page` is the page's own working;
-`gap` is a choice a person may expect to find wherever they sign in.
+| Route | What it is |
+|---|---|
+| `GET /api/projects/{id}` | One project. |
+| `GET /api/workspaces/{id}` | One workspace and what is in it. |
+| `PATCH /api/members` | Whether a new workspace takes in everybody whose reach is whole. |
+| `PATCH /api/workspaces/{id}/reach` | Whether a workspace's new projects are made open to it. |
+| `GET /api/notes` | Every private note one keeps on a member. |
+| `DELETE /api/setups/{name}` | Removes a setup. |
 
-| File | Kind | What it keeps |
-|---|---|---|
-| `ui/src/api.ts` | `page` | The page's own key, which proves the page to the daemon and means nothing outside a browser. |
-| `ui/src/main.tsx` | `page` | Whether a page that failed to open was tried again, in this tab only. |
-| `ui/src/store.ts` | `page` | Clears what the one signing out kept here. |
-| `ui/src/table.ts` | `page` | A switch a check of the client sets to be offered a choice still being made. |
-| `ui/src/appearancekept.ts` | `copy` | How what one reads looks, kept with the account; this copy draws the first paint. |
-| `ui/src/wearing.ts` | `copy` | The theme one wears, kept with the account; this copy draws the first paint. |
-| `ui/src/themed.ts` | `copy` | Themes made here before themes were kept with the account, handed over once. |
-| `ui/src/arrangedkept.ts` | `copy` | The side panel's arrangement as it was before it was kept with the account, handed over once. |
-| `ui/src/toolspins.ts` | `copy` | A channel's tools panel tabs as they were before they were kept with the account, handed over once. |
-| `ui/src/running.ts` | `copy` | The names of processes, for a first paint before they are read. |
-| `ui/src/drawer.ts` | `layout` | How wide the drawer is. |
-| `ui/src/side.ts` | `layout` | How wide the side panel is. |
-| `ui/src/views/besidewidth.ts` | `layout` | How wide what is shown beside a page is. |
-| `ui/src/views/livepage.tsx` | `layout` | How tall a project's HTML page is drawn. |
-| `ui/src/railshown.ts` | `layout` | Whether the rail is shown. |
-| `ui/src/sidepanel.ts` | `layout` | Which sections of the side panel are folded. |
-| `ui/src/threadfoldkept.ts` | `layout` | Which threads are folded. |
-| `ui/src/views/channeldocs.tsx` | `layout` | Which of a channel's documents are folded. |
-| `ui/src/views/linkedrow.tsx` | `layout` | Whether a linked row is shown folded. |
-| `ui/src/views/linkedopen.tsx` | `layout` | How a linked row opens. |
-| `ui/src/tabchosen.ts` | `layout` | Which tab of a page's tabs block is shown. |
-| `ui/src/toolspanel.ts` | `layout` | Whether a channel's tools panel is open, and which of its tabs shows. |
-| `ui/src/drawerread.ts` | `layout` | Which text what is read in the drawer is set in. |
-| `ui/src/mdshown.ts` | `layout` | Whether Markdown is shown as written or formatted. |
-| `ui/src/views/jsonview.tsx` | `layout` | Whether values are shown raw or as a tree. |
-| `ui/src/views/ordered.tsx` | `layout` | How a list of choices is ordered. |
-| `ui/src/views/windowed.tsx` | `layout` | What a window of rows shows. |
-| `ui/src/keymapkept.ts` | `layout` | The commands used lately, offered first. |
-| `ui/src/reactions.ts` | `layout` | The emoji used lately, offered first. |
-| `ui/src/releases.ts` | `layout` | Which release's notes were seen. |
-| `ui/src/meter.ts` | `layout` | Whether the frame meter is shown. |
-| `ui/src/listviews.ts` | `gap` | Saved views of a list that is no table, such as a project's pipelines. |
-| `ui/src/chosen.ts` | `gap` | Which workspace the side panel shows. |
-| `ui/src/narrowed.ts` | `gap` | What the activity, measurements and agents pages are narrowed to. |
-| `ui/src/tabsof.ts` | `gap` | The open tabs of each workspace. |
-| `ui/src/viewshown.ts` | `gap` | Which view of a table each reader looks at. |
-| `ui/src/viewtools.ts` | `gap` | The words typed in each view's search. |
-| `ui/src/tabletools.ts` | `gap` | A table's Tools panel. |
-| `ui/src/charts.ts` | `gap` | How a Markdown table is drawn as a chart. |
-| `ui/src/views/board.tsx` | `gap` | A table's switches, such as showing vertical lines. |
-| `ui/src/views/laid.tsx` | `gap` | A table's switches, such as wrapping all content. |
-| `ui/src/latelykept.ts` | `gap` | What was opened lately. |
-| `ui/src/views/composer.tsx` | `gap` | A message written and not sent, in this tab only. |
+### 2. Grants, asks and runs
+
+| Route | What it is |
+|---|---|
+| `GET /api/grants/usual` | How many days a grant lasts where its giver says nothing. |
+| `PUT /api/grants/usual` | Sets that. |
+| `POST /api/asked/{id}/withdraw` | Withdraws one's own ask. |
+| `GET /api/projects/{project}/runs-whole` | For how many days a project's runs stay whole. |
+| `POST /api/projects/{project}/runs-whole` | Sets that. |
+| `GET /api/projects/{project}/runs-deleted` | After how many days packed runs are deleted. |
+| `POST /api/projects/{project}/runs-deleted` | Sets that. |
+
+### 3. Designs and what the machine spends
+
+| Route | What it is |
+|---|---|
+| `GET /api/projects/{id}/design/history/{nth}` | What one change of a design held. |
+| `GET /api/metrics/resources` | What the daemon's parts spend of the machine, sampled now. |

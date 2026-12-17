@@ -4,7 +4,7 @@ use resources::tree::{Op, apply, checked, drawn};
 use serde_json::{Value, json};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/treecases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/treecases.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

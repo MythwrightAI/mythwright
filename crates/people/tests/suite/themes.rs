@@ -14,7 +14,7 @@ use crate::Rig;
 /// The table the client's `unreadable` is held to by its own test: a
 /// theme's colours and the sentence they come to, or nothing.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/themecases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/themecases.json");
     let kept = std::fs::read_to_string(path).expect("the table of themes is in the client's sources");
     serde_json::from_str(&kept).expect("the table is what ships and a list of cases")
 }

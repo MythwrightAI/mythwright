@@ -14,9 +14,9 @@ use serde_json::json;
 
 use crate::Rig;
 
-/// The client's own entry page as its build writes it, but for the
+/// The classic client's entry page as its build writes it (a copy kept here), but for the
 /// addresses of what it loads.
-const PAGE: &str = include_str!("../../../../ui/index.html");
+const PAGE: &str = include_str!("../fixtures/client-index.html");
 /// The product's mark, in the page as it ships.
 const MARK: &str = "<svg viewBox=\"99 88 360 360\" aria-hidden=\"true\">";
 /// The screen's sheet in the page.

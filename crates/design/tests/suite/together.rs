@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 /// The table the client reads too.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/designtogethercases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/designtogethercases.json");
     let kept = std::fs::read_to_string(path).expect("the table of cases is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }

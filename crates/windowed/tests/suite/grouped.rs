@@ -7,7 +7,7 @@ use windowed::window::filter::{Clause, Condition, Group, Reader};
 use windowed::window::{Column, grouped, held_to, shows, shows_sql};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/groupcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/groupcases.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
