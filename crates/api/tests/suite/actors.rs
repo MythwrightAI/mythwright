@@ -254,6 +254,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/gateway/src/invited.rs", 1, NOT_AN_ACTOR),
     ("crates/journal/src/metrics.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/addressed.rs", 1, NOT_AN_ACTOR),
+    ("crates/kernel/src/bookmarks.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/contents.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/following.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/git.rs", 1, NOT_AN_ACTOR),
