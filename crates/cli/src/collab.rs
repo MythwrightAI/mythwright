@@ -886,6 +886,9 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                 )
             });
         }
+        Some("key") if args.word(1) == Some("revoke") && args.has("look") => {
+            return commanded::seldom::withdrawing(client, args).await;
+        }
         Some("key") if args.word(1) == Some("revoke") => {
             let id = args.need(2, "the key's id, as `keys` lists it")?;
             let leave = if args.has("leave") { "?leave=true" } else { "" };

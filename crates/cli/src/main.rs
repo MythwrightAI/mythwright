@@ -343,7 +343,11 @@ async fn act(args: &Args) -> ExitCode {
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,
         "automation" | "automations" => automated::automation(&client, args).await,
+        "page" | "pages" if args.word(1) == Some("preview") => {
+            commanded::seldom::preview(&client, args).await
+        }
         "page" | "pages" => topics::page(&client, args).await,
+        "about" => commanded::seldom::about(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,

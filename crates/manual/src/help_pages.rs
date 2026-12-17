@@ -9,6 +9,7 @@ pub fn pages() -> String {
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page write <page> [--body TEXT | --file PATH] [--title T]
+{cli} page preview <file> [--name N] [--out FILE]
 {cli} page revisions <page>
 {cli} page linked <page>
 {cli} page discussion <page> on | off

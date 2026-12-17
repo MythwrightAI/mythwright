@@ -1,5 +1,5 @@
-//! What the command line says of the factory's own settings, each set once and seldom again (`factory`), and of
-//! one's own clock (`clock`).
+//! What the command line says of the factory's own settings, each set once and seldom again (`factory`), of
+//! one's own clock (`clock`), and of what the program is (`about`).
 
 /// Help for this topic, or `None` if it is not it.
 pub fn topic(name: &str) -> Option<String> {
@@ -43,6 +43,14 @@ The zone your times are written in, by its name in the zones' own list
 hours or of twenty-four. It is yours, kept with your account, and follows
 you to every window you sign in to; what you do not say stays as it was.
 `{cli} study` and the client read it."
+        ),
+        "about" => format!(
+            "{cli} about | about guide <name> | about releases [--whole]
+
+What the program is, as its About page says it, with the guides there are
+and, to whoever may read them, the packages installed; one guide, as
+words; and each release by its title and day, or with `--whole` what each
+brought."
         ),
         _ => return None,
     })

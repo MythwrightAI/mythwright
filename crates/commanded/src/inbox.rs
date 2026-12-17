@@ -24,6 +24,8 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
         Some("kinds" | "kind" | "on" | "off" | "usual") => return crate::noticed::kinds(client, args).await,
         // An invitation to a channel that asks first, accepted or declined (card 278).
         Some("accept" | "decline") => return crate::invited::decided(client, args).await,
+        // The changes a line of news told of.
+        Some("changes") => return crate::seldom::changes(client, args).await,
         None | Some("list") => {
             let all = if args.has("all") { "?all=true" } else { "" };
             let found = client.get(&format!("/api/inbox{all}")).await?;

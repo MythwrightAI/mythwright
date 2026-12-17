@@ -397,7 +397,7 @@ it; `--none` names none, and such a step is refused, saying where to send it.
 With no name it says how things stand. Naming one takes `admin`."
         ),
         "key" | "keys" | "give" => format!(
-            "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>
+            "{cli} key <name> [--scope S]... | key revoke <id> [--leave | --look] | key roll <id>
 {cli} keys
 {cli} give <email> <scope> [--not]
 
@@ -412,7 +412,7 @@ owner), and `{cli} key revoke <id>` withdraws one: from then it is nobody's
 credential, nor is any key made with it, and what each was being told of
 stops. What they applied is stopped, as `{cli} stop` stops it; what it did
 stays done. `--leave` leaves it running with what the key held, and the
-answer lists it. That is of this device and of what was applied since a
+answer lists it. `--look` says what revoking it would stop, and revokes nothing. That is of this device and of what was applied since a
 key was kept with what it applied: an instance applied before then names
 no key, and what a step applied on another device is that device's
 (`{cli} processes` there). `{cli} key roll <id>` gives a key another
@@ -456,6 +456,7 @@ what they held.",
 {cli} inbox --follow [--json]
 {cli} inbox read <line> | inbox read --all
 {cli} inbox unread <line>
+{cli} inbox changes <line>
 {cli} inbox parts <line>
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]

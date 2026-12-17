@@ -9,6 +9,8 @@ pub fn environments() -> String {
 {cli} project environment <project> <env>              one, with its variables
 {cli} project environment <project> <env> add          made
 {cli} project environment <project> <env> remove       taken away, with its variables
+{cli} project environment <project> <env> remove --look   what removing it would stop, and nothing removed
+{cli} project environment <project> <env> secrets      its secrets, set or not, and what each is handed to
 {cli} project environment <project> <env> set K=V... [--agents | --not]
 {cli} project environment <project> <env> unset K...
 {cli} project environment <project> <env> agents K... [--not]

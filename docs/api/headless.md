@@ -87,21 +87,12 @@ Things a person does on purpose that have no command yet, in the order a person 
 
 | Route | What it is for |
 |---|---|
-| `GET /api/credentials/{id}/withdrawing` | What revoking a key would stop, before it is revoked. |
-| `PUT /api/projects/{id}/environments/members` | Who a project's environments as a whole are kept to. |
-| `GET /api/projects/{id}/environments/{environment}/remove` | What removing an environment would stop. |
-| `GET /api/projects/{id}/environments/{environment}/secrets` | An environment's secrets, listed. |
 | `GET /api/code/tests` | A page's hidden tests. |
 | `PUT /api/code/tests` | The same, changed. |
 | `POST /api/packages/create` | A channel opened to make a package with an agent. |
 | `GET /api/bookmarks` | What a bookmarked page said of itself. |
 | `POST /api/bookmarks` | A pasted address made a bookmark. |
 | `POST /api/articles` | A linked article read as plain words. |
-| `GET /api/about` | What the program is, its guides and packages. |
-| `GET /api/about/guides/{name}` | One guide. |
-| `GET /api/releases` | What each release brought. |
-| `POST /api/preview` | Markdown shown as a library page. |
-| `GET /api/inbox/{id}/changes` | The changes an inbox line told of. |
 | `GET /api/machine/file` | A file of a folder of this machine. |
 | `GET /api/projects/{id}/design/versions/{name}` | One named version of a design, whole. |
 | `POST /api/projects/{id}/design/pins` | A comment pinned to a design's frame. |

@@ -10,7 +10,7 @@
 //! pipeline in detail (`stepped`), one's themes and
 //! appearance (`themed`), a request of the API saved (`requestkept`), setups
 //! and starts (`setupkept`), a card among boards (`crossed`), what is said in channels and by the factory's bot
-//! (`spoken`), the factory's own settings set once and one's clock (`factoried`), and elevating
+//! (`spoken`), the factory's own settings set once and one's clock (`factoried`), what is seldom wanted (`seldom`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -59,6 +59,7 @@ pub mod reacted;
 pub mod requestkept;
 pub mod revised;
 pub mod rowed;
+pub mod seldom;
 pub mod setupkept;
 pub mod shown;
 pub mod signins;

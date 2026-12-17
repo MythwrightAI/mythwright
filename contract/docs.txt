@@ -265,6 +265,7 @@ page actions/work.started.md
 page actions/work.turn.md
 page actions/work.worked.md
 page actions/workspace.set_up.md
+page commands/about.md
 page commands/actions.md
 page commands/agent.md
 page commands/apart.md
@@ -819,6 +820,7 @@ page guides/recording.md
 page guides/settings.md
 page guides/stores.md
 page guides/views.md
+page help/about.md
 page help/across.md
 page help/actions.md
 page help/activates.md
