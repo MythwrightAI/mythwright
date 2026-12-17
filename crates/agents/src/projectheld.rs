@@ -215,6 +215,12 @@ impl Agents {
     }
 }
 
+/// Whether what `actor` asked is a person's own asking, which goes on while its project's work is stopped: a person's
+/// (`user:`), and nobody else's, a conductor's among them.
+pub(crate) fn a_persons(actor: &str) -> bool {
+    actor.starts_with("user:")
+}
+
 /// What a turn is about, for a sentence: its card, where its conversation is one's, or its lane's.
 fn about(turn: &TurnInfo) -> String {
     let card = turn.labels.get("card").map(String::as_str).filter(|card| !card.is_empty());

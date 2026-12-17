@@ -98,6 +98,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ),
     ("/api/projects", Door("D8: the list, of the projects opened; one made is its maker's")),
     (
+        "/api/work",
+        Door(
+            "D8: a project named is one whoever asks opens, or it is not there; with none named, the projects opened",
+        ),
+    ),
+    (
         "/api/workspaces",
         Door("D8: a workspace listed to its members and to whoever opens a project in it, with those"),
     ),

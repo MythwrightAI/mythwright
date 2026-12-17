@@ -172,6 +172,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
     ("crates/agents/src/lib.rs", 2, NO_AGENT),
     ("crates/agents/src/present.rs", 1, NO_AGENT),
+    ("crates/agents/src/projectheld.rs", 1, NO_PERSON),
     ("crates/agents/src/removed.rs", 1, NO_AGENT),
     (
         "crates/agents/src/topical.rs",
