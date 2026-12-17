@@ -857,6 +857,10 @@ rests on what a restart does: the project's conductor is halted alone and starte
 - An agent's turn that work asked for is ended and written as queued again (`agents::projectheld`); one a person asked
   for goes on (`turns.person`). No restart is counted.
 - A step waiting to be tried again is taken up as a restart takes it: it waits its time again, with no try spent.
+- A wait counts only the time its project's work went on (`runner::heldtime`): each hold's span is kept with
+  `project.going_on` (`project`/`held_spans`, the last 64), and a wait taken up moves its kept time on by the spans
+  since it began. What is kept is never the moved time, so nothing is moved twice. A step's limit is counted afresh at
+  each try, as over a restart.
 - The services the project started are stopped (`hosting::holding`), their names kept first (`services.held` beside
   the factory's rows), and started again as it goes on; not where the hold says `keeps_services`.
 - A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.

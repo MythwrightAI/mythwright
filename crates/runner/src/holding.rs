@@ -442,7 +442,18 @@ impl Engine {
     }
 
     /// Writes how far a hold has come, and says it, in one write.
-    async fn keep_hold(&self, hold: &Hold, topic: &'static str, mut data: Value) -> Result<()> {
+    async fn keep_hold(&self, hold: &Hold, topic: &'static str, data: Value) -> Result<()> {
+        self.keep_hold_with(hold, topic, data, None).await
+    }
+
+    /// The same, with the spans its work was held kept anew in the same write ([`crate::heldtime`]).
+    async fn keep_hold_with(
+        &self,
+        hold: &Hold,
+        topic: &'static str,
+        mut data: Value,
+        spans: Option<Value>,
+    ) -> Result<()> {
         data["project"] = json!(self.inner.project);
         data["by"] = json!(hold.by);
         data["by_name"] = json!(hold.by_name);
@@ -457,6 +468,9 @@ impl Engine {
             .own
             .write(move |writing| {
                 writing.keep(KEPT.0, KEPT.1, &kept)?;
+                if let Some(spans) = &spans {
+                    writing.keep(crate::heldtime::SPANS.0, crate::heldtime::SPANS.1, spans)?;
+                }
                 writing.say(topic, Source::actor(by), data)
             })
             .await?;
@@ -588,8 +602,10 @@ impl Engine {
         let (since, cut) = (was.since, was.stands == Stands::Held);
         let hold =
             Hold { stands: Stands::GoingOn, by: by.0.into(), by_name: by.1.into(), until: None, ..was };
-        let data = json!({ "held_ms": self.journal().now_ms() - since, "cut": cut });
-        one.keep_hold(&hold, "project.going_on", data).await?;
+        let now = self.journal().now_ms();
+        let data = json!({ "held_ms": now - since, "cut": cut });
+        let spans = one.spans_with(since, now).await;
+        one.keep_hold_with(&hold, "project.going_on", data, Some(spans)).await?;
         Ok(true)
     }
 

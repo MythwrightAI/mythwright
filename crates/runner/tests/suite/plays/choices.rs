@@ -49,7 +49,17 @@ fn asked_once_more(view: &View) -> Value {
     staged(view, &stages, json!({ "end": "done" }))
 }
 
+/// Waits an hour, then one thing more.
+fn waits_an_hour(view: &View) -> Value {
+    let stages = [
+        vec![one("wait", "wait", json!({ "for": "1h" }))],
+        vec![one("after", "test.mark", json!({ "key": "waited-after" }))],
+    ];
+    staged(view, &stages, json!({ "end": "done" }))
+}
+
 pub(super) fn behaviours(shipped: &mut Shipped) {
+    add(shipped, meta("test/waits-an-hour", &["test.mark"], &["done"]), waits_an_hour);
     add(shipped, meta("test/retried", &["test.once", "test.flaky", "test.mark"], &["done"]), retried);
     add(shipped, meta("test/asked-once-more", &["test.once", "test.mark"], &["done"]), asked_once_more);
 }
@@ -266,4 +276,34 @@ async fn start_pressed_while_it_is_being_stopped_cuts_nothing_and_what_waited_go
 
 fn rig_request(rig: &Rig, source: &str) -> runner::Apply {
     runner::Apply { project: Some(HELD.into()), ..rig.request(source, json!({})) }
+}
+
+#[tokio::test]
+async fn a_wait_counts_only_the_time_its_projects_work_went_on() {
+    if !several() {
+        return;
+    }
+    let (rig, _) = rig().await;
+    let applied = rig.engine.apply(rig_request(&rig, "behaviour:test/waits-an-hour@1")).await.unwrap();
+    let waits = rig.event("step.waiting", |event| event.source.step.as_deref() == Some("wait")).await;
+    let first = waits.data["until"].as_i64().unwrap();
+    // A quarter of an hour goes by, and then the work is held for a night.
+    rig.clock.advance(std::time::Duration::from_secs(15 * 60));
+    let since = kernel::Clock::now_ms(&rig.clock);
+    rig.engine.hold(HELD, Hold { since, ..hold(How::Terminate) }).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    rig.clock.advance(std::time::Duration::from_secs(10 * 3600));
+    let mark = rig.mark();
+    rig.engine.start_again(HELD, ("user:ada", "Ada")).await.unwrap();
+    let waits = rig.event("step.waiting", |event| event.seq > mark).await;
+    let held = waits.data["until"].as_i64().unwrap() - first;
+    assert_eq!(
+        held,
+        10 * 3_600_000,
+        "moved on by the night it was held, and three quarters of an hour left of it"
+    );
+    assert_eq!(rig.shared.count("waited-after"), 0);
+    rig.clock.advance(std::time::Duration::from_secs(45 * 60));
+    ok(&rig, applied.run).await;
+    assert_eq!(rig.shared.count("waited-after"), 1);
 }

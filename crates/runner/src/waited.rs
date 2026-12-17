@@ -165,6 +165,8 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
     };
     // When it began, where that is kept.
     let now = saved["from"].as_i64().unwrap_or_else(|| clock.now_ms());
+    // Taken up, rather than begun: what it kept of its times is moved on by what its project's work was held.
+    let taken_up = !saved.is_null();
 
     if let Some(keys) = args.get("ended") {
         if pause.is_some() || pattern.is_some() {
@@ -180,8 +182,8 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
         let cursor = journal::Places::from_kept(&saved["cursor"])
             .or_else(|| journal::Places::from_kept(&saved["placed"]))
             .unwrap_or_else(|| every.now());
-        let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));
-        checkpoint(json!({ "cursor": cursor.kept(), "deadline": deadline })).await?;
+        let (kept, deadline) = until(cx, saved["deadline"].as_i64(), timeout, (now, taken_up)).await;
+        checkpoint(json!({ "cursor": cursor.kept(), "deadline": kept })).await?;
         announce(&call, json!({ "ended": keys, "until": deadline })).await;
         // Its place among the journals is taken before anything is looked
         // at, so that what ends between the look and the listening is heard.
@@ -237,8 +239,13 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
             "`wait` needs `for: <duration>`, `event: <topic>` or `ended: [<name>, ...]`",
         )),
         (Some(pause), None) => {
-            let wake_at = saved["wake_at"].as_i64().unwrap_or(now + pause as i64);
-            checkpoint(json!({ "wake_at": wake_at })).await?;
+            let kept = saved["wake_at"].as_i64().unwrap_or(now + pause as i64);
+            checkpoint(json!({ "wake_at": kept })).await?;
+            // Taken up after its project's work was held, the time held is not counted (decision 0048).
+            let wake_at = match taken_up {
+                true => cx.engine.moved_on(kept, pause).await,
+                false => kept,
+            };
             announce(&call, json!({ "until": wake_at })).await;
             // Until the time it kept, and not so long from when the clock
             // was read: the clock may have moved while it said so.
@@ -289,7 +296,7 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 now
             };
             let cursor = journal::Places::from_kept(&saved["cursor"]).unwrap_or_else(begun);
-            let deadline = saved["deadline"].as_i64().or(timeout.map(|timeout| now + timeout as i64));
+            let (kept, deadline) = until(cx, saved["deadline"].as_i64(), timeout, (now, !saved.is_null())).await;
             // What it is to say once it is listening: something asked, whose
             // answer is what is waited for. Said after the wait has its
             // place in the journal, so the answer cannot come too soon to
@@ -317,7 +324,7 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
             // step of this run said that topic after the wait took its
             // place. So it is asked once, however the wait was interrupted.
             let taken_up = !saved["cursor"].is_null();
-            checkpoint(json!({ "cursor": cursor.kept(), "deadline": deadline })).await?;
+            checkpoint(json!({ "cursor": cursor.kept(), "deadline": kept })).await?;
             announce(&call, json!({ "event": pattern, "until": deadline })).await;
             let filter = match args.get("where").and_then(Value::as_str) {
                 Some(text) => Some(
@@ -518,4 +525,20 @@ async fn looked_up(
             "operation": sought.operation,
         })
     }))
+}
+
+/// Until when a wait with `timeout` waits: what it keeps, as it kept it or from `now` where it begins; and that moved on
+/// by the time its project's work was held since it began, where it is `taken_up` (decision 0048). What is kept is
+/// never the time moved on, so that it is never moved twice.
+async fn until(
+    cx: &RunCx,
+    kept: Option<i64>,
+    timeout: Option<u64>,
+    (now, taken_up): (i64, bool),
+) -> (Option<i64>, Option<i64>) {
+    let kept = kept.or(timeout.map(|timeout| now + timeout as i64));
+    match (kept, timeout) {
+        (Some(at), Some(timeout)) if taken_up => (kept, Some(cx.engine.moved_on(at, timeout).await)),
+        _ => (kept, kept),
+    }
 }

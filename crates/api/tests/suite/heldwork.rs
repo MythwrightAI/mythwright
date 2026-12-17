@@ -236,3 +236,39 @@ steps:
     rig.event("project.held", |event| event.seq > mark && event.data["project"] == "shop").await;
     assert!(web().status.is_up() && web().pid == pid, "it goes on");
 }
+
+#[tokio::test]
+async fn every_project_is_stopped_and_started_by_one_press_and_asked_about_first_where_one_has_work_in_hand()
+{
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let (rig, mut held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "bare": true, "set_up": false })).await;
+    let (id, asked) = in_hand(&rig, &mut held).await;
+    let all = |body: Value| rig.call(Method::POST, "/api/work", Some(&rig.token), Some(body));
+
+    let (status, asked_first) = all(json!({ "to": "stopped" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{asked_first}");
+    assert!(asked_first.to_string().contains("Stopping `shop`"), "{asked_first}");
+    let (status, now) = all(json!({ "to": "stopped", "how": "terminate", "wait": true })).await;
+    assert_eq!(status, StatusCode::OK, "{now}");
+    let every = rig.read("/api/work").await;
+    let states: Vec<(String, String)> = every["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["project"].as_str().unwrap().to_string(), one["state"].as_str().unwrap().to_string()))
+        .collect();
+    assert!(states.iter().all(|(_, state)| state == "stopped"), "{states:?}");
+    assert!(states.iter().any(|(project, _)| project == "yard"), "{states:?}");
+
+    let (status, now) = all(json!({ "to": "on" })).await;
+    assert_eq!(status, StatusCode::OK, "{now}");
+    held.until_asked("work", 2).await;
+    held.work();
+    moved(&rig, &id, "review", asked).await;
+    let every = rig.read("/api/work").await;
+    assert!(every["projects"].as_array().unwrap().iter().all(|one| one["state"] == "on"), "{every}");
+}
