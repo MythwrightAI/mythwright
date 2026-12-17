@@ -329,6 +329,8 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("judge/way.md"),
     shipped!("merge/behind-more.md"),
     shipped!("merge/behind.md"),
+    shipped!("merge/behind-unmarked.md"),
+    shipped!("merge/unmarked.md"),
     shipped!("merge/conflict.md"),
     shipped!("merge/fix-body.md"),
     shipped!("merge/fix-title.md"),

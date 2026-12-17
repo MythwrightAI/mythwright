@@ -1,0 +1,1 @@
+${files} clashed and cannot be marked: git does not merge it line by line, or one side took it away, so nothing in it says so. Write each as it is to be (the project's is `git show MERGE_HEAD:<file>`, yours `git show HEAD:<file>`), or take it away where that is what is to be; where it is to stay as it is, leave it, and a person says so.

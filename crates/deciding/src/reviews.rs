@@ -236,6 +236,9 @@ pub struct Verdict {
     /// into the item's where it was worked, and these files conflict.
     pub begun: bool,
     pub files: Vec<String>,
+    /// Of those, the ones git could not mark, each as it is named: nothing
+    /// in them says that they clashed.
+    pub unmarked: Vec<String>,
     /// How many of those files are named, git naming the rest: [`NAMED`]
     /// where nothing is said (0).
     pub named: i64,
@@ -401,16 +404,34 @@ pub const NAMED: usize = 20;
 /// of `merge/behind.md`, as `tell` tells them.
 fn behind(asked: &Verdict, tell: Teller<'_>) -> String {
     let named = usize::try_from(asked.named).ok().filter(|named| *named > 0).unwrap_or(NAMED);
-    let mut files = asked.files.iter().take(named).map(String::as_str).collect::<Vec<_>>().join(", ");
-    if asked.files.len() > named {
-        let more = (asked.files.len() - named).to_string();
+    // A file git could not mark is named as it is in `unmarked`, and said apart from those it marked.
+    let unmarked =
+        |file: &str| asked.unmarked.iter().any(|one| one == file || one.starts_with(&format!("{file} (")));
+    let marked: Vec<&str> = asked.files.iter().map(String::as_str).filter(|file| !unmarked(file)).collect();
+    let mut files = marked.iter().take(named).copied().collect::<Vec<_>>().join(", ");
+    if marked.len() > named {
+        let more = (marked.len() - named).to_string();
         files = tell(&prompts::BEHIND_MORE, &[("files", &files), ("more", &more)]);
     }
-    let said = match asked.conflict.trim() {
+    let mut said = match asked.conflict.trim() {
         "" => String::new(),
         conflict => format!(" {}", tell(&prompts::GIT_SAID, &[("conflict", conflict)])),
     };
     let did = if asked.person { "passed" } else { "approved" };
+    if asked.unmarked.is_empty() {
+        return tell(
+            &prompts::BEHIND,
+            &[("did", did), ("item", &asked.item), ("files", &files), ("said", &said)],
+        );
+    }
+    let unmarked = tell(&prompts::UNMARKED, &[("files", &asked.unmarked.join(", "))]);
+    if marked.is_empty() {
+        return tell(
+            &prompts::BEHIND_UNMARKED,
+            &[("did", did), ("item", &asked.item), ("unmarked", &unmarked), ("said", &said)],
+        );
+    }
+    said = format!(" {unmarked}{said}");
     tell(&prompts::BEHIND, &[("did", did), ("item", &asked.item), ("files", &files), ("said", &said)])
 }
 
@@ -621,6 +642,7 @@ pub fn register(registry: &mut Registry) {
         .arg("conflict", T::String, "what was said of a conflict")
         .arg("begun", T::Bool, "where it no longer merged: the project's branch is being merged into the item's where it was worked, for whoever works it")
         .arg("files", T::List, "and the files that conflict there")
+        .arg("unmarked", T::List, "of those, the ones git could not mark (a file it does not merge line by line, or one a side took away), as `place.merge` named them")
         .arg("named", T::Int, "how many of those files are named, git naming the rest; 20, if 0 or not said")
         .arg("by", T::String, "who decided it")
         .arg("words", T::String, "what they said")
@@ -655,6 +677,11 @@ pub fn register(registry: &mut Registry) {
                 begun: flag("begun"),
                 files: args
                     .get("files")
+                    .and_then(Value::as_array)
+                    .map(|files| files.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                    .unwrap_or_default(),
+                unmarked: args
+                    .get("unmarked")
                     .and_then(Value::as_array)
                     .map(|files| files.iter().filter_map(Value::as_str).map(str::to_string).collect())
                     .unwrap_or_default(),

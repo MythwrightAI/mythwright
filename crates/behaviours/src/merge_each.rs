@@ -277,6 +277,12 @@ fn merged(plan: &mut Plan<'_>, by: Option<&str>, merging: &merging::Merging) -> 
     if merging.conflicts_named > 0 {
         asked["named"] = json!(merging.conflicts_named);
     }
+    // Those git could not mark are said as such, where there are any.
+    if let Some(unmarked) =
+        merged.get("unmarked").filter(|one| one.as_array().is_some_and(|all| !all.is_empty()))
+    {
+        asked["unmarked"] = unmarked.clone();
+    }
     let then = plan.needed("then", "review.verdict", asked)?;
     let word = text_at(then, "/word").to_string();
     let mut result = Came {

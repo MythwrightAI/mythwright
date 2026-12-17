@@ -876,6 +876,14 @@ channel says what its agents are held to (`docs/working/channels.md`,
   again as unkept work is). Asked again after a stop, a merge of the
   project's branch as it is now, under way with files to put right, is
   found as it was (`conflicted.rs` in the API suite, both places).
+- **A clash git cannot mark is settled by name.** A file git does not
+  merge line by line (a picture), or one a side took away, holds nothing
+  that says it clashed. `place.merge` names each (`unmarked`), and the
+  worker is told so (`merge/unmarked.md`, `merge/behind-unmarked.md`).
+- `place.keep` reads what git left unmerged before anything is put
+  forward (`crates/places/src/clashed.rs`). Such a file still as the card's
+  branch had it is unsettled, and the work is not kept. A person keeps
+  the card's with `git add` on the file, which leaves it merged.
 - Going back for that is no verdict (`behind` of `review.verdict`, passed
   on by `segments.next` and `std/segments`): the stage keeps it in `back`
   marked `behind` and moves the card with `uncounted`, so neither the

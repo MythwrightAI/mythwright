@@ -117,9 +117,15 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
             Brought::Made => it.note(&format!("{branch} has the project's branch now; it is merged again")),
             Brought::Begun(files) => {
                 let branch = it.branch();
-                return Ok(
-                    json!({ "came": "conflict", "said": said, "why": "", "files": files, "begun": true, "branch": branch }),
-                );
+                // What git could not mark is said as such: nothing in it says that it clashed.
+                let at = it.project.join(it.place());
+                let unmarked: Vec<String> =
+                    super::clashed::unmarkable(it, &at).await?.iter().map(|one| one.named()).collect();
+                let mut came = json!({ "came": "conflict", "said": said, "why": "", "files": files, "begun": true, "branch": branch });
+                if !unmarked.is_empty() {
+                    came["unmarked"] = json!(unmarked);
+                }
+                return Ok(came);
             }
             Brought::Not(why) => {
                 let why = format!(

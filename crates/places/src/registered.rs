@@ -10,7 +10,7 @@ use kernel::{BoxFut, Fields};
 use runner::{ActionResult, Registry};
 
 use super::{
-    Place, Places, changed, checkout, clear, follows, forwarded, gathered, head, keep, make, merged,
+    Place, Places, changed, checkout, clear, follows, forwarded, gathered, head, kept::keep, make, merged,
     reverted, send, taken,
 };
 
@@ -104,6 +104,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("why", "what is in the way, when it is `stuck`; and with `bring`, why the project's branch was not merged into the item's, when it is `conflict` and that is not under way")
             .output("files", "with `bring`, where it is `conflict`: the files that conflict, under way in the item's place")
             .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place")
+            .output("unmarked", "of those files, the ones git could not mark (a file it does not merge line by line, or one a side took away), each as it is named to whoever works the item; left out where there is none")
             .output("was", "where it is `merged`: the commit the project's branch was at before the item's work went in, which `place.follows` is handed as `since`"),
         |it, args| async move { merged::merge(&it, &args).await },
     );

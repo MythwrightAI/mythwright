@@ -623,6 +623,7 @@ the stand-in program (`crates/hosting/standin`).
 | `finish.md` | how work is finished, and how the agent says it (`deciding::finished::told`, `turn.came`'s `checklist`) | `item` `steps` `checked` `step` `done` `later` `not_done` (`step`, `done`, `not_done` needed) |
 | `finish/{later,named,cut,cut-plain,cut-told}.md` | what is checked later; what is asked once its time ran out | `later`; `item` `named`; `item` `said`; none; `checklist` |
 | `merge/{behind,behind-more,git-said,conflict}.md` | where its branch no longer merges (`deciding::reviews`) | `did` `item` `files` `said`; `files` `more`; `conflict`; `did` `item` `conflict` |
+| `merge/{behind-unmarked,unmarked}.md` | where a file that clashed cannot be marked (`deciding::reviews`) | `did` `item` `unmarked` `said`; `files` |
 | `judge/{entry,way,unhidden,unsaid,changed,patch}.md` | each entry a judge is shown (`contested::shown`) | `letter` `way` `key` `unhidden` `said` `changed` `patch`; `way`; none; none; `changed`; `patch` |
 | `working/regiven.md` | a card given to another agent while one was at it (`std/working`, by `text.put`) | none |
 | `page/visualise.md`, `page/visualise/{section,page}.md` | what an agent asked in a reply on a page of a project, which may change records, is told of asking for a picture or a simulation of it, last before the reply (`topics::asked`, `topical.rs`; their `prompt!`s are the topics crate's, listed in agents' `PROMPTS`) | `cli` `page` `title` `on`; `cli` `page` `heading`; `cli` `page` |

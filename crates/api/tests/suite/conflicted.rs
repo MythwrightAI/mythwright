@@ -313,3 +313,115 @@ async fn a_worker_whose_branch_no_longer_merges_is_told_as_many_of_the_files_tha
     let note = back.data["note"].as_str().unwrap();
     assert!(note.contains("what conflicts is marked in CHANGES.md and 1 more (`git diff"), "{note}");
 }
+
+/// A clash in a file git cannot mark (a picture both sides made) is not taken for put right while nobody touched it:
+/// the person's file is never lost unsaid. The analysts' play, taken in as it was written.
+#[tokio::test]
+async fn a_clash_in_a_file_that_cannot_be_marked_is_not_taken_for_put_right_when_nobody_touched_it() {
+    let writes = crate::standin::argv(&[
+        "read",
+        "where",
+        "is under way for you",
+        "(",
+        "say",
+        "I looked at it.",
+        ")",
+        "write",
+        ".gitattributes",
+        "logo.png binary",
+        "write",
+        "logo.png",
+        "the picture as the card made it",
+        "say",
+        "I made a picture.",
+    ]);
+    let (rig, at) = rig_told(move |config| {
+        config.adapters.retain(|(name, _)| name != "writer");
+        config.adapters.push(("writer".into(), writes));
+    })
+    .await;
+    let pipe = hold(&at);
+    let dir = shop(&rig, json!({})).await;
+    let id = add(&rig, "Draw a logo", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
+    std::fs::write(dir.join("logo.png"), "the picture a person made meanwhile\n").unwrap();
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "--quiet", "-m", "meanwhile"]);
+    crate::pass(&pipe, 8);
+    let back = rig
+        .event("board.item.moved", |event| event.data["from"] == "review" && event.data["to"] == "doing")
+        .await;
+    let ended = tokio::select! {
+        _ = moved(&rig, &id, "done", back.seq) => "done",
+        _ = rig.event("card.left", |_| true) => "left for a person",
+    };
+    let now = std::fs::read_to_string(dir.join("logo.png")).unwrap();
+    assert!(
+        now.contains("a person made") || ended != "done",
+        "the person's picture was replaced by the card's, and the card is done"
+    );
+    // Whoever works it is told which file it is, and that git could not mark it.
+    let worked = given(&rig, "shop-worker-1").await;
+    assert!(
+        worked.iter().skip(1).any(|asked| asked.contains("logo.png") && asked.contains("cannot be marked")),
+        "{worked:?}"
+    );
+}
+
+/// The same where one side took the file away: a file the card changed that a person removed meanwhile is not taken
+/// for put right as git left it, and the removal is not undone unsaid.
+#[tokio::test]
+async fn a_file_the_card_changed_that_was_taken_away_meanwhile_is_not_taken_for_put_right_when_nobody_touched_it()
+ {
+    let writes = crate::standin::argv(&[
+        "read",
+        "where",
+        "is under way for you",
+        "(",
+        "say",
+        "I looked at it.",
+        ")",
+        "write",
+        "notes.txt",
+        "the notes as the card wrote them",
+        "say",
+        "I wrote the notes.",
+    ]);
+    let (rig, at) = rig_told(move |config| {
+        config.adapters.retain(|(name, _)| name != "writer");
+        config.adapters.push(("writer".into(), writes));
+    })
+    .await;
+    let pipe = hold(&at);
+    let dir = shop(&rig, json!({})).await;
+    std::fs::write(dir.join("notes.txt"), "the notes as they were\n").unwrap();
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "--quiet", "-m", "notes"]);
+    let id = add(&rig, "Write the notes", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    rig.event("agent.turn.started", |event| event.data["slot"] == "shop-reviewer-1").await;
+    git(&dir, &["rm", "--quiet", "notes.txt"]);
+    git(&dir, &["commit", "--quiet", "-m", "meanwhile"]);
+    crate::pass(&pipe, 8);
+    let back = rig
+        .event("board.item.moved", |event| event.data["from"] == "review" && event.data["to"] == "doing")
+        .await;
+    let ended = tokio::select! {
+        _ = moved(&rig, &id, "done", back.seq) => "done",
+        _ = rig.event("card.left", |_| true) => "left for a person",
+    };
+    assert!(
+        !dir.join("notes.txt").exists() || ended != "done",
+        "the notes the person took away are back, and the card is done"
+    );
+    let worked = given(&rig, "shop-worker-1").await;
+    assert!(
+        worked
+            .iter()
+            .skip(1)
+            .any(|asked| asked.contains("notes.txt (one side took it away)")
+                && asked.contains("cannot be marked")),
+        "{worked:?}"
+    );
+}
