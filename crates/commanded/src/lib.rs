@@ -9,7 +9,8 @@
 //! search index (`watched`), a project's telemetry (`telemetried`), a page's past, links and words and a workspace's graph (`revised`), a process and a
 //! pipeline in detail (`stepped`), one's themes and
 //! appearance (`themed`), a request of the API saved (`requestkept`), setups
-//! and starts (`setupkept`), a card among boards (`crossed`), and elevating
+//! and starts (`setupkept`), a card among boards (`crossed`), what is said in channels and by the factory's bot
+//! (`spoken`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -60,6 +61,7 @@ pub mod rowed;
 pub mod setupkept;
 pub mod shown;
 pub mod signins;
+pub mod spoken;
 pub mod stepped;
 pub mod telemetried;
 pub mod themed;

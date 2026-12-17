@@ -116,6 +116,7 @@ pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("belongs") => return crate::workspaces::belongs(client, args).await,
+        Some("running" | "discussing") => return crate::spoken::channel(client, args).await,
         Some("limits") => return limits(client, args).await,
         Some("remove") => {
             let force = if args.has("force") { "?force=true" } else { "" };

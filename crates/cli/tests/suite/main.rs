@@ -19,6 +19,7 @@ mod beside;
 mod beyond;
 mod bot;
 mod bots;
+mod botsaid;
 mod called;
 mod calledoff;
 mod captured;

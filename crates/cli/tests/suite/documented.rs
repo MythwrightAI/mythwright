@@ -471,6 +471,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
     ("project", "workspace"),
     ("board", "history"),
+    // What the factory's bot did lately (`bots history`), beside everything's history (`history`).
+    ("bots", "history"),
     // A file at the tip of a card's branch (`board file`), as its review shows it, beside a project's files (`file`).
     ("board", "file"),
     ("channel", "docs"),

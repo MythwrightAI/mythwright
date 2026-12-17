@@ -83,16 +83,6 @@ A named command reaches the same end by another route, or on this machine.
 
 Things a person does on purpose that have no command yet, in the order a person would want them.
 
-### 13. Channels and attachments
-
-| Route | What it is for |
-|---|---|
-| `POST /api/attachments/{id}/project` | An attachment kept as a project's file. |
-| `GET /api/channels/{id}/running` | What runs and posts in a channel. |
-| `GET /api/channels/{id}/discussing` | How a channel's discussions go. |
-| `GET /api/system/speaker/history` | What the factory's bot did lately. |
-| `PUT /api/system/speaker/holds` | What the factory's bot may do at most. |
-
 ### 14. Factory settings set once
 
 | Route | What it is for |

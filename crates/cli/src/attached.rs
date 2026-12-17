@@ -89,6 +89,10 @@ pub async fn record(client: &Client, args: &Args, doing: &str) -> Result<(), Str
 /// message, written to standard output or to a file; and `attachment remove
 /// <message> <id>`, which takes it off a message.
 pub async fn attachment(client: &Client, args: &Args) -> Result<(), String> {
+    // `attachment keep <id> <project> <path>`: a copy kept as a project's file.
+    if args.word(1) == Some("keep") {
+        return commanded::spoken::keep(client, args).await;
+    }
     // `attachment remove <message> <id>`: taken off the message, a copy into the Trash (card 1067).
     if args.word(1) == Some("remove") {
         let (message, id) =

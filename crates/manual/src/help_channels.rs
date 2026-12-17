@@ -22,9 +22,10 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} channel belongs <name> --project P | --workspace W
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
+{cli} channel running <channel> | channel discussing <channel>
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
 {cli} post <channel> <message...>|- [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
-{cli} attachment remove <message> <id>
+{cli} attachment remove <message> <id> | attachment keep <id> <project> <path>
 
 `{cli} post` says something in a channel, with whatever is attached to it
 (`--attach`, once for each file). `--thread <message>` says it under that
@@ -52,6 +53,13 @@ to be there, with Restore for whoever may give it back.
 `{cli} attachment remove <message> <id>` takes something off a message,
 for whoever said it or manages the channel, which says what was taken off
 and by whom; a file of a project stays, a copy goes to the Trash.
+`{cli} attachment keep <id> <project> <path>` writes a copy attached to a
+message among the project's files, at that path, and the message names
+that file from then on.
+`{cli} channel running` says what runs and posts in a channel, each process
+with its blueprint, for whoever may read what is applied; `channel
+discussing` says who takes part in its discussions, what begins one, and
+each discussion open there.
 
 `--mark` says what the message is, where the channel's agents talk things
 over (`std/discuss`): `plan`, a plan or proposal of an agent's, which the
