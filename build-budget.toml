@@ -655,7 +655,16 @@ command_runs = 29
 command_done = 681
 command_writes = 225
 command_commits = 225
-command_frames = 1036
+# Raised from 1036 to 1108 on 2026-12-17: the test failed 17 of 120 runs crowded (four at once on two processors)
+# at release 9e3b4eefd on this figure alone, at 1042 to 1055, with every other figure under its own. 24 runs more,
+# each card's new frames read from the log's frame headers and named by table with SQLite's `dbstat`, came to 1001
+# to 1051 frames over 202 to 204 commits of the project's log, the same writes, events and runs each time. What
+# spreads is where the same rows fall on 2 KB pages: the steps table (243 to 274 frames, its rows a few KB that
+# spill to further pages), the events' topic index (76 to 96, which splits in whichever card's moment it fills)
+# and page 1 (62 to 68, written as the file grows). The command card is the third card of the test, on a fuller
+# file, and splits more of the topic index than the plain card does (92 frames to 78, with four events more).
+# Five in a hundred over the most seen (1055), rounded up, as this file's rule says.
+command_frames = 1108
 command_decided = 36600
 council_events = 350
 council_stored = 98
