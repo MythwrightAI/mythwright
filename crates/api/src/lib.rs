@@ -58,6 +58,8 @@ pub use hosting::Walls;
 /// How a refusal is answered, which `resources` answers alike (`resources::Refused`, held so by the API suite's `refused_alike.rs`).
 pub use http::ApiError;
 pub use people::callers;
+/// The same HTTP routes the node serves, for callers that drive the response body in process.
+pub use routes::router;
 pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
 // What is served beside the API's routes, and what every request is held
