@@ -200,9 +200,34 @@ pub fn shape(contract: &Contract, data: &Map<String, Value>) -> Shaped {
 
 /// The same, a field kept hashed hashed with `key`, the project's (card 1206, T6).
 pub fn shape_keyed(contract: &Contract, data: &Map<String, Value>, key: Option<&[u8]>) -> Shaped {
+    shaped(contract, data, &Map::new(), key)
+}
+
+/// [`shape`], with what the daemon recorded of the event (`recorded`, by the parts of
+/// [`super::EVENT_PARTS`]) for each field that reads the event (`event = "actor"`) in place of what came: so who said
+/// it is what was recorded, whatever what it carries says (card 1637). A field that reads a part not recorded is left
+/// out, as one that reads nothing of what came is.
+pub fn shape_recorded(
+    contract: &Contract,
+    data: &Map<String, Value>,
+    recorded: &Map<String, Value>,
+) -> Shaped {
+    shaped(contract, data, recorded, None)
+}
+
+fn shaped(
+    contract: &Contract,
+    data: &Map<String, Value>,
+    recorded: &Map<String, Value>,
+    key: Option<&[u8]>,
+) -> Shaped {
     let mut shaped = Shaped::default();
     for field in &contract.fields {
-        let Some(value) = at(data, &field.from).filter(|value| said(value)) else { continue };
+        let found = match field.event.as_str() {
+            "" => at(data, &field.from),
+            part => recorded.get(part),
+        };
+        let Some(value) = found.filter(|value| said(value)) else { continue };
         let changed = match Change::read(&field.change) {
             _ if field.change.is_empty() => Ok(value.clone()),
             Ok(change) => change.apply(value.clone(), key),

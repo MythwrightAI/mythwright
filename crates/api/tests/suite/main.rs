@@ -227,6 +227,7 @@ pub use fileholders::holding;
 mod filled;
 mod filledcounted;
 mod filledkept;
+mod filledpaused;
 mod filledrounds;
 mod filtered;
 mod finishing;

@@ -112,6 +112,7 @@ as a text's was:
 | `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `keeper`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
 | `process_name` | What each of its processes is called where a person sees it (`${params.pipeline}`), filled from its settings as each is read (`Engine::process_name_of`, the API's `process_name`), so a process running is named as the blueprint says now; none, its blueprint and key (card 901) | none |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
+| `hears[].paused` | A handler paused by a condition of the settings (`params.paused`): it takes nothing and keeps its place, so applied again with it not holding it is handed what was said meanwhile | none |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
 it ends; what a text's `needs` ordered a behaviour orders by deciding the

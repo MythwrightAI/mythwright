@@ -706,13 +706,28 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   pipeline by its name and its topic; its process is called by that name,
   `process_name`), and since 3 a `std/synced` given the pipeline by its
   name and its row as `row` (2 gave it the row as `pipeline`, which an
-  instance begun so keeps), stops it when paused or removed and starts it
-  again when the contract changes. A `std/fill` hears its contract's topic
+  instance begun so keeps), keeps it paused when paused, stops it when
+  removed and starts it again when the contract changes. A `std/fill` hears its contract's topic
   (`on: "${params.topic}"`, `outside: true`: the runner fills a setting in
   what an outside handler hears, `runner`'s `trigger/heard.rs`, and
   only to a topic that may be said from outside). A door's write of `fills`
   is answered once the keeper took it and the child it started has begun
   to listen, so what is said next is heard.
+- **Paused, a fill keeps its place** (card 1637; `std/fills` 5, `std/fill`
+  6). The keeper applies a paused pipeline's `std/fill` again with
+  `paused: true` rather than stopping it (`fill.contracts` says `paused`).
+  Its handler says `paused: "params.paused"`, so it takes nothing and its
+  place stays (`runner`'s `trigger/paused.rs`). Turned on, it is applied
+  again without it, and its rounds take what was said meanwhile, in order.
+  A pipeline removed is stopped; set again, it is another, begun from then.
+  A paused fill does not hold its table: one whose every handler is paused
+  (`Engine::is_paused`) is passed over as a table is removed, and turned on
+  it makes the table again. The API suite's `filledpaused.rs` plays these.
+- **Who said it**: a field may say `event = "actor"` in place of `from`
+  (`typed::contract::EVENT_PARTS`). `fill.shape` reads it from the event
+  the round's run began with (`settings::fills::recorded`), never from
+  what it was handed, so an event cannot say its own sayer. Only a round
+  of one event has it; a contract of `items` is refused it.
 - A **round** is one run of a `std/fill` (`on.heard`): `fill.contract`
   (the contract, checked against the table it fills: each field there
   and of its kind, `contract::fits_table`; as it is set, `Fills::set`,

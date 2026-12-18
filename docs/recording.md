@@ -202,7 +202,8 @@ the column first, and so is a column the table needs that no field writes),
 and is the pipeline's next version,
 kept with who made it. What is said from then is kept the new way, and the
 rows already there stay as they were written. `mw pipeline pause` fills
-nothing while it is paused. A rule of your own for another kind of thing
+nothing while it is paused, and `mw pipeline on` fills what was said
+meanwhile, in order, then goes on. A rule of your own for another kind of thing
 is a contract of the same shape: a topic, a table, and its fields; with a
 blueprint of your own for what the list of changes cannot say
 (`[shape]`, which is handed what came as `data` and gives back `data`, or

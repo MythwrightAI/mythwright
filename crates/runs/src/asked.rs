@@ -498,6 +498,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         debounce_ms: hears.debounce.as_ref().and_then(millis),
         outside: hears.outside,
         turn: hears.turn.clone(),
+        paused: hears.paused.clone().filter(|paused| !paused.trim().is_empty()),
         flow,
     }
 }

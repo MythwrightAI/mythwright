@@ -28,7 +28,7 @@ pub mod picked;
 mod reading;
 pub mod retained;
 
-pub use changing::{Change, shape, shape_keyed, took, waited};
+pub use changing::{Change, shape, shape_keyed, shape_recorded, took, waited};
 pub use looked::Looked;
 pub use picked::{Condition, MOST_CONDITIONS, Picked, picks};
 pub use reading::{read, read_held};
@@ -68,6 +68,10 @@ pub const MOST_FIELDS: usize = 200;
 /// The most items one event of a list of items carries, as the OpenTelemetry routes split a request (card 951): one
 /// window of a write, so that a pipeline writes such an event as one.
 pub const MOST_ITEMS: usize = 1_000;
+
+/// What a field may read of an event as the daemon recorded it (`event = "actor"`), beside what it carries: who said
+/// it, as the event's source says (`person:ada`, an agent, a key's device), which nothing that says it can set.
+pub const EVENT_PARTS: [&str; 1] = ["actor"];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Contract {
@@ -193,7 +197,12 @@ impl Default for Sync {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Filled {
     /// What it is read from: a name of what came, `a.b` for one inside another.
+    #[serde(default)]
     pub from: String,
+    /// What it is read from in place of `from`, of the event as the daemon recorded it, never of what it carries:
+    /// one of [`EVENT_PARTS`] (`actor`, who said it). Only of a pipeline that fills from an event (card 1637).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub event: String,
     /// The table's field it is written to.
     pub to: String,
     pub kind: String,
@@ -398,8 +407,23 @@ pub fn check(contract: &Contract) -> Vec<String> {
         } else {
             format!("the field `{}`", field.to)
         };
-        if field.from.is_empty() {
-            wrong.push(format!("{named} says no `from`: what it is read from"));
+        match (field.from.is_empty(), field.event.as_str()) {
+            (true, "") => wrong.push(format!("{named} says no `from`: what it is read from")),
+            (false, "") => {}
+            (false, _) => wrong.push(format!(
+                "{named} says `from` and `event`: it is read from what came, or from the event as it was recorded"
+            )),
+            (true, part) if !EVENT_PARTS.contains(&part) => wrong.push(format!(
+                "{named} reads `{part}` of the event, which is none of what the daemon records of one: {}",
+                EVENT_PARTS.join(", ")
+            )),
+            (true, _) if contract.source.kind != "event" || !contract.source.items.is_empty() => {
+                wrong.push(format!(
+                    "{named} reads the event as it was recorded, which only a pipeline that fills a row from each \
+                     event has (`[source] kind = \"event\"`, with no `items`)"
+                ))
+            }
+            (true, _) => {}
         }
         if field.to.is_empty() {
             wrong.push(format!("{named} says no `to`: the table's field it is written to"));
@@ -538,8 +562,11 @@ pub fn render(contract: &Contract) -> String {
     }
     for field in &contract.fields {
         out.push_str(&format!(
-            "\n[[fields]]\nfrom = {}\nto = {}\nkind = {}\n",
-            quoted(&field.from),
+            "\n[[fields]]\n{}\nto = {}\nkind = {}\n",
+            match field.event.as_str() {
+                "" => format!("from = {}", quoted(&field.from)),
+                part => format!("event = {}", quoted(part)),
+            },
             quoted(&field.to),
             quoted(&field.kind)
         ));

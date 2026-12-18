@@ -251,6 +251,13 @@ happens when the daemon stops in the middle of any of this is in
   what it has begun for each card is its own `had` list). Not built: giving a
   handler whose `for:` changed a fresh place, written with the text
   (`Taken::places`); `crates/api/tests/suite/comings.rs` says when it is.
+- A handler may be paused by its instance's settings (`hears[].paused`, a
+  condition such as `params.paused`, asked as it begins to listen:
+  `trigger/paused.rs`). Paused, it takes nothing, owes nothing to whoever
+  waits for its hearers or takes turns with it, and its place stays.
+  Applied again with the condition not holding, the handler of its name
+  goes on from that place, handed what was said meanwhile in order. Stopping
+  an instance and starting another of its name instead begins from then.
 - **Whoever wrote something may wait for its hearers** (`Engine::handled`,
   `delivery::Delivery::done_with`): each handler's waiter says, as it
   comes back for more (`Inbox::rest`), the last event it has done with

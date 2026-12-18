@@ -178,6 +178,7 @@ fn fields(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Filled> {
             let named = format!("field {}'s `{key}`", at + 1);
             match key.as_str() {
                 "from" => field.from = words(value, &named, wrong),
+                "event" => field.event = words(value, &named, wrong),
                 "to" => field.to = words(value, &named, wrong),
                 "kind" => field.kind = words(value, &named, wrong),
                 "change" => field.change = words(value, &named, wrong),
@@ -213,8 +214,8 @@ fn fields(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Filled> {
                     _ => wrong.push(format!("{named} is words for each option: `{key} = {{ c = \"processors 16-23\" }}`")),
                 },
                 other => wrong.push(format!(
-                    "field {}'s `{other}` is no part of a field, which says from, to, kind, of, change, colours, \
-                     description, descriptions and labels",
+                    "field {}'s `{other}` is no part of a field, which says from (or event), to, kind, of, change, \
+                     colours, description, descriptions and labels",
                     at + 1
                 )),
             }

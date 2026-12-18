@@ -292,9 +292,25 @@ fn hears(value: &Value) -> Result<Value, String> {
         None | Some(Value::Null) => None,
         Some(poll) => Some(polled(&on, poll)?),
     };
+    // A condition of its settings under which it is paused, keeping its place (`params.paused`), read as it would be.
+    let paused = match value.get("paused") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(paused)) if !paused.trim().is_empty() => {
+            runs::holes::Cond::parse(paused).map_err(|unread| {
+                format!("what it hears of `{on}` is paused by `{paused}`, which cannot be read: {unread}")
+            })?;
+            Some(paused.clone())
+        }
+        Some(other) => {
+            return Err(format!(
+                "what it hears of `{on}` is paused by {other}, where that is a condition of its settings, as \
+                 `params.paused`"
+            ));
+        }
+    };
     Ok(json!({
         "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside, "name": name,
-        "poll": poll,
+        "poll": poll, "paused": paused,
     }))
 }
 

@@ -288,6 +288,10 @@ pub struct Trigger {
     /// others beside them. None where the handler handles one event at a
     /// time, whatever it is of.
     pub turn: Option<String>,
+    /// A condition of its instance's settings under which it takes nothing
+    /// and its place stays where it is (`params.paused`), asked as it begins
+    /// to listen: so it goes on from there once applied with it not holding.
+    pub paused: Option<String>,
     pub flow: Flow,
 }
 

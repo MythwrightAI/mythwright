@@ -261,7 +261,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         .idempotent()
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
-    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not); a retention pipeline's, when it keeps its table (`retained`, empty where it is paused)");
+    .output("contracts", "each: its row's id, its name, whether it runs or is paused (`paused`: what hears its event is kept, paused), the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not); a retention pipeline's, when it keeps its table (`retained`, empty where it is paused)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
@@ -290,7 +290,9 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 });
                 let says = if retained.is_some() { String::new() } else { says };
                 let runs = on(&row) && says.is_empty() && !once && retained.is_none();
-                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says });
+                // Paused, what hears its event is kept paused where it is, so that turned on it fills what it missed.
+                let paused = !on(&row) && says.is_empty() && !once && retained.is_none() && synced.is_none();
+                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "paused": paused, "topic": topic, "says": says });
                 if let Some(synced) = synced {
                     one["synced"] = json!(synced);
                 }
@@ -328,13 +330,32 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
                     .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
             let data = args.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
-            let mut shaped = contract::shape(&contract, &data);
+            let recorded = match contract.fields.iter().any(|field| !field.event.is_empty()) {
+                true => recorded(&cx).await?,
+                false => Map::new(),
+            };
+            let mut shaped = contract::shape_recorded(&contract, &data, &recorded);
             if let Some(project) = project {
                 kept_by_table(&studio, &project, &contract, &mut shaped, &by).await?;
             }
             Ok(json!(shaped))
         })
     });
+}
+
+/// What the daemon recorded of the event the round's run began with, by the parts a field may read of it
+/// (`contract::EVENT_PARTS`): read from the run, never from what the round was handed, so what an event carries cannot
+/// say who said it. Nothing where the step is asked outside a round.
+async fn recorded(cx: &runner::ActionCx) -> std::result::Result<Map<String, Value>, ActionError> {
+    let mut recorded = Map::new();
+    if cx.run().is_empty() {
+        return Ok(recorded);
+    }
+    let run = cx.engine().run(cx.run()).await?;
+    if let Some(actor) = run.event.pointer("/source/actor").filter(|actor| actor.is_string()) {
+        recorded.insert("actor".into(), actor.clone());
+    }
+    Ok(recorded)
 }
 
 /// The door to a project's pipelines that fill a table.
@@ -513,7 +534,8 @@ impl Fills {
     }
 
     /// Switches a pipeline on, or pauses it: nothing is filled by it while
-    /// it is paused, and what is said meanwhile is not filled after.
+    /// it is paused, and what is said meanwhile is filled once it is on
+    /// again, in order (card 1637).
     pub async fn switch(&self, project: &str, name: &str, now: bool, by: &Principal) -> Result<Record> {
         by.require("blueprints:run")?;
         let row = self.row(project, name, by).await?;

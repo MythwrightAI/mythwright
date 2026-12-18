@@ -46,6 +46,7 @@ mod at;
 mod before;
 mod heard;
 mod held;
+mod paused;
 mod places;
 mod polled;
 mod started;
@@ -317,7 +318,7 @@ struct Handler {
 impl Handler {
     async fn run(mut self, unfinished: Vec<RunInfo>) {
         let _ends = Ends { written: self.written.clone(), nth: self.nth };
-        if self.took_over().await && self.take_up(unfinished).await {
+        if self.took_over().await && self.take_up(unfinished).await && !self.paused().await {
             match self.trigger.source.clone() {
                 TriggerSource::Event(pattern) => match self.heard(&pattern) {
                     Ok(pattern) => self.follow(&pattern).await,

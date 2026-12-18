@@ -91,7 +91,10 @@ shown wherever the option is read while the row keeps its word. A table keeps ea
 by dashes, and so is a value that came: `daemon with a page` is kept as
 `daemon-with-a-page`, said however it is written; two options a table would
 keep as one, or one with no letter or digit, are refused. A record or records
-says the table it names (`of = \"board\"`). A date is a day (`2026-11-30`) or
+says the table it names (`of = \"board\"`). A field of a pipeline that fills a row
+from each event may say `event = \"actor\"` in place of `from`: who said the event,
+as the factory recorded it (`person:ada`, an agent, a key's device), never what
+the event carries. A date is a day (`2026-11-30`) or
 a day with its time and zone (`2026-12-07T18:17:00+01:00`), which the table
 sorts and charts by. A field that the event does not say is
 not written, so a later event keeps what an earlier one said. A value that does
@@ -221,8 +224,9 @@ Each version is a line of the row's
 history, with who made it, its text before kept (Earlier text). Contracts are
 rows of the project's `fills`, written in its pipelines settings file beside
 its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help settings`).
-`pause` fills nothing while it is paused, and what is said meanwhile is not
-filled after; `remove` puts it in the Trash, its table and rows staying.
+`pause` fills nothing while it is paused, and `on` fills what was said
+meanwhile, in the order it was said, then goes on; `remove` puts it in the Trash,
+its table and rows staying, and set again it fills what is said from then.
 
 `list` shows each that fills with its steps, and what each came to in the last day:
 1 Source (the event, who said it, what it called itself with `--from` and on

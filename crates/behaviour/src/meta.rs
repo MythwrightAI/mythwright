@@ -286,6 +286,12 @@ pub struct Hears {
     /// come for so long.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub debounce: Option<String>,
+    /// A condition of its settings (`params.paused`), asked as it begins to
+    /// listen: where it holds, it takes nothing and its place among the
+    /// events stays where it is, so that applied again with it no longer
+    /// holding it is handed what was said meanwhile, in order (card 1637).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused: Option<String>,
 }
 
 /// An action asked on a timer, for what a behaviour hears by asking.

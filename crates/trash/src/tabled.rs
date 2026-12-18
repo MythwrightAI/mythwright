@@ -154,10 +154,12 @@ impl Trash {
                  {project} \"{pipeline}\"`) or remove it (`{cli} pipeline remove {project} \"{pipeline}\"`) first"
             ));
         }
-        // What declares that it writes the rows itself (`by_hand: false`), and is still at it.
+        // What declares that it writes the rows itself (`by_hand: false`), and is still at it: one paused by its
+        // settings (a pipeline's, paused) writes nothing until it is applied again, and makes the table again then.
         if let (Some(false), Some(owner), Some(engine)) = (table.shown.by_hand, &table.owner, &self.engine)
             && let Ok(keeper) = engine.process(owner).await
             && keeper.status.is_live()
+            && !engine.is_paused(owner).await
         {
             return refused(format!(
                 "the rows of `{name}` are written by the blueprint `{}` (`{owner}`), which declares it with \
