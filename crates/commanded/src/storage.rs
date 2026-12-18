@@ -132,13 +132,13 @@ fn said_whole(said: &Value) -> String {
         };
         out.push(format!("{}: {}{changed}", text(project, "id"), bytes(&project["bytes"])));
         for part in list(&project["parts"]) {
-            out.push(format!("  {:<20} {:>9}", text(part, "says"), bytes(&part["bytes"])));
+            out.push(format!("  {:<52} {:>9}", text(part, "says"), bytes(&part["bytes"])));
             for line in list(&part["lines"]).iter().filter(|line| line["bytes"].as_u64().unwrap_or(0) > 0) {
-                out.push(format!("    {:<46} {:>9}", text(line, "says"), bytes(&line["bytes"])));
+                out.push(format!("    {:<50} {:>9}", text(line, "says"), bytes(&line["bytes"])));
             }
         }
         if let Some(kept) = project["kept"].as_object() {
-            out.push(format!("  {:<20} {:>9}", "Kept from some readers", bytes(&kept["bytes"])));
+            out.push(format!("  {:<52} {:>9}", "Kept from some readers", bytes(&kept["bytes"])));
         }
         if let Some(records) = project["records"].as_str() {
             out.push(format!("  ({records})"));
@@ -148,7 +148,7 @@ fn said_whole(said: &Value) -> String {
         out.push(String::new());
         out.push(format!("The factory's own: {}", bytes(&factory["bytes"])));
         for line in list(&factory["lines"]).iter().filter(|line| line["bytes"].as_u64().unwrap_or(0) > 0) {
-            out.push(format!("    {:<46} {:>9}", text(line, "says"), bytes(&line["bytes"])));
+            out.push(format!("    {:<50} {:>9}", text(line, "says"), bytes(&line["bytes"])));
         }
     }
     out.join("\n")

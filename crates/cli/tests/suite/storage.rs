@@ -24,6 +24,11 @@ async fn storage_counts_first_where_nothing_was_counted_and_says_each_part_in_pl
     assert!(said.contains("The factory's own: "), "the owner manages the factory: {said}");
     assert!(said.contains("The disk at "), "{said}");
 
+    // Every figure ends in the same column, so that they can be read down.
+    let ends: std::collections::BTreeSet<usize> =
+        said.lines().filter(|line| line.starts_with("  ")).map(|line| line.chars().count()).collect();
+    assert_eq!(ends.len(), 1, "the figures end in one column: {said}");
+
     // Asked again at once, the count is the one there was: nothing walks.
     let again = rig.run(&["storage", "count", "shop"]).await.ok();
     assert!(again.starts_with("Counted just now"), "{again}");
