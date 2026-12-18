@@ -70,6 +70,7 @@ pub const SCRIPTED: &[(&str, &[&str])] = &[
     ("std/docs", &["docs"]),
     ("std/fills", &["fills"]),
     ("std/flags", &["flags"]),
+    ("std/handbacks", &["handbacks"]),
     ("std/mockups", &["mockups"]),
     ("std/pipeline", &["triggers"]),
     ("std/requests", &["requests", "responses"]),
