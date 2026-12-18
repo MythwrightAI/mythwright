@@ -256,7 +256,8 @@ strip = "debuginfo"
 
 # Optimised builds for a machine that rebuilds all day. On the old codebase a
 # one-file rebuild of the daemon took 35 s with this instead of 284 s with
-# `release`, for a binary 39% larger. `cargo xtask install` uses it.
+# `release`, for a binary 39% larger. `cargo xtask install --fast` uses it;
+# an install with nothing said builds `release`, as a package does.
 [profile.fast]
 inherits = "release"
 lto = false

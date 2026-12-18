@@ -68,6 +68,14 @@ which leaves with the client.
   page that imports three is answered that it is not there. Mythwright keeping them as files of its own is
   the next step of this decision, and [0005](0005-three-is-the-one-library-the-app-ships-to-pages.md) is to be
   read with it.
+- From 2026-12-18 (card mythwright-1644, the owner's word), the client beside the repository is Mythwright client,
+  drawn by moonglass, in a folder called `<id>-client`. `cargo xtask install` and `package` build and take it
+  there, `--desktop` builds the window there, and a daemon run from its checkout serves its `dist`. The classic
+  client is installed only by naming it (`--client ../<id>-classic-client`) while the owner still uses it. Where
+  this decision's bullets say the classic client, read the client beside the repository.
+- The notices a package carries still read what the client bundles from the classic client's build
+  (`node build.mjs --notices`), which Mythwright client's build does not yet say: until it does, a package made
+  with it is made with the classic client's notices.
 
 ## Where it lives
 

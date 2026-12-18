@@ -23,7 +23,7 @@ use crate::sha256;
 
 /// The crates that are the programs a package holds (`packing.rs` says
 /// what each is called in one): the daemon and command. The window is the
-/// classic client's, which a package carries where it is beside (decision 0050).
+/// client's, which a package carries where it is beside (decision 0050).
 pub const PROGRAMS: [&str; 1] = ["cli"];
 
 /// One `[[package]]` of a lock.

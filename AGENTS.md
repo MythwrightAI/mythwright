@@ -25,7 +25,7 @@ Mythwright is a runtime for software factories, which a person runs on
 their own machine: a daemon that keeps their projects, boards, channels and agents, its
 API, and one command, `mw`, that does everything the API does. It ships
 no client: a client is a program of its own put beside it (`mw help
-client`), such as the classic client, a repository of its own kept
+client`), such as Mythwright client, a repository of its own kept
 beside this one. It sends nothing anywhere by itself. The agents it runs
 are command-line agents the person already has, run as them and signed
 in as them. [README.md](README.md) says what it is and what it needs;
@@ -45,7 +45,7 @@ been tried where). You need Rust, which
 `rustup` fetches at the version `rust-toolchain.toml` pins, and a C
 compiler (`cc`), which two of the libraries it is built from are compiled
 with. A fleet needs `git` to work cards. A client beside it needs what
-that client needs (the classic client, Node 22.18 or newer).
+that client needs (Mythwright client, Node and its `npm ci` done).
 
 On Linux and macOS, from the top of the repository:
 
@@ -53,15 +53,18 @@ On Linux and macOS, from the top of the repository:
 cargo xtask install
 ```
 
-That builds everything and puts a copy of the program in
-`~/.local/lib/mythwright` and the command `mw` in `~/.local/bin`; it says
-so if that folder is not on the `PATH`. Where the classic client's
-repository is beside this one (`../mythwright-classic-client`, with its
-`npm install` done), it is built and installed with it; `--client DIR`
-names another, and with none the install says so and leaves whatever
+That builds everything as a release does and puts a copy of the program
+in `~/.local/lib/mythwright` and the command `mw` in `~/.local/bin`; it
+says so if that folder is not on the `PATH`. Its link takes about five
+minutes after any change; `--fast` builds a program larger and slower to
+start, for a machine that installs all day (`cargo xtask install --help`).
+Where the client's repository is beside this one (`../mythwright-client`,
+with its `npm ci` done), it is built and installed with it; `--client DIR`
+names another (the classic client, `../mythwright-classic-client`, while
+it is still used), and with none the install says so and leaves whatever
 client was installed before. `cargo xtask install --desktop` also builds
-the window from the classic client's repository (on Linux it needs
-WebKitGTK 4.1 from the system).
+the window from the client's repository (on Linux it needs WebKitGTK 4.1
+from the system).
 
 On Windows, in PowerShell, from the top of the repository:
 
@@ -405,8 +408,8 @@ Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
 
 A program run from where cargo built it (`target/debug/factory`) reads
-this checkout's packages, and the classic client built beside the
-checkout where there is one. An installed copy uses
+this checkout's packages, and the client built beside the checkout
+(`../mythwright-client`) where there is one. An installed copy uses
 what is built into it. To try a change, run a second factory from the
 checkout with its own profile and data (`target/debug/factory up
 --profile dev1`), and never against somebody's factory in use.

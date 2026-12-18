@@ -19,7 +19,7 @@ claim, is kept in [the archive](archive/status-history.md).
 - Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
 - Read a project's repository (`mw project git <project>`, or a client's Git page); with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
 - Keep a board's cards in sync with a Jira project's issues or a Notion database's pages, or with a tracker of your own written from [an example](../examples/tracker).
-- Use it from a terminal, or with the classic client beside it in a browser or a window of its own, with a theme of your own.
+- Use it from a terminal, or with a client beside it in a browser or a window of its own, with a theme of your own.
 
 ## Known limitations
 

@@ -31,14 +31,19 @@
 //!                              none is named
 //! cargo xtask changes [--since <ref-or-date>]
 //!                              how many commits needed a rebuild, week by week
-//! cargo xtask install [--desktop] [--client DIR] [--to DIR] [--bin DIR]
-//!                              build it, put a copy in a folder of its own
-//!                              and the command on your PATH, with the
-//!                              classic client built beside the repository
-//!                              (or the one --client names) where there is
-//!                              one, since the product ships none; with
-//!                              --desktop, the window too, and on Linux
-//!                              its entry in the desktop's menu
+//! cargo xtask install [--fast] [--desktop] [--client DIR] [--to DIR] [--bin DIR]
+//!                              build it as it ships (`release`: a link of
+//!                              about 5 minutes after any change), put a
+//!                              copy in a folder of its own and the command
+//!                              on your PATH, with the client built beside
+//!                              the repository (`<id>-client`, or the one
+//!                              --client names) where there is one, since
+//!                              the product ships none; with --desktop, the
+//!                              window too, and on Linux its entry in the
+//!                              desktop's menu; with --fast, the `fast`
+//!                              profile, larger and slower to start, for a
+//!                              machine that installs all day; --help says
+//!                              each
 //! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build]
 //!                              a factory of its own installed again and
 //!                              started again while agents work behind
@@ -217,7 +222,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--fast | --profile NAME] [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--help] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }

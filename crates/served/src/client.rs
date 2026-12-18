@@ -149,22 +149,23 @@ pub async fn watch(client: &Client, journal: &Journal, files: &Watch) {
     }
 }
 
-/// The folder a client of the product is kept in beside its repository: the
-/// classic client (a repository of its own, since the product ships none),
-/// whose build is in `dist` there.
-pub fn classic_folder() -> String {
-    format!("{}-classic-client", brand::ID)
+/// The folder a client of the product is kept in beside its repository,
+/// `<id>-client` (a repository of its own, since the product ships none),
+/// whose build is in `dist` there. The classic client, while it is still
+/// used, is served by naming it (`--ui`) or installed by naming it.
+pub fn client_folder() -> String {
+    format!("{}-client", brand::ID)
 }
 
 /// Where the client's files are: where the node was told, else beside the
 /// program (where an install puts the client it found), else, for a
-/// program run from the checkout it was built in, the classic client built
-/// beside that checkout. A copy of the program anywhere else never looks in
+/// program run from the checkout it was built in, the client built beside
+/// that checkout (`client_folder`). A copy of the program anywhere else never looks in
 /// a checkout ((`folders::place`)). The product itself ships no client.
 pub fn locate(configured: Option<&Path>) -> Option<PathBuf> {
     let beside = folders::place::program_dir().map(|dir| dir.join("ui"));
     let checkout = folders::place::checkout()
-        .and_then(|root| root.parent().map(|above| above.join(classic_folder()).join("dist")));
+        .and_then(|root| root.parent().map(|above| above.join(client_folder()).join("dist")));
     configured
         .map(Path::to_path_buf)
         .into_iter()
@@ -176,18 +177,18 @@ pub fn locate(configured: Option<&Path>) -> Option<PathBuf> {
 /// Why there is no client, and what to do about it: which differs for a
 /// program run from its checkout and a copy on its own.
 fn no_client() -> String {
-    let classic = classic_folder();
+    let client = client_folder();
     if folders::place::checkout().is_some() {
         format!(
-            "the product ships none, and no client is built beside this repository. Put the classic client \
-             in a folder called <code>{classic}</code> beside it, run <code>npm install &amp;&amp; npm run \
-             build</code> there, then reload."
+            "the product ships none, and no client is built beside this repository. Put the client in a \
+             folder called <code>{client}</code> beside it, run <code>npm ci &amp;&amp; npm run build</code> \
+             there, then reload."
         )
     } else {
         format!(
             "the product ships none, and a copy serves the client that is in a folder called <code>ui</code> \
-             beside it. Put the classic client (<code>{classic}</code>) beside the repository and install \
-             again, or start the daemon with <code>--ui</code> and where a client is built."
+             beside it. Put the client (<code>{client}</code>) beside the repository and install again, or \
+             start the daemon with <code>--ui</code> and where a client is built."
         )
     }
 }

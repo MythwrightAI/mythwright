@@ -15,7 +15,7 @@
 //! - the client's files go in first and its entry page last, in one step,
 //!   which is the moment the new client exists; the files of the builds
 //!   installed before stay, for pages still on one of them, by the rule the
-//!   client's own build keeps its folder by (the classic client's `build.mjs`,
+//!   client's own build kept its folder by (the classic client's `build.mjs`,
 //!   `xtask::generations`): those replaced within a week, twenty at most.
 //!   What is installed is the one build the entry page is of, as a package
 //!   takes it; the earlier builds are the copy's own, of what it served;
@@ -32,8 +32,19 @@
 //! where cargo builds them, nothing is copied, and what they run follows
 //! this checkout as it is built and edited.
 //!
-//! `--no-build` installs what is built already, and `--profile NAME` builds
-//! and installs another profile than `fast`.
+//! The programs are built as they ship (`release`): its whole-program link
+//! takes about five minutes after any change, which an install once in a
+//! while can afford. `--fast` is for a machine that installs all day: no
+//! whole-program link, so a program larger and slower to start, built
+//! again in a fraction of that after a change. `--profile NAME` names any other
+//! profile, and `--no-build` installs what is built already.
+//!
+//! The client installed with it is the one beside the repository,
+//! `<id>-client`, whose `./build` writes its `dist` (`npm run build` runs
+//! it), and the window is built in that repository too (`--desktop`), so
+//! that the two always come from one folder.
+//! `--client DIR` names another, the classic client among them, while it
+//! is still used.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -50,8 +61,8 @@ use crate::repo::Repo;
 #[path = "../../crates/kernel/src/installed.rs"]
 mod installed;
 
-/// Where the icon is drawn and its pictures are kept (`desktop/icon/README.md`), in the classic client's
-/// repository, which holds the window.
+/// Where the icon is drawn and its pictures are kept (`desktop/icon/README.md`), in the client's repository,
+/// which holds the window.
 pub(crate) const ICON: &str = "desktop/icon";
 /// The builds of the client the copy has served and keeps, with their
 /// files (`xtask::generations`), kept beside the client and not in it: the
@@ -142,13 +153,52 @@ pub(crate) fn files_under(dir: &Path) -> Vec<String> {
     found
 }
 
-/// Where the client installed with the product is: the folder `--client` names, else the classic client's
-/// repository beside this one (`<id>-classic-client`), as the daemon run from a checkout looks for it too.
-pub(crate) fn classic_client(repo: &Repo, told: Option<PathBuf>, id: &str) -> PathBuf {
+/// The folder the client is kept in beside the repository, by the product's id: `<id>-client`. The daemon run
+/// from a checkout looks for it there too (`served::client`).
+pub(crate) fn client_beside(id: &str) -> String {
+    format!("{id}-client")
+}
+
+/// Where the client installed with the product is: the folder `--client` names (the classic client, while it is
+/// still used, is installed so), else the client's repository beside this one (`<id>-client`).
+pub(crate) fn client_folder(repo: &Repo, told: Option<PathBuf>, id: &str) -> PathBuf {
     told.unwrap_or_else(|| {
         let above = repo.root.parent().map_or_else(|| repo.root.clone(), Path::to_path_buf);
-        above.join(format!("{id}-classic-client"))
+        above.join(client_beside(id))
     })
+}
+
+/// The profile an install builds when it is told none: the one that ships.
+const PROFILE: &str = "release";
+/// The profile `--fast` names, for a machine that installs all day.
+const FAST: &str = "fast";
+
+/// What `cargo xtask install --help` says: what it does, where the client comes from, and what each profile costs.
+fn help(id: &str, cli: &str) -> String {
+    let client = client_beside(id);
+    format!(
+        "\
+cargo xtask install [--fast | --profile NAME] [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--no-build] [--link]
+
+Builds the program, puts a copy in a folder of its own and `{cli}` where your commands are. The client in
+../{client} beside this repository is built there (`npm run build`, where its `npm ci` is done) and installed with
+it; `--client DIR` names another, such as the classic client while it is still used. With none, the install says
+so and leaves the client installed before as it is.
+
+  (nothing)        the `release` profile, as a package ships it: a whole-program link of about 5 minutes after
+                   any change, for the smallest program and the quickest start
+  --fast           the `fast` profile, for a machine that installs all day: no whole-program link, so a change
+                   is built again in a fraction of that, for a program larger and slower to start
+  --profile NAME   another profile by its name (`dev` is cargo's `debug`)
+  --desktop        the window too, built in the client's repository (offline), and on Linux its entry in the
+                   menu; the window and the client always come from the same folder
+  --client DIR     the client in DIR (its `dist`, or DIR where it is a build already)
+  --to DIR         the copy in DIR, and not the user's own programs' folder
+  --bin DIR        the commands in DIR, and not ~/.local/bin
+  --no-build       install what is built already
+  --link           copy nothing: the commands are links to where the programs are built
+"
+    )
 }
 
 /// The built client in `folder`: its `dist`, or the folder itself where it is a build already.
@@ -318,6 +368,10 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
     let cli = repo.brand("cli").ok_or("brand.toml has no `cli`")?;
     let display = repo.brand("display").unwrap_or_else(|| cli.clone());
     let id = repo.brand("id").unwrap_or_else(|| cli.clone());
+    if has("--help") || has("-h") {
+        print!("{}", help(&id, &cli));
+        return Ok(());
+    }
     let bin = match value("--bin") {
         Some(dir) => PathBuf::from(dir),
         // The same place under a person's own folder on every system.
@@ -330,19 +384,29 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         }
     };
     if linked && cfg!(not(unix)) {
-        return Err("`--link` needs links, which this system does not give out freely. Run the program where it is built (target/fast), or install a copy".into());
+        return Err("`--link` needs links, which this system does not give out freely. Run the program where it is built (target/release), or install a copy".into());
     }
     if linked && value("--to").is_some() {
         return Err("`--link` copies nothing, so there is no `--to`: the commands are links to where the programs are built".into());
     }
 
-    // Optimised, but without the link-time work a release build does, unless
-    // another is asked for: this is for using the product, not for shipping
-    // it. Cargo calls the profile `dev` and its folder `debug`.
-    let profile = value("--profile").map_or("fast", String::as_str);
-    let client = classic_client(repo, value("--client").map(PathBuf::from), &id);
+    // As it ships, unless another is asked for: `--fast` for a machine that installs all day, without the
+    // link-time work (the owner, 2026-12-18, card 1622). Cargo calls the profile `dev` and its folder
+    // `debug`.
+    let profile = match (has("--fast"), value("--profile")) {
+        (true, Some(named)) => {
+            return Err(format!(
+                "`--fast` is `--profile {FAST}`, and this also says `--profile {named}`: say one"
+            ));
+        }
+        (true, None) => FAST,
+        (false, named) => named.map_or(PROFILE, String::as_str),
+    };
+    let client = client_folder(repo, value("--client").map(PathBuf::from), &id);
     let folder = if profile == "dev" { "debug" } else { profile };
-    // The window is the classic client's, built in its repository (decision 0050).
+    // The window is the client's, built in its repository (decision 0050), and always taken from the same folder
+    // as the client: a window of one with another's client draws no bar of its own (the client draws it only
+    // where its own window says it is there).
     let (ours, window) = (repo.root.join("target").join(folder), client.join("target").join(folder));
     let suffix = std::env::consts::EXE_SUFFIX;
     let programs: Vec<(PathBuf, String)> =
@@ -362,12 +426,14 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
         if desktop {
             if !client.join("desktop").is_dir() {
                 return Err(format!(
-                    "the window is the classic client's, and there is no classic client with a window in {}: put \
-                     it there, or name it with --client DIR",
+                    "the window is the client's, and there is no client with a window in {}: put it there, or \
+                     name another with --client DIR",
                     client.display()
                 ));
             }
-            run("cargo", &["build", "--profile", profile, "-p", "desktop"], &client)?;
+            // Offline, as the client's own guide builds it: what the window is built from is already in the
+            // machine's cargo cache, and an install fetches nothing.
+            run("cargo", &["build", "--offline", "--profile", profile, "-p", "desktop"], &client)?;
         }
     }
     for (program, _) in &programs {

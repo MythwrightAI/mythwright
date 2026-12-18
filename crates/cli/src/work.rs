@@ -72,7 +72,7 @@ fn no_client(meta: &Value) -> Option<String> {
     (meta["serves_client"] == false).then(|| {
         format!(
             "It serves no client: the product ships none, and `{}` does everything a client would. To use one, put the \
-             classic client beside its repository and install again (`{} help client`).",
+             client beside its repository and install again (`{} help client`).",
             brand::CLI,
             brand::CLI
         )

@@ -109,7 +109,8 @@ what each holds and where something new goes. Beside them:
 | `examples/` | Examples to read and load, among them the blueprints `mw example add` brings. |
 
 The product ships no client ([decision 0050](docs/decisions/0050-mythwright-ships-no-client.md)): the
-classic client, and the desktop window onto it, are a repository of their own kept beside this one.
+client, and the desktop window onto it, are a repository of their own kept beside this one
+(`mythwright-client`), as the classic client is while it is still used.
 
 [docs/architecture.md](docs/architecture.md) has the decisions behind this,
 and [docs/roadmap.md](docs/roadmap.md) what is intended and not built. Read

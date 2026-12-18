@@ -231,9 +231,10 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
     if system != System::Windows {
         package::tar(made_on, "", &name, "")?;
     }
-    // The product ships no client, and the window is the classic client's (decision 0050): a package carries the
-    // one built beside the repository, where there is one, and is made without it otherwise.
-    let client = crate::install::classic_client(repo, value("--client").map(PathBuf::from), &id);
+    // The product ships no client, and the window is the client's (decision 0050): a package carries the one built
+    // beside the repository (`<id>-client`, or the one `--client` names), where there is one, and is made without
+    // it otherwise.
+    let client = crate::install::client_folder(repo, value("--client").map(PathBuf::from), &id);
     let window = !has("--no-window") && client.join("desktop").is_dir();
     let profile = value("--profile").map_or(package::PROFILE, String::as_str);
     let build = value("--cargo-build").map_or("build", String::as_str);

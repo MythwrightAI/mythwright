@@ -849,7 +849,8 @@ here) compiles the engine as it first needs it.
 ### An optimised profile for machines that rebuild all day
 
 `[profile.fast]`: `release` without link-time optimisation, 16 codegen
-units, incremental. `cargo xtask install` uses it. *Old:* a one-file
+units, incremental. `cargo xtask install --fast` uses it; an install with
+nothing said builds `release`, as a package does. *Old:* a one-file
 rebuild took 35 s instead of 284 s. *Here:* 49 s against 63 s from clean.
 
 ### Incremental compilation is left on for people

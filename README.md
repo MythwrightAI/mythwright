@@ -45,9 +45,9 @@ lists every known limit.
 - For real work on a card, a command-line agent of your own, signed in
   ([docs/extensions.md](docs/extensions.md)).
 
-It builds from this repository alone. The classic client is a repository
-of its own, `mythwright-classic-client`. Put beside this one, with its
-`npm install` done, the install builds it and the daemon serves it
+It builds from this repository alone. The client is a repository of its
+own, `mythwright-client`. Put beside this one, with its `npm ci` done,
+the install builds it and the daemon serves it
 ([docs/install.md](docs/install.md)).
 
 ## Build, check, run

@@ -107,23 +107,30 @@ On any system (only Linux has been run), you need:
   from are compiled with.
 - Git, for a fleet to work cards. On Linux, bubblewrap (`bwrap`) for the
   wall an agent's program works behind (`mw help wall`).
-- For a client, the classic client's repository beside this one
-  (`../mythwright-classic-client`), with Node 22.18 or newer as built by
-  nodejs.org and `npm install` done there once. Without it, `mw` does
-  everything and the install says no client was installed.
-- For the window, which is the classic client's too, the system's web
-  view: WebKitGTK 4.1 on Linux, WebView2 on Windows, nothing extra on macOS.
+- For a client, the client's repository beside this one
+  (`../mythwright-client`), with Node and `npm ci` done there once, and
+  what its README asks beside it. Without it, `mw` does everything and
+  the install says no client was installed.
+- For the window, which is the client's too, the system's web view:
+  WebKitGTK 4.1 on Linux, WebView2 on Windows, nothing extra on macOS.
 
 ```sh
-cargo xtask install             # builds; puts a copy in ~/.local/lib/mythwright and `mw` in ~/.local/bin, with the classic client where it is built beside
+cargo xtask install             # builds as a release does; puts a copy in ~/.local/lib/mythwright and `mw` in ~/.local/bin, with the client where it is built beside
 mw up &                         # start the daemon and keep it running; it does not return, so here it is put in the background
 mw status                       # what is running, and whether it serves a client
 mw open                         # with a client: it, in your browser, signed in
 ```
 
 `cargo xtask install --desktop` builds the window too and puts
-`mythwright` beside `mw`. It needs the classic client's repository, and
-stops saying so where that is not beside this one.
+`mythwright` beside `mw`. It needs the client's repository, and stops
+saying so where that is not beside this one.
+
+An install builds the `release` profile, as a package is built. Its
+whole-program link takes about five minutes after any change.
+
+`--fast` builds the `fast` profile instead, for a machine that installs
+all day. It has no whole-program link, so its program is larger and slower
+to start. `cargo xtask install --help` says each.
 
 The installed program is a copy. Nothing you build or edit in the
 checkout reaches it until you install again and restart it (`mw down`,
@@ -137,17 +144,22 @@ events. The daemon serves one put beside it, looked for in this order:
 
 1. The folder `mw up --ui DIR` names.
 2. A folder called `ui` beside its program, where an install puts one.
-3. For a program run from its checkout, the classic client built beside
-   that checkout.
+3. For a program run from its checkout, the client built beside that
+   checkout (`../mythwright-client`).
 
 With none, the daemon's address answers a page that says so, and `mw
 status` says it too (`mw help client`).
 
-The classic client is the one every release up to 0.5.3 carried. It is a
-repository of its own, kept in a folder called `mythwright-classic-client`
-beside this one, and the desktop window is part of it. `cargo xtask
-install` and `cargo xtask package` build it there, where its `npm install`
-has been done, and take it with them; `--client DIR` names another folder.
+The client is a repository of its own, kept in a folder called
+`mythwright-client` beside this one, and the desktop window is part of
+it. `cargo xtask install` and `cargo xtask package` build it there, where
+its `npm ci` has been done, and take it with them; `--client DIR` names
+another folder.
+
+The classic client is the one every release up to 0.5.3 carried, in a
+folder called `mythwright-classic-client`. While it is still used, it is
+installed by naming it: `cargo xtask install --client
+../mythwright-classic-client`.
 
 Every route the API serves is sent by a named `mw` command, or listed
 in [api/headless.md](api/headless.md) with why not. The few
