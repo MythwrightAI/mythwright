@@ -1,22 +1,14 @@
 # Storage: what each project takes on disk
 
-Card mythwright-1629. Round 1 was a design; two analysts read it against
-the code. Round 2 builds the figures, with the accounting they asked for,
-and holds everything that deletes. The structural choices are
-[decision 0053](../decisions/0053-storage-is-counted-when-asked-and-freeing-is-held.md), proposed.
+What the crate `storage` counts, who reads it, and what is held (card
+mythwright-1629). The structural choices are decisions
+[0053](../decisions/0053-storage-is-counted-when-asked-and-freeing-is-held.md) and
+[0054](../decisions/0054-storage-figures-by-project-from-a-try-that-was-not-whole.md), both proposed.
+How it came to be so is in [the archive](../archive/storage-history.md).
 
-## What was asked
-
-A Storage section in Help and settings. It shows one bar
-of the whole disk with the room left, then each project with its size.
-
-A project opens to show what it is made of in plain words: your files,
-versions, media, things that can be made again, and the Trash. Sizes say
-when they were counted.
-
-One button, Free up space, lists what it would free and how much, with
-nothing of the person's own ticked. Mythwright owns the figures and the
-freeing; apps only draw them (ArgoFab's argofab-70, mythwright-client).
+A project opens to five parts in plain words: your files, media, versions,
+what can likely be made again, and the Trash. Mythwright owns the figures;
+apps only draw them.
 
 ## What is built, and what is held
 
@@ -31,7 +23,7 @@ freeing; apps only draw them (ArgoFab's argofab-70, mythwright-client).
 
 One whole count walks every project's folder, the factory's place for it
 (`<data>/blueprints/projects/<id>`) and the data folder, each once
-(`weighed::walked`). Each file is counted once, a file linked twice at its
+(`storage::walked`). Each file is counted once, a file linked twice at its
 first link, and sorted into one line by where it is (`kernel::storage`).
 
 | Where it is | Line | Part |
@@ -58,7 +50,8 @@ readers, is said in bulk before the walk by the crate that keeps it, by
 its own rules: `talk::attachments::whose`, `studio::attaching::whose`,
 `studio::trash::whose`, `Journal::project_files` and
 `Projects::kept_folders`. Nothing asks a database while the walk runs,
-and no row gives a size.
+and no row gives a size. What is attached to a record in the Trash is
+still the record's project's, and kept from the readers it was kept from.
 
 "Can likely be made again" is a guess by a folder's name, at any depth, tracked
 by git or not. Its lines say so: possible build output, by its folders'
@@ -77,8 +70,7 @@ Two things worth saying of what is counted:
 
 - A card's lane is a whole copy of the project's files. In the scratch
   factory one lane held 33.4 MB, the project's media copied whole. Lanes
-  are a named line of Your files, not a part of their own, until the owner
-  says otherwise.
+  are a named line of Your files, not a part of their own (*Still open*).
 - A file deleted into the Trash is still in `.git` where it was committed.
   In the scratch factory a 4 MB sound file was in both.
 
@@ -91,7 +83,7 @@ told, not looking* in `docs/architecture.md`.
   where the last count is older than `fresh_minutes` (60).
 - **Asking and walking are two things.** An ask begins a walk, which is a
   task of its own and goes on to its end whether or not anybody stays for
-  it (`Weighed::begin`). Every ask while it walks waits for it and is
+  it (`Storage::begin`). Every ask while it walks waits for it and is
   answered by it; only the ask that began it says `walked`.
 - **The floor.** An ask within `floor_seconds` (60) of the last count's
   end, under the same names of build output, is answered by the last and
@@ -121,20 +113,23 @@ told, not looking* in `docs/architecture.md`.
   folders (`tried.unread`); everybody else that the figures wait on
   something only they can mend. A try that failed inside, not for the
   disk (a database, a task), is said to everybody in one plain sentence
-  (`weighed::INSIDE`), in `storage.failed`, the last try and the refusal
+  (`storage::INSIDE`), in `storage.failed`, the last try and the refusal
   kept for the floor; its own words only to `admin` (`tried.detail`).
 - **Until then.** While any folder a count must read cannot be read, no
   project has figures, other than the last whole count's with its age.
   Figures by project from a try that was not whole are a decision of their
-  own for the owner ([decision 0054](../decisions/0054-storage-figures-by-project-from-a-try-that-was-not-whole.md)).
+  own, still open ([decision 0054](../decisions/0054-storage-figures-by-project-from-a-try-that-was-not-whole.md)).
 - **The floor holds for a failed try too.** A try that came to no count
   within `floor_seconds` answers again with its reason, and walks nothing.
 - **Cut.** A count under way when the daemon stops ends where it is and
-  keeps nothing (`Weighed::cut`); the last stays with its age.
+  keeps nothing (`Storage::cut`); the last stays with its age. One that
+  panicked is over too: whoever waited is told that it stopped before its
+  end, and the next ask walks.
 - **Changed since.** A run that ends costs nothing here: `follow_runs`
   keeps in memory which instance it was of and when, reading and writing
-  nothing. Which project each was of is asked as figures are read
-  (`Weighed::settle`), once per instance, and marks it changed since. A
+  nothing: 100,000 of them at most, past which every project is said to
+  have changed (`kernel::storage::Heard`). Which project each was of is asked as figures are read
+  (`Storage::settle`), once per instance, and marks it changed since. A
   count kept from before the daemon started says `changed: null`: whether
   work ran meanwhile is not known. What a card costs the factory is held
   to its budget with this listening (`costed.rs`).
@@ -149,12 +144,13 @@ told, not looking* in `docs/architecture.md`.
   and as each folder is passed).
 
 What a count of a large project costs, measured on this machine (WSL2,
-ext4; first walk, then again):
+ext4; first walk, then again; how, in
+[the archive](../archive/storage-history.md)):
 
 | What was walked | Files | Size | First | Again |
 |---|---|---|---|---|
 | The scratch project `shop`, whole | 19,314 | 518 MB | 0.06 s | 0.06 s |
-| The scratch factory whole, by `mw storage` (debug build, round 2) | 20,100 | 554 MB | 0.95 s | 0.08 s |
+| The scratch factory whole, by `mw storage` (debug build) | 20,100 | 554 MB | 0.95 s | 0.08 s |
 | A Rust build's `target/` of this workspace | 33,166 | 21 GB | 1.11 s | 0.14 s |
 | A `node_modules/` of a web client | 19,092 | 0.4 GB | 0.06 s | 0.06 s |
 | This repository's working checkout, its lanes and builds | 331,644 | 148 GB | 8.06 s | 1.22 s |
@@ -199,8 +195,8 @@ Who reads what:
 - **The answer to a count is that count.** `POST /api/storage/count`
   answers with the count it was answered by, never one another ask kept
   since.
-- **The factory's own part and the disks** go to `admin` alone, until the
-  owner says a member may see the disk's room left.
+- **The factory's own part and the disks** go to `admin` alone; whether
+  a member may see the disk's room left is open (*Still open*).
 - **`storage.counted`** says when the count began and ended, how long it
   took and who asked: nothing of what it found, not even how many projects
   there are. `storage.failed` says when and why in a sentence, never where.
@@ -254,10 +250,10 @@ The settings' `kv` goes with a copy (`folders::studio_copy::KEPT`).
 
 ## 5. The tests
 
-API suite, `weighed.rs`:
+API suite, `storage.rs`:
 
 - `nothing_is_counted_until_somebody_asks_and_the_answer_says_so`
-- `a_count_walks_every_project_once_and_says_each_part_in_the_owners_words_each_byte_once`
+- `a_count_walks_every_project_once_and_says_each_part_in_plain_words_each_byte_once`
 - `a_file_linked_twice_is_counted_once`
 - `which_folders_count_as_build_output_is_a_setting_the_owner_changes`
 - `a_count_asked_within_the_floor_of_the_last_is_answered_by_it_and_walks_nothing`
@@ -280,15 +276,23 @@ API suite, `weighed.rs`:
   (the first refusal, the event, a reader's answer and the refusal kept for the floor name no folder)
 - `a_try_that_failed_inside_tells_a_reader_so_in_plain_words_and_the_owner_what_failed`
 - `what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_is_counted_again`
+- `what_is_deleted_of_a_project_is_in_the_trash_and_no_longer_in_its_line_while_it_is_kept`
+  (a file; a deleted card is rows, counted with its project's records)
+- `what_is_attached_to_a_card_is_in_its_line_and_in_the_trash_once_it_is_taken_away`
+- `what_is_attached_to_a_row_of_a_private_table_is_said_to_a_member_as_kept_also_once_the_row_is_deleted`
+- `what_a_project_commits_is_in_the_history_of_its_files`
+- `a_walk_that_panicked_is_over_and_the_next_count_asked_walks`
 
 Command line, `storage.rs`:
 
 - `storage_counts_first_where_nothing_was_counted_and_says_each_part_in_plain_words`
 - `storage_json_is_what_the_route_answers`
 - `storage_counting_says_its_settings_defaults_and_changes_the_names_counted_as_build_output`
+- `storage_says_a_try_that_could_not_read_everything_and_never_that_nothing_was_counted`
 
 `kernel`, `storage.rs`: sorting a path into its line, the parts, what is
-kept, the settings' checks, bytes and ages, what is media.
+kept, the settings' checks, bytes and ages, what is media, and how many
+runs that ended are kept in memory.
 
 ## 6. What it leaves out
 
@@ -304,54 +308,9 @@ kept, the settings' checks, bytes and ages, what is media.
   the projects' folders are said.
 - **Anything sent elsewhere.** No figure leaves the machine (`offline`).
 
-## Measurements: how they were got
+## Still open
 
-A scratch factory of this branch's build (`target/debug/factory serve
---walls off`) ran with its own home and data in a scratch folder outside
-the repository, on its own port. No factory in use was touched.
-
-It was given two projects. `shop` had 40 notes, a source file, three media
-files (3 MB, 0.8 MB, 25 MB) committed twice, a real `cargo build` (4.4 MB),
-and a copy of a web client's `node_modules` (387 MB). A card moved to ready
-made a lane, and a `cargo build` ran in it.
-
-A picture was posted to `#shop`, two files attached to a card, two files
-and a card deleted. `notes` got six 6 MB photos through `mw file write`, a
-cover attached to a page and 30 cards.
-
-Everything was then walked by a Python script with `os.scandir` and
-`lstat`, as `kernel::walked` walks, sorting each file into its part.
-Sums over rows were read from the databases, read only. Walk times are the
-best of two; first walks of the large trees are the first after a build.
-
-| Part | `shop` | `notes` |
-|---|---|---|
-| Your files (folder, outside the rest) | 0.7 MB, 46 files | 0.01 MB, 3 files |
-| Media among its files | 28.8 MB, 3 files | 36.0 MB, 6 files |
-| Attached (cards, a page, a message) | 4.5 MB, 3 | 1.5 MB, 1 |
-| History (`.git`) | 36.5 MB | 0.1 MB |
-| Journal and its log | 0.7 MB + 6.4 MB | 0.5 MB + 5.7 MB |
-| A card's lane: copy of the files | 33.5 MB, 53 files | none |
-| Build output, folder | 409.6 MB, 19,105 files | none |
-| Build output, lane | 9.1 MB, 13 files | none |
-| The Trash (folder, rows) | 4.0 MB, 878 bytes | none |
-| Whole folder walked | 0.06 s | 0.0004 s |
-| Sums over rows | 0.3 to 0.9 ms each | the same |
-
-The factory's own part, with no project of the person's: 54 MB at its
-first start, 34 MB of it the search index's log. After the two projects:
-search 16.0 MB with a log of 65.9 MB, its journal 0.7 MB with 2.1 MB of
-log, the two shipped projects 4 MB, run output 3 KB. Git's own questions
-(`worktree list`, a lane's `status`, `branch --merged`, `check-ignore`)
-took 1.4 to 2.0 ms each.
-
-The large trees were walked read only, in place: a `target/` of this
-workspace's gate, a web client's `node_modules`, and this repository's
-working checkout with its 16 lanes.
-
-## Open questions, for the owner
-
-1. **Lanes as a sixth part.** They are a named line under Your files now.
-2. **A member and the disk.** The machine's totals go to `admin` alone now.
-3. **The Trash in Free up space.** Shown with its size now; a second way to
-   erase for good is not added.
+1. **Figures by project.** While one folder cannot be read, no project has
+   new figures ([decision 0054](../decisions/0054-storage-figures-by-project-from-a-try-that-was-not-whole.md)).
+2. **Lanes as a sixth part.** They are a named line under Your files now.
+3. **A member and the disk.** The machine's totals go to `admin` alone now.
