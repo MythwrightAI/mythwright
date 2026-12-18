@@ -1168,7 +1168,8 @@ reviews, segments and its tables) is in `fleet.md`.
   asker is not there. So a stage stopped and brought back takes up what
   the one before it left, and its giving back of those places finds them
   free (`forged.rs`). A name nobody is known to have asked for, kept by a
-  pool from before, is taken as it was and bound to the next that asks.
+  pool from before, is taken as it was until it is given back, and asked
+  for again is bound only to one of the pool's own tree (`nobodys`).
 - A place is taken only from the pool that gives it (card 1645, decision
   0052). `std/working` hears `pool.granted` and `pool.listening` from its
   own tree (`scope: tree`): its pool, or itself where it has none. A round

@@ -715,7 +715,7 @@ fn a_pool_keeps_who_asked_for_each_name_and_says_in_each_place_it_gives_whose_it
 #[test]
 fn a_pool_kept_from_before_it_kept_who_asked_hands_pool_turn_nobody_for_its_names() {
     // A pool begun before it kept who asked for each name keeps none: `pool.turn` takes a name nobody is known
-    // to have asked for as it did, and keeps whoever asks for it next.
+    // to have asked for as it did, until its place has been given back.
     let before = json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "abouts": {}, "priorities": {} });
     let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
     let (played, _) = asked("std/pool", "released", by).kept(before).played(&[]);

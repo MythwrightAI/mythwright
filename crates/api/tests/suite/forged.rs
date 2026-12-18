@@ -494,3 +494,41 @@ async fn a_cards_place_another_asked_for_first_and_gives_back_while_it_stands_is
     says_in(&rig, (&pool_of, "shop/ready"), ("a", &apart), "pool.released", &card).await;
     taken_up_once_free(&rig, &at, (&card, &stage), after).await;
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn places_a_pool_kept_from_before_it_kept_who_asked_are_not_taken_from_the_stage_by_something_apart_that_asks_first()
+ {
+    let (mut rig, at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (first, second) = one_holds_and_one_waits(&rig, &at).await;
+    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let key = rig.read(&format!("/api/processes/{pool_of}")).await["instance"]["key"].clone();
+
+    // The pool is left as the program from before left one: it keeps who holds and who waits, and of nobody
+    // that they asked.
+    rig.stop().await;
+    let edit = "state = json_remove(state, '$.owners', '$.refused')";
+    assert_eq!(crate::upgraded::left_as(&rig, key.as_str().unwrap(), edit), 1);
+    rig.start().await;
+
+    // Something applied apart asks by both cards' names, and goes on standing. Neither place becomes its own:
+    // the first is the stage's to give back, and the second is given to the stage.
+    let apart = speaker(&rig, "a").await;
+    for card in [&first, &second] {
+        says_in(&rig, (&pool_of, "shop/ready"), ("a", &apart), "pool.asked", card).await;
+    }
+    let state = rig.read(&format!("/api/processes/{pool_of}")).await["instance"]["state"].clone();
+    let owners: Vec<&Value> = state["owners"].as_object().into_iter().flat_map(|all| all.values()).collect();
+    assert!(!owners.contains(&&json!(apart)), "a place kept from before was taken by another: {state}");
+
+    let after = rig.mark();
+    let_go(&at, &first).await;
+    moved(&rig, &first, "review", after).await;
+    let taken = moved(&rig, &second, "doing", after).await;
+    let_go(&at, &second).await;
+    moved(&rig, &second, "review", taken).await;
+    pool_is_free(&rig).await;
+    let standing = rig.read(&format!("/api/processes/{apart}")).await["instance"]["status"].clone();
+    assert_eq!(standing, "active", "what asked apart stands still, and holds nothing up");
+}

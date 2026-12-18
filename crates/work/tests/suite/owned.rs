@@ -3,7 +3,7 @@
 //! who asked for it, and what it keeps of who asked (`work::pool`).
 
 use serde_json::json;
-use work::pool::{Came, Owners, heeded, kept_owners, whose};
+use work::pool::{Came, Owners, heeded, kept_owners, nobodys, whose};
 
 fn owners(all: &[(&str, &str)]) -> Owners {
     all.iter().map(|(name, by)| (name.to_string(), by.to_string())).collect()
@@ -30,8 +30,7 @@ fn an_instance_speaks_for_its_own_place_and_nothing_else_comes_of_who_asked() {
 }
 
 #[test]
-fn a_name_kept_from_before_owners_were_kept_or_whose_asker_is_gone_is_taken_as_it_was_and_bound_to_the_next_that_asks()
- {
+fn a_name_kept_from_before_owners_were_kept_is_taken_as_it_was_and_bound_to_the_stage_that_asks_again() {
     // Nobody is known to have asked for it: what is said of it is taken, by an instance or not, as a pool took
     // it before it kept who asked.
     for came in [Came::Asked("key:shop-1"), Came::GaveBack("key:shop-1")] {
@@ -86,4 +85,21 @@ fn whoever_is_refused_a_name_is_told_once_when_it_is_free_and_not_while_it_is_he
     assert!(kept.is_empty());
     let (_, freed) = refusals(kept, None, &[], &[]);
     assert!(freed.is_empty());
+}
+
+#[test]
+fn a_name_a_pool_keeps_with_nobody_known_to_have_asked_for_it_is_nobodys_until_it_is_given_back() {
+    let (held, waiting) = (vec!["key:shop-1".to_string()], vec!["key:shop-2".to_string()]);
+    for name in ["key:shop-1", "key:shop-2"] {
+        assert!(nobodys(Came::Asked(name), None, &held, &waiting));
+        // Asked for by something of another tree, it is bound to nobody: what asked first is heard still.
+        assert!(kept_owners(Owners::new(), Came::Asked(name), None, &held, &waiting).is_empty());
+        // One somebody is known to have asked for, and what is no ask, are not.
+        assert!(!nobodys(Came::Asked(name), Some("stage"), &held, &waiting));
+        assert!(!nobodys(Came::GaveBack(name), None, &held, &waiting));
+    }
+    // A name the pool keeps nothing of is whoever's asks for it.
+    assert!(!nobodys(Came::Asked("key:shop-3"), None, &held, &waiting));
+    // Nor is an instance's own place, which is its own.
+    assert!(!nobodys(Came::Asked("round"), None, &["round".to_string()], &[]));
 }

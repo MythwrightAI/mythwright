@@ -16,7 +16,7 @@ use behaviour::{ActionSpec, ValueType};
 use kernel::{BoxFut, Fields};
 use runner::pool::{
     Abouts, Came, NAMED, Order, Owners, Priorities, Refused, heeded, kept_about, kept_owners,
-    kept_priorities, ranked, refusals, told, turn_ranked, who, whose,
+    kept_priorities, nobodys, ranked, refusals, told, turn_ranked, who, whose,
 };
 use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
@@ -186,6 +186,17 @@ pub fn register(registry: &mut Registry) {
             // those that asks again and is given a place did wait.
             let (held, waiting) = (list("held"), list("waiting"));
             let sat: Vec<String> = waiting.iter().filter(|who| !held.contains(who)).cloned().collect();
+            // A name kept with nobody known to have asked for it is bound, by asking for it again, only to one of
+            // the pool's own tree: to a stage of its fleet, and never to something applied apart.
+            let binds = match by {
+                Some(by)
+                    if nobodys(came, owner, &held, &waiting)
+                        && !cx.engine().of_one_tree(by, cx.process()).await =>
+                {
+                    None
+                }
+                by => by,
+            };
             // The priority each said as it asked, as it was kept, of those
             // that are still there, with what whoever asks now says.
             let kept: Priorities = args
@@ -212,7 +223,7 @@ pub fn register(registry: &mut Registry) {
                 .collect();
             let abouts = kept_about(kept, came, said("about"), &held, &waiting);
             let told = told(&given, &waiting, &held, came, &abouts, &sat);
-            let owners = kept_owners(owners, came, by, &held, &waiting);
+            let owners = kept_owners(owners, came, binds, &held, &waiting);
             let refused: Refused = refused
                 .into_iter()
                 .map(|(name, all)| (name, all.into_iter().filter(|who| there.contains(who)).collect()))

@@ -240,10 +240,16 @@ impl Engine {
     /// reaches it. Where either root cannot be read, it is not heard.
     pub(crate) async fn same_tree(&self, event: &Event, hearer: &str) -> bool {
         let Some(said_by) = event.source.instance.as_deref() else { return false };
-        if said_by == hearer {
+        self.of_one_tree(said_by, hearer).await
+    }
+
+    /// Whether the instances `one` and `other` are of one tree: started under the same root, either of them the
+    /// root itself among them. Where either root cannot be read, they are not.
+    pub async fn of_one_tree(&self, one: &str, other: &str) -> bool {
+        if one == other {
             return true;
         }
-        match (self.root_of(said_by).await, self.root_of(hearer).await) {
+        match (self.root_of(one).await, self.root_of(other).await) {
             (Some(theirs), Some(own)) => theirs == own,
             _ => false,
         }

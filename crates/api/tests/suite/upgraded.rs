@@ -823,7 +823,7 @@ async fn say_in(rig: &Rig, channel: &str, body: &str) {
 /// Rewrites what the instance called `key` keeps in the stopped factory's journals: `edit`, an SQL `SET` of the
 /// `instances` table. How many it changed.
 #[cfg(unix)]
-fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
+pub(crate) fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
     let mut left = 0;
     let data = rig.config.data_dir.clone();
     for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {

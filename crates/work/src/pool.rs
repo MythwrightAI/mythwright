@@ -301,6 +301,20 @@ pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: 
     }
 }
 
+/// Whether `came` asks by a name the pool keeps already (`held`, `waiting`, as they stood before it) that nobody is
+/// known to have asked for (`owner`): one a pool kept before it kept who asked. Only one of the pool's own tree is
+/// bound to such a name by asking for it again ([`kept_owners`] is then told nobody of any other).
+///
+/// What asked for it first stands still, and is the stage whose pool it is, as a rule. Were it bound to whatever
+/// asked by it next, the stage's own giving back would be nothing, and the place held until that other one ended; and
+/// a place the stage waits for would be given to the other. Left nobody's, what is said of it is heard as it always
+/// was ([`heeded`]) until it has been given back.
+pub fn nobodys(came: Came<'_>, owner: Option<&str>, held: &[String], waiting: &[String]) -> bool {
+    matches!(came, Came::Asked(who) if who.starts_with(NAMED)
+        && owner.is_none()
+        && held.iter().chain(waiting).any(|kept| kept == who))
+}
+
 /// Who asked for each name after a turn that `came` of what `by` said and
 /// left `held` and `waiting`: what was kept before, with whoever has just
 /// asked for a name nobody had asked for, and of those names alone that
