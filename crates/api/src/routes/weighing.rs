@@ -121,6 +121,8 @@ async fn answer_with(
         None => app.studio.projects.list().await?.into_iter().filter(|one| who.opens(&one.id)).collect(),
     };
     let settings = app.weighed.settings().await;
+    // Which projects work ran in since, said now, as the figures are read: nothing is asked as a run ends.
+    app.weighed.settle().await;
     // A count by other names of build output than the factory's now is no count of what it says.
     let counted = match given {
         Some(given) => Some(given),

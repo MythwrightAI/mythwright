@@ -126,10 +126,13 @@ told, not looking* in `docs/architecture.md`.
   within `floor_seconds` answers again with its reason, and walks nothing.
 - **Cut.** A count under way when the daemon stops ends where it is and
   keeps nothing (`Weighed::cut`); the last stays with its age.
-- **Changed since.** A run that ends marks its project (`follow_runs`,
-  which hears `run.finished`), which walks nothing. A count kept from
-  before the daemon started says `changed: null`: whether work ran
-  meanwhile is not known.
+- **Changed since.** A run that ends costs nothing here: `follow_runs`
+  keeps in memory which instance it was of and when, reading and writing
+  nothing. Which project each was of is asked as figures are read
+  (`Weighed::settle`), once per instance, and marks it changed since. A
+  count kept from before the daemon started says `changed: null`: whether
+  work ran meanwhile is not known. What a card costs the factory is held
+  to its budget with this listening (`costed.rs`).
 - **The disk.** Each part is what the disk holds (`st_blocks`), each file
   once by device and inode; on Windows a file's length. A folder on
   another disk than its root is left alone.

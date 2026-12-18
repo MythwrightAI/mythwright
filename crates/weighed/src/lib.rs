@@ -36,6 +36,9 @@ use tokio::sync::watch;
 
 use crate::walked::{Asked, Known, Missed, Root};
 
+/// What stands for every project where runs went by unheard (the follower fell behind): no project's id.
+const EVERY: &str = "";
+
 /// The key of the last try in [`COUNTED`], whether it came to a count or not.
 const TRIED_KEY: &str = "tried";
 
@@ -69,6 +72,13 @@ struct Inner {
     walking: tokio::sync::Mutex<Option<watch::Receiver<Ended>>>,
     /// When a run of each project last ended, as heard.
     ran: Mutex<HashMap<String, i64>>,
+    /// Instances a run of which ended, with when, not yet known as a project's: heard in memory and asked of
+    /// nothing, so that a run costs the factory nothing here; whose each is, is asked only as figures are read.
+    ended: Mutex<HashMap<String, i64>>,
+    /// Whose each instance asked of was, kept: an instance's project never changes.
+    whose: Mutex<HashMap<String, Option<String>>>,
+    /// What says whose an instance is, as the runs are followed.
+    engine: std::sync::OnceLock<runner::Engine>,
     /// Said as the daemon stops: a walk under way ends and keeps nothing.
     cut: Arc<AtomicBool>,
     /// What the last try could not read, handed from the walk to what keeps the try.
@@ -137,6 +147,9 @@ impl Weighed {
             started,
             walking: tokio::sync::Mutex::new(None),
             ran: Mutex::default(),
+            ended: Mutex::default(),
+            whose: Mutex::default(),
+            engine: std::sync::OnceLock::new(),
             cut: Arc::default(),
             unread: Mutex::default(),
         };
@@ -192,7 +205,10 @@ impl Weighed {
     /// Whether work ran in `project` since `count` began: none where that is not known, since the count is from
     /// before this daemon began keeping what ended.
     pub fn changed(&self, project: &str, count: &Count) -> Option<bool> {
-        let ran = self.inner.ran.lock().expect("weighed lock").get(project).copied();
+        let ran = {
+            let ran = self.inner.ran.lock().expect("weighed lock");
+            ran.get(project).copied().max(ran.get(EVERY).copied())
+        };
         match ran {
             Some(at) if at >= count.began => Some(true),
             _ if count.began < self.inner.started => None,
@@ -377,24 +393,47 @@ impl Weighed {
         Ok(known)
     }
 
-    /// Marks each project a run of which ends as changed since its count, as it is heard: nothing is walked.
+    /// Hears each run that ends, keeping in memory which instance it was of and when: nothing is walked, written
+    /// or read for it. Which project it was of is asked only as figures are read ([`Weighed::settle`]).
     pub async fn follow_runs(self, engine: runner::Engine) {
+        let _ = self.inner.engine.set(engine);
         let journal = self.inner.journal.clone();
         let mut follow = journal.follow_every(journal.now(), "run.finished");
         while let Ok(heard) = follow.next_or_behind().await {
             let Some(event) = heard else {
-                // Fallen behind what was said: every project may have changed.
-                let now = journal.now_ms();
-                for project in self.inner.projects.list().await.unwrap_or_default() {
-                    self.ran(&project.id, now);
-                }
+                // Fallen behind what was said: every project may have changed, and nothing is read to say which.
+                self.ran(EVERY, journal.now_ms());
                 continue;
             };
             let Some(instance) = &event.source.instance else { continue };
-            if let Ok(info) = engine.process(instance).await
-                && let Some(project) = info.project
-            {
-                self.ran(&project, event.ts);
+            let mut ended = self.inner.ended.lock().expect("weighed lock");
+            let at = ended.entry(instance.clone()).or_insert(event.ts);
+            *at = (*at).max(event.ts);
+        }
+    }
+
+    /// Says of each instance a run of which ended since this was last asked whose it is, and marks that project
+    /// changed since: asked as figures are read, once for each instance, and never as a run ends.
+    pub async fn settle(&self) {
+        let ended: Vec<(String, i64)> = self.inner.ended.lock().expect("weighed lock").drain().collect();
+        let Some(engine) = self.inner.engine.get() else { return };
+        for (instance, at) in ended {
+            let known = self.inner.whose.lock().expect("weighed lock").get(&instance).cloned();
+            let project = match known {
+                Some(project) => project,
+                None => {
+                    let project = engine.process(&instance).await.ok().and_then(|info| info.project);
+                    let mut whose = self.inner.whose.lock().expect("weighed lock");
+                    // Kept for what is asked often; let go of whole where it grows past any factory's instances.
+                    if whose.len() > 100_000 {
+                        whose.clear();
+                    }
+                    whose.insert(instance, project.clone());
+                    project
+                }
+            };
+            if let Some(project) = project {
+                self.ran(&project, at);
             }
         }
     }
