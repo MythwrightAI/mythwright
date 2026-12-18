@@ -364,13 +364,24 @@ async fn a_card_asked_for_again_while_it_is_in_hand_is_not_told_that_it_waits_it
 
     // Its turn is asked for a second time by its name, as it is where two
     // things each found it due (a stage's look at its column, and the
-    // saying of its move). Here by a text of its own, so that it is
-    // certain to be while the card holds its place.
-    let asks = format!(
-        "blueprint: again\nsteps:\n  ask:\n    do: emit\n    with: {{ topic: pool.asked, pool: {POOL}, as: {id}, about: {id} }}\n"
-    );
-    let applied = rig.send("/api/apply", json!({ "source": asks, "project": "shop", "wait": true })).await;
-    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    // saying of its move). Here said as its stage says it, so that it is
+    // certain to be while the card holds its place: only the stage that
+    // asked for the name may ask for it again (card 1645).
+    let all = rig.read("/api/processes?live=true&project=shop").await;
+    let mut stage = None;
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@23")
+    {
+        let one_id = one["id"].as_str().unwrap();
+        if rig.read(&format!("/api/processes/{one_id}")).await["instance"]["params"]["row"]["column"]
+            == "ready"
+        {
+            stage = Some(one_id.to_string());
+        }
+    }
+    let stage = stage.expect("a stage works ready");
+    let journal = rig.node().app.engine.journal().of(Some("shop"));
+    let asked = json!({ "pool": POOL, "as": id, "about": id });
+    journal.emit("pool.asked", kernel::Source::process(&stage), asked).await.unwrap();
     // The pool has taken both askings in: the name holds its place and waits for its next.
     let mut kept = rig.follow("instance.state");
     soon("the pool to keep the name as holding and as waiting", async {

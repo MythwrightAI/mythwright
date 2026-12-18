@@ -127,8 +127,16 @@ What makes a word heard:
 - A place held by a name was held until given back, whatever became of what asked. Now it is also free once what
   asked is gone, as a place an instance holds always was. Something short-lived that asks by a name and leaves the
   place for another to give back no longer can; nothing that ships does, and what asks by a name stands.
-- `std/pool` keeps its version (10). Every version found runs the one Rust `next`, and what it keeps is carried
-  with one more name (`owners`), read as empty where it is not there.
+- `std/pool` keeps its version (10), and `std/working` its (23), though each now does something it did not:
+  the pool refuses a word of a name from another than its asker, keeps `owners` and `refused`, and says
+  `pool.refused` and `pool.freed`; the stage takes no grant `for` another, and hears `pool.freed`. Every version
+  found runs the one Rust `next`, and what is kept is carried with the new names, read as empty where not there.
+- That is right here, and only here, because the old meaning was the fault: a place freed, or a card set to work,
+  on the word of whoever may say a topic. A pool or stage left on that meaning is the hole this mends, so no
+  instance is to go on under it, and there is nothing to race the new against: this is a mend, not a change of
+  meaning. A later change to what a pool or stage means, one a person could want either way, gets a new version
+  beside the old and is raced against it first, as `docs/working/behaviours.md` says; this entry is no leave to
+  skip that.
 
 ## Where it lives
 
