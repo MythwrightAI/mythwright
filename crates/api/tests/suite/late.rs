@@ -225,10 +225,20 @@ async fn a_move_written_with_nobody_told_is_said_late_before_a_stage_looking_tak
     moved_and_not_said(&rig, &id, "ready").await;
 
     // The stage of `ready` looks at its column, as it does as it comes up
-    // and hears its pool say that it is listening.
+    // and hears its pool say that it is listening: its own pool, of its
+    // tree, whose word alone it takes (card 1645).
+    let all = rig.read("/api/processes?live=true&project=shop").await;
+    let mut pool = None;
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+        let id = one["id"].as_str().unwrap();
+        if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == "shop/ready" {
+            pool = Some(id.to_string());
+        }
+    }
+    let pool = pool.expect("the stage of ready has its pool");
     let journal = rig.node().app.engine.journal().of(Some("shop"));
     let listening = json!({ "pool": "shop/ready", "held": [], "waiting": [] });
-    journal.emit("pool.listening", kernel::Source::default(), listening).await.unwrap();
+    journal.emit("pool.listening", kernel::Source::process(&pool), listening).await.unwrap();
 
     // The card is taken up, and its move to ready was said before that,
     // late, once.

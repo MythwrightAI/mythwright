@@ -671,3 +671,64 @@ fn a_setting_its_text_held_to_a_few_values_is_held_to_them() {
     assert_eq!(choices("std/pool", "order").len(), 3);
     assert_eq!(choices("std/fleet", "planned"), [json!("backlog"), json!("ready")]);
 }
+
+#[test]
+fn a_place_said_to_be_given_back_by_no_instance_is_not_heard_as_an_ask_by_none_never_was() {
+    // Said from outside, which no instance said, by whoever may say the topic: one topic over from what a stage
+    // takes as a place given (card 1645), it would free a card's place and give it to the next.
+    let held =
+        json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "owners": { "key:shop-1": "elsewhere" } });
+    let nobody =
+        json!({ "topic": "pool.released", "data": { "pool": "shop/ready", "as": "shop-1" }, "source": {} });
+    assert_eq!(asked("std/pool", "released", nobody).kept(held.clone()).decides(), ["end on"]);
+    // Said by an instance, it is worked out by `pool.turn`, which is handed who said it and who asked for each.
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(held).played(&[]);
+    assert_eq!(played[0].0, "turn pool.turn");
+    assert_eq!(
+        (&played[0].1["gives_back"], &played[0].1["gives_back_as"]),
+        (&json!("elsewhere"), &json!("shop-1"))
+    );
+    assert_eq!(played[0].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+}
+
+#[test]
+fn a_pool_keeps_who_asked_for_each_name_and_says_in_each_place_it_gives_whose_it_is() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "elsewhere" },
+        "granted": [{ "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" }],
+    });
+    let (played, _) = asked("std/pool", "asked", heard.clone()).played(&[("turn", turned.clone())]);
+    assert_eq!(played[0].1["owners"], json!({}), "what it keeps before anything is kept");
+    assert_eq!(played[1].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+    let telling = asked("std/pool", "asked", heard)
+        .done(vec![ended("turn", "pool.turn", turned), ended("kept", "set", json!({}))]);
+    let said = said_for_each(&telling.answer(), "granted");
+    assert_eq!(
+        said[0],
+        json!({ "topic": "pool.granted", "pool": "shop/ready", "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" })
+    );
+}
+
+#[test]
+fn a_pool_kept_from_before_it_kept_who_asked_hands_pool_turn_nobody_for_its_names() {
+    // A pool begun before it kept who asked for each name keeps none: `pool.turn` takes a name nobody is known
+    // to have asked for as it did, and keeps whoever asks for it next.
+    let before = json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "abouts": {}, "priorities": {} });
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(before).played(&[]);
+    assert_eq!(played[0].1["owners"], json!({}));
+    assert_eq!(played[0].1["held"], json!(["key:shop-1"]));
+}
+
+#[test]
+fn a_pool_hears_that_whoever_asked_for_a_name_it_keeps_has_ended() {
+    // What asked by a name is gone: the place the name holds is free, and nothing else would give it back.
+    let gone = event("instance.finished", json!({}));
+    let owned = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+    assert_eq!(asked("std/pool", "ended", gone.clone()).kept(owned).decides(), ["turn pool.turn"]);
+    let others = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "another" } });
+    assert_eq!(asked("std/pool", "ended", gone).kept(others).decides(), ["end on"]);
+}

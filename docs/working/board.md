@@ -1151,6 +1151,19 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/working` that is `go`, whose steps before the round may all fail
   without failing the run, and whose last gives back what the round did
   not).
+- A name is bound to the instance that asked for it (card 1645, decision
+  0052): the pool keeps it (`owners`), and `pool.turn` takes the name asked
+  for again, or given back, only from that instance or something started
+  under it (the round and the work a stage calls; `Engine::is_within`).
+  Each place given by a name says whose it is (`for`), and `std/working`
+  takes no grant for another. Said by no instance, a place given back is
+  passed by, as an ask always was (`released` in `std/pool`).
+- Whoever asked by a name and is gone holds and waits for nothing: the
+  pool hears it end (`ended`), and `pool.turn` drops every name whose
+  asker is not there. So a stage stopped and brought back takes up what
+  the one before it left, and its giving back of those places finds them
+  free (`forged.rs`). A name nobody is known to have asked for, kept by a
+  pool from before, is taken as it was and bound to the next that asks.
 - A place is taken only from the pool that gives it (card 1645, decision
   0052). `std/working` hears `pool.granted` and `pool.listening` from its
   own tree (`scope: tree`): its pool, or itself where it has none. A round
@@ -1163,7 +1176,8 @@ reviews, segments and its tables) is in `fleet.md`.
 - A round or review applied on its own names a pool only by what it is
   called, and hears as it did: nothing the runner keeps says which instance
   a name is. What a pool itself hears (`pool.asked`, `pool.released`) comes
-  from other trees by design, and is held to its topic still.
+  from other trees by design: it is held not to a tree, but to the
+  instance that said it, as above.
 - A name asked again while holding a place waits for its next, as an
   instance does, on purpose: a card put back in its column while its round
   is still ending is taken up again. So a card said to be due twice gets a
@@ -1182,8 +1196,8 @@ reviews, segments and its tables) is in `fleet.md`.
   said once, when it asks, and kept by the pool (`abouts`,
   `pool::kept_about`).
 - A place is given only to an instance that exists (`pool.turn` drops
-  whoever is gone). A name asked `as` is written `key:<name>` and is never
-  gone, a restart included, until given back.
+  whoever is gone). A name asked `as` is written `key:<name>` and is gone,
+  a restart included, only when given back or when whoever asked for it is.
 - **A pool says when it is listening** (`pool.listening`, from a handler on
   its own `instance.active`, each time it is first there or carried over,
   with who holds and who waits), because a stage may ask before its pool

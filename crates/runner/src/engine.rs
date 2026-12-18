@@ -961,7 +961,7 @@ impl Engine {
     /// let go of, and a handler gets to what it said a moment later, or
     /// after the conductor has started again: it was below its parent
     /// then, and what it said as it ended is still its parent's to hear.
-    pub(crate) async fn is_within(&self, candidate: &str, root: &str) -> bool {
+    pub async fn is_within(&self, candidate: &str, root: &str) -> bool {
         let mut current = Some(candidate.to_string());
         for _ in 0..64 {
             let Some(id) = current else { return false };

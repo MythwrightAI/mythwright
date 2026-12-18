@@ -392,7 +392,8 @@ the simulation, stopped at each point and restarted.
   column. A round in hand was called off with its stage, and the new
   working stage takes each such card up again (`took`, `std/resumed`,
   `work.left`: in `doing`, taken from its column, row saying a round began
-  and nothing more), giving back the card's named pool place. It does so
+  and nothing more), giving back the card's named pool place, which is
+  free already: whoever asked for it was the stage stopped. It does so
   in the card's own turn (`resumed`, heard of `stage.resumed`), asking
   `work.left` again of the row as it is then: the stage's own first round
   may have taken a card before the look, and a card it has looks just so,

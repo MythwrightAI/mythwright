@@ -232,6 +232,7 @@ fn a_card_due_where_cards_are_worked_asks_for_its_turn_waits_on_others_or_is_hel
     // With no pool, its turn has come.
     let at_once = due().done(vec![ended("card", "board.get", card("ready", json!({})))]).answer().1;
     assert_eq!(at_once["do"][1]["with"]["to"], "key:shop-1");
+    assert_eq!(at_once["do"][1]["with"]["for"], "stage-1", "it gives the place to itself");
     // One that waits on another asks whether it is done.
     let after = card("ready", json!({ "after": ["shop-9"] }));
     assert_eq!(
@@ -494,4 +495,21 @@ fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stag
     let working = shipped.find("std/working", None).unwrap();
     let listening = working.meta().hears.iter().find(|hears| hears.on == "pool.listening").unwrap();
     assert_eq!(listening.scope.as_deref(), Some("tree"));
+}
+
+#[test]
+fn a_place_its_pool_gives_another_that_asked_by_a_cards_name_is_not_taken_by_the_stage() {
+    // A place held by a card's name is whoever asked for it (card 1645): the stage's own word, or what it
+    // started, gives it back, and the grant says whose it is. One given to another, who asked by the name of a
+    // card here before the stage did, is that other's: the stage does not set the card to work with it.
+    let given = |to: &str| {
+        let data =
+            json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false, "for": to });
+        asked("std/working", "go", event("pool.granted", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(given("stage-9").decides(), ["end on"]);
+    assert_eq!(given("stage-1").decides(), ["card board.get"]);
+    // A grant that says nobody, as a pool said it before it kept who asked, is taken as it was.
+    let before = json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false });
+    assert_eq!(asked("std/working", "go", event("pool.granted", before)).decides(), ["card board.get"]);
 }

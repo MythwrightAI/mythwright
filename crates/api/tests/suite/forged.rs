@@ -16,14 +16,90 @@
 //! fleet acts on it. The runner's own plays hold the scope itself
 //! (`plays::tree`), and what each part of the fleet says it hears is held
 //! beside its cases (`behaviours`' suite).
+//!
+//! The same is so of giving a place back (`pool.released`), one topic
+//! over, which a stage's pool hears from anybody since what asks it comes
+//! from other trees by design. Said from outside, which no instance said,
+//! it is not heard, as an ask from outside never was. And a place held by
+//! a name (`as`) is bound to the instance that asked for it: only that
+//! instance, or something started under it (the round and the work a stage
+//! calls), gives it back or asks for it again, and whoever was told a
+//! place is theirs is told in the grant (`for`). Whoever asked and is gone
+//! holds and waits for nothing, so a stage stopped and brought back takes
+//! up what the one before it left, and gives its places back, as before.
 
+use std::path::Path;
+use std::sync::Arc;
+
+use kernel::Event;
 use reqwest::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::fleets::shop;
 use crate::lanes::{move_card, moved};
 use crate::rows::{card_with_a_gate, let_go, pool, pool_is_free, rig, stands};
-use crate::soon;
+use crate::{Rig, soon};
+
+/// Two cards made ready for a stage that lets one work at once: the first
+/// holds the place, its agent held at its gate, and the second waits.
+async fn one_holds_and_one_waits(rig: &Rig, at: &Path) -> (String, String) {
+    let first = card_with_a_gate(rig, at, "Add a cart").await;
+    let second = card_with_a_gate(rig, at, "Add a till").await;
+    move_card(rig, &first, "ready", None).await;
+    moved(rig, &first, "doing", 0).await;
+    move_card(rig, &second, "ready", None).await;
+    // A card may be said to be due more than once, and then waits for its
+    // next turn too: so by who is among them, and not by the lists whole.
+    let (holds, waits) = (format!("key:{first}"), format!("key:{second}"));
+    let mut said = rig.follow_after(rig.mark(), "instance.state");
+    soon("the second card to wait for the place the first has", async {
+        loop {
+            let (held, waiting) = pool(rig).await;
+            if held.contains(&holds) && waiting.contains(&waits) && !held.contains(&waits) {
+                break;
+            }
+            said.next().await.unwrap();
+        }
+    })
+    .await;
+    (first, second)
+}
+
+/// The instance of `blueprint` (its name and version) alive in the shop
+/// whose `pointer` of its params is `is`.
+async fn instance_of(rig: &Rig, blueprint: &str, pointer: &str, is: &str) -> String {
+    let all = rig.read("/api/processes?live=true&project=shop&limit=1000").await;
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == blueprint) {
+        let id = one["id"].as_str().unwrap();
+        let read = rig.read(&format!("/api/processes/{id}")).await;
+        if read["instance"]["params"].pointer(pointer).is_some_and(|found| found == is) {
+            return id.to_string();
+        }
+    }
+    panic!("no {blueprint} in the shop says {is} at {pointer}")
+}
+
+/// What the pool `pool` granted after `after`.
+async fn granted_since(rig: &Rig, pool: &str, after: u64) -> Vec<Value> {
+    let query = journal::EventQuery { topics: "pool.granted".into(), limit: 10_000, ..Default::default() };
+    let all = rig.said(query).await;
+    all.iter()
+        .filter(|event| event.seq > after && event.source.instance.as_deref() == Some(pool))
+        .map(|event| event.data.clone())
+        .collect()
+}
+
+/// Waits until the pool `pool` has done with what it heard said by
+/// `said`: the run its handler `handler` began for it has finished.
+async fn pool_heard(rig: &Rig, pool: &str, handler: &str, said: &Event) {
+    let (pool, flow, after) = (pool.to_string(), format!("on.{handler}"), said.seq);
+    rig.event("run.finished", move |event| {
+        event.seq > after
+            && event.source.instance.as_deref() == Some(pool.as_str())
+            && event.data["flow"] == flow
+    })
+    .await;
+}
 
 #[tokio::test]
 async fn a_key_that_may_say_a_place_is_given_and_nothing_else_cannot_have_a_stage_take_a_card_its_pool_gave_no_place()
@@ -32,25 +108,7 @@ async fn a_key_that_may_say_a_place_is_given_and_nothing_else_cannot_have_a_stag
     shop(&rig, json!({ "reviewers": 0 })).await;
     // One works at once: the first card has the stage's one place, and
     // the second waits its turn behind it.
-    let first = card_with_a_gate(&rig, &at, "Add a cart").await;
-    let second = card_with_a_gate(&rig, &at, "Add a till").await;
-    move_card(&rig, &first, "ready", None).await;
-    moved(&rig, &first, "doing", 0).await;
-    move_card(&rig, &second, "ready", None).await;
-    // A card may be said to be due more than once, and then waits for its
-    // next turn too: so by who is among them, and not by the lists whole.
-    let (holds, waits) = (format!("key:{first}"), format!("key:{second}"));
-    let mut said = rig.follow_after(rig.mark(), "instance.state");
-    soon("the second card to wait for the place the first has", async {
-        loop {
-            let (held, waiting) = pool(&rig).await;
-            if held.contains(&holds) && waiting.contains(&waits) && !held.contains(&waits) {
-                break;
-            }
-            said.next().await.unwrap();
-        }
-    })
-    .await;
+    let (first, second) = one_holds_and_one_waits(&rig, &at).await;
 
     // A key that may say the topic and nothing else says the second
     // card's turn has come, as the pool would say it. It may: that is
@@ -97,4 +155,257 @@ async fn a_key_that_may_say_a_place_is_given_and_nothing_else_cannot_have_a_stag
     assert_eq!(stands(&rig, &second).await.0, "review");
     // Each card was given to its worker once: nothing was begun for what the key said.
     assert_eq!(crate::fleets::given(&rig, "shop-worker-1").await.len(), 2);
+}
+
+/// The two cards of [`one_holds_and_one_waits`] are let go one after the
+/// other, and the second is taken only once the first has given its place
+/// back: the pool's grant to it comes after the first card's own giving
+/// back (by a step of what its stage started), and nothing else.
+async fn worked_one_after_the_other(rig: &Rig, at: &Path, first: &str, second: &str) {
+    let_go(at, first).await;
+    let card = first.to_string();
+    let given_back = rig
+        .event("pool.released", move |event| {
+            event.source.instance.is_some() && event.data["as"] == card.as_str()
+        })
+        .await;
+    let card = second.to_string();
+    let given = rig
+        .event("pool.granted", move |event| {
+            event.source.instance.is_some() && event.data["as"] == card.as_str()
+        })
+        .await;
+    assert!(
+        given.seq > given_back.seq,
+        "the second card was given a place at {} before the first gave its own back at {}",
+        given.seq,
+        given_back.seq
+    );
+    let taken = moved(rig, second, "doing", 0).await;
+    assert!(taken > given.seq);
+    let_go(at, second).await;
+    moved(rig, second, "review", taken).await;
+    pool_is_free(rig).await;
+    assert_eq!(crate::fleets::given(rig, "shop-worker-1").await.len(), 2, "each card was worked once");
+}
+
+#[tokio::test]
+async fn a_key_that_may_say_a_place_is_given_back_and_nothing_else_cannot_have_a_stage_set_a_second_card_to_work_beside_the_first()
+ {
+    let (rig, at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (first, second) = one_holds_and_one_waits(&rig, &at).await;
+
+    // A key that may say the topic and nothing else says the first card
+    // gave its place back, as the stage would say it. It may say it, and
+    // it is kept; the pool hears it from nobody, and nothing is freed.
+    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let before = pool(&rig).await;
+    let narrow = crate::held::key(&rig, &["emit:pool.released"]).await;
+    let forged = json!({ "pool": "shop/ready", "as": first });
+    let (status, answer) =
+        rig.call(Method::POST, "/api/emit/pool.released", Some(&narrow), Some(forged)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let card = first.clone();
+    let forged = rig
+        .event("pool.released", move |event| {
+            event.source.instance.is_none() && event.data["as"] == card.as_str()
+        })
+        .await;
+    // The pool is paused from outside after it, and takes what it hears in order: once it says it is paused,
+    // it has heard the place given back, and given nothing for it.
+    rig.send("/api/emit/pool.pause", json!({ "pool": "shop/ready", "why": "it is looked at" })).await;
+    let said_at = forged.seq;
+    rig.event("pool.paused", move |event| event.seq > said_at && event.data["pool"] == "shop/ready").await;
+    let given = granted_since(&rig, &pool_of, said_at).await;
+    assert!(given.is_empty(), "a place said from outside to be given back was freed and given on: {given:?}");
+    assert_eq!(pool(&rig).await.0, before.0, "who holds a place");
+    assert_eq!(stands(&rig, &second).await.0, "ready", "the second card was set to work beside the first");
+    rig.send("/api/emit/pool.resume", json!({ "pool": "shop/ready" })).await;
+
+    worked_one_after_the_other(&rig, &at, &first, &second).await;
+}
+
+/// A blueprint of anybody's that says the place of the card it is told
+/// is given back, as a stage's work says it, and ends.
+const GIVES_BACK: &str = r#"
+var meta = { name: "gives-back", takes: [{ name: "card", kind: "text" }], ends: ["said"] };
+function next(view) {
+  if ((view.done || []).length === 0) {
+    return { do: [{ key: "said", do: "emit", must: true, with: { topic: "pool.released", pool: "shop/ready", as: view.about.card } }] };
+  }
+  return { end: "said" };
+}
+"#;
+
+#[tokio::test]
+async fn a_step_of_something_applied_apart_that_may_say_a_place_is_given_back_cannot_give_back_the_place_a_stage_asked_for()
+ {
+    let (rig, at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (first, second) = one_holds_and_one_waits(&rig, &at).await;
+    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let before = pool(&rig).await;
+
+    // Something applied in the project, of no tree of the fleet's, says
+    // in a step of its own that the first card's place is given back. It
+    // is an instance, and its word is heard: the place is the stage's,
+    // and the stage did not say it, nor anything it started.
+    rig.send("/api/blueprints", json!({ "source": GIVES_BACK, "file": "gives-back.js" })).await;
+    let asked =
+        json!({ "blueprint": "gives-back", "project": "shop", "params": { "card": first }, "wait": true });
+    let applied = rig.send("/api/apply", asked).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let apart = applied["instance"].as_str().unwrap().to_string();
+    let forged = rig
+        .event("pool.released", move |event| event.source.instance.as_deref() == Some(apart.as_str()))
+        .await;
+    pool_heard(&rig, &pool_of, "released", &forged).await;
+    let given = granted_since(&rig, &pool_of, forged.seq).await;
+    assert!(
+        given.is_empty(),
+        "a step of something applied apart gave back the place the stage asked for, and it was given on: {given:?}"
+    );
+    assert_eq!(pool(&rig).await.0, before.0, "who holds a place");
+    assert_eq!(stands(&rig, &second).await.0, "ready", "the second card was set to work beside the first");
+
+    worked_one_after_the_other(&rig, &at, &first, &second).await;
+}
+
+#[tokio::test]
+async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_both_cards_and_its_pool_is_left_free()
+ {
+    let (rig, at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (first, second) = one_holds_and_one_waits(&rig, &at).await;
+
+    // The stage is stopped, with the first card in hand and the second
+    // waiting, and its pool goes on: what the stage asked for by the
+    // cards' names was asked by an instance that is now gone.
+    // The first card's worker has begun its turn, and waits at its gate.
+    let thread = format!("lane:{first}");
+    let begun = rig.event("agent.turn.started", move |event| event.data["thread"] == thread.as_str()).await;
+    let turn = begun.data["turn"].as_str().unwrap().to_string();
+    let stage = instance_of(&rig, "std/working@23", "/row/column", "ready").await;
+    rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
+    assert_eq!(stands(&rig, &first).await.0, "doing", "stopped in hand");
+    // Its round was called off with it, and that turn with it: the worker
+    // is gone from the card's gate, where only the next is let go.
+    rig.event("agent.turn.finished", move |event| event.data["turn"] == turn.as_str()).await;
+
+    // Brought back by the fleet arranged again for a cell of another
+    // stage's row, the new stage takes up the card the one before it left
+    // in hand and the one that waited, each in its turn: neither is left
+    // for ever behind a place nobody can give back.
+    crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
+    let again = instance_of(&rig, "std/working@23", "/row/column", "ready").await;
+    assert_ne!(again, stage);
+    tokio::join!(let_go(&at, &first), let_go(&at, &second));
+    moved(&rig, &first, "review", 0).await;
+    moved(&rig, &second, "review", 0).await;
+    pool_is_free(&rig).await;
+}
+
+/// A blueprint that stands, and says what it is told to of a pool when it
+/// hears `speaker.say` for it (`me`): asks for a place, or gives one back.
+const SPEAKER: &str = r#"
+var meta = {
+  name: "speaker", takes: [{ name: "me", kind: "text" }], ends: ["on"],
+  hears: [{ name: "say", on: "speaker.say", where: { me: "${params.me}" } }],
+};
+function next(view) {
+  if (view.by !== "say") return { end: "on" };
+  if ((view.done || []).length === 0) {
+    var told = view.heard.data;
+    return { do: [{ key: "said", do: "emit", must: true, with: { topic: told.topic, pool: told.pool, as: told.as, about: told.as } }] };
+  }
+  return { end: "on" };
+}
+"#;
+
+/// Has the speaker `me` (its instance `id`) say `topic` of the place
+/// called `name` in the pool `shop/shared` (instance `pool`), and waits
+/// until the pool has done with it.
+async fn says(rig: &Rig, pool: &str, (me, id): (&str, &str), topic: &str, name: &str) -> Arc<Event> {
+    let after = rig.mark();
+    rig.send("/api/emit/speaker.say", json!({ "me": me, "topic": topic, "pool": "shop/shared", "as": name }))
+        .await;
+    let (id, wanted, name) = (id.to_string(), topic.to_string(), name.to_string());
+    let said = rig
+        .event(topic, move |event| {
+            event.seq > after
+                && event.topic == wanted
+                && event.source.instance.as_deref() == Some(id.as_str())
+                && event.data["as"] == name.as_str()
+        })
+        .await;
+    let handler = if topic == "pool.asked" { "asked" } else { "released" };
+    pool_heard(rig, pool, handler, &said).await;
+    said
+}
+
+/// What the pool `id` keeps: who holds a place, and who waits for one.
+async fn kept_by(rig: &Rig, id: &str) -> (Value, Value) {
+    let state = rig.read(&format!("/api/processes/{id}")).await["instance"]["state"].clone();
+    (state["held"].clone(), state["waiting"].clone())
+}
+
+#[tokio::test]
+async fn a_place_held_by_a_name_is_given_back_or_asked_for_again_only_by_whoever_asked_for_it_and_is_free_once_that_is_gone()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let pool = json!({
+        "blueprint": "std/pool", "project": "shop", "key": "shared",
+        "params": { "name": "shop/shared", "limit": 1 }, "wait": true,
+    });
+    let applied = rig.send("/api/apply", pool).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let pool = applied["instance"].as_str().unwrap().to_string();
+    rig.send("/api/blueprints", json!({ "source": SPEAKER, "file": "speaker.js" })).await;
+    let mut speakers = Vec::new();
+    for me in ["a", "b"] {
+        let asked = json!({ "blueprint": "speaker", "project": "shop", "key": me, "params": { "me": me }, "wait": true });
+        let applied = rig.send("/api/apply", asked).await;
+        assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+        speakers.push(applied["instance"].as_str().unwrap().to_string());
+    }
+    let (a, b) = (("a", speakers[0].as_str()), ("b", speakers[1].as_str()));
+
+    // One pool, two who ask it, each by a name of its own: the first is
+    // given the one place, and the second waits.
+    says(&rig, &pool, a, "pool.asked", "x").await;
+    says(&rig, &pool, b, "pool.asked", "y").await;
+    assert_eq!(kept_by(&rig, &pool).await, (json!(["key:x"]), json!(["key:y"])));
+
+    // The second says the first's place is given back: it is not its own.
+    says(&rig, &pool, b, "pool.released", "x").await;
+    assert_eq!(
+        kept_by(&rig, &pool).await,
+        (json!(["key:x"]), json!(["key:y"])),
+        "a place held by a name was given back by another than whoever asked for it"
+    );
+    // Nor does it ask for that place's next turn.
+    says(&rig, &pool, b, "pool.asked", "x").await;
+    assert_eq!(kept_by(&rig, &pool).await, (json!(["key:x"]), json!(["key:y"])));
+
+    // Given back by whoever asked for it, the place goes to the second,
+    // and the grant says whose it is.
+    let (_, owner) = b;
+    let given_after = rig.mark();
+    says(&rig, &pool, a, "pool.released", "x").await;
+    assert_eq!(kept_by(&rig, &pool).await, (json!(["key:y"]), json!([])));
+    let granted =
+        rig.event("pool.granted", move |event| event.seq > given_after && event.data["as"] == "y").await;
+    assert_eq!(granted.data["for"], owner, "{:?}", granted.data);
+
+    // Whoever holds a place by a name is stopped: the place is free.
+    rig.send(&format!("/api/processes/{owner}/stop"), json!({})).await;
+    let mut said = rig.follow_after(rig.mark(), "instance.state");
+    soon("the place held by a name whose asker is gone to be free", async {
+        while kept_by(&rig, &pool).await != (json!([]), json!([])) {
+            said.next().await.unwrap();
+        }
+    })
+    .await;
 }

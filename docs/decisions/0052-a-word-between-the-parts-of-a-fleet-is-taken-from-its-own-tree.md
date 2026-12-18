@@ -25,7 +25,35 @@ it, and nothing a sender writes reaches it. A fleet's stages, pools, rounds and 
 was applied. And two pools are not: the project's place to merge and its tests' pool are started as instances of
 their own (`instance.start`), shared by every card.
 
+The analysts found the same one topic over. A key that may say `pool.released` gave back the place a card held,
+and the pool gave it to the next card while the first was still worked. A pool already passed by an ask that no
+instance said; it had no such line for giving back. And a step of something applied apart that may say the topic
+is an instance: a place held by a name (`as`, a card's id) was given back by whoever said the name.
+
 ## Decision
+
+Three kinds of word pass between a pool and what asks it, and each is held its own way.
+
+**A grant that begins a new decision.** `std/working` hears `pool.granted` and sets a card to work: a run begun by
+the word alone. It takes it only from its tree, and only where the grant is for it (`for`, below).
+
+**A parked wait.** A round, a review, `std/pipeline`, a merge and `std/tests` ask for their own place as a `wait`
+begins to listen, and take only a grant `to` their own instance. They wait on their tree, or on the very pool
+instance they started (`event.source.instance`). Nothing new is begun from what they hear.
+
+**Pool admission and giving back.** What a pool hears (`pool.asked`, `pool.released`) comes from other trees by
+design, so it is held to who said it, not to a tree:
+
+- said by no instance, it is passed by: an ask always was, and now giving back is too;
+- a place held by an instance is that instance's, and only it gives it back;
+- a place held by a name is bound to the instance that asked for it (the pool's `owners`). Only that instance,
+  or something started under it, asks for it again or gives it back. Anybody else's word of it is nothing;
+- whoever asked and is gone (stopped, ended, or no longer there as `pool.turn` looks) holds and waits for
+  nothing. That is the handover: a stage brought back takes up what the one before it left, and its place is
+  free, with nothing that has to name the stage before it.
+- each place given by a name says whose it is (`for`), and a stage takes no grant for another.
+
+What makes a word heard:
 
 - A handler or a `wait` may say `scope: tree`. It then hears an event only where an instance of its own tree said
   it: whatever was started under the same root, itself and the root among them. What is said from outside names
@@ -37,6 +65,9 @@ their own (`instance.start`), shared by every card.
   started: `event.source.instance` is that instance, in its wait's `where`. The merge and `std/tests` do so.
 - A topic's scope stays what it was: `emit:<topic>` says who may say it and have it kept. It no longer says that
   a fleet acts on it.
+- Who is under whom is the runner's (`Engine::is_within`, as `scope: own` reads it); who asked for a name is the
+  pool's, kept with what it keeps, so it holds across a restart; what a word comes to is `pool.turn`'s, a pure
+  function of both (`kernel::pool::heeded`, `kept_owners`, `whose`).
 
 ## Reasons
 
@@ -60,6 +91,13 @@ their own (`instance.start`), shared by every card.
   needs a column in the journal's events, and so a migration step. It is left to that card, and said there.
 - **Name the pool's instance everywhere.** A pool arranged again is another instance, and a round begun before
   would wait on one that is gone. A tree outlives its parts.
+- **Hold giving back to the pool's tree.** The merge's pool and the tests' pool are given back to from every card's
+  tree by design, and a step applied apart inside a tree would still pass.
+- **Bind a name to who asked, and keep it for ever.** A stage stopped and brought back is another instance, and a
+  card it left in hand held a place only the stopped one could give back: nothing would ever be worked again.
+- **An explicit handover, the new stage naming the one before it.** Nothing kept says which instance a stage
+  replaced, and the runner would have to know what a stage is. Whether an instance is still there is already
+  asked of every one a pool names.
 
 ## Consequences
 
@@ -73,14 +111,26 @@ their own (`instance.start`), shared by every card.
 - Other words between parts are still held to their topic (`stage.due`, `stage.again`, `review.due`, and
   `pool.listening` as a review hears it). None is a grant: each asks for a turn, which the pool or the board
   still decides. Whoever may say `pool.listening` can have a review in session begun again, and no more.
+- An instance that may say `pool.asked` can still ask by a name nobody holds yet, a card's id among them. The
+  place is then its own: given `for` it, which no stage takes, and held until it gives it back or ends. That can
+  keep a card waiting, and sets nothing to work.
+- A pool kept from before it kept `owners` has names nobody is known to have asked for. Those are asked for and
+  given back by any instance, as before, and bound to the first that asks again. The tear closes as such places
+  turn over.
+- A place held by a name was held until given back, whatever became of what asked. Now it is also free once what
+  asked is gone, as a place an instance holds always was. Something short-lived that asks by a name and leaves the
+  place for another to give back no longer can; nothing that ships does, and what asks by a name stands.
+- `std/pool` keeps its version (10). Every version found runs the one Rust `next`, and what it keeps is carried
+  with one more name (`owners`), read as empty where it is not there.
 
 ## Where it lives
 
-- `crates/runner/src/whose.rs` (`Engine::same_tree`, `root_of`), `trigger.rs` (`in_scope`), `waited.rs`;
-  `runs::TriggerScope::Tree`; `modules::said::SCOPES`.
-- `crates/behaviours/src/stage.rs` (`Handler::tree`, `place_waited`, `place_waited_of`), `working.rs`, `round.rs`,
-  `review.rs`, `merging.rs`; `behaviours/std/pipeline.js`, `tests.js`.
-- Tests: the runner's `plays::tree`; the behaviours suite (`stages.rs`, `round.rs`, `review.rs`, `merged.rs`);
-  the API suite's `forged.rs`.
+- `crates/runner/src/whose.rs` (`Engine::same_tree`, `root_of`), `trigger.rs` (`in_scope`), `waited.rs`,
+  `engine.rs` (`Engine::is_within`); `runs::TriggerScope::Tree`; `modules::said::SCOPES`.
+- `crates/work/src/pool.rs` (`Owners`, `heeded`, `kept_owners`, `whose`); `crates/blocks/src/pool.rs` (`pool.turn`).
+- `crates/behaviours/src/stage.rs` (`Handler::tree`, `place_waited`, `place_waited_of`), `pool.rs`, `working.rs`,
+  `round.rs`, `review.rs`, `merging.rs`; `behaviours/std/pipeline.js`, `tests.js`.
+- Tests: the runner's `plays::tree`; the work suite's `owned.rs`; the behaviours suite (`fleeted.rs`,
+  `stages.rs`, `round.rs`, `review.rs`, `merged.rs`); the API suite's `forged.rs`.
 - [docs/working/runner.md](../working/runner.md), *Who hears what*; [docs/working/board.md](../working/board.md),
   *Pools*; [docs/blueprints.md](../blueprints.md).

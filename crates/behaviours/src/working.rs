@@ -370,10 +370,16 @@ fn begun(steps: &mut Steps) -> Option<()> {
     if came == "turn" && pool.is_empty() && !behind {
         let granted = json!({
             "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
+            "for": own(steps),
         });
         steps.must("at_once", "emit", granted)?;
     }
     Some(())
+}
+
+/// This stage's own instance: whom a place it is given is for.
+fn own(steps: &Steps) -> Value {
+    steps.view.instance.get("id").cloned().unwrap_or(Value::Null)
 }
 
 /// Whether the card waits behind one worked from here that is not merged
@@ -456,7 +462,10 @@ fn tidying(steps: &mut Steps) -> Option<()> {
 /// what its ending comes to is done here.
 fn go(steps: &mut Steps) -> Option<()> {
     let id = card_said(steps, "/data/as");
-    if id.is_empty() {
+    // A place given to another, which asked by this card's name, is not the stage's to take (card 1645): a grant
+    // that says nobody is from a pool kept from before it kept who asked, and taken as it was.
+    let given_to = heard(steps, "/data/for");
+    if id.is_empty() || (!given_to.is_null() && *given_to != own(steps)) {
         return Some(());
     }
     let (project, column, pool, channel) =
@@ -787,6 +796,7 @@ fn once_more(steps: &mut Steps) -> Option<()> {
     if pool.is_empty() {
         let granted = json!({
             "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
+            "for": own(steps),
         });
         steps.must("at_once", "emit", granted)?;
         return Some(());
