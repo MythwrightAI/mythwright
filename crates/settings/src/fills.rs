@@ -850,9 +850,15 @@ impl Fills {
             true => rounds.first().map(|(run, _)| run.started),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
+        // An off switch can precede the end of the round holding the table.
+        let at_rest = match engine {
+            Some(one) if !on(row) && !file && retained.is_none() => self.engine.is_paused(&one.id).await,
+            _ => false,
+        };
         Ok(json!({
             "id": row.id,
             "name": title,
+            "at_rest": at_rest,
             "on": on(row),
             "runs": engine.is_some_and(|one| one.status.is_live()) && on(row),
             "instance": engine.map(|one| one.id.clone()),

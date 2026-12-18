@@ -270,6 +270,7 @@ async fn a_round_under_way_as_it_is_paused_ends_first_across_a_restart_and_its_t
     rig.event("step.started", |event| event.seq > mark && event.source.step.as_deref() == Some("go")).await;
     // Paused with that round under way: it is let finish, and nothing of it is cut short.
     switched(&rig, false).await;
+    assert_eq!(rig.read("/api/fills/shop/Builds").await["at_rest"], false);
     emitted(&rig, &token, json!({ "name": "meanwhile", "secs": 2 })).await;
     let (status, refused) =
         rig.call(Method::DELETE, "/api/collections/shop/builds", Some(&rig.token), None).await;
@@ -280,10 +281,7 @@ async fn a_round_under_way_as_it_is_paused_ends_first_across_a_restart_and_its_t
     let went = rig.mark();
     let (status, _) = rig.call(Method::POST, "/api/emit/shaping.go", Some(&rig.token), Some(json!({}))).await;
     assert_eq!(status, StatusCode::OK);
-    rig.event("instance.updated", |event| {
-        event.seq > went && event.source.instance.as_deref() == Some(fill.as_str())
-    })
-    .await;
+    at_rest(&rig, went, &fill).await;
     assert_eq!(
         rows(&rig).await,
         [("held".to_string(), 1)],
@@ -320,6 +318,16 @@ async fn a_round_under_way_as_it_is_paused_ends_first_across_a_restart_and_its_t
     );
     assert_eq!(rounds_since(&rig, mark).await, ["held", "meanwhile", "after"]);
     assert_eq!(not_ok_since(&rig, mark).await, Vec::<String>::new(), "no round cut short");
+}
+
+/// The update changes the settings before the fill's one handler reaches its pause.
+async fn at_rest(rig: &Rig, mark: u64, fill: &str) {
+    rig.event("handler.paused", |event| {
+        event.seq > mark && event.source.instance.as_deref() == Some(fill) && event.data["handler"] == "heard"
+    })
+    .await;
+    let shown = rig.read("/api/fills/shop/Builds").await;
+    assert_eq!(shown["at_rest"], true, "{shown}");
 }
 
 /// The process that fills `Builds`.
@@ -379,8 +387,11 @@ async fn a_pipeline_turned_on_is_said_incomplete_only_once_it_is_on_and_a_table_
     set(&rig, BUILDS).await;
     let token = key(&rig, "build.ran").await;
     said(&rig, &token, "build.ran", "x", json!({ "name": "first", "secs": 1 })).await;
+    let fill = fill_of(&rig).await;
+    let pause = rig.mark();
     switched(&rig, false).await;
     emitted(&rig, &token, json!({ "name": "meanwhile", "secs": 2 })).await;
+    at_rest(&rig, pause, &fill).await;
     let (status, gone) =
         rig.call(Method::DELETE, "/api/collections/shop/builds", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "paused and at rest, its table goes: {gone}");
@@ -501,8 +512,10 @@ async fn a_job_that_takes_its_turn_by_a_key_holds_its_table_across_a_pause_and_a
     let paused = rig.mark();
     let (status, applied) = rig.post("/api/apply", apply(true)).await;
     assert_eq!(status, StatusCode::OK, "{applied}");
-    rig.event("instance.updated", |event| {
-        event.seq > paused && event.source.instance.as_deref() == Some(writer.as_str())
+    rig.event("handler.paused", |event| {
+        event.seq > paused
+            && event.source.instance.as_deref() == Some(writer.as_str())
+            && event.data["handler"] == "job"
     })
     .await;
     let remove = || rig.call(Method::DELETE, "/api/collections/shop/jobs", Some(&rig.token), None);
