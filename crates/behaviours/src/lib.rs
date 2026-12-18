@@ -165,6 +165,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/simulate", include_str!("../../../behaviours/std/simulate.js")),
     ("std/milestone", include_str!("../../../behaviours/std/milestone.js")),
     ("std/watch-workers", include_str!("../../../behaviours/std/watch-workers.js")),
+    ("std/handbacks", include_str!("../../../behaviours/std/handbacks.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each

@@ -4173,6 +4173,30 @@ in Doing) and Review (a hand-back waiting) are the next entries of its
 `RULES`, keyed by project, card and move. **Tested** by its cases and the
 API suite's `outsideworkers.rs`.
 
+## A hand-back left in Review (`std/handbacks`, card 1648)
+
+Apply this once to a project whose hand-backs a named owner takes up.
+Give each recipient as `agent:<name>`, `user:<id>` or `applier`.
+A handle can name two inboxes, so the watcher only accepts single actors.
+
+```sh
+mw apply std/handbacks --project shop --key handbacks \
+    --param project=shop --param owner=agent:lead --param fallback=applier --param after=15m
+```
+
+Each move into `column` (default `review`) starts the same timer a chain rung uses, `std/later`.
+The fleet's waits for a person stay with `std/told` and the chain.
+A review turn starting, a move out or removal ends the wait.
+
+At the deadline the watcher checks the card still stands at that move.
+It tells the owner once and tries the fallback only if delivery passed over the owner.
+Neither telling asks an agent for a turn.
+
+The project's `handbacks` table keeps one row per overdue visit.
+`passed` lists actors without an inbox they can read.
+`told` records whose inbox received the line, without claiming they read it.
+When the wait ends, `elapsed_ms` measures from the move into Review, including the time before delivery.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
