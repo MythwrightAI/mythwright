@@ -496,9 +496,15 @@ pub async fn run_in(dir: &std::path::Path, url: &str, env: &[(&str, String)], ar
 impl Rig {
     /// A node in this process, with nobody registered.
     pub async fn new() -> Rig {
+        Self::on_clock(None).await
+    }
+
+    async fn on_clock(clock: Option<std::sync::Arc<dyn kernel::Clock>>) -> Rig {
         let dir = scratch("node");
         let order = std::sync::Arc::new(journal::Order::default());
-        let node = Node::start(Rig::config(&dir, &order, "127.0.0.1:0")).await.unwrap();
+        let mut config = Rig::config(&dir, &order, "127.0.0.1:0");
+        config.clock = clock;
+        let node = Node::start(config).await.unwrap();
         Rig { url: node.url(), node: Some(node), dir, order }
     }
 
@@ -541,11 +547,14 @@ impl Rig {
 
     /// A node whose owner, Ada, has signed in from this rig's home.
     pub async fn signed_in() -> Rig {
-        let rig = Rig::new().await;
-        rig.run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
+        Self::new().await.sign_in().await
+    }
+
+    async fn sign_in(self) -> Rig {
+        self.run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
             .await
             .ok();
-        rig
+        self
     }
 
     pub async fn run(&self, args: &[&str]) -> Ran {
