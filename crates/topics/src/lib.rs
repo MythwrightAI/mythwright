@@ -630,20 +630,42 @@ impl Topics {
 
     /// Joins the document `field` of a topic open to be written by several at
     /// once (`live`): the text the room's steps go from and the version it is
-    /// at, the steps since, the version they come to, and who is here.
-    pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
-        if let Some((_, row)) = self.row_paged(named, by).await? {
-            return self.join_row(rooms, &row, field);
+    /// at, the steps since, the version they come to, and who is here. `client` is the page that joins. Where it was
+    /// written by another door since and somebody is in it, what they bring of that is waited for a moment.
+    pub async fn join(
+        &self,
+        rooms: &live::Rooms,
+        named: &str,
+        (field, client): (&str, &str),
+        by: &Principal,
+    ) -> Result<Value> {
+        let until = self.journal.now_ms() + live::BROUGHT_WITHIN_MS;
+        loop {
+            // What is kept is read again each time: what is waited for may be a save.
+            let stirred = rooms.stirred();
+            let (record, field) = match self.row_paged(named, by).await? {
+                Some((_, row)) => (row, rowpage::paged_field(field)?),
+                None => (self.page(named, by).await?, live_field(field)?),
+            };
+            let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
+            let now = self.journal.now_ms();
+            if let Some(joined) = rooms.join((&record.id, field), saved, client, now, now >= until) {
+                return Ok(self.joined(rooms, &record.id, field, &joined));
+            }
+            tokio::select! {
+                () = stirred => {}
+                () = self.journal.clock().sleep_until(until) => {}
+            }
         }
-        let record = self.page(named, by).await?;
-        let field = live_field(field)?;
-        let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
-        let joined = rooms.join(&record.id, field, saved);
-        Ok(json!({
-            "page": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based, "doc": joined.doc,
+    }
+
+    /// What a page that joins a document is answered.
+    fn joined(&self, rooms: &live::Rooms, id: &str, field: &str, joined: &live::Joined) -> Value {
+        json!({
+            "page": id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based, "doc": joined.doc,
             "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
-            "here": rooms.present(&record.id, self.journal.now_ms()),
-        }))
+            "here": rooms.present(id, self.journal.now_ms()),
+        })
     }
 
     /// Steps of the document `field` of a topic, sent by the page `client`
@@ -735,7 +757,7 @@ impl Topics {
                 said["gone"] = json!(false);
             }
             None => {
-                rooms.gone(&record.id, client);
+                rooms.gone(&record.id, client, self.journal.now_ms());
                 said["client"] = json!(client);
                 said["by"] = json!(by.actor());
                 said["gone"] = json!(true);

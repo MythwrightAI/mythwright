@@ -741,7 +741,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   of the one there is now. A
   whole text saved by any other door (an agent's) is put together with the
   page's by that page's save, and what it came to is sent to the others as
-  steps. Who is here, and where their cursors and selections are, is said
+  steps. A page that joins is never handed a room whose text was written
+  over since with nobody left in it (card 1687): the room keeps what the
+  page was kept as when it last knew, and where that is no longer so, and
+  nobody was heard from for a minute, it is made afresh from what is kept.
+  A page that went without saying so (its browser closed at once) is
+  counted in it for that minute: what it would bring is waited for two
+  seconds (`BROUGHT_WITHIN_MS`), and then the room is made afresh. A room
+  with steps not yet saved stays while anybody is counted in it. A page
+  in a room made afresh joins it as any page does whose room is gone.
+  `pagerewritten.mjs` checks it.
+  Who is here, and where their cursors and selections are, is said
   as it changes and every `HERE_EVERY_MS` (`/live/here`,
   `topic.live.here`, passed on to readers of the topic alone, never kept):
   their faces at the head, each in a colour of the palette by who they are

@@ -7,6 +7,10 @@
 //! where its own steps are still on their way; and who is here is said, and
 //! gone.
 
+use std::sync::Arc;
+use std::time::Duration;
+
+use kernel::ManualClock;
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 
@@ -402,4 +406,112 @@ async fn a_save_that_says_the_document_its_text_is_hands_that_document_to_a_page
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+}
+
+/// A factory on a clock the test moves.
+async fn clocked(name: &str) -> (Rig, ManualClock) {
+    let clock = ManualClock::new();
+    let on = clock.clone();
+    let rig = Rig::with(name, move |config, _| config.clock = Some(Arc::new(on))).await;
+    (Rig::owned(rig).await, clock)
+}
+
+/// Writes a page whole by another door than its room's, as `mw page write` does.
+async fn written(rig: &Rig, page: &str, body: &str) {
+    let (status, answer) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/pages/{page}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "body": body } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn a_page_rewritten_once_nobody_is_in_it_reads_as_it_was_rewritten_to_the_next_who_opens_it() {
+    // Card 1687: a page left without saying so (its browser closed at once) was in its room for good, and the room
+    // handed whoever opened it next the words it had been opened with.
+    let (rig, clock) = clocked("rewritten").await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Left", "body": "Old." })).await);
+    let live = format!("/api/pages/{page}/live");
+    let joins = |client: &str| json!({ "client": client, "field": "body" });
+    let room = posted(&rig, &live, joins("c-ada")).await["room"].clone();
+    let here = json!({ "client": "c-ada", "field": "body", "anchor": 1, "head": 1, "version": 0 });
+    posted(&rig, &format!("{live}/here"), here).await;
+    // Nell came and went, saying so: Ada's page, not heard from, keeps no room by that.
+    posted(&rig, &live, joins("c-nell")).await;
+    posted(&rig, &format!("{live}/here"), json!({ "client": "c-nell", "version": 0 })).await;
+    posted(&rig, &format!("{live}/here"), json!({ "client": "c-nell", "gone": true })).await;
+    written(&rig, &page, "New.").await;
+    clock.advance(Duration::from_millis(topics::live::GONE_AFTER_MS as u64 + 1));
+    let next = posted(&rig, &live, joins("c-grace")).await;
+    assert_eq!(
+        (next["base"].as_str(), next["steps"].as_array().map(Vec::len)),
+        (Some("New."), Some(0)),
+        "{next}"
+    );
+    assert_ne!(next["room"], room, "a room of its own, which the one left has no part in");
+    // Ada's page was open all along, and says so by what is typed in it: told to join afresh, where it saves first.
+    let sent =
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 0, "steps": [step("x", 1)] });
+    assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await, json!({ "taken": false, "rejoin": true }));
+}
+
+#[tokio::test]
+async fn a_page_rewritten_while_somebody_is_counted_in_it_is_waited_for_a_moment_and_then_read_as_rewritten()
+{
+    let (rig, clock) = clocked("counted").await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Counted", "body": "Old." })).await);
+    let live = format!("/api/pages/{page}/live");
+    let joins = |client: &str| json!({ "client": client, "field": "body" });
+    posted(&rig, &live, joins("c-ada")).await;
+    posted(&rig, &format!("{live}/here"), json!({ "client": "c-ada", "field": "body", "version": 0 })).await;
+    written(&rig, &page, "New.").await;
+    // Ada's page is counted in it for a minute though it went: what it would bring is waited for, and nothing comes.
+    let sleeps = clock.sleep_count();
+    let next = async {
+        let joined = posted(&rig, &live, joins("c-grace")).await;
+        assert_eq!(joined["base"], json!("New."), "{joined}");
+    };
+    let moved = async {
+        clock.sleeps_started(sleeps + 1).await;
+        clock.advance(Duration::from_millis(topics::live::BROUGHT_WITHIN_MS as u64 + 1));
+    };
+    tokio::join!(next, moved);
+}
+
+#[tokio::test]
+async fn what_somebody_still_in_a_page_brings_or_typed_is_handed_to_whoever_joins_after_it_was_rewritten() {
+    let (rig, clock) = clocked("brought").await;
+    let page = id(&rig.send("/api/pages", json!({ "title": "Brought", "body": "Old." })).await);
+    let live = format!("/api/pages/{page}/live");
+    let joins = |client: &str| json!({ "client": client, "field": "body" });
+    let room = posted(&rig, &live, joins("c-ada")).await["room"].clone();
+    posted(&rig, &format!("{live}/here"), json!({ "client": "c-ada", "field": "body", "version": 0 })).await;
+    let sent = |version: u64, steps: Vec<Value>| json!({ "client": "c-ada", "field": "body", "room": room, "version": version, "steps": steps });
+    // Rewritten, and joined by Grace before Ada's page has put what was written into the room: she waits for it.
+    written(&rig, &page, "Now Old.").await;
+    let sleeps = clock.sleep_count();
+    let next = async {
+        let joined = posted(&rig, &live, joins("c-grace")).await;
+        assert_eq!(joined["room"], room, "the room Ada's page is in: {joined}");
+        assert_eq!(joined_text(&joined), "Now Old.", "{joined}");
+    };
+    let brings = async {
+        clock.sleeps_started(sleeps + 1).await;
+        let taken = posted(&rig, &format!("{live}/steps"), sent(0, vec![step("Now ", 1)])).await;
+        assert_eq!(taken, json!({ "taken": true, "version": 1 }));
+    };
+    tokio::join!(next, brings);
+    // Typed by Ada and not saved yet as it is rewritten again: nobody's joining takes it away, nor waits.
+    posted(&rig, &format!("{live}/steps"), sent(1, vec![step("x", 1)])).await;
+    written(&rig, &page, "Now Old. And more.").await;
+    let joined = posted(&rig, &live, joins("c-nell")).await;
+    assert_eq!(
+        (joined["room"].clone(), joined_text(&joined)),
+        (room.clone(), "xNow Old.".to_string()),
+        "{joined}"
+    );
 }

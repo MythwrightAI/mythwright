@@ -85,18 +85,6 @@ impl Topics {
         Ok((record, conflicts))
     }
 
-    /// Joins a row's page open to be written by several at once: as a page's document is joined.
-    pub(crate) fn join_row(&self, rooms: &live::Rooms, record: &Record, field: &str) -> Result<Value> {
-        paged_field(field)?;
-        let saved = record.data.get(PAGE).and_then(Value::as_str).unwrap_or_default();
-        let joined = rooms.join(&record.id, PAGE, saved);
-        Ok(json!({
-            "page": record.id, "field": PAGE, "room": joined.room, "base": joined.base, "based": joined.based, "doc": joined.doc,
-            "version": joined.version, "steps": joined.steps.iter().map(crate::stepped).collect::<Vec<_>>(),
-            "here": rooms.present(&record.id, self.journal.now_ms()),
-        }))
-    }
-
     /// Steps of a row's page, as a page's are sent: refused to whoever may not write the row, and of a table whose
     /// rows only what keeps it writes.
     pub(crate) async fn send_row(
@@ -166,7 +154,7 @@ impl Topics {
                 said["gone"] = json!(false);
             }
             None => {
-                rooms.gone(&record.id, client);
+                rooms.gone(&record.id, client, self.journal.now_ms());
                 said["client"] = json!(client);
                 said["by"] = json!(by.actor());
                 said["gone"] = json!(true);
@@ -196,9 +184,9 @@ fn about_row(table: &Collection, record: &Record) -> Value {
     })
 }
 
-fn paged_field(field: &str) -> Result<()> {
+pub(crate) fn paged_field(field: &str) -> Result<&'static str> {
     if field == PAGE {
-        return Ok(());
+        return Ok(PAGE);
     }
     Err(Error::invalid(format!("a row's page is written together as its `{PAGE}`, not `{field}`")))
 }
