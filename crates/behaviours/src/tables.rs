@@ -255,6 +255,10 @@ pub fn segments(project: &Value) -> Value {
             "closes": { "type": "list" },
             "because": { "type": "text" },
             "refused": { "type": "text" },
+            // What a card must have written on it to come into that column, whoever moves it: its fields, each by its
+            // name, with the least number of characters after a colon where there is one. A row that says this, and no
+            // stage and nobody in `who`, refuses nothing else.
+            "requires": { "type": "list" },
             // What the project's conductor runs to check a card that went past it, as itself, and where such a
             // card is put back (`std/ready`): naming a blueprint to run takes applying any.
             "ready": { "type": "text", "takes": "blueprints:run", "suggests": ["std/ready"] },
@@ -331,6 +335,18 @@ pub fn first_gate() -> Value {
             "title": "Tests", "stage": "work", "order": 25, "does": "std/tests", "guards": "review",
             "closes": ["not-planned", "duplicate"], "record_to": "test-runs", "rounds": 2, "stop_after": "1h",
             "at_once": 1,
+        },
+    ])
+}
+
+/// What a card must have before it is ready to be worked, in a project set up as the usual: its details. Nobody is
+/// told what a card with none asks for, so one was worked, and sent to be looked over, with nothing to look it over
+/// by. Closing one as not planned or a duplicate asks for none. Every cell a setting, as any row's.
+pub fn first_requires() -> Value {
+    json!([
+        {
+            "title": "Details", "guards": "ready", "requires": ["body"], "closes": ["not-planned", "duplicate"],
+            "because": "whoever works it goes by what it says",
         },
     ])
 }

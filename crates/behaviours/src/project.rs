@@ -21,7 +21,7 @@ pub const NAME: &str = "std/project";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "What a project is set up with: its board, its fleet, its library and what else its settings name.";
-pub const VERSION: &str = "4";
+pub const VERSION: &str = "5";
 
 /// What a project is set up with unless somebody says, a row for each
 /// thing, given in order: what ships as the usual.
@@ -36,7 +36,7 @@ pub fn rows() -> Value {
             "name": "fleet", "title": "Fleet", "said": "a fleet",
             "says": "Who works the board: an architect to talk to and one worker to begin with, each a row you can change.",
             "blueprint": "std/fleet", "needs": ["board"], "why": "a fleet works a board",
-            "told": ["project", "channel"],
+            "told": ["project", "channel"], "with": { "segments": crate::tables::first_requires() },
         },
         {
             "name": "docs", "title": "Docs", "said": "docs",
@@ -106,13 +106,17 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before it, whose rows offered a
-/// project's features, which are cards of its board now (`setup::featured`):
-/// a project set up under it goes on under what it is now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "3".into();
-    was
+/// The same under the versions before it: one whose rows offered a
+/// project's features, which are cards of its board now
+/// (`setup::featured`, 3), and one whose fleet was given no row that says
+/// what a card must have to be ready (4). A project set up under either
+/// goes on under what it is now.
+pub fn was() -> [Stands; 2] {
+    ["3", "4"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.

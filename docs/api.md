@@ -532,11 +532,11 @@ Follow the board's events from there, then add the card and move it:
 ```
 $ curl -sN -H "Authorization: Bearer $KEY" "$URL/api/events?since=at-0~factory~13~project:shop~1329&topics=board.**" > stream.txt &
 
-$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"title": "Write a README for the shop"}' $URL/api/board/shop/items
-{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":[],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"backlog","title":"Write a README for the shop","updated":1795787823686}
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"title": "Write a README for the shop", "body": "What it sells, and how to run it."}' $URL/api/board/shop/items
+{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":[],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"backlog","title":"Write a README for the shop","updated":1795787823686}
 
 $ curl -s -X PATCH -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"status": "ready"}' $URL/api/board/items/shop-1
-{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":["backlog","key","","1"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"ready","title":"Write a README for the shop","updated":1795787823698}
+{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":["backlog","key","","1"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"ready","title":"Write a README for the shop","updated":1795787823698}
 ```
 
 What the stream said, until `"to":"review"`: the card added and moved by
@@ -566,7 +566,7 @@ And the board as it is now:
 
 ```
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/board/shop
-{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","blueprint","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
+{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","blueprint","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
 ```
 
 A service that waits for a card follows `board.item.moved` and goes by

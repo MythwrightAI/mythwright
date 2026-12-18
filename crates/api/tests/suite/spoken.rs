@@ -32,7 +32,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     // In the project's channel, the project's conductor.
     assert_eq!(up["author"], "conductor:shop", "{up}");
     assert_eq!(up["author_name"], "Shop conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet@38", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@39", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");

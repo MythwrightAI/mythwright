@@ -95,9 +95,6 @@ impl Board {
             }
             None => columns.first().cloned().unwrap_or_default(),
         };
-        // Added past a column a row guards only as the row lets it, as a move from before every column is.
-        let moving = super::guarded::Move { card: "A new card", from: None, to: &status, closed_as: None };
-        let lets = self.guarded(&board, moving, by, (through, said)).await?;
         // The bottom of its column, asked of the column alone.
         let position = lowest(self.collections.highest_in(&board, &status, None, None).await?);
         if let Some(own) = more
@@ -110,6 +107,16 @@ impl Board {
         // into the card's own fields.
         let card = Card { title: title.to_string(), body, status, labels, more, ..Card::default() };
         let card = Card::read(card.data());
+        // Added past a column a row guards only as the row lets it, as a move from before every column is, and with
+        // what it requires written.
+        let moving = super::guarded::Move {
+            card: "A new card",
+            from: None,
+            to: &card.status,
+            closed_as: None,
+            holds: &card.data(),
+        };
+        let lets = self.guarded(&board, moving, by, (through, said)).await?;
         let created = |record: &Record| {
             let item = item(record.clone());
             let mut data =

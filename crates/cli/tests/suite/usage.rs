@@ -82,7 +82,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["processes"]).await.ok();
-    for one in ["std/fleet@38", "std/arrangement@23", "std/role@7", "std/working@23", "std/pool@10"] {
+    for one in ["std/fleet@39", "std/arrangement@23", "std/role@7", "std/working@23", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"
@@ -103,7 +103,7 @@ async fn the_first_run_story_from_a_terminal() {
     // it was is on the message for whoever asks for all of it.
     let all = rig.run(&["read", "riverside-shop", "--json"]).await.ok();
     assert!(
-        all.contains("\"blueprint\": \"std/fleet@38\"")
+        all.contains("\"blueprint\": \"std/fleet@39\"")
             && all.contains("\"author\": \"conductor:riverside-shop\""),
         "{all}"
     );

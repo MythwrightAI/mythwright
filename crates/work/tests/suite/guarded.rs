@@ -1,6 +1,8 @@
 //! A column a gate guards: which moves cross it, who its row lets by, and the words of a refusal.
 
-use work::guarded::{Crossing, Guard, Let, Mover, REFUSED, crosses, fits, passes, refused};
+use work::guarded::{
+    Crossing, Guard, Let, Mover, REFUSED, Required, Written, crosses, fits, lacks, passes, refused,
+};
 
 fn columns() -> Vec<String> {
     ["backlog", "queued", "worked", "looked", "shipped"].map(str::to_string).to_vec()
@@ -157,4 +159,117 @@ fn a_refusal_says_what_to_do_in_the_rows_words_where_it_has_them() {
         "No, agent:shop-worker-1: Tests first (shop-segments-1)."
     );
     assert!(REFUSED.contains("{card}") && REFUSED.contains("{cli}"));
+}
+
+/// A row that says only what a card must have written to come into `queued`.
+fn details(requires: &[&str]) -> Guard {
+    Guard {
+        row: "shop-segments-2".into(),
+        title: "Details".into(),
+        column: "queued".into(),
+        closes: vec!["duplicate".into()],
+        requires: requires.iter().map(|one| Required::read(one).unwrap()).collect(),
+        ..Guard::default()
+    }
+}
+
+/// What a card with twelve characters of details, one label and no size holds, on a board with a field for each.
+fn held(field: &str) -> Option<Written> {
+    let holds = match field {
+        "body" => 12,
+        "labels" => 2,
+        "size" => 0,
+        _ => return None,
+    };
+    Some(Written { called: if field == "body" { "details" } else { field }.into(), holds })
+}
+
+#[test]
+fn a_field_that_must_be_written_is_said_by_its_name_and_the_least_it_holds() {
+    for (said, field, least) in [("body", "body", 1), (" body : 40 ", "body", 40), ("size:1", "size", 1)] {
+        assert_eq!(Required::read(said), Ok(Required { field: field.into(), least }), "{said}");
+    }
+    for said in ["", ":4", "body:", "body:some", "body:0", "body:-1"] {
+        assert!(Required::read(said).unwrap_err().contains("`body:40`"), "{said}");
+    }
+}
+
+#[test]
+fn a_card_comes_into_a_column_or_past_it_only_with_what_its_row_requires_written_whoever_moves_it() {
+    let columns = columns();
+    // What the row requires, where the card goes from and to, why it is closed, and what it is refused for.
+    type Crossed<'a> = (Option<&'a str>, &'a str, Option<&'a str>);
+    let cases: &[(&[&str], Crossed<'_>, Option<&str>)] = &[
+        (&["body"], (Some("backlog"), "queued", None), None),
+        (&["body:12"], (Some("backlog"), "queued", None), None),
+        (
+            &["body:13"],
+            (Some("backlog"), "queued", None),
+            Some("its details (`body`) are 12 characters long, and 13 is the least"),
+        ),
+        (&["size"], (Some("backlog"), "queued", None), Some("its `size` is not written")),
+        // Past it, and added there or past it, are held alike.
+        (&["size"], (Some("backlog"), "shipped", None), Some("its `size` is not written")),
+        (&["size"], (None, "worked", None), Some("its `size` is not written")),
+        (&["size", "body:40"], (None, "queued", None), Some("its `size` is not written; its details")),
+        // Closed for a reason the row lets past, and any move that does not come there, ask for nothing.
+        (&["size"], (Some("backlog"), "shipped", Some("duplicate")), None),
+        (&["size"], (Some("backlog"), "shipped", Some("completed")), Some("its `size` is not written")),
+        (&["size"], (Some("worked"), "queued", None), None),
+        (&["size"], (Some("queued"), "worked", None), None),
+        (&["size"], (None, "backlog", None), None),
+        (
+            &["colour"],
+            (Some("backlog"), "queued", None),
+            Some("`colour`, which its row shop-segments-2 requires, is no field of a card here"),
+        ),
+    ];
+    for (requires, (from, to, closed), refused) in cases {
+        let crossing = Crossing { closed_as: *closed, ..moving(&columns, *from, to) };
+        let said = lacks(&[details(requires)], &crossing, "mw", &held);
+        match refused {
+            None => assert_eq!(said, None, "{requires:?} {from:?} to {to}"),
+            Some(words) => {
+                assert!(said.as_deref().is_some_and(|said| said.contains(words)), "{requires:?}: {said:?}")
+            }
+        }
+    }
+}
+
+#[test]
+fn a_row_that_says_only_what_is_written_refuses_nothing_else_and_one_that_is_a_gate_too_holds_both() {
+    let columns = columns();
+    let crossing = moving(&columns, Some("backlog"), "queued");
+    let only = details(&["body"]);
+    assert!(!only.gates());
+    assert_eq!(passes(std::slice::from_ref(&only), crossing, &agent(), "mw"), Ok(vec![]));
+    // A row that names a stage, or somebody it lets by, is a gate as it was; whom it lets by writes what it requires
+    // all the same.
+    let let_by = Guard { who: vec!["person".into()], ..details(&["size"]) };
+    assert!(let_by.gates() && tests().gates());
+    assert!(passes(std::slice::from_ref(&let_by), crossing, &person(), "mw").is_ok());
+    assert!(passes(std::slice::from_ref(&let_by), crossing, &agent(), "mw").is_err());
+    assert!(lacks(&[let_by], &crossing, "mw", &held).is_some());
+    // A gate that requires nothing is asked for nothing written.
+    assert_eq!(lacks(&[tests()], &moving(&columns, Some("worked"), "looked"), "mw", &held), None);
+}
+
+#[test]
+fn what_is_not_written_is_refused_with_what_to_do_and_in_the_rows_words_where_it_has_them() {
+    let columns = columns();
+    let because = Guard { because: "whoever works it goes by what it says".into(), ..details(&["size"]) };
+    let moved = moving(&columns, Some("backlog"), "queued");
+    assert_eq!(
+        lacks(std::slice::from_ref(&because), &moved, "mw", &held).unwrap(),
+        "shop-1 does not come into queued yet: its `size` is not written: whoever works it goes by what it says. Write \
+         what is missing (`mw board set shop-1 size=<words>`), then move it again."
+    );
+    let added = Crossing { card: "A new card", ..moving(&columns, None, "queued") };
+    assert!(
+        lacks(&[because], &added, "mw", &held).unwrap().ends_with(
+            "Say it as the card is added, or add the card to an earlier column until it is written."
+        )
+    );
+    let own = Guard { refused: "{card} first wants {missing}.".into(), ..details(&["size"]) };
+    assert_eq!(lacks(&[own], &moved, "mw", &held).unwrap(), "shop-1 first wants its `size` is not written.");
 }

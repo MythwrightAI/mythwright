@@ -63,6 +63,20 @@ impl Changes {
             ..Changes::default()
         }
     }
+
+    /// What the card holds once they are made, each field they change by its name.
+    pub(crate) fn cells(&self) -> Map<String, Value> {
+        let mut cells = self.more.clone();
+        let mut say = |name: &str, value: Option<Value>| {
+            value.into_iter().for_each(|value| drop(cells.insert(name.into(), value)))
+        };
+        say("title", self.title.as_ref().map(|title| json!(title)));
+        say("body", self.body.as_ref().map(|body| json!(body)));
+        say("assignee", self.assignee.as_ref().map(|assignee| json!(assignee)));
+        say("labels", self.labels.as_ref().map(|labels| json!(labels)));
+        say("due", self.due.as_ref().map(|due| json!(due)));
+        cells
+    }
 }
 
 impl Board {

@@ -883,6 +883,32 @@ mw record set shop-segments-1 who=person because='we test by hand on Fridays'
   in. Left empty, it says how the card goes on and the one command that
   lets the mover by.
 
+### What a card must have to come into a column
+
+A row may also say what a card has to have written on it, with
+`requires`: the card's fields, each by its name, with the least number of
+characters after a colon where there is one.
+
+```sh
+mw record add shop segments title=Details guards=ready requires=body:40
+```
+
+- A move or an add into that column, or past it, is refused at once, with
+  what is missing and how to write it. Nothing takes the card meanwhile.
+- It holds for everybody: a person, an agent, a key and a blueprint's
+  step. Nobody in `who` is let by it.
+- A closing the row's `closes` names asks for nothing, so a duplicate is
+  closed without details.
+- A row that says `requires`, and neither a `stage` nor a `who`, refuses
+  nothing else. With either it is a gate as well, as above.
+- `refused` may say it in the project's own words, with `{missing}` and
+  `{write}` filled in beside the others.
+
+A new project comes with one such row: a card comes into `ready` only
+with its details (`body`). Change it or take it away as any row; the next
+move goes by it. A project made before has no such row until somebody
+adds one.
+
 A project's own round passes no gate by being its own. Only the steps
 of the program's own round and review stage say they went through the
 list.
@@ -890,7 +916,8 @@ list.
 ### The gate that ships: a project's tests
 
 A project names its test command as the fleet's `tests`. Its fleet then
-lays in the rows of its `gate` setting, where `segments` has no row yet:
+lays in the rows of its `gate` setting, where `segments` has no row of a
+stage's yet:
 
 ```sh
 mw apply std/fleet --project shop --param project=shop --param tests='cargo test'

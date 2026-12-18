@@ -165,7 +165,7 @@ as the person does; say so to them before you choose it (`mw help wall`).
 
 ```sh
 mw project create shop
-mw board add shop "Write a README for the shop"
+mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."
 mw board move shop-1 ready
 mw board shop
 mw read shop
@@ -175,9 +175,11 @@ A project is made with a board, a fleet (a channel named after the
 project, an architect to talk to there, and a worker) and a library of
 its documents. A card moved to `ready` is taken by the fleet's worker
 when its turn comes, worked on a branch of its own, and put in `review`
-for the person. `mw read shop` shows what the worker said in the
-project's channel. On the built-in assistant the worker says it cannot
-do the work, and what would.
+for the person. A card with no details is not let into `ready`: a row
+of the project's `segments` asks for them, and can be changed.
+`mw read shop` shows what the worker said in the project's channel. On
+the built-in assistant the worker says it cannot do the work, and what
+would.
 
 ## Use mw before writing a script
 

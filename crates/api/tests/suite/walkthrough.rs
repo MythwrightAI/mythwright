@@ -71,7 +71,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
     // It runs as the behaviour that ships, told the project and its channel.
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@38").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@39").await;
     let ran = rig.read("/api/projects/riverside-shop/blueprints").await;
     let fleet = ran["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
     let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
@@ -155,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/processes?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"std/fleet@38"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@39"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -263,7 +263,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     );
     let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
-        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@38");
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@39");
     assert_eq!(fleets.count(), 0, "{live}");
 }
 
@@ -454,7 +454,9 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
 
     // The fleet's worker is the built-in assistant, which cannot do real work.
     rig.board("shop").await;
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart" })).await;
+    let card = rig
+        .send("/api/board/shop/items", json!({ "title": "Add a cart", "body": "Customers need one." }))
+        .await;
     let id = card["id"].as_str().unwrap();
     rig.call(
         reqwest::Method::PATCH,
@@ -527,7 +529,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         params.as_array().unwrap().iter().map(|param| param["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["columns", "store", "database", "kinds"]);
     assert_eq!(params[1]["choices"], json!(["local", "files", "service"]));
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
+    let card =
+        rig.send("/api/board/shop/items", json!({ "title": "Sell mugs", "body": "By the till." })).await;
     assert_eq!(card["status"], "backlog", "a card starts in the first column");
 
     // A card that is added is a row of the board's table, and nothing is
@@ -771,7 +774,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet@38")
+        .find(|one| one["blueprint"] == "std/fleet@39")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();

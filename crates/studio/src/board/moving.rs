@@ -88,14 +88,15 @@ impl Board {
 
     /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written: said as `said`
     /// where a key moves it, and closed as `closing` says where it goes to the last column. A column a row guards
-    /// is asked here too, so that a move refused leaves the card as it was.
+    /// is asked here too, so that a move refused leaves the card as it was; of the card with what is written on it
+    /// first (`changes`), where it is changed and moved in one request.
     pub async fn may_move(
         &self,
         id: &str,
         status: &str,
         by: &Principal,
         said: Option<&str>,
-        closing: Option<&Closing>,
+        (closing, changes): (Option<&Closing>, &super::Changes),
     ) -> Result<()> {
         by.require("board:write")?;
         let (board, record) = self.card(id).await?;
@@ -107,8 +108,15 @@ impl Board {
         }
         let (closed_as, _) = self.closed(&board, id, (&card, status), closing).await?;
         let closed = closed_as.as_deref();
-        let moving =
-            super::guarded::Move { card: id, from: Some(&card.status), to: status, closed_as: closed };
+        let mut holds = card.data();
+        holds.extend(changes.cells());
+        let moving = super::guarded::Move {
+            card: id,
+            from: Some(&card.status),
+            to: status,
+            closed_as: closed,
+            holds: &holds,
+        };
         self.guarded(&board, moving, by, (None, said)).await.map(|_| ())
     }
 
@@ -178,8 +186,13 @@ impl Board {
             true => Vec::new(),
             false => {
                 let closed = closed_as.as_deref();
-                let moving =
-                    super::guarded::Move { card: id, from: Some(&from), to: status, closed_as: closed };
+                let moving = super::guarded::Move {
+                    card: id,
+                    from: Some(&from),
+                    to: status,
+                    closed_as: closed,
+                    holds: &card.data(),
+                };
                 self.guarded(&board, moving, by, (through, said)).await?
             }
         };

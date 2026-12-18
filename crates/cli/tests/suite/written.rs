@@ -415,7 +415,7 @@ async fn a_copy_of_the_program_puts_cards_in_a_release_as_the_first_runs_command
     copy.run(&["project", "create", "Shop"]).await;
     // The cards of the step before it, which go out in the release.
     for title in ["Open the shop", "The till", "The shelves"] {
-        copy.run(&["board", "add", "shop", title]).await;
+        copy.run(&["board", "add", "shop", title, "--body", "For the opening day."]).await;
     }
     // A board starts with no release.
     assert!(!copy.run(&["record", "list", "shop", "releases"]).await.contains("0.3.0"));

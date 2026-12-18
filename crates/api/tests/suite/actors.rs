@@ -382,8 +382,9 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
     (
         "crates/work/src/guarded.rs",
-        2,
-        "a gate's `who` names movers by kind: `person`, `agent` and `key` are a person, an agent or a key moving a \
+        3,
+        "a field a card must have is split from the least it holds, which reads no actor; and a gate's `who` names \
+         movers by kind: `person`, `agent` and `key` are a person, an agent or a key moving a \
          card themselves, so a conductor is none of them and passes a gate only where the row names it whole \
          (`conductor:<project>`)",
     ),
