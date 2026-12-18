@@ -415,6 +415,7 @@ mod repacked;
 mod replaced;
 mod replacing;
 mod repliedto;
+mod required;
 mod rerouted;
 mod rescanned;
 mod resources;

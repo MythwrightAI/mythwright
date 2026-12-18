@@ -280,6 +280,11 @@ pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String
     for told in ["project", "channel"] {
         params.entry(told.to_string()).or_insert_with(|| json!(project));
     }
+    // And handed what setting a project up hands its fleet, so that applied again it is as it is.
+    let usual = setups::rows(&behaviours::project::rows()).unwrap_or_default();
+    for (name, value) in usual.into_iter().filter(|row| row.name == FLEET).flat_map(|row| row.with) {
+        params.entry(name).or_insert(value);
+    }
     FLEET_SHIPS.to_string()
 }
 

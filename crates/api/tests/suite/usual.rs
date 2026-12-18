@@ -377,7 +377,12 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
     );
     // Given its board afterwards, in that order, the fleet works it: a card made ready is taken.
     rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart", "status": "ready" })).await;
+    let card = rig
+        .send(
+            "/api/board/shop/items",
+            json!({ "title": "Add a cart", "body": "Customers need one.", "status": "ready" }),
+        )
+        .await;
     let taken = rig
         .event("board.item.moved", |event| event.data["id"] == card["id"] && event.data["to"] == "doing")
         .await;

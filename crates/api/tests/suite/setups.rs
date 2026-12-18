@@ -32,7 +32,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
     // What set it up is `std/project`, applied once, whose run gave out what came of each, and which is over.
-    let set_up = of(&rig, "shop", "std/project@4").await;
+    let set_up = of(&rig, "shop", "std/project@5").await;
     assert_eq!(set_up.len(), 1, "{set_up:?}");
     assert_ne!(set_up[0]["status"], "active", "{set_up:?}");
     let live = rig.read("/api/processes?project=shop&live=true").await;
@@ -174,7 +174,7 @@ async fn a_setup_with_a_row_of_its_own_gives_somebody_who_may_not_apply_the_proj
         ) && left.ends_with(&format!("`{} apply std/docs --project lab`", brand::CLI)),
         "{made}"
     );
-    assert_eq!(of(&rig, "lab", "std/project@4").await, Vec::<Value>::new());
+    assert_eq!(of(&rig, "lab", "std/project@5").await, Vec::<Value>::new());
     assert_eq!(of(&rig, "lab", "std/docs").await, Vec::<Value>::new());
     // And a row whose behaviour is not there is left out with why, the rest given.
     let asked =
@@ -205,10 +205,10 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     let texts: Vec<&&str> = named.iter().filter(|name| !name.contains('@')).collect();
     assert!(texts.is_empty(), "texts run in a new project: {texts:?} of {named:?}");
     for ships in [
-        "std/project@4",
+        "std/project@5",
         "std/board@26",
         "std/cards@9",
-        "std/fleet@38",
+        "std/fleet@39",
         "std/arrangement@23",
         "std/pool@10",
         "std/role@7",
@@ -267,7 +267,7 @@ async fn a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_
     let (named, texts) = texts_of(&rig, "shop").await;
     assert!(texts.is_empty(), "texts run as the project is set up: {texts:?} of {named:?}");
 
-    let id = crate::fleets::add(&rig, "Add a cart", &[]).await;
+    let id = crate::fleets::detailed(&rig, "Add a cart").await;
     crate::lanes::move_card(&rig, &id, "ready", None).await;
     crate::lanes::moved(&rig, &id, "done", 0).await;
     let (named, texts) = texts_of(&rig, "shop").await;

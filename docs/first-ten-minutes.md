@@ -12,8 +12,8 @@ buttons, and its **Setup Guide** walks you through.
 mw whoami                                    # the first start made you the factory's owner and signed this terminal in, so nobody registers
 mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi, cursor-agent, grok)
 mw project create shop                       # with a board, a fleet (the project's channel, an architect to talk to in it, and a worker) and a library of its docs
-mw board add shop "Write a README for the shop"
-mw board move shop-1 ready                   # the fleet takes the card when its turn comes, and gives it to the worker
+mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."
+mw board move shop-1 ready                   # the fleet takes the card, which needs its details, when its turn comes, and gives it to the worker
 mw board shop                                # in doing while the worker has it, then in review, for you
 mw read shop                                 # what the worker said it did, in the project's channel
 mw post shop "@conductor board"              # the board, asked for in the channel

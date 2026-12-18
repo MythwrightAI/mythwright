@@ -70,7 +70,7 @@ cargo xtask check --fast   # all gates passed
 mw up &                    # Mythwright is running at http://127.0.0.1:7700
 mw status                  # Mythwright 0.5.3 on <your machine>
 mw project create shop     # project `shop` created at <its folder>
-mw board add shop "Write a README for the shop"   # added shop-1 to backlog
+mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."   # added shop-1 to backlog
 mw board move shop-1 ready # shop-1 is now in ready
 mw board shop              # shop-1 under doing, given to shop-worker-1
 mw read shop               # the worker says it cannot do the work, and what would

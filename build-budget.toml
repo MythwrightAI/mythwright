@@ -665,7 +665,9 @@ command_commits = 225
 # file, and splits more of the topic index than the plain card does (92 frames to 78, with four events more).
 # Five in a hundred over the most seen (1055), rounded up, as this file's rule says.
 command_frames = 1108
-command_decided = 36600
+# A row of `segments` says what a card must have to come into a column (`requires`, card 1669), a cell more of each row
+# the card's round is handed: 98 bytes more a card, 36334 to 36432. Five in a hundred over, rounded up.
+command_decided = 38260
 council_events = 350
 council_stored = 98
 council_instances = 11

@@ -2,7 +2,8 @@
 //! goes through: a card is taken from before a guarded column to it or past
 //! it only by the step that went through the guard's stage's list to its
 //! end, by whoever the guard's row names, or closed for a reason the row
-//! names (`kernel::guarded`, with its cases).
+//! names (`kernel::guarded`, with its cases); and only with what the row
+//! `requires` written on it, whoever moves it.
 //!
 //! This is safety, not policy, as a scope or a card's Members are: what is
 //! guarded, who passes and in what words are cells of the project's own
@@ -11,9 +12,9 @@
 
 use ::typed::guards;
 use ::typed::models::GUARD;
-use kernel::guarded::{Crossing, Guard, Let, Mover, passes};
+use kernel::guarded::{Crossing, Guard, Let, Mover, lacks, passes};
 use kernel::{Error, Principal, Result};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{Board, Through, columns_of};
 use crate::collections::Collection;
@@ -24,6 +25,8 @@ pub(crate) struct Move<'a> {
     pub from: Option<&'a str>,
     pub to: &'a str,
     pub closed_as: Option<&'a str>,
+    /// What the card holds, as it is moved or added: what a row requires is read of it.
+    pub holds: &'a Map<String, Value>,
 }
 
 impl Board {
@@ -66,7 +69,9 @@ impl Board {
         }
         let mut named = Vec::new();
         for record in self.collections.records(&table).await? {
-            let guarding = !guards::read(&record.id, &record.data).column.is_empty();
+            // A row that only says what a card must have written is no gate: nothing is to be checked after it.
+            let guard = guards::read(&record.id, &record.data);
+            let guarding = !guard.column.is_empty() && guard.gates();
             let checker = guards::checker(&record.data);
             if guarding && !named.contains(&checker) {
                 named.push(checker);
@@ -85,8 +90,8 @@ impl Board {
         by: &Principal,
         (through, said): (Option<&Through>, Option<&str>),
     ) -> Result<Vec<Let>> {
-        let guards = self.guards_of(board).await?;
-        if guards.is_empty() {
+        let rows = self.guards_of(board).await?;
+        if rows.is_empty() {
             return Ok(Vec::new());
         }
         let blueprint = through.map(|through| through.behaviour.clone()).filter(|name| !name.is_empty());
@@ -102,7 +107,11 @@ impl Board {
             to: moving.to,
             closed_as: moving.closed_as,
         };
-        passes(&guards, crossing, &mover, brand::CLI).map_err(Error::denied)
+        let written = |field: &str| guards::written(field, moving.holds, &board.fields);
+        if let Some(refused) = lacks(&rows, &crossing, brand::CLI, &written) {
+            return Err(Error::invalid(refused));
+        }
+        passes(&rows, crossing, &mover, brand::CLI).map_err(Error::denied)
     }
 }
 

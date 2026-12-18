@@ -21,6 +21,10 @@
 //   do. After the row's `rounds` of those (this blueprint's own `rounds`
 //   where the row says none) it is left for a person, said once.
 //
+// A row that only says what a card must have written to come there
+// (`requires`, with no stage and nobody in `who`) is no gate: the board
+// asks it at the move itself, and nothing is checked after it.
+//
 // Its putting back is a move to before the gate, which crosses no guard,
 // so it never hears itself. What it says is its words
 // (`std/prompts/ready/`); what it checks and does is this file, which a
@@ -36,7 +40,7 @@ var GATE = {
 
 var meta = {
   name: "std/ready",
-  version: "1",
+  version: "2",
   process_name: "Checks the gates of ${params.project}",
   description: "Puts back a card that went past a column a gate guards with no passing run of the gate on what it keeps now, saying why; a move the gate's row allows is left where it is and said.",
   labels: ["checker"],
@@ -53,6 +57,12 @@ var meta = {
       name: "a move on a board none of whose rows guards a column is passed by",
       view: { about: { project: "shop", rounds: 2 }, by: "moved", heard: { topic: "board.item.moved", data: { id: "shop-1", from: "doing", to: "review" } },
         done: [{ key: "rows", do: "rows.read", status: "ended", output: { rows: [{ id: "shop-segments-1", title: "Lint", stage: "work" }] } }] },
+      answer: { end: "on", said: {} },
+    },
+    {
+      name: "a row that only says what a card must have written is no gate, and nothing is checked after it",
+      view: { about: { project: "shop", rounds: 2 }, by: "moved", heard: { topic: "board.item.moved", data: { id: "shop-1", from: "draft", to: "ready" } },
+        done: [{ key: "rows", do: "rows.read", status: "ended", output: { rows: [{ id: "shop-segments-1", title: "Details", guards: "ready", requires: ["body"] }] } }] },
       answer: { end: "on", said: {} },
     },
     {
@@ -172,11 +182,18 @@ function crosses(columns, from, to, column) {
   return guarded >= 0 && at >= guarded && was < guarded;
 }
 
-// The guards the move crossed, in the order of the rows.
+// Whether a row is a gate: it guards a column, and says more than what a card must have written to come there.
+function gates(row) {
+  var cells = row.data || row;
+  if (or(cells.guards, "") === "") return false;
+  return !list(cells.requires).length || or(cells.stage, "") !== "" || list(cells.who).length > 0;
+}
+
+// The gates the move crossed, in the order of the rows.
 function crossed(rows, columns, data) {
   return rows.filter(function (row) {
     var cells = row.data || row;
-    return or(cells.guards, "") !== "" && crosses(columns, data.from, data.to, cells.guards);
+    return gates(row) && crosses(columns, data.from, data.to, cells.guards);
   });
 }
 
@@ -196,11 +213,11 @@ function moved(s, about, data, kept) {
   if (!card || data.from === data.to) return {};
   var segments = s.may("rows", "rows.read", { project: about.project, collection: "segments" });
   var rows = segments ? segments.rows || [] : [];
-  if (!rows.some(function (row) { return or((row.data || row).guards, "") !== ""; })) return {};
+  if (!rows.some(gates)) return {};
   var board = s.need("board", "board.list", { project: about.project, ids: [card] });
-  var gates = crossed(rows, board.columns || [], data);
-  if (!gates.length) return {};
-  var row = gates[0], cells = row.data || row, title = or(cells.title, row.id);
+  var past = crossed(rows, board.columns || [], data);
+  if (!past.length) return {};
+  var row = past[0], cells = row.data || row, title = or(cells.title, row.id);
   var holes = { card: card, column: cells.guards, title: title, row: row.id, stage: or(cells.stage, "") };
   // Closed for a reason its row lets past: nothing to check.
   if (data.closed_as && list(cells.closes).indexOf(data.closed_as) >= 0) return { card: card, gate: row.id, came: "closed" };

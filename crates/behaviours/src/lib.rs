@@ -306,7 +306,9 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(project::behaviour()));
-    into.add(Arc::new(project::was()));
+    for was in project::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
