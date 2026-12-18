@@ -26,6 +26,11 @@ diagrams*). A blueprint posts one with `channel.post`, the page as `view`:
 { key: "tell", do: "channel.post", with: { channel: "ops", body: "Build times this week", view: chart.output.stdout } }
 ```
 
+A page attached to a card, or to any row, plays where it is opened: it
+fills the viewer, with **Full screen** and its **Source** in the head. It
+is the same sandbox, and Escape closes the viewer from inside the page,
+unless the page uses that key itself.
+
 ## What a view can and cannot do
 
 A view runs in a sandbox of its own. That is what makes it safe to show
