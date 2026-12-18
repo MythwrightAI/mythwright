@@ -555,22 +555,30 @@ impl Fills {
         if now && !on(&row) {
             self.may_fill_again(project, &row, by).await?;
         }
-        // Asked before it is on, as its place moves once it is; said only once it is.
-        let missed = match now && !on(&row) {
-            true => incomplete::missed(&self.engine, project, &row.id).await,
+        // Worked out before it is on, as its place moves once it is; kept on its row in the write that turns it
+        // on, so it is said with the switch or not at all.
+        let told = match now && !on(&row) {
+            true => {
+                let of_events =
+                    contract_of(&row).is_ok_and(|one| one.source.kind == "event" && one.retain.is_none());
+                incomplete::missed(&self.engine, project, (&row.id, name), of_events).await
+            }
             false => None,
         };
+        by.require("records:write")?;
         let before = self.mark(project);
-        let written = self
-            .studio
-            .records
-            .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
-            .await?;
-        self.taken(project, before).await;
-        let told = match missed {
-            Some(missed) => incomplete::said(&self.engine, project, (&row.id, name), missed, by).await,
-            None => None,
+        let fields = Map::from_iter([(ON.to_string(), json!(now))]);
+        let records = &self.studio.records;
+        let turn = self.studio.collections.changing(&row.id).await;
+        let written = match records.checked(&row.id, fields, by).await? {
+            studio::Checking::Same(record) => record,
+            studio::Checking::Change(checked) => {
+                let more = told.as_ref().map_or(Value::Null, |said| json!({ incomplete::SAID: said }));
+                records.write_also(*checked, by, None, (more, None)).await?
+            }
         };
+        drop(turn);
+        self.taken(project, before).await;
         Ok((written, told))
     }
 
@@ -865,7 +873,7 @@ impl Fills {
             "rounds": latest,
             "next": next,
             // The last time it came on after a pause longer than the journal keeps what was said.
-            "incomplete": incomplete::shown(&self.engine, project, engine.map(|one| one.id.as_str())).await,
+            "incomplete": incomplete::shown(&self.studio, &row.id).await,
         }))
     }
 

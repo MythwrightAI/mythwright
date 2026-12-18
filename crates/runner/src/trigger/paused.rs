@@ -31,9 +31,10 @@ fn scope_of(engine: &Engine, live: &Live) -> Fields {
 
 impl Engine {
     /// Whether the instance `id` is alive and paused by its settings, and nothing of it at work: each of its handlers
-    /// has found that it is paused and is at rest (`Live::paused`), which a handler comes to only once the one
-    /// before it of its name has ended and its runs under way have finished. Said only of what is positively so:
-    /// one whose pause cannot be worked out, not started yet, or not known here, is not paused. So what asks
+    /// has found that it is paused and is at rest (`Live::paused`), and no run of it is under way, of any flow or
+    /// text (a run that takes its turn by a key is not waited for as it takes another text, and goes on beside),
+    /// read whole from what keeps the runs under way. Said only of what is positively so: one whose pause cannot
+    /// be worked out, not started yet, not known here, or whose runs cannot be read, is not paused. So what asks
     /// whether it is at work (a table it writes, removed) may let it be only then.
     pub async fn is_paused(&self, id: &str) -> bool {
         let Some(live) = self.live(id) else {
@@ -45,8 +46,11 @@ impl Engine {
             };
         };
         let shape = live.shape();
-        let at_rest = live.paused.lock().expect("live lock");
-        !shape.triggers.is_empty() && shape.triggers.iter().all(|trigger| at_rest.contains(&trigger.name))
+        let rests = {
+            let at_rest = live.paused.lock().expect("live lock");
+            !shape.triggers.is_empty() && shape.triggers.iter().all(|trigger| at_rest.contains(&trigger.name))
+        };
+        rests && matches!(self.inner.store.under_way_count(id).await, Ok(0))
     }
 }
 

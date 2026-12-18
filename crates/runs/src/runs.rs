@@ -505,6 +505,22 @@ impl Store {
             .await
     }
 
+    /// How many runs of `process` are under way, of whatever flow and text: read whole from what keeps the runs
+    /// under way (`under_way`), which is written in the write that begins or ends each.
+    pub async fn under_way_count(&self, process: &str) -> Result<u64> {
+        let process = process.to_string();
+        self.db
+            .call(move |connection| {
+                connection.query_row_kept(
+                    "SELECT count(*) FROM under_way WHERE instance = ?1",
+                    [&process],
+                    |row| row.get::<_, i64>(0),
+                )
+            })
+            .await
+            .map(|count| count.max(0) as u64)
+    }
+
     /// Runs that were in progress when the conductor last stopped.
     pub async fn unfinished_runs(&self) -> Result<Vec<RunInfo>> {
         let columns = crate::apart::of_table("runs", RUN_COLUMNS);

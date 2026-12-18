@@ -25,6 +25,7 @@ pub mod emptied;
 pub mod events;
 pub mod kept;
 mod tabled;
+pub use tabled::writer_holds;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};

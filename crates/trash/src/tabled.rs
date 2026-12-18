@@ -156,16 +156,16 @@ impl Trash {
         }
         // What declares that it writes the rows itself (`by_hand: false`), and is still at it: one paused by its
         // settings (a pipeline's, paused) writes nothing until it is applied again, and makes the table again then.
-        if let (Some(false), Some(owner), Some(engine)) = (table.shown.by_hand, &table.owner, &self.engine)
-            && let Ok(keeper) = engine.process(owner).await
-            && keeper.status.is_live()
-            && !engine.is_paused(owner).await
-        {
-            return refused(format!(
-                "the rows of `{name}` are written by the blueprint `{}` (`{owner}`), which declares it with \
-                 `by_hand: false` and is running: stop it first (`{cli} stop {owner}`), and then remove the table",
-                kernel::worded::bare(&keeper.behaviour)
-            ));
+        if let (Some(false), Some(owner), Some(engine)) = (table.shown.by_hand, &table.owner, &self.engine) {
+            let read = match engine.process(owner).await {
+                Ok(keeper) => Ok(Some((keeper.behaviour, keeper.status.is_live()))),
+                Err(gone) if gone.kind == kernel::ErrorKind::NotFound => Ok(None),
+                Err(unread) => Err(unread),
+            };
+            let paused = matches!(read, Ok(Some((_, true)))) && engine.is_paused(owner).await;
+            if let Some(why) = writer_holds(name, owner, &read, paused) {
+                return refused(why);
+            }
         }
         for other in self.collections.list(Some(project)).await? {
             if other.name == name {
@@ -355,4 +355,31 @@ pub(crate) fn forget_rows(
         transaction.execute(&statement, [project, name])?;
     }
     Ok(attached)
+}
+
+/// Why the table `name`, whose rows the process `owner` declares it writes itself (`by_hand: false`), is not removed
+/// now, from what was read of that process: what it runs and whether it is alive, nothing where it is gone, or why
+/// it could not be read; and whether it is paused with nothing of it at work (`runner::Engine::is_paused`). A read
+/// that failed holds it, as one at work does: "could not check" is never "nothing there".
+pub fn writer_holds(
+    name: &str,
+    owner: &str,
+    read: &Result<Option<(String, bool)>>,
+    paused: bool,
+) -> Option<String> {
+    let cli = brand::CLI;
+    match read {
+        Ok(None) | Ok(Some((_, false))) => None,
+        Ok(Some(_)) if paused => None,
+        Ok(Some((behaviour, true))) => Some(format!(
+            "the rows of `{name}` are written by the blueprint `{}` (`{owner}`), which declares it with \
+             `by_hand: false` and is running: stop it first (`{cli} stop {owner}`), and then remove the table",
+            kernel::worded::bare(behaviour)
+        )),
+        Err(unread) => Some(format!(
+            "the rows of `{name}` are written by `{owner}`, which declares it with `by_hand: false`, and whether it \
+             is still at it could not be read ({}): try again, or stop it first (`{cli} stop {owner}`)",
+            unread.message
+        )),
+    }
 }

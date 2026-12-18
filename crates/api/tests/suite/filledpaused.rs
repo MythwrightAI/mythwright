@@ -354,18 +354,22 @@ async fn a_pipeline_paused_longer_than_the_journal_keeps_what_was_said_says_its_
         shown["incomplete"]["said"].as_str().unwrap_or_default().contains("possibly incomplete"),
         "{shown}"
     );
-    let told = rig.event("project.fill.incomplete", |event| event.data["pipeline"] == "Builds").await;
+    // Said with the switch, in its one write: the row's own `record.updated`, by who turned it on.
+    assert_eq!(told(&rig).await, json!(said));
+    let switch =
+        rig.event("record.updated", |event| event.seq > mark && event.data["collection"] == "fills").await;
+    assert_eq!(switch.data["incomplete"], json!(said), "{:?}", switch.data);
     assert!(
-        told.source.actor.as_deref().is_some_and(|actor| actor.starts_with("user:")),
-        "said as who turned it on"
+        switch.source.actor.as_deref().is_some_and(|actor| actor.starts_with("user:")),
+        "{:?}",
+        switch.source
     );
 }
 
-/// How often a pipeline was said to have come on possibly incomplete.
-async fn notices(rig: &Rig) -> usize {
-    let query =
-        journal::EventQuery { topics: "project.fill.incomplete".into(), limit: 10_000, ..Default::default() };
-    rig.said(query).await.len()
+/// What the pipeline `Builds` was told as it was last turned on where its rows may be incomplete, as its page says
+/// it: kept on its row in the write that turned it on.
+async fn told(rig: &Rig) -> Value {
+    rig.read("/api/fills/shop/Builds").await["incomplete"]["said"].clone()
 }
 
 #[tokio::test]
@@ -389,7 +393,7 @@ async fn a_pipeline_turned_on_is_said_incomplete_only_once_it_is_on_and_a_table_
     let path = "/api/fills/shop/Builds/on";
     let (status, refused) = rig.call(Method::PUT, path, Some(&rig.token), Some(json!({ "on": true }))).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
-    assert_eq!(notices(&rig).await, 0, "a switch that failed says nothing");
+    assert_eq!(told(&rig).await, Value::Null, "a switch that failed says nothing");
     // Given back, the table is filled from where the pipeline was paused, and only now is it said.
     let trash = gone["trash"].as_str().expect("the Trash's entry");
     let (status, back) = rig
@@ -403,7 +407,7 @@ async fn a_pipeline_turned_on_is_said_incomplete_only_once_it_is_on_and_a_table_
     let switcher = made["token"].as_str().unwrap().to_string();
     let (status, refused) = rig.call(Method::PUT, path, Some(&switcher), Some(json!({ "on": true }))).await;
     assert!(status.is_client_error(), "{refused}");
-    assert_eq!(notices(&rig).await, 0, "a switch whose write was refused says nothing");
+    assert_eq!(told(&rig).await, Value::Null, "a switch whose write was refused says nothing");
     let mark = rig.mark();
     let on = switched(&rig, true).await;
     assert!(on["incomplete"].as_str().unwrap_or_default().contains("possibly incomplete"), "{on}");
@@ -415,7 +419,7 @@ async fn a_pipeline_turned_on_is_said_incomplete_only_once_it_is_on_and_a_table_
         expected.map(|(name, secs)| (name.to_string(), secs)),
         "the table given back"
     );
-    assert_eq!(notices(&rig).await, 1, "said once, once it was on");
+    assert_eq!(told(&rig).await, on["incomplete"], "kept on its row with the switch");
     assert_eq!(not_ok_since(&rig, mark).await, Vec::<String>::new());
 }
 
@@ -443,4 +447,76 @@ async fn a_pipeline_the_release_left_paused_with_nothing_filling_it_fills_from_w
     assert_eq!(rows(&rig).await, [("after".to_string(), 2)], "nothing kept its place: it fills from now");
     let shown = rig.read("/api/fills/shop/Builds").await;
     assert_eq!(shown["incomplete"]["said"], json!(said), "{shown}");
+}
+
+/// A blueprint of the project's own that writes `jobs` itself (`by_hand: false`), each job a run that takes its turn
+/// by its row and waits for `job.go` before it writes; paused by its setting `paused`, and carried over as it is
+/// applied again.
+const KEYED: &str = r#"
+var meta = {
+  name: "keyed-writer",
+  takes: [{ name: "paused", kind: "flag", default: false, sentence: "Whether it is paused." }],
+  hears: [{ name: "job", on: "job.start", outside: true, turn: "${event.data.row}", paused: "params.paused" }],
+  carried: true,
+  does: ["collection.ensure", "record.add"],
+  holds: ["records", "projects"],
+  ends: ["done"],
+};
+function ended(view, key) {
+  return (view.done || []).some(function (one) { return one.key === key && one.status === "ended"; });
+}
+function next(view) {
+  if (!view.heard) {
+    if (ended(view, "table")) return { end: "done" };
+    var jobs = { name: "jobs", fields: { name: { type: "text" } }, by_hand: false };
+    return { do: [{ key: "table", must: true, do: "collection.ensure", with: jobs }] };
+  }
+  if (!ended(view, "go")) return { do: [{ key: "go", must: true, do: "wait", with: { event: "job.go" } }] };
+  if (!ended(view, "row")) {
+    var row = { collection: "jobs", fields: { name: view.heard.data.row } };
+    return { do: [{ key: "row", must: true, do: "record.add", with: row }] };
+  }
+  return { end: "done" };
+}
+"#;
+
+#[tokio::test]
+async fn a_job_that_takes_its_turn_by_a_key_holds_its_table_across_a_pause_and_a_restart_until_it_has_ended()
+{
+    let mut rig = shop().await;
+    let loaded =
+        rig.send("/api/blueprints", json!({ "source": KEYED, "file": "keyed.js", "project": "shop" })).await;
+    assert!(loaded.get("error").is_none(), "{loaded}");
+    let apply = |paused: bool| json!({ "blueprint": "keyed-writer", "project": "shop", "key": "writer", "params": { "paused": paused } });
+    let (status, applied) = rig.post("/api/apply", apply(false)).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    let writer = applied["instance"].as_str().unwrap().to_string();
+    rig.event("instance.active", |event| event.source.instance.as_deref() == Some(writer.as_str())).await;
+    let mark = rig.mark();
+    let (status, _) =
+        rig.call(Method::POST, "/api/emit/job.start", Some(&rig.token), Some(json!({ "row": "a" }))).await;
+    assert_eq!(status, StatusCode::OK);
+    rig.event("step.started", |event| event.seq > mark && event.source.step.as_deref() == Some("go")).await;
+    // Paused while that job is under way: its handler is at rest, and the job goes on beside it.
+    let paused = rig.mark();
+    let (status, applied) = rig.post("/api/apply", apply(true)).await;
+    assert_eq!(status, StatusCode::OK, "{applied}");
+    rig.event("instance.updated", |event| {
+        event.seq > paused && event.source.instance.as_deref() == Some(writer.as_str())
+    })
+    .await;
+    let remove = || rig.call(Method::DELETE, "/api/collections/shop/jobs", Some(&rig.token), None);
+    let (status, refused) = remove().await;
+    assert_eq!(status, StatusCode::CONFLICT, "a job of it is still at work: {refused}");
+    rig.restart().await;
+    let remove = || rig.call(Method::DELETE, "/api/collections/shop/jobs", Some(&rig.token), None);
+    let (status, refused) = remove().await;
+    assert_eq!(status, StatusCode::CONFLICT, "taken up after the restart, it is still at work: {refused}");
+    // The job ends; then nothing of it is at work, and the table goes.
+    let went = rig.mark();
+    let (status, _) = rig.call(Method::POST, "/api/emit/job.go", Some(&rig.token), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK);
+    rig.event("run.finished", |event| event.seq > went && event.data["flow"] == "on.job").await;
+    let (status, gone) = remove().await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
 }

@@ -40,6 +40,9 @@ pub const TABLE: &str = "fills";
 /// The fields of a row of it, by name.
 pub const CONTRACT: &str = "contract";
 pub const ON: &str = "on";
+/// What the `record.updated` of the write that turns a pipeline on says it was told, where what was said while it
+/// was paused may not all be filled (card 1637): said with the switch, in its one write, or not at all.
+pub const INCOMPLETE: &str = "incomplete";
 
 /// What a source may be, in the order they come.
 pub const SOURCES: [&str; 5] = ["event", "file", "url", "sqlite", "package"];

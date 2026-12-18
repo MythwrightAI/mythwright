@@ -660,7 +660,6 @@ page events/project.environment.ready.md
 page events/project.environment.removed.md
 page events/project.file.changed.md
 page events/project.fill.expired.md
-page events/project.fill.incomplete.md
 page events/project.fill.items.md
 page events/project.fill.retained.md
 page events/project.flag.asked.md

@@ -267,7 +267,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(typed::automations::CHAIN, List, chain)
             .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change")
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
-            .maybe(crate::batch::BATCH, Number, BATCH_IS),
+            .maybe(crate::batch::BATCH, Number, BATCH_IS)
+            .maybe(typed::contract::INCOMPLETE, String, "of a pipeline turned on, where what was said while it was paused may not all be filled: what whoever turned it on was told, said with the switch (`settings::fills::incomplete`)"),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, or what it and the rows chosen with it are (`batch`), which gives it back with them; left out where it went at once")
