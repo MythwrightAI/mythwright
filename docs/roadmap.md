@@ -16,7 +16,7 @@ as the application meets it.
 
 ## The product, and what is paid
 
-**Decided**, as the README's *Product Vision* says:
+**Decided**, as [Product vision](vision.md) says:
 
 - **Team collaboration and web publishing are paid, hosted services.**
   Working as a team across machines (one installation reaching another
@@ -597,8 +597,8 @@ See *Interrupting*, below.
 - **A hosting service for source code is an extension.** It is somebody's
   product; the application knows none by name, exactly as it knows no
   agent by name. The `providers` gate holds it.
-- **Working with git is a high priority** (as the README's *Product
-  Vision* says). Most of what a hosted platform for source is used for
+- **Working with git is a high priority** (as [Product
+  vision](vision.md) says). Most of what a hosted platform for source is used for
   (reading a change and its history, diffs, review and merging, the
   checks and pipelines run on it, the board it belongs to) is to be done
   well here, locally, beside the agents doing the work; the hosting

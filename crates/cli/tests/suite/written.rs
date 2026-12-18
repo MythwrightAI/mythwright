@@ -1,6 +1,7 @@
 //! The experiment of the first run, run as its two texts write it: each
-//! command read out of `docs/first-run.md` and the README and run as it
-//! stands there, by a copy of the program in a folder of its own.
+//! command read out of `docs/first-run.md` and `docs/first-ten-minutes.md`
+//! (the README's own walk until it was cut short) and run as it stands
+//! there, by a copy of the program in a folder of its own.
 //!
 //! A command written in a text and run nowhere goes stale without anyone
 //! hearing; one a test writes out again by hand is held only to what the
@@ -148,9 +149,9 @@ async fn a_copy_with_only_the_assistant_that_is_built_in_runs_the_readmes_experi
     let copy = Started::from(&app.join(crate::places::PROGRAM)).await;
     copy.register().await;
     copy.run(&["project", "create", "Shop"]).await;
-    let commands = commands(&text_of("README.md"), "Next, try something two ways.");
+    let commands = commands(&text_of("docs/first-ten-minutes.md"), "Next, try something two ways.");
     let all = run_all(&copy, &commands, &["question unanswered"]).await;
-    assert_eq!(all.len(), 5, "the README's experiment is five commands: {commands:?}");
+    assert_eq!(all.len(), 5, "the first ten minutes' experiment is five commands: {commands:?}");
     assert!(said(&all, "example add").contains("The example `research` is loaded"));
     // Each way was given its questions; none was answered, and that is what is counted.
     let shown = said(&all, "compare show");

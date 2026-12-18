@@ -1293,7 +1293,7 @@ reviews, segments and its tables) is in `fleet.md`.
   requester. Loaded again it keeps nothing new. Never tell anyone to copy
   files anywhere by hand.
 - The commands the notes give for the first run's experiment are read out
-  of `docs/first-run.md` and the README and run as written, by a copy of
+  of `docs/first-run.md` and `docs/first-ten-minutes.md` and run as written, by a copy of
   the program in its own folder (`crates/cli/tests/suite/written.rs`), with
   the stand-in program and the built-in assistant. `researched.rs` checks
   more of the experiment and is changed with them.

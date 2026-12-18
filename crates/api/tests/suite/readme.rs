@@ -1,22 +1,24 @@
-//! What the README writes out of blueprints is what the program takes, and
-//! does what the README says it does.
+//! What the README's examples write out of blueprints is what the program
+//! takes, and does what they say it does.
 //!
-//! The README is what most people read first, and its blueprints are what
-//! they copy. So every block of it that is a blueprint (a block of
-//! JavaScript that says its meta) is read out of it as it stands and
-//! loaded, answering its own cases, as one of the factory's own would be;
-//! and those of "Blueprints, by example" that change the board are started
-//! and played as the README says they are, so that one that comes to do
-//! something else fails here, saying which.
+//! The examples were the README's own until it was cut to what a newcomer
+//! needs; they are `docs/blueprints-by-example.md` now, which the README
+//! sends people to, and its blueprints are what they copy. So every block
+//! of it that is a blueprint (a block of JavaScript that says its meta) is
+//! read out of it as it stands and loaded, answering its own cases, as one
+//! of the factory's own would be; and those that change the board are
+//! started and played as the page says they are, so that one that comes to
+//! do something else fails here, saying which.
 
 use reqwest::{Method, StatusCode};
 use serde_json::json;
 
 use crate::{Rig, soon};
 
-/// The README as it stands.
+/// The README's examples as they stand (`docs/blueprints-by-example.md`).
 fn readme() -> String {
-    std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../README.md")).unwrap()
+    let page = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/blueprints-by-example.md");
+    std::fs::read_to_string(page).unwrap()
 }
 
 /// Every blueprint the README writes out, by the name its meta says, as written.

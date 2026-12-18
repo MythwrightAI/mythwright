@@ -3,8 +3,9 @@
 # The first run
 
 The first hour with a new installation, in the client, with what each
-thing is as it appears. The [README](../README.md) has the same path as ten
-commands. The client goes through the same HTTP API as the command line,
+thing is as it appears. The [README](../README.md) has the shortest path
+to a first card, and [the first ten minutes](first-ten-minutes.md) has
+this one as commands. The client goes through the same HTTP API as the command line,
 and agents use that command line too (`mw help`).
 
 Start with the daemon running: the window (`mythwright`) starts it, or

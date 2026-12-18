@@ -84,8 +84,8 @@ and are as true for a person. In short:
   reaches its ceiling is split, and the crate it left offers what moved
   under the names it had ([docs/working/crates.md](docs/working/crates.md)).
 - `docs/status.md` names the test that holds each claim, and says what
-  is not held yet; the README says it in short. Change them with what
-  they describe.
+  is not held yet; the README says the shortest of it. Change them with
+  what they describe.
 - Nothing leaves the machine unasked, and a gate runs the whole product
   with the network cut off to hold it to that.
 - Guides and working docs say what is true now. History (what changed,
@@ -270,8 +270,8 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
 ## Releases: a pinned line and the nightly
 
 There are two lines of what is released, and nothing in the program
-moves anybody from one to the other: the README says how a person does,
-under *Which build*.
+moves anybody from one to the other: [docs/install.md](docs/install.md)
+says how a person does, under *Which build*.
 
 - **Pinned.** A tag `v<version>` is a release, built by
   `.github/workflows/package.yml` for the three systems, whichever branch

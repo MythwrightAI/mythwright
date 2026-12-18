@@ -56,5 +56,4 @@ any small problems. There is no promise yet that data, or blueprints you
 write, will carry over from one version to the next. The release notes,
 under What's new in System, Version, list what has changed. Where it is going, what
 will be paid hosted services and what stays free to run yourself are
-described under Product vision in the
-[README](../README.md#product-vision), in the repository.
+described in [Product vision](vision.md), in the repository.

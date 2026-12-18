@@ -542,7 +542,7 @@ the test program in `crates/hosting/standin`.
   install writes it; a Linux package carries `menu.sh`, which writes it
   from wherever the folder is. An install told `--to` or `--bin` keeps
   the entry under `<to>/share` and never writes in a home.
-- The status table in `docs/status.md` and the README's first-ten-minutes section are claims.
+- The status table in `docs/status.md`, the README's *Build, check, run* and `docs/first-ten-minutes.md` are claims.
   When what is tested or a command changes, change them, and
   `CONTRIBUTING.md`. Each claim names the test files that check it; a
   claim with none is not made, or is put in the row for what is run by

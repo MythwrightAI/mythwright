@@ -661,7 +661,7 @@ by `blueprint` (its name, `std/board` for one that ships), with
 or `run:<name>` for that blueprint alone (a key made with `--scope
 run:orders` starts `orders` and nothing else), and what the blueprint's
 meta `requires`; each step it decides needs what that step takes. Here `orders.js` is the blueprint
-of the README's *An event of your own*, which puts a card on the board
+of *An event of your own* in [blueprints-by-example.md](blueprints-by-example.md), which puts a card on the board
 for each `shop.paid`:
 
 ```

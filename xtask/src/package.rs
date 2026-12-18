@@ -535,8 +535,8 @@ browser:
 ./{cli} down      # stop it; what it runs keeps running
 ```
 
-Nobody is registered at first, so the client opens on **Register**. The
-first account owns the installation, and is made on this machine.
+Nobody registers: the first start makes you the factory's owner and signs
+this terminal in, and `./{cli} open` opens the client signed in.
 `./{cli} help` lists everything the command does; the client's **Setup
 Guide** walks through the rest.
 
@@ -599,7 +599,7 @@ rm -f ~/.local/bin/{cli}                      # the link, if you made one
 ```
 
 and delete this folder. What the daemon was hosting keeps running when it
-stops, by design: stop those first (`./{cli} instances`, `./{cli} stop <id>`).
+stops, by design: stop those first (`./{cli} processes`, `./{cli} stop <id>`).
 
 ## What this is
 
@@ -706,8 +706,8 @@ In Terminal, in this folder:
 ./{cli} down      # stop it; what it runs keeps running
 ```
 
-Nobody is registered at first, so the client opens on **Register**. The
-first account owns the installation, and is made on this machine.
+Nobody registers: the first start makes you the factory's owner and signs
+this terminal in, and `./{cli} open` opens the client signed in.
 `./{cli} help` lists everything the command does; the client's **Setup
 Guide** walks through the rest.
 
@@ -755,7 +755,7 @@ rm -f ~/.local/bin/{cli}                      # the link, if you made one
 ```
 
 and delete this folder. What the daemon was hosting keeps running when it
-stops, by design: stop those first (`./{cli} instances`, `./{cli} stop <id>`).
+stops, by design: stop those first (`./{cli} processes`, `./{cli} stop <id>`).
 
 ## What this is
 
@@ -873,9 +873,9 @@ leave it open. In a second terminal, in this folder:
 {command} open
 ```
 
-opens the client in your browser, at {address}. Nobody is registered at
-first, so the client opens on **Register**. The first account owns the
-installation, and is made on this machine. `{command} help` lists
+opens the client in your browser, at {address}, signed in. Nobody
+registers: the first start made you the factory's owner and signed the
+first terminal in. `{command} help` lists
 everything the command does; the client's **Setup Guide** walks through the
 rest. `{command} down`, from any terminal, stops the daemon; what it hosts
 keeps running.
@@ -924,7 +924,7 @@ The second line takes away what it kept, all of it; the third, the copy
 `install` made and its command. Then delete this folder, and take
 `%USERPROFILE%\.local\bin` out of your `Path` if nothing else is in it. What the daemon was
 hosting keeps running when it stops, by design: stop those first
-(`{command} instances`, `{command} stop <id>`).
+(`{command} processes`, `{command} stop <id>`).
 
 ## What this is
 

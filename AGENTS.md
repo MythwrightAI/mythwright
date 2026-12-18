@@ -12,8 +12,9 @@ two parts:
 
 # Part 1: installing and using it
 
-Before anything else, read *Before you start* and *Known limitations* in
-[README.md](README.md). Linux is the one system it is tested on: if the
+Before anything else, read *Status* and *What it needs* in
+[README.md](README.md), and *Known limitations* in
+[docs/status.md](docs/status.md). Linux is the one system it is tested on: if the
 person is on Windows or macOS, tell them what those say of their system
 (no wall around an agent's program on either, and macOS never run)
 before you install anything.
@@ -27,8 +28,9 @@ no client: a client is a program of its own put beside it (`mw help
 client`), such as the classic client, a repository of its own kept
 beside this one. It sends nothing anywhere by itself. The agents it runs
 are command-line agents the person already has, run as them and signed
-in as them. [README.md](README.md) says the rest;
-[docs/first-run.md](docs/first-run.md) is the first hour.
+in as them. [README.md](README.md) says what it is and what it needs;
+[docs/install.md](docs/install.md) says how it is installed from a
+package, and [docs/first-run.md](docs/first-run.md) is the first hour.
 
 Ask the person before you install anything on their system (Rust, Node,
 an agent's program), before you start an agent's program, and before you
@@ -37,10 +39,13 @@ remove or forget anything in a factory.
 ## Build and install it
 
 Only Linux has been built and run from source. The same steps are written
-for macOS and Windows, which have not been run from source (the README's
-*Status* says what has been tried where). You need Rust, which `rustup`
-fetches at the version `rust-toolchain.toml` pins. A client beside it
-needs what that client needs (the classic client, Node 22.18 or newer).
+for macOS and Windows, which have not been run from source
+([docs/status.md](docs/status.md), *Known limitations*, says what has
+been tried where). You need Rust, which
+`rustup` fetches at the version `rust-toolchain.toml` pins, and a C
+compiler (`cc`), which two of the libraries it is built from are compiled
+with. A fleet needs `git` to work cards. A client beside it needs what
+that client needs (the classic client, Node 22.18 or newer).
 
 On Linux and macOS, from the top of the repository:
 
@@ -64,9 +69,9 @@ On Windows, in PowerShell, from the top of the repository:
 cargo xtask install
 ```
 
-The copy goes to `%LOCALAPPDATA%\Programs\mythwright` and `mw.exe` to
-`%USERPROFILE%\.local\bin`, which is to be put on the `PATH`. A fleet
-there needs Git for Windows.
+The copy goes to `%LOCALAPPDATA%\Programs\mythwright`, and `mw.cmd`, a
+command file that runs it, to `%USERPROFILE%\.local\bin`, which is to be
+put on the `PATH`. A fleet there needs Git for Windows.
 
 What is installed is a copy: a change made in the checkout reaches it
 only once it is installed again and the daemon is started again. Both
@@ -99,9 +104,12 @@ mw open
 mw open --link
 ```
 
-`mw open` opens the client in a browser, signed in, where one is installed. On a machine with no
-browser, `mw open --link` prints a link that signs a browser in once,
-within a minute: give it to the person, and treat it as a password.
+`mw status` says what is running and whether it serves a client: with
+none installed it says so, and everything is done with `mw`. `mw open`
+opens the client in a browser, signed in, where one is installed. On a
+machine with no browser, `mw open --link` prints a link that signs a
+browser in once, within a minute: give it to the person, and treat it as
+a password.
 
 **If 7700 is taken**, or `mw status` shows a factory already running
 there that the person uses, do not start another on their data. Start it

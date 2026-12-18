@@ -1,10 +1,91 @@
 # Status
 
-What this preview holds, and what each claim rests on. The README says it
-in short. Version 0.5.3: it is early, and this page says what that means.
+What this preview holds, and what each claim rests on. The README says
+the shortest of it. Version 0.5.3: it is early, and this page says what
+that means.
 
 The long form of every row and limit, with each test file named claim by
 claim, is kept in [the archive](archive/status-history.md).
+
+## What you can do with it today
+
+- Start it and it is yours: the first start makes you its owner and signs your terminal in. With a client beside it, `mw open` opens it in a browser, signed in.
+- Have agents work your board: each card is taken, worked on a branch of its own, reviewed (by you, an agent or a council) and merged.
+- Arrange the agents by editing rows in two tables (who is in the fleet, and what is done in each column), even while work is under way.
+- Try two ways of working on real work, and compare the counts side by side ([one real run, two models on five of our own cards](ab-run-opus-sol.md)).
+- Change how work goes while it runs: a setting, or a blueprint of your own loaded live ([blueprints.md](blueprints.md)).
+- Talk in channels, threads, private channels, conversations and pages with a discussion; anything that mentions you waits in your inbox.
+- Keep a project's tables, documents and mockups, with comments, attachments, history and a Trash.
+- Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
+- Read a project's repository (`mw project git <project>`, or a client's Git page); with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
+- Keep a board's cards in sync with a Jira project's issues or a Notion database's pages, or with a tracker of your own written from [an example](../examples/tracker).
+- Use it from a terminal, or with the classic client beside it in a browser or a window of its own, with a theme of your own.
+
+## Known limitations
+
+This is a preview, and these limits are the most likely to matter first.
+[The matrix](#the-matrix) below gives the evidence for each claim, and
+[What is not held yet](#what-is-not-held-yet) has the full list.
+
+- **Linux on x86_64 is the only system it is tested on**, on every change.
+- **Windows** has been tried by hand on one machine. The product started,
+  a fleet worked a card with stand-in agents, and its test suites ran.
+  No gate runs anything on Windows, and no wall is held there.
+- **macOS** is supported in the code but has never been run. A check from
+  Linux shows it compiles, which says nothing of how it behaves.
+- **It ships no client.** What is built from this repository alone is
+  used through `mw` and the API. A browser or a window needs the classic
+  client put beside it ([A client](install.md#a-client)). With none, a page that
+  draws with the 3D library the client carries is told it is not there.
+- **The desktop window** is the classic client's. It has been looked at
+  by a person on Linux, and run once on Windows onto a factory in WSL.
+- **There is no installer and nothing is signed.** A package is a folder
+  to unpack, and Windows and macOS each ask before they start a program
+  from it.
+- **Real agents at volume are still being tested.** The suites play the
+  whole loop end to end on every change, with stand-ins for the agents'
+  programs and the daemon stopped and started at every step.
+- **The project's own work goes through a factory every day**, with an
+  outside agent working its board and a person reviewing. Not shown yet:
+  real agents left to run many cards unattended for a long stretch, or
+  many agents at once at volume.
+- **The GitHub package is tested with a stand-in for its program.** Keeping
+  issues in sync with cards has been tried against GitHub, but not tested
+  extensively.
+- **The Jira and Notion packages are tested with stand-ins only**, written
+  from those services' documentation, and never run against them.
+- **Walls are held on Linux only.** There an agent's program, and every
+  command run for a project, runs behind one: it sees its project's folder
+  and the toolchains, and nothing of your home or the data folder.
+- **Where no wall can be held** (Windows, macOS, a Linux without
+  bubblewrap), your own commands run as you, and anybody else's only under
+  `mw up --walls off`. Whatever is walled can still reach the network
+  ([protected.md](protected.md), `mw help wall`).
+- **The daemon does not encrypt** what a client and the command line
+  send it. On an address other machines can reach, put it behind
+  something that does.
+- **Whoever holds the machine holds the factory.** Whoever can read the
+  data folder can read everything in it, and so can anything that runs as
+  you. Encrypting what each person keeps private is for hosted teams, later.
+- **What each person and agent may do is set for the whole factory.**
+  Which projects each opens is set by project and workspace (`mw help
+  member`), but within those projects a scope holds everywhere.
+- **Nothing is promised yet about carrying data**, or blueprints you
+  write, from one version to the next.
+- **Pages, the newest part, will change the most**, with many updates soon.
+
+**Reporting a problem.** Open an issue at
+<https://github.com/mythwrightai/mythwright/issues>. Say what you did,
+what happened, what you expected, the version (`mw version`) and your
+operating system. Report a security problem privately, as
+[SECURITY.md](../SECURITY.md) says.
+
+**Sharing feedback.** Questions, ideas and things you made with it belong
+in the project's discussions,
+<https://github.com/mythwrightai/mythwright/discussions>. News is on X, at
+[@MythwrightAI](https://x.com/MythwrightAI), which is happy to hear from
+you too. If Mythwright is useful to you, you can support its work through
+[GitHub Sponsors](https://github.com/sponsors/adamGrgic).
 
 ## The matrix
 
