@@ -70,3 +70,20 @@ fn a_place_given_by_a_name_says_whose_it_is_and_one_given_to_an_instance_or_nobo
     assert_eq!(said[1], json!({ "to": "round", "as": "", "waited": false }));
     assert_eq!(said[2], json!({ "to": "key:shop-2", "as": "shop-2", "waited": true }));
 }
+
+#[test]
+fn whoever_is_refused_a_name_is_told_once_when_it_is_free_and_not_while_it_is_held() {
+    use work::pool::{Refused, refusals};
+    let held = vec!["key:shop-1".to_string()];
+    // Refused, twice by the same stage: kept once, and nobody told while the name is held.
+    let (kept, freed) = refusals(Refused::new(), Some(("key:shop-1", "stage")), &held, &[]);
+    let (kept, freed_again) = refusals(kept, Some(("key:shop-1", "stage")), &held, &[]);
+    assert!(freed.is_empty() && freed_again.is_empty());
+    assert_eq!(kept.get("key:shop-1"), Some(&vec!["stage".to_string()]));
+    // The name is free: the stage is told, once, and nothing is kept of it.
+    let (kept, freed) = refusals(kept, None, &[], &[]);
+    assert_eq!(freed, vec![json!({ "to": "stage", "as": "shop-1" })]);
+    assert!(kept.is_empty());
+    let (_, freed) = refusals(kept, None, &[], &[]);
+    assert!(freed.is_empty());
+}

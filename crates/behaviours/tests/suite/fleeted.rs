@@ -732,3 +732,44 @@ fn a_pool_hears_that_whoever_asked_for_a_name_it_keeps_has_ended() {
     let others = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "another" } });
     assert_eq!(asked("std/pool", "ended", gone).kept(others).decides(), ["end on"]);
 }
+
+#[test]
+fn an_ask_for_a_name_another_holds_is_said_refused_to_whoever_asked_naming_who_holds_it() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "apart" }, "refused": { "key:shop-1": ["elsewhere"] },
+        "turned_down": { "to": "elsewhere", "as": "shop-1", "held_by": "apart" },
+    });
+    let (played, _) = asked("std/pool", "asked", heard).played(&[("turn", turned)]);
+    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "turned_down emit"]);
+    assert_eq!(played[1].1["refused"], json!({ "key:shop-1": ["elsewhere"] }));
+    assert_eq!(
+        played[2].1,
+        json!({ "topic": "pool.refused", "pool": "shop/ready", "to": "elsewhere", "as": "shop-1", "held_by": "apart" })
+    );
+}
+
+#[test]
+fn a_name_freed_is_said_to_each_that_was_refused_it_and_to_nobody_else() {
+    // Freed by whoever held it giving it back while it stands, or by its ending: either way each refused it
+    // is told once, and asks again itself; nothing is handed to it.
+    let freed = json!({ "held": [], "freed": [{ "to": "stage", "as": "shop-1" }] });
+    for (by, heard) in [
+        ("released", event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }))),
+        ("ended", event("instance.finished", json!({}))),
+    ] {
+        let kept = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+        let (played, _) =
+            asked("std/pool", by, heard.clone()).kept(kept.clone()).played(&[("turn", freed.clone())]);
+        assert_eq!(keys(&played), ["turn pool.turn", "kept set", "freed emit"], "{by}");
+        let telling = asked("std/pool", by, heard)
+            .kept(kept)
+            .done(vec![ended("turn", "pool.turn", freed.clone()), ended("kept", "set", json!({}))]);
+        let said = said_for_each(&telling.answer(), "freed");
+        assert_eq!(
+            said,
+            [json!({ "topic": "pool.freed", "pool": "shop/ready", "to": "stage", "as": "shop-1" })]
+        );
+    }
+}

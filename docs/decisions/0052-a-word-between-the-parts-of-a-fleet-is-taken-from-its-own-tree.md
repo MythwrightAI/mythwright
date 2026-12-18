@@ -37,9 +37,11 @@ Three kinds of word pass between a pool and what asks it, and each is held its o
 **A grant that begins a new decision.** `std/working` hears `pool.granted` and sets a card to work: a run begun by
 the word alone. It takes it only from its tree, and only where the grant is for it (`for`, below).
 
-**A parked wait.** A round, a review, `std/pipeline`, a merge and `std/tests` ask for their own place as a `wait`
-begins to listen, and take only a grant `to` their own instance. They wait on their tree, or on the very pool
-instance they started (`event.source.instance`). Nothing new is begun from what they hear.
+**A parked wait.** A round, a review, a merge and `std/tests` ask for their own place as a `wait` begins to
+listen, and take only a grant `to` their own instance. They wait on their tree, or on the very pool instance they
+started (`event.source.instance`). `std/pipeline` asks by a run's key, and its wait takes a grant of that pool and
+that name from its tree (`scope: tree`); it is not held to `for`, since nothing else in its tree asks its pool.
+Nothing new is begun from what any of them hear.
 
 **Pool admission and giving back.** What a pool hears (`pool.asked`, `pool.released`) comes from other trees by
 design, so it is held to who said it, not to a tree:
@@ -52,6 +54,10 @@ design, so it is held to who said it, not to a tree:
   nothing. That is the handover: a stage brought back takes up what the one before it left, and its place is
   free, with nothing that has to name the stage before it.
 - each place given by a name says whose it is (`for`), and a stage takes no grant for another.
+- an ask by a name another asked for is refused, and said to whoever asked, naming whose the name is
+  (`pool.refused`). Once the name is free, given back by its owner or freed by its going, each that was refused
+  it is told so once (`pool.freed`), and asks again itself: the place is not handed to it, and nobody else is
+  told. A stage takes up only the card of that name, as a card due to it.
 
 What makes a word heard:
 
@@ -67,7 +73,7 @@ What makes a word heard:
   a fleet acts on it.
 - Who is under whom is the runner's (`Engine::is_within`, as `scope: own` reads it); who asked for a name is the
   pool's, kept with what it keeps, so it holds across a restart; what a word comes to is `pool.turn`'s, a pure
-  function of both (`kernel::pool::heeded`, `kept_owners`, `whose`).
+  function of both (`work::pool::heeded`, `kept_owners`, `whose`, `refusals`, offered as `runner::pool`).
 
 ## Reasons
 
@@ -112,8 +118,9 @@ What makes a word heard:
   `pool.listening` as a review hears it). None is a grant: each asks for a turn, which the pool or the board
   still decides. Whoever may say `pool.listening` can have a review in session begun again, and no more.
 - An instance that may say `pool.asked` can still ask by a name nobody holds yet, a card's id among them. The
-  place is then its own: given `for` it, which no stage takes, and held until it gives it back or ends. That can
-  keep a card waiting, and sets nothing to work.
+  place is then its own: given `for` it, which no stage takes, and held until it gives it back or ends. The
+  stage's own ask is refused and said, and the card is taken up once the name is free. That can keep a card
+  waiting, and sets nothing to work.
 - A pool kept from before it kept `owners` has names nobody is known to have asked for. Those are asked for and
   given back by any instance, as before, and bound to the first that asks again. The tear closes as such places
   turn over.
@@ -127,7 +134,7 @@ What makes a word heard:
 
 - `crates/runner/src/whose.rs` (`Engine::same_tree`, `root_of`), `trigger.rs` (`in_scope`), `waited.rs`,
   `engine.rs` (`Engine::is_within`); `runs::TriggerScope::Tree`; `modules::said::SCOPES`.
-- `crates/work/src/pool.rs` (`Owners`, `heeded`, `kept_owners`, `whose`); `crates/blocks/src/pool.rs` (`pool.turn`).
+- `crates/work/src/pool.rs` (`Owners`, `heeded`, `kept_owners`, `whose`, `Refused`, `refusals`); `crates/blocks/src/pool.rs` (`pool.turn`).
 - `crates/behaviours/src/stage.rs` (`Handler::tree`, `place_waited`, `place_waited_of`), `pool.rs`, `working.rs`,
   `round.rs`, `review.rs`, `merging.rs`; `behaviours/std/pipeline.js`, `tests.js`.
 - Tests: the runner's `plays::tree`; the work suite's `owned.rs`; the behaviours suite (`fleeted.rs`,

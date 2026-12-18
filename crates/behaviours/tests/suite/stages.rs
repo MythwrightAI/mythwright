@@ -513,3 +513,21 @@ fn a_place_its_pool_gives_another_that_asked_by_a_cards_name_is_not_taken_by_the
     let before = json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false });
     assert_eq!(asked("std/working", "go", event("pool.granted", before)).decides(), ["card board.get"]);
 }
+
+#[test]
+fn a_cards_name_its_pool_says_is_free_again_is_asked_for_again_by_the_stage_it_was_refused_to_and_no_other() {
+    let free = |to: &str| {
+        let data = json!({ "pool": "shop/ready", "to": to, "as": "shop-1" });
+        asked("std/working", "freed", event("pool.freed", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(free("stage-9").decides(), ["end on"]);
+    // As a card due here: read, and its turn asked for once.
+    assert_eq!(free("stage-1").decides(), ["card board.get"]);
+    let (decided, answer) =
+        free("stage-1").done(vec![ended("card", "board.get", card("ready", json!({})))]).answer();
+    assert_eq!(decided, ["card board.get", "turn emit"]);
+    assert_eq!(
+        (&answer["do"][1]["with"]["topic"], &answer["do"][1]["with"]["as"]),
+        (&json!("pool.asked"), &json!("shop-1"))
+    );
+}

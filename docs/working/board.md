@@ -1158,6 +1158,11 @@ reviews, segments and its tables) is in `fleet.md`.
   Each place given by a name says whose it is (`for`), and `std/working`
   takes no grant for another. Said by no instance, a place given back is
   passed by, as an ask always was (`released` in `std/pool`).
+- An ask by a name another asked for is refused and said to the asker,
+  naming the holder (`pool.refused`). Once the name is free, each refused
+  it is told once (`pool.freed`), and `std/working` takes up that card
+  alone as due (`freed`): nothing is handed on, and no stage looks again
+  at its whole column (`forged.rs`).
 - Whoever asked by a name and is gone holds and waits for nothing: the
   pool hears it end (`ended`), and `pool.turn` drops every name whose
   asker is not there. So a stage stopped and brought back takes up what

@@ -337,3 +337,37 @@ pub fn whose(granted: Vec<Value>, owners: &Owners) -> Vec<Value> {
         })
         .collect()
 }
+
+/// Who was refused each name as they asked for it, by the name: the
+/// instances, in the order they were refused, each once. Kept for as long
+/// as the name holds a place or waits for one.
+pub type Refused = BTreeMap<String, Vec<String>>;
+
+/// What is kept of who was refused each name after a turn that refused
+/// `newly` (the name, and who asked) and left `held` and `waiting`; and
+/// each to be told that a name it was refused is free (`to`, and the name
+/// it asked `as`). A refused ask is not kept as waiting, nor is the place
+/// handed on to it when it frees: whoever was refused is told once, and
+/// asks again itself (card 1645).
+pub fn refusals(
+    mut refused: Refused,
+    newly: Option<(&str, &str)>,
+    held: &[String],
+    waiting: &[String],
+) -> (Refused, Vec<Value>) {
+    if let Some((name, by)) = newly {
+        let all = refused.entry(name.to_string()).or_default();
+        if !all.iter().any(|one| one == by) {
+            all.push(by.to_string());
+        }
+    }
+    let mut freed = Vec::new();
+    refused.retain(|name, all| {
+        let still = held.contains(name) || waiting.contains(name);
+        if !still {
+            freed.extend(all.iter().map(|to| json!({ "to": to, "as": name_of(name) })));
+        }
+        still
+    });
+    (refused, freed)
+}

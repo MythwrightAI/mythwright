@@ -15,8 +15,8 @@
 use behaviour::{ActionSpec, ValueType};
 use kernel::{BoxFut, Fields};
 use runner::pool::{
-    Abouts, Came, NAMED, Order, Owners, Priorities, heeded, kept_about, kept_owners, kept_priorities, ranked,
-    told, turn_ranked, who, whose,
+    Abouts, Came, NAMED, Order, Owners, Priorities, Refused, heeded, kept_about, kept_owners,
+    kept_priorities, ranked, refusals, told, turn_ranked, who, whose,
 };
 use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
@@ -43,6 +43,7 @@ pub fn register(registry: &mut Registry) {
     .arg("priority", ValueType::Any, "the priority whoever asks says it has, a number: what `order: priority` goes by, the higher first; 0 where it says none")
     .arg("priorities", ValueType::Object, "the priority each that holds a place or waits for one said as it asked, by who it is, as it was kept")
     .arg("owners", ValueType::Object, "the instance that asked for each place held or waited for by a name, by the name, as it was kept: only it, or something started under it, asks for that place again or gives it back, and once it is gone the name holds and waits for nothing")
+    .arg("refused", ValueType::Object, "who was refused each name held or waited for, by the name, as it was kept: each is told once the name is free, and asks again itself")
     .output("held", "who holds a place after it")
     .output("waiting", "who still waits")
     .output("given", "who was given a place just now, in the order they were given it")
@@ -53,6 +54,9 @@ pub fn register(registry: &mut Registry) {
     .output("abouts", "what each that now holds a place or waits for one asked about, by who it is: to be kept, and handed back the next time")
     .output("priorities", "the priority each that now holds a place or waits for one said, by who it is: to be kept, and handed back the next time")
     .output("owners", "the instance that asked for each name that now holds a place or waits for one: to be kept, and handed back the next time")
+    .output("refused", "who was refused each name that still holds a place or waits for one: to be kept, and handed back the next time")
+    .output("turned_down", "where whoever has just asked by a name was refused it, another having asked for it: `to`, who asked, the name `as`, and `held_by`, whose the name is; nothing otherwise")
+    .output("freed", "each to be told that a name it was refused is free now: `to`, and the name `as`")
     .output("waits", "whether whoever has just asked, or given a place back, now waits for one and holds none: one that asks again while it holds a place is at work, and is told it waits only once it has given that back")
     .idempotent();
     registry.add_fn(spec, |cx, args| -> BoxFut<'static, ActionResult> {
@@ -84,6 +88,19 @@ pub fn register(registry: &mut Registry) {
                 named("held").iter().chain(&named("waiting")).map(kernel::text::display).collect();
             all.extend(text(&args, "asks").map(str::to_string));
             all.extend(owners.values().cloned());
+            // Who was refused each name, as it was kept: one that is gone is told nothing.
+            let refused: Refused = args
+                .get("refused")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+                .map(|(name, all)| {
+                    let all =
+                        all.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string);
+                    (name.clone(), all.collect::<Vec<String>>())
+                })
+                .collect();
+            all.extend(refused.values().flatten().cloned());
             for kept in ["abouts", "priorities"] {
                 all.extend(
                     args.get(kept)
@@ -153,7 +170,16 @@ pub fn register(registry: &mut Registry) {
                 (Some(by), Some(owner)) => by == owner || cx.engine().is_within(by, owner).await,
                 _ => false,
             };
+            let asked = came;
             let came = heeded(came, by, owner, under);
+            // An ask by a name another asked for is said, naming whose it is: the one refused is told again
+            // once the name is free ([`refusals`]), and asks again itself.
+            let turned_down = match (asked, came, by, owner) {
+                (Came::Asked(name), Came::Nothing, Some(by), Some(owner)) => {
+                    Some((name, by, owner.to_string()))
+                }
+                _ => None,
+            };
             let limit = args.get("limit").and_then(Value::as_i64).unwrap_or(1);
             let order = Order::named(said("order").unwrap_or_default()).map_err(ActionError::new)?;
             // Who waited, holding nothing, before this turn: one of
@@ -187,6 +213,15 @@ pub fn register(registry: &mut Registry) {
             let abouts = kept_about(kept, came, said("about"), &held, &waiting);
             let told = told(&given, &waiting, &held, came, &abouts, &sat);
             let owners = kept_owners(owners, came, by, &held, &waiting);
+            let refused: Refused = refused
+                .into_iter()
+                .map(|(name, all)| (name, all.into_iter().filter(|who| there.contains(who)).collect()))
+                .collect();
+            let (refused, freed) =
+                refusals(refused, turned_down.as_ref().map(|(name, by, _)| (*name, *by)), &held, &waiting);
+            let turned_down = turned_down.map(
+                |(name, by, owner)| json!({ "to": by, "as": runner::pool::name_of(name), "held_by": owner }),
+            );
             let who = match came {
                 Came::Asked(who) | Came::GaveBack(who) => who,
                 Came::Ended(_) | Came::Nothing => "",
@@ -203,6 +238,9 @@ pub fn register(registry: &mut Registry) {
                 "abouts": abouts,
                 "priorities": priorities,
                 "owners": owners,
+                "refused": refused,
+                "turned_down": turned_down,
+                "freed": freed,
             }))
         })
     });

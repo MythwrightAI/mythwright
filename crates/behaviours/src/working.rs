@@ -66,6 +66,9 @@ fn heard_by() -> Vec<Handler> {
         // A place is given by the stage's pool, or by the stage itself where it has none: both of its tree,
         // and nobody else's word that one was given is taken (card 1645).
         handler("go", "pool.granted", json!({ "pool": "${params.pool}" })).tree().by("${event.data.as}"),
+        // A card's name the stage was refused, another having asked for it first, is free again: told by its
+        // pool, to the stage that was refused it alone (card 1645).
+        handler("freed", "pool.freed", json!({ "pool": "${params.pool}" })).tree().by("${event.data.as}"),
         handler("once_more", "stage.again", json!({ "project": project, "stage": column }))
             .by("${event.data.card}"),
         handler("resumed", "stage.resumed", json!({ "project": project, "stage": column }))
@@ -136,6 +139,7 @@ pub fn next(view: &View) -> Value {
         "listening" => listening(&mut steps),
         "took" => took(&mut steps),
         "begun" => begun(&mut steps),
+        "freed" => freed(&mut steps),
         "pressed" => pressed(&mut steps),
         "cleared" => cleared(&mut steps),
         "unmerged" => unmerged(&mut steps),
@@ -318,9 +322,25 @@ fn took(steps: &mut Steps) -> Option<()> {
 /// A card here is due what the stage does with one: its turn is asked
 /// for, it waits on others or for something to be pressed, or nothing.
 fn begun(steps: &mut Steps) -> Option<()> {
+    let id = card_said(steps, "/data/card");
+    due(steps, id)
+}
+
+/// A card's name its pool refused this stage, another having asked for it
+/// first, is free again: the card is due as it was, and asks once more.
+/// Told to another stage, it is that one's.
+fn freed(steps: &mut Steps) -> Option<()> {
+    if *heard(steps, "/data/to") != own(steps) {
+        return Some(());
+    }
+    let id = card_said(steps, "/data/as");
+    due(steps, id)
+}
+
+/// What a stage does with a card due here (`id`).
+fn due(steps: &mut Steps, id: String) -> Option<()> {
     // A card the stage is not for passes through, whoever is in its role.
     let (project, column, pool) = (steps.text("project"), row_text(steps, "column"), steps.text("pool"));
-    let id = card_said(steps, "/data/card");
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if card.text_or("/status", "") == column
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "hands_to"))?
