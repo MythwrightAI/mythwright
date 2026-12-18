@@ -15,7 +15,7 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `weighed` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
@@ -616,6 +616,14 @@ ceilings, one test binary per crate) are at the end.
   denies `unsafe_code` where every other crate forbids it, and is kept to
   the build script, which never says the word, and one short file, which
   says it on one line (the `unsafe` gate): nothing else goes here.
+- **`weighed`**: what a factory takes on disk (card 1629, decision 0053),
+  counted when somebody asks and never on a timer: every project's folder,
+  the factory's place for it and the data folder walked once, each file
+  counted once and sorted by `kernel::storage` into one of the owner's five
+  parts. The last whole count is a `kv` value of the factory's journal,
+  written with `storage.counted`; a run that ends marks its project changed
+  since. It stands beside `folders` to use what it reads through, and
+  frees nothing.
 - **`requests`**: a project's saved requests of the API, in folders, and
   each answer they were given: rows of `requests` and `responses` (models
   `request` and `response`), declared by `std/requests`, applied as the

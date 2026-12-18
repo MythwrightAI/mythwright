@@ -19,6 +19,7 @@ running it
   serve | open | desktop | install    the daemon itself, in the foreground | open the client in a browser, signed in | the window (help desktop) | on Windows, the package put in place and on your Path (help install)
   down [--drain [--within T]] | work [show|stop|start|quiet] <project>|--all [--terminate|--safe] [--for T] [--no-wait]   stop the daemon, at once or once what is in hand is done (help down) | a project's background work, or every project's: how it stands, stopped with what is at work cut or let finish, started again, or turned down while an application is in use (help work)
   repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own (help repack, help apart)
+  storage [<project>] | storage count [<project>] | storage counting [--built N,N] [--fresh M] [--floor S]     what each project takes on disk, in plain words, and when it was counted | counted again now | what is counted as build output, and how fresh a count is (help storage)
   status | names [add|remove <name>] | memory [all|each <amount>|usual|none]   what is running here | the names this daemon answers to besides its address | how much of this machine's memory what it starts may use
   profiles | folders [add <folder> [--reader R] | remove <folder> | read <file>] | factory [<setting> ...] | clock [<zone>] [--hours 12h|24h] | about [guide <name> | releases]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders) | the factory's own settings, each set once (help factory) | your time zone and clock (help clock) | what the program is, its guides and releases (help about)
 
@@ -919,6 +920,7 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_pins::topic(name))
                 .or_else(|| crate::help_board::topic(name))
                 .or_else(|| crate::help_trash::topic(name))
+                .or_else(|| crate::help_storage::topic(name))
                 .or_else(|| crate::help_table::topic(name))
                 .or_else(|| crate::help_history::topic(name))
                 .or_else(|| crate::help_steps::topic(name))

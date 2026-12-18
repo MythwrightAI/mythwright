@@ -23,6 +23,11 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // The factory's settings of its counts: the folders a build makes, how long a count is fresh, the floor between
+    // two (`storage counting --built target,dist --fresh 60 --floor 60`).
+    "built",
+    "fresh",
+    "floor",
     // A clock of twelve hours or of twenty-four (`clock --hours 24h`).
     "hours",
     // The id a project is to have (`project rename --id`).

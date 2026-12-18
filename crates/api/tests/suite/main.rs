@@ -566,6 +566,7 @@ mod walled;
 mod warmed;
 mod watched;
 mod watches;
+mod weighed;
 mod whole;
 mod wholes;
 mod whose;

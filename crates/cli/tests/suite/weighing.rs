@@ -1,0 +1,52 @@
+//! `storage` (card 1629, decision 0053): what each project takes on disk in plain words, counted first where
+//! nothing was counted, and the factory's settings of its counts, as the real program says them.
+
+use serde_json::Value;
+
+use crate::Rig;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_counts_first_where_nothing_was_counted_and_says_each_part_in_plain_words() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "shop"]).await.ok();
+    let said = rig.run(&["storage"]).await.ok();
+    assert!(said.starts_with("Counted just now, in "), "{said}");
+    for words in ["shop: ", "Your files", "Media", "Versions", "Can be made again", "The Trash"] {
+        assert!(said.contains(words), "`{words}` in: {said}");
+    }
+    assert!(said.contains("records, pages and what happened"), "its journal named for what it is: {said}");
+    assert!(said.contains("The factory's own: "), "the owner manages the factory: {said}");
+    assert!(said.contains("The disk at "), "{said}");
+
+    // Asked again at once, the count is the one there was: nothing walks.
+    let again = rig.run(&["storage", "count", "shop"]).await.ok();
+    assert!(again.starts_with("Counted just now"), "{again}");
+    assert!(!again.contains("The factory's own"), "narrowed to the project: {again}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_json_is_what_the_route_answers() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "shop"]).await.ok();
+    let said: Value = serde_json::from_str(&rig.run(&["storage", "--json"]).await.ok()).unwrap();
+    let shop = said["projects"].as_array().unwrap().iter().find(|one| one["id"] == "shop").unwrap();
+    let parts: Vec<&str> =
+        shop["parts"].as_array().unwrap().iter().map(|one| one["part"].as_str().unwrap()).collect();
+    assert_eq!(parts, ["files", "media", "versions", "made_again", "trash"]);
+    assert!(said["counted"]["ended"].as_i64().is_some(), "{said}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_counting_says_its_settings_defaults_and_changes_the_names_counted_as_build_output() {
+    let rig = Rig::signed_in().await;
+    let usual = rig.run(&["storage", "counting"]).await.ok();
+    assert!(usual.contains("target, node_modules, dist, build, .venv, __pycache__"), "{usual}");
+    assert!(usual.contains("fresh for 60 minutes"), "{usual}");
+    let changed =
+        rig.run(&["storage", "counting", "--built", "out,target", "--fresh", "5", "--floor", "0"]).await.ok();
+    assert!(changed.contains("by its folders' names: out, target"), "{changed}");
+    assert!(changed.contains("fresh for 5 minutes") && changed.contains("within 0 seconds"), "{changed}");
+    let refused = rig.run(&["storage", "counting", "--fresh", "soon"]).await;
+    assert!(refused.code != 0 && refused.err.contains("whole number"), "{}", refused.err);
+    assert!(rig.run(&["help", "storage"]).await.ok().contains("storage counting [--built NAME,NAME]"));
+}

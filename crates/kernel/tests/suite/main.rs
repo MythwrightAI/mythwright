@@ -48,6 +48,7 @@ mod sites;
 mod sought;
 mod spent;
 mod spoken;
+mod storage;
 mod styled;
 mod talked;
 mod text;

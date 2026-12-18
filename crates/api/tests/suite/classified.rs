@@ -87,6 +87,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/bots", Factory(MANAGED)),
     ("/api/channel-limits", Factory(MANAGED)),
     ("/api/metrics", Factory("the daemon's own measurements, by route and kind, held to `admin`")),
+    // A project's figures go to whoever opens it, the factory's own and the disks to `admin` (card 1629).
+    (
+        "/api/storage",
+        Door("D8: the projects opened, each named one opened or not there; the factory's own to `admin`"),
+    ),
+    ("/api/storage/settings", Factory(MANAGED)),
     ("/api/people", Factory("shows people, never membership (L13)")),
     ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
     ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),

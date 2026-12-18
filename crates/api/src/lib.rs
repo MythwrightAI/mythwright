@@ -362,7 +362,8 @@ impl Node {
         registry
             .emits(modules::events::events())
             .emits(shaped::events::events())
-            .emits(::trash::events::events());
+            .emits(::trash::events::events())
+            .emits(weighed::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
@@ -611,6 +612,7 @@ impl Node {
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.weighed.clone().follow_runs(app.engine.clone())).abort_handle());
         tasks.push(
             tokio::spawn(setup::loaded::keep(app.engine.clone(), app.studio.clone(), app.journal.clone()))
                 .abort_handle(),
@@ -778,6 +780,8 @@ impl Node {
         for task in &self.tasks {
             task.abort();
         }
+        // A count walking the disk ends where it is and keeps nothing.
+        self.app.weighed.cut();
         // Stopped is when nothing listens here any more, not a moment before.
         // The folder says so first: it is this node's until its files are
         // put away, and whoever comes to it meanwhile waits for that and

@@ -1,0 +1,205 @@
+//! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk in the owner's words, each part
+//! of it, and when it was counted; counted again when somebody asks; and the factory's settings of its counts.
+//!
+//! Who reads what: a project's figures go to whoever opens it and reads projects (decision 0012), what of it is
+//! kept from some readers (a private table's, a folder a table keeps private, a channel kept to its members) said
+//! once as "kept from you" to anybody who does not manage the factory. The factory's own part and the machine's
+//! disks are said only to whoever manages the factory, until the owner says otherwise. Nothing here frees anything.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use kernel::storage::{Count, Line, Part, Tally};
+use kernel::{Error, Principal};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::http::ApiResult;
+use crate::state::{App, Auth};
+
+pub fn routes() -> Router<App> {
+    Router::new()
+        .route("/storage", get(said))
+        .route("/storage/count", post(count))
+        .route("/storage/settings", get(settings).put(set))
+}
+
+#[derive(Deserialize, Default)]
+struct Of {
+    project: Option<String>,
+}
+
+/// What the last count found, as `who` may read it; of one project where one is named.
+async fn said(State(app): State<App>, Auth(who): Auth, Query(of): Query<Of>) -> ApiResult<Json<Value>> {
+    Ok(Json(answer(&app, &who, of.project.as_deref()).await?))
+}
+
+#[derive(Deserialize, Default)]
+struct Asked {
+    /// `false`: answered at once, the count told by `storage.counted` when it ends.
+    wait: Option<bool>,
+    project: Option<String>,
+}
+
+/// Counts again, whole, and answers as `GET /api/storage` does; within the floor of the last, the last.
+async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>>) -> ApiResult<Response> {
+    who.require("projects:read")?;
+    let asked = body.map(|Json(asked)| asked).unwrap_or_default();
+    if let Some(project) = asked.project.as_deref() {
+        opened(&app, &who, project).await?;
+    }
+    if asked.wait == Some(false) {
+        let (weighed, later) = (app.weighed.clone(), who.clone());
+        tokio::spawn(async move { weighed.count(&later).await });
+        return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
+    }
+    let counted = app.weighed.count(&who).await?;
+    let mut answered = answer(&app, &who, asked.project.as_deref()).await?;
+    answered["walked"] = json!(counted.walked);
+    Ok(Json(answered).into_response())
+}
+
+/// The settings of the counts, each with its default.
+async fn settings(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require("projects:read")?;
+    Ok(Json(settings_said(&app.weighed.settings().await)))
+}
+
+#[derive(Deserialize)]
+struct Setting {
+    built: Option<Vec<String>>,
+    fresh_minutes: Option<u64>,
+    floor_seconds: Option<u64>,
+}
+
+async fn set(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(setting): Json<Setting>,
+) -> ApiResult<Json<Value>> {
+    let now = app.weighed.set(&who, setting.built, setting.fresh_minutes, setting.floor_seconds).await?;
+    Ok(Json(settings_said(&now)))
+}
+
+fn settings_said(settings: &kernel::storage::Settings) -> Value {
+    let usual = kernel::storage::Settings::default();
+    json!({
+        "built": settings.built, "fresh_minutes": settings.fresh_minutes, "floor_seconds": settings.floor_seconds,
+        "usual": { "built": usual.built, "fresh_minutes": usual.fresh_minutes, "floor_seconds": usual.floor_seconds },
+    })
+}
+
+/// A project `who` opens, or one that is not there for them.
+async fn opened(app: &App, who: &Principal, project: &str) -> kernel::Result<projects::Project> {
+    let found = app.studio.projects.list().await?.into_iter().find(|one| one.id == project);
+    match found.filter(|one| who.opens(&one.id)) {
+        Some(found) => Ok(found),
+        None => Err(Error::not_found(format!("there is no project `{project}`"))),
+    }
+}
+
+async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Result<Value> {
+    who.require("projects:read")?;
+    let listed: Vec<projects::Project> = match project {
+        Some(project) => vec![opened(app, who, project).await?],
+        None => app.studio.projects.list().await?.into_iter().filter(|one| who.opens(&one.id)).collect(),
+    };
+    let last = app.weighed.last().await;
+    let settings = app.weighed.settings().await;
+    let projects: Vec<Value> = listed.iter().map(|one| project_said(app, who, one, last.as_ref())).collect();
+    let mut answered = json!({
+        "counted": last.as_ref().map(|count| json!({ "began": count.began, "ended": count.ended, "took_ms": count.took_ms })),
+        "projects": projects,
+        "settings": settings_said(&settings),
+    });
+    if last.is_none() {
+        answered["said"] =
+            json!(format!("nothing has been counted yet: `{} storage count` counts it", brand::CLI));
+    }
+    if who.can("admin") && project.is_none() {
+        if let Some(count) = &last {
+            answered["factory"] =
+                lines_said(&count.factory.lines.iter().map(|(l, t)| (*l, *t)).collect::<Vec<_>>());
+            if !count.unread.is_empty() {
+                answered["unread"] = json!(count.unread);
+            }
+        }
+        answered["disks"] = disks(app, &listed, last.as_ref());
+    }
+    Ok(answered)
+}
+
+/// One project as `who` may read it.
+fn project_said(app: &App, who: &Principal, project: &projects::Project, last: Option<&Count>) -> Value {
+    let Some((count, weighed)) = last.and_then(|count| Some((count, count.projects.get(&project.id)?)))
+    else {
+        return json!({
+            "id": project.id, "name": project.name, "counted": false,
+            "said": "not counted yet: it was made after the last count",
+        });
+    };
+    let (lines, kept) = weighed::as_read(weighed, who);
+    let mut parts: BTreeMap<Part, Vec<(Line, Tally)>> = BTreeMap::new();
+    for (line, tally) in lines {
+        if let Some(part) = line.part() {
+            parts.entry(part).or_default().push((line, tally));
+        }
+    }
+    let mut whole = Tally::default();
+    let parts: Vec<Value> = Part::ALL
+        .iter()
+        .map(|part| {
+            let lines = parts.remove(part).unwrap_or_default();
+            let said = lines_said(&lines);
+            whole.and(Tally { bytes: said["bytes"].as_u64().unwrap_or(0), files: said["files"].as_u64().unwrap_or(0) });
+            json!({ "part": part, "says": part.says(), "bytes": said["bytes"], "files": said["files"], "lines": said["lines"] })
+        })
+        .collect();
+    if let Some(kept) = kept.as_object() {
+        whole.and(Tally {
+            bytes: kept["bytes"].as_u64().unwrap_or(0),
+            files: kept["files"].as_u64().unwrap_or(0),
+        });
+    }
+    json!({
+        "id": project.id, "name": project.name, "counted": true,
+        "bytes": whole.bytes, "files": whole.files,
+        "changed": app.weighed.changed(&project.id, count),
+        "parts": parts, "kept": kept,
+    })
+}
+
+/// Lines, each with what it holds, and their sum.
+fn lines_said(lines: &[(Line, Tally)]) -> Value {
+    let mut whole = Tally::default();
+    let said: Vec<Value> = lines
+        .iter()
+        .map(|(line, tally)| {
+            whole.and(*tally);
+            json!({ "line": line, "says": line.says(), "bytes": tally.bytes, "files": tally.files })
+        })
+        .collect();
+    json!({ "bytes": whole.bytes, "files": whole.files, "lines": said })
+}
+
+/// Each disk the factory is on, as the system says it now, with what the last count found of the factory on it.
+fn disks(app: &App, listed: &[projects::Project], last: Option<&Count>) -> Value {
+    let mut folders: Vec<PathBuf> = vec![app.place.data.clone()];
+    folders.extend(listed.iter().map(|one| PathBuf::from(&one.path)));
+    let mut seen = Vec::new();
+    let mut said = Vec::new();
+    for (_, room) in hosting::rooms(&folders) {
+        if seen.contains(&room.mount) {
+            continue;
+        }
+        seen.push(room.mount.clone());
+        let ours = last.and_then(|count| count.disks.get(&room.mount)).copied();
+        said.push(json!({ "mount": room.mount, "total": room.total, "free": room.free, "factory": ours }));
+    }
+    json!(said)
+}

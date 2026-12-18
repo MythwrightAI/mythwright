@@ -77,6 +77,7 @@ behaviours = { path = "crates/behaviours" }
 ran = { path = "crates/ran" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
+weighed = { path = "crates/weighed" }
 precompiled = { path = "crates/precompiled" }
 setup = { path = "crates/setup" }
 conducting = { path = "crates/conducting" }

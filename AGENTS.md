@@ -293,7 +293,7 @@ list, never those after it (the `layers` gate):
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `weighed` →
 `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -346,6 +346,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
+- `weighed`: what a factory takes on disk, counted when somebody asks: every project's folder and its data folder walked once, each byte in one of the owner's five parts; the last count kept with its age.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, pipelines, pages, commands' wall, automations, how long its runs are kept and hosting, as rows and TOML files.
 - `served`: what the daemon serves beside the API (a client put beside it, attachments, a library's pages, mockups, a project's site served live), and what every request is checked against first.
@@ -613,3 +614,4 @@ Read the one for the area you change.
 - [inbox.md](docs/working/inbox.md): pages (the code's topics), the inbox, conversations, mentions, told lines.
 - [visuals.md](docs/working/visuals.md): how a page's visuals and simulations are played by keys, and the protocol a page in a frame follows for it.
 - [design.md](docs/working/design.md): a project's design library: tokens, components, the tree of nodes, the renderer, the Design page.
+- [storage.md](docs/working/storage.md): what a factory takes on disk, counted when somebody asks, each byte once in one of five parts; freeing space, held.

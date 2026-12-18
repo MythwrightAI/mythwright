@@ -89,6 +89,7 @@ mod themes;
 mod together;
 mod views;
 mod waited;
+mod weighing;
 mod work;
 
 use std::convert::Infallible;
@@ -182,6 +183,7 @@ pub fn router(app: App) -> Router {
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(spent::routes())
+        .merge(weighing::routes())
         .merge(grouped::routes())
         .merge(members::routes())
         .merge(fleetheld::routes())

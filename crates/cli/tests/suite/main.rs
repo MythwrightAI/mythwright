@@ -155,6 +155,7 @@ mod visualised;
 mod visualunder;
 mod waited;
 mod watched;
+mod weighing;
 mod wrapped;
 mod written;
 

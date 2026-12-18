@@ -70,4 +70,5 @@ pub mod telemetried;
 pub mod themed;
 pub mod topics;
 pub mod watched;
+pub mod weighing;
 pub mod workspaces;

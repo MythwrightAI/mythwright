@@ -67,7 +67,7 @@ pub use proc::{
 };
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
 pub use service::{Health, Probe, Restart, ServiceInfo, ServiceSpec, Status};
-pub use system::{Resources, resources, unplaced, volume};
+pub use system::{Resources, Room, resources, rooms, unplaced, volume};
 pub use wall::{Shown, Walls};
 pub use watch::{Changes, Watch};
 

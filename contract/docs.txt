@@ -372,6 +372,7 @@ page commands/signin.md
 page commands/site.md
 page commands/status.md
 page commands/stop.md
+page commands/storage.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
@@ -743,6 +744,8 @@ page events/step.retrying.md
 page events/step.skipped.md
 page events/step.started.md
 page events/step.waiting.md
+page events/storage.counted.md
+page events/storage.set.md
 page events/system.across.md
 page events/system.comparison.added.md
 page events/system.comparison.ended.md
@@ -930,6 +933,7 @@ page help/signin.md
 page help/site.md
 page help/status.md
 page help/steps.md
+page help/storage.md
 page help/stores.md
 page help/table.md
 page help/template.md
