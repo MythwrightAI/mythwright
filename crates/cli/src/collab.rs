@@ -43,9 +43,16 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             let id = args.need(2, "the card")?;
             let kept = client.get(&format!("/api/records/{id}/history")).await?;
             show(client, &kept, || {
-                let lines: Vec<String> = list(&kept["history"])
+                let all = list(&kept["history"]);
+                let each: Vec<(&str, &Value)> = all
                     .iter()
-                    .map(|line| {
+                    .map(|line| (line["topic"].as_str().unwrap_or_default(), &line["data"]))
+                    .collect();
+                let lines: Vec<String> = all
+                    .iter()
+                    .enumerate()
+                    .filter(|(at, _)| !kernel::worded::said_beside(&each, *at))
+                    .map(|(_, line)| {
                         // What a behaviour's step did is the factory's bot's doing, and the behaviour is said after
                         // it, as detail; something said is numbered, as `record comment --reply-to` takes it, and
                         // so is a change that kept a field's earlier text, as `record earlier` takes it.

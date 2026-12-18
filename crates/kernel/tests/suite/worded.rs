@@ -3,7 +3,10 @@
 //! from after the sentence; anybody else's as it was written.
 
 use kernel::Event;
-use kernel::worded::{Rule, as_called, bare, credit, credited, from_what, replied, said, through};
+use kernel::worded::{
+    DID, PASSED, Rule, SENT_BACK, as_called, bare, credit, credited, from_what, replied, said, said_beside,
+    through,
+};
 use serde_json::{Value, json};
 
 /// Who a line says did it, what it says, what its event said, what the bot
@@ -212,4 +215,65 @@ fn a_reply_is_said_as_replied_to_whoever_said_what_it_answers() {
     for (line, to, comes) in cases {
         assert_eq!(replied(line, "Bob", to), comes, "{line} to {to:?}");
     }
+}
+
+#[test]
+fn a_card_approved_or_sent_back_is_said_so_and_not_as_a_move_whatever_its_board_was_declared_with() {
+    let rule = Rule {
+        topic: "board.item.moved".into(),
+        says: Some("{actor} moved it from {from} to {to}[ as {closed}][, saying: {note}]".into()),
+    };
+    let cases = [
+        (json!({ "to": "done" }), "Ada moved it from review to done"),
+        (json!({ "to": "done", DID: PASSED }), "Ada approved it, and it went to done"),
+        (
+            json!({ "to": "done", DID: PASSED, "closed": "completed" }),
+            "Ada approved it, and it went to done as completed",
+        ),
+        (
+            json!({ "to": "doing", DID: SENT_BACK, "note": "Count it." }),
+            "Ada sent it back to doing, saying: Count it.",
+        ),
+        (json!({ "to": "doing", DID: "another" }), "Ada moved it from review to doing"),
+    ];
+    for (mut data, words) in cases {
+        data["from"] = json!("review");
+        let event: Event = serde_json::from_value(json!({
+            "seq": 1, "ts": 0, "topic": "board.item.moved", "source": {}, "data": data,
+        }))
+        .unwrap();
+        assert_eq!(said(&rule, &event, "Ada"), words);
+    }
+}
+
+/// The lines of a history, each its topic and what its event said, and whether each says what a line beside it does.
+type Beside<'a> = (&'a [(&'a str, &'a Value)], &'a [bool]);
+
+#[test]
+fn an_approval_said_in_its_move_and_a_card_come_where_its_move_says_are_said_once() {
+    let (passed, moved) = (json!({ "to": "done", DID: PASSED }), json!({ "to": "done" }));
+    let (approval, done, other) =
+        (json!({ "by": "Ada" }), json!({ "stage": "done" }), json!({ "stage": "review" }));
+    let cases: &[Beside] = &[
+        // Approved where its stage hands it on: one line for one act.
+        (
+            &[("card.approved", &approval), ("board.item.moved", &passed), ("card.finished", &done)],
+            &[true, false, true],
+        ),
+        // Moved by hand, the approval another act; it came where the move says.
+        (
+            &[("card.approved", &approval), ("board.item.moved", &moved), ("card.finished", &done)],
+            &[false, false, true],
+        ),
+        // Approved where it stays.
+        (&[("board.item.moved", &moved), ("card.approved", &approval)], &[false, false]),
+        // Come to a column its last move did not say, or with no move before it.
+        (&[("board.item.moved", &moved), ("card.finished", &other)], &[false, false]),
+        (&[("card.finished", &done)], &[false]),
+    ];
+    for (lines, beside) in cases {
+        let found: Vec<bool> = (0..lines.len()).map(|at| said_beside(lines, at)).collect();
+        assert_eq!(&found, beside, "{lines:?}");
+    }
+    assert!(!said_beside(&[], 0));
 }

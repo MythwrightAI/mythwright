@@ -131,7 +131,7 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
     let failed = rig.run(&["inbox", "fail", &line, "shop-1", "--reason", "The total is wrong."]).await.ok();
     assert_eq!(failed.trim(), "shop-1 failed: moved to ready");
     let history = rig.run(&["board", "history", "shop-1"]).await.ok();
-    assert!(history.contains("moved it from staging to ready, saying: The total is wrong."), "{history}");
+    assert!(history.contains("sent it back to ready, saying: The total is wrong."), "{history}");
     // Still listed where it is now, and passed or failed there and not from the line.
     let parts = rig.run(&["inbox", "parts", &line]).await.ok();
     assert!(parts.contains("shop-1  Fix the cart  (in ready)"), "{parts}");

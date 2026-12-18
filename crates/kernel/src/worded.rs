@@ -110,7 +110,7 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
             .flatten()
             .filter(|(name, value)| {
                 !NAMES.contains(&name.as_str())
-                    && !["project", "title", "by", "through", "wrote", "once", "doing", "asker", CREDIT]
+                    && !["project", "title", "by", "through", "wrote", "once", "doing", "asker", CREDIT, DID]
                         .contains(&name.as_str())
                     && !name.contains('.')
                     && !value.is_null()
@@ -125,7 +125,48 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
             format!("{who}: {what} ({})", more.join(", "))
         };
     };
-    sentence_of(sentence, &event.data, who)
+    sentence_of(&as_done(sentence, &event.data), &event.data, who)
+}
+
+/// What a move says it was, where it was more than a move ([`SENT_BACK`], [`PASSED`]): the act of a person that the card
+/// went somewhere by.
+pub const DID: &str = "did";
+/// A card sent back to whoever worked it, by Send back or Fail.
+pub const SENT_BACK: &str = "sent_back";
+/// A card approved, which went where its stage, or the message that asked, hands what passes.
+pub const PASSED: &str = "approved";
+
+/// A card's move as its board's sentence words one: what is said otherwise where the move was more than that. Kept in the
+/// board's row, the sentence is whatever the board was declared with, by this program or one before it.
+const A_MOVE: &str = "moved it from {from} to {to}";
+
+/// The sentence of a move with what was done said in place of the move: "Ada sent it back to doing", and "Ada approved
+/// it, and it went to done". They approved it, or sent it back; that it moved is what followed.
+fn as_done(sentence: &str, data: &Value) -> String {
+    match data.get(DID).and_then(Value::as_str) {
+        Some(SENT_BACK) => sentence.replace(A_MOVE, "sent it back to {to}"),
+        Some(PASSED) => sentence.replace(A_MOVE, "approved it, and it went to {to}"),
+        _ => sentence.to_string(),
+    }
+}
+
+/// Whether the line at `at` of a record's history, oldest first, says nothing a line beside it does not: an approval said
+/// in the line of the move it was written with, and that a card came to the column the move before it says it went to.
+/// Each line as its topic and what its event said. What lists a history for somebody to read leaves such a line out; the
+/// line, and its event, are kept.
+pub fn said_beside(lines: &[(&str, &Value)], at: usize) -> bool {
+    let Some((topic, data)) = lines.get(at) else { return false };
+    let moved = |line: &&(&str, &Value)| line.0 == "board.item.moved";
+    match *topic {
+        "card.approved" => {
+            lines[at + 1..].iter().take(2).find(moved).is_some_and(|(_, then)| then[DID] == PASSED)
+        }
+        "card.finished" => {
+            let came = lines[..at].iter().rev().find(moved);
+            came.is_some_and(|(_, before)| !before["to"].is_null() && before["to"] == data["stage"])
+        }
+        _ => false,
+    }
 }
 
 /// A sentence with what `data` says in braces filled in, and a part in

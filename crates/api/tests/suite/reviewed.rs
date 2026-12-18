@@ -136,7 +136,7 @@ async fn a_card_a_told_line_lists_is_passed_or_failed_from_it_and_failed_is_work
     let failed = press(rig, &rig.token, &mine, 2, &cart, "fail", "The cart forgets the tax.").await;
     assert_eq!(failed.0, StatusCode::OK, "{}", failed.1);
     moved(rig, &cart, "ready", before).await;
-    history(rig, &cart, "Ada moved it from staging to ready, saying: The cart forgets the tax.").await;
+    history(rig, &cart, "Ada sent it back to ready, saying: The cart forgets the tax.").await;
     let again = moved(rig, &cart, "staging", before).await;
     crate::lanes::at_rest(rig, again).await;
     let prompts = given(rig, "shop-worker-1").await;

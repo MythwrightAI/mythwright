@@ -79,7 +79,7 @@ async fn a_told_line_says_what_each_of_its_cards_came_to_whichever_door_decided_
     assert_eq!(press(rig, &rig.token, &mine, 1, cart, "pass", "").await.0, StatusCode::OK);
     assert_eq!(press(rig, &rig.token, &mine, 1, shelf, "fail", "It leans.").await.0, StatusCode::OK);
     history(rig, cart, "Ada approved it").await;
-    history(rig, shelf, "Ada moved it from review to doing, saying: It leans.").await;
+    history(rig, shelf, "Ada sent it back to doing, saying: It leans.").await;
     // Sent back from its own page, which is a move with what is wrong.
     let (status, answer) = rig
         .call(
@@ -204,7 +204,7 @@ async fn every_card_a_line_lists_is_commented_on_once_and_those_left_are_passed_
     let (status, failed) = every(rig, &mine, json!({ "do": "fail", "reason": "No price on it." })).await;
     assert_eq!((status, &failed["cards"]), (StatusCode::OK, &json!([shelf, label])), "{failed}");
     for card in [shelf, label] {
-        history(rig, card, "Ada moved it from review to doing, saying: No price on it.").await;
+        history(rig, card, "Ada sent it back to doing, saying: No price on it.").await;
     }
     assert_eq!(read(rig, &mine).await["answered"], true);
     // Those brought back are left again, and passed; with none left, nothing is done.

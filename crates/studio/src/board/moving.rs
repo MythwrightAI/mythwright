@@ -14,13 +14,14 @@ use crate::models::{Card, MOVED, Moved};
 
 /// How a card is moved beyond where to: the card it is to go above, what
 /// is said as it is moved, how many more rounds than its stage allows it
-/// is given, and why it is closed where it is moved to the board's last
+/// is given, what the move was where it was more than a move (`kernel::worded::DID`), and why it is closed where it is moved to the board's last
 /// column (nothing said is completed, or as it was).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Moving<'a> {
     pub before: Option<&'a str>,
     pub note: Option<&'a str>,
     pub give: u64,
+    pub did: Option<&'static str>,
     pub closing: Option<&'a Closing>,
 }
 
@@ -67,7 +68,8 @@ impl Board {
         said: &str,
         approval: &Approval<'_>,
     ) -> Result<Item> {
-        self.moved(id, status, Moving::default(), by, None, (Some(said), Some(approval))).await
+        let passed = Moving { did: Some(kernel::worded::PASSED), ..Moving::default() };
+        self.moved(id, status, passed, by, None, (Some(said), Some(approval))).await
     }
 
     /// The same, with what was said as it was moved (`note`: why a card in
@@ -145,7 +147,7 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        Moving { before, note, give, closing }: Moving<'_>,
+        Moving { before, note, give, did, closing }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
@@ -269,6 +271,9 @@ impl Board {
             }
             if give > 0 {
                 data["given"] = json!(give);
+            }
+            if let Some(did) = did {
+                data[kernel::worded::DID] = json!(did);
             }
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);

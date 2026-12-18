@@ -106,28 +106,17 @@ async fn handed_back(client: &Client, id: &str) -> Result<Value, String> {
 pub async fn approve(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "the card")?;
     let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
-    let Some(pass) = laid["pass"].as_str().filter(|pass| !pass.is_empty()) else {
-        let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), json!({})).await?;
-        show(client, &done, || match done["did"]["moved"].as_str() {
-            Some(to) => format!("{id} is approved, and moved to {to}"),
-            None => format!("{id} is approved, and stays in {}", text(&done["card"], "status")),
-        });
-        return Ok(());
-    };
-    let card = client
-        .call(
-            reqwest::Method::PATCH,
-            &format!("/api/board/items/{}", encode(id)),
-            Some(json!({ "status": pass })),
-        )
-        .await?;
-    show(client, &card, || {
-        let merges = if laid["by_hand"] == "merge" {
-            ": its branch is merged into the project's as it is passed"
-        } else {
-            ""
-        };
-        format!("{} is now in {}{merges}", text(&card, "id"), text(&card, "status"))
+    let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), json!({})).await?;
+    show(client, &done, || match done["did"]["moved"].as_str() {
+        Some(to) => {
+            let merges = if laid["by_hand"] == "merge" && laid["pass"] == to {
+                ": its branch is merged into the project's as it is passed"
+            } else {
+                ""
+            };
+            format!("{id} is approved, and went to {to}{merges}")
+        }
+        None => format!("{id} is approved, and stays in {}", text(&done["card"], "status")),
     });
     Ok(())
 }

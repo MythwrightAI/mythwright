@@ -607,10 +607,15 @@ reviews, segments and its tables) is in `fleet.md`.
   first says it there alone, as it always did. `mw board review <card>` says the
   hand-back and what the work changed, and `mw board approve <card>` passes it as Approve does. Checked by
   `prreview.mjs`, `passed.rs` and the CLI suite's `fleets.rs`.
-- **Where no stage of its project reviews**, a card is approved by `POST /api/board/items/{id}/approve`
-  (`told::approve`; `mw board approve` asks it where the review route says no `pass`). It is the act Pass is: where an
-  unanswered line in the asker's box lists the card, it is passed from that line, with the move or the press its part
-  says; else it is approved (`card.approved`) and stays. An agent approves no work of its own by it.
+- **Every Approve says that it approved it**: the card's page, `mw board approve` and Pass in a message. It is
+  `POST /api/board/items/{id}/approve` (`told::approve`), the act Pass is. Where the stage that looks the card over hands
+  what passes on (its row's `pass`), the card goes there in the write of the approval; where none does and an inbox line
+  of whoever approves still asks about it, what that line's part says follows; else it stays. An agent approves no work
+  of its own by it.
+- **History says one act in one line** (`kernel::worded`, `did` on `board.item.moved`): "Ada approved it, and it went to
+  done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. A move by
+  hand is a move. `card.approved` and `card.finished` are kept beside it, and left out where a history is listed for
+  somebody to read (`worded::said_beside`; `saidBeside` in the classic client's `src/journey.ts`).
 - Something new in the client that moves a card for what a stage does
   reads the row the same way (`crates/api/tests/suite/sentback.rs`,
   the classic client's `scripts/review.mjs`).

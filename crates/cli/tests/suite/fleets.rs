@@ -616,7 +616,7 @@ async fn a_card_waiting_on_a_person_says_so_in_its_review_and_is_approved_from_t
         "{said}"
     );
     let approved = rig.run(&["board", "approve", "shop-1"]).await.ok();
-    assert!(approved.starts_with("shop-1 is now in done"), "{approved}");
+    assert!(approved.starts_with("shop-1 is approved, and went to done"), "{approved}");
     // Passed, it waits on nobody, and there is nothing more to approve where it is.
     let said = rig.run(&["board", "review", "shop-1"]).await.ok();
     assert!(!said.contains("waits on a person"), "{said}");
