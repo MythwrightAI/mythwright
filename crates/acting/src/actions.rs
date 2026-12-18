@@ -212,7 +212,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .arg("decided", T::String, "the agent whose decision the move is (`agent:<name>`), said with it and in the card's history; it gives nobody anything")
             .arg("had", T::Int, "how many times the card had been moved when whoever moves it looked (`moved` of the card, its count): where it has been moved since, it is left where it is and nothing is said")
             .arg("uncounted", T::Bool, "it is sent back for something other than a verdict on its work, such as to be brought up to date: said with the move, and not counted among the times it was sent back")
-            .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and the card is told what it was last sent back with")
+            .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and with no `note` the card is told what it was last sent back with")
             .arg("closed_as", T::String, "moved to the board's last column, why it is closed: `completed` (said of none), `not planned` or `duplicate`; refused of a move anywhere else, where a card is open")
             .arg("duplicate_of", T::String, "closed as a duplicate, the card of the board it duplicates")
             .arg("commit", T::String, "the commit the card's work is at as it is handed on, said with the move where `listed` is taken, for whatever checks that what passed is what went on")

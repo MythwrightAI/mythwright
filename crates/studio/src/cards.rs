@@ -6,6 +6,6 @@
 
 pub(crate) use kernel::cards::AFTER;
 pub use kernel::cards::{
-    After, Arrived, Awaited, Came, Columns, Kept, Row, SENT, Said, Sending, after, came, held, said, sending,
-    turn, waiting_for, waits_on_others,
+    After, Arrived, Awaited, Came, Columns, Kept, Row, SENT, Said, Sending, after, came, held, rounds_lacked,
+    said, sending, turn, waiting_for, waits_on_others,
 };

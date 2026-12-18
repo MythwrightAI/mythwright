@@ -36,6 +36,7 @@ mod moving;
 mod nested;
 mod parts;
 mod removed;
+mod rounds;
 
 pub use adding::New;
 pub use approved::Approval;

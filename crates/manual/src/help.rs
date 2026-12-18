@@ -259,8 +259,8 @@ A board held to a line of issue trackers' search: `{cli} help query`. Why a clos
 
 A card sent back as often as its stage's `rounds` allows is left for a
 person. `{cli} board move <card> doing --give 1` gives that card alone one
-more: it goes back to whoever worked it, told what `--note` says and what
-it was last sent back with, and it may be sent back once more than the
+more: it goes back to whoever worked it, told what `--note` says, or with
+none what it was last sent back with, and it may be sent back once more than the
 stage allows before it is left again. The move is not counted as a
 sending back, and its history says what was given.
 

@@ -259,15 +259,15 @@ fn a_move_is_a_card_taken_sent_back_or_finished_by_its_row_and_the_columns_it_is
 }
 
 #[test]
-fn a_card_sent_back_keeps_what_was_said_and_one_given_more_rounds_is_told_it_again() {
+fn a_card_sent_back_keeps_what_was_said_and_one_given_more_rounds_with_no_words_is_told_it_again() {
     let columns: Vec<String> = ["backlog", "ready", "doing", "review", "done"].map(String::from).to_vec();
     let kept = |sent: &str, given: u64| Sending { note: String::new(), sent: sent.into(), given };
     let it = |from: &str, to: &str, note: &str, give: u64, was: Sending| {
         sending(&columns, (from, to), note, give, was)
     };
     let last = "shop-reviewer-1: The total is wrong.";
-    let (told, alone) = (format!("Check the empty cart.\n\n{SENT}{last}"), format!("{SENT}{last}"));
-    let pasted = format!("As they said: {last}");
+    let alone = format!("{SENT}{last}");
+    let check = "Check the empty cart.";
     let cases = [
         // Sent back with words: they are kept, and said.
         (
@@ -282,11 +282,10 @@ fn a_card_sent_back_keeps_what_was_said_and_one_given_more_rounds_is_told_it_aga
         (("review", "review", "", 2), kept(last, 1), ("", last, 1)),
         // A column the board has not got is no sending back.
         (("review", "elsewhere", "Gone.", 0), kept(last, 0), ("Gone.", last, 0)),
-        // Given more rounds: added to what it had, and told what it was last sent back with.
-        (("review", "doing", "Check the empty cart.", 1), kept(last, 0), (told.as_str(), last, 1)),
+        // Given more rounds with words: added to what it had, and told those words alone.
+        (("review", "doing", check, 1), kept(last, 0), (check, check, 1)),
+        // With none: told what it was last sent back with, or nothing where it never was.
         (("review", "doing", "", 2), kept(last, 1), (alone.as_str(), last, 3)),
-        // Said already by whoever gave it, or never sent back with anything: said once, or not at all.
-        (("review", "doing", pasted.as_str(), 1), kept(last, 0), (pasted.as_str(), last, 1)),
         (("review", "doing", "", 1), kept("", 0), ("", "", 1)),
         (("ready", "doing", "Go.", 1), kept("", 0), ("Go.", "", 1)),
     ];
@@ -297,6 +296,23 @@ fn a_card_sent_back_keeps_what_was_said_and_one_given_more_rounds_is_told_it_aga
             (said, sent, given),
             "{from} to {to}, {note:?}, {give}, {was:?}"
         );
+    }
+}
+
+#[test]
+fn a_card_lacks_rounds_once_it_was_sent_back_as_often_as_its_stage_allows_beside_what_it_was_given() {
+    let cases = [
+        (Some(2), 1, 0, 0),
+        (Some(2), 2, 0, 1),
+        (Some(2), 2, 1, 0),
+        (Some(2), 3, 1, 1),
+        // Sent back past the limit and given nothing: one more would still leave it at once.
+        (Some(1), 3, 0, 3),
+        (Some(0), 0, 0, 1),
+        (None, 9, 0, 0),
+    ];
+    for (most, rounds, given, lacks) in cases {
+        assert_eq!(studio::cards::rounds_lacked(most, rounds, given), lacks, "{most:?}, {rounds}, {given}");
     }
 }
 
