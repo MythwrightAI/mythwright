@@ -148,7 +148,8 @@ pub fn events() -> Vec<EventSpec> {
                 "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
                  the entry that let it `by`, and the row's `because`",
             )
-            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
+            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note`, where nothing was said with it, then says what it was last sent back with")
+            .maybe("did", String, "what the move was where it was more than one: `approved`, a person passed it and it went where its stage or the message that asked hands what passes; `sent_back`, a person sent it back with Send back or Fail. Its history says that, and not that it was moved")
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
             .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")

@@ -270,13 +270,28 @@ fn pressing_of(
     }
 }
 
-/// Approves a card by `who` where it is not read from a line, such as on its own page: what Pass does. Where a line
-/// in their box still asks about it, it is passed there, with whatever that line's part says follows (the latest
-/// told, of several); where none does, it is approved and stays. An agent approves no work of its own either way.
-pub async fn approve(studio: &Studio, (who, actor): (&Principal, &str), card: &str) -> Result<Value> {
+/// Approves a card by `who` where it is not read from a line, such as on its own page: what Pass does. Where the stage
+/// that looks it over hands what passes on (`pass`, the column), it goes there, as what follows from the approval, in one
+/// write with it. Where none does and a line in their box still asks about it, it is passed there, with whatever that
+/// line's part says follows (the latest told, of several); where none asks, it is approved and stays. An agent approves
+/// no work of its own either way.
+pub async fn approve(
+    studio: &Studio,
+    (who, actor): (&Principal, &str),
+    card: &str,
+    pass: Option<&str>,
+) -> Result<Value> {
     who.require("board:write")?;
     let item = studio.board.get(card).await?;
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
+    if let Some(to) = pass {
+        let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
+        kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
+            .map_err(Error::invalid)?;
+        let approval = studio::Approval { words: "", seen: &item };
+        let card = studio.board.move_approved(card, to, who, actor, &approval).await?;
+        return Ok(json!({ "card": card, "verdict": "pass", "did": { "approved": true, "moved": to } }));
+    }
     if who.can("inbox:read") {
         for line in studio.channels.inbox.list(who, false).await? {
             let told = Told { first: line.created, last: line.raised };
@@ -345,7 +360,7 @@ pub async fn press(
             let moving = studio::board::Moving {
                 note: said,
                 give,
-               
+                did: Some(kernel::worded::SENT_BACK),
                 ..Default::default()
             };
             studio.board.move_said(card, to, moving, who, actor).await?;

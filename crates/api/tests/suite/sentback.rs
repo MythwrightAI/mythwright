@@ -261,3 +261,31 @@ async fn a_card_out_of_rounds_failed_by_a_person_in_a_message_is_worked_again_wi
         worked[before]
     );
 }
+
+#[tokio::test]
+async fn a_card_approved_or_sent_back_by_a_person_where_a_stage_reviews_says_so_in_one_line_and_not_that_they_moved_it()
+ {
+    let (rig, _) = rig().await;
+    // Nobody reviews: a worked card waits in review for a person.
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    let reviewed = moved(&rig, &id, "review", 0).await;
+    let body = json!({ "status": "doing", "note": "The total is wrong.", "sent_back": true });
+    let path = format!("/api/board/items/{id}");
+    rig.call(reqwest::Method::PATCH, &path, Some(&rig.token), Some(body)).await;
+    history(&rig, &id, "Ada sent it back to doing, saying: The total is wrong.").await;
+    moved(&rig, &id, "review", reviewed).await;
+
+    let done = rig.send(&format!("{path}/approve"), json!({})).await;
+    assert_eq!((&done["did"]["moved"], &done["card"]["status"]), (&json!("done"), &json!("done")), "{done}");
+    history(&rig, &id, "Ada approved it, and it went to done").await;
+    // Both events are kept, the approval and the move, and neither says that she moved it.
+    let kept = rig.read(&format!("/api/records/{id}/history")).await;
+    let kept = kept["history"].as_array().unwrap();
+    assert!(kept.iter().any(|line| line["topic"] == "card.approved"), "{kept:?}");
+    assert!(
+        !kept.iter().any(|line| line["said"].as_str().unwrap().starts_with("Ada moved it from review")),
+        "{kept:?}"
+    );
+}
