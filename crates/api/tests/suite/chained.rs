@@ -291,13 +291,16 @@ async fn watch_handbacks(rig: &Rig, owner: &str) {
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
 }
 
-async fn handback_heard(rig: &Rig, mark: u64, flow: &'static str) {
+/// The run of `std/handbacks` by `flow` that finished first after `mark`, as `/api/runs` reads it. What the
+/// watcher would pass by at once begins no run (`passes_by`), so only what it acts on is waited for here.
+async fn handback_heard(rig: &Rig, mark: u64, flow: &'static str) -> Value {
     let ended = rig
         .event("run.finished", move |event| {
             event.seq > mark && event.data["blueprint"] == "std/handbacks@1" && event.data["flow"] == flow
         })
         .await;
     assert_eq!(ended.data["status"], "ok", "{}", ended.data);
+    rig.read(&format!("/api/runs/{}", ended.source.run.as_deref().unwrap())).await
 }
 
 async fn handbacks(rig: &Rig) -> Vec<Value> {
@@ -357,9 +360,11 @@ async fn handback_tells_one_owner_or_passes_to_the_fallback_and_keeps_the_wait_a
         rig.restart().await;
         clock.advance(Duration::from_secs(60));
         if passed {
+            // A hold for the move before this visit is passed by and begins no run; the one for this visit's
+            // move ends it. The two are heard in turn, so the first run after both is of whichever was acted on.
             let moves = review.data["moves"].as_u64().unwrap();
+            let mark = rig.mark();
             for coming in [moves - 1, moves] {
-                let mark = rig.mark();
                 let held = json!({"project":"shop","id":id,"card":id,"status":"review","coming":coming,
                     "waits":["Signed"],"who":["person"],"says":"Waiting for a signature."});
                 rig.node()
@@ -369,11 +374,9 @@ async fn handback_tells_one_owner_or_passes_to_the_fallback_and_keeps_the_wait_a
                     .emit("board.item.held", kernel::Source::default(), held)
                     .await
                     .unwrap();
-                handback_heard(&rig, mark, "on.held").await;
-                if coming < moves {
-                    assert!(handbacks(&rig).await[0]["elapsed_ms"].is_null());
-                }
             }
+            let run = handback_heard(&rig, mark, "on.held").await;
+            assert_eq!(run["event"]["data"]["coming"], moves, "{run}");
         } else {
             let mark = rig.mark();
             move_card(&rig, &id, "done", None).await;
@@ -395,12 +398,17 @@ async fn handback_waiting_for_a_person_makes_no_episode() {
     let id = add(&rig, "A shelf", &[]).await;
     move_card(&rig, &id, "ready", None).await;
     let waits = rig.event("card.waits", move |e| e.data["card"] == id).await;
-    handback_heard(&rig, waits.seq, "on.person").await;
+    let waited = waits.seq;
+    handback_heard(&rig, waited, "on.person").await;
+    // The visit's timer is stopped, so the deadline passing cannot tell anybody. Nothing else is waited for after
+    // it: what the watcher passes by begins no run, and a timer that is stopped says nothing.
+    rig.event("instance.finished", move |e| {
+        e.seq > waited
+            && e.data["status"] == "stopped"
+            && e.data["key"].as_str().is_some_and(|key| key.starts_with("handback-"))
+    })
+    .await;
     clock.advance(Duration::from_secs(360));
-    let mark = rig.mark();
-    let other = add(&rig, "Another", &[]).await;
-    move_card(&rig, &other, "doing", None).await;
-    handback_heard(&rig, mark, "on.moved").await;
     assert!(handbacks(&rig).await.is_empty());
     assert!(lines(&rig, &rig.token, "handback").await.is_empty());
 }
