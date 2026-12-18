@@ -221,6 +221,8 @@ checked it, What is left) and what its work changed; where it waits on a
 person (nobody of its stage's role to look at it), `{cli} board approve
 <card>` passes it as Approve on the card does, moving it to where its
 stage hands what passes, which merges its branch where the stage says so.
+In a project no stage of which reviews, it is approved, as `{cli} inbox
+pass` approves one, and goes where the message asking about it says.
 
 What a card's worker asks or reports for a person (its question, why the
 card is left for a person, what it did) is said on the card first, as the

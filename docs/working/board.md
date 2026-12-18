@@ -604,6 +604,10 @@ reviews, segments and its tables) is in `fleet.md`.
   first says it there alone, as it always did. `mw board review <card>` says the
   hand-back and what the work changed, and `mw board approve <card>` passes it as Approve does. Checked by
   `prreview.mjs`, `passed.rs` and the CLI suite's `fleets.rs`.
+- **Where no stage of its project reviews**, a card is approved by `POST /api/board/items/{id}/approve`
+  (`told::approve`; `mw board approve` asks it where the review route says no `pass`). It is the act Pass is: where an
+  unanswered line in the asker's box lists the card, it is passed from that line, with the move or the press its part
+  says; else it is approved (`card.approved`) and stays. An agent approves no work of its own by it.
 - Something new in the client that moves a card for what a stage does
   reads the row the same way (`crates/api/tests/suite/sentback.rs`,
   the classic client's `scripts/review.mjs`).
