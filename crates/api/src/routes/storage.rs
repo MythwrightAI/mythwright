@@ -3,8 +3,8 @@
 //!
 //! Who reads what: a project's figures go to whoever opens it and reads projects (decision 0012), what of it is
 //! kept from some readers (a private table's, a folder a table keeps private, a channel kept to its members) said
-//! once as "kept from you" to anybody who does not manage the factory. The factory's own part and the machine's
-//! disks are said only to whoever manages the factory, until the owner says otherwise. Nothing here frees anything.
+//! once as "kept from some readers" to anybody who does not manage the factory. The factory's own part and the machine's
+//! disks are said only to whoever manages the factory. Nothing here frees anything.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

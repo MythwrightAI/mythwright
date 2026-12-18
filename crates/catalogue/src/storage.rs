@@ -1,6 +1,6 @@
 //! `storage`: what each project takes on disk, counted again, and the factory's settings of its counts (card 1629,
 //! decision 0053). Said only in a terminal: none of these is marked for a channel, since what is read is each
-//! reader's own, a count walks the machine's disk, and the settings are the owner's.
+//! reader's own, a count walks the machine's disk, and the settings are held to `admin`.
 
 use serde_json::{Value, json};
 

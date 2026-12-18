@@ -38,8 +38,8 @@ again, who gives the word, and what happens when a free is stopped half way.
 - **Whose a thing is, and who reads it, is said in bulk by the crate that keeps it**, before the walk: nothing asks a
   database while it walks.
 - **A reader sees only the projects they open.** What is kept from some readers inside one is said once as "kept from
-  you" to anybody who does not manage the factory. The factory's own part and the machine's disks are said to
-  `admin` alone.
+  some readers" to anybody who does not manage the factory. The factory's own part and the machine's disks are said
+  to `admin` alone, until the owner says otherwise.
 - **The settings of the counts are the factory's**: which folder names count as build output, how long a count is
   fresh, the floor between two. Each default is said beside it.
 - **Freeing is held.** Nothing in this round deletes or offers anything to delete: no route frees, and the Trash is

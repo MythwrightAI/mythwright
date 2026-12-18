@@ -17,12 +17,12 @@ back every project's figures until somebody mends its permissions.
 
 The analysts differed on this in round 2 of card mythwright-1629. One asked that each project be known as read whole
 or not, so that one closed folder holds back only its own project. The other would keep the whole-count rule, and
-decide figures by project apart, since it is more than a mend. Both agreed it needs a decision of its own, and that it is not
+decide figures by project apart, since it is more than a mend. Both agreed it is for the owner, and that it is not
 built in the round that mended the count.
 
 ## Decision
 
-Not yet decided. What is proposed, if figures by project are wanted:
+Not yet decided: this entry asks the owner. What is proposed, if figures by project are wanted:
 
 - **A separate view of the latest try**, beside the last whole count, never in its place. The last whole count stays
   what Storage shows, with its age.
