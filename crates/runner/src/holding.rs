@@ -283,7 +283,17 @@ impl Engine {
     /// hold says, which `project.held` says has been done. Whether it changed anything: pressed again it is one, but for
     /// terminate pressed over a safe stop, which cuts now.
     pub async fn hold(&self, project: &str, hold: Hold) -> Result<bool> {
-        let _turn = self.inner.set.turns.lock().await;
+        let going_on =
+            |engine: &Engine| engine.hold_of(project).is_some_and(|hold| hold.stands == Stands::GoingOn);
+        // Pressed while it is being started again, it waits for the start to come to its end, and then holds: a stop
+        // asked then is no mistake. One that starts in between, before this takes its turn, is waited for too.
+        let _turn = loop {
+            self.until_held(project, |stands| stands != Some(Stands::GoingOn)).await;
+            let turn = self.inner.set.turns.lock().await;
+            if !going_on(self) || self.front().is_halting() {
+                break turn;
+            }
+        };
         let begun = self.begin_hold(project, hold).await?;
         // Terminate pressed over a safe stop is heard by the stop under way.
         if begun == Some(true) {
@@ -427,10 +437,11 @@ impl Engine {
         let one = self.holds_by_itself(project).await?;
         let data = |hold: &Hold| json!({ "until": hold.until, "how": hold.how });
         match self.hold_of(project) {
+            // Only where the daemon is being stopped as it waited ([`Engine::hold`]).
             Some(was) if was.stands == Stands::GoingOn => {
-                return Err(Error::conflict(format!(
-                    "the work of `{project}` is being started again, and is stopped once it has been. Ask again in a \
-                     moment"
+                return Err(Error::unavailable(format!(
+                    "the work of `{project}` was being started again as the daemon stopped, and is not stopped: \
+                     stop it again once the daemon is started"
                 )));
             }
             Some(was)

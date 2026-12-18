@@ -844,6 +844,8 @@ rests on what a restart does: the project's conductor is halted alone and starte
 - `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
   and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
   behaviours do their `goes_on`. The row goes last.
+- `Engine::hold` asked while it is going on waits until the row is gone, and then holds: a stop pressed during a start
+  is no mistake. Only a daemon being stopped meanwhile refuses it, saying so.
 - A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or
   going on that the daemon stopped in the middle of, each beside the others. What a behaviour does as it is held is
   not done again then.

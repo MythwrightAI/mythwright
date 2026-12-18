@@ -236,6 +236,8 @@ pub async fn stop(
     may(who, project, STOP)?;
     let ms = lasts(said)?;
     engine.can_be_held(project).await?;
+    // Being started again, what is at work is said once the start has come to its end (`Engine::hold` waits too).
+    engine.until_held(project, |stands| stands != Some(Stands::GoingOn)).await;
     let going = engine.hold_of(project).is_none();
     let how = match how {
         Some(how) => how,

@@ -62,7 +62,8 @@ what a person asks an agent themself, messages, the board, pages, tables,
 files and the API. It stays stopped over a restart of
 the daemon. `--for 1h` starts it again after an hour; `--no-wait` answers
 once nothing new begins, without waiting for what finishes. `work start` asked
-while it is being stopped cuts nothing more, and goes on.
+while it is being stopped cuts nothing more, and goes on; `work stop` asked
+while it is being started waits for the start, and then stops it.
 
 `work quiet` turns its work down instead: it goes on, but a step that runs a
 command waits, its programs run at a low priority, and one of its agents'

@@ -71,6 +71,8 @@ struct Busy {
     cut: AtomicUsize,
     told: AtomicUsize,
     gone_on: AtomicUsize,
+    /// Where set, going on waits until it is let go: a start that is under way for as long as the test says.
+    going: Mutex<Option<Arc<tokio::sync::Semaphore>>>,
 }
 
 impl Busy {
@@ -111,7 +113,12 @@ impl AroundHold for Beside {
 
     fn goes_on(&self, _project: String) -> BoxFut<'static, ()> {
         self.0.gone_on.fetch_add(1, Ordering::SeqCst);
-        Box::pin(async {})
+        let going = self.0.going.lock().unwrap().clone();
+        Box::pin(async move {
+            if let Some(going) = going {
+                going.acquire().await.unwrap().forget();
+            }
+        })
     }
 }
 
@@ -306,4 +313,29 @@ async fn a_wait_counts_only_the_time_its_projects_work_went_on() {
     rig.clock.advance(std::time::Duration::from_secs(45 * 60));
     ok(&rig, applied.run).await;
     assert_eq!(rig.shared.count("waited-after"), 1);
+}
+
+#[tokio::test]
+async fn stop_pressed_while_it_is_being_started_again_waits_for_the_start_and_then_stops_it() {
+    if !several() {
+        return;
+    }
+    let (rig, busy) = rig().await;
+    rig.engine.hold(HELD, hold(How::Terminate)).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    // Started again, and its start held under way.
+    let going = Arc::new(tokio::sync::Semaphore::new(0));
+    *busy.going.lock().unwrap() = Some(going.clone());
+    rig.engine.start_again(HELD, ("user:ada", "Ada")).await.unwrap();
+    assert_eq!(rig.engine.hold_of(HELD).unwrap().stands, Stands::GoingOn);
+
+    // Stop pressed meanwhile is no error: it waits for the start, and then stops it.
+    let (engine, pressed) = (rig.engine.clone(), hold(How::Terminate));
+    let stopping = tokio::spawn(async move { engine.hold(HELD, pressed).await });
+    settle().await;
+    assert!(!stopping.is_finished(), "it waits while the start is under way");
+    going.add_permits(1);
+    let stopped = rig.soon("the stop", stopping).await.unwrap();
+    assert!(stopped.unwrap(), "it was stopped");
+    until(&rig, Some(Stands::Held)).await;
 }
