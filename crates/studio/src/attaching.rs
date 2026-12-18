@@ -36,7 +36,8 @@ use windowed::attached::{COLUMNS, read};
 
 /// Whose each file attached to a record is, all at once, in every journal that keeps records (`storage` asks it
 /// before it walks the data folder): its record's project, and whether it is kept from some readers, which it is where
-/// its table says what reading its rows takes (`reads`, `crate::closed`).
+/// its table says what reading its rows takes (`reads`, `crate::closed`). Of a record in the Trash, which has its
+/// attachments still, what its entry there says it took; and one whose record is found in neither is kept.
 pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {
     let mut all = Vec::new();
     for kept in journal.every_records() {
@@ -44,7 +45,9 @@ pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {
             .db()
             .call(|connection| {
                 let mut statement = connection.prepare(
-                    "SELECT a.id, a.project, c.reads IS NOT NULL
+                    "SELECT a.id, a.project, CASE WHEN r.id IS NOT NULL THEN c.reads IS NOT NULL
+                         ELSE NOT EXISTS (SELECT 1 FROM trash t
+                             WHERE t.kind = 'record' AND t.thing = a.record AND t.reads IS NULL) END
                      FROM record_attachments a
                      LEFT JOIN records r ON r.id = a.record
                      LEFT JOIN collections c ON c.project = r.project AND c.name = r.collection",
