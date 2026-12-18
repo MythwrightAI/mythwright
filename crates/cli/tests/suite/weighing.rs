@@ -14,7 +14,13 @@ async fn storage_counts_first_where_nothing_was_counted_and_says_each_part_in_pl
     for words in ["shop: ", "Your files", "Media", "Versions", "Can likely be made again", "The Trash"] {
         assert!(said.contains(words), "`{words}` in: {said}");
     }
-    assert!(said.contains("records, pages and what happened"), "its journal named for what it is: {said}");
+    // Its journal named for what it is, or, kept in the factory's own (as one way of keeping them has it), said so.
+    assert!(
+        said.contains("records, pages and what happened")
+            && !said.contains("kept in the factory's own journal")
+            || said.contains("(its records, pages and what happened are kept in the factory's own journal"),
+        "its journal named for what it is: {said}"
+    );
     assert!(said.contains("The factory's own: "), "the owner manages the factory: {said}");
     assert!(said.contains("The disk at "), "{said}");
 

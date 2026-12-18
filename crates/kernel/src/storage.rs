@@ -229,6 +229,11 @@ pub struct Weighed {
     /// count put in a line may since be kept from a reader, and its detail waits for the next count.
     #[serde(default)]
     pub restricted: u64,
+    /// Its records, pages and what happened are kept in the factory's own journal, not one of its own (a project
+    /// of a factory from before, or a factory that keeps every project there): its share of that file cannot be told
+    /// apart, so it is counted under the factory's own part and said so here.
+    #[serde(default)]
+    pub records_with_the_factory: bool,
     pub lines: BTreeMap<Line, Tally>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub kept: BTreeMap<Line, Tally>,

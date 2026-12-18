@@ -48,6 +48,11 @@ first link, and sorted into one line by where it is (`kernel::storage`).
 | The same inside a lane | possible build output in lanes | Can likely be made again |
 | `<data>/trash/<entry>/` of its entries | deleted, kept until its days are out | The Trash |
 
+A project with no journal of its own (a factory from before, or one that
+keeps every project in its own journal) has its records in the factory's
+journal. Its share of that file cannot be told apart, so it is counted with
+the factory's own part, and the project says so (`records`).
+
 Whose a thing of the data folder is, and whether it is kept from some
 readers, is said in bulk before the walk by the crate that keeps it, by
 its own rules: `talk::attachments::whose`, `studio::attaching::whose`,

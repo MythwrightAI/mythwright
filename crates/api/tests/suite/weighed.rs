@@ -103,7 +103,23 @@ async fn a_count_walks_every_project_once_and_says_each_part_in_the_owners_words
     assert_eq!(more("media", "pictures"), 1);
     assert_eq!(more("made_again", "built"), 1);
     assert_eq!(more("made_again", "built_in_lanes"), 1);
-    assert!(line(shop, "versions", "records").1 > 0, "its journal is its records, pages and what happened");
+    // Its journal is its records, pages and what happened; kept in the factory's, it is said to be, and counted there.
+    match rig.kept_in("shop").ends_with("journal.db") {
+        true => {
+            assert_eq!(line(shop, "versions", "records"), (0, 0), "{shop}");
+            assert!(
+                shop["records"].as_str().unwrap().contains("kept in the factory's own journal"),
+                "{shop}"
+            );
+        }
+        false => {
+            assert!(
+                line(shop, "versions", "records").1 > 0,
+                "its journal is its records, pages and what happened"
+            );
+            assert_eq!(shop["records"], Value::Null, "{shop}");
+        }
+    }
     let (_, built) = line(shop, "made_again", "built");
     assert!(built >= 40_000, "what the disk holds, at least its length: {built}");
 

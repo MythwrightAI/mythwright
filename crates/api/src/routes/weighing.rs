@@ -254,13 +254,21 @@ fn project_said(
             files: kept["files"].as_u64().unwrap_or(0),
         });
     }
-    json!({
+    let mut said = json!({
         "id": project.id, "name": project.name, "counted": true,
         "bytes": whole.bytes, "files": whole.files,
         "changed": app.weighed.changed(&project.id, count),
         "parts": parts, "kept": kept,
-    })
+    });
+    if weighed.records_with_the_factory {
+        said["records"] = json!(RECORDS_WITH_THE_FACTORY);
+    }
+    said
 }
+
+/// What is said of a project whose records are in the factory's own journal: its share of it cannot be told apart.
+const RECORDS_WITH_THE_FACTORY: &str = "its records, pages and what happened are kept in the factory's own \
+                                        journal, and counted with the factory's own part";
 
 /// Lines, each with what it holds, and their sum.
 fn lines_said(lines: &[(Line, Tally)]) -> Value {

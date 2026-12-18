@@ -128,8 +128,14 @@ pub(crate) fn count(asked: &Asked<'_>) -> Result<Count, Missed> {
 
 impl Walk<'_> {
     fn project(&mut self, root: &Root) {
-        let mut weighed =
-            Weighed { made: root.made, folder: root.dir.display().to_string(), ..Weighed::default() };
+        // A project with no journal of its own has its records in the factory's, counted as the factory's.
+        let records_with_the_factory = !self.asked.known.journals.values().any(|project| *project == root.id);
+        let mut weighed = Weighed {
+            made: root.made,
+            folder: root.dir.display().to_string(),
+            records_with_the_factory,
+            ..Weighed::default()
+        };
         let built = self.asked.built;
         let private = |path: &str| {
             root.private
