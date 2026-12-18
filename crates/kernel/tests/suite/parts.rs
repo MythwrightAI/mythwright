@@ -203,6 +203,16 @@ fn a_press_comes_to_a_move_with_why_or_to_the_card_approved_and_then_what_the_pa
         (done.clone(), pressing(Verdict::Pass, ""), passed(Then::Move("done".into()))),
         (done.clone(), pressing(Verdict::Pass, "Good."), passed(Then::Move("done".into()))),
         (pressed.clone(), pressing(Verdict::Pass, ""), passed(Then::Press("signed".into()))),
+        // Of a label's, one that is where failed ones go already is moved nowhere, so nothing would keep it.
+        (
+            Cards { column: String::new(), label: "try".into(), ..staging() },
+            Pressing {
+                status: "ready".into(),
+                labels: vec!["try".into()],
+                ..pressing(Verdict::Fail, "The total is wrong.")
+            },
+            Err("shop-3 is in ready already, which is where a card that fails here goes"),
+        ),
         (staging(), elsewhere, Err("is not one of the cards in staging any more: it is in ready")),
         (
             staging(),

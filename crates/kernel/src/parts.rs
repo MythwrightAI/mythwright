@@ -44,13 +44,16 @@
 //! it comes to is asked when it is read and pressed, of the cards as they
 //! are then: which it lists ([`Cards::lists`]), what a press comes to
 //! ([`press`]), and what was said on a card since it came where it is
-//! listed ([`thread`]). Everything here is a function of what it is
+//! listed ([`thread`]), and what a card came to since the line was told
+//! ([`Cards::decided`]). Everything here is a function of what it is
 //! handed; who reads a board, moves a card and asks who may is whoever
 //! keeps them.
 
 use serde_json::{Map, Value, json};
 
+mod decided;
 mod read;
+pub use decided::{Decided, Told, left};
 pub use read::{
     Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, measured, process_called, run_called,
     tabs,
@@ -683,6 +686,14 @@ pub enum Verdict {
 }
 
 impl Verdict {
+    /// The word it is read by.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::Fail => "fail",
+        }
+    }
+
     pub fn read(word: &str) -> Result<Verdict, String> {
         match word {
             "pass" => Ok(Verdict::Pass),
@@ -770,6 +781,12 @@ pub fn press(cards: &Cards, pressing: &Pressing) -> Result<Done, String> {
         Some(Verdict::Fail) if said.is_empty() && cards.reason => Err(format!(
             "{id} is failed here only with why: say it, and that is what its agent is told when it next has the card"
         )),
+        // Of a label's, a card may be where failed ones go already: moved nowhere, nothing would keep that it failed.
+        Some(Verdict::Fail) if pressing.status == cards.fail_to => Err(format!(
+            "{id} is in {to} already, which is where a card that fails here goes: say what is wrong on the card itself, \
+             or move it to the column it is looked over in and fail it there",
+            to = cards.fail_to
+        )),
         Some(Verdict::Fail) => Ok(Done::Moved { to: cards.fail_to.clone(), said }),
         Some(Verdict::Pass) => Ok(Done::Passed {
             then: match (cards.pass_to.as_str(), cards.pass_press.as_str()) {
@@ -790,12 +807,19 @@ pub struct Line {
     /// Who did it, by name.
     pub who: String,
     pub ts: i64,
-    /// Where a move or an adding put it.
+    /// Where a move or an adding put it, and where a move took it from.
     pub to: String,
+    pub from: String,
     /// What was said: of something said on it, its words; of a question, the question.
     pub words: String,
+    /// Why, of a move or an approval: what was said with it.
+    pub why: String,
+    /// Who approved it, of an approval, as it says: whoever marked it, where a review's step said it.
+    pub by: String,
     /// Whose turn it was, of a line that says one ended: the agent's name.
     pub agent: String,
+    /// The labels a change of the card gave it.
+    pub given: Vec<String>,
 }
 
 impl Line {
@@ -810,14 +834,32 @@ impl Line {
             who: who.to_string(),
             ts,
             to: text(&["to", "status"]),
+            from: text(&["from"]),
             words: text(&["body", "question"]),
+            why: text(&["note", "words"]),
+            by: if topic == decided::APPROVED { text(&["by"]) } else { String::new() },
             agent: text(&["agent", "asker"]),
+            given: given(&data["was"]["labels"], &data["now"]["labels"]),
         }
+    }
+
+    /// Whether it is a change of the card that gave it `label`.
+    fn gives(&self, label: &str) -> bool {
+        self.given.iter().any(|given| given == label)
     }
 
     fn said(&self) -> bool {
         self.topic == COMMENTED || self.topic == ASKED
     }
+}
+
+/// The labels a change came to hold that were not there before it.
+fn given(was: &Value, now: &Value) -> Vec<String> {
+    let words = |labels: &Value| -> Vec<String> {
+        labels.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+    };
+    let was = words(was);
+    words(now).into_iter().filter(|label| !was.contains(label)).collect()
 }
 
 const COMMENTED: &str = "record.commented";

@@ -135,6 +135,9 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
     // Still listed where it is now, and passed or failed there and not from the line.
     let parts = rig.run(&["inbox", "parts", &line]).await.ok();
     assert!(parts.contains("shop-1  Fix the cart  (in ready)"), "{parts}");
+    // With what it came to, and how many are left to decide.
+    assert!(parts.contains("failed go to ready; none left"), "{parts}");
+    assert!(parts.contains(" failed by ") && parts.contains(": The total is wrong."), "{parts}");
     let moved = rig.run(&["inbox", "pass", &line, "shop-1"]).await;
     assert!(moved.code != 0 && moved.err.contains("any more: it is in ready"), "{}", moved.err);
     let none = rig.run(&["inbox", "pass", &line, "shop-9"]).await;
