@@ -78,4 +78,4 @@ again, who gives the word, and what happens when a free is stopped half way.
 
 `docs/working/storage.md`; `kernel::storage`; the crate `weighed`; `api::routes::weighing` (`/api/storage`,
 `/api/storage/count`, `/api/storage/settings`); `commanded::weighing` (`mw storage`); `manual::help_storage`;
-`hosting::rooms`; the API suite's `weighed.rs`, the command line's `weighing.rs`, `kernel`'s `storage.rs`.
+`catalogue::storage` (each form's request); `hosting::rooms`; the API suite's `weighed.rs`, the command line's `weighing.rs`, `kernel`'s `storage.rs`.

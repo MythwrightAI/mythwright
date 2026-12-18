@@ -114,8 +114,10 @@ told, not looking* in `docs/architecture.md`.
   a count was tried, when, and why in words that name no folder, never
   that nothing was counted. Whoever manages the factory is told which
   folders (`tried.unread`); everybody else that the figures wait on
-  something only they can mend. A try that failed for another reason is
-  kept and said the same way, with its sentence.
+  something only they can mend. A try that failed inside, not for the
+  disk (a database, a task), is said to everybody in one plain sentence
+  (`weighed::INSIDE`), in `storage.failed`, the last try and the refusal
+  kept for the floor; its own words only to `admin` (`tried.detail`).
 - **Until then.** While any folder a count must read cannot be read, no
   project has figures, other than the last whole count's with its age.
   Figures by project from a try that was not whole are a decision of their
@@ -235,7 +237,8 @@ written down and agreed:
 | The walk, the count kept, the settings kept, changed since, the events | the crate `weighed`, beside `folders` |
 | The disk each folder is on, its size and room left | `hosting::rooms` |
 | The routes | `api::routes::weighing` |
-| `mw storage` | `commanded::weighing`, `manual::help_storage` |
+| Each form's words and the request it makes (decision 0051) | `catalogue::storage` |
+| `mw storage`: what it prints | `commanded::weighing`, `manual::help_storage` |
 
 `weighed` reads through `projects` (folders, places, private folders),
 `journal` (rows, `kv`, events), `runner` (whose a run was) and `hosting`.
@@ -266,7 +269,8 @@ API suite, `weighed.rs`:
 - `a_count_is_stamped_when_it_ended_after_what_it_read_and_walked`
 - `a_folder_whose_files_cannot_be_looked_at_makes_the_try_incomplete_and_never_a_count_of_nothing`
 - `a_try_that_failed_says_it_was_tried_and_why_and_never_that_nothing_was_counted`
-  (and the floor answers with it, walking nothing)
+  (the first refusal, the event, a reader's answer and the refusal kept for the floor name no folder)
+- `a_try_that_failed_inside_tells_a_reader_so_in_plain_words_and_the_owner_what_failed`
 - `what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_is_counted_again`
 
 Command line, `weighing.rs`:

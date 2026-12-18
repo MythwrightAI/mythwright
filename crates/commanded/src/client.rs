@@ -668,6 +668,7 @@ impl Client {
         let method = match request.verb {
             catalogue::Verb::Get => Method::GET,
             catalogue::Verb::Post => Method::POST,
+            catalogue::Verb::Put => Method::PUT,
             catalogue::Verb::Patch => Method::PATCH,
             catalogue::Verb::Delete => Method::DELETE,
         };

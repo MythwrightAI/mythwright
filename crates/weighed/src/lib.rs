@@ -54,7 +54,8 @@ enum Failed {
     Cut,
     /// It could not read everything; the sentence says what.
     Incomplete(String),
-    /// Something else went wrong.
+    /// Something inside went wrong, in the error's own words: said only to whoever manages the factory, everybody
+    /// else being told [`INSIDE`].
     Wrong(String),
 }
 
@@ -94,9 +95,15 @@ pub struct Walking {
     ended: watch::Receiver<Ended>,
 }
 
+/// What a try that failed inside, not for the disk, is said as to anybody but whoever manages the factory: in
+/// `storage.failed`, in the last try and in the refusal kept for the floor.
+pub const INSIDE: &str = "something inside the factory failed while counting, so nothing of it is kept: whoever \
+                          manages the factory is told what";
+
 impl Begun {
-    /// The count the ask is answered by, once its walk has ended.
-    pub async fn counted(self) -> Result<Counted> {
+    /// The count the ask is answered by, once its walk has ended; a failure inside said in its own words only to
+    /// whoever manages the factory.
+    pub async fn counted(self, who: &Principal) -> Result<Counted> {
         let (began, mut ended) = match self {
             Begun::Last(count) => return Ok(Counted { count, walked: false }),
             Begun::Tried(why) => return Err(Error::conflict(why)),
@@ -112,7 +119,10 @@ impl Begun {
                 "the count was cut as the factory stops, and the last one stays as it was: ask again once it is up",
             )),
             Err(Failed::Incomplete(why)) => Err(Error::conflict(why)),
-            Err(Failed::Wrong(why)) => Err(Error::internal(why)),
+            Err(Failed::Wrong(why)) => match who.can("admin") {
+                true => Err(Error::internal(why)),
+                false => Err(Error::internal(INSIDE)),
+            },
         }
     }
 }
@@ -192,7 +202,7 @@ impl Weighed {
 
     /// Counts the whole factory as `who` asks, and answers once it is counted: see [`Weighed::begin`].
     pub async fn count(&self, who: &Principal) -> Result<Counted> {
-        self.begin(who).await?.counted().await
+        self.begin(who).await?.counted(who).await
     }
 
     /// Begins a count as `who` asks, or finds what answers it: the walk under way, where one is; the last count,
@@ -236,17 +246,21 @@ impl Weighed {
         let began = journal.now_ms();
         let tried = self.attempt(settings, began, by).await;
         let ended = journal.now_ms();
-        let why = match &tried {
+        // What is said and kept for everybody names no folder and none of an error's own words; the error's own
+        // words are kept apart (`detail`), for whoever manages the factory.
+        let (why, detail) = match &tried {
             Ok(_) | Err(Failed::Cut) => return tried,
-            Err(Failed::Incomplete(why) | Failed::Wrong(why)) => why.clone(),
+            Err(Failed::Incomplete(why)) => (why.clone(), None),
+            Err(Failed::Wrong(detail)) => (INSIDE.to_string(), Some(detail.clone())),
         };
         journal.measure("storage.count", &[], (ended - began) as f64, false);
         let unread = match &tried {
             Err(Failed::Incomplete(_)) => self.inner.unread.lock().expect("weighed lock").clone(),
             _ => Vec::new(),
         };
-        let kept = json!({ "began": began, "ended": ended, "whole": false, "why": why, "unread": unread })
-            .to_string();
+        let kept =
+            json!({ "began": began, "ended": ended, "whole": false, "why": why, "unread": unread, "detail": detail })
+                .to_string();
         let said = json!({ "began": began, "ended": ended, "why": why, "by": by });
         let source = Source::actor(by.to_string());
         // Where even this cannot be written, the asker is still told why.

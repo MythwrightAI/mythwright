@@ -1,12 +1,13 @@
-//! `storage`: what each project takes on disk, in the owner's words, and when it was counted (`/api/storage`);
-//! counted again (`/api/storage/count`); and the factory's settings of its counts (`/api/storage/settings`). Each
-//! is a door to its route, which decides who may read and change what (`help storage`). Nothing here frees anything.
+//! `storage`: what each project takes on disk, in the owner's words, and when it was counted; counted again; and the
+//! factory's settings of its counts. Each form's request is made where every door makes it (`catalogue::storage`,
+//! decision 0051), and the route decides who may read and change what (`help storage`). This prints what comes
+//! back. Nothing here frees anything.
 
-use reqwest::Method;
+use catalogue::storage as forms;
 use serde_json::{Value, json};
 
 use crate::args::Args;
-use crate::client::{Client, encode};
+use crate::client::Client;
 use crate::shown::{list, show, text};
 
 /// `storage [<project>] | storage count [<project>] | storage counting [--built N,N] [--fresh M] [--floor S]`.
@@ -14,27 +15,23 @@ pub async fn storage(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         Some("count") => {
             let project = args.word(2);
-            let said = client.post("/api/storage/count", json!({ "project": project })).await?;
+            let said = client.request(&forms::count(project)).await?;
             show(client, &said, || said_whole(&said));
             Ok(())
         }
         Some("counting") => settings(client, args).await,
         project => {
-            let at = match project {
-                Some(project) => format!("/api/storage?project={}", encode(project)),
-                None => "/api/storage".to_string(),
-            };
-            let mut said = client.get(&at).await?;
+            let mut said = client.request(&forms::shown(project)).await?;
             // Counted first where nothing was, or what was is older than the factory says a count is fresh for.
             let fresh = said["settings"]["fresh_minutes"].as_i64().unwrap_or(60) * 60_000;
             let ended = said["counted"]["ended"].as_i64();
             if ended.is_none_or(|ended| now() - ended > fresh) {
                 // A try that could not read everything keeps the last count, which is said with what was missed.
-                match client.post("/api/storage/count", json!({ "project": project })).await {
+                match client.request(&forms::count(project)).await {
                     Ok(counted) => said = counted,
                     // Said, never swallowed: what the try came to, then what there is to show.
                     Err(why) => {
-                        said = client.get(&at).await?;
+                        said = client.request(&forms::shown(project)).await?;
                         said["asked"] = json!(why);
                     }
                 }
@@ -58,13 +55,7 @@ async fn settings(client: &Client, args: &Args) -> Result<(), String> {
             .transpose()
     };
     let (fresh, floor) = (number("fresh")?, number("floor")?);
-    let said = match (&built, fresh, floor) {
-        (None, None, None) => client.get("/api/storage/settings").await?,
-        _ => {
-            let body = json!({ "built": built, "fresh_minutes": fresh, "floor_seconds": floor });
-            client.call(Method::PUT, "/api/storage/settings", Some(body)).await?
-        }
-    };
+    let said = client.request(&forms::counting(built, fresh, floor)).await?;
     show(client, &said, || settings_said(&said));
     Ok(())
 }

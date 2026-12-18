@@ -513,8 +513,13 @@ async fn a_try_that_failed_says_it_was_tried_and_why_and_never_that_nothing_was_
     let at = std::path::PathBuf::from(rig.read("/api/projects/a").await["path"].as_str().unwrap());
     write(&at, "locked/plan.md", 5_000);
     std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o000)).unwrap();
-    let (status, _) = rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    // Asked first by a reader: what she is answered, what is said and what is kept name no folder of the machine.
+    let (status, first) = rig.call(Method::POST, "/api/storage/count", Some(&grace), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{first}");
+    assert!(first.to_string().contains("could not read everything"), "{first}");
+    assert!(!first.to_string().contains("locked"), "{first}");
+    let failed = rig.event("storage.failed", |_| true).await;
+    assert!(!failed.data.to_string().contains("locked"), "{:?}", failed.data);
 
     let owners = rig.read("/api/storage").await;
     let said = owners["said"].as_str().unwrap();
@@ -529,10 +534,41 @@ async fn a_try_that_failed_says_it_was_tried_and_why_and_never_that_nothing_was_
 
     // Asked again within the floor, the try that failed answers, and nothing walks.
     let tries = rig.count_of("storage.failed").await;
-    let (status, _) = rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    let (status, again) = rig.call(Method::POST, "/api/storage/count", Some(&grace), Some(json!({}))).await;
     std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::CONFLICT, "{again}");
+    assert!(!again.to_string().contains("locked"), "{again}");
     assert_eq!(rig.count_of("storage.failed").await, tries, "no second walk within the floor");
+}
+
+#[tokio::test]
+async fn a_try_that_failed_inside_tells_a_reader_so_in_plain_words_and_the_owner_what_failed() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    // What says whose each entry of the Trash is cannot be read: something inside, not the disk.
+    let db = rig.node().app.journal.records_of(Some("a")).db().clone();
+    db.call(|connection| connection.execute("ALTER TABLE trash RENAME TO trash_away", [])).await.unwrap();
+    let inside = "no such table";
+
+    let (status, first) = rig.call(Method::POST, "/api/storage/count", Some(&grace), Some(json!({}))).await;
+    assert!(!status.is_success(), "{first}");
+    assert!(!first.to_string().contains(inside), "the error's own words are not hers: {first}");
+    assert!(first.to_string().contains("something inside the factory failed"), "{first}");
+    let failed = rig.event("storage.failed", |_| true).await;
+    assert!(!failed.data.to_string().contains(inside), "{:?}", failed.data);
+    let (_, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
+    assert!(!hers.to_string().contains(inside), "{hers}");
+    assert!(hers["said"].as_str().unwrap().contains("only whoever manages the factory can mend"), "{hers}");
+    let (status, again) = rig.call(Method::POST, "/api/storage/count", Some(&grace), Some(json!({}))).await;
+    assert!(
+        !status.is_success() && !again.to_string().contains(inside),
+        "the refusal kept for the floor: {again}"
+    );
+
+    // Whoever manages the factory is told what failed, in its own words.
+    let owners = rig.read("/api/storage").await;
+    assert!(owners["tried"]["detail"].to_string().contains(inside), "{owners}");
+    db.call(|connection| connection.execute("ALTER TABLE trash_away RENAME TO trash", [])).await.unwrap();
 }
 
 #[tokio::test]

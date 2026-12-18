@@ -58,7 +58,7 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
     if asked.wait == Some(false) && matches!(begun, weighed::Begun::Walking(_)) {
         return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
     }
-    let counted = begun.counted().await?;
+    let counted = begun.counted(&who).await?;
     // The answer is the count this ask was answered by, never one another ask kept since.
     let mut answered = answer_with(&app, &who, asked.project.as_deref(), Some(counted.count)).await?;
     answered["walked"] = json!(counted.walked);
@@ -129,9 +129,10 @@ async fn answer_with(
     let other_names = counted.as_ref().is_some_and(|count| count.built != settings.built);
     let last = counted.filter(|_| !other_names);
     // What is kept from some readers now, where the reader does not read everything anyway.
+    // Where that cannot be said now, every project's detail is held: nothing of it is shown as it was.
     let now = match who.can("admin") {
         true => None,
-        false => Some(app.weighed.restrictions_now().await?),
+        false => Some(app.weighed.restrictions_now().await.ok()),
     };
     let projects: Vec<Value> =
         listed.iter().map(|one| project_said(app, who, one, last.as_ref(), now.as_ref())).collect();
@@ -170,6 +171,7 @@ async fn answer_with(
             && let Some(tried) = tried.as_object_mut()
         {
             tried.remove("unread");
+            tried.remove("detail");
         }
         answered["tried"] = tried;
     }
@@ -185,6 +187,9 @@ async fn answer_with(
 
 /// Why a try came to no count, in words that name no folder.
 fn reason(tried: &Value) -> String {
+    if tried["detail"].is_string() {
+        return "failed inside the factory, not for the disk".to_string();
+    }
     match tried["unread"].as_array().map(Vec::len) {
         Some(0) | None => "came to no count".to_string(),
         Some(1) => "could not read everything (1 folder could not be read)".to_string(),
@@ -198,7 +203,7 @@ fn project_said(
     who: &Principal,
     project: &projects::Project,
     last: Option<&Count>,
-    now: Option<&std::collections::HashMap<String, u64>>,
+    now: Option<&Option<std::collections::HashMap<String, u64>>>,
 ) -> Value {
     // The figures of this very project: made when it was, with its folder where it is.
     let figures = last.and_then(|count| Some((count, count.projects.get(&project.id)?)));
@@ -210,7 +215,11 @@ fn project_said(
         });
     };
     // Kept from some readers otherwise since the count: its detail waits for the next, its whole is as it was.
-    if now.is_some_and(|now| now.get(&project.id).copied().unwrap_or_default() != weighed.restricted) {
+    let otherwise = |now: &Option<std::collections::HashMap<String, u64>>| match now {
+        Some(now) => now.get(&project.id).copied().unwrap_or_default() != weighed.restricted,
+        None => true,
+    };
+    if now.is_some_and(otherwise) {
         let whole = weighed.whole();
         return json!({
             "id": project.id, "name": project.name, "counted": true,
