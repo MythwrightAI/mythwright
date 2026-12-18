@@ -228,6 +228,7 @@ mod filled;
 mod filledcounted;
 mod filledkept;
 mod filledpaused;
+mod filledpausedraced;
 mod filledrounds;
 mod filtered;
 mod finishing;

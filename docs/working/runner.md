@@ -258,6 +258,10 @@ happens when the daemon stops in the middle of any of this is in
   Applied again with the condition not holding, the handler of its name
   goes on from that place, handed what was said meanwhile in order. Stopping
   an instance and starting another of its name instead begins from then.
+- An apply that asks for what an instance is now, while it waits to be
+  carried over to something else, carries it back: the later asking stands
+  (`carry::carried_elsewhere`). Before, it was taken for an asking for
+  nothing, and the earlier carry landed after it.
 - **Whoever wrote something may wait for its hearers** (`Engine::handled`,
   `delivery::Delivery::done_with`): each handler's waiter says, as it
   comes back for more (`Inbox::rest`), the last event it has done with

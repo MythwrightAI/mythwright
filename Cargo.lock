@@ -3064,6 +3064,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "projects",
  "received",
  "runner",
  "serde",

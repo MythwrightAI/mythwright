@@ -70,7 +70,7 @@ pub const MOST_FIELDS: usize = 200;
 pub const MOST_ITEMS: usize = 1_000;
 
 /// What a field may read of an event as the daemon recorded it (`event = "actor"`), beside what it carries: who said
-/// it, as the event's source says (`person:ada`, an agent, a key's device), which nothing that says it can set.
+/// it, as the event's source says (a person as `user:<id>`, an agent, a key's device), which nothing that says it can set.
 pub const EVENT_PARTS: [&str; 1] = ["actor"];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

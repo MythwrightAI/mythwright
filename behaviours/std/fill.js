@@ -35,6 +35,11 @@
 // it, and while it is paused it takes nothing and keeps its place among the
 // events. Turned on again, it fills what was said meanwhile, in order, once
 // each, and goes on. Stopped and started again, 5 began where it was started.
+// It is carried over as it is applied again (`carried`): a round under way as
+// it is paused, or its topic changes, ends on what it began with, and its
+// handler goes over only then, from where it got to; the latest asking is the
+// one that stands. Had its steps run again, a round under way was cancelled
+// and its event filled by nobody (the analysts' A4).
 
 var meta = {
   name: "std/fill",
@@ -64,6 +69,8 @@ var meta = {
   },
   // One event at a time: two said at once for one key are one row.
   one_at_a_time: true,
+  // Applied again (paused, turned on, its topic changed), what it was doing ends first.
+  carried: true,
   does: ["fill.contract", "fill.shape", "fill.items", "collection.ensure", "rows.keyed", "record.add", "record.update"],
   holds: ["records", "projects", "board", "blueprints"],
   ends: ["filled"],

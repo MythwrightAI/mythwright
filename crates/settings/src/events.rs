@@ -96,6 +96,17 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("trash", String, "the entry of the Trash they are in; not said where they went for good")
         .maybe("doing", String, "which of the things done under its step's name sent them"),
         EventSpec::new(
+            crate::fills::incomplete::INCOMPLETE,
+            "A pipeline that fills a table was turned on after a pause longer than its journal keeps what was said: \
+             its fill's place was behind what the journal had taken out, so its rows of that time are possibly \
+             incomplete. Said before it is turned on, never with how many: its page says it from then.",
+        )
+        .field("project", String, "the project")
+        .field("pipeline", String, "the pipeline, by its name")
+        .field("row", String, "the pipeline's row, by its id")
+        .field("instance", String, "the process that fills it")
+        .field("said", String, "the sentence its page and whoever turned it on are told"),
+        EventSpec::new(
             crate::due::DUE,
             "The time of day a row of a project's triggers goes by came, said by the factory itself \
              (`triggers.due`, asked by `std/pipeline-at`), for what started that to run the row's pipeline \
@@ -112,6 +123,7 @@ pub fn events() -> Vec<EventSpec> {
             ("settings", "records:read"),
             (crate::expiring::EXPIRED, "records:read"),
             (crate::retained::RETAINED, "records:read"),
+            (crate::fills::incomplete::INCOMPLETE, "records:read"),
             (crate::due::DUE, "blueprints:read"),
         ],
     )

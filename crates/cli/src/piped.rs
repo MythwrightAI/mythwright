@@ -88,7 +88,13 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let set = client
                 .call(Method::PUT, &format!("{}/on", at(name)), Some(json!({ "on": what == "on" })))
                 .await?;
-            show(client, &set, || format!("{name} is {}.", if what == "on" { "on" } else { "paused" }));
+            show(client, &set, || {
+                let now = format!("{name} is {}.", if what == "on" { "on" } else { "paused" });
+                match set["incomplete"].as_str() {
+                    Some(said) => format!("{now}\n{said}."),
+                    None => now,
+                }
+            });
         }
         "sync" | "keep" => {
             let name = args.need(3, "the pipeline, by its name")?;

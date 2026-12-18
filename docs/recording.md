@@ -203,7 +203,9 @@ and is the pipeline's next version,
 kept with who made it. What is said from then is kept the new way, and the
 rows already there stay as they were written. `mw pipeline pause` fills
 nothing while it is paused, and `mw pipeline on` fills what was said
-meanwhile, in order, then goes on. A rule of your own for another kind of thing
+meanwhile, in order, then goes on. The factory keeps what was said for
+14 days (and always its newest 50,000 events): after a longer pause, the
+pipeline says its rows are possibly incomplete. A rule of your own for another kind of thing
 is a contract of the same shape: a topic, a table, and its fields; with a
 blueprint of your own for what the list of changes cannot say
 (`[shape]`, which is handed what came as `data` and gives back `data`, or

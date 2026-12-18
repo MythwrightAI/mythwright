@@ -721,8 +721,17 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   again without it, and its rounds take what was said meanwhile, in order.
   A pipeline removed is stopped; set again, it is another, begun from then.
   A paused fill does not hold its table: one whose every handler is paused
-  (`Engine::is_paused`) is passed over as a table is removed, and turned on
-  it makes the table again. The API suite's `filledpaused.rs` plays these.
+  (`Engine::is_paused`) is passed over as a table is removed. Turned on with
+  that table in the Trash, it is refused and stays paused (`may_fill_again`):
+  given back, it fills it; deleted for good, its next round makes it again.
+  `std/fill` 6 is `carried`: a round under way as it is paused ends before
+  its handler goes over, and is never cut short. Turned on before that pause
+  landed, the later asking stands (`carry::carried_elsewhere`).
+  Turned on with its place behind what its journal took out, it is said
+  possibly incomplete (`fills::incomplete`, `project.fill.incomplete`, the
+  answer's `incomplete` and the page's), never by how much.
+  The API suite's `filledpaused.rs` plays these; `runner`'s `plays/paused.rs`
+  stops it anywhere; `filledpausedraced.rs` races `std/fills` 5 against 4.
 - **Who said it**: a field may say `event = "actor"` in place of `from`
   (`typed::contract::EVENT_PARTS`). `fill.shape` reads it from the event
   the round's run began with (`settings::fills::recorded`), never from

@@ -93,7 +93,7 @@ by dashes, and so is a value that came: `daemon with a page` is kept as
 keep as one, or one with no letter or digit, are refused. A record or records
 says the table it names (`of = \"board\"`). A field of a pipeline that fills a row
 from each event may say `event = \"actor\"` in place of `from`: who said the event,
-as the factory recorded it (`person:ada`, an agent, a key's device), never what
+as the factory recorded it (a person as `user:<id>`, an agent, a key's device), never what
 the event carries. A date is a day (`2026-11-30`) or
 a day with its time and zone (`2026-12-07T18:17:00+01:00`), which the table
 sorts and charts by. A field that the event does not say is
@@ -225,7 +225,9 @@ history, with who made it, its text before kept (Earlier text). Contracts are
 rows of the project's `fills`, written in its pipelines settings file beside
 its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help settings`).
 `pause` fills nothing while it is paused, and `on` fills what was said
-meanwhile, in the order it was said, then goes on; `remove` puts it in the Trash,
+meanwhile, in the order it was said, then goes on: what the factory still keeps,
+14 days of it and the newest 50,000 events, and past that `on` and the pipeline
+say its rows are possibly incomplete; `remove` puts it in the Trash,
 its table and rows staying, and set again it fills what is said from then.
 
 `list` shows each that fills with its steps, and what each came to in the last day:

@@ -30,8 +30,8 @@ fn scope_of(engine: &Engine, live: &Live) -> Fields {
 }
 
 impl Engine {
-    /// Whether the instance `id` is alive and paused by its settings: it has handlers, and each is paused (`paused`
-    /// of what it hears). Such an instance takes nothing until it is applied again, so what asks whether it is at
+    /// Whether the instance `id` is alive and paused by its settings: it has handlers, each is paused (`paused` of
+    /// what it hears), and no run of one is under way. Such an instance takes nothing until it is applied again, so what asks whether it is at
     /// work (a table it writes, removed) may let it be.
     pub async fn is_paused(&self, id: &str) -> bool {
         let Some(live) = self.live(id) else {
@@ -43,8 +43,42 @@ impl Engine {
             };
         };
         let (shape, scope) = (live.shape(), scope_of(self, &live));
-        !shape.triggers.is_empty()
-            && shape.triggers.iter().all(|trigger| holds(trigger, &scope).unwrap_or(true))
+        if shape.triggers.is_empty()
+            || !shape.triggers.iter().all(|trigger| holds(trigger, &scope).unwrap_or(true))
+        {
+            return false;
+        }
+        // Given its settings paused while a run of a handler was under way, that run ends on what it began with:
+        // until it has, it is still at work.
+        let ran = self.inner.store.runs(id, 50).await.unwrap_or_default();
+        !ran.iter().any(|run| run.status == runs::RunStatus::Running && run.flow.starts_with("on."))
+    }
+}
+
+impl Engine {
+    /// Whether what `id`'s handlers have yet to take may have gone from a journal before they take it: a handler's
+    /// place is below what the journal has taken out (`Journal::taken`) and the oldest event it still keeps comes
+    /// after that place. Possibly, and never how much: what the journal says it took includes the last event there
+    /// was as it was opened, and numbers have gaps. For whoever turns on something paused, to say so (card 1637).
+    pub async fn possibly_missed(&self, id: &str) -> bool {
+        if self.live(id).is_none()
+            && let Some(other) = self.elsewhere(id).await
+            && !std::sync::Arc::ptr_eq(&other.inner, &self.inner)
+        {
+            return Box::pin(other.possibly_missed(id)).await;
+        }
+        for journal in self.journal().every() {
+            let Ok(Some(place)) = self.inner.store.least_place(id, journal.name()).await else { continue };
+            if place >= journal.taken() {
+                continue;
+            }
+            let first = journal::EventQuery { limit: 1, ..journal::EventQuery::default() };
+            let oldest = journal.read(first).await.ok().and_then(|kept| kept.first().map(|event| event.seq));
+            if oldest.is_some_and(|oldest| oldest > place + 1) {
+                return true;
+            }
+        }
+        false
     }
 }
 

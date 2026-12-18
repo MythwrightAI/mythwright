@@ -22,6 +22,7 @@ use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
+pub mod incomplete;
 mod rounds;
 mod shown;
 pub mod telemetried;
@@ -535,10 +536,29 @@ impl Fills {
 
     /// Switches a pipeline on, or pauses it: nothing is filled by it while
     /// it is paused, and what is said meanwhile is filled once it is on
-    /// again, in order (card 1637).
+    /// again, in order, so far as the journal still keeps it (card 1637).
     pub async fn switch(&self, project: &str, name: &str, now: bool, by: &Principal) -> Result<Record> {
+        Ok(self.switched(project, name, now, by).await?.0)
+    }
+
+    /// [`Fills::switch`], and where it is turned on after a pause longer than the journal keeps what was said, the
+    /// sentence that says its rows of that time are possibly incomplete ([`incomplete`]).
+    pub async fn switched(
+        &self,
+        project: &str,
+        name: &str,
+        now: bool,
+        by: &Principal,
+    ) -> Result<(Record, Option<String>)> {
         by.require("blueprints:run")?;
         let row = self.row(project, name, by).await?;
+        if now && !on(&row) {
+            self.may_fill_again(project, &row, by).await?;
+        }
+        let told = match now && !on(&row) {
+            true => incomplete::noticed(&self.engine, project, (&row.id, name), by).await,
+            false => None,
+        };
         let before = self.mark(project);
         let written = self
             .studio
@@ -546,7 +566,26 @@ impl Fills {
             .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
             .await?;
         self.taken(project, before).await;
-        Ok(written)
+        Ok((written, told))
+    }
+
+    /// Refuses to turn on the pipeline of `row` while the table it fills was removed and is in the Trash: it could
+    /// not be made again under that name, and each round would fail and its event be filled by nothing. So it
+    /// stays paused, keeping its place, until the table is given back (it fills that one) or deleted for good (it
+    /// makes it again), and then fills what was said meanwhile.
+    async fn may_fill_again(&self, project: &str, row: &Record, by: &Principal) -> Result<()> {
+        let Ok(contract) = contract_of(row) else { return Ok(()) };
+        let table = kernel::text::slug(&contract.fills);
+        if self.studio.collections.find(project, &table).await?.is_some() {
+            return Ok(());
+        }
+        let journal = self.studio.collections.journal_of(project);
+        projects::trashed::not_trashed(&journal, project, &table, by).await.map_err(|why| {
+            Error::conflict(format!(
+                "\"{}\" stays paused, keeping its place, until the table it fills can be made again: {why}",
+                contract.name
+            ))
+        })
     }
 
     /// Takes a pipeline away, into the Trash: its table and rows stay.
@@ -820,6 +859,8 @@ impl Fills {
             "failed": failed,
             "rounds": latest,
             "next": next,
+            // The last time it came on after a pause longer than the journal keeps what was said.
+            "incomplete": incomplete::shown(&self.engine, project, &row.id).await,
         }))
     }
 

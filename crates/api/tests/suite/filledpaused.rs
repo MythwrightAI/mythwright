@@ -1,6 +1,9 @@
 //! A pipeline that fills a table, paused, keeps its place among the events (card 1637): turned on again, it writes
 //! what was said while it was paused, in the order it was said and once each, and goes on from there. So across a
-//! restart of the daemon while it is paused. One taken away is gone: set again, it fills what is said from then.
+//! restart of the daemon while it is paused. One taken away is gone: set again, it fills what is said from then. A
+//! round under way as it is paused ends first and is never cut short (the analysts' A4), however the daemon is
+//! stopped meanwhile; its table may be removed once it is paused and nothing of it is at work, and it is turned on
+//! again only once that table is given back or deleted for good, when it makes it again. Paused longer than the journal keeps what was said, it says its rows are possibly incomplete.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -8,11 +11,12 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::filled::{BUILDS, key, said, set, shop};
 
-/// Pauses the pipeline `Builds`, or turns it on.
-async fn switched(rig: &Rig, on: bool) {
+/// Pauses the pipeline `Builds`, or turns it on: what it was answered.
+async fn switched(rig: &Rig, on: bool) -> Value {
     let path = "/api/fills/shop/Builds/on";
     let (status, answer) = rig.call(Method::PUT, path, Some(&rig.token), Some(json!({ "on": on }))).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
+    answer
 }
 
 /// Says `build.ran` with `data` and does not wait for any round of it.
@@ -62,9 +66,33 @@ async fn rows(rig: &Rig) -> Vec<(String, i64)> {
     rows.into_iter().map(|(_, name, secs)| (name, secs)).collect()
 }
 
+/// Each round of the pipeline's that ended since `mark` other than well: its status and the name its event said.
+async fn not_ok_since(rig: &Rig, mark: u64) -> Vec<String> {
+    let query = journal::EventQuery {
+        after: mark,
+        topics: "run.finished".into(),
+        limit: 10_000,
+        ..Default::default()
+    };
+    let mut named = Vec::new();
+    for ended in rig.said(query).await {
+        if ended.data["flow"] != "on.heard" || ended.data["status"] == "ok" {
+            continue;
+        }
+        let run = rig.read(&format!("/api/runs/{}", ended.source.run.as_deref().unwrap_or_default())).await;
+        named.push(format!("{} {}", ended.data["status"], run["event"]["data"]["name"]));
+    }
+    named
+}
+
 /// Each round of the pipeline's that has ended since `mark`, as the name of what its event said.
 async fn rounds_since(rig: &Rig, mark: u64) -> Vec<String> {
-    let query = journal::EventQuery { after: mark, topics: "run.finished".into(), ..Default::default() };
+    let query = journal::EventQuery {
+        after: mark,
+        topics: "run.finished".into(),
+        limit: 10_000,
+        ..Default::default()
+    };
     let mut named = Vec::new();
     for ended in rig.said(query).await {
         if ended.data["flow"] != "on.heard" {
@@ -120,7 +148,8 @@ async fn a_pipeline_paused_across_a_restart_writes_what_was_said_meanwhile_once_
     assert_eq!(rows(&rig).await, Vec::<(String, i64)>::new(), "nothing is filled while it is paused");
     rig.restart().await;
     let mark = rig.mark();
-    switched(&rig, true).await;
+    let on = switched(&rig, true).await;
+    assert!(on.get("incomplete").is_none(), "started again, nothing was taken out of the journal: {on}");
     emitted(&rig, &token, json!({ "name": "after", "secs": 3 })).await;
     ended(&rig, mark, "after").await;
     let expected = [("cli", 10), ("web", 20), ("after", 3)];
@@ -179,4 +208,155 @@ async fn a_field_may_record_who_said_the_event_as_the_daemon_recorded_it_whateve
     let (status, refused) = set(&rig, &format!("{BUILDS}{both}")).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     assert!(refused.to_string().contains("says `from` and `event`"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_pause_that_comes_as_events_are_being_taken_loses_none_of_them_and_takes_none_twice() {
+    // The analysts' A4: forty said without waiting, paused at once, ten more, on.
+    let rig = shop().await;
+    set(&rig, BUILDS).await;
+    let token = key(&rig, "build.ran").await;
+    let mark = rig.mark();
+    for n in 0..40 {
+        emitted(&rig, &token, json!({ "name": format!("q{n}"), "secs": n })).await;
+    }
+    switched(&rig, false).await;
+    for n in 40..50 {
+        emitted(&rig, &token, json!({ "name": format!("q{n}"), "secs": n })).await;
+    }
+    switched(&rig, true).await;
+    emitted(&rig, &token, json!({ "name": "after", "secs": 3 })).await;
+    ended(&rig, mark, "after").await;
+    let mut want: Vec<String> = (0..50).map(|n| format!("q{n}")).collect();
+    want.push("after".into());
+    let names: Vec<String> = rows(&rig).await.into_iter().map(|(name, _)| name).collect();
+    assert_eq!(names, want, "a row each, in the order said");
+    assert_eq!(rounds_since(&rig, mark).await, want, "a round each, in the order said");
+    assert_eq!(not_ok_since(&rig, mark).await, Vec::<String>::new(), "no round cut short");
+}
+
+/// A shape blueprint of the project's own that holds a round whose event says `hold` until `shaping.go` is said.
+const HOLDS: &str = r#"
+var meta = {
+  name: "holds",
+  takes: [
+    { name: "pipeline", kind: "text", sentence: "The pipeline." },
+    { name: "data", kind: "table", sentence: "What came." },
+  ],
+  ends: ["shaped"],
+};
+function next(view) {
+  var data = view.about.data || {};
+  var go = (view.done || []).filter(function (one) { return one.key === "go"; })[0];
+  if (data.hold && !(go && go.status === "ended")) {
+    return { do: [{ key: "go", must: true, do: "wait", with: { event: "shaping.go" } }] };
+  }
+  return { end: "shaped", said: { data: data } };
+}
+"#;
+
+#[tokio::test]
+async fn a_round_under_way_as_it_is_paused_ends_first_across_a_restart_and_its_table_goes_only_then_and_is_made_again()
+ {
+    let mut rig = shop().await;
+    let loaded =
+        rig.send("/api/blueprints", json!({ "source": HOLDS, "file": "holds.js", "project": "shop" })).await;
+    assert!(loaded.get("error").is_none(), "{loaded}");
+    let (status, made) = set(&rig, &format!("{BUILDS}\n[shape]\nblueprint = \"holds\"\n")).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let token = key(&rig, "build.ran").await;
+    let mark = rig.mark();
+    emitted(&rig, &token, json!({ "name": "held", "secs": 1, "hold": true })).await;
+    rig.event("step.started", |event| event.seq > mark && event.source.step.as_deref() == Some("go")).await;
+    // Paused with that round under way: it is let finish, and nothing of it is cut short.
+    switched(&rig, false).await;
+    emitted(&rig, &token, json!({ "name": "meanwhile", "secs": 2 })).await;
+    let (status, refused) =
+        rig.call(Method::DELETE, "/api/collections/shop/builds", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "its old writer is still at work: {refused}");
+    // Stopped and started again with the round still under way, it takes it up and finishes it.
+    rig.restart().await;
+    let fill = fill_of(&rig).await;
+    let went = rig.mark();
+    let (status, _) = rig.call(Method::POST, "/api/emit/shaping.go", Some(&rig.token), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK);
+    rig.event("instance.updated", |event| {
+        event.seq > went && event.source.instance.as_deref() == Some(fill.as_str())
+    })
+    .await;
+    assert_eq!(
+        rows(&rig).await,
+        [("held".to_string(), 1)],
+        "the round under way finished, and no other began"
+    );
+    // Paused, and nothing of it at work: the table goes, into the Trash.
+    let (status, gone) =
+        rig.call(Method::DELETE, "/api/collections/shop/builds", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    // While it is there no other table may be called that: turned on, it would fail each round and lose its event.
+    // So it stays paused, keeping its place, and says what to do.
+    let path = "/api/fills/shop/Builds/on";
+    let (status, refused) = rig.call(Method::PUT, path, Some(&rig.token), Some(json!({ "on": true }))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap_or_default();
+    assert!(said.contains("stays paused") && said.contains("trash restore"), "{said}");
+    // Deleted for good, the table is made again by its next round, and filled from where it was paused.
+    crate::kept::elevated(&rig).await;
+    let trash = gone["trash"].as_str().expect("the Trash's entry");
+    let (status, erased) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert!(status.is_success(), "{erased}");
+    let on = switched(&rig, true).await;
+    assert!(on.get("incomplete").is_none(), "nothing was taken out of the journal: {on}");
+    emitted(&rig, &token, json!({ "name": "after", "secs": 3 })).await;
+    ended(&rig, mark, "after").await;
+    let cut = not_ok_since(&rig, mark).await;
+    assert!(cut.is_empty(), "no round cut short or failed: {cut:?}\nlately:\n{}", rig.lately().await);
+    let expected = [("meanwhile", 2), ("after", 3)];
+    assert_eq!(
+        rows(&rig).await,
+        expected.map(|(name, secs)| (name.to_string(), secs)),
+        "the table made again"
+    );
+    assert_eq!(rounds_since(&rig, mark).await, ["held", "meanwhile", "after"]);
+    assert_eq!(not_ok_since(&rig, mark).await, Vec::<String>::new(), "no round cut short");
+}
+
+/// The process that fills `Builds`.
+async fn fill_of(rig: &Rig) -> String {
+    let listed = rig.read("/api/fills?project=shop").await;
+    listed["pipelines"][0]["instance"].as_str().expect("what fills it").to_string()
+}
+
+#[tokio::test]
+async fn a_pipeline_paused_longer_than_the_journal_keeps_what_was_said_says_its_rows_are_possibly_incomplete()
+{
+    let rig = shop().await;
+    set(&rig, BUILDS).await;
+    let token = key(&rig, "build.ran").await;
+    switched(&rig, false).await;
+    emitted(&rig, &token, json!({ "name": "lost", "secs": 1 })).await;
+    // As the journal does with what is past its days: every event there was, taken out.
+    for journal in rig.node().app.journal.every() {
+        journal.prune_events(i64::MAX, 0).await.unwrap();
+    }
+    emitted(&rig, &token, json!({ "name": "kept", "secs": 2 })).await;
+    let mark = rig.mark();
+    let on = switched(&rig, true).await;
+    let said = on["incomplete"].as_str().unwrap_or_else(|| panic!("{on}"));
+    assert!(said.contains("possibly incomplete"), "{said}");
+    assert!(!said.chars().any(|letter| letter.is_ascii_digit()), "never how many: {said}");
+    emitted(&rig, &token, json!({ "name": "after", "secs": 3 })).await;
+    ended(&rig, mark, "after").await;
+    assert_eq!(rows(&rig).await, [("kept".to_string(), 2), ("after".to_string(), 3)]);
+    let shown = rig.read("/api/fills/shop/Builds").await;
+    assert!(
+        shown["incomplete"]["said"].as_str().unwrap_or_default().contains("possibly incomplete"),
+        "{shown}"
+    );
+    let told = rig.event("project.fill.incomplete", |event| event.data["pipeline"] == "Builds").await;
+    assert!(
+        told.source.actor.as_deref().is_some_and(|actor| actor.starts_with("user:")),
+        "said as who turned it on"
+    );
 }

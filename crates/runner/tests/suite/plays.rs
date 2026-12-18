@@ -25,7 +25,9 @@ mod children;
 // What a behaviour that stands hears.
 pub(crate) mod choices;
 mod handlers;
+// What a handler paused by its settings takes, and when.
 pub(crate) mod held;
+mod paused;
 // What is stopped, and what is done as something stops, fails or is carried.
 mod stopped;
 // What a decision leaves behind, and what takes nothing in once called off.
@@ -62,6 +64,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     children::behaviours(shipped);
     compared::behaviours(shipped);
     handlers::behaviours(shipped);
+    paused::behaviours(shipped);
     left::behaviours(shipped);
     listened::behaviours(shipped);
     meta::behaviours(shipped);

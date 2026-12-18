@@ -576,6 +576,17 @@ fn waits_for(
     same.then(|| (run.clone(), waiting.kept.take()))
 }
 
+/// Whether `live` is waiting to be carried over to something other than `definition`: then an apply that asks for
+/// what it is now is no asking for nothing, since it would be what it was not asked for once that carry landed.
+/// The later asking stands (card 1637: paused and turned on again before the pause had landed stayed paused).
+pub(crate) fn carried_elsewhere(live: &Live, definition: &Definition) -> bool {
+    let carries = live.carrying.lock().expect("live lock");
+    carries.waiting.as_ref().filter(|waiting| !waiting.cancel.is_cancelled()).is_some_and(|waiting| {
+        let wanted = &waiting.carrying.definition;
+        wanted.revision != definition.revision || wanted.params != definition.params
+    })
+}
+
 /// What an instance is to be carried over to, and the run that does it.
 #[derive(Clone)]
 struct Carrying {
