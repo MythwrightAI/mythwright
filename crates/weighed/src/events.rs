@@ -1,6 +1,7 @@
 //! What is said of the factory's counts: that a whole count ended (`storage.counted`), with when and how long it
-//! took and nothing of what it found, since the route says that to each reader as they may read it; and that the
-//! factory's settings of its counts were changed (`storage.set`). Each in the write that keeps what it says.
+//! took and nothing of what it found (not even how many projects there are), since the route says that to each reader as they may read it; and that the
+//! factory's settings of its counts were changed (`storage.set`); and that a try could not read everything
+//! (`storage.failed`). Each in the write that keeps what it says.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -15,11 +16,19 @@ pub fn events() -> Vec<EventSpec> {
             )
             .field("began", Int, "when the count began, in milliseconds since the epoch")
             .field("ended", Int, "when it ended")
-            .field("took_ms", Int, "how long it took")
-            .field("projects", Int, "how many projects it counted")
+            .field("took_ms", Int, "how long it took, from before what it read to after what it walked")
+            .field("by", String, "who asked for it, as an actor"),
+            EventSpec::new(
+                "storage.failed",
+                "A count could not read everything, so nothing of it was kept and the last count stays: \
+                 `GET /api/storage` says what could not be read, to whoever manages the factory.",
+            )
+            .field("began", Int, "when the try began, in milliseconds since the epoch")
+            .field("ended", Int, "when it ended")
+            .field("why", String, "what came of it, in a sentence")
             .field("by", String, "who asked for it, as an actor"),
         ],
-        &[("storage.counted", "projects:read")],
+        &[("storage.counted", "projects:read"), ("storage.failed", "projects:read")],
     );
     all.extend(behaviour::events::heard(
         vec![

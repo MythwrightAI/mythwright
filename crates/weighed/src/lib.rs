@@ -2,13 +2,21 @@
 //! asks, never on a timer and never by watching, as one whole count of every project's folder, what the factory
 //! keeps for each and its own data folder ([`walked`]), each byte once and in one line (`kernel::storage`).
 //!
-//! The last whole count is kept in the factory's journal with when it began and ended, in the write that says it
-//! was counted (`storage.counted`), so that it is read with its age after a start. A count cut before its end keeps
-//! nothing, and the last stays with its age. A count asked within the floor the settings say of the last is
-//! answered by the last, and one asked while another walks waits for it and is answered by it: nobody keeps the
-//! disk walking. A run that ends marks its project as changed since ([`Weighed::follow_runs`]), which walks nothing.
+//! **Asking and walking are two things.** A walk is begun by an ask and goes on by itself to its end, whoever stays
+//! for it: it is a task of its own, holding the one place a walk may be under way, and every ask while it walks is
+//! answered by it. An ask within the floor the settings say of the last count, under the same names of build
+//! output, is answered by the last and begins nothing.
 //!
-//! Nothing here deletes: what Free up space would free is held (decision 0053).
+//! **What is kept.** The last whole count is kept in the factory's journal with when it began and when it ended,
+//! after what it read and walked, in the write that says it was counted (`storage.counted`). A try that could not
+//! read everything keeps nothing of what it found, says so (`storage.failed`), and is kept as the last try beside the
+//! last count, which stays with its age. A count knows what it counted: each project by when it was made and its
+//! folder, and the names it took as build output; the route serves none of it where they differ now.
+//!
+//! **Whose things are.** What is attached and what is in the Trash are said in bulk by the crates that keep them
+//! (`talk`, `studio`), by their own rules of who reads what, and a project's private folders by `projects`, all
+//! before the walk; nothing is asked of a database while it walks. A run that ends marks its project changed since
+//! ([`Weighed::follow_runs`]), which walks nothing. Nothing here deletes: freeing is held (decision 0053).
 
 mod walked;
 
@@ -24,13 +32,30 @@ use kernel::storage::{COUNTED, COUNTED_KEY, Count, Line, SETTINGS, SETTINGS_KEY,
 use kernel::{Error, Principal, Result, Source};
 use projects::Projects;
 use serde_json::{Value, json};
+use tokio::sync::watch;
 
-use crate::walked::{Asked, Known, Root};
+use crate::walked::{Asked, Known, Missed, Root};
+
+/// The key of the last try in [`COUNTED`], whether it came to a count or not.
+const TRIED_KEY: &str = "tried";
 
 /// The counts of a factory, and what keeps them.
 #[derive(Clone)]
 pub struct Weighed {
     inner: Arc<Inner>,
+}
+
+/// How a walk ended, as every ask that waited for it is told.
+type Ended = Option<std::result::Result<Count, Failed>>;
+
+#[derive(Clone, Debug)]
+enum Failed {
+    /// Cut as the daemon stops.
+    Cut,
+    /// It could not read everything; the sentence says what.
+    Incomplete(String),
+    /// Something else went wrong.
+    Wrong(String),
 }
 
 struct Inner {
@@ -39,18 +64,52 @@ struct Inner {
     data: PathBuf,
     /// When this daemon began keeping the counts: work may have run before it unseen.
     started: i64,
-    /// Held by the count that walks: one at a time.
-    counting: tokio::sync::Mutex<()>,
+    /// The walk under way, if one is: what each ask while it walks waits on.
+    walking: tokio::sync::Mutex<Option<watch::Receiver<Ended>>>,
     /// When a run of each project last ended, as heard.
     ran: Mutex<HashMap<String, i64>>,
     /// Said as the daemon stops: a walk under way ends and keeps nothing.
     cut: Arc<AtomicBool>,
 }
 
-/// What a count asked came to: the count, and whether it walked or was answered by the last.
+/// What a count asked came to: the count, and whether this ask began the walk that made it.
 pub struct Counted {
     pub count: Count,
     pub walked: bool,
+}
+
+/// What an ask began: nothing, answered by the last count; or a walk, begun by it or under way already.
+pub enum Begun {
+    Last(Count),
+    Walking(Walking),
+}
+
+/// A walk an ask waits on: begun by it, or under way already.
+pub struct Walking {
+    began: bool,
+    ended: watch::Receiver<Ended>,
+}
+
+impl Begun {
+    /// The count the ask is answered by, once its walk has ended.
+    pub async fn counted(self) -> Result<Counted> {
+        let (began, mut ended) = match self {
+            Begun::Last(count) => return Ok(Counted { count, walked: false }),
+            Begun::Walking(Walking { began, ended }) => (began, ended),
+        };
+        let done = ended
+            .wait_for(Option::is_some)
+            .await
+            .map_err(|_| Error::unavailable("the count ended with the factory: ask again once it is up"))?;
+        match done.clone().expect("waited for its end") {
+            Ok(count) => Ok(Counted { count, walked: began }),
+            Err(Failed::Cut) => Err(Error::unavailable(
+                "the count was cut as the factory stops, and the last one stays as it was: ask again once it is up",
+            )),
+            Err(Failed::Incomplete(why)) => Err(Error::conflict(why)),
+            Err(Failed::Wrong(why)) => Err(Error::internal(why)),
+        }
+    }
 }
 
 impl Weighed {
@@ -61,7 +120,7 @@ impl Weighed {
             projects,
             data,
             started,
-            counting: tokio::sync::Mutex::new(()),
+            walking: tokio::sync::Mutex::new(None),
             ran: Mutex::default(),
             cut: Arc::default(),
         };
@@ -108,6 +167,12 @@ impl Weighed {
         serde_json::from_value(kept).ok()
     }
 
+    /// The last try to count, whether it came to a count or not: when it began and ended, whether it was whole,
+    /// and what it could not read.
+    pub async fn tried(&self) -> Option<Value> {
+        self.inner.journal.kv_get(COUNTED, TRIED_KEY).await.ok().flatten()
+    }
+
     /// Whether work ran in `project` since `count` began: none where that is not known, since the count is from
     /// before this daemon began keeping what ended.
     pub fn changed(&self, project: &str, count: &Count) -> Option<bool> {
@@ -119,156 +184,130 @@ impl Weighed {
         }
     }
 
-    /// Counts the whole factory as `who` asks, or answers with the last where it ended within the floor: one
-    /// count at a time, a second asker waiting for the first and answered by it.
+    /// Counts the whole factory as `who` asks, and answers once it is counted: see [`Weighed::begin`].
     pub async fn count(&self, who: &Principal) -> Result<Counted> {
+        self.begin(who).await?.counted().await
+    }
+
+    /// Begins a count as `who` asks, or finds what answers it: the walk under way, where one is; the last count,
+    /// where it ended within the floor under the same names of build output; else a walk of its own, which goes on
+    /// to its end whether or not anybody stays for it.
+    pub async fn begin(&self, who: &Principal) -> Result<Begun> {
         who.require("projects:read")?;
-        let _alone = self.inner.counting.lock().await;
+        let mut walking = self.inner.walking.lock().await;
+        if let Some(ended) = walking.as_ref().filter(|ended| ended.borrow().is_none()) {
+            return Ok(Begun::Walking(Walking { began: false, ended: ended.clone() }));
+        }
         let settings = self.settings().await;
-        let now = self.inner.journal.now_ms();
-        if let Some(last) = self.last().await {
+        if let Some(last) = self.last().await.filter(|last| last.built == settings.built) {
             let floor = i64::try_from(settings.floor_seconds).unwrap_or(i64::MAX).saturating_mul(1000);
-            if now < last.ended.saturating_add(floor) {
-                return Ok(Counted { count: last, walked: false });
+            if self.inner.journal.now_ms() < last.ended.saturating_add(floor) {
+                return Ok(Begun::Last(last));
             }
         }
-        let roots: Vec<Root> = self
-            .inner
-            .projects
-            .list()
-            .await?
-            .into_iter()
-            .map(|project| Root {
+        let (tell, ended) = watch::channel(None);
+        *walking = Some(ended.clone());
+        let (weighed, by) = (self.clone(), who.actor());
+        tokio::spawn(async move {
+            let came = weighed.walk(settings, &by).await;
+            let _ = tell.send(Some(came));
+        });
+        Ok(Begun::Walking(Walking { began: true, ended }))
+    }
+
+    /// One walk, from the reads before it to the write that keeps what it came to.
+    async fn walk(&self, settings: Settings, by: &str) -> std::result::Result<Count, Failed> {
+        let journal = self.inner.journal.clone();
+        let began = journal.now_ms();
+        let wrong = |err: Error| Failed::Wrong(err.to_string());
+        let mut roots = Vec::new();
+        for project in self.inner.projects.list().await.map_err(wrong)? {
+            roots.push(Root {
                 place: self.inner.projects.place_of(&project.id),
                 dir: PathBuf::from(&project.path),
+                made: project.created,
+                private: self.inner.projects.kept_folders(&project.id),
                 id: project.id,
-            })
-            .collect();
-        let known = self.known().await?;
-        let (data, cut, projects) =
-            (self.inner.data.clone(), self.inner.cut.clone(), self.inner.projects.clone());
-        let journal = self.inner.journal.clone();
+            });
+        }
+        let known = self.known().await.map_err(wrong)?;
+        let (data, cut) = (self.inner.data.clone(), self.inner.cut.clone());
+        let built = settings.built.clone();
         let walked = tokio::task::spawn_blocking(move || {
             let mut folders: Vec<PathBuf> =
                 roots.iter().flat_map(|root| [root.dir.clone(), root.place.clone()]).collect();
             folders.push(data.clone());
             let disks: HashMap<PathBuf, String> =
                 hosting::rooms(&folders).into_iter().map(|(path, room)| (path, room.mount)).collect();
-            let private = move |project: &str, path: &str| projects.takes_to_read(project, path).is_some();
-            let asked = Asked {
-                data: &data,
-                roots: &roots,
-                known: &known,
-                built: &settings.built,
-                private: &private,
-                disks: &disks,
-                cut: &cut,
-            };
-            let began = std::time::Instant::now();
-            let count = walked::count(&asked, now);
-            count.map(|mut count| {
-                count.took_ms = began.elapsed().as_millis() as u64;
-                count.ended = now + i64::try_from(count.took_ms).unwrap_or(i64::MAX);
-                count
-            })
+            let asked =
+                Asked { data: &data, roots: &roots, known: &known, built: &built, disks: &disks, cut: &cut };
+            walked::count(&asked)
         })
         .await
-        .map_err(|err| Error::internal(format!("the count could not be finished: {err}")))?;
-        let Some(count) = walked else {
-            journal.measure("storage.count", &[], 0.0, false);
-            return Err(Error::unavailable(
-                "the count was cut as the factory stops, and the last one stays as it was: ask again once it is up",
-            ));
-        };
-        journal.measure("storage.count", &[], count.took_ms as f64, true);
-        let text = serde_json::to_string(&count).map_err(|err| Error::internal(err.to_string()))?;
-        let said = json!({
-            "began": count.began, "ended": count.ended, "took_ms": count.took_ms,
-            "projects": count.projects.len(), "by": who.actor(),
-        });
-        let source = Source::actor(who.actor());
-        journal
-            .write(move |writing| {
-                put(writing.transaction(), COUNTED, COUNTED_KEY, &text)?;
-                writing.say("storage.counted", source, said)?;
-                Ok(())
-            })
-            .await?;
-        Ok(Counted { count, walked: true })
+        .map_err(|err| Failed::Wrong(format!("the count could not be finished: {err}")))?;
+        // Its time is when it ended, after what it read and walked.
+        let ended = journal.now_ms();
+        let took_ms = u64::try_from(ended - began).unwrap_or(0);
+        let source = Source::actor(by.to_string());
+        match walked {
+            Ok(mut count) => {
+                (count.began, count.ended, count.took_ms) = (began, ended, took_ms);
+                journal.measure("storage.count", &[], took_ms as f64, true);
+                let text = serde_json::to_string(&count).map_err(|err| Failed::Wrong(err.to_string()))?;
+                let tried = json!({ "began": began, "ended": ended, "whole": true }).to_string();
+                let said = json!({ "began": began, "ended": ended, "took_ms": took_ms, "by": by });
+                journal
+                    .write(move |writing| {
+                        put(writing.transaction(), COUNTED, COUNTED_KEY, &text)?;
+                        put(writing.transaction(), COUNTED, TRIED_KEY, &tried)?;
+                        writing.say("storage.counted", source, said)?;
+                        Ok(())
+                    })
+                    .await
+                    .map_err(wrong)?;
+                Ok(count)
+            }
+            Err(Missed::Cut) => Err(Failed::Cut),
+            Err(Missed::Unread(unread)) => {
+                journal.measure("storage.count", &[], took_ms as f64, false);
+                let since = match self.last().await {
+                    Some(last) => format!("the count from {}", kernel::storage::ago(ended, last.ended)),
+                    None => "no count".to_string(),
+                };
+                let why = format!(
+                    "the count could not read everything ({} folder{} could not be read), so nothing of it is kept \
+                     and {since} stays: `GET /api/storage` says what, to whoever manages the factory",
+                    unread.len(),
+                    if unread.len() == 1 { "" } else { "s" },
+                );
+                let tried =
+                    json!({ "began": began, "ended": ended, "whole": false, "unread": unread }).to_string();
+                let said = json!({ "began": began, "ended": ended, "why": why, "by": by });
+                journal
+                    .write(move |writing| {
+                        put(writing.transaction(), COUNTED, TRIED_KEY, &tried)?;
+                        writing.say("storage.failed", source, said)?;
+                        Ok(())
+                    })
+                    .await
+                    .map_err(wrong)?;
+                Err(Failed::Incomplete(why))
+            }
+        }
     }
 
-    /// Whose each thing of the data folder is, read from the rows that say so before the walk: the projects'
-    /// journals, what is attached to records and posted in channels, and the Trash's entries.
+    /// Whose each thing of the data folder is, said in bulk by the crates that keep them, before the walk.
     async fn known(&self) -> Result<Known> {
-        let factory = self.inner.journal.clone();
-        let mut known = factory
-            .db()
-            .call(|connection| {
-                let mut known = Known::default();
-                if has(connection, "journals")? {
-                    let mut statement = connection.prepare("SELECT file, project FROM journals")?;
-                    for row in statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))? {
-                        let (file, project) = row?;
-                        known.journals.insert(file, project);
-                    }
-                }
-                if has(connection, "attachments")? && has(connection, "channels")? {
-                    // Posted in a channel kept to its members, or a conversation, is kept from whoever is not in it.
-                    let mut statement = connection.prepare(
-                        "SELECT a.id, c.project, coalesce(c.kept, 0) OR coalesce(c.conversation, 0)
-                         FROM attachments a LEFT JOIN channels c ON c.id = a.channel",
-                    )?;
-                    let rows = statement.query_map([], |row| {
-                        Ok((
-                            row.get::<_, String>(0)?,
-                            row.get::<_, Option<String>>(1)?,
-                            row.get::<_, bool>(2)?,
-                        ))
-                    })?;
-                    for row in rows {
-                        let (id, project, kept) = row?;
-                        known.attached.insert(id, (whose(project), kept, Line::Posted));
-                    }
-                }
-                Ok(known)
-            })
-            .await?;
-        for journal in factory.every_records() {
-            let (attached, trashed) = journal
-                .db()
-                .call(|connection| {
-                    let mut attached = Vec::new();
-                    if has(connection, "record_attachments")? && has(connection, "collections")? {
-                        // Attached to a row of a private table is kept from whoever may not read it.
-                        let mut statement = connection.prepare(
-                            "SELECT a.id, a.project, c.reads IS NOT NULL
-                             FROM record_attachments a
-                             LEFT JOIN records r ON r.id = a.record
-                             LEFT JOIN collections c ON c.project = r.project AND c.name = r.collection",
-                        )?;
-                        let rows = statement.query_map([], |row| {
-                            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, bool>(2)?))
-                        })?;
-                        attached = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-                    }
-                    let mut trashed = Vec::new();
-                    if has(connection, "trash")? {
-                        let mut statement =
-                            connection.prepare("SELECT id, project, reads IS NOT NULL FROM trash")?;
-                        let rows = statement.query_map([], |row| {
-                            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, bool>(2)?))
-                        })?;
-                        trashed = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-                    }
-                    Ok((attached, trashed))
-                })
-                .await?;
-            for (id, project, kept) in attached {
-                known.attached.insert(id, (whose(Some(project)), kept, Line::Attached));
-            }
-            for (id, project, kept) in trashed {
-                known.trashed.insert(id, (whose(Some(project)), kept));
-            }
+        let journal = &self.inner.journal;
+        let mut known = Known { journals: journal.project_files().into_iter().collect(), ..Known::default() };
+        for whose in talk::attachments::whose(journal).await? {
+            known.attached.insert(whose.id.clone(), (whose, Line::Posted));
+        }
+        for whose in studio::attaching::whose(journal).await? {
+            known.attached.insert(whose.id.clone(), (whose, Line::Attached));
+        }
+        for whose in studio::trash::whose(journal).await? {
+            known.trashed.insert(whose.id.clone(), whose);
         }
         Ok(known)
     }
@@ -307,19 +346,6 @@ impl Weighed {
     }
 }
 
-/// A project's id as rows say it; none for what is the factory's own (`@`, or none said).
-fn whose(project: Option<String>) -> Option<String> {
-    project.filter(|project| !project.is_empty() && project != kernel::place::FACTORY)
-}
-
-fn has(connection: &rusqlite::Connection, table: &str) -> rusqlite::Result<bool> {
-    connection.query_row(
-        "SELECT count(*) > 0 FROM sqlite_master WHERE type = 'table' AND name = ?1",
-        [table],
-        |row| row.get(0),
-    )
-}
-
 fn put(connection: &rusqlite::Connection, namespace: &str, key: &str, text: &str) -> rusqlite::Result<usize> {
     connection.execute(
         "INSERT INTO kv (namespace, key, value) VALUES (?1, ?2, ?3)
@@ -329,7 +355,8 @@ fn put(connection: &rusqlite::Connection, namespace: &str, key: &str, text: &str
 }
 
 /// Each project's lines as `who` may read them: every line whole to whoever manages the factory; to anybody
-/// else, what is kept from some readers taken out of its line and said once, as `kept`.
+/// else, what is kept from some readers taken out of its line and said once, as `kept`. A line with nothing left
+/// in it is not listed: that it is there at all is something of what is kept.
 pub fn as_read(
     weighed: &kernel::storage::Weighed,
     who: &Principal,
@@ -344,10 +371,12 @@ pub fn as_read(
             shown.files -= held.files.min(shown.files);
             kept.and(*held);
         }
-        lines.push((*line, shown));
+        if shown.files > 0 {
+            lines.push((*line, shown));
+        }
     }
-    let kept = match kept.bytes > 0 || kept.files > 0 {
-        true => json!({ "bytes": kept.bytes, "files": kept.files, "says": "kept from you" }),
+    let kept = match kept.files > 0 {
+        true => json!({ "bytes": kept.bytes, "files": kept.files, "says": "kept from some readers" }),
         false => Value::Null,
     };
     (lines, kept)

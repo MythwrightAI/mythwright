@@ -29,7 +29,11 @@ pub async fn storage(client: &Client, args: &Args) -> Result<(), String> {
             let fresh = said["settings"]["fresh_minutes"].as_i64().unwrap_or(60) * 60_000;
             let ended = said["counted"]["ended"].as_i64();
             if ended.is_none_or(|ended| now() - ended > fresh) {
-                said = client.post("/api/storage/count", json!({ "project": project })).await?;
+                // A try that could not read everything keeps the last count, which is said with what was missed.
+                match client.post("/api/storage/count", json!({ "project": project })).await {
+                    Ok(counted) => said = counted,
+                    Err(_) => said = client.get(&at).await?,
+                }
             }
             show(client, &said, || said_whole(&said));
             Ok(())
@@ -92,6 +96,16 @@ fn said_whole(said: &Value) -> String {
             out.push(format!("Counted {}, in {took:.2} s.", kernel::storage::ago(now(), ended)));
         }
     }
+    if let Some(tried) = said["tried"].as_object() {
+        let at = tried.get("ended").and_then(Value::as_i64).unwrap_or(0);
+        out.push(format!(
+            "The last try to count, {}, could not read everything, so nothing of it was kept.",
+            kernel::storage::ago(now(), at)
+        ));
+        for folder in tried.get("unread").map(list).unwrap_or_default() {
+            out.push(format!("  could not read {}", folder.as_str().unwrap_or_default()));
+        }
+    }
     for disk in list(&said["disks"]) {
         let ours = match disk["factory"].as_u64() {
             Some(ours) => format!("; the factory takes {} of it", kernel::storage::bytes(ours)),
@@ -123,7 +137,7 @@ fn said_whole(said: &Value) -> String {
             }
         }
         if let Some(kept) = project["kept"].as_object() {
-            out.push(format!("  {:<20} {:>9}", "Kept from you", bytes(&kept["bytes"])));
+            out.push(format!("  {:<20} {:>9}", "Kept from some readers", bytes(&kept["bytes"])));
         }
     }
     if let Some(factory) = said["factory"].as_object() {

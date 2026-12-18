@@ -4164,6 +4164,8 @@ dependencies = [
  "runs",
  "rusqlite",
  "serde_json",
+ "studio",
+ "talk",
  "tokio",
 ]
 

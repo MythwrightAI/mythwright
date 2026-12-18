@@ -375,6 +375,21 @@ impl Journal {
         self.inner.set.get()?.whose.read().expect("journal lock").get(name).cloned()
     }
 
+    /// Each project's own journal's file, by its name in the folder of
+    /// journals, with the project it is: what this one holds in memory,
+    /// for whatever counts the files of the data folder (`weighed`).
+    pub fn project_files(&self) -> Vec<(String, String)> {
+        let Some(set) = self.inner.set.get() else { return Vec::new() };
+        let projects = set.projects.read().expect("journal lock");
+        projects
+            .iter()
+            .filter_map(|(project, journal)| {
+                let name = journal.db().file()?.file_name()?.to_string_lossy().into_owned();
+                Some((name, project.clone()))
+            })
+            .collect()
+    }
+
     /// The journal that keeps what is said of `project`: its own where
     /// it has one, and otherwise this one; and this one for what is
     /// nobody's.

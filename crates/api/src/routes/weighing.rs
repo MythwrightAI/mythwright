@@ -53,12 +53,12 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
     if let Some(project) = asked.project.as_deref() {
         opened(&app, &who, project).await?;
     }
-    if asked.wait == Some(false) {
-        let (weighed, later) = (app.weighed.clone(), who.clone());
-        tokio::spawn(async move { weighed.count(&later).await });
+    // A walk goes on to its end whoever stays for it: not waiting only says so, where one walks.
+    let begun = app.weighed.begin(&who).await?;
+    if asked.wait == Some(false) && matches!(begun, weighed::Begun::Walking(_)) {
         return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
     }
-    let counted = app.weighed.count(&who).await?;
+    let counted = begun.counted().await?;
     let mut answered = answer(&app, &who, asked.project.as_deref()).await?;
     answered["walked"] = json!(counted.walked);
     Ok(Json(answered).into_response())
@@ -109,25 +109,39 @@ async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Re
         Some(project) => vec![opened(app, who, project).await?],
         None => app.studio.projects.list().await?.into_iter().filter(|one| who.opens(&one.id)).collect(),
     };
-    let last = app.weighed.last().await;
     let settings = app.weighed.settings().await;
+    // A count by other names of build output than the factory's now is no count of what it says.
+    let counted = app.weighed.last().await;
+    let other_names = counted.as_ref().is_some_and(|count| count.built != settings.built);
+    let last = counted.filter(|_| !other_names);
     let projects: Vec<Value> = listed.iter().map(|one| project_said(app, who, one, last.as_ref())).collect();
     let mut answered = json!({
         "counted": last.as_ref().map(|count| json!({ "began": count.began, "ended": count.ended, "took_ms": count.took_ms })),
         "projects": projects,
         "settings": settings_said(&settings),
     });
-    if last.is_none() {
-        answered["said"] =
-            json!(format!("nothing has been counted yet: `{} storage count` counts it", brand::CLI));
+    let cli = brand::CLI;
+    if other_names {
+        answered["said"] = json!(format!(
+            "the last count took other names as build output than the factory does now: `{cli} storage count` counts again"
+        ));
+    } else if last.is_none() {
+        answered["said"] = json!(format!("nothing has been counted yet: `{cli} storage count` counts it"));
+    }
+    // The last try, where it came to no count after the last one: said whole, what it could not read only to
+    // whoever manages the factory, whose machine's folders those are.
+    if let Some(mut tried) = app.weighed.tried().await.filter(|tried| tried["whole"] == false) {
+        if !who.can("admin")
+            && let Some(tried) = tried.as_object_mut()
+        {
+            tried.remove("unread");
+        }
+        answered["tried"] = tried;
     }
     if who.can("admin") && project.is_none() {
         if let Some(count) = &last {
             answered["factory"] =
                 lines_said(&count.factory.lines.iter().map(|(l, t)| (*l, *t)).collect::<Vec<_>>());
-            if !count.unread.is_empty() {
-                answered["unread"] = json!(count.unread);
-            }
         }
         answered["disks"] = disks(app, &listed, last.as_ref());
     }
@@ -136,11 +150,13 @@ async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Re
 
 /// One project as `who` may read it.
 fn project_said(app: &App, who: &Principal, project: &projects::Project, last: Option<&Count>) -> Value {
-    let Some((count, weighed)) = last.and_then(|count| Some((count, count.projects.get(&project.id)?)))
+    // The figures of this very project: made when it was, with its folder where it is.
+    let figures = last.and_then(|count| Some((count, count.projects.get(&project.id)?)));
+    let Some((count, weighed)) = figures.filter(|(_, weighed)| weighed.is_of(project.created, &project.path))
     else {
         return json!({
             "id": project.id, "name": project.name, "counted": false,
-            "said": "not counted yet: it was made after the last count",
+            "said": "not counted yet: it was made, or its folder moved, after the last count",
         });
     };
     let (lines, kept) = weighed::as_read(weighed, who);

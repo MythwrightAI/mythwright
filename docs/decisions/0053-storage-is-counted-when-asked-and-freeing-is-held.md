@@ -29,8 +29,14 @@ again, who gives the word, and what happens when a free is stopped half way.
   and in one line of the owner's five parts. Rows say only whose a thing of the data folder is.
 - **Nothing is counted on a timer or by watching.** A run that ends marks its project as changed since; a count asked
   within the floor the settings say, or while another walks, is answered by that one.
-- **The last whole count is kept with when it began and ended.** A count cut before its end keeps nothing, and the
-  last stays with its age.
+- **Asking and walking are two things.** An ask begins a walk that goes on to its end by itself; every ask while it
+  walks is answered by it.
+- **The last whole count is kept with when it began, before what it read, and ended, after what it walked.** A count
+  knows what it counted: the names it took as build output, and each project by when it was made and its folder; none
+  of it is served where they differ now. A try that could not read everything, or was cut, keeps nothing, and the last
+  stays with its age.
+- **Whose a thing is, and who reads it, is said in bulk by the crate that keeps it**, before the walk: nothing asks a
+  database while it walks.
 - **A reader sees only the projects they open.** What is kept from some readers inside one is said once as "kept from
   you" to anybody who does not manage the factory. The factory's own part and the machine's disks are said to
   `admin` alone, until the owner says otherwise.

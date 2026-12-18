@@ -21,6 +21,8 @@ behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 projects = { workspace = true }
+studio = { workspace = true }
+talk = { workspace = true }
 runs = { workspace = true }
 runner = { workspace = true }
 hosting = { workspace = true }

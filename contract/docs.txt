@@ -745,6 +745,7 @@ page events/step.skipped.md
 page events/step.started.md
 page events/step.waiting.md
 page events/storage.counted.md
+page events/storage.failed.md
 page events/storage.set.md
 page events/system.across.md
 page events/system.comparison.added.md

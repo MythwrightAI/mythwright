@@ -44,13 +44,20 @@ first link, and sorted into one line by where it is (`kernel::storage`).
 | `<data>/attachments/` of its channels | posted in its channels | Media |
 | `.git/` of its folder | earlier versions of its files | Versions |
 | `<data>/journals/<file>` and its log, `<data>/archive/runs/<id>/` | records, pages and what happened | Versions |
-| A folder named in `built` (`target`, `node_modules`, ...) | build output, by its folders' names | Can be made again |
-| The same inside a lane | build output in lanes | Can be made again |
+| A folder named in `built` (`target`, `node_modules`, ...) | possible build output, by its folders' names | Can be made again |
+| The same inside a lane | possible build output in lanes | Can be made again |
 | `<data>/trash/<entry>/` of its entries | deleted, kept until its days are out | The Trash |
 
-Whose a thing of the data folder is comes from rows read before the walk:
-`journals` (a project's journal's file), `record_attachments` and
-`attachments` (by id), and `trash` (by entry). Rows never give a size.
+Whose a thing of the data folder is, and whether it is kept from some
+readers, is said in bulk before the walk by the crate that keeps it, by
+its own rules: `talk::attachments::whose`, `studio::attaching::whose`,
+`studio::trash::whose`, `Journal::project_files` and
+`Projects::kept_folders`. Nothing asks a database while the walk runs,
+and no row gives a size.
+
+"Can be made again" is a guess by a folder's name, at any depth, tracked
+by git or not. Its lines say so: possible build output, by its folders'
+names. Nothing is freed by it.
 
 The factory's own part, of no project: its journal, the search index,
 logs and run output, agents' folders and sign-ins, packages and the
@@ -77,12 +84,31 @@ told, not looking* in `docs/architecture.md`.
 
 - **Asked.** `POST /api/storage/count`, `mw storage count`, and `mw storage`
   where the last count is older than `fresh_minutes` (60).
-- **One at a time.** A count asked while another walks waits for it, and
-  is answered by it. One asked within `floor_seconds` (60) of the last is
-  answered by the last, so that nobody keeps the disk walking.
+- **Asking and walking are two things.** An ask begins a walk, which is a
+  task of its own and goes on to its end whether or not anybody stays for
+  it (`Weighed::begin`). Every ask while it walks waits for it and is
+  answered by it; only the ask that began it says `walked`.
+- **The floor.** An ask within `floor_seconds` (60) of the last count's
+  end, under the same names of build output, is answered by the last and
+  begins nothing. `wait: false` answers `202` with `counting` only where a
+  walk is under way; answered by the last, it says so at once.
+- **Its time.** A count began before what it read and ended after what it
+  walked: `took_ms` is the one taken from the other, and the floor counts
+  from that end.
 - **Kept.** The last whole count is a `kv` value of the factory's journal
   (`storage-counted`), written in the write that says `storage.counted`.
   A copy of the factory leaves it out and counts again there.
+- **Known for what it is.** A count keeps the names it took as build
+  output, and each project when it was made and the folder walked. Where
+  the names changed since, no figure is served and the next ask walks
+  whatever the floor; a project made again under its id, or whose folder
+  moved, is "not counted yet".
+- **Whole or nothing.** A project's folder that is not there, a folder
+  that cannot be read, or a place that cannot be read makes the try
+  incomplete. Nothing of it is kept; the last count stays with its age,
+  the try is kept as `tried` with what it could not read, and
+  `storage.failed` says so. A folder that went while it was walked (a
+  build cleaning its output) is not missed: it is no longer there.
 - **Cut.** A count under way when the daemon stops ends where it is and
   keeps nothing (`Weighed::cut`); the last stays with its age.
 - **Changed since.** A run that ends marks its project (`follow_runs`,
@@ -91,7 +117,12 @@ told, not looking* in `docs/architecture.md`.
   meanwhile is not known.
 - **The disk.** Each part is what the disk holds (`st_blocks`), each file
   once by device and inode; on Windows a file's length. A folder on
-  another disk than its root is left alone, and links are not followed.
+  another disk than its root is left alone.
+- **Links, two cases.** A link inside a project is counted as a link and
+  never followed, so nothing it points to comes in. A root reached by a
+  link or another spelling is one folder: each root is walked once, as the
+  folder it is, and no walk goes into a folder that is another root (by
+  device and inode; on Windows by its whole path).
 
 What a count of a large project costs, measured on this machine (WSL2,
 ext4; first walk, then again):
@@ -113,8 +144,8 @@ build output in 16 lanes; its own files are 0.04 GB and its history
 | Route | Who | What it does |
 |---|---|---|
 | `GET /api/storage` | `projects:read` | The projects whoever asks opens, each in its five parts and their lines, with `changed`; `counted` says when; `project` narrows it. To `admin`, `factory` and `disks`. |
-| `POST /api/storage/count` | `projects:read` | Counts whole and answers as `GET` does, with `walked`; within the floor, or while one walks, that one. `wait: false` answers at once. |
-| `GET /api/storage/settings` | `projects:read` | `built`, `fresh_minutes`, `floor_seconds`, and the `usual` of each. |
+| `POST /api/storage/count` | `projects:read` | Counts whole and answers as `GET` does, with `walked`; within the floor, or while one walks, that one; `409` where the try could not read everything. `wait: false` answers `202` only where a walk is under way. |
+| `GET /api/storage/settings` | `projects:read`: any reader of projects reads them | `built`, `fresh_minutes`, `floor_seconds`, and the `usual` of each. |
 | `PUT /api/storage/settings` | `admin` | Changes any of them, said as `storage.set`. |
 
 ```
@@ -131,13 +162,18 @@ Who reads what:
 - **What is kept from some readers** is in a folder a table keeps private,
   attached to a row of a private table, or posted in a channel kept to its
   members or a conversation. To anybody who does not hold `admin`, it is
-  taken out of its line and said once as "kept from you". The whole is the
-  same either way.
+  taken out of its line and said once as "kept from some readers": that is
+  what it is, whether or not they could read it. A line with nothing left
+  in it is not listed, and no empty line is. The whole is the same either
+  way.
 - **The factory's own part and the disks** go to `admin` alone, until the
   owner says a member may see the disk's room left.
 - **`storage.counted`** says when the count began and ended, how long it
-  took, how many projects and who asked: nothing of what it found. It is
-  heard by `projects:read`. `storage.set` is heard by `admin`.
+  took and who asked: nothing of what it found, not even how many projects
+  there are. `storage.failed` says when and why in a sentence, never where.
+  Both are heard by `projects:read`; `storage.set` by `admin`.
+- **The last try,** where it came to no count, is said as `tried`; what it
+  could not read (the machine's folders) only to `admin`.
 - Neither route is said in a channel (decision 0051): none is marked.
 
 ## Freeing, held
@@ -195,6 +231,16 @@ API suite, `weighed.rs`:
 - `a_member_sees_only_the_projects_they_open_and_neither_the_factorys_own_nor_the_disks`
 - `what_is_kept_from_some_readers_is_said_once_as_kept_and_never_in_its_line`
 - `a_count_cut_as_the_factory_stops_keeps_nothing_and_the_last_stays_with_its_age`
+- `a_project_made_again_under_its_id_is_not_shown_the_figures_of_the_one_before`
+  (and one whose folder moved)
+- `a_count_sorted_by_other_names_of_build_output_is_not_shown_and_the_next_ask_walks`
+- `a_try_that_could_not_read_everything_keeps_the_last_count_and_says_it_was_incomplete`
+  (a folder that cannot be read, and a project's folder gone)
+- `a_link_inside_a_project_brings_in_nothing_of_what_it_points_to`
+- `a_projects_folder_reached_by_a_link_is_walked_once_under_its_project`
+- `two_counts_asked_at_once_at_floor_zero_are_answered_by_one_walk_each_or_by_its_own`
+- `a_count_asked_without_waiting_says_counting_only_where_it_walks`
+- `a_count_is_stamped_when_it_ended_after_what_it_read_and_walked`
 
 Command line, `weighing.rs`:
 

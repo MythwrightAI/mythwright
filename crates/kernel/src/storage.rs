@@ -183,8 +183,8 @@ impl Line {
             Line::Posted => "posted in its channels",
             Line::History => "earlier versions of its files",
             Line::Records => "records, pages and what happened",
-            Line::Built => "build output, by its folders' names",
-            Line::BuiltInLanes => "build output in lanes, by its folders' names",
+            Line::Built => "possible build output, by its folders' names",
+            Line::BuiltInLanes => "possible build output in lanes, by its folders' names",
             Line::Trashed => "deleted, kept until its days are out",
             Line::Journal => "the factory's records: people, channels, settings",
             Line::Search => "the search index, made again where lost",
@@ -217,14 +217,25 @@ impl Tally {
 
 /// What one project, or the factory's own, takes: each line, and of each what is kept from some readers (in a
 /// folder a table keeps private, of a private table, or in a channel kept to its members), which is in the line too.
+/// A project's says which project it was: when it was made and the folder walked, so that another made under its id
+/// since, or it with its folder moved, is never shown these figures.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Weighed {
+    #[serde(default)]
+    pub made: i64,
+    #[serde(default)]
+    pub folder: String,
     pub lines: BTreeMap<Line, Tally>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub kept: BTreeMap<Line, Tally>,
 }
 
 impl Weighed {
+    /// Whether these are the figures of the project made at `made` with its folder at `folder`.
+    pub fn is_of(&self, made: i64, folder: &str) -> bool {
+        self.made == made && self.folder == folder
+    }
+
     pub fn add(&mut self, line: Line, bytes: u64, kept: bool) {
         self.lines.entry(line).or_default().add(bytes);
         if kept {
@@ -249,13 +260,31 @@ pub struct Count {
     pub began: i64,
     pub ended: i64,
     pub took_ms: u64,
+    /// The names of the folders it counted as build output: a count by other names is no count of these.
+    #[serde(default)]
+    pub built: Vec<String>,
     pub projects: BTreeMap<String, Weighed>,
     pub factory: Weighed,
     /// What the factory takes on each disk it is on, by where the disk is mounted.
     pub disks: BTreeMap<String, u64>,
-    /// Folders that could not be read, each counted as far as it could be.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unread: Vec<String>,
+}
+
+/// A thing of the data folder, by its id, and whose it is: a project's, or none for the factory's own; and whether
+/// it is kept from some readers. Said in bulk, before a walk, by the crate that keeps each kind (an attachment, an
+/// entry of the Trash), by its own rules of who reads what.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Whose {
+    pub id: String,
+    pub project: Option<String>,
+    pub kept: bool,
+}
+
+impl Whose {
+    /// As rows say it: `@` and nothing are the factory's own.
+    pub fn of(id: String, project: Option<String>, kept: bool) -> Whose {
+        let project = project.filter(|project| !project.is_empty() && project != crate::place::FACTORY);
+        Whose { id, project, kept }
+    }
 }
 
 /// Which line a file of a project's folder is counted in, by its path from the top of the folder (`/` between

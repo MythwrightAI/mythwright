@@ -35,6 +35,17 @@ fn project<'a>(said: &'a Value, id: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("{said}"))
 }
 
+/// A part's line of a project as it is listed, if it is.
+fn listed<'a>(project: &'a Value, part: &str, line: &str) -> Option<&'a Value> {
+    let part = project["parts"].as_array().unwrap().iter().find(|one| one["part"] == part).unwrap();
+    part["lines"].as_array().unwrap().iter().find(|one| one["line"] == line)
+}
+
+/// The data folder of the rig's factory.
+fn data(rig: &Rig) -> std::path::PathBuf {
+    rig.config.data_dir.clone()
+}
+
 /// A part's line of a project as said: its files, and its bytes.
 fn line(project: &Value, part: &str, line: &str) -> (u64, u64) {
     let part = project["parts"].as_array().unwrap().iter().find(|one| one["part"] == part).unwrap();
@@ -109,7 +120,12 @@ async fn a_count_walks_every_project_once_and_says_each_part_in_the_owners_words
     let event = rig.event("storage.counted", |_| true).await;
     let mut keys: Vec<&String> = event.data.as_object().unwrap().keys().collect();
     keys.sort();
-    assert_eq!(keys, ["began", "by", "ended", "projects", "took_ms"], "{:?}", event.data);
+    assert_eq!(
+        keys,
+        ["began", "by", "ended", "took_ms"],
+        "how many projects the factory has is nobody's to hear: {:?}",
+        event.data
+    );
 }
 
 #[cfg(unix)]
@@ -262,8 +278,9 @@ async fn what_is_kept_from_some_readers_is_said_once_as_kept_and_never_in_its_li
 
     let (_, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
     let a = project(&hers, "a");
-    assert_eq!(line(a, "media", "posted"), (0, 0), "{a}");
+    assert!(listed(a, "media", "posted").is_none(), "a line all of which is kept is not listed: {a}");
     assert_eq!((a["kept"]["files"].as_u64(), a["kept"]["bytes"].as_u64()), (Some(1), Some(bytes)), "{a}");
+    assert_eq!(a["kept"]["says"], "kept from some readers", "{a}");
     assert_eq!(a["bytes"], project(&owners, "a")["bytes"], "the same whole, one line folded");
 }
 
@@ -284,4 +301,180 @@ async fn a_count_cut_as_the_factory_stops_keeps_nothing_and_the_last_stays_with_
     let after = rig.read("/api/storage").await;
     assert_eq!(after["counted"], first["counted"], "{after}");
     assert_eq!(project(&after, "shop")["changed"], Value::Null, "{after}");
+}
+
+#[tokio::test]
+async fn a_project_made_again_under_its_id_is_not_shown_the_figures_of_the_one_before() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let first = counted(&rig, &rig.token).await;
+    assert_eq!(project(&first, "shop")["counted"], true);
+    let (status, said) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    // Deleted for good, so that its name is free.
+    crate::kept::elevated(&rig).await;
+    let entry = said["trash"].as_str().unwrap_or_else(|| panic!("{said}")).to_string();
+    let (status, said) =
+        rig.call(Method::DELETE, &format!("/api/trash/{entry}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let elsewhere = rig.dir.join("shop-again");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    rig.send("/api/projects", json!({ "name": "Shop", "path": elsewhere, "set_up": false })).await;
+    // Within the floor of the count, which was of the project before.
+    let said = rig.read("/api/storage").await;
+    let again = project(&said, "shop");
+    assert_eq!(again["counted"], false, "another project under the same id: {again}");
+    assert!(again["said"].as_str().unwrap().contains("not counted"), "{again}");
+
+    // And a project whose folder moved since its count is not shown the figures of where it was.
+    floor(&rig, 0).await;
+    counted(&rig, &rig.token).await;
+    let to = rig.dir.join("shop-moved");
+    let (status, said) =
+        rig.call(Method::POST, "/api/projects/shop/move", Some(&rig.token), Some(json!({ "to": to }))).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert_eq!(project(&rig.read("/api/storage").await, "shop")["counted"], false);
+}
+
+#[tokio::test]
+async fn a_count_sorted_by_other_names_of_build_output_is_not_shown_and_the_next_ask_walks() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    counted(&rig, &rig.token).await;
+    let body = json!({ "built": ["out"] });
+    let (status, said) = rig.call(Method::PUT, "/api/storage/settings", Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let said = rig.read("/api/storage").await;
+    assert_eq!(said["counted"], Value::Null, "counted by the names before: {said}");
+    assert!(said["said"].as_str().unwrap().contains("names"), "says why: {said}");
+    assert_eq!(project(&said, "shop")["counted"], false);
+    let walked = counted(&rig, &rig.token).await;
+    assert_eq!(walked["walked"], true, "within the floor, but of other names: {walked}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_try_that_could_not_read_everything_keeps_the_last_count_and_says_it_was_incomplete() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = Rig::new().await;
+    let at = shop(&rig).await;
+    floor(&rig, 0).await;
+    write(&at, "locked/plan.md", 5_000);
+    let first = counted(&rig, &rig.token).await;
+    std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o000)).unwrap();
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{said}");
+    assert!(said["error"]["message"].as_str().unwrap().contains("could not read"), "{said}");
+    let failed = rig.event("storage.failed", |_| true).await;
+    assert!(failed.data["why"].as_str().unwrap().contains("could not read"), "{:?}", failed.data);
+    let after = rig.read("/api/storage").await;
+    assert_eq!(after["counted"], first["counted"], "the last whole count stays: {after}");
+    assert_eq!(after["tried"]["whole"], false, "{after}");
+    assert!(after["tried"]["unread"].to_string().contains("locked"), "the owner is told where: {after}");
+
+    // A project's folder gone is no count of it either.
+    std::fs::rename(&at, rig.dir.join("shop-gone")).unwrap();
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    std::fs::rename(rig.dir.join("shop-gone"), &at).unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "{said}");
+    assert_eq!(rig.read("/api/storage").await["counted"], first["counted"]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_link_inside_a_project_brings_in_nothing_of_what_it_points_to() {
+    let rig = Rig::new().await;
+    let at = shop(&rig).await;
+    floor(&rig, 0).await;
+    let before = counted(&rig, &rig.token).await;
+    let outside = rig.dir.join("outside");
+    write(&outside, "big/blob.bin", 3_000_000);
+    std::os::unix::fs::symlink(outside.join("big"), at.join("big")).unwrap();
+    std::os::unix::fs::symlink(outside.join("big/blob.bin"), at.join("blob.bin")).unwrap();
+    let after = counted(&rig, &rig.token).await;
+    let (was, now) =
+        (line(project(&before, "shop"), "files", "folder"), line(project(&after, "shop"), "files", "folder"));
+    assert_eq!(now.0 - was.0, 2, "the two links, as links: {after}");
+    assert!(now.1 - was.1 < 100_000, "nothing of what they point to: {} bytes more", now.1 - was.1);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_projects_folder_reached_by_a_link_is_walked_once_under_its_project() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    floor(&rig, 0).await;
+    // Its folder is in the data folder, and the project is given it by a link from outside.
+    let real = data(&rig).join("projects").join("yard-real");
+    write(&real, "notes/plan.md", 50_000);
+    let link = rig.dir.join("yard-link");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    rig.send("/api/projects", json!({ "name": "Yard", "path": link, "set_up": false })).await;
+    let said = counted(&rig, &rig.token).await;
+    let yard = project(&said, "yard");
+    assert!(line(yard, "files", "folder").1 >= 50_000, "{yard}");
+    let other =
+        said["factory"]["lines"].as_array().unwrap().iter().find(|one| one["line"] == "other").cloned();
+    let other = other.map_or(0, |one| one["bytes"].as_u64().unwrap());
+    assert!(other < 50_000, "not counted a second time as the factory's: {other} bytes: {said}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_counts_asked_at_once_at_floor_zero_are_answered_by_one_walk_each_or_by_its_own() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    floor(&rig, 0).await;
+    let (one, two) = tokio::join!(counted(&rig, &rig.token), counted(&rig, &rig.token));
+    let walked = [&one, &two].iter().filter(|said| said["walked"] == true).count();
+    assert_eq!(
+        rig.count_of("storage.counted").await,
+        walked,
+        "each walk said once, and only a walk: {one} {two}"
+    );
+    let distinct: std::collections::BTreeSet<String> =
+        [&one, &two].iter().map(|said| said["counted"].to_string()).collect();
+    assert_eq!(distinct.len(), walked, "an answer is the walk it waited for, or its own: {one} {two}");
+    let kept = rig.read("/api/storage").await["counted"].clone();
+    let latest =
+        [&one, &two].iter().map(|said| said["counted"].clone()).max_by_key(|c| c["ended"].as_i64()).unwrap();
+    assert_eq!(kept, latest, "the last kept is the last ended");
+}
+
+#[tokio::test]
+async fn a_count_asked_without_waiting_says_counting_only_where_it_walks() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    counted(&rig, &rig.token).await;
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({ "wait": false }))).await;
+    assert_eq!(status, StatusCode::OK, "answered by the last, within the floor: {said}");
+    assert_eq!(said["walked"], false, "{said}");
+    floor(&rig, 0).await;
+    let mark = rig.mark();
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({ "wait": false }))).await;
+    assert_eq!((status, &said["counting"]), (StatusCode::ACCEPTED, &json!(true)), "{said}");
+    rig.follow_after(mark, "storage.counted").next().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_count_is_stamped_when_it_ended_after_what_it_read_and_walked() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let asked =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+    let said = counted(&rig, &rig.token).await;
+    let answered =
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+    let counted = &said["counted"];
+    let (began, ended, took) = (
+        counted["began"].as_i64().unwrap(),
+        counted["ended"].as_i64().unwrap(),
+        counted["took_ms"].as_i64().unwrap(),
+    );
+    assert!(asked <= began && began <= ended && ended <= answered, "{asked} {began} {ended} {answered}");
+    assert_eq!(ended - began, took, "what it took is from its beginning to its end: {counted}");
 }

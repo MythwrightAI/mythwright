@@ -13,17 +13,20 @@ Storage: `{cli} storage` says what each project you open takes on disk, in five
 parts: your files (with the cards' own copies in lanes as a line of
 their own), media, versions (its repository's history, and its records,
 pages and what happened), what can be made again, and the Trash. Each
-byte is counted once and in one part; Can be made again is build output.
+byte is counted once and in one part; Can be made again is possible
+build output, a guess by its folders' names.
 
 What is counted is walked when somebody asks, never on a timer. It
 says when it was counted, and whether work has run in a project since.
 `{cli} storage` counts first where the last count is older than the
 factory says a count is fresh for; `{cli} storage count` counts now. A
-count asked within the floor of the last is answered by the last.
+count asked within the floor of the last is answered by the last, and
+one asked while another walks by that one. A try that could not read
+everything keeps nothing: the last count stays, and it says so.
 
 What of a project is kept from some readers (a private table's, a folder
 a table keeps private, a channel kept to its members) is said once, as
-kept from you, to anybody who does not manage the factory. The factory's
+kept from some readers, to anybody who does not manage the factory. The factory's
 own part and the machine's disks are said only to whoever does.
 
 What can be made again is named by the folders a build makes (`target`,

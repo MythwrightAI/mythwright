@@ -69,6 +69,27 @@ pub struct Gone {
     pub with: usize,
 }
 
+/// Whose each entry of the Trash is, all at once, in every journal that keeps records (`weighed` asks it before it
+/// walks the data folder): its project, and whether it is kept from some readers, which it is where reading what it was
+/// took more than reading its project (`reads`).
+pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {
+    let mut all = Vec::new();
+    for kept in journal.every_records() {
+        let found = kept
+            .db()
+            .call(|connection| {
+                let mut statement = connection.prepare("SELECT id, project, reads IS NOT NULL FROM trash")?;
+                let rows = statement.query_map([], |row| {
+                    Ok(kernel::storage::Whose::of(row.get(0)?, row.get(1)?, row.get(2)?))
+                })?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .await?;
+        all.extend(found);
+    }
+    Ok(all)
+}
+
 impl Collections {
     /// Deletes a record, saying `say` of it: into the Trash, where the
     /// factory keeps what is deleted, in the one write that takes it out
