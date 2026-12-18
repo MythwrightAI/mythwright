@@ -46,16 +46,21 @@ lists every known limit.
   ([docs/extensions.md](docs/extensions.md)).
 
 It builds from this repository alone. The classic client is a repository
-of its own, `mythwright-classic-client`: put beside this one, the install
-builds it and the daemon serves it ([docs/install.md](docs/install.md)).
+of its own, `mythwright-classic-client`. Put beside this one, with its
+`npm install` done, the install builds it and the daemon serves it
+([docs/install.md](docs/install.md)).
 
 ## Build, check, run
 
-Before you run these: `cargo xtask install` replaces any copy already in
-`~/.local/lib/mythwright`, so copy your data folder before an upgrade.
-If `mw status` shows a factory already running, do not start another on
-its data ([AGENTS.md](AGENTS.md), *Start it*). `mw up` does not return,
-so it is put in the background here.
+This route is for a fresh factory, with port 7700 free. Never paste it
+into a factory in use: `cargo xtask install` replaces the copy in
+`~/.local/lib/mythwright`, and the lines after it add a project to
+whichever factory answers there ([AGENTS.md](AGENTS.md), *Start it*,
+says how to run one beside it).
+
+Put `~/.local/bin` on your `PATH` before the first `mw`. `mw up` does not
+return, so it is put in the background: wait for the line it prints
+before you type the next command.
 
 From the top of the repository, each line with what shows it worked:
 
@@ -72,10 +77,13 @@ mw read shop               # the worker says it cannot do the work, and what wou
 mw down                    # the daemon has stopped
 ```
 
-The worker says so because no agent package is installed yet: it runs
-on a built-in assistant with no model. The data is kept in
-`~/.local/share/mythwright`. `cargo xtask check` runs every gate and
-takes much longer ([CONTRIBUTING.md](CONTRIBUTING.md)).
+The worker takes the card a moment after it is made ready: ask the board
+and the channel again if they do not show it yet. It says it cannot do
+the work because no agent package is installed, so it runs on a built-in
+assistant with no model.
+
+The data is kept in `~/.local/share/mythwright`. `cargo xtask check` runs
+every gate and takes much longer ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Where next
 

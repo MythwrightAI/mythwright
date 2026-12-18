@@ -516,3 +516,23 @@ fn a_package_built_somewhere_else_or_without_the_window_says_so_on_its_page() {
     let macos = package::readme(&About { window: false, ..about(System::Macos) });
     assert!(!macos.contains("is the window"), "{macos}");
 }
+
+/// The product ships no client (decision 0050), and a package carries one only where one was built beside it:
+/// so its page promises a browser, signed in, only if the package includes a client, and says the commands that
+/// do the first things for one without, in the system's own way of typing them.
+#[test]
+fn a_packages_page_promises_a_client_only_if_it_carries_one_and_says_the_commands_for_one_without() {
+    for system in ALL {
+        let page = package::readme(&about(system));
+        let command = if system == System::Windows { ".\\sm.exe" } else { "./sm" };
+        assert!(page.contains("If this package includes a client (a folder `ui` here)"), "{page}");
+        for without in ["status` says so", "project create shop`", "board shop`", "help` lists every command"]
+        {
+            assert!(page.contains(&format!("`{command} {without}")), "`{command} {without}` in\n{page}");
+        }
+        // Nobody registers, on any system: the first start makes the owner.
+        assert!(page.contains("Nobody registers") && !page.contains("**Register**"), "{page}");
+        // What stops what a daemon hosts is a command there is.
+        assert!(page.contains(&format!("`{command} processes`")) && !page.contains("instances`"), "{page}");
+    }
+}

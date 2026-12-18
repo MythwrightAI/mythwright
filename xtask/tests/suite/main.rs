@@ -37,6 +37,7 @@ mod played;
 mod prose;
 mod rate;
 mod reached;
+mod readme;
 mod scope;
 mod searched;
 mod sha256;

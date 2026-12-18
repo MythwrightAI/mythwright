@@ -1,7 +1,10 @@
 //! The experiment of the first run, run as its two texts write it: each
 //! command read out of `docs/first-run.md` and `docs/first-ten-minutes.md`
 //! (the README's own walk until it was cut short) and run as it stands
-//! there, by a copy of the program in a folder of its own.
+//! there, by a copy of the program in a folder of its own. And the README's
+//! own route to a first card, the lines people paste before any other:
+//! each command of the program's in it, run the same way, to what the
+//! line's remark says shows it worked.
 //!
 //! A command written in a text and run nowhere goes stale without anyone
 //! hearing; one a test writes out again by hand is held only to what the
@@ -59,6 +62,19 @@ fn commands(text: &str, after: &str) -> Vec<Vec<String>> {
         found.push(command);
     }
     found
+}
+
+/// The commands of this program's among the first block that follows
+/// `after`, where the block has other programs' lines too (the README's
+/// route builds with cargo first): each as the command line is handed it,
+/// with the `&` a shell takes for itself left off.
+fn commands_among(text: &str, after: &str) -> Vec<Vec<String>> {
+    let from = text.find(after).unwrap_or_else(|| panic!("the text no longer says `{after}`"));
+    let block = text[from..].split("```sh\n").nth(1).expect("a block of commands follows");
+    let block = block.split("```").next().unwrap();
+    let ours =
+        block.lines().map(words).filter(|words| words.first().is_some_and(|first| first == brand::CLI));
+    ours.map(|words| words.into_iter().skip(1).filter(|word| word != "&").collect()).collect()
 }
 
 fn text_of(file: &str) -> String {
@@ -160,6 +176,46 @@ async fn a_copy_with_only_the_assistant_that_is_built_in_runs_the_readmes_experi
     assert_eq!((unanswered[1], unanswered[3]), ("2", "2"), "{shown}");
     assert!(line(shown, "question answered").is_empty(), "{shown}");
     assert!(said(&all, "compare end").contains("everything goes `careful`"));
+}
+
+/// The README's route to a first card is the lines people paste first, and
+/// nothing of the longer walks holds them. Its build is cargo's, and not
+/// this test's; `up` is a factory of this test's own, started and waited
+/// for until it has said where it runs, with nobody registered. Every
+/// command after it is run as written, to what its remark says shows it
+/// worked: the board and the channel asked until they show it, since the
+/// worker takes the card, and answers, a moment after it is made ready.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_copy_with_only_the_assistant_that_is_built_in_runs_the_readmes_route_to_a_first_card_as_written() {
+    let (_made, app) = copied("written-route");
+    let route = commands_among(&text_of("README.md"), "## Build, check, run");
+    let named: Vec<String> = route.iter().map(|command| command[..command.len().min(2)].join(" ")).collect();
+    assert_eq!(
+        named,
+        ["up", "status", "project create", "board add", "board move", "board shop", "read shop", "down"],
+        "the README's route is these commands of the program's, in this order"
+    );
+    let copy = Started::from(&app.join(crate::places::PROGRAM)).await;
+    for (name, command) in named.iter().zip(&route).skip(1) {
+        let args: Vec<&str> = command.iter().map(String::as_str).collect();
+        let shows: fn(&str) -> bool = match name.as_str() {
+            "status" => |said: &str| said.contains(manual::VERSION),
+            "project create" => |said: &str| said.starts_with("project `shop` created at "),
+            "board add" => |said: &str| said.starts_with("added shop-1 to backlog"),
+            "board move" => |said: &str| said.starts_with("shop-1 is now in ready"),
+            "board shop" => |said: &str| said.contains("doing (1)") && said.contains("agent:shop-worker-1"),
+            "read shop" => |said: &str| said.contains("the built-in assistant cannot do this work"),
+            "down" => |said: &str| said.starts_with("the daemon is stopping") && said.contains("has stopped"),
+            other => {
+                panic!("the README's route has `{other}`, and this test does not say what shows it worked")
+            }
+        };
+        let said = match matches!(name.as_str(), "board shop" | "read shop") {
+            true => until(&copy, &args, shows).await,
+            false => copy.run(&args).await,
+        };
+        assert!(shows(&said), "`{} {}` said: {said}", brand::CLI, command.join(" "));
+    }
 }
 
 /// What a command says, asked again until it says what the text says it will.
