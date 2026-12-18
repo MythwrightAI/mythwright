@@ -2217,6 +2217,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - Whoever draws it shows Pass and Fail where `may` is true and no verdict stands. `may` is only whether the press
   is allowed, so a verdict can still be changed from a terminal. A card already in `fail_to` (a label's) is not
   failed: the move would go nowhere and nothing would keep it.
+- A line that lists several cards is acted on as one too: `POST /api/inbox/<line>/cards` (`told::all`) passes or
+  fails each card that still waits, or says one comment on each. One reason is said on every card that fails.
+- Each card there is a press or a comment of its own, as if it had been made alone: the same authority, its own
+  history line, and nothing kept on the line. Cards refused come back in `refused`, each with why; the others stand.
+  From a terminal it is `mw inbox pass <line> --all`, `fail <line> --all --reason` and `say <line> <words>`.
 - A history line is written after the move it is of, so a page reads the parts again on `collection.history`.
 - Three more kinds are read as the reader may read what each is of, saying why
   in place where not (`told::read`): `rows` (a project table's rows by id or

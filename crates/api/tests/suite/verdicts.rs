@@ -176,3 +176,49 @@ async fn a_card_approved_on_its_own_page_is_passed_as_the_line_that_asks_about_i
     let narrow = crate::kept::key(rig, &rig.token, &["inbox", "board:read"]).await;
     assert_eq!(approve(rig, &narrow, label).await.0, StatusCode::FORBIDDEN);
 }
+
+/// Does one thing with every card of a line: how it went, and what came of it.
+async fn every(rig: &Rig, line: &str, body: Value) -> (StatusCode, Value) {
+    rig.call(Method::POST, &format!("/api/inbox/{line}/cards"), Some(&rig.token), Some(body)).await
+}
+
+#[tokio::test]
+async fn every_card_a_line_lists_is_commented_on_once_and_those_left_are_passed_or_failed_in_one_act() {
+    let rig = &Rig::new().await;
+    let cards = shop(rig, &["Fix the cart", "Add a shelf", "Label it"]).await;
+    let [cart, shelf, label] = [&cards[0], &cards[1], &cards[2]];
+    let mine = told(rig, "column", json!({ "kind": "cards", "column": "review", "fail_to": "doing" })).await;
+    // Said once on each, whatever was decided of it.
+    assert_eq!(press(rig, &rig.token, &mine, 1, cart, "pass", "").await.0, StatusCode::OK);
+    history(rig, cart, "Ada approved it").await;
+    let (status, said) = every(rig, &mine, json!({ "do": "comment", "body": "Mind the price." })).await;
+    assert_eq!((status, &said["cards"]), (StatusCode::OK, &json!([cart, shelf, label])), "{said}");
+    for card in &cards {
+        let lines = history(rig, card, "Ada said: Mind the price.").await;
+        assert_eq!(lines.iter().filter(|line| line.contains("Mind the price.")).count(), 1, "{lines:?}");
+    }
+    // Failed without why, none is touched; with it, those left are, each with the one reason, and the passed one is not.
+    let (status, refused) = every(rig, &mine, json!({ "do": "fail", "reason": " " })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert_eq!(read(rig, &mine).await["parts"][0]["left"], 2);
+    let (status, failed) = every(rig, &mine, json!({ "do": "fail", "reason": "No price on it." })).await;
+    assert_eq!((status, &failed["cards"]), (StatusCode::OK, &json!([shelf, label])), "{failed}");
+    for card in [shelf, label] {
+        history(rig, card, "Ada moved it from review to doing, saying: No price on it.").await;
+    }
+    assert_eq!(read(rig, &mine).await["answered"], true);
+    // Those brought back are left again, and passed; with none left, nothing is done.
+    for card in [shelf, label] {
+        move_card(rig, card, "review", None).await;
+        history(rig, card, "Ada moved it from doing to review").await;
+    }
+    let (status, passed) = every(rig, &mine, json!({ "do": "pass" })).await;
+    assert_eq!((status, &passed["cards"]), (StatusCode::OK, &json!([shelf, label])), "{passed}");
+    for card in [shelf, label] {
+        history(rig, card, "Ada approved it").await;
+    }
+    let (_, none) = every(rig, &mine, json!({ "do": "pass" })).await;
+    assert_eq!((&none["cards"], &none["refused"]), (&json!([]), &json!([])), "{none}");
+    let (status, odd) = every(rig, &mine, json!({ "do": "shelve" })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{odd}");
+}
