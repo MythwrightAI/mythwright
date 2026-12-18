@@ -729,7 +729,12 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   landed, the later asking stands (`carry::carried_elsewhere`).
   Turned on with its place behind what its journal took out, it is said
   possibly incomplete (`fills::incomplete`, `project.fill.incomplete`, the
-  answer's `incomplete` and the page's), never by how much.
+  answer's `incomplete` and the page's), never by how much. One paused by
+  `std/fills` 4 has nothing filling it and no place: after an upgrade it
+  stays so until turned on, then fills from then and says so (`unkept`).
+  Either is said only once the switch succeeded, under the fill's process,
+  which the page reads it by. `Engine::is_paused` holds only where every
+  handler has found itself paused and is at rest (`Live::paused`).
   The API suite's `filledpaused.rs` plays these; `runner`'s `plays/paused.rs`
   stops it anywhere; `filledpausedraced.rs` races `std/fills` 5 against 4.
 - **Who said it**: a field may say `event = "actor"` in place of `from`

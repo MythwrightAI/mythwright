@@ -97,9 +97,10 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("doing", String, "which of the things done under its step's name sent them"),
         EventSpec::new(
             crate::fills::incomplete::INCOMPLETE,
-            "A pipeline that fills a table was turned on after a pause longer than its journal keeps what was said: \
-             its fill's place was behind what the journal had taken out, so its rows of that time are possibly \
-             incomplete. Said before it is turned on, never with how many: its page says it from then.",
+            "A pipeline that fills a table was turned on, and what was said while it was paused may not all be \
+             filled: its fill's place was behind what the journal had taken out (a pause longer than it keeps \
+             what was said), or an earlier version had stopped its fill and kept no place. Said once it is on, \
+             never with how many, under the process that fills it: its page says it from then.",
         )
         .field("project", String, "the project")
         .field("pipeline", String, "the pipeline, by its name")

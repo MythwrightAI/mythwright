@@ -360,3 +360,87 @@ async fn a_pipeline_paused_longer_than_the_journal_keeps_what_was_said_says_its_
         "said as who turned it on"
     );
 }
+
+/// How often a pipeline was said to have come on possibly incomplete.
+async fn notices(rig: &Rig) -> usize {
+    let query =
+        journal::EventQuery { topics: "project.fill.incomplete".into(), limit: 10_000, ..Default::default() };
+    rig.said(query).await.len()
+}
+
+#[tokio::test]
+async fn a_pipeline_turned_on_is_said_incomplete_only_once_it_is_on_and_a_table_given_back_is_filled_from_its_place()
+ {
+    let rig = shop().await;
+    set(&rig, BUILDS).await;
+    let token = key(&rig, "build.ran").await;
+    said(&rig, &token, "build.ran", "x", json!({ "name": "first", "secs": 1 })).await;
+    switched(&rig, false).await;
+    emitted(&rig, &token, json!({ "name": "meanwhile", "secs": 2 })).await;
+    let (status, gone) =
+        rig.call(Method::DELETE, "/api/collections/shop/builds", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "paused and at rest, its table goes: {gone}");
+    // Paused past what the journal keeps.
+    for journal in rig.node().app.journal.every() {
+        journal.prune_events(i64::MAX, 0).await.unwrap();
+    }
+    emitted(&rig, &token, json!({ "name": "kept", "secs": 3 })).await;
+    // Refused, since its table is in the Trash: nothing is said of what it would have missed.
+    let path = "/api/fills/shop/Builds/on";
+    let (status, refused) = rig.call(Method::PUT, path, Some(&rig.token), Some(json!({ "on": true }))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    assert_eq!(notices(&rig).await, 0, "a switch that failed says nothing");
+    // Given back, the table is filled from where the pipeline was paused, and only now is it said.
+    let trash = gone["trash"].as_str().expect("the Trash's entry");
+    let (status, back) = rig
+        .call(Method::POST, &format!("/api/trash/{trash}/restore"), Some(&rig.token), Some(json!({})))
+        .await;
+    assert!(status.is_success(), "{back}");
+    // And so where it fails as its row is written: a key that may run blueprints and read rows, and write none.
+    let made = rig
+        .send("/api/credentials", json!({ "name": "switcher", "scopes": ["blueprints:run", "records:read"] }))
+        .await;
+    let switcher = made["token"].as_str().unwrap().to_string();
+    let (status, refused) = rig.call(Method::PUT, path, Some(&switcher), Some(json!({ "on": true }))).await;
+    assert!(status.is_client_error(), "{refused}");
+    assert_eq!(notices(&rig).await, 0, "a switch whose write was refused says nothing");
+    let mark = rig.mark();
+    let on = switched(&rig, true).await;
+    assert!(on["incomplete"].as_str().unwrap_or_default().contains("possibly incomplete"), "{on}");
+    emitted(&rig, &token, json!({ "name": "after", "secs": 4 })).await;
+    ended(&rig, mark, "after").await;
+    let expected = [("first", 1), ("kept", 3), ("after", 4)];
+    assert_eq!(
+        rows(&rig).await,
+        expected.map(|(name, secs)| (name.to_string(), secs)),
+        "the table given back"
+    );
+    assert_eq!(notices(&rig).await, 1, "said once, once it was on");
+    assert_eq!(not_ok_since(&rig, mark).await, Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_pipeline_the_release_left_paused_with_nothing_filling_it_fills_from_when_it_is_on_and_says_so() {
+    // As the release left a paused pipeline (`std/fills` 4): what filled it stopped, and no place kept. Then the
+    // daemon started again, as an upgrade starts it.
+    let mut rig = shop().await;
+    set(&rig, BUILDS).await;
+    let token = key(&rig, "build.ran").await;
+    switched(&rig, false).await;
+    let fill = fill_of(&rig).await;
+    let (status, stopped) = rig
+        .call(Method::POST, &format!("/api/processes/{fill}/stop"), Some(&rig.token), Some(json!({})))
+        .await;
+    assert!(status.is_success(), "{stopped}");
+    rig.restart().await;
+    emitted(&rig, &token, json!({ "name": "unkept", "secs": 1 })).await;
+    let mark = rig.mark();
+    let on = switched(&rig, true).await;
+    let said = on["incomplete"].as_str().unwrap_or_else(|| panic!("{on}"));
+    assert!(said.contains("paused by an earlier version") && said.contains("fills from now"), "{said}");
+    emitted(&rig, &token, json!({ "name": "after", "secs": 2 })).await;
+    ended(&rig, mark, "after").await;
+    assert_eq!(rows(&rig).await, [("after".to_string(), 2)], "nothing kept its place: it fills from now");
+    let shown = rig.read("/api/fills/shop/Builds").await;
+    assert_eq!(shown["incomplete"]["said"], json!(said), "{shown}");
+}

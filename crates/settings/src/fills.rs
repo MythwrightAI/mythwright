@@ -555,8 +555,9 @@ impl Fills {
         if now && !on(&row) {
             self.may_fill_again(project, &row, by).await?;
         }
-        let told = match now && !on(&row) {
-            true => incomplete::noticed(&self.engine, project, (&row.id, name), by).await,
+        // Asked before it is on, as its place moves once it is; said only once it is.
+        let missed = match now && !on(&row) {
+            true => incomplete::missed(&self.engine, project, &row.id).await,
             false => None,
         };
         let before = self.mark(project);
@@ -566,6 +567,10 @@ impl Fills {
             .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
             .await?;
         self.taken(project, before).await;
+        let told = match missed {
+            Some(missed) => incomplete::said(&self.engine, project, (&row.id, name), missed, by).await,
+            None => None,
+        };
         Ok((written, told))
     }
 
@@ -860,7 +865,7 @@ impl Fills {
             "rounds": latest,
             "next": next,
             // The last time it came on after a pause longer than the journal keeps what was said.
-            "incomplete": incomplete::shown(&self.engine, project, &row.id).await,
+            "incomplete": incomplete::shown(&self.engine, project, engine.map(|one| one.id.as_str())).await,
         }))
     }
 

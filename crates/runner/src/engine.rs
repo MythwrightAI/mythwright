@@ -181,6 +181,8 @@ pub(crate) struct Live {
     pub owed: crate::owed::Hearing,
     /// When it was last given something to run (`Live::given`).
     pub given: AtomicU64,
+    /// Its handlers that are paused by its settings and at rest, by name ([`Engine::is_paused`]).
+    pub paused: Mutex<std::collections::BTreeSet<String>>,
 }
 
 #[derive(Clone)]
@@ -546,6 +548,7 @@ impl Engine {
             generation: AtomicU64::new(0),
             previous: Mutex::new(info.previous.clone()),
             listening: Mutex::default(),
+            paused: Mutex::default(),
             look_below: AtomicU64::new(0),
             looks: Default::default(),
             carrying: Mutex::default(),

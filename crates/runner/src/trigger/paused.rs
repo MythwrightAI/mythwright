@@ -30,9 +30,11 @@ fn scope_of(engine: &Engine, live: &Live) -> Fields {
 }
 
 impl Engine {
-    /// Whether the instance `id` is alive and paused by its settings: it has handlers, each is paused (`paused` of
-    /// what it hears), and no run of one is under way. Such an instance takes nothing until it is applied again, so what asks whether it is at
-    /// work (a table it writes, removed) may let it be.
+    /// Whether the instance `id` is alive and paused by its settings, and nothing of it at work: each of its handlers
+    /// has found that it is paused and is at rest (`Live::paused`), which a handler comes to only once the one
+    /// before it of its name has ended and its runs under way have finished. Said only of what is positively so:
+    /// one whose pause cannot be worked out, not started yet, or not known here, is not paused. So what asks
+    /// whether it is at work (a table it writes, removed) may let it be only then.
     pub async fn is_paused(&self, id: &str) -> bool {
         let Some(live) = self.live(id) else {
             return match self.elsewhere(id).await {
@@ -42,16 +44,9 @@ impl Engine {
                 _ => false,
             };
         };
-        let (shape, scope) = (live.shape(), scope_of(self, &live));
-        if shape.triggers.is_empty()
-            || !shape.triggers.iter().all(|trigger| holds(trigger, &scope).unwrap_or(true))
-        {
-            return false;
-        }
-        // Given its settings paused while a run of a handler was under way, that run ends on what it began with:
-        // until it has, it is still at work.
-        let ran = self.inner.store.runs(id, 50).await.unwrap_or_default();
-        !ran.iter().any(|run| run.status == runs::RunStatus::Running && run.flow.starts_with("on."))
+        let shape = live.shape();
+        let at_rest = live.paused.lock().expect("live lock");
+        !shape.triggers.is_empty() && shape.triggers.iter().all(|trigger| at_rest.contains(&trigger.name))
     }
 }
 
@@ -67,15 +62,21 @@ impl Engine {
         {
             return Box::pin(other.possibly_missed(id)).await;
         }
+        // What cannot be read is said possibly: the side to be wrong on.
         for journal in self.journal().every() {
-            let Ok(Some(place)) = self.inner.store.least_place(id, journal.name()).await else { continue };
+            let place = match self.inner.store.least_place(id, journal.name()).await {
+                Ok(Some(place)) => place,
+                Ok(None) => continue,
+                Err(_) => return true,
+            };
             if place >= journal.taken() {
                 continue;
             }
             let first = journal::EventQuery { limit: 1, ..journal::EventQuery::default() };
-            let oldest = journal.read(first).await.ok().and_then(|kept| kept.first().map(|event| event.seq));
-            if oldest.is_some_and(|oldest| oldest > place + 1) {
-                return true;
+            match journal.read(first).await {
+                Ok(kept) if kept.first().is_some_and(|oldest| oldest.seq > place + 1) => return true,
+                Ok(_) => {}
+                Err(_) => return true,
             }
         }
         false
@@ -107,10 +108,31 @@ impl Handler {
         // its hearers, or a handler beside it taking turns with it.
         self.coming.clear();
         self.written.ended(self.nth);
+        let _at_rest = AtRest::of(&self.live, &self.trigger.name);
         tokio::select! {
             () = self.cancel.cancelled() => {}
             () = self.heard.retire.cancelled() => {}
         }
         true
+    }
+}
+
+/// A handler at rest because it is paused, said so on its instance for as long as it is ([`Engine::is_paused`]),
+/// and no longer once it is told to take no more, however its task ends.
+struct AtRest {
+    live: std::sync::Arc<Live>,
+    name: String,
+}
+
+impl AtRest {
+    fn of(live: &std::sync::Arc<Live>, name: &str) -> AtRest {
+        live.paused.lock().expect("live lock").insert(name.to_string());
+        AtRest { live: live.clone(), name: name.to_string() }
+    }
+}
+
+impl Drop for AtRest {
+    fn drop(&mut self) {
+        self.live.paused.lock().expect("live lock").remove(&self.name);
     }
 }

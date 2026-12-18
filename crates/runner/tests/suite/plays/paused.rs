@@ -58,6 +58,10 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
         heard("beside", "paused.go"),
     ];
     add(shipped, paused, kid);
+    let mut unread = meta("test/paused-unread", &[], &["done"]);
+    unread.takes = vec![setting("paused", "flag", json!(true))];
+    unread.hears = vec![Hears { paused: Some("params.paused &&".into()), ..heard("heard", "paused.go") }];
+    add(shipped, unread, kid);
 }
 
 const KID: &str = "test/pauser@1[test/pauser] > test/paused@1[kid]";
@@ -112,4 +116,15 @@ async fn whoever_waits_for_an_events_hearers_is_not_kept_waiting_by_one_paused()
     assert!(rig.instance(&kid).await.state.get("heard").is_none(), "the paused one took nothing");
     // Paused is every handler paused: one beside it that is not leaves it at work.
     assert!(!rig.engine.is_paused(&kid).await);
+}
+
+#[tokio::test]
+async fn a_handler_whose_pause_cannot_be_worked_out_hears_nothing_says_why_and_is_never_taken_for_paused() {
+    let rig = Rig::new().await;
+    let mark = rig.mark();
+    let id = rig.apply(&source("test/paused-unread"), json!({})).await.instance;
+    let failed = rig.event("handler.failed", |event| event.seq > mark).await;
+    let why = failed.data["error"].as_str().unwrap_or_default();
+    assert!(why.contains("whether it is paused (`params.paused &&`) could not be worked out"), "{why}");
+    assert!(!rig.engine.is_paused(&id).await, "only a pause that is positively so lets what it writes go");
 }
