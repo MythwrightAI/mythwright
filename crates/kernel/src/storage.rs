@@ -3,7 +3,7 @@
 //! project's folder is counted in; the settings a count is held to; and bytes and ages as a person reads them.
 //!
 //! Every byte is counted once and in one line: a whole count walks each folder once, and a file is sorted here by
-//! where it is, never by what a row says of it. The walking and the keeping are `weighed`'s.
+//! where it is, never by what a row says of it. The walking and the keeping are the `storage` crate's.
 
 use std::collections::BTreeMap;
 

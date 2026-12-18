@@ -1,4 +1,4 @@
-//! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk, counted when somebody asks as
+//! Storage (card 1629, `storage`, decision 0053): what each project takes on disk, counted when somebody asks as
 //! one whole count, each byte once and in one of five parts, said with when it was counted and whether
 //! work ran since; a project's figures to whoever opens it, what is kept from some readers said once as `kept`, the
 //! factory's own and the disks to `admin` alone; and the settings of the counts, the owner's to change.
@@ -306,7 +306,7 @@ async fn a_count_cut_as_the_factory_stops_keeps_nothing_and_the_last_stays_with_
     shop(&rig).await;
     floor(&rig, 0).await;
     let first = counted(&rig, &rig.token).await;
-    rig.node().app.weighed.cut();
+    rig.node().app.storage.cut();
     let (status, said) =
         rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{said}");

@@ -58,5 +58,5 @@ whoever manages the factory is told which folder, everybody else that the count 
 
 ## Where it lives
 
-Nothing yet. It would be `weighed` (the walk and what it keeps) and `api::routes::weighing`, with
+Nothing yet. It would be `storage` (the walk and what it keeps) and `api::routes::storage`, with
 `docs/working/storage.md`.

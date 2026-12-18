@@ -16,7 +16,7 @@
 //! **Whose things are.** What is attached and what is in the Trash are said in bulk by the crates that keep them
 //! (`talk`, `studio`), by their own rules of who reads what, and a project's private folders by `projects`, all
 //! before the walk; nothing is asked of a database while it walks. A run that ends marks its project changed since
-//! ([`Weighed::follow_runs`]), which walks nothing. Nothing here deletes: freeing is held (decision 0053).
+//! ([`Storage::follow_runs`]), which walks nothing. Nothing here deletes: freeing is held (decision 0053).
 
 mod walked;
 
@@ -44,7 +44,7 @@ const TRIED_KEY: &str = "tried";
 
 /// The counts of a factory, and what keeps them.
 #[derive(Clone)]
-pub struct Weighed {
+pub struct Storage {
     inner: Arc<Inner>,
 }
 
@@ -137,8 +137,8 @@ impl Begun {
     }
 }
 
-impl Weighed {
-    pub fn new(journal: Journal, projects: Projects, data: PathBuf) -> Weighed {
+impl Storage {
+    pub fn new(journal: Journal, projects: Projects, data: PathBuf) -> Storage {
         let started = journal.now_ms();
         let inner = Inner {
             journal,
@@ -153,7 +153,7 @@ impl Weighed {
             cut: Arc::default(),
             unread: Mutex::default(),
         };
-        Weighed { inner: Arc::new(inner) }
+        Storage { inner: Arc::new(inner) }
     }
 
     /// The factory's settings of its counts, each default where nobody said otherwise.
@@ -206,7 +206,7 @@ impl Weighed {
     /// before this daemon began keeping what ended.
     pub fn changed(&self, project: &str, count: &Count) -> Option<bool> {
         let ran = {
-            let ran = self.inner.ran.lock().expect("weighed lock");
+            let ran = self.inner.ran.lock().expect("storage lock");
             ran.get(project).copied().max(ran.get(EVERY).copied())
         };
         match ran {
@@ -216,7 +216,7 @@ impl Weighed {
         }
     }
 
-    /// Counts the whole factory as `who` asks, and answers once it is counted: see [`Weighed::begin`].
+    /// Counts the whole factory as `who` asks, and answers once it is counted: see [`Storage::begin`].
     pub async fn count(&self, who: &Principal) -> Result<Counted> {
         self.begin(who).await?.counted(who).await
     }
@@ -247,9 +247,9 @@ impl Weighed {
         }
         let (tell, ended) = watch::channel(None);
         *walking = Some(ended.clone());
-        let (weighed, by) = (self.clone(), who.actor());
+        let (storage, by) = (self.clone(), who.actor());
         tokio::spawn(async move {
-            let came = weighed.walk(settings, &by).await;
+            let came = storage.walk(settings, &by).await;
             let _ = tell.send(Some(came));
         });
         Ok(Begun::Walking(Walking { began: true, ended }))
@@ -271,7 +271,7 @@ impl Weighed {
         };
         journal.measure("storage.count", &[], (ended - began) as f64, false);
         let unread = match &tried {
-            Err(Failed::Incomplete(_)) => self.inner.unread.lock().expect("weighed lock").clone(),
+            Err(Failed::Incomplete(_)) => self.inner.unread.lock().expect("storage lock").clone(),
             _ => Vec::new(),
         };
         let kept =
@@ -336,7 +336,7 @@ impl Weighed {
                     unread.len(),
                     if unread.len() == 1 { "" } else { "s" },
                 );
-                *self.inner.unread.lock().expect("weighed lock") = unread;
+                *self.inner.unread.lock().expect("storage lock") = unread;
                 return Err(Failed::Incomplete(why));
             }
         };
@@ -394,7 +394,7 @@ impl Weighed {
     }
 
     /// Hears each run that ends, keeping in memory which instance it was of and when: nothing is walked, written
-    /// or read for it. Which project it was of is asked only as figures are read ([`Weighed::settle`]).
+    /// or read for it. Which project it was of is asked only as figures are read ([`Storage::settle`]).
     pub async fn follow_runs(self, engine: runner::Engine) {
         let _ = self.inner.engine.set(engine);
         let journal = self.inner.journal.clone();
@@ -406,7 +406,7 @@ impl Weighed {
                 continue;
             };
             let Some(instance) = &event.source.instance else { continue };
-            let mut ended = self.inner.ended.lock().expect("weighed lock");
+            let mut ended = self.inner.ended.lock().expect("storage lock");
             let at = ended.entry(instance.clone()).or_insert(event.ts);
             *at = (*at).max(event.ts);
         }
@@ -415,15 +415,15 @@ impl Weighed {
     /// Says of each instance a run of which ended since this was last asked whose it is, and marks that project
     /// changed since: asked as figures are read, once for each instance, and never as a run ends.
     pub async fn settle(&self) {
-        let ended: Vec<(String, i64)> = self.inner.ended.lock().expect("weighed lock").drain().collect();
+        let ended: Vec<(String, i64)> = self.inner.ended.lock().expect("storage lock").drain().collect();
         let Some(engine) = self.inner.engine.get() else { return };
         for (instance, at) in ended {
-            let known = self.inner.whose.lock().expect("weighed lock").get(&instance).cloned();
+            let known = self.inner.whose.lock().expect("storage lock").get(&instance).cloned();
             let project = match known {
                 Some(project) => project,
                 None => {
                     let project = engine.process(&instance).await.ok().and_then(|info| info.project);
-                    let mut whose = self.inner.whose.lock().expect("weighed lock");
+                    let mut whose = self.inner.whose.lock().expect("storage lock");
                     // Kept for what is asked often; let go of whole where it grows past any factory's instances.
                     if whose.len() > 100_000 {
                         whose.clear();
@@ -439,7 +439,7 @@ impl Weighed {
     }
 
     fn ran(&self, project: &str, at: i64) {
-        let mut ran = self.inner.ran.lock().expect("weighed lock");
+        let mut ran = self.inner.ran.lock().expect("storage lock");
         let had = ran.entry(project.to_string()).or_insert(at);
         *had = (*had).max(at);
     }

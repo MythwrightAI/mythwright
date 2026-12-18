@@ -242,13 +242,13 @@ written down and agreed:
 | Piece | Where |
 |---|---|
 | Parts, lines, sorting a path, the settings and their defaults, bytes and ages in words | `kernel::storage` |
-| The walk, the count kept, the settings kept, changed since, the events | the crate `weighed`, beside `folders` |
+| The walk, the count kept, the settings kept, changed since, the events | the crate `storage`, beside `folders` |
 | The disk each folder is on, its size and room left | `hosting::rooms` |
-| The routes | `api::routes::weighing` |
+| The routes | `api::routes::storage` |
 | Each form's words and the request it makes (decision 0051) | `catalogue::storage` |
-| `mw storage`: what it prints | `commanded::weighing`, `manual::help_storage` |
+| `mw storage`: what it prints | `commanded::storage`, `manual::help_storage` |
 
-`weighed` reads through `projects` (folders, places, private folders),
+`storage` reads through `projects` (folders, places, private folders),
 `journal` (rows, `kv`, events), `runner` (whose a run was) and `hosting`.
 The settings' `kv` goes with a copy (`folders::studio_copy::KEPT`).
 
@@ -281,7 +281,7 @@ API suite, `weighed.rs`:
 - `a_try_that_failed_inside_tells_a_reader_so_in_plain_words_and_the_owner_what_failed`
 - `what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_is_counted_again`
 
-Command line, `weighing.rs`:
+Command line, `storage.rs`:
 
 - `storage_counts_first_where_nothing_was_counted_and_says_each_part_in_plain_words`
 - `storage_json_is_what_the_route_answers`

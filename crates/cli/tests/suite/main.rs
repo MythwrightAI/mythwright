@@ -128,6 +128,7 @@ mod standin;
 mod startedover;
 mod stepped;
 mod stopping;
+mod storage;
 mod stores;
 mod studied;
 mod styled;
@@ -155,7 +156,6 @@ mod visualised;
 mod visualunder;
 mod waited;
 mod watched;
-mod weighing;
 mod wrapped;
 mod written;
 

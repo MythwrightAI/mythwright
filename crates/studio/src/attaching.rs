@@ -34,7 +34,7 @@ use crate::trash::{Kind, Trashed};
 pub use windowed::attached::{ATTACHED, Attached, DETACHED, MOST, PREFIX, attached_ids, is_of_a_record, put};
 use windowed::attached::{COLUMNS, read};
 
-/// Whose each file attached to a record is, all at once, in every journal that keeps records (`weighed` asks it
+/// Whose each file attached to a record is, all at once, in every journal that keeps records (`storage` asks it
 /// before it walks the data folder): its record's project, and whether it is kept from some readers, which it is where
 /// its table says what reading its rows takes (`reads`, `crate::closed`).
 pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {

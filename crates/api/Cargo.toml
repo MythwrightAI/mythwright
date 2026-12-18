@@ -60,7 +60,7 @@ behaviour = { workspace = true }
 behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
-weighed = { workspace = true }
+storage = { workspace = true }
 forms = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }

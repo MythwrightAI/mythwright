@@ -44,7 +44,7 @@ again, who gives the word, and what happens when a free is stopped half way.
   fresh, the floor between two. Each default is said beside it.
 - **Freeing is held.** Nothing in this round deletes or offers anything to delete: no route frees, and the Trash is
   only shown with its size, emptied where it always was (`mw trash`). Freeing waits for the three answers above.
-- The counting is a crate of its own, `weighed`, beside `folders`; its plain values are `kernel::storage`.
+- The counting is a crate of its own, `storage`, beside `folders`; its plain values are `kernel::storage`.
 
 ## Reasons
 
@@ -76,6 +76,6 @@ again, who gives the word, and what happens when a free is stopped half way.
 
 ## Where it lives
 
-`docs/working/storage.md`; `kernel::storage`; the crate `weighed`; `api::routes::weighing` (`/api/storage`,
-`/api/storage/count`, `/api/storage/settings`); `commanded::weighing` (`mw storage`); `manual::help_storage`;
+`docs/working/storage.md`; `kernel::storage`; the crate `storage`; `api::routes::storage` (`/api/storage`,
+`/api/storage/count`, `/api/storage/settings`); `commanded::storage` (`mw storage`); `manual::help_storage`;
 `catalogue::storage` (each form's request); `hosting::rooms`; the API suite's `weighed.rs`, the command line's `weighing.rs`, `kernel`'s `storage.rs`.

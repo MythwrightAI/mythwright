@@ -1,5 +1,5 @@
 [package]
-name = "weighed"
+name = "storage"
 description = "What a factory takes on disk: every project's folder, what the factory keeps for it and its own data folder walked when somebody asks, each byte counted once and in one line (`kernel::storage`), the last whole count kept with when it was counted, and the factory's settings of its counts."
 version.workspace = true
 edition.workspace = true

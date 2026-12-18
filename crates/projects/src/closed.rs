@@ -71,7 +71,7 @@ impl Projects {
     /// Every folder of a project a table keeps private, from whomever, each
     /// from the top of the project (`""` for the whole of it): asked once
     /// for a walk of the project's files, which says what is in them as
-    /// kept from some readers (`weighed`).
+    /// kept from some readers (`storage`).
     pub fn kept_folders(&self, project: &str) -> Vec<String> {
         let kept = self.kept.lock().expect("projects lock");
         kept.get(project)

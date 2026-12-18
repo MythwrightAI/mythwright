@@ -1,4 +1,4 @@
-//! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk in plain words, each part
+//! Storage (card 1629, `storage`, decision 0053): what each project takes on disk in plain words, each part
 //! of it, and when it was counted; counted again when somebody asks; and the factory's settings of its counts.
 //!
 //! Who reads what: a project's figures go to whoever opens it and reads projects (decision 0012), what of it is
@@ -54,8 +54,8 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
         opened(&app, &who, project).await?;
     }
     // A walk goes on to its end whoever stays for it: not waiting only says so, where one walks.
-    let begun = app.weighed.begin(&who).await?;
-    if asked.wait == Some(false) && matches!(begun, weighed::Begun::Walking(_)) {
+    let begun = app.storage.begin(&who).await?;
+    if asked.wait == Some(false) && matches!(begun, storage::Begun::Walking(_)) {
         return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
     }
     let counted = begun.counted(&who).await?;
@@ -68,7 +68,7 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
 /// The settings of the counts, each with its default.
 async fn settings(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
-    Ok(Json(settings_said(&app.weighed.settings().await)))
+    Ok(Json(settings_said(&app.storage.settings().await)))
 }
 
 #[derive(Deserialize)]
@@ -83,7 +83,7 @@ async fn set(
     Auth(who): Auth,
     Json(setting): Json<Setting>,
 ) -> ApiResult<Json<Value>> {
-    let now = app.weighed.set(&who, setting.built, setting.fresh_minutes, setting.floor_seconds).await?;
+    let now = app.storage.set(&who, setting.built, setting.fresh_minutes, setting.floor_seconds).await?;
     Ok(Json(settings_said(&now)))
 }
 
@@ -120,13 +120,13 @@ async fn answer_with(
         Some(project) => vec![opened(app, who, project).await?],
         None => app.studio.projects.list().await?.into_iter().filter(|one| who.opens(&one.id)).collect(),
     };
-    let settings = app.weighed.settings().await;
+    let settings = app.storage.settings().await;
     // Which projects work ran in since, said now, as the figures are read: nothing is asked as a run ends.
-    app.weighed.settle().await;
+    app.storage.settle().await;
     // A count by other names of build output than the factory's now is no count of what it says.
     let counted = match given {
         Some(given) => Some(given),
-        None => app.weighed.last().await,
+        None => app.storage.last().await,
     };
     let other_names = counted.as_ref().is_some_and(|count| count.built != settings.built);
     let last = counted.filter(|_| !other_names);
@@ -134,7 +134,7 @@ async fn answer_with(
     // Where that cannot be said now, every project's detail is held: nothing of it is shown as it was.
     let now = match who.can("admin") {
         true => None,
-        false => Some(app.weighed.restrictions_now().await.ok()),
+        false => Some(app.storage.restrictions_now().await.ok()),
     };
     let projects: Vec<Value> =
         listed.iter().map(|one| project_said(app, who, one, last.as_ref(), now.as_ref())).collect();
@@ -146,7 +146,7 @@ async fn answer_with(
     let cli = brand::CLI;
     // The last try, where it came to no count after the last one: that it was tried, when and why, never that
     // nothing was; what it could not read only to whoever manages the factory, whose machine's folders those are.
-    let failed = app.weighed.tried().await.filter(|tried| tried["whole"] == false);
+    let failed = app.storage.tried().await.filter(|tried| tried["whole"] == false);
     if let Some(tried) = &failed {
         let at = kernel::storage::ago(app.journal.now_ms(), tried["ended"].as_i64().unwrap_or(0));
         let whose = match who.can("admin") {
@@ -226,12 +226,12 @@ fn project_said(
         return json!({
             "id": project.id, "name": project.name, "counted": true,
             "bytes": whole.bytes, "files": whole.files,
-            "changed": app.weighed.changed(&project.id, count),
+            "changed": app.storage.changed(&project.id, count),
             "parts": Part::ALL.iter().map(|part| json!({ "part": part, "says": part.says(), "lines": [] })).collect::<Vec<_>>(),
             "held": "what some readers may read changed since the count: its detail waits for the next count",
         });
     }
-    let (lines, kept) = weighed::as_read(weighed, who);
+    let (lines, kept) = storage::as_read(weighed, who);
     let mut parts: BTreeMap<Part, Vec<(Line, Tally)>> = BTreeMap::new();
     for (line, tally) in lines {
         if let Some(part) = line.part() {
@@ -257,7 +257,7 @@ fn project_said(
     let mut said = json!({
         "id": project.id, "name": project.name, "counted": true,
         "bytes": whole.bytes, "files": whole.files,
-        "changed": app.weighed.changed(&project.id, count),
+        "changed": app.storage.changed(&project.id, count),
         "parts": parts, "kept": kept,
     });
     if weighed.records_with_the_factory {

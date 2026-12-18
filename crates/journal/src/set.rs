@@ -377,7 +377,7 @@ impl Journal {
 
     /// Each project's own journal's file, by its name in the folder of
     /// journals, with the project it is: what this one holds in memory,
-    /// for whatever counts the files of the data folder (`weighed`).
+    /// for whatever counts the files of the data folder (`storage`).
     pub fn project_files(&self) -> Vec<(String, String)> {
         let Some(set) = self.inner.set.get() else { return Vec::new() };
         let projects = set.projects.read().expect("journal lock");

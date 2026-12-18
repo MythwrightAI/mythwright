@@ -128,7 +128,7 @@ pub struct Attachments {
     dir: PathBuf,
 }
 
-/// Whose each file kept for a message is, all at once (`weighed` asks it before it walks the data folder): the
+/// Whose each file kept for a message is, all at once (`storage` asks it before it walks the data folder): the
 /// project of its channel, none for a workspace's own or a conversation's, and whether it is kept from some readers,
 /// which it is in a channel kept to its members and in a conversation, which is its people's alone (`crate::kept`).
 pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {

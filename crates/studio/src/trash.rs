@@ -69,7 +69,7 @@ pub struct Gone {
     pub with: usize,
 }
 
-/// Whose each entry of the Trash is, all at once, in every journal that keeps records (`weighed` asks it before it
+/// Whose each entry of the Trash is, all at once, in every journal that keeps records (`storage` asks it before it
 /// walks the data folder): its project, and whether it is kept from some readers, which it is where reading what it was
 /// took more than reading its project (`reads`).
 pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {

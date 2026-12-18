@@ -169,6 +169,7 @@ dependencies = [
  "sha2 0.11.1",
  "shaped",
  "sources",
+ "storage",
  "studio",
  "talk",
  "tokio",
@@ -177,7 +178,6 @@ dependencies = [
  "tower",
  "trash",
  "typed",
- "weighed",
  "windowed",
 ]
 
@@ -3294,6 +3294,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
+name = "storage"
+version = "0.5.3"
+dependencies = [
+ "behaviour",
+ "hosting",
+ "journal",
+ "kernel",
+ "projects",
+ "runner",
+ "runs",
+ "rusqlite",
+ "serde_json",
+ "studio",
+ "talk",
+ "tokio",
+]
+
+[[package]]
 name = "stored"
 version = "0.5.3"
 dependencies = [
@@ -4149,24 +4167,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
 dependencies = [
  "rustls-pki-types",
-]
-
-[[package]]
-name = "weighed"
-version = "0.5.3"
-dependencies = [
- "behaviour",
- "hosting",
- "journal",
- "kernel",
- "projects",
- "runner",
- "runs",
- "rusqlite",
- "serde_json",
- "studio",
- "talk",
- "tokio",
 ]
 
 [[package]]

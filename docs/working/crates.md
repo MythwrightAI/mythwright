@@ -15,7 +15,7 @@ ceilings, one test binary per crate) are at the end.
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `weighed` →
+  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `storage` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
@@ -616,7 +616,7 @@ ceilings, one test binary per crate) are at the end.
   denies `unsafe_code` where every other crate forbids it, and is kept to
   the build script, which never says the word, and one short file, which
   says it on one line (the `unsafe` gate): nothing else goes here.
-- **`weighed`**: what a factory takes on disk (card 1629, decision 0053),
+- **`storage`**: what a factory takes on disk (card 1629, decision 0053),
   counted when somebody asks and never on a timer: every project's folder,
   the factory's place for it and the data folder walked once, each file
   counted once and sorted by `kernel::storage` into one of five
