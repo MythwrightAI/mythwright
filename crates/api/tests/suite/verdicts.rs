@@ -1,0 +1,145 @@
+//! What a told line says each card it lists came to, whichever door it was
+//! decided at: in the list, on the card's own page, by a move by hand; a
+//! card brought back is asked about again; and the line is answered once
+//! none is left. What it comes to is worked out in `kernel::parts`, with
+//! its cases; here it is read from a node, with the history it keeps.
+
+use reqwest::{Method, StatusCode};
+use serde_json::{Value, json};
+
+use crate::Rig;
+use crate::lanes::{history, move_card};
+use crate::reviewed::{TOLD, line, press};
+
+/// A project `shop` with a board and no fleet, and its cards in `review`, each holding the label `round-1`.
+async fn shop(rig: &Rig, titles: &[&str]) -> Vec<String> {
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.board("shop").await;
+    let mut cards = Vec::new();
+    for title in titles {
+        let said = json!({ "title": title, "status": "review", "labels": ["round-1"] });
+        let card = rig.send("/api/board/shop/items", said).await;
+        cards.push(card["id"].as_str().unwrap().to_string());
+    }
+    cards
+}
+
+/// Tells the rig's owner with one part of cards: its line.
+async fn told(rig: &Rig, key: &str, part: Value) -> String {
+    let said = json!({ "to": ["applier"], "parts": [part] });
+    let body = json!({ "source": TOLD, "project": "shop", "key": key, "params": said, "wait": true });
+    let applied = rig.send("/api/apply", body).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    line(rig, &rig.token).await
+}
+
+/// What the line says of its one part.
+async fn read(rig: &Rig, line: &str) -> Value {
+    rig.read(&format!("/api/inbox/{line}/parts")).await
+}
+
+/// What each card of the line's one part came to: the verdict, who, why and whether it stands, and whether it waits.
+fn came(read: &Value) -> Vec<(String, bool, bool)> {
+    let cards = read["parts"][0]["cards"].as_array().unwrap_or_else(|| panic!("{read}"));
+    let each = cards.iter().map(|card| {
+        let decided = &card["decided"];
+        let said = match decided["verdict"].as_str() {
+            Some(verdict) => {
+                format!(
+                    "{verdict} {}: {}",
+                    decided["who"].as_str().unwrap(),
+                    decided["why"].as_str().unwrap()
+                )
+            }
+            None => String::new(),
+        };
+        (said, decided["stands"] == true, card["waits"] == true)
+    });
+    each.collect()
+}
+
+fn says(verdict: &str, stands: bool, waits: bool) -> (String, bool, bool) {
+    (verdict.to_string(), stands, waits)
+}
+
+#[tokio::test]
+async fn a_told_line_says_what_each_of_its_cards_came_to_whichever_door_decided_it_and_how_many_are_left() {
+    let rig = &Rig::new().await;
+    let cards = shop(rig, &["Fix the cart", "Add a shelf", "Label it", "Paint it"]).await;
+    let [cart, shelf, label, paint] = [&cards[0], &cards[1], &cards[2], &cards[3]];
+    let mine = told(rig, "column", json!({ "kind": "cards", "column": "review", "fail_to": "doing" })).await;
+    let open = says("", false, true);
+
+    // Nobody decided anything: all of them are left.
+    let all = read(rig, &mine).await;
+    assert_eq!(came(&all), vec![open.clone(); 4]);
+    assert_eq!((&all["parts"][0]["left"], &all["answered"]), (&json!(4), &json!(false)), "{all}");
+
+    // Passed and failed in the list: the passed one stays in its column and says so.
+    assert_eq!(press(rig, &rig.token, &mine, 1, cart, "pass", "").await.0, StatusCode::OK);
+    assert_eq!(press(rig, &rig.token, &mine, 1, shelf, "fail", "It leans.").await.0, StatusCode::OK);
+    history(rig, cart, "Ada approved it").await;
+    history(rig, shelf, "Ada moved it from review to doing, saying: It leans.").await;
+    // Sent back from its own page, which is a move with what is wrong.
+    let (status, answer) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/board/items/{label}"),
+            Some(&rig.token),
+            Some(json!({ "status": "doing", "note": "It is crooked." })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    history(rig, label, "Ada moved it from review to doing, saying: It is crooked.").await;
+    let some = read(rig, &mine).await;
+    let (passed, leans) = (says("pass Ada: ", true, false), says("fail Ada: It leans.", true, false));
+    let crooked = says("fail Ada: It is crooked.", true, false);
+    assert_eq!(came(&some), [passed.clone(), leans.clone(), crooked.clone(), open]);
+    assert_eq!((&some["parts"][0]["left"], &some["answered"]), (&json!(1), &json!(false)), "{some}");
+
+    // Moved by hand to somewhere no verdict sends one, it is decided nothing, and is not there to be: none is left.
+    move_card(rig, paint, "done", None).await;
+    history(rig, paint, "Ada moved it from review to done").await;
+    let none = read(rig, &mine).await;
+    assert_eq!(came(&none), [passed.clone(), leans, crooked.clone(), says("", false, false)]);
+    assert_eq!((&none["parts"][0]["left"], &none["answered"]), (&json!(0), &json!(true)), "{none}");
+
+    // Brought back, a card is asked about again, with what was said of it last; and passed, it says that.
+    move_card(rig, shelf, "review", None).await;
+    history(rig, shelf, "Ada moved it from doing to review").await;
+    let again = read(rig, &mine).await;
+    assert_eq!(came(&again)[1], says("fail Ada: It leans.", false, true));
+    assert_eq!((&again["parts"][0]["left"], &again["answered"]), (&json!(1), &json!(false)), "{again}");
+    assert_eq!(press(rig, &rig.token, &mine, 1, shelf, "pass", "").await.0, StatusCode::OK);
+    history(rig, shelf, "Ada approved it").await;
+    let after = read(rig, &mine).await;
+    assert_eq!(came(&after)[..3], [passed.clone(), passed, crooked]);
+    assert_eq!(after["answered"], true, "{after}");
+}
+
+#[tokio::test]
+async fn a_labels_card_is_failed_as_it_leaves_where_it_stood_when_the_line_was_told() {
+    let rig = &Rig::new().await;
+    let cards = shop(rig, &["Fix the cart", "Add a shelf"]).await;
+    let mine = told(rig, "label", json!({ "kind": "cards", "label": "round-1", "fail_to": "doing" })).await;
+    assert_eq!(came(&read(rig, &mine).await), vec![says("", false, true); 2]);
+
+    // Listed still where it went, being of the label, it waits no more.
+    move_card(rig, &cards[0], "doing", None).await;
+    history(rig, &cards[0], "Ada moved it from review to doing").await;
+    let some = read(rig, &mine).await;
+    assert_eq!(came(&some), [says("fail Ada: ", true, false), says("", false, true)]);
+    // Where failed ones go already, it is failed nowhere else, and is told so.
+    let refused = press(rig, &rig.token, &mine, 1, &cards[0], "fail", "Again.").await;
+    assert_eq!(refused.0, StatusCode::BAD_REQUEST, "{}", refused.1);
+    assert!(
+        refused.1.contains("is in doing already, which is where a card that fails here goes"),
+        "{}",
+        refused.1
+    );
+
+    move_card(rig, &cards[0], "review", None).await;
+    history(rig, &cards[0], "Ada moved it from doing to review").await;
+    // At the foot of its column, as a card brought back is.
+    assert_eq!(came(&read(rig, &mine).await)[1], says("fail Ada: ", false, true));
+}

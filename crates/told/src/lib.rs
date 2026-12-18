@@ -7,7 +7,9 @@
 //! A line keeps what it was told with; what a part comes to is asked of
 //! the board as it is when it is read: the cards a part of cards lists,
 //! each with what was said on it since it came where it is listed, and
-//! whether whoever reads may pass or fail it. A part of a column kept
+//! whether whoever reads may pass or fail it, and what it was decided since
+//! the line was told, at whichever door (`Cards::decided`, by the card's own
+//! history). A part of a column kept
 //! which cards were there as it was told, and lists those wherever each
 //! is now, one that is gone said to be gone; one that kept none (a line
 //! from before, a part of a label) lists what is there now. Nothing is read for them
@@ -40,7 +42,7 @@ pub mod read;
 pub mod taken;
 
 use journal::Journal;
-use kernel::parts::{Cards, Done, Part, Pressing, Then, Verdict};
+use kernel::parts::{Cards, Done, Part, Pressing, Then, Told, Verdict};
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
@@ -62,7 +64,10 @@ pub async fn parts(
     id: &str,
 ) -> Result<Value> {
     let line = studio.channels.inbox.one(who, id).await?;
+    let told = Told { first: line.created, last: line.raised };
     let mut shown = Vec::new();
+    // How many of the cards it lists wait to be decided, of how many, where every part that lists some could be read.
+    let mut counted = Some((0, 0));
     for (tab, part) in kernel::parts::tabbed(line.parts.as_ref().unwrap_or(&Value::Null)) {
         let mut said = match part {
             Part::Links(links) => json!({ "kind": "links", "links": links }),
@@ -114,10 +119,18 @@ pub async fn parts(
                     "fail_to": cards.fail_to, "pass_to": cards.pass_to, "pass_press": cards.pass_press,
                     "reason": cards.reason, "kept": cards.kept.is_some(),
                 });
-                match listed(studio, who, &cards).await {
-                    Ok(listed) => said["cards"] = json!(listed),
+                match listed(studio, who, &cards, told).await {
+                    Ok(listed) => {
+                        let left = listed.iter().filter(|card| card["waits"] == true).count();
+                        said["left"] = json!(left);
+                        counted = counted.map(|(all, of)| (all + left, of + listed.len()));
+                        said["cards"] = json!(listed);
+                    }
                     // Whoever may not read the board is shown none of it, and told why.
-                    Err(refused) => said["refused"] = json!(refused.message),
+                    Err(refused) => {
+                        said["refused"] = json!(refused.message);
+                        counted = None;
+                    }
                 }
                 said
             }
@@ -152,7 +165,9 @@ pub async fn parts(
         }
         shown.push(said);
     }
-    Ok(json!({ "line": line.id, "parts": shown }))
+    // Answered, where it asked about cards and none waits any more.
+    let answered = counted.is_some_and(|(left, of)| of > 0 && left == 0);
+    Ok(json!({ "line": line.id, "parts": shown, "answered": answered }))
 }
 
 /// What a part comes to put beside what it says of itself, or why whoever
@@ -168,9 +183,10 @@ fn read_into(said: &mut Value, read: Result<Value>) {
 }
 
 /// The cards a part lists as the board is now, each as it is shown with
-/// the part: what was said on it since it came there, and whether `who`
+/// the part: what was said on it since it came there, what it was decided
+/// since the line was told and whether it waits to be, and whether `who`
 /// may pass or fail it, with why not.
-async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<Value>> {
+async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> Result<Vec<Value>> {
     who.require("board:read")?;
     let board = &studio.board;
     let mut shown = Vec::new();
@@ -194,6 +210,7 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<V
     for item in items.iter().filter(|item| kept || cards.lists(&item.status, &item.labels)) {
         let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
         let thread = kernel::parts::thread(&lines, &cards.column);
+        let decided = cards.decided(&lines, &item.status, told);
         let pressing = pressing_of(who, item, &lines, None, "");
         let may = match who.require("board:write") {
             Ok(()) => kernel::parts::may(cards, &pressing),
@@ -206,7 +223,14 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<V
         let mut card = json!({
             "id": item.id, "title": item.title, "status": item.status, "assignee": item.assignee,
             "labels": item.labels, "thread": thread, "may": may.is_ok(),
+            "waits": cards.waits(&item.status, &item.labels, decided.as_ref()),
         });
+        if let Some(decided) = decided {
+            card["decided"] = json!({
+                "verdict": decided.verdict.as_str(), "who": decided.who, "actor": decided.actor,
+                "ts": decided.ts, "why": decided.why, "stands": decided.stands,
+            });
+        }
         if let Err(why) = may {
             card["why_not"] = json!(why);
         }
@@ -222,7 +246,7 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<V
 /// A card a part kept that is on its board no longer.
 fn gone(id: &str) -> Value {
     json!({ "id": id, "gone": true, "title": "", "status": "", "assignee": null, "labels": [], "thread": [],
-            "may": false, "why_not": format!("{id} is no longer on the board: it was deleted, or is in the Trash") })
+            "may": false, "waits": false, "why_not": format!("{id} is no longer on the board: it was deleted, or is in the Trash") })
 }
 
 fn pressing_of(

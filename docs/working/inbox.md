@@ -2204,6 +2204,20 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   was moved since the pass looked at it. Nothing is stored on the line.
   `card.approved` is described in `studio`'s `events.rs`; `card` is not in
   `RESERVED_TOPICS` because blueprints emit it.
+- What each card came to is worked out, never stored (`Cards::decided`, `kernel/src/parts/decided.rs`, with
+  cases): from its history since the line was told, so every door counts. `card.approved` is passed, wherever
+  it was pressed. A move out of the column the line found it in is failed where it goes to `fail_to`, with its
+  note as why, and passed where it goes to `pass_to`; any other move decides nothing.
+- The column the line found a card in is the part's. Of a label's part it is the one the card first left since
+  the line was told, or is in still; a card given the label later is the line's from then on (`was` and `now` of
+  `board.item.updated`).
+- Each card carries `decided` (`verdict`, `who`, `actor`, `ts`, `why`, `stands`) and `waits`; the part carries
+  `left`, and the answer `answered`, true once no card waits. A card brought back, or a line told again, keeps the
+  last verdict with `stands` false, and waits again.
+- Whoever draws it shows Pass and Fail where `may` is true and no verdict stands. `may` is only whether the press
+  is allowed, so a verdict can still be changed from a terminal. A card already in `fail_to` (a label's) is not
+  failed: the move would go nowhere and nothing would keep it.
+- A history line is written after the move it is of, so a page reads the parts again on `collection.history`.
 - Three more kinds are read as the reader may read what each is of, saying why
   in place where not (`told::read`): `rows` (a project table's rows by id or
   cell value, chosen by `kernel::rows::read` as `rows.read` does, `saying`

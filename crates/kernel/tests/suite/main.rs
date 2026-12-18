@@ -38,6 +38,7 @@ mod pageaddress;
 mod pagebranches;
 mod pagesettings;
 mod parts;
+mod partsdecided;
 mod partsread;
 mod pinned;
 mod ranked;

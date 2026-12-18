@@ -606,7 +606,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
 | `POST /api/inbox/read` | `inbox:write` | Every line of the inbox is read, notices with the rest, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
 | `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
-| `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now. |
+| `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now: of a card listed, what it was `decided` since the line was told and whether it `waits`; how many are `left`; and whether the line is `answered`. |
 | `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |
 | `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |
 | `POST /api/inbox/conversations/{id}/channel` | `channels:write`, one of it | Makes a conversation a channel: `name`, `workspace` or `project`. |
