@@ -11,7 +11,7 @@ async fn storage_counts_first_where_nothing_was_counted_and_says_each_part_in_pl
     rig.run(&["project", "create", "--bare", "shop"]).await.ok();
     let said = rig.run(&["storage"]).await.ok();
     assert!(said.starts_with("Counted just now, in "), "{said}");
-    for words in ["shop: ", "Your files", "Media", "Versions", "Can be made again", "The Trash"] {
+    for words in ["shop: ", "Your files", "Media", "Versions", "Can likely be made again", "The Trash"] {
         assert!(said.contains(words), "`{words}` in: {said}");
     }
     assert!(said.contains("records, pages and what happened"), "its journal named for what it is: {said}");
@@ -49,4 +49,24 @@ async fn storage_counting_says_its_settings_defaults_and_changes_the_names_count
     let refused = rig.run(&["storage", "counting", "--fresh", "soon"]).await;
     assert!(refused.code != 0 && refused.err.contains("whole number"), "{}", refused.err);
     assert!(rig.run(&["help", "storage"]).await.ok().contains("storage counting [--built NAME,NAME]"));
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_says_a_try_that_could_not_read_everything_and_never_that_nothing_was_counted() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "shop"]).await.ok();
+    let listed: Value = serde_json::from_str(&rig.run(&["project", "list", "--json"]).await.ok()).unwrap();
+    let shop = listed["projects"].as_array().unwrap().iter().find(|one| one["id"] == "shop").unwrap().clone();
+    let locked = std::path::PathBuf::from(shop["path"].as_str().unwrap()).join("locked");
+    std::fs::create_dir_all(&locked).unwrap();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let said = rig.run(&["storage"]).await;
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let said = said.ok();
+    assert!(said.starts_with("Counting now came to no count: "), "what the try came to is said: {said}");
+    assert!(said.contains("A count was tried") && said.contains("could not read everything"), "{said}");
+    assert!(said.contains("could not read ") && said.contains("locked"), "the owner is told which: {said}");
+    assert!(!said.contains("nothing has been counted"), "{said}");
 }

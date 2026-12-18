@@ -59,7 +59,8 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
         return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
     }
     let counted = begun.counted().await?;
-    let mut answered = answer(&app, &who, asked.project.as_deref()).await?;
+    // The answer is the count this ask was answered by, never one another ask kept since.
+    let mut answered = answer_with(&app, &who, asked.project.as_deref(), Some(counted.count)).await?;
     answered["walked"] = json!(counted.walked);
     Ok(Json(answered).into_response())
 }
@@ -104,6 +105,16 @@ async fn opened(app: &App, who: &Principal, project: &str) -> kernel::Result<pro
 }
 
 async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Result<Value> {
+    answer_with(app, who, project, None).await
+}
+
+/// The answer, of `given` where a count was just answered, else of the last kept.
+async fn answer_with(
+    app: &App,
+    who: &Principal,
+    project: Option<&str>,
+    given: Option<Count>,
+) -> kernel::Result<Value> {
     who.require("projects:read")?;
     let listed: Vec<projects::Project> = match project {
         Some(project) => vec![opened(app, who, project).await?],
@@ -111,26 +122,50 @@ async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Re
     };
     let settings = app.weighed.settings().await;
     // A count by other names of build output than the factory's now is no count of what it says.
-    let counted = app.weighed.last().await;
+    let counted = match given {
+        Some(given) => Some(given),
+        None => app.weighed.last().await,
+    };
     let other_names = counted.as_ref().is_some_and(|count| count.built != settings.built);
     let last = counted.filter(|_| !other_names);
-    let projects: Vec<Value> = listed.iter().map(|one| project_said(app, who, one, last.as_ref())).collect();
+    // What is kept from some readers now, where the reader does not read everything anyway.
+    let now = match who.can("admin") {
+        true => None,
+        false => Some(app.weighed.restrictions_now().await?),
+    };
+    let projects: Vec<Value> =
+        listed.iter().map(|one| project_said(app, who, one, last.as_ref(), now.as_ref())).collect();
     let mut answered = json!({
         "counted": last.as_ref().map(|count| json!({ "began": count.began, "ended": count.ended, "took_ms": count.took_ms })),
         "projects": projects,
         "settings": settings_said(&settings),
     });
     let cli = brand::CLI;
-    if other_names {
+    // The last try, where it came to no count after the last one: that it was tried, when and why, never that
+    // nothing was; what it could not read only to whoever manages the factory, whose machine's folders those are.
+    let failed = app.weighed.tried().await.filter(|tried| tried["whole"] == false);
+    if let Some(tried) = &failed {
+        let at = kernel::storage::ago(app.journal.now_ms(), tried["ended"].as_i64().unwrap_or(0));
+        let whose = match who.can("admin") {
+            true => "`tried` says what, and the figures wait on it".to_string(),
+            false => "the figures wait on something only whoever manages the factory can mend".to_string(),
+        };
+        let figures = match &last {
+            Some(last) => format!(
+                "these are from the count before it, {}",
+                kernel::storage::ago(app.journal.now_ms(), last.ended)
+            ),
+            None => "no project has figures until a count reads everything".to_string(),
+        };
+        answered["said"] = json!(format!("a count was tried {at} and {}: {whose}; {figures}", reason(tried)));
+    } else if other_names {
         answered["said"] = json!(format!(
             "the last count took other names as build output than the factory does now: `{cli} storage count` counts again"
         ));
     } else if last.is_none() {
         answered["said"] = json!(format!("nothing has been counted yet: `{cli} storage count` counts it"));
     }
-    // The last try, where it came to no count after the last one: said whole, what it could not read only to
-    // whoever manages the factory, whose machine's folders those are.
-    if let Some(mut tried) = app.weighed.tried().await.filter(|tried| tried["whole"] == false) {
+    if let Some(mut tried) = failed {
         if !who.can("admin")
             && let Some(tried) = tried.as_object_mut()
         {
@@ -148,8 +183,23 @@ async fn answer(app: &App, who: &Principal, project: Option<&str>) -> kernel::Re
     Ok(answered)
 }
 
-/// One project as `who` may read it.
-fn project_said(app: &App, who: &Principal, project: &projects::Project, last: Option<&Count>) -> Value {
+/// Why a try came to no count, in words that name no folder.
+fn reason(tried: &Value) -> String {
+    match tried["unread"].as_array().map(Vec::len) {
+        Some(0) | None => "came to no count".to_string(),
+        Some(1) => "could not read everything (1 folder could not be read)".to_string(),
+        Some(many) => format!("could not read everything ({many} folders could not be read)"),
+    }
+}
+
+/// One project as `who` may read it; `now`, what is kept from some readers now, where `who` does not read all.
+fn project_said(
+    app: &App,
+    who: &Principal,
+    project: &projects::Project,
+    last: Option<&Count>,
+    now: Option<&std::collections::HashMap<String, u64>>,
+) -> Value {
     // The figures of this very project: made when it was, with its folder where it is.
     let figures = last.and_then(|count| Some((count, count.projects.get(&project.id)?)));
     let Some((count, weighed)) = figures.filter(|(_, weighed)| weighed.is_of(project.created, &project.path))
@@ -159,6 +209,17 @@ fn project_said(app: &App, who: &Principal, project: &projects::Project, last: O
             "said": "not counted yet: it was made, or its folder moved, after the last count",
         });
     };
+    // Kept from some readers otherwise since the count: its detail waits for the next, its whole is as it was.
+    if now.is_some_and(|now| now.get(&project.id).copied().unwrap_or_default() != weighed.restricted) {
+        let whole = weighed.whole();
+        return json!({
+            "id": project.id, "name": project.name, "counted": true,
+            "bytes": whole.bytes, "files": whole.files,
+            "changed": app.weighed.changed(&project.id, count),
+            "parts": Part::ALL.iter().map(|part| json!({ "part": part, "says": part.says(), "lines": [] })).collect::<Vec<_>>(),
+            "held": "what some readers may read changed since the count: its detail waits for the next count",
+        });
+    }
     let (lines, kept) = weighed::as_read(weighed, who);
     let mut parts: BTreeMap<Part, Vec<(Line, Tally)>> = BTreeMap::new();
     for (line, tally) in lines {

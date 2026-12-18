@@ -44,8 +44,8 @@ first link, and sorted into one line by where it is (`kernel::storage`).
 | `<data>/attachments/` of its channels | posted in its channels | Media |
 | `.git/` of its folder | earlier versions of its files | Versions |
 | `<data>/journals/<file>` and its log, `<data>/archive/runs/<id>/` | records, pages and what happened | Versions |
-| A folder named in `built` (`target`, `node_modules`, ...) | possible build output, by its folders' names | Can be made again |
-| The same inside a lane | possible build output in lanes | Can be made again |
+| A folder named in `built` (`target`, `node_modules`, ...) | possible build output, by its folders' names | Can likely be made again |
+| The same inside a lane | possible build output in lanes | Can likely be made again |
 | `<data>/trash/<entry>/` of its entries | deleted, kept until its days are out | The Trash |
 
 Whose a thing of the data folder is, and whether it is kept from some
@@ -55,7 +55,7 @@ its own rules: `talk::attachments::whose`, `studio::attaching::whose`,
 `Projects::kept_folders`. Nothing asks a database while the walk runs,
 and no row gives a size.
 
-"Can be made again" is a guess by a folder's name, at any depth, tracked
+"Can likely be made again" is a guess by a folder's name, at any depth, tracked
 by git or not. Its lines say so: possible build output, by its folders'
 names. Nothing is freed by it.
 
@@ -104,11 +104,24 @@ told, not looking* in `docs/architecture.md`.
   whatever the floor; a project made again under its id, or whose folder
   moved, is "not counted yet".
 - **Whole or nothing.** A project's folder that is not there, a folder
-  that cannot be read, or a place that cannot be read makes the try
-  incomplete. Nothing of it is kept; the last count stays with its age,
+  that cannot be listed, an entry of one that cannot be looked at, or a
+  root that cannot be looked at makes the try incomplete: every look that
+  fails is caught, and nothing unread is ever counted as nothing. Nothing of it is kept; the last count stays with its age,
   the try is kept as `tried` with what it could not read, and
   `storage.failed` says so. A folder that went while it was walked (a
   build cleaning its output) is not missed: it is no longer there.
+- **Said as tried.** Where the last try came to no count, the answer says
+  a count was tried, when, and why in words that name no folder, never
+  that nothing was counted. Whoever manages the factory is told which
+  folders (`tried.unread`); everybody else that the figures wait on
+  something only they can mend. A try that failed for another reason is
+  kept and said the same way, with its sentence.
+- **Until then.** While any folder a count must read cannot be read, no
+  project has figures, other than the last whole count's with its age.
+  Figures by project from a try that was not whole are a decision of their
+  own for the owner ([decision 0054](../decisions/0054-storage-figures-by-project-from-a-try-that-was-not-whole.md)).
+- **The floor holds for a failed try too.** A try that came to no count
+  within `floor_seconds` answers again with its reason, and walks nothing.
 - **Cut.** A count under way when the daemon stops ends where it is and
   keeps nothing (`Weighed::cut`); the last stays with its age.
 - **Changed since.** A run that ends marks its project (`follow_runs`,
@@ -122,7 +135,8 @@ told, not looking* in `docs/architecture.md`.
   never followed, so nothing it points to comes in. A root reached by a
   link or another spelling is one folder: each root is walked once, as the
   folder it is, and no walk goes into a folder that is another root (by
-  device and inode; on Windows by its whole path).
+  device and inode; elsewhere by its whole path, as each root is entered
+  and as each folder is passed).
 
 What a count of a large project costs, measured on this machine (WSL2,
 ext4; first walk, then again):
@@ -166,6 +180,15 @@ Who reads what:
   what it is, whether or not they could read it. A line with nothing left
   in it is not listed, and no empty line is. The whole is the same either
   way.
+- **Kept since the count.** A count keeps, for each project, one number of
+  what was kept from some readers then (`kernel::storage::restrictions`:
+  its private folders, and what of it is kept, attached, posted or in the
+  Trash, as the owning crates say). Where it is otherwise now, a reader
+  who does not manage the factory is shown the project's whole and no
+  line, `held` saying the detail waits for the next count.
+- **The answer to a count is that count.** `POST /api/storage/count`
+  answers with the count it was answered by, never one another ask kept
+  since.
 - **The factory's own part and the disks** go to `admin` alone, until the
   owner says a member may see the disk's room left.
 - **`storage.counted`** says when the count began and ended, how long it
@@ -241,6 +264,10 @@ API suite, `weighed.rs`:
 - `two_counts_asked_at_once_at_floor_zero_are_answered_by_one_walk_each_or_by_its_own`
 - `a_count_asked_without_waiting_says_counting_only_where_it_walks`
 - `a_count_is_stamped_when_it_ended_after_what_it_read_and_walked`
+- `a_folder_whose_files_cannot_be_looked_at_makes_the_try_incomplete_and_never_a_count_of_nothing`
+- `a_try_that_failed_says_it_was_tried_and_why_and_never_that_nothing_was_counted`
+  (and the floor answers with it, walking nothing)
+- `what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_is_counted_again`
 
 Command line, `weighing.rs`:
 

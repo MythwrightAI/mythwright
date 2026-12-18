@@ -70,6 +70,8 @@ struct Inner {
     ran: Mutex<HashMap<String, i64>>,
     /// Said as the daemon stops: a walk under way ends and keeps nothing.
     cut: Arc<AtomicBool>,
+    /// What the last try could not read, handed from the walk to what keeps the try.
+    unread: Mutex<Vec<String>>,
 }
 
 /// What a count asked came to: the count, and whether this ask began the walk that made it.
@@ -82,6 +84,8 @@ pub struct Counted {
 pub enum Begun {
     Last(Count),
     Walking(Walking),
+    /// The last try, which came to no count within the floor: why.
+    Tried(String),
 }
 
 /// A walk an ask waits on: begun by it, or under way already.
@@ -95,6 +99,7 @@ impl Begun {
     pub async fn counted(self) -> Result<Counted> {
         let (began, mut ended) = match self {
             Begun::Last(count) => return Ok(Counted { count, walked: false }),
+            Begun::Tried(why) => return Err(Error::conflict(why)),
             Begun::Walking(Walking { began, ended }) => (began, ended),
         };
         let done = ended
@@ -123,6 +128,7 @@ impl Weighed {
             walking: tokio::sync::Mutex::new(None),
             ran: Mutex::default(),
             cut: Arc::default(),
+            unread: Mutex::default(),
         };
         Weighed { inner: Arc::new(inner) }
     }
@@ -199,10 +205,18 @@ impl Weighed {
             return Ok(Begun::Walking(Walking { began: false, ended: ended.clone() }));
         }
         let settings = self.settings().await;
-        if let Some(last) = self.last().await.filter(|last| last.built == settings.built) {
-            let floor = i64::try_from(settings.floor_seconds).unwrap_or(i64::MAX).saturating_mul(1000);
-            if self.inner.journal.now_ms() < last.ended.saturating_add(floor) {
-                return Ok(Begun::Last(last));
+        let floor = i64::try_from(settings.floor_seconds).unwrap_or(i64::MAX).saturating_mul(1000);
+        let now = self.inner.journal.now_ms();
+        let last = self.last().await.filter(|last| last.built == settings.built);
+        if let Some(last) = last.as_ref().filter(|last| now < last.ended.saturating_add(floor)) {
+            return Ok(Begun::Last(last.clone()));
+        }
+        // A try that came to no count within the floor answers too, so that nobody keeps the disk walking.
+        if let Some(tried) = self.tried().await.filter(|tried| tried["whole"] == false) {
+            let ended = tried["ended"].as_i64().unwrap_or(0);
+            if now < ended.saturating_add(floor) {
+                let why = tried["why"].as_str().unwrap_or("the last try to count came to no count");
+                return Ok(Begun::Tried(why.to_string()));
             }
         }
         let (tell, ended) = watch::channel(None);
@@ -215,11 +229,40 @@ impl Weighed {
         Ok(Begun::Walking(Walking { began: true, ended }))
     }
 
-    /// One walk, from the reads before it to the write that keeps what it came to.
+    /// One walk, from the reads before it to the write that keeps what it came to. A try that came to no count, for
+    /// whatever reason but the daemon stopping, is kept as the last try with why, and said (`storage.failed`).
     async fn walk(&self, settings: Settings, by: &str) -> std::result::Result<Count, Failed> {
         let journal = self.inner.journal.clone();
         let began = journal.now_ms();
-        let wrong = |err: Error| Failed::Wrong(err.to_string());
+        let tried = self.attempt(settings, began, by).await;
+        let ended = journal.now_ms();
+        let why = match &tried {
+            Ok(_) | Err(Failed::Cut) => return tried,
+            Err(Failed::Incomplete(why) | Failed::Wrong(why)) => why.clone(),
+        };
+        journal.measure("storage.count", &[], (ended - began) as f64, false);
+        let unread = match &tried {
+            Err(Failed::Incomplete(_)) => self.inner.unread.lock().expect("weighed lock").clone(),
+            _ => Vec::new(),
+        };
+        let kept = json!({ "began": began, "ended": ended, "whole": false, "why": why, "unread": unread })
+            .to_string();
+        let said = json!({ "began": began, "ended": ended, "why": why, "by": by });
+        let source = Source::actor(by.to_string());
+        // Where even this cannot be written, the asker is still told why.
+        let _ = journal
+            .write(move |writing| {
+                put(writing.transaction(), COUNTED, TRIED_KEY, &kept)?;
+                writing.say("storage.failed", source, said)?;
+                Ok(())
+            })
+            .await;
+        tried
+    }
+
+    async fn attempt(&self, settings: Settings, began: i64, by: &str) -> std::result::Result<Count, Failed> {
+        let journal = self.inner.journal.clone();
+        let wrong = |err: Error| Failed::Wrong(format!("the count could not be made: {err}"));
         let mut roots = Vec::new();
         for project in self.inner.projects.list().await.map_err(wrong)? {
             roots.push(Root {
@@ -231,6 +274,7 @@ impl Weighed {
             });
         }
         let known = self.known().await.map_err(wrong)?;
+        let restricted = restricted(&roots, &known);
         let (data, cut) = (self.inner.data.clone(), self.inner.cut.clone());
         let built = settings.built.clone();
         let walked = tokio::task::spawn_blocking(move || {
@@ -248,52 +292,59 @@ impl Weighed {
         // Its time is when it ended, after what it read and walked.
         let ended = journal.now_ms();
         let took_ms = u64::try_from(ended - began).unwrap_or(0);
-        let source = Source::actor(by.to_string());
-        match walked {
-            Ok(mut count) => {
-                (count.began, count.ended, count.took_ms) = (began, ended, took_ms);
-                journal.measure("storage.count", &[], took_ms as f64, true);
-                let text = serde_json::to_string(&count).map_err(|err| Failed::Wrong(err.to_string()))?;
-                let tried = json!({ "began": began, "ended": ended, "whole": true }).to_string();
-                let said = json!({ "began": began, "ended": ended, "took_ms": took_ms, "by": by });
-                journal
-                    .write(move |writing| {
-                        put(writing.transaction(), COUNTED, COUNTED_KEY, &text)?;
-                        put(writing.transaction(), COUNTED, TRIED_KEY, &tried)?;
-                        writing.say("storage.counted", source, said)?;
-                        Ok(())
-                    })
-                    .await
-                    .map_err(wrong)?;
-                Ok(count)
-            }
-            Err(Missed::Cut) => Err(Failed::Cut),
+        let mut count = match walked {
+            Ok(count) => count,
+            Err(Missed::Cut) => return Err(Failed::Cut),
             Err(Missed::Unread(unread)) => {
-                journal.measure("storage.count", &[], took_ms as f64, false);
                 let since = match self.last().await {
-                    Some(last) => format!("the count from {}", kernel::storage::ago(ended, last.ended)),
-                    None => "no count".to_string(),
+                    Some(last) => format!("the count from {} stays", kernel::storage::ago(ended, last.ended)),
+                    None => "there are no figures until a count reads everything".to_string(),
                 };
                 let why = format!(
-                    "the count could not read everything ({} folder{} could not be read), so nothing of it is kept \
-                     and {since} stays: `GET /api/storage` says what, to whoever manages the factory",
+                    "the count could not read everything ({} folder{} could not be read), so nothing of it is kept and \
+                     {since}",
                     unread.len(),
                     if unread.len() == 1 { "" } else { "s" },
                 );
-                let tried =
-                    json!({ "began": began, "ended": ended, "whole": false, "unread": unread }).to_string();
-                let said = json!({ "began": began, "ended": ended, "why": why, "by": by });
-                journal
-                    .write(move |writing| {
-                        put(writing.transaction(), COUNTED, TRIED_KEY, &tried)?;
-                        writing.say("storage.failed", source, said)?;
-                        Ok(())
-                    })
-                    .await
-                    .map_err(wrong)?;
-                Err(Failed::Incomplete(why))
+                *self.inner.unread.lock().expect("weighed lock") = unread;
+                return Err(Failed::Incomplete(why));
             }
+        };
+        (count.began, count.ended, count.took_ms) = (began, ended, took_ms);
+        for (project, weighed) in count.projects.iter_mut() {
+            weighed.restricted = restricted.get(project).copied().unwrap_or_default();
         }
+        journal.measure("storage.count", &[], took_ms as f64, true);
+        let text = serde_json::to_string(&count).map_err(|err| Failed::Wrong(err.to_string()))?;
+        let tried = json!({ "began": began, "ended": ended, "whole": true }).to_string();
+        let said = json!({ "began": began, "ended": ended, "took_ms": took_ms, "by": by });
+        let source = Source::actor(by.to_string());
+        journal
+            .write(move |writing| {
+                put(writing.transaction(), COUNTED, COUNTED_KEY, &text)?;
+                put(writing.transaction(), COUNTED, TRIED_KEY, &tried)?;
+                writing.say("storage.counted", source, said)?;
+                Ok(())
+            })
+            .await
+            .map_err(wrong)?;
+        Ok(count)
+    }
+
+    /// What is kept from some readers in each project now, as the owning crates say it: to hold back the detail
+    /// of a count where it was otherwise when counted.
+    pub async fn restrictions_now(&self) -> Result<HashMap<String, u64>> {
+        let mut roots = Vec::new();
+        for project in self.inner.projects.list().await? {
+            roots.push(Root {
+                place: PathBuf::new(),
+                dir: PathBuf::new(),
+                made: project.created,
+                private: self.inner.projects.kept_folders(&project.id),
+                id: project.id,
+            });
+        }
+        Ok(restricted(&roots, &self.known().await?))
     }
 
     /// Whose each thing of the data folder is, said in bulk by the crates that keep them, before the walk.
@@ -352,6 +403,24 @@ fn put(connection: &rusqlite::Connection, namespace: &str, key: &str, text: &str
          ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value",
         [namespace, key, text],
     )
+}
+
+/// What is kept from some readers in each project, by the private folders and the kept things the owning crates said.
+fn restricted(roots: &[Root], known: &Known) -> HashMap<String, u64> {
+    let mut kept: HashMap<&str, Vec<&str>> = HashMap::new();
+    let things = known.attached.values().map(|(whose, _)| whose).chain(known.trashed.values());
+    for whose in things.filter(|whose| whose.kept) {
+        if let Some(project) = &whose.project {
+            kept.entry(project.as_str()).or_default().push(whose.id.as_str());
+        }
+    }
+    roots
+        .iter()
+        .map(|root| {
+            let ids = kept.get(root.id.as_str()).cloned().unwrap_or_default();
+            (root.id.clone(), kernel::storage::restrictions(root.private.iter().map(String::as_str), ids))
+        })
+        .collect()
 }
 
 /// Each project's lines as `who` may read them: every line whole to whoever manages the factory; to anybody

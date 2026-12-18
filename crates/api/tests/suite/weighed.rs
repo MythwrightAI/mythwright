@@ -94,7 +94,7 @@ async fn a_count_walks_every_project_once_and_says_each_part_in_the_owners_words
     let (was, shop) = (project(&before, "shop"), project(&said, "shop"));
     let parts: Vec<&str> =
         shop["parts"].as_array().unwrap().iter().map(|one| one["says"].as_str().unwrap()).collect();
-    assert_eq!(parts, ["Your files", "Media", "Versions", "Can be made again", "The Trash"]);
+    assert_eq!(parts, ["Your files", "Media", "Versions", "Can likely be made again", "The Trash"]);
     // Each file written is one more file of its line, and of no other.
     let more = |part: &str, name: &str| line(shop, part, name).0 - line(was, part, name).0;
     assert_eq!(more("files", "folder"), 1, "the plan alone: {shop}");
@@ -437,6 +437,11 @@ async fn two_counts_asked_at_once_at_floor_zero_are_answered_by_one_walk_each_or
     let distinct: std::collections::BTreeSet<String> =
         [&one, &two].iter().map(|said| said["counted"].to_string()).collect();
     assert_eq!(distinct.len(), walked, "an answer is the walk it waited for, or its own: {one} {two}");
+    // An answer that walked is the very count it walked, as its event says it.
+    for said in [&one, &two].iter().filter(|said| said["walked"] == true) {
+        let ended = said["counted"]["ended"].clone();
+        rig.event("storage.counted", |event| event.data["ended"] == ended).await;
+    }
     let kept = rig.read("/api/storage").await["counted"].clone();
     let latest =
         [&one, &two].iter().map(|said| said["counted"].clone()).max_by_key(|c| c["ended"].as_i64()).unwrap();
@@ -477,4 +482,77 @@ async fn a_count_is_stamped_when_it_ended_after_what_it_read_and_walked() {
     );
     assert!(asked <= began && began <= ended && ended <= answered, "{asked} {began} {ended} {answered}");
     assert_eq!(ended - began, took, "what it took is from its beginning to its end: {counted}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_folder_whose_files_cannot_be_looked_at_makes_the_try_incomplete_and_never_a_count_of_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = Rig::new().await;
+    let at = shop(&rig).await;
+    floor(&rig, 0).await;
+    write(&at, "closed/plan.md", 8_000);
+    let first = counted(&rig, &rig.token).await;
+    // Listed, but nothing in it may be looked at: its files are there, and what they hold is not known.
+    std::fs::set_permissions(at.join("closed"), std::fs::Permissions::from_mode(0o644)).unwrap();
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    std::fs::set_permissions(at.join("closed"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(status, StatusCode::CONFLICT, "not a count with the folder as nothing: {said}");
+    let after = rig.read("/api/storage").await;
+    assert_eq!(after["counted"], first["counted"], "{after}");
+    assert!(after["tried"]["unread"].to_string().contains("closed"), "{after}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_try_that_failed_says_it_was_tried_and_why_and_never_that_nothing_was_counted() {
+    use std::os::unix::fs::PermissionsExt;
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let at = std::path::PathBuf::from(rig.read("/api/projects/a").await["path"].as_str().unwrap());
+    write(&at, "locked/plan.md", 5_000);
+    std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o000)).unwrap();
+    let (status, _) = rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let owners = rig.read("/api/storage").await;
+    let said = owners["said"].as_str().unwrap();
+    assert!(!said.contains("nothing has been counted"), "{owners}");
+    assert!(said.contains("tried") && said.contains("could not read"), "{owners}");
+    assert!(owners["tried"]["unread"].to_string().contains("locked"), "the owner is told which: {owners}");
+
+    let (_, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
+    let said = hers["said"].as_str().unwrap();
+    assert!(said.contains("only whoever manages the factory can mend"), "{hers}");
+    assert!(!hers.to_string().contains("locked"), "where is the machine's, not hers: {hers}");
+
+    // Asked again within the floor, the try that failed answers, and nothing walks.
+    let tries = rig.count_of("storage.failed").await;
+    let (status, _) = rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    std::fs::set_permissions(at.join("locked"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(rig.count_of("storage.failed").await, tries, "no second walk within the floor");
+}
+
+#[tokio::test]
+async fn what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_is_counted_again() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let made = json!({ "name": "a-talk", "project": "a" });
+    let channel = rig.send("/api/channels", made).await["id"].as_str().unwrap().to_string();
+    let to = format!("{}/api/channels/{channel}/attachments?name=plan.pdf", rig.url);
+    let sent = crate::client().post(to).bearer_auth(&rig.token).body(vec![1u8; 9_000]);
+    assert!(sent.send().await.unwrap().status().is_success());
+    counted(&rig, &rig.token).await;
+    let (_, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
+    assert_eq!(line(project(&hers, "a"), "media", "posted").0, 1, "open when counted: {hers}");
+
+    rig.send(&format!("/api/channels/{channel}/keep"), json!({})).await;
+    let (_, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
+    let a = project(&hers, "a");
+    assert!(listed(a, "media", "posted").is_none(), "kept since: not shown in its line: {a}");
+    assert!(a["held"].as_str().unwrap().contains("since the count"), "{a}");
+    let owners = rig.read("/api/storage").await;
+    assert_eq!(line(project(&owners, "a"), "media", "posted").0, 1, "whoever manages the factory reads it");
 }

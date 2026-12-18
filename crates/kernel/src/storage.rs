@@ -112,7 +112,7 @@ impl Part {
             Part::Files => "Your files",
             Part::Media => "Media",
             Part::Versions => "Versions",
-            Part::MadeAgain => "Can be made again",
+            Part::MadeAgain => "Can likely be made again",
             Part::Trash => "The Trash",
         }
     }
@@ -225,6 +225,10 @@ pub struct Weighed {
     pub made: i64,
     #[serde(default)]
     pub folder: String,
+    /// What was kept from some readers as it was counted ([`restrictions`]): where it is otherwise now, what the
+    /// count put in a line may since be kept from a reader, and its detail waits for the next count.
+    #[serde(default)]
+    pub restricted: u64,
     pub lines: BTreeMap<Line, Tally>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub kept: BTreeMap<Line, Tally>,
@@ -285,6 +289,27 @@ impl Whose {
         let project = project.filter(|project| !project.is_empty() && project != crate::place::FACTORY);
         Whose { id, project, kept }
     }
+}
+
+/// What is kept from some readers in a project, as one number that is the same wherever it is worked out: its
+/// private folders and the ids of what of it is kept (attached, posted, in the Trash), each in any order.
+pub fn restrictions<'a>(
+    folders: impl IntoIterator<Item = &'a str>,
+    kept: impl IntoIterator<Item = &'a str>,
+) -> u64 {
+    let mut folders: Vec<&str> = folders.into_iter().collect();
+    let mut kept: Vec<&str> = kept.into_iter().collect();
+    folders.sort_unstable();
+    kept.sort_unstable();
+    // FNV-1a, written here so that it says the same across builds and starts, as a kept count needs.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for word in folders.iter().chain([&"\u{1}"]).chain(kept.iter()) {
+        for byte in word.bytes().chain([0]) {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    hash
 }
 
 /// Which line a file of a project's folder is counted in, by its path from the top of the folder (`/` between

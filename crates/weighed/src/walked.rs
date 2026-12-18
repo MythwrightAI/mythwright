@@ -82,8 +82,9 @@ struct Walk<'a> {
     roots: HashSet<Same>,
     /// The same by whole path, where the system has no number for a folder.
     whole: HashSet<PathBuf>,
-    /// Roots already walked, so that one reached twice is walked once.
+    /// Roots already walked, so that one reached twice is walked once; by whole path where the system has no number.
     walked: HashSet<Same>,
+    walked_whole: HashSet<PathBuf>,
     unread: Vec<String>,
 }
 
@@ -99,6 +100,7 @@ pub(crate) fn count(asked: &Asked<'_>) -> Result<Count, Missed> {
         roots: HashSet::new(),
         whole: HashSet::new(),
         walked: HashSet::new(),
+        walked_whole: HashSet::new(),
         unread: Vec::new(),
     };
     let data = asked.data.to_path_buf();
@@ -189,10 +191,13 @@ impl Walk<'_> {
     /// A root as the folder it is: to be walked the first time it is reached, and not again under another path.
     fn root(&mut self, path: &Path) -> Reached {
         match kernel::whole::whole(path) {
-            Ok(whole) if whole.is_dir() => match same_of(&whole) {
-                Some(same) if !self.walked.insert(same) => Reached::Walked,
-                _ => Reached::Walk(whole),
-            },
+            Ok(whole) if whole.is_dir() => {
+                let first = match same_of(&whole) {
+                    Some(same) => self.walked.insert(same),
+                    None => self.walked_whole.insert(whole.clone()),
+                };
+                if first { Reached::Walk(whole) } else { Reached::Walked }
+            }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Reached::Absent,
             _ => Reached::Unreadable,
         }
@@ -207,7 +212,10 @@ impl Walk<'_> {
 
     /// Walks `root`, telling `found` of each file once, and says how many bytes were found.
     fn walk(&mut self, root: &Path, found: &mut Found<'_>) -> u64 {
-        let Ok(top) = std::fs::metadata(root) else { return 0 };
+        let Ok(top) = std::fs::metadata(root) else {
+            self.unread.push(root.display().to_string());
+            return 0;
+        };
         let device = device_of(&top);
         let mut total = 0;
         let mut pending: Vec<(PathBuf, String)> = vec![(root.to_path_buf(), String::new())];
@@ -224,8 +232,21 @@ impl Walk<'_> {
                     continue;
                 }
             };
-            for item in listing.flatten() {
-                let Ok(meta) = item.metadata() else { continue };
+            // Every look that fails is kept with where it was: nothing unread is counted as nothing.
+            for item in listing {
+                let Ok(item) = item else {
+                    self.missed(&dir);
+                    continue;
+                };
+                let meta = match item.metadata() {
+                    Ok(meta) => meta,
+                    // Gone since it was listed: nothing of it is there to count.
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
+                    Err(_) => {
+                        self.missed(&dir);
+                        continue;
+                    }
+                };
                 let name = item.file_name().to_string_lossy().into_owned();
                 let path = if under.is_empty() { name } else { format!("{under}/{name}") };
                 if meta.is_dir() {
@@ -250,6 +271,14 @@ impl Walk<'_> {
             }
         }
         total
+    }
+
+    /// A folder something in which could not be looked at, said once however much in it could not.
+    fn missed(&mut self, dir: &Path) {
+        let said = dir.display().to_string();
+        if self.unread.last() != Some(&said) {
+            self.unread.push(said);
+        }
     }
 
     fn first_time(&mut self, meta: &std::fs::Metadata) -> bool {

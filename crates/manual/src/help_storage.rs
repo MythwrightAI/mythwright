@@ -13,8 +13,8 @@ Storage: `{cli} storage` says what each project you open takes on disk, in five
 parts: your files (with the cards' own copies in lanes as a line of
 their own), media, versions (its repository's history, and its records,
 pages and what happened), what can be made again, and the Trash. Each
-byte is counted once and in one part; Can be made again is possible
-build output, a guess by its folders' names.
+byte is counted once and in one part; Can likely be made again is
+possible build output, a guess by its folders' names.
 
 What is counted is walked when somebody asks, never on a timer. It
 says when it was counted, and whether work has run in a project since.
@@ -22,7 +22,9 @@ says when it was counted, and whether work has run in a project since.
 factory says a count is fresh for; `{cli} storage count` counts now. A
 count asked within the floor of the last is answered by the last, and
 one asked while another walks by that one. A try that could not read
-everything keeps nothing: the last count stays, and it says so.
+everything keeps nothing: the last count stays, and it says so. While
+any folder a count must read cannot be read, no project has figures but
+the last whole count's; whoever manages the factory is told which.
 
 What of a project is kept from some readers (a private table's, a folder
 a table keeps private, a channel kept to its members) is said once, as

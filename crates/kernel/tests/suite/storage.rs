@@ -1,7 +1,9 @@
 //! What a factory takes on disk, as plain values (`kernel::storage`): which line a file of a project's folder is
 //! counted in, the parts lines are shown under, the settings a count is held to, and bytes and ages in words.
 
-use kernel::storage::{BUILT, Line, Part, Settings, Tally, Weighed, ago, bytes, is_media, sorted};
+use kernel::storage::{
+    BUILT, Line, Part, Settings, Tally, Weighed, ago, bytes, is_media, restrictions, sorted,
+};
 
 fn built() -> Vec<String> {
     BUILT.iter().map(|name| name.to_string()).collect()
@@ -70,7 +72,7 @@ fn every_line_of_a_project_is_in_one_of_the_owners_five_parts_and_the_factorys_o
         assert_eq!(line.part(), None, "{line:?} is the factory's own");
     }
     let said: Vec<&str> = Part::ALL.iter().map(|part| part.says()).collect();
-    assert_eq!(said, ["Your files", "Media", "Versions", "Can be made again", "The Trash"]);
+    assert_eq!(said, ["Your files", "Media", "Versions", "Can likely be made again", "The Trash"]);
 }
 
 #[test]
@@ -135,4 +137,15 @@ fn a_picture_video_sound_or_model_is_media_by_its_name() {
     for name in ["a.md", "a.rs", "a.pdf", "Makefile", "a.json"] {
         assert!(!is_media(name), "{name}");
     }
+}
+
+#[test]
+fn what_is_kept_from_some_readers_is_one_number_whatever_the_order_and_another_where_anything_of_it_changed()
+{
+    let one = restrictions(["notes", "private"], ["att_1", "ratt_2"]);
+    assert_eq!(one, restrictions(["private", "notes"], ["ratt_2", "att_1"]), "in any order");
+    assert_ne!(one, restrictions(["notes", "private"], ["att_1"]), "a thing no longer kept");
+    assert_ne!(one, restrictions(["notes"], ["att_1", "ratt_2"]), "a folder no longer private");
+    assert_ne!(restrictions(["a"], []), restrictions([], ["a"]), "a folder is not an id");
+    assert_eq!(restrictions([], []), restrictions(Vec::<&str>::new(), Vec::<&str>::new()));
 }

@@ -32,7 +32,11 @@ pub async fn storage(client: &Client, args: &Args) -> Result<(), String> {
                 // A try that could not read everything keeps the last count, which is said with what was missed.
                 match client.post("/api/storage/count", json!({ "project": project })).await {
                     Ok(counted) => said = counted,
-                    Err(_) => said = client.get(&at).await?,
+                    // Said, never swallowed: what the try came to, then what there is to show.
+                    Err(why) => {
+                        said = client.get(&at).await?;
+                        said["asked"] = json!(why);
+                    }
                 }
             }
             show(client, &said, || said_whole(&said));
@@ -88,20 +92,22 @@ fn bytes(value: &Value) -> String {
 /// Everything the answer says, as a person reads it.
 fn said_whole(said: &Value) -> String {
     let mut out: Vec<String> = Vec::new();
-    match said["counted"].as_object() {
-        None => out.push(text(said, "said").to_string()),
-        Some(counted) => {
-            let ended = counted["ended"].as_i64().unwrap_or(0);
-            let took = counted["took_ms"].as_u64().unwrap_or(0) as f64 / 1000.0;
-            out.push(format!("Counted {}, in {took:.2} s.", kernel::storage::ago(now(), ended)));
+    if let Some(asked) = said["asked"].as_str() {
+        out.push(format!("Counting now came to no count: {asked}"));
+    }
+    if let Some(counted) = said["counted"].as_object() {
+        let ended = counted["ended"].as_i64().unwrap_or(0);
+        let took = counted["took_ms"].as_u64().unwrap_or(0) as f64 / 1000.0;
+        out.push(format!("Counted {}, in {took:.2} s.", kernel::storage::ago(now(), ended)));
+    }
+    if let Some(words) = said["said"].as_str() {
+        let mut words = words.to_string();
+        if let Some(first) = words.get(..1) {
+            words.replace_range(..1, &first.to_uppercase());
         }
+        out.push(format!("{words}."));
     }
     if let Some(tried) = said["tried"].as_object() {
-        let at = tried.get("ended").and_then(Value::as_i64).unwrap_or(0);
-        out.push(format!(
-            "The last try to count, {}, could not read everything, so nothing of it was kept.",
-            kernel::storage::ago(now(), at)
-        ));
         for folder in tried.get("unread").map(list).unwrap_or_default() {
             out.push(format!("  could not read {}", folder.as_str().unwrap_or_default()));
         }
@@ -122,6 +128,10 @@ fn said_whole(said: &Value) -> String {
         out.push(String::new());
         if project["counted"] != true {
             out.push(format!("{}: {}", text(project, "id"), text(project, "said")));
+            continue;
+        }
+        if let Some(held) = project["held"].as_str() {
+            out.push(format!("{}: {} ({held})", text(project, "id"), bytes(&project["bytes"])));
             continue;
         }
         let changed = match project["changed"].as_bool() {

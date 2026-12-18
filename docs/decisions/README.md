@@ -119,3 +119,4 @@ index lists every entry with its status and date.
 | [0050](0050-mythwright-ships-no-client.md) | Mythwright ships no client: the command line and the API are its doors | accepted | 2026-12-17 |
 | [0051](0051-a-command-is-defined-once-and-said-in-a-channel-only-where-marked.md) | A command is defined once for both doors, and said in a channel only where it is marked | accepted | 2026-12-17 |
 | [0053](0053-storage-is-counted-when-asked-and-freeing-is-held.md) | Storage is counted when asked, and freeing space is held | proposed | 2026-12-18 |
+| [0054](0054-storage-figures-by-project-from-a-try-that-was-not-whole.md) | Storage's figures by project, from a try that could not read everything | proposed | 2026-12-18 |
