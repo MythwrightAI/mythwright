@@ -236,6 +236,10 @@ async fn a_page_that_is_attached_is_shown_as_a_view_held_in_a_box_of_its_own() {
         body.contains(&format!("id=\"{}\"", chart["id"].as_str().unwrap())),
         "the start says which view is speaking"
     );
+    assert!(
+        body.contains("escape:true"),
+        "and that Escape was pressed in it, which closes what it fills: {body}"
+    );
     let ((status, ..), _) = get(view, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 

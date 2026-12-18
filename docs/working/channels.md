@@ -1280,12 +1280,17 @@ value said as `null` (`usual`) is said no more.
   N" and Save, stepped by the buttons at its sides, the arrow keys, Home and
   End, a swipe or a trackpad scrolled sideways, and the strip at its foot; a
   log or a text read in place as a channel's file is peeked at (`PeekBody`,
-  its first 256 KB). A page's pictures open in the same viewer, among the
+  its first 256 KB). A text and a table have the window's whole width, what steps at the ends of
+  the strip, and a text's long lines are wrapped unless Wrap in the head is
+  let go (card 1684). A page attached plays (card 1680,
+  `views/attachedpage.tsx`) in the box a channel shows one in, by the keys
+  of a page's visual (`visuals.md`), with Full screen and its Source in the
+  head; a hand-back's pictures open in the same viewer. A page's pictures open in the same viewer, among the
   page's: one in a reply pressed, one in its text by Open in the bar of the
   picture chosen in its editor (`views/pictured.tsx`, `write/pictured.ts`).
   A card's comments draw no pictures (their words are drawn as words). Escape in it closes it and leaves the drawer under it. Tests:
   `attaching.rs` (studio), `recordfiles.rs`, `snapshots.rs`, `records.rs`,
-  `docsed.rs`, the classic client's `scripts/attached.mjs`, the classic client's `scripts/carousel.mjs`.
+  `docsed.rs`, the classic client's `scripts/attached.mjs`, `carousel.mjs`, `widetext.mjs` and `attachedpage.mjs`.
 
 ## A channel's documents
 
