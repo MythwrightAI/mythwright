@@ -50,7 +50,7 @@ mod abreast {
     mod rounded;
     mod seated;
     mod segmented;
-    pub(crate) mod selfsynced;
+    mod selfsynced;
     pub mod simulated;
     mod slowing;
     mod synced;
@@ -60,7 +60,7 @@ mod abreast {
     mod telling;
     mod triggering;
 }
-use abreast::{agentrequests, connected, replied, selfsynced, simulated};
+use abreast::{agentrequests, connected, replied, simulated};
 mod about;
 mod accepted;
 mod access;
@@ -502,7 +502,6 @@ mod stores;
 mod streamed;
 mod studiomoved;
 mod styled;
-mod syncedraced;
 mod sysresources;
 mod tableblocks;
 mod tablemade;

@@ -1294,7 +1294,8 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
 - No table step. API suite `selfsynced.rs` (every hour, Pause and Resume,
   an hour missed while stopped; at a time of day, two missed while
   stopped; a burst, one more after a round under way; a watched file
-  changed while stopped; Edit and what is refused; the daemon stopped at
+  changed before it is followed, while paused and while stopped; Edit and
+  what is refused; the daemon stopped at
   each place of a round at its time of day and of one as the file
   changes), studio suite `contracts.rs` (`typed::when`), client
   `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.

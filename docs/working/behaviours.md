@@ -3716,8 +3716,8 @@ a round with `first` (`sync.begin`: begun only where the file is other
 than the last round read, and not said to be late). 1 is answered by what
 ships now (`behaviours::WAS`): an instance of 1 is already active and
 following, follows again on `system.started` as 2 does, and never hears
-its first moment again. **The race** (`syncedraced.rs`, 1 as it last
-shipped kept as `raced/synced1.js`): a file connected and written at once,
+its first moment again. **The race** (run as 2 was built, 1 as it last
+shipped loaded as the factory's own): a file connected and written at once,
 written once it is followed, written while paused and resumed, and written
 while the factory was stopped. 2 began a round for each, each `synced`;
 1 began none for the first and the third, its rounds the same as 2's
@@ -3726,6 +3726,15 @@ stopped. Crowded 40 at once on two processors, 0 failed. The tests:
 `selfsynced`'s file written as its following begins (on 1, 2 failed of
 80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
 of 80 on 2).
+
+The race is no longer in the suite (card 1163): this is its record. It
+took each part to be over once nothing had been said for 400 ms with no
+run under way, a guess at the machine and nothing the factory says. It
+failed once, with a journal for each project: 2's first part was read
+with no round begun. It did not fail again in 168 runs crowded harder.
+Nothing ships 1, and `selfsynced` holds 2 to each part, waiting on what
+the factory says: written before it is followed, once it is followed,
+while its pipeline is paused, and while the factory is stopped.
 
 ## As built: processes named for what they do, and keepers (card 901)
 
@@ -3763,8 +3772,8 @@ begun under 2 to what 2 decided. **Not raced**: given the same row, 3
 decides what 2 did, step for step, and only the words it is handed
 differ; a 2 cannot be handed `row` (a setting it does not name is
 refused), so there is no same work to race them on. The race of 2
-against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
-still holds.
+against 1, while it was in the suite, handed 1 its row as 3's keeper
+hands it, and held.
 
 ### A table kept to its last days (card 887)
 

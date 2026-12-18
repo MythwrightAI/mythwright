@@ -4,8 +4,10 @@
 //! round at a time of day, and one that came while the factory was stopped
 //! begun once as it starts, saying so; a file followed, read once a burst
 //! of writing settles, one more round after a round under way however
-//! often it changed, and one changed while the factory was stopped read as
-//! it starts; when it syncs changed by Edit; and what is refused. With the
+//! often it changed, one changed before it was followed or while its
+//! pipeline was paused read as the following begins, and one changed while
+//! the factory was stopped read as it starts; when it syncs changed by
+//! Edit; and what is refused. With the
 //! daemon stopped at each place of a round on a timer and as the file
 //! changes.
 
@@ -27,15 +29,15 @@ Edsger,edsger@example.com,02/12/2026,pro,72
 ";
 
 /// Ada older, Barbara new: a round adds one and changes one.
-pub(crate) fn changed_customers() -> String {
+fn changed_customers() -> String {
     format!("{}Barbara,barbara@example.com,03/12/2026,free,51\n", CUSTOMERS.replace("pro,36", "pro,40"))
 }
 
 const HOUR: Duration = Duration::from_secs(3600);
-pub(crate) const SETTLE: Duration = sources::timed::SETTLE;
+const SETTLE: Duration = sources::timed::SETTLE;
 
 /// A factory on a clock the test moves, with a project whose file is to be connected and an agent that proposes.
-pub(crate) async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>>) -> (Rig, ManualClock) {
+async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>>) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let mut dir = None;
@@ -56,17 +58,17 @@ pub(crate) async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>
 }
 
 /// The project's folder, read while its daemon runs.
-pub(crate) fn folder(rig: &Rig) -> std::path::PathBuf {
+fn folder(rig: &Rig) -> std::path::PathBuf {
     rig.node().app.studio.projects.dir_of("shop").unwrap()
 }
 
 /// The file written whole, in one go, as a program that saves it does.
-pub(crate) fn write(rig: &Rig, text: &str) {
+fn write(rig: &Rig, text: &str) {
     write_in(&folder(rig), text);
 }
 
 /// The same in the project's `folder`, where its daemon may be away.
-pub(crate) fn write_in(folder: &std::path::Path, text: &str) {
+fn write_in(folder: &std::path::Path, text: &str) {
     let dir = folder.join("data");
     std::fs::create_dir_all(&dir).unwrap();
     let writing = dir.join(".customers.csv.new");
@@ -75,7 +77,7 @@ pub(crate) fn write_in(folder: &std::path::Path, text: &str) {
 }
 
 /// The file connected, kept in sync `when`, its proposal approved as it is, and loaded.
-pub(crate) async fn connected(rig: &Rig, when: &str) {
+async fn connected(rig: &Rig, when: &str) {
     let body = json!({ "project": "shop", "path": "data/customers.csv", "sync": true, "when": when });
     let id = rig.send("/api/connect", body).await["instance"].as_str().unwrap().to_string();
     waiting(rig, &id).await;
@@ -158,6 +160,14 @@ async fn set(rig: &Rig, text: &str) {
     assert_eq!(status, StatusCode::OK, "{said}");
 }
 
+/// The pipeline paused (`on` false) or resumed, as Pause and Resume do.
+async fn turned(rig: &Rig, on: bool) {
+    let (status, said) = rig
+        .call(Method::PUT, "/api/fills/shop/Clients/on", Some(&rig.token), Some(json!({ "on": on })))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+}
+
 /// Writes the file, moving the clock past each while it waits to be quiet,
 /// until its change is said: the event that says so.
 async fn changed(rig: &Rig, clock: &ManualClock, text: &str) -> Arc<Event> {
@@ -233,19 +243,13 @@ async fn a_file_kept_in_sync_every_hour_is_synced_each_hour_as_whoever_set_it_un
 
     // Paused, its timer is stopped and nothing says when it next syncs; resumed, it waits an hour from then.
     timer(&rig, mark).await;
-    let (status, _) = rig
-        .call(Method::PUT, "/api/fills/shop/Clients/on", Some(&rig.token), Some(json!({ "on": false })))
-        .await;
-    assert_eq!(status, StatusCode::OK);
+    turned(&rig, false).await;
     let paused = pipeline(&rig).await;
     assert!(paused["next"].is_null(), "{paused}");
     let timers = rig.read("/api/processes?project=shop&live=true").await.to_string();
     assert!(!timers.contains("std/later"), "{timers}");
     let mark = rig.mark();
-    let (status, _) = rig
-        .call(Method::PUT, "/api/fills/shop/Clients/on", Some(&rig.token), Some(json!({ "on": true })))
-        .await;
-    assert_eq!(status, StatusCode::OK);
+    turned(&rig, true).await;
     let wakes = timer(&rig, mark).await;
     assert_eq!(wakes, kernel::Clock::now_ms(&clock) + 3_600_000);
     assert_eq!(rounds(&rig).await, 2);
@@ -474,8 +478,50 @@ async fn a_file_followed_changed_before_its_following_began_is_synced_as_it_begi
     let mark = rig.mark();
     write(&rig, &changed_customers());
     let came = first_round(&rig, &clock, mark).await;
-    assert_eq!((came["came"].as_str(), came["added"].as_u64()), (Some("synced"), Some(1)), "{came}");
+    assert_eq!(
+        (came["came"].as_str(), came["began"].as_str(), came["added"].as_u64(), came["changed"].as_u64()),
+        (Some("synced"), Some("watch"), Some(1), Some(1)),
+        "{came}"
+    );
     assert_eq!(ada(&rig).await, [json!(40)]);
+}
+
+#[tokio::test]
+async fn a_file_followed_written_while_its_pipeline_is_paused_is_synced_once_as_it_is_resumed() {
+    // Paused, what synced the file is stopped and lets it go: a change then is said by nobody. Resumed, what syncs it
+    // is another, which follows the file from its own first moment and finds it other than the last round read. 1
+    // followed it in a step of its first run and took the file as it then was, so it began no round until the file
+    // changed again (card 891, whose race of 2 against 1 is written down in behaviours.md).
+    let (rig, clock) = shop("api-selfsynced-paused", None).await;
+    let mark = rig.mark();
+    connected(&rig, "watch").await;
+    followed(&rig, mark).await;
+    let mark = rig.mark();
+    changed(&rig, &clock, &changed_customers()).await;
+    round_after(&rig, mark).await;
+
+    // Paused: what synced it says it is over only once it has let the file go, so nothing hears what is written next.
+    let mark = rig.mark();
+    turned(&rig, false).await;
+    rig.event("instance.finished", move |event: &Event| {
+        event.seq > mark && event.data["key"].as_str().is_some_and(|key| key.starts_with("synced-"))
+    })
+    .await;
+    write(&rig, &changed_customers().replace("pro,40", "pro,42"));
+
+    let mark = rig.mark();
+    turned(&rig, true).await;
+    let came = first_round(&rig, &clock, mark).await;
+    assert_eq!(
+        (came["came"].as_str(), came["began"].as_str(), came["added"].as_u64(), came["changed"].as_u64()),
+        (Some("synced"), Some("watch"), Some(0), Some(1)),
+        "{came}"
+    );
+    assert!(came["late"].as_str().unwrap_or_default().is_empty(), "nothing late: {came}");
+    // One round and no more, once what follows the file now has done all it does as it is first there.
+    followed(&rig, mark).await;
+    assert_eq!(rounds(&rig).await, 2, "a round for the change it heard, and one as it was resumed");
+    assert_eq!(ada(&rig).await, [json!(42)]);
 }
 
 #[tokio::test]
