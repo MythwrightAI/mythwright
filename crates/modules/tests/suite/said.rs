@@ -192,3 +192,20 @@ fn a_kind_is_said_by_a_word_or_by_a_files_ending() {
         assert_eq!(modules::kind_of_file(file), kind, "{file}");
     }
 }
+
+#[test]
+fn what_is_heard_may_be_its_own_trees_alone_and_never_that_and_from_outside_at_once() {
+    // A word another part of what it was started with tells it: taken from its tree, and from nobody else who may
+    // say the topic (card 1645).
+    let heard =
+        |entry: Value| modules::said::meta(&json!({ "name": "stage", "version": "1", "hears": [entry] }));
+    let meta = heard(json!({ "name": "go", "on": "place.given", "scope": "tree" })).unwrap();
+    assert_eq!((meta.hears[0].scope.as_deref(), meta.hears[0].outside), (Some("tree"), false));
+    assert_eq!(modules::said::meta(&modules::said::meta_json(&meta)).unwrap(), meta);
+    // Nothing said from outside is of its tree: said both, it would hear nothing and tell nobody.
+    let why = heard(json!({ "on": "place.given", "scope": "tree", "outside": true })).unwrap_err();
+    assert!(why.contains("`place.given`") && why.contains("say one of the two"), "{why}");
+    // A scope that is none is still refused, and the refusal names this one among those there are.
+    let why = heard(json!({ "on": "place.given", "scope": "kin" })).unwrap_err();
+    assert!(why.ends_with("one is project, fleet, own, target, tree"), "{why}");
+}

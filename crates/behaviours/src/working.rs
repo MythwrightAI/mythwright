@@ -51,7 +51,7 @@ fn heard_by() -> Vec<Handler> {
         handler("added", "board.item.created", json!({ "project": project, "status": column })),
         handler("first", "instance.active", json!({})).own(),
         handler("staffed", "fleet.arranged", json!({ "project": project })),
-        handler("listening", "pool.listening", json!({ "pool": "${params.pool}" })),
+        handler("listening", "pool.listening", json!({ "pool": "${params.pool}" })).tree(),
         handler("took", "instance.active", json!({})).own(),
         handler("begun", "stage.due", json!({ "project": project, "stage": column })),
         handler("pressed", "board.item.pressed", json!({ "project": project, "status": column })),
@@ -63,7 +63,9 @@ fn heard_by() -> Vec<Handler> {
         ),
         handler("tidying", "stage.tidy", json!({ "project": project })),
         handler("unboarded", "board.item.removed", json!({ "project": project })),
-        handler("go", "pool.granted", json!({ "pool": "${params.pool}" })).by("${event.data.as}"),
+        // A place is given by the stage's pool, or by the stage itself where it has none: both of its tree,
+        // and nobody else's word that one was given is taken (card 1645).
+        handler("go", "pool.granted", json!({ "pool": "${params.pool}" })).tree().by("${event.data.as}"),
         handler("once_more", "stage.again", json!({ "project": project, "stage": column }))
             .by("${event.data.card}"),
         handler("resumed", "stage.resumed", json!({ "project": project, "stage": column }))

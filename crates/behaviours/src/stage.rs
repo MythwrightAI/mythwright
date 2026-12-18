@@ -52,6 +52,16 @@ impl Handler {
         self
     }
 
+    /// Hearing only what its own tree says (`tree`): whatever was started
+    /// under the same root as it was, and nobody else who may say the
+    /// topic. For a word one part of a fleet gives another, as a pool
+    /// gives a place: held to who said it, since anybody let say the
+    /// topic could otherwise say it in the pool's place (card 1645).
+    pub fn tree(mut self) -> Handler {
+        self.scope = Some("tree");
+        self
+    }
+
     /// Hearing only what is said from outside (`outside: true`).
     pub fn outside(mut self) -> Handler {
         self.outside = true;
@@ -76,6 +86,39 @@ impl Handler {
             ..Hears::default()
         }
     }
+}
+
+/// A wait for a place of a pool (`pool.granted`, given to this instance),
+/// asked for with `asked` as the wait begins to listen, so that the place
+/// cannot be given before it is waited for.
+///
+/// Whose word that a place was given is taken (card 1645): something
+/// started under something else, as a stage starts a round or a review,
+/// takes it only from its own tree, where its stage's pool is, and from
+/// nobody else who may say the topic. Something applied on its own names
+/// a pool only by what it is called, which may be another tree's and which
+/// nothing the runner keeps says the instance of: it hears as it did.
+pub fn place_waited(instance: &Map<String, Value>, asked: Value) -> Value {
+    let mut waited =
+        json!({ "event": "pool.granted", "where": "event.data.to == instance.id", "say": asked });
+    if instance.get("parent").is_some_and(|parent| !parent.is_null()) {
+        waited["scope"] = json!("tree");
+    }
+    waited
+}
+
+/// The same of a pool this run started as an instance of its own (`started`: what `instance.start` gave), which
+/// is of no tree but its own: the place is taken only from that very instance, which nothing a sender writes can
+/// say it is (`event.source.instance`). Where what it started says no instance, as before.
+pub fn place_waited_of(started: &Value, asked: Value) -> Value {
+    // An id is letters, digits and `_`: anything else is not written into a condition.
+    let plain =
+        |id: &&str| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    let held = match started.get("instance").and_then(Value::as_str).filter(plain) {
+        Some(pool) => format!("event.data.to == instance.id && event.source.instance == '{pool}'"),
+        None => "event.data.to == instance.id".to_string(),
+    };
+    json!({ "event": "pool.granted", "where": held, "say": asked })
 }
 
 /// What a stage is handed, as each text's params say it.

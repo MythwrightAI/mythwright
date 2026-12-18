@@ -262,18 +262,11 @@ impl<'a> Said<'a> {
             // priority it asks with; whatever it came to.
             let ranked = self.decide("ranked", "board.get", json!({ "id": item }))?;
             let priority = ranked.ended().and_then(|card| card.pointer("/ranked/priority")).cloned();
-            let place = self.needed(
-                "place",
-                "wait",
-                json!({
-                    "event": "pool.granted",
-                    "where": "event.data.to == instance.id",
-                    "say": {
-                        "topic": "pool.asked", "pool": pool, "about": item,
-                        "priority": priority.unwrap_or(json!(0)),
-                    },
-                }),
-            )?;
+            let asked = json!({
+                "topic": "pool.asked", "pool": pool, "about": item, "priority": priority.unwrap_or(json!(0)),
+            });
+            let waited = crate::stage::place_waited(&self.view.instance, asked);
+            let place = self.needed("place", "wait", waited)?;
             if place.pointer("/event/data/waited").and_then(Value::as_bool) == Some(true) {
                 let taken = json!({ "topic": "card.taken", "card": item, "project": project });
                 self.needed("taken", "emit", taken)?;

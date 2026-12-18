@@ -3204,7 +3204,7 @@ is in scope.
 | `wait` for a duration, an event (`where`, `timeout`, `after`, `scope`, `say`), or for what it started to end (`ended`) | The runner's own `wait`, with the same arguments | same |
 | A handler on an event, with `for:` (plain equalities, `${params}`, `${instance}`, `${target}`) | Meta `hears: [{ name, on, where }]` | same |
 | A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
-| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011) |
+| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011); and `tree`, which no text had (decision 0052) |
 | A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
 | A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | **closed**: `hears[].every`; played by `plays::meta::handlers_that_go_by_the_clock…` |
 | A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |

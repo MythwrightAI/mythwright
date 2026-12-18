@@ -29,7 +29,7 @@ const CHANGES: [&str; 5] = ["append", "CHANGES.md", "changed", "say", "I changed
 
 /// A node whose worker waits at its card's gate and then changes a file;
 /// and the folder the gates are in.
-async fn rig() -> (Rig, PathBuf) {
+pub(crate) async fn rig() -> (Rig, PathBuf) {
     rig_whose_worker(&[AT_ITS_GATE.as_slice(), &CHANGES].concat()).await
 }
 
@@ -49,7 +49,7 @@ pub(crate) async fn rig_whose_worker(does: &[&str]) -> (Rig, PathBuf) {
 }
 
 /// A card, and the hold its agent will wait at.
-async fn card_with_a_gate(rig: &Rig, at: &Path, title: &str) -> String {
+pub(crate) async fn card_with_a_gate(rig: &Rig, at: &Path, title: &str) -> String {
     let id = add(rig, title, &[]).await;
     let pipe = at.join(format!("gate-{id}"));
     crate::hold(&pipe);
@@ -57,7 +57,7 @@ async fn card_with_a_gate(rig: &Rig, at: &Path, title: &str) -> String {
 }
 
 /// Lets the agent that has this card finish.
-async fn let_go(at: &Path, id: &str) {
+pub(crate) async fn let_go(at: &Path, id: &str) {
     let pipe = at.join(format!("gate-{id}"));
     crate::let_go("an agent to be waiting at the card's gate", &pipe).await;
 }
@@ -83,7 +83,7 @@ pub(crate) async fn alive(rig: &Rig) -> Vec<(String, String)> {
 }
 
 /// Where a card is, and what it says it waits for.
-async fn stands(rig: &Rig, id: &str) -> (String, String) {
+pub(crate) async fn stands(rig: &Rig, id: &str) -> (String, String) {
     let card = crate::fleets::card(rig, id).await;
     let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
     (text(&card["status"]), text(&card["more"]["waiting"]))
@@ -101,7 +101,7 @@ async fn said_what_it_waits_for(rig: &Rig, id: &str, after: u64) {
 
 /// The pool the stage that works cards asks: who holds a place in it and
 /// who waits for one.
-async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
+pub(crate) async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut found = None;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
@@ -140,7 +140,7 @@ fn waiting_of(waiting: &[String], cards: &[String]) -> Vec<String> {
 /// holds is looked at each time it says so, and not once after a run that
 /// may not be the last: looked at once, on a slow machine, it still held
 /// the place.
-async fn pool_is_free(rig: &Rig) {
+pub(crate) async fn pool_is_free(rig: &Rig) {
     let mut said = rig.follow_after(rig.mark(), "instance.state");
     soon("the stage's pool to hold no place and have nobody waiting", async {
         while pool(rig).await != (Vec::new(), Vec::new()) {
@@ -952,16 +952,12 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_anything_has_heard_of_it_
     // A turn comes for the card all the same, as a second does for a
     // card that was said to be due twice. What it comes to is said by
     // the card's row: its worker is asked once more, and told why.
-    let turn = |called: &str| {
-        format!(
-            "blueprint: {called}\nsteps:\n  one:\n    do: emit\n    with: {{ topic: pool.granted, pool: shop/ready, \
-             to: \"key:{id}\", as: {id}, waited: false }}\n"
-        )
-    };
+    // The turn is asked of the stage, which asks its pool, and the pool
+    // gives it: a place said to be given by anything else is not taken
+    // (card 1645, `forged.rs`), which is how this turn once came.
+    let once_more = json!({ "project": "shop", "stage": "ready", "card": id });
     let before = rig.mark();
-    let said =
-        rig.send("/api/apply", json!({ "project": "shop", "source": turn("a-turn"), "wait": true })).await;
-    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    rig.send("/api/emit/stage.again", once_more.clone()).await;
     let_go(&at, &id).await;
     let again = moved(&rig, &id, "review", before).await;
     let told = crate::fleets::given(&rig, "shop-worker-1").await;
@@ -972,11 +968,13 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_anything_has_heard_of_it_
     // has its worker told, and the second finds a round already told of
     // that move, and nobody is asked again.
     crate::late::moved_saying_and_not_said(&rig, &id, "doing", "Still wrong.").await;
-    for called in ["another-turn", "and-another"] {
-        let said =
-            rig.send("/api/apply", json!({ "project": "shop", "source": turn(called), "wait": true })).await;
-        assert_eq!(said["finished"]["status"], "ok", "{said}");
-    }
+    // The second is asked for once the first has its place: one that
+    // asks again while it holds a place waits for its next.
+    let asked = rig.mark();
+    rig.send("/api/emit/stage.again", once_more.clone()).await;
+    let its = id.clone();
+    rig.event("pool.granted", move |event| event.seq > asked && event.data["as"] == its.as_str()).await;
+    rig.send("/api/emit/stage.again", once_more).await;
     let_go(&at, &id).await;
     let last = moved(&rig, &id, "review", again).await;
     let heard = std::sync::atomic::AtomicUsize::new(0);

@@ -26,6 +26,10 @@ with more authority than whoever asked for it.
     (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
     1573), of the step's instance, so only its own hear it, and asks nothing;
   - a handler that counts what its own children emit says `scope: own`;
+  - a handler or wait that acts on what another part of its own fleet tells
+    it says `scope: tree`, or names the instance it started: the topic alone
+    lets anybody who may say it stand in for that part (decision 0052; a key
+    holding only `emit:pool.granted` had a stage take a card, card 1645);
   - giving an agent work takes holding what it holds
     (`agents::actions::pick`), naming one on a card among it
     (`agents::carded`, `Agents::not_asked`);

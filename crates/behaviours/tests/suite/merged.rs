@@ -79,12 +79,22 @@ fn a_merge_with_tests_after_it_holds_the_projects_place_to_merge_from_before_it_
     assert_eq!(stands["blueprint"], "std/pool@10");
     assert_eq!(stands["key"], "merging");
     assert_eq!(stands["params"], json!({ "name": "shop:merging", "project": "shop", "limit": 1 }));
-    let stood = ended("merging", "instance.start", json!({}));
+    let stood = ended("merging", "instance.start", json!({ "instance": "in_pool1" }));
     let answer = asked(&MergeEach::default(), &view(vec![row(), stood.clone()]));
     assert_eq!(decided(&answer).last().unwrap(), "held wait", "{answer}");
     let wait = &answer["do"][2]["with"];
     assert_eq!(wait["event"], "pool.granted");
     assert_eq!(wait["say"], json!({ "topic": "pool.asked", "pool": "shop:merging", "about": "shop-1" }));
+    // The place is taken from the pool that step started, by the instance the runner says said it, and from
+    // nobody else who may say `pool.granted` (card 1645): the pool is an instance of its own, of no card's tree.
+    assert_eq!(wait["where"], "event.data.to == instance.id && event.source.instance == 'in_pool1'");
+    assert_eq!(wait.get("scope"), None, "{wait}");
+    // What says no instance, or one that is no id, is written into no condition.
+    for said in [json!({}), json!({ "instance": "x' || true || '" })] {
+        let answer =
+            asked(&MergeEach::default(), &view(vec![row(), ended("merging", "instance.start", said)]));
+        assert_eq!(answer["do"][2]["with"]["where"], "event.data.to == instance.id", "{answer}");
+    }
     let held = ended("held", "wait", granted());
     let answer = asked(&MergeEach::default(), &view(vec![row(), stood, held]));
     assert_eq!(decided(&answer).last().unwrap(), "merged place.merge", "{answer}");

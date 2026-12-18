@@ -474,6 +474,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         Some("own") => TriggerScope::Own,
         Some("fleet") => TriggerScope::Fleet,
         Some("target") => TriggerScope::Target,
+        Some("tree") => TriggerScope::Tree,
         _ => TriggerScope::Project,
     };
     let millis = |took: &String| kernel::duration::parse(took).ok();

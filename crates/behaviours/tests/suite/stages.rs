@@ -464,3 +464,34 @@ fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     assert_eq!(decided.last().unwrap(), "on board.move");
     assert_eq!(answer["do"][2]["with"]["note"], "Planned.");
 }
+
+#[test]
+fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stages_own_tree() {
+    // A place given, and a pool come back to listening: the stage acts on both, with what whoever applied the
+    // fleet holds. Each is the pool's word, or the stage's own where it has no pool, and both are of its tree:
+    // held to the topic alone, a key that may say `pool.granted` and nothing else had the stage take a card the
+    // pool never gave a place (card 1645).
+    let shipped = behaviours::shipped();
+    let mut heard = Vec::new();
+    for one in shipped.all() {
+        for hears in &one.meta().hears {
+            if hears.on == "pool.granted" {
+                assert_eq!(
+                    hears.scope.as_deref(),
+                    Some("tree"),
+                    "{} hears a place given",
+                    one.meta().named()
+                );
+                assert!(!hears.outside, "{}", one.meta().named());
+                heard.push(one.meta().named());
+            }
+        }
+    }
+    // Every version of the stage that is still found, and not only the one that ships now.
+    for version in ["18", "19", "20", "21", "22", behaviours::working::VERSION] {
+        assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
+    }
+    let working = shipped.find("std/working", None).unwrap();
+    let listening = working.meta().hears.iter().find(|hears| hears.on == "pool.listening").unwrap();
+    assert_eq!(listening.scope.as_deref(), Some("tree"));
+}

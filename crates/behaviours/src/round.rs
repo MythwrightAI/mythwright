@@ -189,11 +189,8 @@ fn round(steps: &mut Steps) -> Option<Value> {
     // Its turn, asked for as the wait begins to listen.
     let mut place = Did::skipped();
     if !pool.is_empty() {
-        let waited = json!({
-            "event": "pool.granted",
-            "where": "event.data.to == instance.id",
-            "say": { "topic": "pool.asked", "pool": pool, "about": item },
-        });
+        let asked = json!({ "topic": "pool.asked", "pool": pool, "about": item });
+        let waited = crate::stage::place_waited(&steps.view.instance, asked);
         place = steps.must("place", "wait", waited)?;
     }
     if place.holds("/event/data/waited") {

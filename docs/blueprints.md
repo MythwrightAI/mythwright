@@ -233,8 +233,14 @@ started with is `view.about`.
 **`hears`.** Each entry is `{ name, on, where }`: the event's topic, and
 plain equalities on its fields (`where: { project: "shop" }`). An entry
 may say `at` a time of day, or a `poll`, instead. It may also say `scope`
-(`project`, `fleet`, `own`, `target`), `turn` and `outside`. The event is
-`view.heard`, and which entry it was is `view.by`.
+(`project`, `fleet`, `own`, `target`, `tree`), `turn` and `outside`. The
+event is `view.heard`, and which entry it was is `view.by`.
+
+**A word between the parts of one thing.** A topic says only that whoever
+said it may say that topic (`emit:<topic>`). Where one part acts on what
+another part tells it, say `scope: tree` on what it hears, or on its
+`wait`. It then hears the topic only from what was started under the same
+root as itself, never from outside or from a step of something applied apart.
 
 **`does`.** The runner's own actions need no listing: `emit`, `set`,
 `keep`, `drop`, `wait`, `start`, `call`, `stop`, `measure`, `log`, `fail`,

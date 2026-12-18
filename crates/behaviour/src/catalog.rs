@@ -371,7 +371,7 @@ pub fn intrinsics() -> Vec<ActionSpec> {
             .arg(
                 "scope",
                 String,
-                "whose events it hears: `project`, its own project's and the factory's own, which are no project's (the usual); or `fleet`, every project's",
+                "whose events it hears: `project`, its own project's and the factory's own, which are no project's (the usual); `tree`, only what something started under the same root as this instance said, never what is said from outside or by a step of something applied apart; or `fleet`, every project's",
             )
             .arg(
                 "say",

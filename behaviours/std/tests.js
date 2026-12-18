@@ -28,7 +28,7 @@
 
 var meta = {
   name: "std/tests",
-  version: "1",
+  version: "2",
   description: "Runs a project's tests for one card where its work is: it goes on only where they pass, back with what they printed where they fail, and again where the machine cut them off.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
@@ -88,14 +88,14 @@ var meta = {
       view: { about: about({ stop_after: "1h", warn_after: "20m" }), done: [
         { key: "where", do: "place.changed", status: "ended", output: { dir: ".lanes/shop-1", there: true } },
         { key: "at", do: "segments.where", status: "ended", output: { runs: true, dir: ".lanes/shop-1" } },
-        { key: "pool", do: "instance.start", status: "ended", output: {} },
+        { key: "pool", do: "instance.start", status: "ended", output: { instance: "in_pool1" } },
         { key: "place", do: "wait", status: "ended", output: {} },
       ] },
       answer: { do: [
         { key: "where", do: "place.changed", with: { item: "shop-1", stat: false } },
         { key: "at", do: "segments.where", must: true, with: { item: "shop-1", command: "cargo test", in: "card", dir: ".lanes/shop-1", there: true, worktree: true } },
         { key: "pool", do: "instance.start", must: true, with: { blueprint: "std/pool", key: "pool-tests", wait: true, params: { name: "shop:tests", project: "shop", limit: 1 } } },
-        { key: "place", do: "wait", must: true, with: { event: "pool.granted", where: "event.data.to == instance.id", say: { topic: "pool.asked", pool: "shop:tests", about: "shop-1" } } },
+        { key: "place", do: "wait", must: true, with: { event: "pool.granted", where: "event.data.to == instance.id && event.source.instance == 'in_pool1'", say: { topic: "pool.asked", pool: "shop:tests", about: "shop-1" } } },
         { key: "ran", do: "shell", with: { run: "cargo test", cwd: ".lanes/shop-1", env: { CARD: "shop-1", CARD_TITLE: "Add a cart", CARD_LABELS: "" }, stop_after: "1h" },
           watch: [{ after: "20m", emit: { topic: "card.slow", card: "shop-1", project: "shop", title: "Add a cart", command: "cargo test", after: "20m", running_ms: "${self.duration_ms}", asking: "" } }] },
       ] },
@@ -201,12 +201,17 @@ function tested(s, about) {
   // A place in the project's pool of them, waited for: so many run at once, never unbounded.
   var pool = project + ":" + or(about.pool, "tests"), places = Number(or(about.at_once, 1));
   if (places > 0) {
-    s.need("pool", "instance.start", {
+    var stood = s.need("pool", "instance.start", {
       blueprint: "std/pool", key: "pool-" + or(about.pool, "tests"), wait: true,
       params: { name: pool, project: project, limit: places },
     });
+    // The place is taken from the pool this step started or found, by the instance the runner says said so, and
+    // from nobody else who may say `pool.granted`: the pool is an instance of its own, of no card's tree, and its
+    // topic says only that whoever said it may say that topic (card 1645).
+    var held = "event.data.to == instance.id";
+    if (/^[A-Za-z0-9_-]+$/.test(or(stood.instance, ""))) held += " && event.source.instance == '" + stood.instance + "'";
     s.need("place", "wait", {
-      event: "pool.granted", where: "event.data.to == instance.id",
+      event: "pool.granted", where: held,
       say: { topic: "pool.asked", pool: pool, about: item },
     });
   }

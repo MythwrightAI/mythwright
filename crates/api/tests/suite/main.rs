@@ -207,6 +207,7 @@ mod filledsmall;
 mod firstload;
 mod firststeps;
 mod firstwrite;
+mod forged;
 mod forms;
 mod framed;
 mod hiddenacross;

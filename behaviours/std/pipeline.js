@@ -57,7 +57,7 @@ var meta = {
   // it, and holds `secrets:use`, a scope there is, in place of `secrets` (card 1570). 9: what comes due is said by the
   // factory (`std/pipeline-at` 4), it requires each topic it and its children say and not the whole of `emit`, and a
   // row of the clock that runs nothing as it comes due is told whoever applied it (card 1573).
-  version: "9",
+  version: "10",
   // A keeper: what a person acts on is the pipelines it runs, each a process of its own labelled `pipeline` (card 901).
   labels: ["keeper"],
   process_name: "Runs the pipelines of its triggers",
@@ -278,6 +278,7 @@ var meta = {
       },
       answer: { do: [{ key: "place", do: "wait", with: {
         event: "pool.granted",
+        scope: "tree",
         where: "event.data.pool == 'shop/pipelines' && event.data.as == 'gates'",
         say: { topic: "pool.asked", pool: "shop/pipelines", as: "gates", about: "pipelines/gates" },
       } }] },
@@ -579,8 +580,11 @@ function waited(steps, project, data) {
 // run ended.
 function go(steps, project, data) {
   var pool = project + "/pipelines";
+  // The place is its own pool's to give, which it started under itself: said from outside, or by a step of
+  // something applied apart, that one was given is not taken, whoever may say the topic (card 1645).
   var place = steps.need("place", "wait", {
     event: "pool.granted",
+    scope: "tree",
     where: "event.data.pool == '" + pool + "' && event.data.as == '" + data.key + "'",
     say: { topic: "pool.asked", pool: pool, as: data.key, about: data.pipeline },
   });

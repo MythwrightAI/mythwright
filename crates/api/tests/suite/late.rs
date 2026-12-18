@@ -491,12 +491,10 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_the_move_is_heard_tells_i
     // A turn comes for the card first, as a second does for a card that
     // was said to be due twice: the wrong way round, the turn before
     // anything has heard of the sending back. Its worker has the card.
-    let turn = format!(
-        "blueprint: a-turn\nsteps:\n  one:\n    do: emit\n    with: {{ topic: pool.granted, pool: shop/ready, \
-         to: \"key:{id}\", as: {id}, waited: false }}\n"
-    );
-    let said = rig.send("/api/apply", json!({ "project": "shop", "source": turn, "wait": true })).await;
-    assert_eq!(said["finished"]["status"], "ok", "{said}");
+    // The turn is asked of the stage, which asks its pool, and the pool
+    // gives it: a place said to be given by anything else is not taken
+    // (card 1645, `forged.rs`), which is how this turn once came.
+    rig.send("/api/emit/stage.again", json!({ "project": "shop", "stage": "ready", "card": id })).await;
     let thread = format!("lane:{id}");
     let asked = |after: u64| {
         let thread = thread.clone();

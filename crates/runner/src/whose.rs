@@ -202,5 +202,53 @@ impl Engine {
     }
 }
 
+impl Engine {
+    /// The root of the tree the instance `id` is in: what it was started
+    /// under, and what that was, up to the one nothing started; itself,
+    /// where nothing started it. From what is in hand, and from its row
+    /// where it is not, as [`Engine::is_within`] reads it: one that has
+    /// ended was of its tree when it spoke. Nothing where it cannot be
+    /// read, or where the chain is deeper than any tree may be.
+    pub(crate) async fn root_of(&self, id: &str) -> Option<String> {
+        let mut current = id.to_string();
+        for _ in 0..=crate::deepest::DEEPEST {
+            let in_hand = self.live(&current).map(|live| live.meta.lock().expect("live lock").parent.clone());
+            let parent = match in_hand {
+                Some(parent) => parent,
+                None => self.inner.store.parent_of(&current).await.ok()?,
+            };
+            match parent {
+                Some(parent) => current = parent,
+                None => return Some(current),
+            }
+        }
+        None
+    }
+
+    /// Whether `event` was said by an instance of the tree `hearer` is
+    /// in (`scope: tree`): by a run of something started under the same
+    /// root, the hearer and the root themselves among them.
+    ///
+    /// This is what holds a word that passes between the parts of one
+    /// thing somebody applied to those parts. A topic says only that
+    /// whoever said it may say that topic (`emit:<topic>`), and whoever
+    /// may is not thereby one of the parts: so what is said from outside,
+    /// which no instance said, is never of a tree, and neither is what a
+    /// step of something applied apart says, whatever both carry. Which
+    /// instance said an event is written by the runner as it is said
+    /// ([`crate::run::RunCx::source`]), and nothing a sender writes
+    /// reaches it. Where either root cannot be read, it is not heard.
+    pub(crate) async fn same_tree(&self, event: &Event, hearer: &str) -> bool {
+        let Some(said_by) = event.source.instance.as_deref() else { return false };
+        if said_by == hearer {
+            return true;
+        }
+        match (self.root_of(said_by).await, self.root_of(hearer).await) {
+            (Some(theirs), Some(own)) => theirs == own,
+            _ => false,
+        }
+    }
+}
+
 /// How many instances that are gone are remembered by project at most.
 const KEPT: usize = 4096;

@@ -309,6 +309,19 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/runner/src/whose.rs`, `trigger::in_scope`). An instance
   applied for no project hears only events that are nobody's. `for:`
   narrows, never widens.
+- `scope: tree`, on a handler or a `wait`, hears only what an instance of
+  its own tree said: whatever was started under the same root, itself and
+  the root among them (`Engine::same_tree`, `whose.rs`). The root is found
+  by the chain of parents, in hand or from the rows, so what an instance
+  said as it ended is still its tree's. What is said from outside names no
+  instance and is never of a tree; neither is a step of something applied
+  apart. It narrows the usual scope and never widens it, and a loaded meta
+  that says it beside `outside: true` is refused. Played by `plays::tree`.
+- A topic is no identity. `emit:<topic>` says who may say a topic, not
+  that whoever says it is the part of a fleet that is meant to: a handler
+  or wait that acts on another part's word says `scope: tree`, or names the
+  instance it started (`event.source.instance`, which no sender writes).
+  Decision 0052 says why, and what it does not reach.
 - Whose an event is, is one function, `Engine::whose`: the project its data
   names, else that of the emitting instance, else nobody's. Nothing else
   works it out, and nothing reads a project out of an id. A workspace's

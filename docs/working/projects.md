@@ -611,6 +611,9 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   each topic by its name (`std/pipeline` 9, cards 1570, 1573): `emit:pipeline.fired`, `.refused`,
   `emit:pool.asked` and the rest its pool says, `emit:later.over`, and `inbox:write`. A key holding
   just those is let in; one without one is refused at once, naming each and the command that gives it.
+- A run's place is taken only from the pipeline's own pool (`std/pipeline` 10, card 1645, decision 0052):
+  its wait for `pool.granted` says `scope: tree`, and the pool is started under the pipeline. A key that
+  starts pipelines holds `emit:pool.granted`, and what it says of a place is acted on by no fleet.
 - That a row's time of day came is the factory's own saying (`triggers.due`, `settings::due`, asked by
   `std/pipeline-at` 4): `pipeline.due` is said as `system`, of the step's instance, so only what started
   it hears it (`scope: own`), and asks no `emit` of anybody. What the pipeline then runs is still held

@@ -1151,6 +1151,19 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/working` that is `go`, whose steps before the round may all fail
   without failing the run, and whose last gives back what the round did
   not).
+- A place is taken only from the pool that gives it (card 1645, decision
+  0052). `std/working` hears `pool.granted` and `pool.listening` from its
+  own tree (`scope: tree`): its pool, or itself where it has none. A round
+  or a review started under a stage waits the same way
+  (`stage::place_waited`). A merge and `std/tests` start a pool of the
+  project's own, which is of no card's tree, and take the place from that
+  very instance (`event.source.instance`, `stage::place_waited_of`).
+  `std/pipeline` waits on its own pool, under it. A key that may say
+  `pool.granted` may still say it, and nothing here acts on it.
+- A round or review applied on its own names a pool only by what it is
+  called, and hears as it did: nothing the runner keeps says which instance
+  a name is. What a pool itself hears (`pool.asked`, `pool.released`) comes
+  from other trees by design, and is held to its topic still.
 - A name asked again while holding a place waits for its next, as an
   instance does, on purpose: a card put back in its column while its round
   is still ending is taken up again. So a card said to be due twice gets a

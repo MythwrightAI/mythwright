@@ -48,6 +48,8 @@ mod whose;
 mod turns;
 // Who looks after an instance, as it is made and taken up.
 pub(crate) mod supervised;
+// What a behaviour hears only of its own tree.
+mod tree;
 
 use behaviour::Shipped;
 
@@ -75,6 +77,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     whose::behaviours(shipped);
     turns::behaviours(shipped);
     supervised::behaviours(shipped);
+    tree::behaviours(shipped);
 }
 
 fn status(found: &Found, instance: &str) -> Value {
