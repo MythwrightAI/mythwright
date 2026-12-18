@@ -1,6 +1,6 @@
 //! `trash restore <id>` from a terminal and said to the factory's bot in a channel (card 1636): one request, made
-//! where both doors make it (`catalogue::trash`), refused by the same route in the same words, and a project given
-//! back by either.
+//! where both doors make it (`catalogue::trash`), refused by the same route for the same reason (said in a channel
+//! in a sentence of its own), and a project given back by either.
 
 use crate::Rig;
 use crate::fleets::{event_after, now};
@@ -25,7 +25,7 @@ async fn said(rig: &Rig, env: &[(&str, String)], words: &str) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_project_is_given_back_by_one_request_from_a_terminal_or_a_channel_and_refused_there_in_the_same_words()
+async fn a_project_is_given_back_by_one_request_from_a_terminal_or_a_channel_and_refused_there_for_the_same_reason()
  {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "general"]).await.ok();
@@ -38,14 +38,9 @@ async fn a_project_is_given_back_by_one_request_from_a_terminal_or_a_channel_and
     let narrow = [(token.as_str(), key)];
     let refused = rig.run_with(&narrow, &["trash", "restore", &yard]).await;
     assert!(refused.code != 0 && refused.err.contains("(needs `projects:write`)"), "{}", refused.err);
+    // The channel is told the same reason in a sentence of its own, written for every reader of it.
     let answer = said(&rig, &narrow, &format!("@conductor trash restore {yard}")).await;
-    let route = answer.strip_prefix("That was refused: ").and_then(|why| why.strip_suffix('.'));
-    let route = route.unwrap_or_else(|| panic!("{answer}"));
-    assert!(
-        route.contains("(needs `projects:write`)") && refused.err.contains(route),
-        "{answer}\n{}",
-        refused.err
-    );
+    assert_eq!(answer, format!("You may not give `{yard}` back here (needs `projects:write`)."));
     assert!(!rig.run(&["project", "list"]).await.ok().contains("yard"));
 
     // Switched off in the workspace's channels, from the terminal, it is not done there; switched on, it is.

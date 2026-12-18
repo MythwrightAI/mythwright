@@ -45,7 +45,8 @@ pub(crate) fn listen(app: &App) {
 }
 
 /// The workspace a channel is in: its own, or its project's, found by `who`'s leave, who has just said something
-/// there; nothing where neither is found.
+/// there; nothing where it cannot be told, a failed lookup included, which the bot takes as a workspace whose
+/// switches cannot be read: a command that may be switched off is not done there (`talk::bidden::answer`).
 async fn workspace_of(app: &App, channel: &str, who: &Principal) -> Option<String> {
     if let Ok(Some(own)) = app.studio.workspaces.of_channel(channel).await {
         return Some(own);
@@ -106,8 +107,11 @@ async fn ask(
         }
         None => request.body(Body::empty()),
     };
-    let mut request = request
-        .map_err(|err| catalogue::Refused { status: 400, why: format!("it could not be asked: {err}") })?;
+    let mut request = request.map_err(|err| catalogue::Refused {
+        status: 400,
+        why: format!("it could not be asked: {err}"),
+        reason: None,
+    })?;
     request.extensions_mut().insert(Within(who.clone()));
     let Ok(response) = crate::routes::router(app.clone()).oneshot(request).await;
     let status = response.status();
@@ -118,6 +122,7 @@ async fn ask(
         false => Err(catalogue::Refused {
             status: status.as_u16(),
             why: answer["error"]["message"].as_str().unwrap_or_default().to_string(),
+            reason: answer["error"]["reason"].as_str().map(str::to_string),
         }),
     }
 }

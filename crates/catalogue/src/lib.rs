@@ -45,11 +45,13 @@ impl Request {
     }
 }
 
-/// A request a route refused: how, by its status, and in its own words.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A request a route refused: how, by its status, in its own words, and why as a word of its own where the route
+/// says one (`reason`), by which a channel is told in a sentence written for each.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Refused {
     pub status: u16,
     pub why: String,
+    pub reason: Option<String>,
 }
 
 impl Refused {
@@ -67,11 +69,13 @@ pub trait Words {
     fn word(&self, name: &str) -> &str;
 }
 
-/// Where a form was said in a channel: the channel, and its project where it is one's.
+/// Where a form was said in a channel: the channel, its project where it is one's, and the workspace it was found
+/// in, whose switches were read for it, where it was found.
 #[derive(Clone, Copy, Debug)]
 pub struct Place<'a> {
     pub channel: &'a str,
     pub project: Option<&'a str>,
+    pub workspace: Option<&'a str>,
 }
 
 /// A form looked at and marked as one a channel may say: what it may reach there at most, its request held to the

@@ -35,10 +35,17 @@ through the conductor is the asker's.
 - What is asked is the least of three: what the poster holds, what the form reaches, and the bot's ceiling where one
   is set. Only the signed-in poster of the message is used, never a name in its words or a quotation.
 - A setting may switch a marked form off in a workspace's channels. It only narrows, and is the owner's to say.
+  Where a channel's workspace cannot be told, no form that may be switched off is done there, and what is done is
+  held to the workspace whose switches were read.
+- What a form does from a channel is all of it or nothing: where it cannot do all with its reach, it is refused
+  before anything is written, and says what does it. A refusal is said in a sentence written for its reason; where
+  the outcome is not known, the channel is told to look, never that nothing happened.
 - Never marked, by rule: a terminal, a local file, a shell, `mw api`, standard input, a browser or the daemon's own
   machine, a secret taken in or printed, access given, what cannot be put back, and what runs until stopped.
 - The first form is `trash restore <id>`: a project of the channel's workspace only, confirmed by the daemon in the
-  same restore, reaching `projects:read` and `projects:write`. The list of the Trash stays each reader's own.
+  same restore, reaching `projects:read` and `projects:write`. A project that took channels of its own or blueprints
+  with it is refused there with its entry kept, pointed to `mw trash restore <id>`. The list of the Trash stays each
+  reader's own.
 
 ## Reasons
 
@@ -59,10 +66,13 @@ through the conductor is the asker's.
 
 - Each wired command of `talk::commanded` (`WIRED`) moves to the catalogue one at a time, each marked as it is looked
   at; until it moves it stays as it is.
-- A form's reach is fixed in code with its mark. A project removed whole comes back from a channel without what only
-  more scopes give back (its channels unarchived, what ran for it applied again), and the answer says it came back
-  incomplete.
-- The bot answers a message once, however often it is handed on.
+- A form's reach is fixed in code with its mark. Until card 1641 (channels given back, blueprints kept to be started
+  by name, never applied by themselves), the owner's own case, a project with a channel and a fleet, is answered in a
+  channel with "use `mw trash restore <id>`" and nothing changed.
+- What a restore of a project leaves behind for a reason nobody foresaw is kept with the project and said in an event
+  to whoever may read it (`trash.left`), and never tried again by itself.
+- The bot answers a message once, however often it is handed on, but only while it is among the last 1,024 heard,
+  in memory. A form that is not safe said twice must keep a lasting mark of being done before it is marked.
 
 ## Where it lives
 

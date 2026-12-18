@@ -239,8 +239,10 @@ whose it is. In a channel that is no project's it is the factory's.
 `trash restore <id>` is made where `{cli} trash restore` makes it, and is
 said only in a workspace's own channel: it gives back a project of that
 workspace, asking no more than `projects:read` and `projects:write`, and
-says only the id and that it was a project. Nothing else of the Trash is
-done in a channel. `{cli} bots off <workspace> trash restore` switches it
+says only the id and that it was a project. One that took channels of its
+own or blueprints with it is refused there with nothing changed, and
+`{cli} trash restore <id>` gives it back whole. Nothing else of the Trash
+is done in a channel. `{cli} bots off <workspace> trash restore` switches it
 off in that workspace's channels (`{cli} help bots`)."
         ),
         _ => return None,

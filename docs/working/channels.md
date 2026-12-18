@@ -1126,17 +1126,35 @@ value said as `null` (`usual`) is said no more.
 - `Speaker::switch` keeps the forms switched off by workspace (`kv`
   `speaker`/`off`, `channel.speaker_switched`), by `admin`, through
   `PUT /api/system/speaker/commands` and `mw bots off|on`. The daemon hands
-  `answer` the channel's workspace (`api::commands::workspace_of`, by the poster's leave).
-- A message is answered once however often it is handed on
-  (`Speaker::first_heard`, the last 1,024 kept).
+  `answer` the channel's workspace (`api::commands::workspace_of`, by the
+  poster's leave). Where it cannot be told, a lookup that failed included, no
+  form that may be switched off is done there: the switch fails closed.
+- The request carries the workspace whose switches were read, and the route
+  refuses a channel of any other (`only.workspace`).
+- A message is answered once however often it is handed on, but only while it
+  is among the last 1,024 heard, in memory (`Speaker::first_heard`). Nothing of
+  it survives a start. A restore said twice does nothing the second time; a
+  form not safe twice must keep its own mark of being done, lastingly.
+- A refusal said in a channel is a sentence written for its reason, never the
+  route's words. Held by `only`, the route says the reason as `error.reason`:
+  `place`, `missing`, `denied`, `whole`, `taken` or `unknown`. An unknown
+  reason or outcome is said as "look whether it is there", never as nothing done.
 - `trash restore <id>` is said only in a workspace's own channel. Its request
-  carries `only` (`kind: project`, the channel), and `api::trash` holds the
-  restore to a project kept with that channel's workspace (`trash::Only`).
-  Anything else answers as not there; a project's channel is refused.
-- It reaches `projects:read` and `projects:write` alone, so a project removed
-  whole comes back with its channels archived and nothing applied again, and
-  the answer says it came back incomplete. The answer names the id and "a
-  project", never what it is called. Tests: `saidback.rs`, `trashsaid.rs`, `catalogued.rs`.
+  carries `only` (`kind: project`, the channel, the workspace), and
+  `api::trash` holds the restore to a project kept with that workspace
+  (`trash::Only`). Anything else answers as not there; a project's channel is
+  refused.
+- It reaches `projects:read` and `projects:write` alone. Before anything is
+  written (`Trash::found_for`), a project that took channels of its own or
+  blueprints with it (`removed::took_more`) is refused as `whole`. Its entry
+  stays in the Trash and the answer says `mw trash restore <id>` gives it back
+  whole. A project that took neither is given back.
+- Whatever a restore of a project leaves behind, by any door, is kept with
+  the project (`kv` `trash-left`, by its entry) and said in `trash.left`, heard
+  by whoever may read projects. Nothing tries it again by itself. The answer
+  names the id and "a project", never what it is called. Tests: `saidback.rs`,
+  `trashsaid.rs`, `catalogued.rs`. Card 1641 is the follow-up (channels back,
+  blueprints kept to be started by name).
 
 ## Attachments
 

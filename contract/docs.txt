@@ -802,6 +802,7 @@ page events/topic.visual.md
 page events/train.cancel.md
 page events/train.landed.md
 page events/trash.gone.md
+page events/trash.left.md
 page events/trash.put.md
 page events/trash.restored.md
 page events/type.refused.md

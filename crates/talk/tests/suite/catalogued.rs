@@ -76,18 +76,23 @@ async fn the_request_a_channel_makes_is_the_command_lines_held_to_a_project_of_t
     let form = catalogue::command("trash restore").unwrap();
     let channel = form.channel.as_ref().unwrap();
     let said = Said(vec![("id", "trash_1".into())]);
-    let place = Place { channel: "ch_1", project: None };
+    let place = Place { channel: "ch_1", project: None, workspace: Some("ws_1") };
     let spoken = (channel.request)(&said, &place).unwrap();
     assert_eq!((spoken.verb, &spoken.path), (terminal.verb, &terminal.path));
     assert_eq!(
         spoken.body,
-        Some(json!({ "beside": false, "only": { "kind": "project", "channel": "ch_1" } }))
+        Some(
+            json!({ "beside": false, "only": { "kind": "project", "channel": "ch_1", "workspace": "ws_1" } })
+        )
     );
     assert_eq!(channel.reaches, ["projects:read", "projects:write"]);
 
     // A project's channel gives back no sibling, and a word that is not an id is never part of an address.
-    let floor = Place { channel: "ch_2", project: Some("shop") };
+    let floor = Place { channel: "ch_2", project: Some("shop"), workspace: Some("ws_1") };
     assert!((channel.request)(&said, &floor).unwrap_err().contains("This is the channel of `shop`"));
+    // Nor where the channel's workspace cannot be told.
+    let unknown = Place { channel: "ch_1", project: None, workspace: None };
+    assert!((channel.request)(&said, &unknown).unwrap_err().contains("cannot tell which workspace"));
     let odd = Said(vec![("id", "../projects/yard".into())]);
     assert!((channel.request)(&odd, &place).unwrap_err().contains("is not an id in the Trash"));
     // In a terminal the same word is written by its bytes.
@@ -120,17 +125,46 @@ async fn what_a_restore_answered_is_read_once_for_both_doors_and_said_in_a_chann
     let said = Said(vec![("id", "trash_1".into())]);
     assert_eq!((channel.answered)(&said, &back()), "`trash_1` is given back: a project of this workspace.");
     let incomplete = (channel.answered)(&said, &part);
-    assert!(incomplete.contains("but incomplete: 1 of what went with it"), "{incomplete}");
+    assert!(incomplete.contains("but 1 of what went with it did not come back"), "{incomplete}");
     assert!(!incomplete.contains("ch_9") && !incomplete.contains("Yard"), "{incomplete}");
     let unread = (channel.answered)(&said, &json!(null));
-    assert!(unread.contains("what came back could not be read"), "{unread}");
-    // A refusal in the route's words where they say what whoever asked may not do; anything else for every reader.
+    assert!(unread.contains("look whether it is there"), "{unread}");
+    // A refusal is a sentence written for its reason, never the route's own words.
+    let by = |reason: Option<&str>, status: u16, why: &str| Refused {
+        status,
+        why: why.into(),
+        reason: reason.map(str::to_string),
+    };
     let denied =
-        Refused { status: 403, why: "Ada is not allowed to do this (needs `projects:write`)".into() };
-    assert_eq!((channel.refused)(&said, &denied), denied.said());
-    let taken = Refused { status: 409, why: "there is a project called `yard` again".into() };
-    let said_of = (channel.refused)(&said, &taken);
-    assert!(!said_of.contains("yard") && said_of.contains("trash restore trash_1"), "{said_of}");
+        by(Some("denied"), 403, "Ada (key `narrow`) is not allowed to do this (needs `projects:write`)");
+    assert_eq!(
+        (channel.refused)(&said, &denied),
+        "You may not give `trash_1` back here (needs `projects:write`)."
+    );
+    let odd = by(Some("denied"), 403, "Ada may not (needs `x` and `y`) or so (needs `pro jects`)");
+    assert_eq!((channel.refused)(&said, &odd), "You may not give `trash_1` back here (needs `x`).");
+    let missing =
+        by(Some("missing"), 404, "there is nothing in the Trash of this workspace called `trash_1`");
+    assert!(
+        (channel.refused)(&said, &missing).starts_with("There is nothing in the Trash of this workspace")
+    );
+    let whole = (channel.refused)(&said, &by(Some("whole"), 409, "Barn took `barn-talk`"));
+    assert!(
+        whole.contains("It is still in the Trash: `mw trash restore trash_1` gives it back whole"),
+        "{whole}"
+    );
+    let place = (channel.refused)(&said, &by(Some("place"), 400, "#floor is the channel of `shop`"));
+    assert!(place.starts_with("A project is given back only in a channel of its workspace's own"), "{place}");
+    let taken = (channel.refused)(&said, &by(Some("taken"), 409, "there is a project called `yard` again"));
+    assert!(!taken.contains("yard") && taken.contains("trash restore trash_1"), "{taken}");
+    // Where the outcome is not known, it says to look, never that nothing happened.
+    for unknown in
+        [by(Some("unknown"), 500, "the disk"), by(None, 502, ""), by(None, 400, "could not be asked")]
+    {
+        let said_of = (channel.refused)(&said, &unknown);
+        assert!(said_of.contains("is not known here: look whether it is there"), "{said_of}");
+        assert!(!said_of.contains("the disk") && !said_of.contains("asked"), "{said_of}");
+    }
 }
 
 #[tokio::test]
@@ -172,6 +206,8 @@ async fn a_message_handed_on_twice_is_done_once_as_whoever_said_it_held_to_the_l
     assert_eq!(asked.len(), 1, "{asked:?}");
     // What the poster holds, held to what the form reaches: never the board, which the poster holds too.
     assert_eq!(asked[0].0, ["projects:read", "projects:write"]);
+    // Held to the workspace whose switches were read for it.
+    assert_eq!(asked[0].1.body.as_ref().unwrap()["only"]["workspace"], "ws_1");
     assert_eq!(bot_said(&rig).await, ["`trash_1` is given back: a project of this workspace."]);
 
     // A ceiling below the form's reach is what is asked; a poster below both is what they hold.
@@ -221,4 +257,11 @@ async fn a_form_switched_off_in_a_workspace_is_not_asked_there_and_is_elsewhere(
     assert_eq!(routes.asked().len(), 1);
     assert!(speaker.switch("ws_1", "trash restore", true, &crate::ada()).await.unwrap().is_empty());
     assert!(speaker.off().is_empty());
+    // Where the channel's workspace cannot be told, its switches cannot be read, and nothing is asked.
+    let nowhere =
+        rig.channels.post("general", &poster, "@conductor trash restore trash_1", None).await.unwrap();
+    talk::bidden::answer(&rig.channels, routes.as_ref(), &poster, &nowhere, None).await;
+    assert_eq!(routes.asked().len(), 1);
+    let said = bot_said(&rig).await;
+    assert!(said.last().unwrap().starts_with("I cannot tell which workspace this channel is in"), "{said:?}");
 }

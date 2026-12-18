@@ -257,7 +257,10 @@ impl Speaker {
     }
 
     /// Whether the message `id` is heard for the first time: a message is answered once, however often it is
-    /// handed on, so that what it asked is done once.
+    /// handed on, so that what it asked is done once. Only as long as it is among the last [`REMEMBERED`] heard,
+    /// and in memory: after a start nothing is known of what was heard before. That is harmless for what does
+    /// nothing said twice (a restore said again finds nothing in the Trash); a command that is not safe said twice
+    /// must keep its own mark of having been done, lastingly, in the write that does it.
     pub fn first_heard(&self, id: &str) -> bool {
         let mut heard = self.heard.lock().expect("speaker lock");
         if heard.iter().any(|one| one == id) {

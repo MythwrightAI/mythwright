@@ -147,6 +147,14 @@ fn applied(one: &ProcessInfo) -> Value {
     json!({ "blueprint": one.behaviour, "key": one.key, "params": one.params, "environment": one.environment })
 }
 
+/// Whether removing a project took more with it than its own row (`kept` is what it kept of that): channels of its
+/// own, or blueprints applied for it. What a channel gives back is the project alone, so such a one is refused
+/// there before anything is written (card 1636), and given back whole by `mw trash restore`.
+pub(crate) fn took_more(kept: &Value) -> bool {
+    let some = |key: &str| kept[key].as_array().is_some_and(|all| !all.is_empty());
+    some("channels") || some("applied")
+}
+
 /// Gives back what removing a project took with it, once its row is back (`trash::restore`): its channels, given
 /// back from their archive, and what had been applied for it, applied again as `who`. What cannot be is said, and
 /// is no reason for the project not to be back.

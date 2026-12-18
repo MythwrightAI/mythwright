@@ -815,6 +815,9 @@ table, pinned as `name@version`.
   kind, and to a project kept with a workspace, said as `only` with a channel
   of that workspace's own (`api::trash`). What it does not allow answers as
   not there. The factory's bot sends it for `trash restore` (decision 0051).
+  `Trash::found_for` is the same, writing nothing, for a refusal decided
+  before the write. What a project's restore leaves behind is kept with it
+  (`Trash::left_behind`: `kv` `trash-left`, `trash.left`), never tried again.
 - A Trash row is kept where its project's records are (`KEPT_APART`), so a
   project moved apart takes its own, and a copy of the factory takes every
   row, the folder and the setting.

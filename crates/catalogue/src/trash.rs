@@ -23,7 +23,7 @@ pub const RESTORE: Command = Command {
 pub fn restore(id: &str, beside: bool, held: Option<&Place<'_>>) -> Request {
     let mut body = json!({ "beside": beside });
     if let Some(place) = held {
-        body["only"] = json!({ "kind": "project", "channel": place.channel });
+        body["only"] = json!({ "kind": "project", "channel": place.channel, "workspace": place.workspace });
     }
     Request::asking(Verb::Post, format!("/api/trash/{}/restore", crate::segment(id)), Some(body))
 }
@@ -101,6 +101,9 @@ fn said(words: &dyn Words, place: &Place<'_>) -> Result<Request, String> {
              own: here I give back no other project."
         ));
     }
+    if place.workspace.is_none() {
+        return Err("I cannot tell which workspace this channel is in, so I give back nothing here.".into());
+    }
     let id = crate::plain(words.word("id"), "an id in the Trash")?;
     Ok(restore(id, false, Some(place)))
 }
@@ -113,26 +116,60 @@ fn answered(words: &dyn Words, answer: &Value) -> String {
         Ok(back) if back.kind == "project" && back.left.is_empty() => {
             format!("`{id}` is given back: a project of this workspace.")
         }
+        // Looked at before anything was written, so this is what nobody foresaw: it is kept with the project.
         Ok(back) if back.kind == "project" => format!(
-            "`{id}` is given back, a project of this workspace, but incomplete: {} of what went with it did not \
-             come back, as here I give back the project alone. Whoever may unarchives its channels (`{cli} channel \
-             unarchive`) and applies what ran for it again (`{cli} apply`).",
+            "`{id}` is given back, a project of this workspace, but {} of what went with it did not come back. What \
+             is kept with the project, and said in its events, says which (`{cli} events`).",
             back.left.len()
         ),
-        _ => format!(
-            "`{id}` was asked back, and what came back could not be read: `{cli} trash` says whether it is there."
-        ),
+        _ => unknown(id),
     }
 }
 
-/// What is said of a refusal: the route's own words where they say only what whoever asked may not do or cannot
-/// see; anything else said for every reader, with where its reason is read.
+/// What is said where whether it was given back is not known.
+fn unknown(id: &str) -> String {
+    format!(
+        "Whether `{id}` was given back is not known here: look whether it is there (`{} trash`, `{} project list`).",
+        brand::CLI,
+        brand::CLI
+    )
+}
+
+/// What is said of a refusal: a sentence written for each reason the route gives, never its own words, which are
+/// written for whoever asked and not for every reader of the channel. One whose reason is not known is one whose
+/// outcome is not known.
 fn refused(words: &dyn Words, refused: &Refused) -> String {
     let (id, cli) = (words.word("id"), brand::CLI);
-    match refused.status {
-        400 | 401 | 403 | 404 => refused.said(),
-        _ => format!(
-            "`{id}` was not given back as things stand: `{cli} trash restore {id}` in a terminal says why."
+    match refused.reason.as_deref() {
+        Some("missing") => {
+            format!(
+                "There is nothing in the Trash of this workspace called `{id}` that is a project you may give back."
+            )
+        }
+        // The scope is a word of the route's own refusal, and a name of the factory's: `beyond` reads it as said.
+        Some("denied") => match needs(&refused.why) {
+            Some(scope) => format!("You may not give `{id}` back here (needs `{scope}`)."),
+            None => format!("You may not give `{id}` back here."),
+        },
+        Some("whole") => format!(
+            "`{id}` took channels of its own or blueprints with it, which are not given back from a channel. It is \
+             still in the Trash: `{cli} trash restore {id}` gives it back whole."
         ),
+        Some("place") => "A project is given back only in a channel of its workspace's own, held to that \
+                          workspace."
+            .to_string(),
+        Some("taken") => format!(
+            "`{id}` was not given back: something is where it was. `{cli} trash restore {id}` in a terminal says what."
+        ),
+        _ => unknown(id),
     }
+}
+
+/// The scope a route's refusal says it needs (`… (needs `projects:write`)`), where it says one that is a scope's
+/// name and nothing more.
+fn needs(why: &str) -> Option<&str> {
+    let scope = why.split_once("(needs `")?.1.split_once('`')?.0;
+    let named = !scope.is_empty()
+        && scope.chars().all(|one| one.is_ascii_alphanumeric() || matches!(one, ':' | '-' | '_' | '.' | '*'));
+    named.then_some(scope)
 }

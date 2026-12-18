@@ -108,17 +108,89 @@ async fn a_removed_project_of_the_channels_workspace_is_given_back_by_saying_so_
         said["messages"].as_array().unwrap().iter().filter_map(|one| one["body"].as_str()).collect();
     assert!(bodies.contains(&answer.as_str()), "{bodies:?}");
     assert!(!answer.to_lowercase().contains("yard"), "{answer}");
+}
 
-    // A project that went with a channel of its own comes back; what went with it that the form may not reach
-    // (its channel archived) is said to have not come back, and nothing of what it was is named.
+/// Whether the channel `name` is archived, as the owner reads it.
+async fn archived(rig: &Rig, name: &str) -> bool {
+    !rig.read(&format!("/api/channels/{name}")).await["archived"].is_null()
+}
+
+#[tokio::test]
+async fn a_project_that_took_channels_or_blueprints_with_it_is_refused_in_a_channel_with_nothing_changed_and_mw_gives_it_back_whole()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/channels", json!({ "name": "general" })).await;
+
+    // T4, the owner asks for a project that had a channel of its own: refused before anything is written, the
+    // entry still in the Trash and its channel still archived, and told what does it.
     let barn = removed(&rig, "Barn", None, true).await;
     let answer = asked(&rig, &rig.token, "general", &format!("@conductor trash restore {barn}")).await;
+    assert_eq!(
+        answer,
+        format!(
+            "`{barn}` took channels of its own or blueprints with it, which are not given back from a channel. It \
+             is still in the Trash: `{} trash restore {barn}` gives it back whole.",
+            brand::CLI
+        )
+    );
+    assert!(!answer.to_lowercase().contains("barn-talk") && !there(&rig, "barn").await);
+    assert!(trashed(&rig, &barn).await && archived(&rig, "barn-talk").await);
+    assert_eq!(rig.count_of("trash.restored").await, 0);
+    // Said again, it is the same: nothing was used up.
+    let again = asked(&rig, &rig.token, "general", &format!("@conductor trash restore {barn}")).await;
+    assert_eq!(again, answer);
+
+    // T5, then given back by the route as `mw trash restore` asks it: whole, its channel back.
+    let (status, whole) = rig
+        .call(Method::POST, &format!("/api/trash/{barn}/restore"), Some(&rig.token), Some(json!({})))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{whole}");
+    assert!(whole["left"].is_null(), "{whole}");
+    assert!(there(&rig, "barn").await && !archived(&rig, "barn-talk").await);
+
+    // T6, the control: a project removed once and given back so has its channel back the same.
+    let dock = removed(&rig, "Dock", None, true).await;
+    let (status, whole) = rig
+        .call(Method::POST, &format!("/api/trash/{dock}/restore"), Some(&rig.token), Some(json!({})))
+        .await;
+    assert_eq!((status, &whole["left"]), (StatusCode::OK, &serde_json::Value::Null), "{whole}");
+    assert!(!archived(&rig, "dock-talk").await);
+
+    // A project with blueprints applied for it and no channel is refused the same.
+    rig.send("/api/projects", json!({ "name": "Mill", "set_up": false })).await;
+    rig.board("mill").await;
+    let gone = rig.send("/api/projects/mill/remove", json!({})).await;
+    // What ran for it is kept to be applied again as it is given back.
+    assert!(gone["removed"]["stopped"].as_array().is_some_and(|all| !all.is_empty()), "{gone}");
+    let mill = gone["trash"].as_str().unwrap().to_string();
+    let answer = asked(&rig, &rig.token, "general", &format!("@conductor trash restore {mill}")).await;
     assert!(
-        answer.starts_with(&format!("`{barn}` is given back, a project of this workspace, but incomplete")),
+        answer.starts_with(&format!("`{mill}` took channels of its own or blueprints with it")),
         "{answer}"
     );
-    assert!(!answer.to_lowercase().contains("barn"), "{answer}");
-    assert!(there(&rig, "barn").await, "it is back");
+    assert!(trashed(&rig, &mill).await && !there(&rig, "mill").await);
+}
+
+#[tokio::test]
+async fn what_did_not_come_back_with_a_project_is_kept_with_it_and_said_to_whoever_may_read_it_and_not_tried_again()
+ {
+    let rig = Rig::new().await;
+    // Given back by a key that may write projects and not channels: its channel cannot be unarchived.
+    let barn = removed(&rig, "Barn", None, true).await;
+    let narrow = key(&rig, &["projects:read", "projects:write"]).await;
+    let (status, back) =
+        rig.call(Method::POST, &format!("/api/trash/{barn}/restore"), Some(&narrow), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{back}");
+    let left = back["left"].as_array().cloned().unwrap_or_default();
+    assert_eq!(left.len(), 1, "{back}");
+    assert!(left[0].as_str().unwrap().contains("still archived"), "{back}");
+    let said = rig.event("trash.left", |event| event.data["trash"] == barn.as_str()).await;
+    assert_eq!((&said.data["project"], &said.data["left"]), (&json!("barn"), &json!(left)), "{}", said.data);
+    let kept = rig.node().app.journal.of(Some("barn")).kv_get("trash-left", &barn).await.unwrap();
+    assert_eq!(kept.as_ref().map(|kept| &kept["left"]), Some(&json!(left)), "{kept:?}");
+    // Nothing tries it again: the channel stays archived until somebody unarchives it.
+    assert_eq!(rig.count_of("trash.left").await, 1);
+    assert!(archived(&rig, "barn-talk").await);
 }
 
 #[tokio::test]
@@ -131,8 +203,7 @@ async fn what_is_asked_is_the_least_of_what_the_poster_holds_what_the_form_reach
     // A narrow key under an account that holds everything: refused by the route, by the scope it lacks.
     let narrow = key(&rig, &["channels", "projects:read"]).await;
     let answer = asked(&rig, &narrow, "general", &words).await;
-    assert!(answer.starts_with("That was refused: "), "{answer}");
-    assert!(answer.contains("(needs `projects:write`)"), "{answer}");
+    assert_eq!(answer, format!("You may not give `{yard}` back here (needs `projects:write`)."));
     assert!(!there(&rig, "yard").await && trashed(&rig, &yard).await);
 
     // A key that cannot read projects is told it is not there, as of anything it cannot see.
@@ -189,19 +260,24 @@ async fn a_restore_said_in_a_channel_is_held_to_a_project_of_that_channels_works
     // The daemon holds it so itself, whoever sends the request: a project's channel, a kind beside a project.
     let floor = rig.read("/api/channels/floor").await["id"].as_str().unwrap().to_string();
     let general = rig.read("/api/channels/general").await["id"].as_str().unwrap().to_string();
+    // And a workspace other than the channel's, which is not the one whose switches were read for it.
+    let home = usual(&rig).await;
     for (only, why) in [
         (json!({ "kind": "project", "channel": floor }), "is the channel of `shop`"),
         (json!({ "kind": "channel", "channel": general }), "only a project"),
+        (json!({ "kind": "project", "channel": general, "workspace": other }), "of another workspace"),
     ] {
         let body = Some(json!({ "only": only }));
         let path = format!("/api/trash/{yard}/restore");
         let (status, refused) = rig.call(Method::POST, &path, Some(&rig.token), body).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
         assert!(refused.to_string().contains(why), "{refused}");
+        // Held, a refusal says why as a word of its own, which the channel is told by.
+        assert_eq!(refused["error"]["reason"], "place", "{refused}");
     }
     assert!(!there(&rig, "yard").await && trashed(&rig, &yard).await);
     // And held to the channel's workspace, given back in it.
-    let body = Some(json!({ "only": { "kind": "project", "channel": general } }));
+    let body = Some(json!({ "only": { "kind": "project", "channel": general, "workspace": home } }));
     let (status, back) =
         rig.call(Method::POST, &format!("/api/trash/{yard}/restore"), Some(&rig.token), body).await;
     assert_eq!(status, StatusCode::OK, "{back}");

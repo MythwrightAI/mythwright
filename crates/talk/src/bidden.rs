@@ -129,6 +129,14 @@ pub async fn answer(
     };
     let said = match command {
         Ok(Command::Help) => help(&name, within),
+        // Where the channel's workspace cannot be told, its switches cannot be read: nothing that may be switched
+        // off is done there.
+        Ok(Command::Catalogued { command: form, .. }) if space.is_none() => format!(
+            "I cannot tell which workspace this channel is in, so I do not do `{}` here: `{} {}` in a terminal does it.",
+            form.key,
+            brand::CLI,
+            form.written
+        ),
         Ok(Command::Catalogued { command: form, .. })
             if space
                 .is_some_and(|space| channels.speaker.off_in(space).iter().any(|off| off == form.key)) =>
@@ -141,7 +149,8 @@ pub async fn answer(
             )
         }
         Ok(Command::Catalogued { command: form, said }) => {
-            let place = catalogue::Place { channel: &message.channel, project: within };
+            // Held to the workspace whose switches were read for it, which the daemon confirms.
+            let place = catalogue::Place { channel: &message.channel, project: within, workspace: space };
             crate::catalogued::run(form, &said, routes, &asking, &place).await.unwrap_or_else(|refused| {
                 beyond(&name, who, &asking, holds.as_deref().unwrap_or_default(), refused)
             })
