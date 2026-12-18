@@ -140,6 +140,17 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
     assert!(parts.contains(" failed by ") && parts.contains(": The total is wrong."), "{parts}");
     let moved = rig.run(&["inbox", "pass", &line, "shop-1"]).await;
     assert!(moved.code != 0 && moved.err.contains("any more: it is in ready"), "{}", moved.err);
+    // Every card it lists, in one act.
+    let said = rig.run(&["inbox", "say", &line, "Mind", "the", "price."]).await.ok();
+    assert_eq!(said.trim(), "said on shop-1");
+    let none = rig.run(&["inbox", "pass", &line, "--all"]).await.ok();
+    assert_eq!(none.trim(), "no card was left to pass");
+    rig.run(&["board", "move", "shop-1", "staging"]).await.ok();
+    rig.run(&["board", "history", "shop-1"]).await.ok();
+    let why = rig.run(&["inbox", "fail", &line, "--all"]).await;
+    assert!(why.code != 0 && why.err.contains("only with why"), "{}", why.err);
+    let every = rig.run(&["inbox", "fail", &line, "--all", "--reason", "No price."]).await.ok();
+    assert_eq!(every.trim(), "failed shop-1");
     // Approved on its own where no stage reviews it, it stays and is said to be.
     let approved = rig.run(&["board", "approve", "shop-1"]).await.ok();
     assert_eq!(approved.trim(), "shop-1 is approved, and stays in ready");

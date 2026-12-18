@@ -14,11 +14,21 @@ pub(super) fn routes() -> Router<App> {
     Router::new()
         .route("/inbox/{id}/parts", get(parts))
         .route("/inbox/{id}/parts/{part}/cards/{card}", post(press))
+        .route("/inbox/{id}/cards", post(all))
         .route("/board/items/{id}/approve", post(approve))
 }
 
 async fn parts(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     Ok(Json(told::parts((&app.studio, &app.journal, &app.engine), &who, &id).await?))
+}
+
+async fn all(
+    State(app): State<App>,
+    Said { who, actor }: Said,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(told::all(&app.studio, (&who, &actor), &id, &body).await?))
 }
 
 async fn approve(

@@ -34,6 +34,7 @@
 //! `kernel::parts::press`, with its cases.
 
 pub mod actions;
+mod all;
 pub mod asks;
 pub mod events;
 pub mod goes;
@@ -47,6 +48,7 @@ use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
 
+pub use all::all;
 pub use asks::{Ask, Asks, Came};
 
 /// What this crate says, among what the factory describes, and what a

@@ -78,6 +78,18 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
                     .join("\n")
             });
         }
+        // Every card the line lists, in one act.
+        Some(verdict @ ("pass" | "fail")) if args.has("all") => {
+            let reason = args.value("reason").unwrap_or_default();
+            let line = args.need(2, "the line whose cards are decided, by its id")?;
+            all(client, line, json!({ "do": verdict, "reason": reason }), (verdict, &format!("{verdict}ed")))
+                .await?;
+        }
+        Some("say") => {
+            let line = args.need(2, "the line whose cards it is said on, by its id")?;
+            let words = args.rest(3);
+            all(client, line, json!({ "do": "comment", "body": words }), ("say it on", "said on")).await?;
+        }
         Some(verdict @ ("pass" | "fail")) => {
             // Every flag is read before anything is asked.
             let (reason, part) = (args.value("reason").unwrap_or_default(), args.value("part"));
@@ -118,6 +130,23 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             ));
         }
     }
+    Ok(())
+}
+
+/// Does one thing with every card a line lists (`told::all`), and says which it was done with and which refused.
+async fn all(client: &Client, line: &str, asked: Value, (does, did): (&str, &str)) -> Result<(), String> {
+    let done = client.post(&format!("/api/inbox/{}/cards", encode(line)), asked).await?;
+    show(client, &done, || {
+        let cards: Vec<&str> = list(&done["cards"]).iter().filter_map(Value::as_str).collect();
+        let first = match cards.is_empty() {
+            true => format!("no card was left to {does}"),
+            false => format!("{did} {}", cards.join(", ")),
+        };
+        let refused = list(&done["refused"])
+            .iter()
+            .map(|one| format!("not {}: {}", text(one, "card"), text(one, "why")));
+        std::iter::once(first).chain(refused).collect::<Vec<_>>().join("\n")
+    });
     Ok(())
 }
 

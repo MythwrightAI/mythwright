@@ -460,6 +460,8 @@ what they held.",
 {cli} inbox parts <line>
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]
+{cli} inbox pass <line> --all | inbox fail <line> --all --reason TEXT
+{cli} inbox say <line> <words...>
 {cli} inbox away <line>
 {cli} inbox accept <line> | inbox decline <line>
 {cli} inbox kinds [--project P]
@@ -524,7 +526,9 @@ on the card or by moving it; one brought back is to be decided again.
 card failed goes where its part says (`ready` unless it says), with why
 as what was said as it was moved, which its agent is told when it next
 has it; one passed goes where its part says, or stays and that it passed
-is said on it. It takes changing the board, and an agent does not pass
+is said on it. With `--all` each card still to be decided is, a fail's
+reason said on each, and `inbox say` says the same words on every card it
+lists. It takes changing the board, and an agent does not pass
 or fail its own work.
 
 `{cli} to` writes a conversation: a message to one or several people and
