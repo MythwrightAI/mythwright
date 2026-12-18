@@ -591,6 +591,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/system/speaker` | `channels:read` | The factory's bot: its name, its commands, what it may do. |
 | `POST /api/system/speaker` | `admin` | Renames the bot: `name`. |
 | `PUT /api/system/speaker/holds` | `admin`, giving only what one holds | What the bot may do at most: `holds`, or `null`. |
+| `PUT /api/system/speaker/commands` | `admin` | Switches a command the bot may be said in a channel off in one workspace's channels, or on again: `workspace` (its id or name), `command` (`trash restore`), `on`. It only takes away from what the command's mark lets a channel say; answered with `off`, what is off there now. |
 | `GET /api/system/speaker/history` | signed in (what one may read) | What the bot did and said lately; `limit`. |
 | `GET /api/bots` | `channels:read` (each instance: `blueprints:read`) | Every bot: the factory's own (`speaker`: name, actor, how many channels it is in) and each bot of a channel one reads, with its channel, what it answers to, whether it is in it, and what runs it. |
 
@@ -659,7 +660,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `PUT /api/secrets/{name}` | `admin` | Keeps a secret: `value`. It is never read back. |
 | `DELETE /api/secrets/{name}` | `admin` | Removes a secret. |
 | `GET /api/trash` | signed in (what one could read) | What is in the Trash, newest first, and how long it is kept; `workspace`, what was of it and of no project (decision 0019). |
-| `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place. |
+| `POST /api/trash/{id}/restore` | what removing it took | Gives something back; `beside` keeps a file beside what is in its place; `left`, what of a project did not come back with it, kept with it and said in `trash.left`. `only` holds it narrower, as the bot holds `trash restore` said in a channel: `kind`, and with `channel` (a workspace's own) and `workspace` a project of that workspace only, refused before anything is written where it took channels or blueprints with it. So held, a refusal says why in `error.reason`: `place`, `missing`, `denied`, `whole`, `taken` or `unknown`. |
 | `DELETE /api/trash/{id}` | what removing it took, and `elevated:erase` | Removes it for good. |
 | `GET /api/system/trash` | `admin` | How long the Trash keeps things. |
 | `POST /api/system/trash` | `admin`; fewer days than now, also `elevated:erase` | Sets that: `days`, a number or `always`. |

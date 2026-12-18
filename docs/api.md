@@ -704,6 +704,30 @@ of the project's `agents` table, and are changed there
 (`PATCH /api/records/{id}`, which takes `agents:write` and each scope it
 gives). An agent is never given more than whoever changes it holds.
 
+### The Trash, and what the bot is said in a channel
+
+`POST /api/trash/{id}/restore` gives back what `GET /api/trash` lists.
+`only` holds it as a restore said to the bot in a workspace's channel is
+held: a project of that workspace, and only one that took no channels or
+blueprints with it. Such a one is refused before anything is written,
+with why in `error.reason`, and is still in the Trash.
+
+```
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"only": {"kind": "project", "channel": "ch_1ma3bjapcvr252xy", "workspace": "ada-s-workspace"}}' $URL/api/trash/trash_1ma3bjaqcvr252y1/restore
+{"at":"yard","restored":{"at":1797556611820,"by":"user:acct_1ma3bjanxvr252xv","called":"Yard","goes":null,"id":"trash_1ma3bjaqcvr252y1","kind":"project","may":false,"project":"yard","thing":"yard","who":""}}
+
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"only": {"kind": "project", "channel": "ch_1ma3bjapcvr252xy", "workspace": "ada-s-workspace"}}' $URL/api/trash/trash_1ma3bjascvr252y6/restore
+{"error":{"kind":"conflict","message":"`trash_1ma3bjascvr252y6` took channels of its own or blueprints with it, which are not given back from a channel: `mw trash restore trash_1ma3bjascvr252y6` gives it back whole, and it is still in the Trash","reason":"whole"}}
+```
+
+A workspace may switch a command the bot is said in a channel off for its
+channels, which takes `admin` and only ever takes away (`mw bots off`):
+
+```
+$ curl -s -X PUT -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"workspace": "ada-s-workspace", "command": "trash restore", "on": false}' $URL/api/system/speaker/commands
+{"name":"conductor","off":["trash restore"],"workspace":"ada-s-workspace"}
+```
+
 ## Every route
 
 [Every route, by area](api/routes.md): signing in; keys, accounts and
