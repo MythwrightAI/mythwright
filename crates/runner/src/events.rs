@@ -139,6 +139,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("error", String, "why: what is wrong with the text there now, or that nobody vouched for it")
             .field("kept", String, "the text that was used"),
         process("instance.state", "An instance's state changed.").open(),
+        EventSpec::new("handler.paused", "A handler reached its pause. Other handlers or runs of the instance may still be at work.")
+            .field("handler", String, "its name"),
         EventSpec::new("handler.failed", "A handler could not start listening.")
             .field("handler", String, "its name")
             .field("error", String, "why"),

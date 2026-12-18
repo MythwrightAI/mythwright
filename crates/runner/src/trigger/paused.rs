@@ -113,6 +113,9 @@ impl Handler {
         self.coming.clear();
         self.written.ended(self.nth);
         let _at_rest = AtRest::of(&self.live, &self.trigger.name);
+        // An observer woken by this must already see the handler in is_paused.
+        let data = serde_json::json!({ "handler": self.trigger.name });
+        self.engine.emit("handler.paused", kernel::Source::process(&self.live.id), data).await;
         tokio::select! {
             () = self.cancel.cancelled() => {}
             () = self.heard.retire.cancelled() => {}

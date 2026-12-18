@@ -721,7 +721,10 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   again without it, and its rounds take what was said meanwhile, in order.
   A pipeline removed is stopped; set again, it is another, begun from then.
   A paused fill does not hold its table: one whose every handler is paused
-  (`Engine::is_paused`) is passed over as a table is removed. Turned on with
+  (`Engine::is_paused`) is passed over as a table is removed. The list and detail
+  of event pipelines report this as `at_rest`. Follow `handler.paused` for the
+  fill instance and read again then, since `instance.updated` can come before
+  the handler reaches its pause. Turned on with
   that table in the Trash, it is refused and stays paused (`may_fill_again`):
   given back, it fills it; deleted for good, its next round makes it again.
   `std/fill` 6 is `carried`: a round under way as it is paused ends before
