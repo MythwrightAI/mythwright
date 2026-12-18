@@ -118,3 +118,4 @@ index lists every entry with its status and date.
 | [0049](0049-nothing-rests-on-a-write-the-journal-refused.md) | Nothing rests on a write the journal refused: it is asked again until it is kept, or said not to be | accepted | 2026-12-15 |
 | [0050](0050-mythwright-ships-no-client.md) | Mythwright ships no client: the command line and the API are its doors | accepted | 2026-12-17 |
 | [0051](0051-a-command-is-defined-once-and-said-in-a-channel-only-where-marked.md) | A command is defined once for both doors, and said in a channel only where it is marked | accepted | 2026-12-17 |
+| [0052](0052-storage-is-counted-when-asked-and-frees-only-what-can-be-made-again.md) | Storage is counted when asked, and Free up space frees only what can be made again | proposed | 2026-12-18 |
