@@ -268,6 +268,40 @@ fn pressing_of(
     }
 }
 
+/// Approves a card by `who` where it is not read from a line, such as on its own page: what Pass does. Where a line
+/// in their box still asks about it, it is passed there, with whatever that line's part says follows (the latest
+/// told, of several); where none does, it is approved and stays. An agent approves no work of its own either way.
+pub async fn approve(studio: &Studio, (who, actor): (&Principal, &str), card: &str) -> Result<Value> {
+    who.require("board:write")?;
+    let item = studio.board.get(card).await?;
+    let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
+    if who.can("inbox:read") {
+        for line in studio.channels.inbox.list(who, false).await? {
+            let told = Told { first: line.created, last: line.raised };
+            let parts = kernel::parts::of(line.parts.as_ref().unwrap_or(&Value::Null));
+            let asks = parts.iter().position(|part| match part {
+                Part::Cards(cards) if cards.project == item.project => {
+                    let kept = cards.kept.as_ref().is_none_or(|kept| kept.contains(&item.id));
+                    let decided = cards.decided(&lines, &item.status, told);
+                    kept && cards.waits(&item.status, &item.labels, decided.as_ref())
+                }
+                _ => false,
+            });
+            if let Some(at) = asks {
+                let pass = json!({ "verdict": "pass" });
+                return press(studio, (who, actor), (&line.id, at + 1, card), &pass).await;
+            }
+        }
+    }
+    // As a part of its own column would ask, with nothing said of what follows.
+    let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
+    kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
+        .map_err(Error::invalid)?;
+    let approval = studio::Approval { words: "", seen: &item };
+    studio.board.approve(card, who, Some(actor), &approval).await?;
+    Ok(json!({ "card": studio.board.get(card).await?, "verdict": "pass", "did": { "approved": true } }))
+}
+
 /// Passes or fails a card the line's part lists: `verdict` (`pass` or
 /// `fail`) and `reason`, why, which failing asks for unless the part says
 /// it does not, as `body` says them. `actor` is who is said to have done

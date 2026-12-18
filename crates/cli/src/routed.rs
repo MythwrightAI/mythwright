@@ -101,14 +101,18 @@ async fn handed_back(client: &Client, id: &str) -> Result<Value, String> {
 }
 
 /// `board approve <card>`: a card that waits on a person passed by them, as Approve on the card does: moved to
-/// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so.
+/// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so. Where no
+/// stage of its project reviews, it is approved as Pass in an inbox message approves one.
 pub async fn approve(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "the card")?;
     let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
     let Some(pass) = laid["pass"].as_str().filter(|pass| !pass.is_empty()) else {
-        return Err(format!(
-            "{id} has nowhere to be passed to: no stage of its project reviews where it is and says where what passes goes; move it yourself with `board move {id} <column>`"
-        ));
+        let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), json!({})).await?;
+        show(client, &done, || match done["did"]["moved"].as_str() {
+            Some(to) => format!("{id} is approved, and moved to {to}"),
+            None => format!("{id} is approved, and stays in {}", text(&done["card"], "status")),
+        });
+        return Ok(());
     };
     let card = client
         .call(

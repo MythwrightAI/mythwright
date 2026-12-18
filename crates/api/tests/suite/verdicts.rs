@@ -143,3 +143,36 @@ async fn a_labels_card_is_failed_as_it_leaves_where_it_stood_when_the_line_was_t
     // At the foot of its column, as a card brought back is.
     assert_eq!(came(&read(rig, &mine).await)[1], says("fail Ada: ", false, true));
 }
+
+/// Approves a card as its own page does: how it went, and what was done.
+async fn approve(rig: &Rig, token: &str, card: &str) -> (StatusCode, Value) {
+    rig.call(Method::POST, &format!("/api/board/items/{card}/approve"), Some(token), Some(json!({}))).await
+}
+
+#[tokio::test]
+async fn a_card_approved_on_its_own_page_is_passed_as_the_line_that_asks_about_it_passes_one() {
+    let rig = &Rig::new().await;
+    let cards = shop(rig, &["Fix the cart", "Add a shelf", "Label it"]).await;
+    let [cart, shelf, label] = [&cards[0], &cards[1], &cards[2]];
+    // With no line asking about it, it is approved and stays.
+    let (status, done) = approve(rig, &rig.token, cart).await;
+    assert_eq!((status, &done["did"]), (StatusCode::OK, &json!({ "approved": true })), "{done}");
+    history(rig, cart, "Ada approved it").await;
+    // Asked about, it goes where the line says one passed goes, and the line says it was passed.
+    let part = json!({ "kind": "cards", "column": "review", "fail_to": "doing", "pass_to": "done" });
+    let mine = told(rig, "column", part).await;
+    let (status, done) = approve(rig, &rig.token, shelf).await;
+    assert_eq!(
+        (status, &done["did"]),
+        (StatusCode::OK, &json!({ "approved": true, "moved": "done" })),
+        "{done}"
+    );
+    history(rig, shelf, "Ada approved it").await;
+    let some = read(rig, &mine).await;
+    let open = says("", false, true);
+    assert_eq!(came(&some), [open.clone(), says("pass Ada: ", true, false), open], "{some}");
+    assert_eq!(some["parts"][0]["left"], 2, "{some}");
+    // Whoever may not change the board approves nothing on it.
+    let narrow = crate::kept::key(rig, &rig.token, &["inbox", "board:read"]).await;
+    assert_eq!(approve(rig, &narrow, label).await.0, StatusCode::FORBIDDEN);
+}
