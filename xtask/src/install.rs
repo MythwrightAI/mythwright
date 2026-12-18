@@ -44,7 +44,8 @@
 //! it), and the window is built in that repository too (`--desktop`), so
 //! that the two always come from one folder.
 //! `--client DIR` names another, the classic client among them, while it
-//! is still used.
+//! is still used. The client's build is told this checkout's `extensions/`
+//! (`client_told`), so an install from a worktree needs nothing set.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,10 +76,21 @@ pub(crate) const NOTE: &str = "installed";
 /// named as people name it, and started as this system starts it
 /// (`xtask::tools`).
 pub(crate) fn run(program: &str, args: &[&str], dir: &Path) -> Result<(), String> {
+    run_told(program, args, dir, &[])
+}
+
+/// Runs a tool as `run` does, its environment told `env` besides.
+pub(crate) fn run_told(
+    program: &str,
+    args: &[&str],
+    dir: &Path,
+    env: &[(String, PathBuf)],
+) -> Result<(), String> {
     println!("  {program} {}", args.join(" "));
     let status = Command::new(tools::here(program))
         .args(args)
         .current_dir(dir)
+        .envs(env.iter().map(|(name, value)| (name, value)))
         .status()
         .map_err(|err| format!("could not run `{program}`: {err}"))?;
     if status.success() { Ok(()) } else { Err(format!("`{program} {}` failed", args.join(" "))) }
@@ -168,6 +180,28 @@ pub(crate) fn client_folder(repo: &Repo, told: Option<PathBuf>, id: &str) -> Pat
     })
 }
 
+/// What the client's build is told: where the names an icon may not spell are, this checkout's `extensions/`
+/// (`extensions/reserved`), by the name its own id gives it (`<ID>_EXTENSIONS`, its id as `brand.toml` there says
+/// it). So an install from a worktree builds the client against the packages being installed, and needs nothing
+/// set. A client that says no id is told nothing.
+pub(crate) fn client_told(repo: &Repo, client: &Path) -> Vec<(String, PathBuf)> {
+    let brand = fs::read_to_string(client.join("brand.toml")).unwrap_or_default();
+    let id = brand
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find(|(key, _)| key.trim() == "id")
+        .map(|(_, value)| value.trim().trim_matches('"').to_string())
+        .filter(|id| !id.is_empty());
+    let named = |id: String| {
+        let upper: String = id
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' })
+            .collect();
+        (format!("{upper}_EXTENSIONS"), repo.root.join("extensions"))
+    };
+    id.map(named).into_iter().collect()
+}
+
 /// The profile an install builds when it is told none: the one that ships.
 const PROFILE: &str = "release";
 /// The profile `--fast` names, for a machine that installs all day.
@@ -192,7 +226,8 @@ so and leaves the client installed before as it is.
   --profile NAME   another profile by its name (`dev` is cargo's `debug`)
   --desktop        the window too, built in the client's repository (offline), and on Linux its entry in the
                    menu; the window and the client always come from the same folder
-  --client DIR     the client in DIR (its `dist`, or DIR where it is a build already)
+  --client DIR     the client in DIR (its `dist`, or DIR where it is a build already); its build is told this
+                   checkout's extensions/ (`<ID>_EXTENSIONS`, by the id its brand.toml says)
   --to DIR         the copy in DIR, and not the user's own programs' folder
   --bin DIR        the commands in DIR, and not ~/.local/bin
   --no-build       install what is built already
@@ -420,7 +455,7 @@ pub fn run_install(repo: &Repo, args: &[String]) -> Result<(), String> {
     if build {
         println!("building {display}");
         if client.join("node_modules").is_dir() {
-            run("npm", &["run", "--silent", "build"], &client)?;
+            run_told("npm", &["run", "--silent", "build"], &client, &client_told(repo, &client))?;
         }
         run("cargo", &["build", "--profile", profile, "-p", "cli"], &repo.root)?;
         if desktop {

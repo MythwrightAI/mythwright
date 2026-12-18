@@ -35,7 +35,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use xtask::package::{self, About, System};
 use xtask::{menu, notices, sha256, tools, zip};
 
-use crate::install::{ICON, NOTE, could_not, files_under, place_tree, revision, run, whole};
+use crate::install::{
+    ICON, NOTE, client_told, could_not, files_under, place_tree, revision, run, run_told, whole,
+};
 use crate::repo::Repo;
 
 /// The script in a package that puts it in a desktop's menu.
@@ -258,7 +260,7 @@ pub fn run_package(repo: &Repo, args: &[String]) -> Result<(), String> {
             Some(_) => println!("building {display} {version} for {}, to be tried there", system.called()),
         }
         if client.join("node_modules").is_dir() {
-            run("npm", &["run", "--silent", "build"], &client)?;
+            run_told("npm", &["run", "--silent", "build"], &client, &client_told(repo, &client))?;
         }
         for (krate, _, _, root, _) in &programs {
             let asked = package::build(build, profile, target, krate);

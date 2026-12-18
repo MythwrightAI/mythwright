@@ -150,6 +150,10 @@ cargo xtask notices          # makes THIRD-PARTY-NOTICES.md again; commit it wit
 cargo xtask notices --check  # says whether the one there is what would be made, and writes nothing
 ```
 
+The client's half is read from the client beside this repository
+(`../mythwright-client`, its `node build.mjs --notices`); `--client DIR`
+names another, as `cargo xtask install` takes it.
+
 The programs' half is read by a tool, [cargo-about](https://crates.io/crates/cargo-about),
 at the one version the file is made with. Its program is built only with
 the feature named here:
@@ -175,8 +179,8 @@ built into a program), where `about.toml` or `about.hbs` changed, or
 where a library it names is not the version that is locked
 (`xtask/tests/suite/notices.rs`). A crate only the tests use, and a tool
 that only builds or tests the client, are in no package and move
-nothing. And the classic client's check fails where a package is in what
-was just built and not in the file (its `./check`).
+nothing. A package the client brings another way than npm (moonglass,
+a pinned copy of its repository) says no place and is held to no lock.
 
 Which licences a library may be under is one list, `accepted` in
 [about.toml](about.toml), for crates and for the client's packages alike.

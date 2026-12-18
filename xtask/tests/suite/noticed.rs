@@ -27,7 +27,7 @@ struct Tree {
 
 impl Drop for Tree {
     fn drop(&mut self) {
-        // The folder the repository is in, the classic client beside it too.
+        // The folder the repository is in, the client beside it too.
         let _ = fs::remove_dir_all(self.root.parent().unwrap_or(&self.root));
     }
 }
@@ -58,7 +58,7 @@ impl Tree {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let unique =
             format!("xtask-notices-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
-        // The repository in a folder of its own, with the classic client beside it.
+        // The repository in a folder of its own, with the client beside it.
         let tree = Tree { root: PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique).join("sample") };
         let root = &tree.root;
         write(&root.join("brand.toml"), "display = \"Sample\"\nid = \"sample\"\ncli = \"sm\"\n");
@@ -83,9 +83,9 @@ impl Tree {
         tree
     }
 
-    /// The classic client's repository, beside the tree's.
+    /// The client's repository, beside the tree's as `<id>-client`.
     fn client(&self) -> PathBuf {
-        self.root.parent().unwrap().join("sample-classic-client")
+        self.root.parent().unwrap().join("sample-client")
     }
 
     /// A stand-in for a program, looked for before any other of its name.
@@ -259,6 +259,28 @@ fn a_licence_that_is_not_accepted_makes_no_file_and_says_whose_it_is_to_accept()
     let tree = Tree::new("uninstalled");
     fs::remove_dir_all(tree.client().join("node_modules")).unwrap();
     let (ok, said) = tree.notices(&[]);
-    assert!(!ok && said.contains("sample-classic-client, then `cargo xtask notices` again"), "{said}");
+    assert!(!ok && said.contains("sample-client, then `cargo xtask notices` again"), "{said}");
     assert!(!tree.root.join(notices::FILE).exists());
+}
+
+#[test]
+fn the_packages_are_read_from_the_client_beside_the_repository_and_from_another_only_when_it_is_named() {
+    let tree = Tree::new("named");
+    // The classic client beside it too, its packages not installed: it is not where the notices are read from.
+    let classic = tree.root.parent().unwrap().join("sample-classic-client");
+    write(&classic.join("package-lock.json"), "{}");
+    let (ok, said) = tree.notices(&[]);
+    assert!(ok, "{said}");
+    let read = notices::read(&tree.file());
+    assert!(
+        read.packages.iter().any(|one| one.name == "package" && one.version == "3.0.0"),
+        "{}",
+        tree.file()
+    );
+
+    // Named, it is the one read, and says so by its folder.
+    let (ok, said) = tree.notices(&["--client", classic.to_str().unwrap()]);
+    assert!(!ok && said.contains("sample-classic-client, then `cargo xtask notices` again"), "{said}");
+    let (ok, said) = tree.notices(&["--client"]);
+    assert!(!ok && said.contains("`--client` names the client's folder"), "{said}");
 }

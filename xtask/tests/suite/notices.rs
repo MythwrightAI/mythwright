@@ -31,8 +31,8 @@ fn the_notices_a_package_carries_were_made_from_what_is_bundled_now() {
     // And each library it names is the one that is locked: a crate among
     // what the programs are built from, a package in the client's lock.
     problems.extend(notices::not_locked(&read, &reached));
-    // The product ships no client: the packages are held to the lock of the classic client beside it, where it is.
-    if let Ok(lock) = std::fs::read_to_string(notices::classic(top()).join("package-lock.json")) {
+    // The product ships no client: the packages are held to the lock of the client beside it, where it is.
+    if let Ok(lock) = std::fs::read_to_string(notices::client(top()).join("package-lock.json")) {
         problems.extend(notices::not_installed(&read, &lock));
     }
     assert!(
@@ -519,7 +519,20 @@ fn a_package_the_file_names_is_held_to_the_version_the_clients_lock_holds() {
     let installed: Vec<String> =
         notices::installed(lock).into_iter().map(|(name, version)| format!("{name} {version}")).collect();
     assert_eq!(installed, ["@scope/package 3.2.1", "nested 2.0.0", "plain 1.4.0"]);
-    let read = notices::read(&made());
+    // A package fetched by npm says where it is kept; one the client brings another way (a pinned copy of a
+    // repository it builds from) says nowhere, and no lock holds it, so it is held to none.
+    let text = "Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies, and so on.";
+    let packages = notices::records(&format!(
+        "%%licence%% ISC\n%%name%% ISC\n%%from%% file\n%%library%% @scope/package 3.2.1\n%%where%% https://example.org/package\n%%library%% pinned 0.252.0\n%%text%%\n{text}\n%%end%%\n"
+    ))
+    .unwrap();
+    let read = notices::read(&notices::whole(
+        &marks(),
+        &format!("\n{}\n", notices::half(&notices::records(RECORDS).unwrap(), Of::Crates)),
+        &format!("\n{}", notices::half(&packages, Of::Packages)),
+        "",
+    ));
+    assert_eq!(read.packages.len(), 2, "{:?}", read.packages);
     assert_eq!(notices::not_installed(&read, lock), Vec::<String>::new());
     let moved = notices::not_installed(&read, &lock.replace("3.2.1", "3.3.0"));
     assert_eq!(moved.len(), 1, "{moved:?}");

@@ -73,9 +73,8 @@ which leaves with the client.
   there, `--desktop` builds the window there, and a daemon run from its checkout serves its `dist`. The classic
   client is installed only by naming it (`--client ../<id>-classic-client`) while the owner still uses it. Where
   this decision's bullets say the classic client, read the client beside the repository.
-- The notices a package carries still read what the client bundles from the classic client's build
-  (`node build.mjs --notices`), which Mythwright client's build does not yet say: until it does, a package made
-  with it is made with the classic client's notices.
+- The notices a package carries read what the client bundles from Mythwright client's build (`node build.mjs
+  --notices`, from 2026-12-18), as install and package do; `cargo xtask notices --client DIR` names another.
 
 ## Where it lives
 

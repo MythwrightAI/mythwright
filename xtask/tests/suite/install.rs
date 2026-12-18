@@ -459,3 +459,44 @@ fn the_install_says_what_each_profile_costs() {
     assert!(said.contains("larger and slower to start"), "{said}");
     assert!(said.contains("sample-client"), "where the client comes from: {said}");
 }
+
+#[cfg(unix)]
+#[test]
+fn the_clients_build_reads_the_names_an_icon_may_not_spell_from_the_checkout_being_installed() {
+    let tree = Tree::new("extensions");
+    // The client says its id, which its build names what it reads after; its packages are installed.
+    write(&tree.client_repo().join("brand.toml"), "id = \"sample-client\"\n");
+    fs::create_dir_all(tree.client_repo().join("node_modules")).unwrap();
+    // Stand-ins for what the install runs: the client's build says where it was told the extensions are, and
+    // cargo has built what is there already.
+    let first = tree.root.join("first");
+    crate::program(
+        &first.join("npm"),
+        &format!(
+            "#!/bin/sh\nprintf '%s' \"$SAMPLE_CLIENT_EXTENSIONS\" > {}\n",
+            tree.root.join("told").display()
+        ),
+    );
+    crate::program(&first.join("cargo"), "#!/bin/sh\nexit 0\n");
+    let rest = std::env::var_os("PATH").unwrap_or_default();
+    let path = std::env::join_paths(std::iter::once(first).chain(std::env::split_paths(&rest))).unwrap();
+    let output = Command::new(XTASK)
+        .args(["install", "--bin"])
+        .arg(tree.bin())
+        .arg("--to")
+        .arg(tree.to())
+        .current_dir(&tree.root)
+        .env("HOME", tree.root.join("home"))
+        .env("PATH", path)
+        .env_remove("SAMPLE_CLIENT_EXTENSIONS")
+        .output()
+        .unwrap();
+    let said =
+        format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success(), "{said}");
+    assert_eq!(
+        fs::canonicalize(text(&tree.root.join("told"))).unwrap(),
+        fs::canonicalize(tree.root.join("extensions")).unwrap(),
+        "an install from a worktree builds the client against its own packages, with nothing set: {said}"
+    );
+}
