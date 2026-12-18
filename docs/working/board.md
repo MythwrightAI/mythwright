@@ -311,18 +311,21 @@ reviews, segments and its tables) is in `fleet.md`.
 - **One card is given more rounds than its stage allows by a move that
   says so** (card 485): `give` of the move, through every door (the
   route's `give`, `mw board move --give N`, the bot's `board move`,
-  `give` of `board.move`, *One more round* in the drawer). The board
+  `give` of `board.move`, *Send back* in the drawer where its rounds are
+  used up, and a person's Fail of a card a message lists, `told::press`
+  over `Board::rounds_lacked`: as many as it lacks to go round once more;
+  an agent's Fail gives none). The board
   writes, in the move's write, how many it was given all told and the
   words it was last sent back with (`given`, `sent`: model fields only
-  the board writes, `kernel::cards::sending`, with cases); a give-move
-  keeps `sent` and says it after the mover's words, so whoever works it
-  is told what was last said (`Moved` carries it, `work.turn` reads it
-  as any note). The move says `given` (a history line), and `board.came`
+  the board writes, `work::cards::sending`, with cases); a give-move that
+  says something says that alone, and keeps it as `sent` (card 1696); one
+  that says nothing says what `sent` held, so whoever works it is told
+  something (`Moved` carries it, `work.turn` reads it as any note). The move says `given` (a history line), and `board.came`
   counts no move that gives. `review.owed` leaves a card only after
   `rounds` plus its own `given`. A give-move redone after a stop finds
   the card moved already and gives nothing twice. The client offers it
   where a card has been sent back as often as its stage's row says,
-  beside what it was given (`outOfRounds` in the classic client's `src/sentback.ts`). Not
+  beside what it was given (`roundsLacked` in the classic client's `src/sentback.ts`). Not
   held: a stage that works cards caps its own retries (`given_again`) by
   `rounds` alone.
 

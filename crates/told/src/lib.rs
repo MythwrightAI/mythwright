@@ -338,11 +338,18 @@ pub async fn press(
     let did = match &done {
         Done::Moved { to, said } => {
             let said = Some(said.as_str()).filter(|said| !said.is_empty());
-            studio
-                .board
-                .move_said(card, to, studio::board::Moving { note: said, ..Default::default() }, who, actor)
-                .await?;
-            json!({ "moved": to, "said": said })
+            // A person's word gives it what it has not got: failed as it is, it would be left for a person again at
+            // once. An agent's keeps to the limit (card 1696).
+            let person = who.kind == kernel::PrincipalKind::User;
+            let give = if person { studio.board.rounds_lacked(&item).await? } else { 0 };
+            let moving = studio::board::Moving {
+                note: said,
+                give,
+               
+                ..Default::default()
+            };
+            studio.board.move_said(card, to, moving, who, actor).await?;
+            json!({ "moved": to, "said": said, "given": give })
         }
         Done::Passed { then } => {
             // Approved by whoever passed it, as a review that passes says

@@ -674,10 +674,12 @@ channel is told.
 One card can be given more without changing the row:
 
 - A move that gives it more rounds sends it back to whoever worked it:
-  `mw board move <card> doing --give 1`, `give` of `board.move`, or *One
-  more round* on the card in the client.
-- The agent is told what the mover said, and what the card was last sent
-  back with. It may then be sent back that many more times.
+  `mw board move <card> doing --give 1`, or `give` of `board.move`.
+- A person who sends it back in the client, or fails it in a message that
+  lists it, gives it what it lacks to go round once more. An agent's review
+  does not: the card is left for a person, as before.
+- The agent is told what the mover said, and that alone. Where the mover
+  said nothing, it is told what the card was last sent back with.
 - The move is not counted as a sending back. What was given is kept on
   the card (`given`) and said in its history.
 
