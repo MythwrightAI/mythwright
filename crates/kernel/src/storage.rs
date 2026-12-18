@@ -1,5 +1,5 @@
 //! What a factory takes on disk, as plain values (card 1629, `docs/working/storage.md`): the parts a project's
-//! bytes are shown under, in the owner's words, each made of lines that say where they are; which line a file of a
+//! bytes are shown under, in plain words, each made of lines that say where they are; which line a file of a
 //! project's folder is counted in; the settings a count is held to; and bytes and ages as a person reads them.
 //!
 //! Every byte is counted once and in one line: a whole count walks each folder once, and a file is sorted here by
@@ -92,7 +92,7 @@ impl Settings {
     }
 }
 
-/// The parts a project's bytes are shown under, in the order they are shown: the owner's five (2026-12-15).
+/// The parts a project's bytes are shown under, in the order they are shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Part {

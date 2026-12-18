@@ -7,7 +7,7 @@ and holds everything that deletes. The structural choices are
 
 ## What was asked
 
-The owner, 2026-12-15: a Storage section in Help and settings. It shows one bar
+A Storage section in Help and settings. It shows one bar
 of the whole disk with the room left, then each project with its size.
 
 A project opens to show what it is made of in plain words: your files,
@@ -235,7 +235,7 @@ written down and agreed:
 6. **What is said of a free** tells nobody more than the list told them.
 7. **The Trash.** Shown with its size, each entry pointing to
    `mw trash forget`, with its own checks. A second way to erase for good
-   is the owner's to say.
+   is not decided here.
 
 ## 4. Where each piece is
 
@@ -308,7 +308,7 @@ kept, the settings' checks, bytes and ages, what is media.
 
 A scratch factory of this branch's build (`target/debug/factory serve
 --walls off`) ran with its own home and data in a scratch folder outside
-the repository, on its own port. The owner's factory was never touched.
+the repository, on its own port. No factory in use was touched.
 
 It was given two projects. `shop` had 40 notes, a source file, three media
 files (3 MB, 0.8 MB, 25 MB) committed twice, a real `cargo build` (4.4 MB),

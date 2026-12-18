@@ -346,7 +346,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
-- `weighed`: what a factory takes on disk, counted when somebody asks: every project's folder and its data folder walked once, each byte in one of the owner's five parts; the last count kept with its age.
+- `weighed`: what a factory takes on disk, counted when somebody asks: every project's folder and its data folder walked once, each byte in one of five parts; the last count kept with its age.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, pipelines, pages, commands' wall, automations, how long its runs are kept and hosting, as rows and TOML files.
 - `served`: what the daemon serves beside the API (a client put beside it, attachments, a library's pages, mockups, a project's site served live), and what every request is checked against first.

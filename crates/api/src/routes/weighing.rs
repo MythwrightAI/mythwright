@@ -1,4 +1,4 @@
-//! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk in the owner's words, each part
+//! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk in plain words, each part
 //! of it, and when it was counted; counted again when somebody asks; and the factory's settings of its counts.
 //!
 //! Who reads what: a project's figures go to whoever opens it and reads projects (decision 0012), what of it is

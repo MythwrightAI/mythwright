@@ -619,7 +619,7 @@ ceilings, one test binary per crate) are at the end.
 - **`weighed`**: what a factory takes on disk (card 1629, decision 0053),
   counted when somebody asks and never on a timer: every project's folder,
   the factory's place for it and the data folder walked once, each file
-  counted once and sorted by `kernel::storage` into one of the owner's five
+  counted once and sorted by `kernel::storage` into one of five
   parts. The last whole count is a `kv` value of the factory's journal,
   written with `storage.counted`; a run that ends marks its project changed
   since. It stands beside `folders` to use what it reads through, and
@@ -815,6 +815,11 @@ ceilings, one test binary per crate) are at the end.
   credential helper.
 
 ## Where something new goes
+
+**Naming a crate.** A crate is named for what it holds, in the word people
+read for it (`channels`, `environments`). Where that word is already a
+crate's, the new one says how it differs (`channel-routes`). Crates named
+before this rule (`channelled`, `deployed`, `slotted`) keep their names.
 
 - A function of plain values with no engine in it: `kernel`, even when
   the runner or the studio is what calls it (as `kernel::why`,

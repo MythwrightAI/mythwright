@@ -10,7 +10,7 @@ proposed
 
 ## Context
 
-The owner asked, on 2026-12-15 (card mythwright-1629), for a Storage section: the disk's room left, each project's
+A Storage section was asked for (card mythwright-1629): the disk's room left, each project's
 size in plain words, and one button, Free up space, with nothing of the person's own ticked. Mythwright owns the
 figures and the freeing; apps only draw them. The design, with its measurements, is
 [storage.md](../working/storage.md).
@@ -26,7 +26,7 @@ again, who gives the word, and what happens when a free is stopped half way.
 
 - **What a factory takes is counted when somebody asks**, as one whole count: every project's folder, what the
   factory keeps for it and its own data folder, each walked once, each file counted once (a file linked twice is one)
-  and in one line of the owner's five parts. Rows say only whose a thing of the data folder is.
+  and in one line of five parts. Rows say only whose a thing of the data folder is.
 - **Nothing is counted on a timer or by watching.** A run that ends marks its project as changed since; a count asked
   within the floor the settings say, or while another walks, is answered by that one.
 - **Asking and walking are two things.** An ask begins a walk that goes on to its end by itself; every ask while it
@@ -39,7 +39,7 @@ again, who gives the word, and what happens when a free is stopped half way.
   database while it walks.
 - **A reader sees only the projects they open.** What is kept from some readers inside one is said once as "kept from
   you" to anybody who does not manage the factory. The factory's own part and the machine's disks are said to
-  `admin` alone, until the owner says otherwise.
+  `admin` alone.
 - **The settings of the counts are the factory's**: which folder names count as build output, how long a count is
   fresh, the floor between two. Each default is said beside it.
 - **Freeing is held.** Nothing in this round deletes or offers anything to delete: no route frees, and the Trash is

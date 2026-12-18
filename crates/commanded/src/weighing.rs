@@ -1,4 +1,4 @@
-//! `storage`: what each project takes on disk, in the owner's words, and when it was counted; counted again; and the
+//! `storage`: what each project takes on disk, in plain words, and when it was counted; counted again; and the
 //! factory's settings of its counts. Each form's request is made where every door makes it (`catalogue::storage`,
 //! decision 0051), and the route decides who may read and change what (`help storage`). This prints what comes
 //! back. Nothing here frees anything.

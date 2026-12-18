@@ -1,5 +1,5 @@
 //! Storage (card 1629, `weighed`, decision 0053): what each project takes on disk, counted when somebody asks as
-//! one whole count, each byte once and in one of the owner's five parts, said with when it was counted and whether
+//! one whole count, each byte once and in one of five parts, said with when it was counted and whether
 //! work ran since; a project's figures to whoever opens it, what is kept from some readers said once as `kept`, the
 //! factory's own and the disks to `admin` alone; and the settings of the counts, the owner's to change.
 
