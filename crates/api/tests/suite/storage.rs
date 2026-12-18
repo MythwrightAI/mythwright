@@ -1,7 +1,7 @@
 //! Storage (card 1629, `storage`, decision 0053): what each project takes on disk, counted when somebody asks as
 //! one whole count, each byte once and in one of five parts, said with when it was counted and whether
 //! work ran since; a project's figures to whoever opens it, what is kept from some readers said once as `kept`, the
-//! factory's own and the disks to `admin` alone; and the settings of the counts, the owner's to change.
+//! factory's own and the disks to `admin` alone; and the settings of the counts, held to `admin`.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -77,7 +77,7 @@ async fn nothing_is_counted_until_somebody_asks_and_the_answer_says_so() {
 }
 
 #[tokio::test]
-async fn a_count_walks_every_project_once_and_says_each_part_in_the_owners_words_each_byte_once() {
+async fn a_count_walks_every_project_once_and_says_each_part_in_plain_words_each_byte_once() {
     let rig = Rig::new().await;
     let at = shop(&rig).await;
     floor(&rig, 0).await;
@@ -607,4 +607,174 @@ async fn what_was_kept_from_some_readers_since_the_count_is_held_back_until_it_i
     assert!(a["held"].as_str().unwrap().contains("since the count"), "{a}");
     let owners = rig.read("/api/storage").await;
     assert_eq!(line(project(&owners, "a"), "media", "posted").0, 1, "whoever manages the factory reads it");
+}
+
+/// Attaches `bytes` bytes to `record`, as the rig's owner: the id the file is kept under.
+async fn attach(rig: &Rig, record: &str, name: &str, bytes: usize) -> String {
+    let to = format!("{}/api/records/{record}/attachments?name={name}", rig.url);
+    let sent = crate::client().post(to).bearer_auth(&rig.token).body(vec![1u8; bytes]).send().await.unwrap();
+    assert!(sent.status().is_success(), "{}", sent.status());
+    sent.json::<Value>().await.unwrap()["id"].as_str().unwrap().to_string()
+}
+
+/// What the factory deletes at `path`, as the rig's owner.
+async fn deleted(rig: &Rig, path: &str) {
+    let (status, said) = rig.call(Method::DELETE, path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{path}: {said}");
+}
+
+#[tokio::test]
+async fn what_is_deleted_of_a_project_is_in_the_trash_and_no_longer_in_its_line_while_it_is_kept() {
+    let rig = Rig::new().await;
+    let at = shop(&rig).await;
+    floor(&rig, 0).await;
+    write(&at, "notes/plan.md", 50_000);
+    rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
+    let first = counted(&rig, &rig.token).await;
+    let was = project(&first, "shop");
+    assert_eq!(line(was, "trash", "trashed"), (0, 0), "nothing is deleted yet: {was}");
+
+    deleted(&rig, "/api/projects/shop/file?path=notes/plan.md").await;
+    let second = counted(&rig, &rig.token).await;
+    let with_the_file = project(&second, "shop");
+    let (files, bytes) = line(with_the_file, "trash", "trashed");
+    assert_eq!(files, 2, "the file, and the factory's note of where it was: {with_the_file}");
+    let (before, after) = (line(was, "files", "folder"), line(with_the_file, "files", "folder"));
+    assert_eq!(before.0 - after.0, 1, "no longer in its folder: {with_the_file}");
+    let held = before.1 - after.1;
+    assert!(held >= 50_000 && bytes >= held, "what it held is held still: {held} of {bytes}");
+
+    // A card is rows, and so is what is kept of it in the Trash: it adds no file there, and is counted with the
+    // project's records, as it was.
+    deleted(&rig, "/api/board/items/shop-1").await;
+    assert_eq!(rig.read("/api/trash").await["trash"].as_array().map(Vec::len), Some(2));
+    let third = counted(&rig, &rig.token).await;
+    assert_eq!(line(project(&third, "shop"), "trash", "trashed"), (files, bytes), "{third}");
+}
+
+#[tokio::test]
+async fn what_is_attached_to_a_card_is_in_its_line_and_in_the_trash_once_it_is_taken_away() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    floor(&rig, 0).await;
+    rig.send("/api/board/shop/items", json!({ "title": "Fix the till" })).await;
+    let file = attach(&rig, "shop-1", "till.log", 20_000).await;
+    let said = counted(&rig, &rig.token).await;
+    let (files, bytes) = line(project(&said, "shop"), "media", "attached");
+    assert_eq!(files, 1, "{said}");
+    assert!(bytes >= 20_000, "{bytes}");
+    let of_the_factory = |said: &Value| {
+        said["factory"]["lines"].as_array().unwrap().iter().any(|one| one["line"] == "attached")
+    };
+    assert!(!of_the_factory(&said), "it is the project's, not the factory's: {said}");
+
+    deleted(&rig, &format!("/api/records/shop-1/attachments/{file}")).await;
+    let said = counted(&rig, &rig.token).await;
+    let shop = project(&said, "shop");
+    assert_eq!(line(shop, "media", "attached"), (0, 0), "{shop}");
+    assert_eq!(line(shop, "trash", "trashed"), (files, bytes), "{shop}");
+}
+
+#[tokio::test]
+async fn what_is_attached_to_a_row_of_a_private_table_is_said_to_a_member_as_kept_also_once_the_row_is_deleted()
+ {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    floor(&rig, 0).await;
+    let table = "blueprint: ledger\npermissions: [projects, records]\nsteps:\n  ledger:\n    do: collection.ensure\n    \
+                 with: { name: ledger, reads: \"private:ledger\", fields: { title: { type: text, required: true } } }\n";
+    let applied = rig.send("/api/apply", json!({ "source": table, "project": "a", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    rig.send("/api/collections/a/ledger/records", json!({ "fields": { "title": "Who owes what" } })).await;
+    attach(&rig, "a-ledger-1", "owed.txt", 20_000).await;
+    // And a card of the same project, which whoever opens it reads.
+    rig.send("/api/board/a/items", json!({ "title": "Fix the till" })).await;
+    attach(&rig, "a-1", "till.log", 40_000).await;
+
+    for row in ["there", "in the Trash"] {
+        let owners = counted(&rig, &rig.token).await;
+        let (files, bytes) = line(project(&owners, "a"), "media", "attached");
+        assert_eq!(files, 2, "whoever manages the factory sees both in the line, the rows {row}: {owners}");
+        let (status, hers) = rig.call(Method::GET, "/api/storage", Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK, "{hers}");
+        let a = project(&hers, "a");
+        assert!(a["held"].is_null(), "nothing changed since the count: {a}");
+        let (hers, of_hers) = line(a, "media", "attached");
+        assert_eq!(hers, 1, "the rows {row}, a member is told of the card's file in its line alone: {a}");
+        let kept = (a["kept"]["files"].as_u64(), a["kept"]["bytes"].as_u64());
+        assert_eq!(kept, (Some(1), Some(bytes - of_hers)), "{a}");
+        assert!(of_hers >= 40_000 && bytes - of_hers < 40_000, "which is which: {a}");
+        if row == "there" {
+            deleted(&rig, "/api/records/a-ledger-1").await;
+            deleted(&rig, "/api/board/items/a-1").await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn what_a_project_commits_is_in_the_history_of_its_files() {
+    let rig = Rig::new().await;
+    let at = shop(&rig).await;
+    floor(&rig, 0).await;
+    let first = counted(&rig, &rig.token).await;
+    // Bytes git cannot make smaller, so that what its history holds is at least what was committed.
+    let mut next = 1u64;
+    let noise: Vec<u8> = (0..60_000)
+        .map(|_| {
+            next = next.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            (next >> 33) as u8
+        })
+        .collect();
+    std::fs::write(at.join("plan.bin"), noise).unwrap();
+    if !at.join(".git").exists() {
+        crate::lanes::git(&at, &["init", "--quiet", "."]);
+    }
+    crate::lanes::git(&at, &["add", "plan.bin"]);
+    let who = ["-c", "user.name=Ada", "-c", "user.email=ada@example.com"];
+    crate::lanes::git(&at, &[&who[..], &["commit", "--quiet", "-m", "A plan"]].concat());
+
+    let said = counted(&rig, &rig.token).await;
+    let (was, now) = (project(&first, "shop"), project(&said, "shop"));
+    let more = line(now, "versions", "history").1 - line(was, "versions", "history").1;
+    assert!(more >= 60_000, "what was committed is in its history: {more} bytes more: {now}");
+    let in_folder = line(now, "files", "folder").0 - line(was, "files", "folder").0;
+    assert_eq!(in_folder, 1, "and the file itself in its folder, once: {now}");
+}
+
+/// The machine's clock, which fails the walk of a count that reads it while `fails` is said, and nothing else.
+struct Failing {
+    fails: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl kernel::Clock for Failing {
+    fn now_ms(&self) -> i64 {
+        if self.fails.load(std::sync::atomic::Ordering::SeqCst) {
+            // The walk is a task of its own: the counts' crate is on its stack, and the route that asked is not.
+            let from = std::backtrace::Backtrace::force_capture().to_string().replace('\\', "/");
+            let walks = from.contains("storage/src/lib.rs") && !from.contains("routes/storage.rs");
+            assert!(!walks, "the walk of a count failed, as this test asked");
+        }
+        kernel::SystemClock.now_ms()
+    }
+
+    fn sleep(&self, duration: std::time::Duration) -> kernel::BoxFut<'static, ()> {
+        kernel::SystemClock.sleep(duration)
+    }
+}
+
+#[tokio::test]
+async fn a_walk_that_panicked_is_over_and_the_next_count_asked_walks() {
+    let fails = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let clock = std::sync::Arc::new(Failing { fails: fails.clone() });
+    let rig =
+        Rig::owned(Rig::with("api-storage-panicked", |config, _| config.clock = Some(clock)).await).await;
+    shop(&rig).await;
+    fails.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (status, said) =
+        rig.call(Method::POST, "/api/storage/count", Some(&rig.token), Some(json!({}))).await;
+    fails.store(false, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{said}");
+    assert!(said["error"]["message"].as_str().unwrap().contains("stopped before its end"), "{said}");
+    let again = counted(&rig, &rig.token).await;
+    assert_eq!(again["walked"], true, "{again}");
 }

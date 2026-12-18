@@ -5,7 +5,7 @@
 //! Every byte is counted once and in one line: a whole count walks each folder once, and a file is sorted here by
 //! where it is, never by what a row says of it. The walking and the keeping are the `storage` crate's.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 
@@ -30,7 +30,8 @@ pub const FLOOR_SECONDS: u64 = 60;
 pub const MOST_MINUTES: u64 = 24 * 60;
 pub const MOST_SECONDS: u64 = 24 * 60 * 60;
 
-/// The factory's settings of its counts: each is the owner's to change, and each default is said by the route.
+/// The factory's settings of its counts: each is changed by whoever manages the factory, and each default is said by
+/// the route.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// The names of the folders counted as what a build makes.
@@ -315,6 +316,40 @@ pub fn restrictions<'a>(
         }
     }
     hash
+}
+
+/// The instances a run of which ended, each with when one last did, as they are heard and until somebody asks whose
+/// they are: so many at most. Past that none of them is named, and it is said that a run of any project may have ended,
+/// so that a factory whose figures nobody reads keeps no more for being left running.
+#[derive(Debug, Default)]
+pub struct Heard {
+    most: usize,
+    each: HashMap<String, i64>,
+    any: Option<i64>,
+}
+
+impl Heard {
+    pub fn of(most: usize) -> Heard {
+        Heard { most, ..Heard::default() }
+    }
+
+    /// A run of `instance` ended at `at`.
+    pub fn run(&mut self, instance: &str, at: i64) {
+        if let Some(last) = self.each.get_mut(instance) {
+            *last = (*last).max(at);
+        } else if self.each.len() < self.most {
+            self.each.insert(instance.to_string(), at);
+        } else {
+            let latest = self.each.drain().map(|(_, at)| at).max();
+            self.any = self.any.max(latest).max(Some(at));
+        }
+    }
+
+    /// What was heard since this was last asked: each instance named, and when a run of any project may last have
+    /// ended, where more ended than are named.
+    pub fn taken(&mut self) -> (HashMap<String, i64>, Option<i64>) {
+        (std::mem::take(&mut self.each), self.any.take())
+    }
 }
 
 /// Which line a file of a project's folder is counted in, by its path from the top of the folder (`/` between

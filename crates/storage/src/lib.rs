@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use journal::Journal;
-use kernel::storage::{COUNTED, COUNTED_KEY, Count, Line, SETTINGS, SETTINGS_KEY, Settings};
+use kernel::storage::{COUNTED, COUNTED_KEY, Count, Heard, Line, SETTINGS, SETTINGS_KEY, Settings};
 use kernel::{Error, Principal, Result, Source};
 use projects::Projects;
 use serde_json::{Value, json};
@@ -41,6 +41,9 @@ const EVERY: &str = "";
 
 /// The key of the last try in [`COUNTED`], whether it came to a count or not.
 const TRIED_KEY: &str = "tried";
+
+/// How many instances are kept in memory at most, of those a run of which ended and of those whose project is known.
+const MOST_KEPT: usize = 100_000;
 
 /// The counts of a factory, and what keeps them.
 #[derive(Clone)]
@@ -74,7 +77,7 @@ struct Inner {
     ran: Mutex<HashMap<String, i64>>,
     /// Instances a run of which ended, with when, not yet known as a project's: heard in memory and asked of
     /// nothing, so that a run costs the factory nothing here; whose each is, is asked only as figures are read.
-    ended: Mutex<HashMap<String, i64>>,
+    ended: Mutex<Heard>,
     /// Whose each instance asked of was, kept: an instance's project never changes.
     whose: Mutex<HashMap<String, Option<String>>>,
     /// What says whose an instance is, as the runs are followed.
@@ -119,10 +122,9 @@ impl Begun {
             Begun::Tried(why) => return Err(Error::conflict(why)),
             Begun::Walking(Walking { began, ended }) => (began, ended),
         };
-        let done = ended
-            .wait_for(Option::is_some)
-            .await
-            .map_err(|_| Error::unavailable("the count ended with the factory: ask again once it is up"))?;
+        let done = ended.wait_for(Option::is_some).await.map_err(|_| {
+            Error::unavailable("the count stopped before its end, and nothing of it is kept: ask again")
+        })?;
         match done.clone().expect("waited for its end") {
             Ok(count) => Ok(Counted { count, walked: began }),
             Err(Failed::Cut) => Err(Error::unavailable(
@@ -147,7 +149,7 @@ impl Storage {
             started,
             walking: tokio::sync::Mutex::new(None),
             ran: Mutex::default(),
-            ended: Mutex::default(),
+            ended: Mutex::new(Heard::of(MOST_KEPT)),
             whose: Mutex::default(),
             engine: std::sync::OnceLock::new(),
             cut: Arc::default(),
@@ -162,8 +164,7 @@ impl Storage {
         kept.and_then(|kept| serde_json::from_value(kept).ok()).unwrap_or_default()
     }
 
-    /// Changes the settings as `who` says, in the write that says so (`storage.set`): the factory's owner's, or
-    /// whoever manages it.
+    /// Changes the settings as `who` says, in the write that says so (`storage.set`): for whoever manages the factory.
     pub async fn set(
         &self,
         who: &Principal,
@@ -227,7 +228,10 @@ impl Storage {
     pub async fn begin(&self, who: &Principal) -> Result<Begun> {
         who.require("projects:read")?;
         let mut walking = self.inner.walking.lock().await;
-        if let Some(ended) = walking.as_ref().filter(|ended| ended.borrow().is_none()) {
+        // One that went with nothing said (it panicked) is under way no more: whoever waited was told so.
+        let under_way =
+            |ended: &&watch::Receiver<Ended>| ended.borrow().is_none() && ended.has_changed().is_ok();
+        if let Some(ended) = walking.as_ref().filter(under_way) {
             return Ok(Begun::Walking(Walking { began: false, ended: ended.clone() }));
         }
         let settings = self.settings().await;
@@ -406,16 +410,17 @@ impl Storage {
                 continue;
             };
             let Some(instance) = &event.source.instance else { continue };
-            let mut ended = self.inner.ended.lock().expect("storage lock");
-            let at = ended.entry(instance.clone()).or_insert(event.ts);
-            *at = (*at).max(event.ts);
+            self.inner.ended.lock().expect("storage lock").run(instance, event.ts);
         }
     }
 
     /// Says of each instance a run of which ended since this was last asked whose it is, and marks that project
     /// changed since: asked as figures are read, once for each instance, and never as a run ends.
     pub async fn settle(&self) {
-        let ended: Vec<(String, i64)> = self.inner.ended.lock().expect("storage lock").drain().collect();
+        let (ended, any) = self.inner.ended.lock().expect("storage lock").taken();
+        if let Some(at) = any {
+            self.ran(EVERY, at);
+        }
         let Some(engine) = self.inner.engine.get() else { return };
         for (instance, at) in ended {
             let known = self.inner.whose.lock().expect("storage lock").get(&instance).cloned();
@@ -425,7 +430,7 @@ impl Storage {
                     let project = engine.process(&instance).await.ok().and_then(|info| info.project);
                     let mut whose = self.inner.whose.lock().expect("storage lock");
                     // Kept for what is asked often; let go of whole where it grows past any factory's instances.
-                    if whose.len() > 100_000 {
+                    if whose.len() >= MOST_KEPT {
                         whose.clear();
                     }
                     whose.insert(instance, project.clone());

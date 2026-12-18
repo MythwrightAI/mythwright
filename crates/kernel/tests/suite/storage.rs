@@ -2,7 +2,7 @@
 //! counted in, the parts lines are shown under, the settings a count is held to, and bytes and ages in words.
 
 use kernel::storage::{
-    BUILT, Line, Part, Settings, Tally, Weighed, ago, bytes, is_media, restrictions, sorted,
+    BUILT, Heard, Line, Part, Settings, Tally, Weighed, ago, bytes, is_media, restrictions, sorted,
 };
 
 fn built() -> Vec<String> {
@@ -148,4 +148,28 @@ fn what_is_kept_from_some_readers_is_one_number_whatever_the_order_and_another_w
     assert_ne!(one, restrictions(["notes"], ["att_1", "ratt_2"]), "a folder no longer private");
     assert_ne!(restrictions(["a"], []), restrictions([], ["a"]), "a folder is not an id");
     assert_eq!(restrictions([], []), restrictions(Vec::<&str>::new(), Vec::<&str>::new()));
+}
+
+#[test]
+fn runs_that_ended_are_kept_by_instance_up_to_so_many_and_past_that_as_any_project() {
+    let mut heard = Heard::of(2);
+    heard.run("one", 10);
+    heard.run("two", 20);
+    heard.run("one", 5);
+    heard.run("one", 30);
+    let (each, any) = heard.taken();
+    assert_eq!(
+        (each.len(), each["one"], each["two"], any),
+        (2, 30, 20, None),
+        "each with when it last ended"
+    );
+    assert_eq!(heard.taken(), (Default::default(), None), "taken once");
+
+    // One more than it keeps: none is named, and every project may have changed, as of the latest.
+    heard.run("one", 10);
+    heard.run("two", 40);
+    heard.run("three", 20);
+    heard.run("four", 25);
+    let (each, any) = heard.taken();
+    assert_eq!((each.len(), each["four"], any), (1, 25, Some(40)));
 }
