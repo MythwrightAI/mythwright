@@ -35,6 +35,16 @@
 //!     after the list is let go of, and only then is it unlocked: the slow
 //!     part, a checkout, is no part of what is held, and a stop in between
 //!     leaves what `place.make` already knows to take away and make again.
+//!   - The one git that reads the list whole holds it too (`worktree list`,
+//!     asked to see what a place has checked out before it is taken away,
+//!     and where a branch brought forward is checked out:
+//!     `Place::worktrees`). It writes nothing, but it stops the same way
+//!     at a worktree another item's action is half way through adding or
+//!     removing, with `failed to read` its `commondir` or its `locked`, or
+//!     `Invalid path`: about one such read in three hundred beside a
+//!     worktree added and removed over and over. A place cleared beside a
+//!     train's being made was then kept for a person, as one whose
+//!     worktrees could not be listed (card 1658).
 //!   - Git's own upkeep of the repository writes the list too: it takes
 //!     away every worktree it finds unfinished (`worktree prune`), and a
 //!     worktree being added is, in the moment between git's making its
@@ -60,8 +70,9 @@
 //!   Turns are taken in one order, an item's, the repository's, the list,
 //!   so that none waits for one that waits for it; and the list is held
 //!   only for one git, never while anything else is waited for. Reading
-//!   takes no turn, and neither does what speaks to a remote, which may be
-//!   slow: nothing of one repository waits on a remote for another item.
+//!   takes no turn, but for the list of worktrees read whole, and neither
+//!   does what speaks to a remote, which may be slow: nothing of one
+//!   repository waits on a remote for another item.
 //! - **A lock met all the same is somebody else's**: a person's own git
 //!   at work in the project's folder, or an agent's program in its
 //!   worktree. It is waited for, and what was refused is asked again

@@ -797,6 +797,11 @@ placed. A turn's brief says its limit (`brief/memory.md`).
     checked out and locked `initializing` in the list, checked out outside
     it, then unlocked (`Place::add_worktree`); a branch made for it is made
     first, apart, and taken away again where the worktree could not be;
+  - the list read whole (`worktree list`, before a place is taken away and
+    where a branch is brought forward) is asked through `Place::worktrees`,
+    with the list held: it writes nothing, but stops the same way at a
+    worktree half added or removed, and a place cleared beside one would
+    be kept for a person as one whose worktrees could not be listed;
   - git's own upkeep (`git maintenance run --auto`) writes the list too: it
     takes away worktrees it finds unfinished, which one being added is for
     a moment. Git starts it detached after a commit, a merge or a fetch,
