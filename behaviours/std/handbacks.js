@@ -10,7 +10,7 @@ var meta = {
     { name: "project", kind: "text", says: "The project whose board to watch." },
     { name: "column", kind: "text", default: "review", says: "The column work comes back to." },
     { name: "after", kind: "duration", default: "15m", says: "How long a hand-back can wait." },
-    { name: "owner", kind: "text", says: "One actor (agent:name or user:id) or applier." },
+    { name: "owner", kind: "text", says: "One actor (agent:name or user:id) or applier. A default worker is passed over unless its slot grants inbox:read." },
     { name: "fallback", kind: "text", default: "applier", says: "One actor or applier, tried if the owner has no inbox." },
   ],
   one_at_a_time: true,
@@ -20,11 +20,12 @@ var meta = {
     { name: "person", on: "card.waits", where: project },
     { name: "left", on: "card.left", where: project },
     { name: "held", on: "board.item.held", where: project },
+    { name: "queued", on: "agent.turn.queued", scope: "fleet", where: project },
     { name: "review", on: "agent.turn.started", scope: "fleet", where: project },
     { name: "due", on: "later.over", scope: "own" },
   ],
   does: ["collection.ensure", "board.get", "inbox.tell", "record.add", "record.update"],
-  holds: ["board:read", "records:write", "projects:write", "inbox:write", "blueprints"],
+  holds: ["board:read", "records:write", "projects:write", "inbox:write", "run:std/later"],
   ends: ["on"],
   cases: [
     {
@@ -45,6 +46,7 @@ var fields = {
   card: { type: "text" }, moves: { type: "number" }, since: { type: "number" },
   owner: { type: "text" }, fallback: { type: "text" }, passed: { type: "list" },
   told: { type: "text" }, ended: { type: "number" }, elapsed_ms: { type: "number" },
+  superseded: { type: "flag" },
 };
 
 function recipient(name) {
@@ -68,7 +70,7 @@ function watch(step, about) {
 
 function due(step, about, one) {
   var card = step("card", "board.get", { id: one.card }, true);
-  if (card.status !== about.column || Number((card.moved || [])[3]) !== one.moves) return;
+  if (card.status !== about.column || card.moves !== one.moves) return;
 
   function tell(key, who) {
     return step(key, "inbox.tell", {
@@ -89,9 +91,16 @@ function due(step, about, one) {
     fields: { card: one.card, moves: one.moves, since: one.since, owner: about.owner,
       fallback: about.fallback, passed: passed, told: (delivery.told || [])[0] || "" },
   });
-  step("saved", "keep", { in: "open", by: "card", what: {
-    card: one.card, visit: one.visit, since: one.since, row: row.id,
-  } });
+  save(step, one, { row: row.id });
+}
+
+function save(step, one, changes) {
+  step("saved", "keep", { in: "open", by: "card", what: Object.assign({}, one, changes) });
+}
+
+function finish(step, one, fields) {
+  if (one.row) step("end", "record.update", { id: one.row, fields: fields });
+  else step("cancel", "stop", { instance: timer(one), missing_ok: true });
 }
 
 function handle(step, view) {
@@ -99,7 +108,7 @@ function handle(step, view) {
   if (!heard || !heard.topic) return watch(step, about);
   var data = heard.data, by = view.by;
   var id = data.id || data.card || data.about;
-  if (by === "review") {
+  if (by === "review" || by === "queued") {
     var thread = (data.thread || "").split(":");
     if (thread[0] !== "review") return;
     id = thread[1];
@@ -107,13 +116,15 @@ function handle(step, view) {
   var open = (view.kept || {}).open || [];
   var one = open.filter(function (entry) { return entry.card === id; })[0];
   if (by === "moved" && data.to === about.column) {
-    if (one || !data.moves) return;
+    if (!data.moves || (one && data.moves <= one.moves)) return;
+    // We missed the departure. Its time cannot be inferred from the return.
+    if (one) finish(step, one, { superseded: true });
     var episode = { card: id, visit: heard.seq, since: heard.ts, moves: data.moves, after: about.after };
     step("arm", "start", {
       blueprint: "std/later", as: timer(episode),
       with: { after: about.after, about: id, says: { visit: heard.seq } },
     });
-    step("saved", "keep", { in: "open", by: "card", what: episode });
+    save(step, episode);
     return;
   }
   if (!one) return;
@@ -121,14 +132,18 @@ function handle(step, view) {
     if (!one.row && one.visit === data.says.visit) due(step, about, one);
     return;
   }
+  if (by === "moved" && data.moves <= one.moves) return;
   if (by === "held" && data.coming !== one.moves) return;
-  if (one.row) {
-    step("end", "record.update", { id: one.row, fields: {
-      ended: heard.ts, elapsed_ms: Math.max(0, heard.ts - one.since),
-    } });
-  } else {
-    step("cancel", "stop", { instance: timer(one), missing_ok: true });
+  // The thread is reused. Only a turn queued during this visit can take it up.
+  var turns = one.turns || [];
+  if (by === "queued") {
+    if (data.turn && heard.seq > one.visit && turns.indexOf(data.turn) < 0) {
+      save(step, one, { turns: turns.concat([data.turn]) });
+    }
+    return;
   }
+  if (by === "review" && turns.indexOf(data.turn) < 0) return;
+  finish(step, one, { ended: heard.ts, elapsed_ms: Math.max(0, heard.ts - one.since) });
   step("saved", "drop", { from: "open", by: "card", is: id });
 }
 

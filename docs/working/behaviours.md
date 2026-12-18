@@ -4178,6 +4178,7 @@ API suite's `outsideworkers.rs`.
 Apply this once to a project whose hand-backs a named owner takes up.
 Give each recipient as `agent:<name>`, `user:<id>` or `applier`.
 A handle can name two inboxes, so the watcher only accepts single actors.
+A default worker is passed over unless its slot grants `inbox:read`.
 
 ```sh
 mw apply std/handbacks --project shop --key handbacks \
@@ -4186,16 +4187,21 @@ mw apply std/handbacks --project shop --key handbacks \
 
 Each move into `column` (default `review`) starts the same timer a chain rung uses, `std/later`.
 The fleet's waits for a person stay with `std/told` and the chain.
-A review turn starting, a move out or removal ends the wait.
+A review turn ends the wait when it starts, provided it was queued during this visit.
+A move out, removal or hold for the same move count also ends the wait.
 
 At the deadline the watcher checks the card still stands at that move.
 It tells the owner once and tries the fallback only if delivery passed over the owner.
 Neither telling asks an agent for a turn.
+An unknown actor fails the telling. If both actors lack access, both appear in `passed` and `told` stays empty.
 
 The project's `handbacks` table keeps one row per overdue visit.
 `passed` lists actors without an inbox they can read.
 `told` records whose inbox received the line, without claiming they read it.
 When the wait ends, `elapsed_ms` measures from the move into Review, including the time before delivery.
+
+If a later visit arrives without a departure, the watcher cancels the old timer or marks its row `superseded`.
+The old pickup time remains unknown. The new visit gets its own timer, and duplicate or older moves are ignored.
 
 ## Questions the design left open, answered
 

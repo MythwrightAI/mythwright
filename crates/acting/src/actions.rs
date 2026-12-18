@@ -392,6 +392,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .output("assignee", "who it is given to, as `user:<id>` or `agent:<slot>`, if anyone")
             .output("labels", "its labels")
             .output("due", "the day it is wanted by, if one was said")
+            .output("moves", "how many moves the card has made between columns, zero before its first")
             .output(
                 "moved",
                 "how it came to be where it is, as its row says: the column it was moved from, the kind of actor \
@@ -421,7 +422,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 };
                 ranked.insert(field.name.clone(), rank);
             }
-            let mut card = item_value(&studio::board::item(record));
+            let item = studio::board::item(record);
+            let mut card = item_value(&item);
+            card["moves"] = json!(typed::models::Moved::read(&item.moved).map_or(0, |moved| moved.count));
             card["ranked"] = Value::Object(ranked);
             Ok(card)
         },

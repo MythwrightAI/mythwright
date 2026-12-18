@@ -29,7 +29,7 @@ struct Yard {
 }
 
 /// `name`, invited as an agent the factory does not start, and joined: its key.
-async fn joined(rig: &Rig, name: &str) -> String {
+pub(crate) async fn joined(rig: &Rig, name: &str) -> String {
     let asked = json!({ "name": name, "project": "shop", "template": "helper" });
     let (status, invited) = rig.call(Method::POST, "/api/agent/invite", Some(&rig.token), Some(asked)).await;
     assert_eq!(status, StatusCode::OK, "{invited}");
