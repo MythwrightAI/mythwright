@@ -28,6 +28,7 @@ use serde_json::{Map, Value};
 
 use crate::fields::Field;
 pub use crate::topicrow::Topic;
+pub use crate::tried::TRY;
 
 /// One field as a model has it. What a choice can be is not the model's
 /// to say: a board's columns are its behaviour's.
@@ -134,14 +135,17 @@ pub const CARD: Model = Model {
         Has { name: "asks_wait", kind: "text", required: false, own: false },
         Has { name: "asks_then", kind: "text", required: false, own: false },
         Has { name: "asks_lead", kind: "text", required: false, own: false },
+        // Where its change can be tried: a web address, and what to call it
+        // (`crate::tried`).
+        Has { name: TRY, kind: "text", required: false, own: false },
         // Who is on it beyond who has it, and what each is to do on it
         // (`kernel::members`), written through its Members alone.
         Has { name: MEMBERS, kind: "list", required: false, own: true },
     ],
     home: Some("board"),
     doors: "the board, as a card is moved and pressed and as its Members are set (`board members`)",
-    aside: &ASKS,
-    fits: None,
+    aside: &ASIDE,
+    fits: Some(crate::tried::fits),
     holds: None,
 };
 
@@ -169,10 +173,14 @@ pub const POLICY: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"]
 /// may change the card sets by name.
 pub const ASKS: [&str; 4] = ["asks_first", "asks_wait", "asks_then", "asks_lead"];
 
+/// The fields of a card that are no column of a view to begin with: where what its worker asks goes, and where it
+/// can be tried, which its form and what asks about it show.
+const ASIDE: [&str; 5] = ["asks_first", "asks_wait", "asks_then", "asks_lead", TRY];
+
 /// Whether a field of a card's model is set by its name, as any field its board keeps beyond a card's own is: its
-/// own review policy, and where what its worker asks goes.
+/// own review policy, where what its worker asks goes, and where it can be tried.
 pub fn set_by_name(name: &str) -> bool {
-    POLICY.contains(&name) || ASKS.contains(&name)
+    POLICY.contains(&name) || ASKS.contains(&name) || name == TRY
 }
 
 /// What can be pressed on a card in a column (`kernel::pressed::Action`
@@ -746,6 +754,10 @@ pub struct Card {
     pub asks_then: Option<String>,
     #[serde(default, deserialize_with = "some_text")]
     pub asks_lead: Option<String>,
+    /// Where its change can be tried (`crate::tried`): a web address, and
+    /// what to call it after a space.
+    #[serde(default, rename = "try", deserialize_with = "some_text")]
+    pub tried: Option<String>,
     /// Who is on it beyond who has it, and what each is to do on it, a
     /// line a member (`kernel::members`): written through its Members alone.
     #[serde(default, deserialize_with = "kept")]

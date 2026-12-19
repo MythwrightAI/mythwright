@@ -541,6 +541,7 @@ mod trainsdated;
 mod trashed;
 mod trashedwaits;
 mod tree;
+mod tried;
 mod triggerswords;
 mod twice;
 mod typefiles;

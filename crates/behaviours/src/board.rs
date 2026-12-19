@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "26";
+pub const VERSION: &str = "27";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -103,14 +103,15 @@ pub fn behaviour() -> Stands {
 /// ship were drawn in colours (22), and before a closed card said why it
 /// was closed (`closed_as`, `duplicate_of`, 23), before a kind said the
 /// kinds a card of it may be part of (`parents`, 24), and before a card
-/// said which stages it skips and goes through (`skips`, `through`, 25). A
+/// said which stages it skips and goes through (`skips`, `through`, 25), and
+/// before a card said where its change can be tried (`try`, 26). A
 /// board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 10] {
-    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25"].map(|version| {
+pub fn was() -> [Stands; 11] {
+    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -258,6 +259,9 @@ pub fn fields(columns: Value) -> Value {
         "asks_wait": { "type": "text", "suggests": ["1h", "never"], "hidden": true },
         "asks_then": { "type": "text", "suggests": ["channel", "nowhere"], "hidden": true },
         "asks_lead": { "type": "text", "suggests": ["on", "off"], "hidden": true },
+        // Where its change can be tried, shown right above Approve and Send
+        // back (`typed::tried`): a web address, and what to call it.
+        "try": { "type": "text", "hidden": true },
         // The stages it passes through untouched, and those it goes through
         // whatever their rows say of the cards they are for, each by its
         // title or column (`deciding::passing`, card 1145): set on a card
@@ -315,6 +319,7 @@ pub fn history() -> Value {
         "board.item.moved": "{actor} moved it from {from} to {to}[ as {closed}][, saying: {note}][, giving it more rounds: {given}]",
         "board.item.updated": "{actor} {changes}",
         "board.item.updated.due": "changed its due date from {was} to {now}",
+        "board.item.updated.try": "changed where it can be tried from {was} to {now}",
         "board.item.updated.after.added": "now waits on {added}",
         "board.item.updated.after.taken": "no longer waits on {taken}",
         "board.item.updated.blocking.added": "now blocks {added}",
