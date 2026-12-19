@@ -29,6 +29,7 @@ pub mod ports;
 mod proc;
 mod quieted;
 pub mod repository;
+mod retained;
 pub mod rollout;
 mod router;
 mod said;

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::Hosting;
 use crate::proc::{KillOnDrop, Launch, Proc, Tail};
 
-/// Lines of each stream kept for the step's output; the full text is in the log.
+/// Lines of each stream kept for the step's output; the step log rotates separately.
 const KEEP_LINES: usize = 40;
 
 /// What `cli` means, said the same wherever a command is described.
@@ -38,6 +38,7 @@ impl Shell {
             .arg("cwd", T::String, "directory to run in, relative to the project")
             .arg("env", T::Object, "extra environment variables")
             .arg("clear_env", T::Bool, "start from an almost empty environment")
+            .arg("output_bytes", T::Int, "bytes to keep per command output file (default 16 MiB), oldest lines left out first")
             .arg("ok_codes", T::List, "exit codes that count as success (default: just 0)")
             .arg(
                 "stop_after",
@@ -49,7 +50,7 @@ impl Shell {
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
-            .output("incomplete", "true if a command output file shrank or could not be read in full")
+            .output("incomplete", "true if older output was left out or a file could not be read in full")
             .output("duration_ms", "how long it ran")
             .output("stopped", "where it ran past `stop_after` and was stopped: that time, as it was said");
         Self { spec, hosting }
@@ -155,7 +156,15 @@ pub(crate) fn launch_from(
         .map(|fenced| hosting.held(fenced, &base, &cwd, &path))
         .transpose()
         .map_err(ActionError::new)?;
+    let output_bytes = match args.get("output_bytes") {
+        None => crate::proc::TRUNCATE_AT,
+        Some(value) => value
+            .as_u64()
+            .filter(|n| *n > 0)
+            .ok_or_else(|| ActionError::new("`output_bytes` must be a positive integer"))?,
+    };
     Ok(Launch {
+        output_bytes: Some(output_bytes),
         script,
         argv,
         cwd,
@@ -211,7 +220,15 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
             });
         }
         if flush && tails.iter().any(Tail::incomplete) {
-            cx.log('s', "Command output is incomplete because a file shrank or could not be read in full.");
+            let [out, err] = tails;
+            if out.dropped > 0 || err.dropped > 0 {
+                cx.log('s', &format!("Command output is incomplete. The file limit left out {} earlier bytes of stdout and {} of stderr.", out.dropped, err.dropped));
+            } else {
+                cx.log(
+                    's',
+                    "Command output is incomplete because a file shrank or could not be read in full.",
+                );
+            }
         }
     };
     let result = |code: Option<i32>, kept: &[VecDeque<String>; 2], tails: &[Tail; 2]| {
