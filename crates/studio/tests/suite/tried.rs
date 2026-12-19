@@ -22,6 +22,11 @@ fn a_card_is_tried_at_one_web_address_with_what_to_call_it_after_it() {
         ("staging.example/cart", None),
         ("https://", None),
         ("https:///cart", None),
+        ("https://:443", None),
+        ("https://example.org:99999", None),
+        ("http://host:abc", None),
+        ("https://[::1", None),
+        ("http://[::1]:8080", Some(("http://[::1]:8080", ""))),
         ("The new cart https://staging.example/cart", None),
         ("", None),
     ];

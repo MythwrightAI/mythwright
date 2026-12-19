@@ -396,3 +396,91 @@ async fn a_card_passed_from_a_told_line_is_approved_only_once_what_comes_after_m
     history(rig, &cart, "Ada approved it").await;
     history(rig, &cart, "Ada signed it").await;
 }
+
+#[tokio::test]
+async fn a_comment_only_member_cannot_decide_even_in_place_and_a_refusal_does_not_stop_the_batch() {
+    let rig = &Rig::new().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    let invite = rig.send("/api/agent/invite", json!({"name":"scout","template":"helper"})).await;
+    let (_, joined) = rig
+        .call(Method::POST, "/api/agent/join", None, Some(json!({"invitation":invite["invitation"]})))
+        .await;
+    let token = joined["token"].as_str().unwrap();
+    for title in ["Cart", "Shelf"] {
+        rig.send("/api/board/shop/items", json!({"title":title,"status":"review","labels":["batch"]})).await;
+    }
+    rig.send("/api/board/items/shop-1/members", json!({"who":"scout","set":{"may":"read"}})).await;
+    let part = json!({"kind":"cards","label":"batch","fail_to":"review"});
+    let params = json!({"to":["agent:scout","applier"],"parts":[part,part]});
+    let applied =
+        rig.send("/api/apply", json!({"source":TOLD,"project":"shop","params":params,"wait":true})).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let id = line(rig, token).await;
+    let path = format!("/api/inbox/{id}/cards");
+    let shown = parts(rig, token, &id).await;
+    assert_eq!(shown[0]["cards"][0]["may"], false, "{shown:?}");
+    for (status, why) in [
+        asked(rig, token, Method::POST, "/api/board/items/shop-1/approve", Some(json!({}))).await,
+        press(rig, token, &id, 1, "shop-1", "pass", "").await,
+        press(rig, token, &id, 1, "shop-1", "fail", "Missing.").await,
+    ] {
+        assert_eq!(status, StatusCode::FORBIDDEN, "{why}");
+        assert!(why.contains("may only read and comment"), "{why}");
+    }
+    for action in ["pass", "fail", "comment"] {
+        let (status, result) = rig
+            .call(
+                Method::POST,
+                &path,
+                Some(token),
+                Some(json!({"do":action,"body":"Check.","reason":"Missing."})),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+        if action == "comment" {
+            assert_eq!(result["cards"], json!(["shop-1", "shop-2"]));
+            assert_eq!(result["refused"], json!([]));
+        } else {
+            assert_eq!(result["refused"].as_array().unwrap().len(), 1, "{result}");
+            assert_eq!(result["refused"][0]["card"], "shop-1");
+            assert!(result["refused"][0]["why"].as_str().unwrap().contains("may only read and comment"));
+            if action == "pass" {
+                assert_eq!(result["cards"], json!(["shop-2"]));
+            }
+        }
+    }
+    let mine = line(rig, &rig.token).await;
+    let path = format!("/api/inbox/{mine}/cards");
+    for scope in ["board:read", "board:write"] {
+        let limited = key(rig, &rig.token, &["inbox", scope]).await;
+        for action in ["pass", "fail", "comment"] {
+            let (status, result) = rig
+                .call(
+                    Method::POST,
+                    &path,
+                    Some(&limited),
+                    Some(json!({"do":action,"body":"Check.","reason":"Missing."})),
+                )
+                .await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{scope} {action}: {result}");
+        }
+        for action in ["pass", "fail"] {
+            let (status, why) = press(rig, &limited, &mine, 1, "shop-1", action, "Missing.").await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{scope} {action}: {why}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_line_without_a_cards_part_refuses_a_batch() {
+    let rig = &Rig::new().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    let params = json!({"to":["applier"],"parts":[{"kind":"links","links":["http://127.0.0.1:7760/"]}]});
+    rig.send("/api/apply", json!({"source":TOLD,"project":"shop","params":params,"wait":true})).await;
+    let id = line(rig, &rig.token).await;
+    let path = format!("/api/inbox/{id}/cards");
+    let (status, why) = asked(rig, &rig.token, Method::POST, &path, Some(json!({"do":"pass"}))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{why}");
+    assert!(why.contains("lists no cards"), "{why}");
+}

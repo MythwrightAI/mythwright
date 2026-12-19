@@ -225,3 +225,21 @@ fn how_many_are_left_is_said_in_words() {
     assert_eq!(left(0, 2), "none left");
     assert_eq!(left(0, 0), "");
 }
+
+#[test]
+fn a_review_counts_only_when_the_card_moves_on_and_expires_on_return() {
+    let cards = Cards { pass_to: "done".into(), ..column() };
+    let mut lines = vec![line(20, "card.approved", json!({"by":"reviewer","through":"std/reviewing"}))];
+    assert_eq!(cards.decided(&lines, "review", ONCE), None);
+    lines.push(moved(21, "review", "review", ""));
+    lines.push(moved(22, "review", "done", ""));
+    let passed = cards.decided(&lines, "done", ONCE).unwrap();
+    assert_eq!((passed.who.as_str(), passed.ts, passed.stands), ("reviewer", 20, true));
+    lines.push(moved(23, "done", "review", ""));
+    assert!(cards.waits("review", &[], cards.decided(&lines, "review", ONCE).as_ref()));
+    lines.push(moved(24, "review", "done", ""));
+    assert_eq!(cards.decided(&lines, "done", ONCE).unwrap().ts, 24);
+    lines.truncate(1);
+    lines.push(approved(25));
+    assert_eq!(cards.decided(&lines, "review", ONCE).unwrap().ts, 25);
+}

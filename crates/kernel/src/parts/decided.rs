@@ -40,7 +40,7 @@ impl Cards {
     /// What a card in `status` came to since the line was told, by its
     /// history (`lines`, oldest first); nothing where nobody decided it.
     ///
-    /// Approved anywhere, it is passed. Moved out of the column the line
+    /// A review approval counts only with a move to pass_to. Moved out of the column the line
     /// found it in to where a failed card goes, it is failed, with what was
     /// said as it was moved; moved to where a passed one goes, it is passed.
     /// Any other move decides nothing. Failed where it stood, it is failed
@@ -53,17 +53,33 @@ impl Cards {
         let mut last: Option<Decided> = None;
         let mut where_it_stood = false;
         let mut asked_again = false;
+        let mut review = None;
+        // Telling and history share only millisecond timestamps. Include ties,
+        // even if the verdict came just before the telling in that millisecond.
         for line in lines.iter().filter(|line| line.ts >= told.first) {
             if !asked_again && line.ts >= told.last {
                 asked_again = true;
+                review = None;
                 last.iter_mut().for_each(|last| last.stands = false);
             }
-            if where_it_stood && line.topic == MOVED && line.from != line.to {
+            if line.topic == APPROVED && !line.through.is_empty() {
+                review = Some(line);
+                continue;
+            }
+            if line.topic == MOVED && line.from == line.to {
+                continue;
+            }
+            if !matches!(line.topic.as_str(), MOVED | APPROVED | FAILED) {
+                continue;
+            }
+            let pending = review.take();
+            if where_it_stood && line.topic == MOVED {
                 last.iter_mut().for_each(|last| last.stands = false);
                 where_it_stood = false;
                 continue;
             }
             let left = line.topic == MOVED && line.from == home && line.to != home;
+            let mut source = line;
             let verdict = match line.topic.as_str() {
                 APPROVED => Verdict::Pass,
                 FAILED => Verdict::Fail,
@@ -77,6 +93,7 @@ impl Cards {
                     if last.as_ref().is_some_and(|last| last.stands && last.verdict == Verdict::Pass) {
                         continue;
                     }
+                    source = pending.unwrap_or(line);
                     Verdict::Pass
                 }
                 _ => continue,
@@ -84,14 +101,14 @@ impl Cards {
             where_it_stood = line.topic == FAILED;
             last = Some(Decided {
                 verdict,
-                who: [&line.by, &line.who, &line.actor]
+                who: [&source.by, &source.who, &source.actor]
                     .into_iter()
                     .find(|who| !who.is_empty())
                     .cloned()
                     .unwrap_or_default(),
-                actor: line.actor.clone(),
-                ts: line.ts,
-                why: line.why.trim().to_string(),
+                actor: source.actor.clone(),
+                ts: source.ts,
+                why: source.why.trim().to_string(),
                 stands: true,
             });
         }

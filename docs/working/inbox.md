@@ -2218,10 +2218,11 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `card.approved` is described in `studio`'s `events.rs`; `card` is not in
   `RESERVED_TOPICS` because blueprints emit it.
 - What each card came to is worked out, never stored (`Cards::decided`, `kernel/src/parts/decided.rs`, with
-  cases): from its history since the line was told, so every door counts. `card.approved` is passed, wherever
-  it was pressed. A move out of the column the line found it in is failed where it goes to `fail_to`, with its
-  note as why, and passed where it goes to `pass_to`; any other move decides nothing. `card.failed` is failed, until
-  the card moves on from where it stood.
+  cases) from its history since the line was told. A review's approval (`through`) counts only when followed
+  by a move to `pass_to`. Other approvals count at once.
+- A move from the original column to `fail_to` means failure, with the note saying why. A move to
+  `pass_to` means a pass. Other destinations decide nothing. A failure in place (`card.failed`) stands
+  until the card moves on.
 - The column the line found a card in is the part's. Of a label's part it is the one the card first left since
   the line was told, or is in still; a card given the label later is the line's from then on (`was` and `now` of
   `board.item.updated`).

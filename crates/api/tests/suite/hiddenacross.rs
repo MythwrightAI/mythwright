@@ -175,3 +175,28 @@ async fn the_history_and_the_events_of_a_change_of_what_a_card_waits_on_say_a_ca
     let lines = history(&rig, &release, "Ada no longer waits on a card of another board").await;
     assert!(lines.iter().all(|line| !line.contains(&contract)), "{lines:?}");
 }
+
+#[tokio::test]
+async fn approval_and_inbox_decisions_withhold_dependencies_on_unopened_boards() {
+    let rig = &Rig::new().await;
+    let token = crate::opening::given_a(rig).await;
+    let other = add(rig, "b", "Contract", &[]).await;
+    let card = add(rig, "a", "Release", &[&other]).await;
+    let path = format!("/api/board/items/{card}/approve");
+    let (status, result) = rig.call(Method::POST, &path, Some(&token), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(waits(&result["card"], "more"), (json!([]), json!(1)));
+    let params = json!({"to":["applier"],"parts":[{"kind":"cards","column":"draft"}]});
+    let body = json!({"source":crate::reviewed::TOLD,"project":"a","params":params,"wait":true});
+    let (_, applied) = rig.call(Method::POST, "/api/apply", Some(&token), Some(body)).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let line = crate::reviewed::line(rig, &token).await;
+    let path = format!("/api/inbox/{line}/parts/1/cards/{card}");
+    for verdict in ["pass", "fail"] {
+        let body = json!({"verdict":verdict,"reason":"Missing."});
+        let (status, result) = rig.call(Method::POST, &path, Some(&token), Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+        assert_eq!(waits(&result["card"], "more"), (json!([]), json!(1)));
+        assert!(!result.to_string().contains(&other));
+    }
+}

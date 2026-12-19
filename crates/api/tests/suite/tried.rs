@@ -42,7 +42,13 @@ async fn a_card_says_where_it_can_be_tried_and_anything_but_a_web_address_is_ref
         .await;
 
     // No address a link may lead to: refused at each door, in a sentence, and the card is as it was.
-    for wrong in ["javascript:alert(1)", "staging.example/cart", "file:///etc/hosts"] {
+    for wrong in [
+        "javascript:alert(1)",
+        "staging.example/cart",
+        "file:///etc/hosts",
+        "https://:443",
+        "https://example.org:99999",
+    ] {
         let (status, refused) = patch(&rig, &shelf, json!({ "fields": { "try": wrong } })).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}: {refused}");
         let why = refused["error"]["message"].as_str().or(refused["error"].as_str()).unwrap_or_default();
