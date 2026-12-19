@@ -815,6 +815,7 @@ pub struct Line {
     pub topic: String,
     /// Who did it, as an actor.
     pub actor: String,
+    pub through: String,
     /// Who did it, by name.
     pub who: String,
     pub ts: i64,
@@ -843,6 +844,7 @@ impl Line {
             seq: 0,
             topic: topic.to_string(),
             actor: actor.to_string(),
+            through: text(&["through"]),
             who: who.to_string(),
             ts,
             to: text(&["to", "status"]),

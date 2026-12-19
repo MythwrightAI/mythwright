@@ -283,6 +283,14 @@ fn an_approval_said_in_its_move_and_a_card_come_where_its_move_says_are_said_onc
     let (approval, done, other) =
         (json!({ "by": "Ada" }), json!({ "stage": "done" }), json!({ "stage": "review" }));
     let cases: &[Beside] = &[
+        (
+            &[
+                ("card.approved", &json!({"by":"first"})),
+                ("card.approved", &approval),
+                ("board.item.moved", &passed),
+            ],
+            &[false, true, false],
+        ),
         // Approved where its stage hands it on: one line for one act.
         (
             &[("card.approved", &approval), ("board.item.moved", &passed), ("card.finished", &done)],

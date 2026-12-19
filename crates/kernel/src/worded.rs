@@ -183,9 +183,7 @@ pub fn said_beside(lines: &[(&str, &Value)], at: usize) -> bool {
     let Some((topic, data)) = lines.get(at) else { return false };
     let moved = |line: &&(&str, &Value)| line.0 == "board.item.moved";
     match *topic {
-        "card.approved" => {
-            lines[at + 1..].iter().take(2).find(moved).is_some_and(|(_, then)| then[DID] == PASSED)
-        }
+        "card.approved" => lines.get(at + 1).filter(moved).is_some_and(|(_, then)| then[DID] == PASSED),
         "card.finished" => {
             let came = lines[..at].iter().rev().find(moved);
             came.is_some_and(|(_, before)| !before["to"].is_null() && before["to"] == data["stage"])

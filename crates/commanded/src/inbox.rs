@@ -80,6 +80,9 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
         }
         // Every card the line lists, in one act.
         Some(verdict @ ("pass" | "fail")) if args.has("all") => {
+            if args.word(3).is_some() {
+                return Err("Name one card or use --all for every card still waiting.".into());
+            }
             let reason = args.value("reason").unwrap_or_default();
             let line = args.need(2, "the line whose cards are decided, by its id")?;
             all(client, line, json!({ "do": verdict, "reason": reason }), (verdict, &format!("{verdict}ed")))

@@ -19,7 +19,11 @@ pub fn read(said: &str) -> Option<(&str, &str)> {
     let web = scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http");
     // What stands before the path names a machine: `https:///a` and `https://?a` lead nowhere.
     let names = rest.chars().next().is_some_and(|first| !matches!(first, '/' | '?' | '#' | '\\'));
-    (web && names && !address.chars().any(char::is_control)).then_some((address, name.trim()))
+    if !web || !names || address.chars().any(char::is_control) {
+        return None;
+    }
+    url::Url::parse(address).ok()?;
+    Some((address, name.trim()))
 }
 
 /// Whether a card's `name`, as the card holds it once changed, is what it may be: only `try` is held to more than its

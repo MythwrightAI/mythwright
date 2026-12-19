@@ -255,3 +255,33 @@ async fn what_was_said_on_a_listed_card_says_its_place_in_the_cards_history_a_re
     let seqs: Vec<&Value> = thread.iter().map(|one| &one["seq"]).collect();
     assert_eq!(seqs, [&first, &places("It holds three.").await], "{read}");
 }
+
+#[tokio::test]
+async fn a_review_alone_leaves_the_card_for_the_reader() {
+    let rig = &Rig::new().await;
+    let cards = shop(rig, &["Cart"]).await;
+    let mine = told(rig, "column", json!({"kind":"cards","column":"review","pass_to":"done"})).await;
+    // History adds through from the run that emitted the approval.
+    let source = r#"blueprint: review-pass
+permissions: [emit:card.approved]
+steps:
+  passed:
+    do: emit
+    with: { topic: card.approved, project: shop, card: shop-1, by: reviewer, words: Fine }
+"#;
+    let applied = rig.send("/api/apply", json!({"source":source,"project":"shop","wait":true})).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    rig.event("collection.history", |e| e.data["topic"] == "card.approved" && e.data["record"] == cards[0])
+        .await;
+    let open = read(rig, &mine).await;
+    assert_eq!(came(&open), vec![says("", false, true)]);
+    assert_eq!(open["parts"][0]["left"], 1);
+    assert_eq!(open["answered"], false);
+    move_card(rig, &cards[0], "done", None).await;
+    rig.event("collection.history", |e| {
+        e.data["topic"] == "board.item.moved" && e.data["record"] == cards[0]
+    })
+    .await;
+    let passed = read(rig, &mine).await;
+    assert_eq!(passed["parts"][0]["cards"][0]["decided"]["who"], "reviewer");
+}

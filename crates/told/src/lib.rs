@@ -190,6 +190,7 @@ fn read_into(said: &mut Value, read: Result<Value>) {
 /// may pass or fail it, with why not.
 async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> Result<Vec<Value>> {
     who.require("board:read")?;
+    studio.collections.get(&cards.project, studio::board::BOARD).await?.may_read(who)?;
     let board = &studio.board;
     let mut shown = Vec::new();
     let items = match (&cards.kept, cards.column.is_empty()) {
@@ -214,7 +215,7 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> 
         let thread = kernel::parts::thread(&lines, &cards.column);
         let decided = cards.decided(&lines, &item.status, told);
         let pressing = pressing_of(who, item, &lines, None, "");
-        let may = match who.require("board:write") {
+        let may = match studio::board::Board::may_decide(item, who) {
             Ok(()) => kernel::parts::may(cards, &pressing),
             Err(refused) => Err(refused.message),
         };
@@ -287,7 +288,7 @@ pub async fn approve(
     pass: Option<&str>,
 ) -> Result<Value> {
     who.require("board:write")?;
-    let item = studio.board.get(card).await?;
+    let item = readable(studio, who, card).await?;
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
     if let Some(to) = pass {
         let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
@@ -295,7 +296,9 @@ pub async fn approve(
             .map_err(Error::invalid)?;
         let approval = studio::Approval { words: "", seen: &item };
         let card = studio.board.move_approved(card, to, who, actor, &approval).await?;
-        return Ok(json!({ "card": card, "verdict": "pass", "did": { "approved": true, "moved": to } }));
+        return Ok(
+            json!({ "card": studio.board.seen_one(card, who).await?, "verdict": "pass", "did": { "approved": true, "moved": to } }),
+        );
     }
     if who.can("inbox:read") {
         for line in studio.channels.inbox.list(who, false).await? {
@@ -321,7 +324,9 @@ pub async fn approve(
         .map_err(Error::invalid)?;
     let approval = studio::Approval { words: "", seen: &item };
     studio.board.approve(card, who, Some(actor), &approval).await?;
-    Ok(json!({ "card": studio.board.get(card).await?, "verdict": "pass", "did": { "approved": true } }))
+    Ok(
+        json!({ "card": studio.board.get_for(card, who).await?, "verdict": "pass", "did": { "approved": true } }),
+    )
 }
 
 /// Passes or fails a card the line's part lists: `verdict` (`pass` or
@@ -345,7 +350,7 @@ pub async fn press(
     // Whether whoever asks may move a card at all is said first, in the
     // words it always is; only somebody who may is told of the card.
     who.require("board:write")?;
-    let item = studio.board.get(card).await?;
+    let item = readable(studio, who, card).await?;
     if item.project != cards.project {
         return Err(Error::not_found(format!("`{card}` is not a card of `{}`", cards.project)));
     }
@@ -409,5 +414,13 @@ pub async fn press(
         }
     };
     let verdict = if verdict == Verdict::Pass { "pass" } else { "fail" };
-    Ok(json!({ "card": studio.board.get(card).await?, "verdict": verdict, "did": did }))
+    Ok(json!({ "card": studio.board.get_for(card, who).await?, "verdict": verdict, "did": did }))
+}
+
+/// An inbox line can name a board its reader no longer opens.
+async fn readable(studio: &Studio, who: &Principal, id: &str) -> Result<studio::Item> {
+    who.require("board:read")?;
+    let (board, record) = studio.board.card(id).await?;
+    board.may_read_row(id, &record.data, who)?;
+    Ok(studio::board::item(record))
 }

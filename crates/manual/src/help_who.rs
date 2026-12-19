@@ -523,9 +523,10 @@ on it, and how many are left to decide. A card passed or failed since the
 line was told says so, with by whom and why, whether it was decided here,
 on the card or by moving it; one brought back is to be decided again.
 `inbox pass` and `inbox fail` pass or fail one of those cards: a
-card failed goes where its part says (`ready` unless it says), with why
-as what was said as it was moved, which its agent is told when it next
-has it; one passed goes where its part says, or stays and that it passed
+failed card goes where its part says (`ready` by default). It stays if
+already there, or if listed by label and earlier on the board. Either
+way its history says why, and its agent is told next time it has the
+card. A passed card goes where its part says, or stays and that it passed
 is said on it. With `--all` each card still to be decided is, a fail's
 reason said on each, and `inbox say` says the same words on every card it
 lists. It takes changing the board, and an agent does not pass

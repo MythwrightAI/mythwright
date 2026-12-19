@@ -126,6 +126,10 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
             && parts.contains("shop-1  Fix the cart"),
         "{parts}"
     );
+    for action in ["pass", "fail"] {
+        let mixed = rig.run(&["inbox", action, &line, "shop-1", "--all"]).await;
+        assert!(mixed.code != 0 && mixed.err.contains("Name one card"), "{}", mixed.err);
+    }
     let why = rig.run(&["inbox", "fail", &line, "shop-1"]).await;
     assert!(why.code != 0 && why.err.contains("is failed here only with why"), "{}", why.err);
     let failed = rig.run(&["inbox", "fail", &line, "shop-1", "--reason", "The total is wrong."]).await.ok();
@@ -156,4 +160,26 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
     assert_eq!(approved.trim(), "shop-1 is approved, and stays in ready");
     let none = rig.run(&["inbox", "pass", &line, "shop-9"]).await;
     assert!(none.code != 0 && none.err.contains("no part of"), "{}", none.err);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn board_history_keeps_the_approval_before_an_approval_that_moves_the_card() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["apply", "std/board", "--project", "shop", "--param", r#"columns=["ready","staging","done"]"#])
+        .await
+        .ok();
+    rig.run(&["board", "add", "shop", "Cart", "--status", "staging"]).await.ok();
+    rig.run(&["board", "approve", "shop-1"]).await.ok();
+    let told = rig.dir.join("preview.bp");
+    std::fs::write(&told, "blueprint: preview\npermissions: [inbox]\nsteps:\n  told:\n    do: inbox.tell\n    with:\n      to: applier\n      says: Check the cart.\n      why: preview\n      parts: [{ kind: cards, column: staging, pass_to: done }]\n").unwrap();
+    rig.run(&["apply", told.to_str().unwrap(), "--project", "shop"]).await.ok();
+    let line = line_of(&rig.run(&["inbox"]).await.ok(), "Check the cart.");
+    let before = now(&rig);
+    rig.run(&["inbox", "pass", &line, "shop-1"]).await.ok();
+    event_after(&rig, before, "collection.history", |event| event.data["topic"] == "board.item.moved").await;
+    let history = rig.run(&["board", "history", "shop-1"]).await.ok();
+    assert_eq!(history.matches("approved it").count(), 2, "{history}");
+    assert!(history.contains("approved it, and it stays in staging"), "{history}");
+    assert!(history.contains("approved it, and it went to done"), "{history}");
 }
