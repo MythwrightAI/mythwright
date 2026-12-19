@@ -1,9 +1,10 @@
 //! Everyone on a card, and what each is to do there (a card's Members, `mw
-//! board members`): who it is given to, whoever the fleet has given it to
+//! board members`): who added it (`author`, which gives them nothing),
+//! who it is given to, whoever the fleet has given it to
 //! just now (`agents::holding`), the reviewers it names and the seats of its
 //! review under way, whoever said something on it, the agents following
-//! what is said there, and whoever was brought onto it; each marked as
-//! which, with their settings for this card (`kernel::members`) and, beside
+//! what is said there, whoever was brought onto it, and whoever else did
+//! anything with it (`part`), also one who has left; each marked as which, with their settings for this card (`kernel::members`) and, beside
 //! each, what applies and where that comes from: the card's own, their role
 //! here's, the board's, or their own.
 //!
@@ -71,6 +72,13 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
     app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(who)?;
     let named = members::read(&card.card.members);
     let mut all: Vec<On> = Vec::new();
+    let history = app.studio.collections.history(id).await.unwrap_or_default();
+    // The factory's bot, where what did something was the factory: the card's project's conductor.
+    let bot = talk::channels::conductor_actor(&card.project);
+    let parts = studio::done::parts(&history);
+    if let Some(author) = &parts.author {
+        mark(&mut all, author.as_deref().unwrap_or(&bot), "author");
+    }
     if let Some(assignee) = card.assignee.as_deref().filter(|one| !one.is_empty()) {
         mark(&mut all, assignee, "assignee");
     }
@@ -89,15 +97,13 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
     for name in members::reviewers(&named) {
         mark(&mut all, &format!("agent:{name}"), "reviewer");
     }
-    let history = app.studio.collections.history(id).await.unwrap_or_default();
     for line in history.iter().filter(|line| line.topic == studio::records::COMMENTED) {
         let by = line.data.get("by").and_then(Value::as_str).or(line.actor.as_deref()).unwrap_or_default();
         if by.starts_with("user:") || by.starts_with("agent:") {
             mark(&mut all, by, "commented");
         }
     }
-    // The factory's bot, where it moved the card or gave it to somebody: the card's project's conductor.
-    let bot = talk::channels::conductor_actor(&card.project);
+    // The bot, where it moved the card or gave it to somebody.
     for did in studio::done::on_card(&history) {
         mark(&mut all, &bot, did);
     }
@@ -108,13 +114,27 @@ async fn listed_as(app: &App, id: &str, who: &Principal, counted: bool) -> kerne
     for member in &named {
         mark(&mut all, &member.actor, "member");
     }
+    // And whoever did anything else with it.
+    for (actor, _) in &parts.all {
+        let actor = actor.as_deref().unwrap_or(&bot);
+        if !all.iter().any(|one| one.actor == actor) {
+            mark(&mut all, actor, "part");
+        }
+    }
     if counted {
         return Ok(json!({ "card": id, "count": all.len() }));
     }
     let mut shown = Vec::new();
     for on in &all {
         let member = members::of(&named, &on.actor);
-        shown.push(one(app, &card, on, member, followed.follows, &seats).await);
+        let mut laid = one(app, &card, on, member, followed.follows, &seats).await;
+        // Somebody who has left is called what they were as they last did something with it.
+        let was =
+            parts.all.iter().find(|(actor, _)| actor.as_deref() == Some(&on.actor)).map(|(_, name)| name);
+        if let Some(was) = was.filter(|was| laid["known"] == false && !was.is_empty()) {
+            laid["name"] = json!(was);
+        }
+        shown.push(laid);
     }
     // Whoever may change the card may change who is on it.
     let may = who.can("board:write")
@@ -193,6 +213,8 @@ async fn one(
     json!({
         "actor": on.actor,
         "name": name,
+        // Whether there is such a person or agent still.
+        "known": held.is_some() || !(on.actor.starts_with("user:") || on.actor.starts_with("agent:")),
         "kind": match talk::channels::kind_of(&on.actor) { kind @ ("agent" | "bot" | "council" | "conductor") => kind, _ => "person" },
         "marks": on.marks,
         "own": member.map(Member::settings).unwrap_or_default(),
