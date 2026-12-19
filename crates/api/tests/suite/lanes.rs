@@ -262,7 +262,10 @@ async fn every_line_a_blueprint_wrote_in_a_cards_history_is_said_by_the_bot_and_
     .await;
     for line in &lines {
         let through = line["data"]["through"].as_str().unwrap_or_default();
-        if line["said"].as_str().unwrap().starts_with("Ada ") {
+        // What was done to its code is as git is seen to move, by no blueprint and by nobody's act (`coded.rs`).
+        if crate::coded::of_its_code(line["said"].as_str().unwrap()) {
+            assert_eq!((line["who"].as_str(), through), (Some("the factory"), ""), "{line:#}");
+        } else if line["said"].as_str().unwrap().starts_with("Ada ") {
             assert_eq!(line["who"], "Ada", "{line:#}");
             assert_eq!(through, "", "a person's own doing is said by no blueprint: {line:#}");
         } else {

@@ -192,7 +192,9 @@ async fn a_cards_history_says_who_sent_it_back_and_why_and_each_round_of_work() 
         .iter()
         .map(String::as_str)
         .filter(|line| {
-            !line.contains("its own blueprint") && !line.ends_with("it waits for a person to review it.")
+            !line.contains("its own blueprint")
+                && !line.ends_with("it waits for a person to review it.")
+                && !crate::coded::of_its_code(line)
         })
         .collect();
     let branch = format!("its branch lane/{id} was sent to origin");

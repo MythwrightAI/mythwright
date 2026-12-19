@@ -495,7 +495,8 @@ async fn what_an_agent_asked_on_a_card_is_told_of_it_as_the_words_ship_is_what_w
             text = format!("{before}It is given to <ada>.{rest}");
         }
         for commit in commits.lines() {
-            text = text.replace(&commit[..10], "<commit>");
+            // Ten of it where a diff says it, seven in a line of the card's history.
+            text = text.replace(&commit[..10], "<commit>").replace(&commit[..7], "<commit>");
         }
         shown.push(text);
     }

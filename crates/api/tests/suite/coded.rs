@@ -181,3 +181,54 @@ async fn a_branch_called_otherwise_is_its_items_and_one_of_no_item_says_nothing(
     let Noted::Committed { commits, more: 0, .. } = &said[1] else { panic!("{said:?}") };
     assert_eq!((said.len(), commits.len(), commits[0].subject.as_str()), (2, 1, "Mugs"));
 }
+
+/// Whether a line of a card's history says what happened to its code as its branches moved: a test that reads what the
+/// fleet did of a card leaves those out, since they come as git is seen to move and in no order with the rest.
+pub fn of_its_code(line: &str) -> bool {
+    (line.starts_with("its branch ") && line.ends_with(" was made"))
+        || line.contains(" committed ")
+        || line.starts_with("it landed on ")
+}
+
+#[tokio::test]
+async fn a_branch_cut_from_work_that_landed_while_the_daemon_was_away_has_its_own_commits_and_no_others() {
+    let mut rig = Rig::owned(Rig::with("api-coded-cut", |_, _| {}).await).await;
+    let dir = rig.dir.join("shop");
+    std::fs::create_dir_all(&dir).unwrap();
+    git(&dir, &["init", "--quiet", "-b", "main", "."]);
+    let first = commit(&dir, "ada", "README.md", "A shop");
+    rig.send("/api/projects", json!({ "name": "Shop", "path": dir, "set_up": false })).await;
+    let applied =
+        rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    for title in ["Sell mugs", "Sell hats", "Sell caps"] {
+        rig.send("/api/board/shop/items", json!({ "title": title })).await;
+    }
+    followed(&rig, &first).await;
+
+    // The first is worked and merged, and the second is cut from what that made, worked and merged too;
+    // the third is cut from both, and nothing is done on it yet.
+    rig.stop().await;
+    let mut kept = Vec::new();
+    for (card, file, subject) in [("shop-1", "mugs.md", "Blue mugs"), ("shop-2", "hats.md", "Green hats")] {
+        let branch = format!("lane/{card}");
+        git(&dir, &["switch", "--quiet", "-c", &branch]);
+        kept.push(commit(&dir, "builder", file, subject));
+        git(&dir, &["switch", "--quiet", "main"]);
+        by(&dir, "ada", &["merge", "--quiet", "--no-ff", "-m", &format!("Merge {card}"), &branch]);
+    }
+    git(&dir, &["branch", "--quiet", "lane/shop-3"]);
+    rig.start().await;
+    assert_eq!(says(&lines(&rig, "shop-3", 1).await), ["its branch lane/shop-3 was made"]);
+    for (card, commit, subject) in [("shop-1", &kept[0], "Blue mugs"), ("shop-2", &kept[1], "Green hats")] {
+        let all = lines(&rig, card, 3).await;
+        assert_eq!(
+            says(&all)[..2],
+            [
+                format!("its branch lane/{card} was made"),
+                format!("builder committed {}: {subject}", &commit[..7])
+            ],
+            "{card}: {all:?}"
+        );
+    }
+}

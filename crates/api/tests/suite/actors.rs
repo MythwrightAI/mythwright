@@ -173,7 +173,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
     ("crates/channelled/src/kept.rs", 1, PERSON_OR_AGENT),
-    ("crates/api/src/routes/membered.rs", 9, MEMBERED),
+    ("crates/api/src/routes/membered.rs", 10, MEMBERED),
     ("crates/api/src/routes/members.rs", 1, NO_AGENT),
     // A private note is on a person or an agent, and on nothing else (card 1279).
     ("crates/api/src/routes/noted.rs", 1, PERSON_OR_AGENT),
@@ -307,6 +307,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/studio/src/assigned.rs", 1, NO_AGENT),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
+    (
+        "crates/studio/src/done.rs",
+        1,
+        "who did something with a card is a person or an agent there: what a conductor did is the factory's, which \
+         the card's Members lists as its project's conductor beside them",
+    ),
     ("crates/studio/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/studio/src/pressed.rs", 1, AS_THE_FACTORY),
     (
