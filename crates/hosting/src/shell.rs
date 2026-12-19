@@ -49,6 +49,7 @@ impl Shell {
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
+            .output("incomplete", "true if a command output file shrank or could not be read in full")
             .output("duration_ms", "how long it ran")
             .output("stopped", "where it ran past `stop_after` and was stopped: that time, as it was said");
         Self { spec, hosting }
@@ -195,18 +196,34 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     };
     tokio::pin!(over);
     let mut guard = KillOnDrop::new(proc.pid, cx.engine().clone());
-    let mut tails = [Tail::new(&proc.out, 'o'), Tail::new(&proc.err, 'e')];
+    let mut tails = [Tail::command(&proc.out, 'o'), Tail::command(&proc.err, 'e')];
     let mut kept: [VecDeque<String>; 2] = [VecDeque::new(), VecDeque::new()];
     let mut relay = |tails: &mut [Tail; 2], flush: bool| {
         for (tail, kept) in tails.iter_mut().zip(kept.iter_mut()) {
-            tail.read(flush, &mut |stream, line| {
-                cx.log(stream, line);
+            tail.read(flush, &mut |stream, line, fresh| {
+                if fresh {
+                    cx.log(stream, line);
+                }
                 if kept.len() == KEEP_LINES {
                     kept.pop_front();
                 }
                 kept.push_back(line.to_string());
             });
         }
+        if flush && tails.iter().any(Tail::incomplete) {
+            cx.log('s', "Command output is incomplete because a file shrank or could not be read in full.");
+        }
+    };
+    let result = |code: Option<i32>, kept: &[VecDeque<String>; 2], tails: &[Tail; 2]| {
+        let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
+        let mut data = json!({
+            "code": code, "stdout": text(&kept[0]), "stderr": text(&kept[1]),
+            "duration_ms": cx.clock().now_ms() - started,
+        });
+        if tails.iter().any(Tail::incomplete) {
+            data["incomplete"] = json!(true);
+        }
+        data
     };
 
     // Told when the output grows, then one read for whatever was written
@@ -230,12 +247,9 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
                 guard.disarm();
                 proc.clean();
                 let said = stop_after.unwrap_or_default();
-                let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
-                let duration_ms = cx.clock().now_ms() - started;
-                return Err(ActionError::new(format!("ran past {said} and was stopped")).with_data(json!({
-                    "code": null, "stopped": said, "stdout": text(&kept[0]), "stderr": text(&kept[1]),
-                    "duration_ms": duration_ms,
-                })));
+                let mut data = result(None, &kept, &tails);
+                data["stopped"] = json!(said);
+                return Err(ActionError::new(format!("ran past {said} and was stopped")).with_data(data));
             }
         }
     };
@@ -249,29 +263,26 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     }
     let memory = memory.map(|said| format!(". {said}")).unwrap_or_default();
 
-    let duration_ms = cx.clock().now_ms() - started;
-    let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
-    let (stdout, stderr) = (text(&kept[0]), text(&kept[1]));
+    let data = result(code, &kept, &tails);
     let ok_codes: Vec<i64> = args
         .get("ok_codes")
         .and_then(Value::as_array)
         .map(|codes| codes.iter().filter_map(Value::as_i64).collect())
         .unwrap_or_else(|| vec![0]);
     match code {
-        Some(code) if ok_codes.contains(&i64::from(code)) => {
-            Ok(json!({ "code": code, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }))
-        }
+        Some(code) if ok_codes.contains(&i64::from(code)) => Ok(data),
         Some(code) => {
-            let last = stderr.lines().last().or_else(|| stdout.lines().last()).unwrap_or_default();
+            let last = ["stderr", "stdout"]
+                .into_iter()
+                .find_map(|key| data[key].as_str()?.lines().last())
+                .unwrap_or_default();
             let detail = if last.is_empty() { String::new() } else { format!(": {last}") };
-            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(
-                json!({ "code": code, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }),
-            ))
+            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(data))
         }
         // Killed by a signal, or its status was lost. That is not a zero.
         None => Err(ActionError::new(format!(
             "ended without an exit code (killed, or its status was lost){memory}"
         ))
-        .with_data(json!({ "code": null, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }))),
+        .with_data(data)),
     }
 }

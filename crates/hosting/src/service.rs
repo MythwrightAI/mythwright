@@ -684,7 +684,7 @@ impl Hosting {
             let relay = |tails: &mut [Tail; 2], flush: bool| {
                 let mut events = Vec::new();
                 for tail in tails.iter_mut() {
-                    tail.read(flush, &mut |stream, line| {
+                    tail.read(flush, &mut |stream, line, _| {
                         self.inner.logs.append("services", &service.name, journal.now_ms(), stream, line);
                         let data = json!({ "service": service.name, "stream": stream, "text": line });
                         said_in.emit_ephemeral("log.line", Source::process(&service.process), data);
