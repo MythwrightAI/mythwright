@@ -59,6 +59,15 @@ pub async fn noted(dir: &Path, moved: &[Moved], was: &Heads) -> Vec<Noted> {
     let own = if item_of(&on, &names).is_some() { usual().to_string() } else { on };
     // What the project's own branch had before any of this is no work of an item's.
     let before = was.get(&own).map(|at| format!("^{at}"));
+    // What the project's own branch went on by since, where another moved too: one cut from it meanwhile begins with
+    // work that landed there, which is another item's.
+    let went = match moved.iter().find(|one| one.branch == own && !one.to.is_empty()) {
+        Some(one) if moved.len() > 1 => {
+            let asked = ["rev-list", "--first-parent", READ, &one.to];
+            listed(dir, &asked.into_iter().chain(before.as_deref()).collect::<Vec<_>>()).await
+        }
+        _ => Vec::new(),
+    };
     for one in moved.iter().filter(|one| !one.to.is_empty() && one.branch != own) {
         let Some(item) = item_of(&one.branch, &names) else { continue };
         if one.from.is_empty() {
@@ -74,6 +83,9 @@ pub async fn noted(dir: &Path, moved: &[Moved], was: &Heads) -> Vec<Noted> {
             }
         }
         asked.extend(before.clone());
+        if let Some(at) = cut(dir, &one.to, &went, before.as_deref()).await {
+            asked.push(format!("^{at}"));
+        }
         let mut commits: Vec<Commit> =
             read(dir, &asked).await.into_iter().map(|(commit, _)| commit).collect();
         let more = commits.len().saturating_sub(MOST);
@@ -117,6 +129,25 @@ pub async fn naming(dir: &Path, item: &str) -> Vec<Commit> {
     let found =
         read(dir, &asked).await.into_iter().filter(|(_, words)| named(words).iter().any(|one| one == item));
     found.map(|(commit, _)| commit).take(MOST).collect()
+}
+
+/// Where the branch at `tip` was cut from the project's own, or last caught up with it, of the commits that one `went` on
+/// by, the newest first. Where it went on to `tip` itself the branch has nothing of its own: cut there with no commit yet,
+/// or taken in with no merge, and then nothing says whose each commit is.
+async fn cut(dir: &Path, tip: &str, went: &[String], before: Option<&str>) -> Option<String> {
+    if went.is_empty() {
+        return None;
+    }
+    let has = listed(dir, &["rev-list", READ, tip].into_iter().chain(before).collect::<Vec<_>>()).await;
+    went.iter().find(|at| has.contains(*at)).cloned()
+}
+
+/// The commits git lists by their names alone.
+async fn listed(dir: &Path, asked: &[&str]) -> Vec<String> {
+    match seen::asked(dir, asked, &["--"]).await {
+        Ok((true, listed, _)) => listed.lines().map(|line| line.trim().to_string()).collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// The commits git lists, each with its whole message.
