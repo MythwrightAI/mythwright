@@ -33,6 +33,7 @@
 //! each a call of this) when that crate was at its ceiling, handed the
 //! studio, the journal and what follows files.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path as FilePath, PathBuf};
 
 use axum::http::header::{
@@ -54,17 +55,6 @@ use studio::{Collection, Store, Studio, pages};
 /// fetched from anywhere but pictures from here.
 pub const PAGE_POLICY: &str = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
-/// The libraries there are: each project that has one, and its folder.
-async fn libraries(studio: &Studio) -> Vec<(String, PathBuf)> {
-    let declared = studio.collections.list(None).await.unwrap_or_default();
-    declared
-        .iter()
-        // A project's mockups are folders somebody else writes in too.
-        .filter(|collection| matches!(collection.store, Store::Documents | Store::Mockups))
-        .filter_map(|collection| Some((collection.project.clone(), root_of(studio, collection).ok()?)))
-        .collect()
-}
-
 fn root_of(studio: &Studio, collection: &Collection) -> Result<PathBuf> {
     let dir = studio
         .projects
@@ -76,39 +66,104 @@ fn root_of(studio: &Studio, collection: &Collection) -> Result<PathBuf> {
     })
 }
 
+const LIBRARY_CHANGES: &str = "collection.ensured,collection.removed,collection.restored,collection.forgotten,project.removed,project.moved";
+
 /// Follows the folders of every library for as long as the daemon runs.
 ///
-/// Which folders those are changes: a library is declared, a folder is
-/// made inside one, a project's folder is moved. So they are named again
-/// each time anything is heard,
-/// and the project's files are looked over once then, which is also what
-/// finds whatever changed before anyone was listening.
+/// Each root keeps its own notifications while other roots come and go.
 pub async fn follow(studio: &Studio, journal: &Journal, files: &Watch) {
-    let mut declared =
-        journal.follow_every(journal.now(), "collection.ensured,project.removed,project.moved");
+    let mut declared = journal.follow_every(journal.now(), LIBRARY_CHANGES);
+    let mut watches = Watches::new(files);
+    watches.refresh(studio, None).await;
     loop {
-        let libraries = libraries(studio).await;
-        let roots: Vec<PathBuf> = libraries.iter().map(|(_, root)| root.clone()).collect();
-        let listed = tokio::task::spawn_blocking(move || {
-            roots.iter().filter(|root| root.is_dir()).flat_map(|root| folders(root)).collect::<Vec<_>>()
-        });
-        let followed = listed.await.unwrap_or_default();
-        let named: Vec<&FilePath> = followed.iter().map(PathBuf::as_path).collect();
-        let mut changes = files.within(&named);
-        let mut projects: Vec<&String> = libraries.iter().map(|(project, _)| project).collect();
-        projects.sort();
-        projects.dedup();
-        for project in projects {
-            let _ = studio.projects.scan(project).await;
-        }
         tokio::select! {
-            () = changes.next() => {}
+            key = watches.changed() => {
+                // A new subfolder needs its own watch before the scan.
+                watches.listen(&key).await;
+                let _ = studio.projects.scan(&key.0).await;
+            }
             event = declared.next() => {
-                if event.is_err() {
-                    return;
-                }
+                let Ok(event) = event else { return };
+                watches.refresh(studio, Some(&event)).await;
             }
         }
+    }
+}
+
+type Root = (String, PathBuf);
+
+/// The distinct document and mockup folders currently followed.
+pub struct Watches<'a> {
+    files: &'a Watch,
+    roots: BTreeMap<Root, hosting::Changes>,
+}
+
+impl<'a> Watches<'a> {
+    pub fn new(files: &'a Watch) -> Self {
+        Self { files, roots: BTreeMap::new() }
+    }
+
+    /// Wait for a change inside one of the roots and identify its project.
+    pub async fn changed(&mut self) -> (String, PathBuf) {
+        if self.roots.is_empty() {
+            return std::future::pending().await;
+        }
+        let waiting = self.roots.iter_mut().map(|(key, changes)| {
+            Box::pin(async move {
+                changes.next().await;
+                key.clone()
+            })
+        });
+        futures_util::future::select_all(waiting).await.0
+    }
+
+    async fn listen(&mut self, key: &Root) {
+        let root = key.1.clone();
+        let listed =
+            tokio::task::spawn_blocking(move || if root.is_dir() { folders(&root) } else { Vec::new() })
+                .await
+                .unwrap_or_default();
+        let named: Vec<&FilePath> = listed.iter().map(PathBuf::as_path).collect();
+        self.roots.insert(key.clone(), self.files.within(&named));
+    }
+
+    /// At startup, or after one declaration, return how many roots we had to look over.
+    pub async fn refresh(&mut self, studio: &Studio, event: Option<&kernel::Event>) -> usize {
+        let project = if let Some(event) = event {
+            if event.topic.starts_with("collection.")
+                && !matches!(event.data["store"].as_str(), Some("documents" | "mockups"))
+            {
+                return 0;
+            }
+            let Some(id) = event.data["project"].as_str() else { return 0 };
+            if event.topic == "project.removed" {
+                self.roots.retain(|(project, _), _| project != id);
+                return 0;
+            }
+            Some(id)
+        } else {
+            None
+        };
+        let Ok(tables) = studio.collections.list(project).await else { return 0 };
+        let roots: BTreeSet<Root> = tables
+            .iter()
+            .filter(|table| matches!(table.store, Store::Documents | Store::Mockups))
+            .filter_map(|table| Some((table.project.clone(), root_of(studio, table).ok()?)))
+            .collect();
+        self.roots.retain(|key, _| project.is_some_and(|id| key.0 != id) || roots.contains(key));
+        let mut scan = BTreeSet::new();
+        let mut count = 0;
+        for key in roots {
+            if !self.roots.contains_key(&key) {
+                self.listen(&key).await;
+                scan.insert(key.0);
+                count += 1;
+            }
+        }
+        for id in scan {
+            let _ = studio.projects.scan(&id).await;
+        }
+        count
     }
 }
 
