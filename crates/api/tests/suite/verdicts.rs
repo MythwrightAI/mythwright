@@ -78,7 +78,7 @@ async fn a_told_line_says_what_each_of_its_cards_came_to_whichever_door_decided_
     // Passed and failed in the list: the passed one stays in its column and says so.
     assert_eq!(press(rig, &rig.token, &mine, 1, cart, "pass", "").await.0, StatusCode::OK);
     assert_eq!(press(rig, &rig.token, &mine, 1, shelf, "fail", "It leans.").await.0, StatusCode::OK);
-    history(rig, cart, "Ada approved it").await;
+    history(rig, cart, "Ada approved it, and it stays in review").await;
     history(rig, shelf, "Ada sent it back to doing, saying: It leans.").await;
     // Sent back from its own page, which is a move with what is wrong.
     let (status, answer) = rig
@@ -111,7 +111,7 @@ async fn a_told_line_says_what_each_of_its_cards_came_to_whichever_door_decided_
     assert_eq!(came(&again)[1], says("fail Ada: It leans.", false, true));
     assert_eq!((&again["parts"][0]["left"], &again["answered"]), (&json!(1), &json!(false)), "{again}");
     assert_eq!(press(rig, &rig.token, &mine, 1, shelf, "pass", "").await.0, StatusCode::OK);
-    history(rig, shelf, "Ada approved it").await;
+    history(rig, shelf, "Ada approved it, and it stays in review").await;
     let after = read(rig, &mine).await;
     assert_eq!(came(&after)[..3], [passed.clone(), passed, crooked]);
     assert_eq!(after["answered"], true, "{after}");
@@ -129,19 +129,29 @@ async fn a_labels_card_is_failed_as_it_leaves_where_it_stood_when_the_line_was_t
     history(rig, &cards[0], "Ada moved it from review to doing").await;
     let some = read(rig, &mine).await;
     assert_eq!(came(&some), [says("fail Ada: ", true, false), says("", false, true)]);
-    // Where failed ones go already, it is failed nowhere else, and is told so.
-    let refused = press(rig, &rig.token, &mine, 1, &cards[0], "fail", "Again.").await;
-    assert_eq!(refused.0, StatusCode::BAD_REQUEST, "{}", refused.1);
-    assert!(
-        refused.1.contains("is in doing already, which is where a card that fails here goes"),
-        "{}",
-        refused.1
-    );
+    // Asked about again where it stands and failed there, it is kept as failed with why, and moved nowhere.
+    let again = told(rig, "again", json!({ "kind": "cards", "label": "round-1", "fail_to": "doing" })).await;
+    let said = press(rig, &rig.token, &again, 1, &cards[0], "fail", "It still leans.").await;
+    assert_eq!(said.0, StatusCode::OK, "{}", said.1);
+    let kept = history(rig, &cards[0], "Ada failed it, and it stays in doing, saying: It still leans.").await;
+    assert!(!kept.iter().any(|line| line.contains("position")), "{kept:?}");
+    assert_eq!(came(&read(rig, &again).await)[0], says("fail Ada: It still leans.", true, false));
+    let event = rig.event("card.failed", |_| true).await;
+    let told_of = (&event.data["card"], &event.data["words"], &event.data["stays"]);
+    assert_eq!(told_of, (&json!(cards[0]), &json!("It still leans."), &json!("doing")), "{:?}", event.data);
+    let board = rig.read(&format!("/api/records/{}", cards[0])).await;
+    assert_eq!(board["data"]["status"], "doing", "{board}");
+    // One that has not come that far is not moved on by being failed.
+    move_card(rig, &cards[1], "draft", None).await;
+    history(rig, &cards[1], "Ada moved it from review to draft").await;
+    let early = press(rig, &rig.token, &again, 1, &cards[1], "fail", "Not yet.").await;
+    assert_eq!(early.0, StatusCode::OK, "{}", early.1);
+    history(rig, &cards[1], "Ada failed it, and it stays in draft, saying: Not yet.").await;
 
     move_card(rig, &cards[0], "review", None).await;
     history(rig, &cards[0], "Ada moved it from doing to review").await;
     // At the foot of its column, as a card brought back is.
-    assert_eq!(came(&read(rig, &mine).await)[1], says("fail Ada: ", false, true));
+    assert_eq!(came(&read(rig, &mine).await)[1], says("fail Ada: It still leans.", false, true));
 }
 
 /// Approves a card as its own page does: how it went, and what was done.
@@ -157,7 +167,7 @@ async fn a_card_approved_on_its_own_page_is_passed_as_the_line_that_asks_about_i
     // With no line asking about it, it is approved and stays.
     let (status, done) = approve(rig, &rig.token, cart).await;
     assert_eq!((status, &done["did"]), (StatusCode::OK, &json!({ "approved": true })), "{done}");
-    history(rig, cart, "Ada approved it").await;
+    history(rig, cart, "Ada approved it, and it stays in review").await;
     // Asked about, it goes where the line says one passed goes, and the line says it was passed.
     let part = json!({ "kind": "cards", "column": "review", "fail_to": "doing", "pass_to": "done" });
     let mine = told(rig, "column", part).await;
@@ -190,7 +200,7 @@ async fn every_card_a_line_lists_is_commented_on_once_and_those_left_are_passed_
     let mine = told(rig, "column", json!({ "kind": "cards", "column": "review", "fail_to": "doing" })).await;
     // Said once on each, whatever was decided of it.
     assert_eq!(press(rig, &rig.token, &mine, 1, cart, "pass", "").await.0, StatusCode::OK);
-    history(rig, cart, "Ada approved it").await;
+    history(rig, cart, "Ada approved it, and it stays in review").await;
     let (status, said) = every(rig, &mine, json!({ "do": "comment", "body": "Mind the price." })).await;
     assert_eq!((status, &said["cards"]), (StatusCode::OK, &json!([cart, shelf, label])), "{said}");
     for card in &cards {
@@ -215,10 +225,33 @@ async fn every_card_a_line_lists_is_commented_on_once_and_those_left_are_passed_
     let (status, passed) = every(rig, &mine, json!({ "do": "pass" })).await;
     assert_eq!((status, &passed["cards"]), (StatusCode::OK, &json!([shelf, label])), "{passed}");
     for card in [shelf, label] {
-        history(rig, card, "Ada approved it").await;
+        history(rig, card, "Ada approved it, and it stays in review").await;
     }
     let (_, none) = every(rig, &mine, json!({ "do": "pass" })).await;
     assert_eq!((&none["cards"], &none["refused"]), (&json!([]), &json!([])), "{none}");
     let (status, odd) = every(rig, &mine, json!({ "do": "shelve" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{odd}");
+}
+
+#[tokio::test]
+async fn what_was_said_on_a_listed_card_says_its_place_in_the_cards_history_a_reply_too() {
+    let rig = &Rig::new().await;
+    let cart = &shop(rig, &["Fix the cart"]).await[0];
+    let mine = told(rig, "column", json!({ "kind": "cards", "column": "review", "fail_to": "doing" })).await;
+    let said = format!("/api/records/{cart}/comments");
+    rig.send(&said, json!({ "body": "Does it hold two?" })).await;
+    history(rig, cart, "Ada said: Does it hold two?").await;
+    let places = async |words: &str| {
+        let kept = rig.read(&format!("/api/records/{cart}/history")).await;
+        let lines = kept["history"].as_array().unwrap_or_else(|| panic!("{kept}")).clone();
+        lines.iter().find(|line| line["data"]["body"] == words).unwrap_or_else(|| panic!("{kept}"))["seq"]
+            .clone()
+    };
+    let first = places("Does it hold two?").await;
+    rig.send(&said, json!({ "body": "It holds three.", "parent": first })).await;
+    history(rig, cart, "Ada replied to Ada: It holds three.").await;
+    let read = read(rig, &mine).await;
+    let thread = read["parts"][0]["cards"][0]["thread"].as_array().unwrap_or_else(|| panic!("{read}"));
+    let seqs: Vec<&Value> = thread.iter().map(|one| &one["seq"]).collect();
+    assert_eq!(seqs, [&first, &places("It holds three.").await], "{read}");
 }

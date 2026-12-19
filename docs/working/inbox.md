@@ -2206,7 +2206,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   fail is `POST /api/inbox/<line>/parts/<n>/cards/<card>` as the presser:
   `board:write` first, then `kernel::parts::press` (still listed, a reason
   where asked for, and never an agent on a card it worked on or is assigned).
-  Fail moves the card with the reason (`Board::move_said`). Pass records
+  Fail moves the card with the reason (`Board::move_said`). One that stands where failed ones go already, or, of a
+  label's part, before that on its board, stays where it is: `card.failed` is written with the words
+  (`Board::fail`), which its history says, whoever asked may hear, and its agent is told next time it has the card
+  (`kernel::parts::discussed`). Pass records
   `card.approved` (a history line, not a comment) in the write that moves
   it to `pass_to` (`Board::move_approved`) or presses `pass_press`
   (`Board::press`), or alone where the part says neither
@@ -2217,7 +2220,8 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - What each card came to is worked out, never stored (`Cards::decided`, `kernel/src/parts/decided.rs`, with
   cases): from its history since the line was told, so every door counts. `card.approved` is passed, wherever
   it was pressed. A move out of the column the line found it in is failed where it goes to `fail_to`, with its
-  note as why, and passed where it goes to `pass_to`; any other move decides nothing.
+  note as why, and passed where it goes to `pass_to`; any other move decides nothing. `card.failed` is failed, until
+  the card moves on from where it stood.
 - The column the line found a card in is the part's. Of a label's part it is the one the card first left since
   the line was told, or is in still; a card given the label later is the line's from then on (`was` and `now` of
   `board.item.updated`).
@@ -2225,8 +2229,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `left`, and the answer `answered`, true once no card waits. A card brought back, or a line told again, keeps the
   last verdict with `stands` false, and waits again.
 - Whoever draws it shows Pass and Fail where `may` is true and no verdict stands. `may` is only whether the press
-  is allowed, so a verdict can still be changed from a terminal. A card already in `fail_to` (a label's) is not
-  failed: the move would go nowhere and nothing would keep it.
+  is allowed, so a verdict can still be changed from a terminal.
 - A line that lists several cards is acted on as one too: `POST /api/inbox/<line>/cards` (`told::all`) passes or
   fails each card that still waits, or says one comment on each. One reason is said on every card that fails.
 - Each card there is a press or a comment of its own, as if it had been made alone: the same authority, its own

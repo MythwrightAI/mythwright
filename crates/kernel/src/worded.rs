@@ -94,7 +94,7 @@ fn shown(value: &Value) -> String {
 
 /// What is said of an event in a record's history.
 pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
-    let Some(sentence) = &rule.says else {
+    let Some(sentence) = rule.says.as_deref().or_else(|| usual(&event.topic)) else {
         // A change that says what its fields were and came to says that,
         // after who did it (`crate::became`).
         if let Some(changes) = event.data.get(crate::became::CHANGES).and_then(Value::as_str) {
@@ -125,7 +125,12 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
             format!("{who}: {what} ({})", more.join(", "))
         };
     };
-    sentence_of(&as_done(sentence, &event.data), &event.data, who)
+    sentence_of(&with_rounds(&as_done(sentence, &event.data), &event.data), &event.data, who)
+}
+
+/// What is said of an event by its group's rule where that says no words of its own, whatever a board was declared with.
+fn usual(topic: &str) -> Option<&'static str> {
+    (topic == crate::parts::FAILED).then_some("{by} failed it, and it stays in {stays}[, saying: {words}]")
 }
 
 /// What a move says it was, where it was more than a move ([`SENT_BACK`], [`PASSED`]): the act of a person that the card
@@ -146,8 +151,28 @@ fn as_done(sentence: &str, data: &Value) -> String {
     match data.get(DID).and_then(Value::as_str) {
         Some(SENT_BACK) => sentence.replace(A_MOVE, "sent it back to {to}"),
         Some(PASSED) => sentence.replace(A_MOVE, "approved it, and it went to {to}"),
+        _ if !data[STAYS].is_null() => {
+            sentence.replace("approved it", "approved it, and it stays in {stays}")
+        }
         _ => sentence.to_string(),
     }
+}
+
+/// What an approval with nothing to follow says of where the card is left: the column it stood in as it was approved.
+pub const STAYS: &str = "stays";
+
+/// How a board's sentence says that a move gave a card more rounds: after the words said with it, which end as whoever
+/// said them ended them.
+const ROUNDS: &str = "[, giving it more rounds: {given}]";
+
+/// The sentence of a move that gave a card more rounds with that said where the card went, as it is spoken: "Ada sent it
+/// back to doing with 1 more round, saying: Weigh it in kilos."
+fn with_rounds(sentence: &str, data: &Value) -> String {
+    let Some(given) = data["given"].as_i64().filter(|_| sentence.contains(ROUNDS)) else {
+        return sentence.to_string();
+    };
+    let rounds = if given == 1 { "round" } else { "rounds" };
+    sentence.replace(ROUNDS, "").replacen("{to}", &format!("{{to}} with {given} more {rounds}"), 1)
 }
 
 /// Whether the line at `at` of a record's history, oldest first, says nothing a line beside it does not: an approval said

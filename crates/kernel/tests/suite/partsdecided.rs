@@ -24,6 +24,10 @@ fn approved(ts: i64) -> Line {
     line(ts, "card.approved", json!({ "card": "shop-1", "by": "Ada", "words": "" }))
 }
 
+fn failed(ts: i64, why: &str) -> Line {
+    line(ts, "card.failed", json!({ "card": "shop-1", "by": "Ada", "words": why, "stays": "doing" }))
+}
+
 fn labelled(ts: i64) -> Line {
     let data =
         json!({ "changed": ["labels"], "was": { "labels": ["ui"] }, "now": { "labels": ["ui", "round-1"] } });
@@ -54,6 +58,22 @@ fn a_card_is_what_it_was_last_decided_at_any_door_until_it_is_brought_back() {
             vec![there.clone(), approved(20)],
             "review",
             (Some((Pass, "", true)), false),
+        ),
+        (
+            "failed where it stood, it is failed with why, and waits no more",
+            label(),
+            ONCE,
+            vec![failed(20, "It leans.")],
+            "doing",
+            (Some((Fail, "It leans.", true)), false),
+        ),
+        (
+            "failed where it stood and moved on since, it is asked about again",
+            label(),
+            ONCE,
+            vec![failed(20, "It leans."), moved(30, "doing", "review", "")],
+            "review",
+            (Some((Fail, "It leans.", false)), true),
         ),
         (
             "approved and moved on in one write, it is passed once",

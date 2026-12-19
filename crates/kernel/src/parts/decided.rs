@@ -33,6 +33,8 @@ pub struct Told {
 
 const MOVED: &str = "board.item.moved";
 pub(super) const APPROVED: &str = "card.approved";
+/// A card failed where it stands, moved nowhere by it.
+pub const FAILED: &str = "card.failed";
 
 impl Cards {
     /// What a card in `status` came to since the line was told, by its
@@ -41,22 +43,30 @@ impl Cards {
     /// Approved anywhere, it is passed. Moved out of the column the line
     /// found it in to where a failed card goes, it is failed, with what was
     /// said as it was moved; moved to where a passed one goes, it is passed.
-    /// Any other move decides nothing.
+    /// Any other move decides nothing. Failed where it stood, it is failed
+    /// until it moves on from there, which is it brought back.
     pub fn decided(&self, lines: &[Line], status: &str, told: Told) -> Option<Decided> {
         // Of a label's, a card that was given the label after is the line's from then on only.
         let given = lines.iter().rposition(|line| !self.label.is_empty() && line.gives(&self.label));
         let lines = &lines[given.map_or(0, |at| at + 1)..];
         let home = self.found_in(lines, status, told);
         let mut last: Option<Decided> = None;
+        let mut where_it_stood = false;
         let mut asked_again = false;
         for line in lines.iter().filter(|line| line.ts >= told.first) {
             if !asked_again && line.ts >= told.last {
                 asked_again = true;
                 last.iter_mut().for_each(|last| last.stands = false);
             }
+            if where_it_stood && line.topic == MOVED && line.from != line.to {
+                last.iter_mut().for_each(|last| last.stands = false);
+                where_it_stood = false;
+                continue;
+            }
             let left = line.topic == MOVED && line.from == home && line.to != home;
             let verdict = match line.topic.as_str() {
                 APPROVED => Verdict::Pass,
+                FAILED => Verdict::Fail,
                 MOVED if line.to == home => {
                     last.iter_mut().for_each(|last| last.stands = false);
                     continue;
@@ -71,6 +81,7 @@ impl Cards {
                 }
                 _ => continue,
             };
+            where_it_stood = line.topic == FAILED;
             last = Some(Decided {
                 verdict,
                 who: [&line.by, &line.who, &line.actor]
