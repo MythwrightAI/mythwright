@@ -312,11 +312,12 @@ async fn a_count_cut_as_the_factory_stops_keeps_nothing_and_the_last_stays_with_
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{said}");
     assert_eq!(rig.read("/api/storage").await["counted"], first["counted"]);
 
-    // Kept across a start, with its age; whether work ran meanwhile is not known.
+    // Kept across a start, with its age; whether work ran meanwhile is not known, until a run of the project's ends
+    // after the start, which says it changed. It is never said to stand as it was.
     rig.restart().await;
     let after = rig.read("/api/storage").await;
     assert_eq!(after["counted"], first["counted"], "{after}");
-    assert_eq!(project(&after, "shop")["changed"], Value::Null, "{after}");
+    assert_ne!(project(&after, "shop")["changed"], json!(false), "{after}");
 }
 
 #[tokio::test]
