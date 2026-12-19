@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "23", "updated", "regiven"),
+        ("std/working", "24", "updated", "regiven"),
         ("std/reviewing", "22", "updated", "marked"),
         ("std/planning", "9", "updated", "taken_off"),
     ] {
@@ -489,7 +489,7 @@ fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stag
         }
     }
     // Every version of the stage that is still found, and not only the one that ships now.
-    for version in ["18", "19", "20", "21", "22", behaviours::working::VERSION] {
+    for version in ["18", "19", "20", "21", "22", "23", behaviours::working::VERSION] {
         assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
     }
     let working = shipped.find("std/working", None).unwrap();
@@ -530,4 +530,18 @@ fn a_cards_name_its_pool_says_is_free_again_is_asked_for_again_by_the_stage_it_w
         (&answer["do"][1]["with"]["topic"], &answer["do"][1]["with"]["as"]),
         (&json!("pool.asked"), &json!("shop-1"))
     );
+}
+
+#[test]
+fn removal_stops_the_round_without_tidying_its_place_only_in_the_new_version() {
+    let removed = event("board.item.removed", json!({ "id": "shop-1", "project": "shop" }));
+    let stage = asked("std/working", "unboarded", removed);
+    let (_, view) = stage.view();
+    let previous = behaviours::shipped().find("std/working", Some("23")).unwrap();
+    let before = previous.next(&view.to_value()).unwrap();
+    assert!(before.get("end").is_some(), "{before}");
+    let (decided, answer) = stage.answer();
+    assert_eq!(decided, ["over stop"]);
+    assert_eq!(answer["do"][0]["with"], json!({ "instance": "round-shop-1", "missing_ok": true }));
+    assert_eq!(stage.done(vec![ended("over", "stop", json!({}))]).decides(), ["end on"]);
 }

@@ -443,7 +443,7 @@ the simulation, stopped at each point and restarted.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
+- **Versions.** `std/working` 24, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
@@ -637,6 +637,10 @@ channel says what its agents are held to (`docs/working/channels.md`,
   project's branch while a card is out, beside a person's own commits.
   What happens when such a branch no longer merges is the review stage's
   (card 480).
+- Removing a card calls off its turns, including those queued by Stop.
+  The working stage (24) stops its round without clearing its worktree.
+  If the daemon stopped between removal and cancellation, the worker
+  checks the card before taking up the turn. Restoring a card starts no round.
 - A card somebody moves out of `doing` while its agent works has its round
   stopped where the row says `moved_away: stop` (the default): `away` in
   `std/working`, which no card turn holds up. What a move means is a block

@@ -134,7 +134,7 @@ impl Agents {
     /// Writes a turn down as in hand, begun at `started`, and says that
     /// it began, with `about` it. Nothing is said of one whose row is
     /// gone.
-    pub(crate) async fn begin(&self, turn: &TurnInfo, started: i64, about: Value) {
+    pub(crate) async fn begin(&self, turn: &TurnInfo, started: i64, about: Value) -> bool {
         let (id, slot, restarts, kept) =
             (turn.id.clone(), turn.slot.clone(), turn.restarts, turn.kept.clone());
         // In hand from just before the write that says so: its agent's key opens the kept channel it is of, where it
@@ -144,7 +144,8 @@ impl Agents {
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let wrote = self.keeps(turn).write(move |writing| {
             let begun = writing.transaction().execute(
-                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3 WHERE id = ?1",
+                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3
+                 WHERE id = ?1 AND status IN ('queued', 'running')",
                 params![id, started, restarts],
             )?;
             if begun == 1 {
@@ -156,6 +157,9 @@ impl Agents {
         // answered): it is in hand no longer, which is what letting go of `taking` does.
         if wrote.await.is_ok_and(|(begun, _)| begun) {
             taking.begun();
+            true
+        } else {
+            false
         }
     }
 
