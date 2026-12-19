@@ -1,4 +1,4 @@
-//! Where a card's change can be tried (`try`, card mythwright-1708): a web address, and what to call it, set as the
+//! Where a card's change can be tried (`try`, card 1708): a web address, and what to call it, set as the
 //! card is added or by its name after, refused in a sentence where it is no address a link may lead to, said beside
 //! the card where a line lists it, and kept on a board made before a card could say it.
 
