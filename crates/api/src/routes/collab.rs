@@ -681,6 +681,7 @@ async fn item_remove(
         }
     }
     let removed = app.studio.board.remove(&id, &who).await?;
+    app.agents.card_removed(&id).await;
     let mut answer = crate::trash::moved(&app, removed.trash).await;
     answer["waited"] = json!(removed.waited);
     answer["unseen"] = json!(removed.unseen);

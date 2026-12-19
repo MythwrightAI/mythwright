@@ -3519,7 +3519,7 @@ holds from the next card (`docs/fleet.md`, *Which cards it is for*).
 - **Which stages.** Two cells of `stages` (`only`, `skip`) and two
   fields of a card (`skips`, `through`), read by `deciding::passing`
   through the action `item.passes`; `docs/working/fleet.md` says where.
-- **Versions.** `std/working` 23 (18 to 22 kept), `std/reviewing` 21 (18
+- **Versions.** `std/working` 24 (18 to 23 kept), `std/reviewing` 21 (18
   to 20 kept), `std/planning` 8 (7 kept) and `std/board` 26 (16 to 25
   kept, 25 being card 1032's kind hierarchy). Each earlier version is the same behaviour under its number.
 - **Not raced.** A stage with nothing said decides what it did, with no

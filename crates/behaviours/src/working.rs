@@ -30,7 +30,7 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "23";
+pub const VERSION: &str = "24";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -99,24 +99,14 @@ pub fn behaviour() -> Stands {
     Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
-/// The same under the versions before: before what a card's worker asks
-/// or reports for a person went where its row and the card say (18),
-/// before a stage was a rule of the bot's that gives each card it takes to
-/// an agent and may be paused or moved on by hand (19), before a card
-/// left said whose words its why is (20), and before a card moved away
-/// stopped its round only where that round was begun before the move, and
-/// kept that only where the card was as it read it (21), and before a card
-/// it is not for passed through (22). A stage begun
-/// under any of them goes on, with what it keeps, under what it is now:
-/// what its row says nothing of is what it always did, and what it does
-/// that it did not is to say whom a card is given to and whose words a card
-/// left is, and to leave a round begun since a move be.
+/// Until 24 removal only prompted a look at what was waiting.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21", "22"]
+    ["18", "19", "20", "21", "22", "23"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
             was.meta.version = version.into();
+            was.next = |view| decide(view, false);
             was
         })
         .collect()
@@ -124,6 +114,10 @@ pub fn was() -> Vec<Stands> {
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+fn decide(view: &View, stop_removed: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
@@ -143,6 +137,7 @@ pub fn next(view: &View) -> Value {
         "pressed" => pressed(&mut steps),
         "cleared" => cleared(&mut steps),
         "unmerged" => unmerged(&mut steps),
+        "unboarded" if stop_removed => stop_round(&mut steps).and_then(|_| tidying(&mut steps)),
         "tidying" | "unboarded" => tidying(&mut steps),
         "go" => go(&mut steps),
         "once_more" => once_more(&mut steps),
@@ -940,12 +935,19 @@ fn away(steps: &mut Steps) -> Option<()> {
     Some(())
 }
 
+/// Removal ends the round just as Done does, but leaves the branch and worktree alone.
+fn stop_round(steps: &mut Steps) -> Option<()> {
+    let id = card_said(steps, "/data/id");
+    steps.must("over", "stop", json!({ "instance": format!("round-{id}"), "missing_ok": true }))?;
+    Some(())
+}
+
 /// A card that was worked from here is done: a round that still has it is
 /// ended, and its place is to be tidied away, but where a person passed it
 /// from a column whose stage merges what is passed by hand.
 fn done(steps: &mut Steps) -> Option<()> {
+    stop_round(steps)?;
     let id = card_said(steps, "/data/id");
-    steps.must("over", "stop", json!({ "instance": format!("round-{id}"), "missing_ok": true }))?;
     let from = heard(steps, "/data/from");
     let by_hand = steps.about("merged_by_hand").as_array().is_some_and(|all| all.contains(from));
     if !heard(steps, "/data/through").is_null() || !by_hand {
