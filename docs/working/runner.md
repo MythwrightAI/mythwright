@@ -468,6 +468,10 @@ happens when the daemon stops in the middle of any of this is in
 
 ## Step and run records
 
+- A `shell` step keeps up to `output_bytes` bytes per output file, 16 MiB
+  each by default. Its wrapper drops the oldest lines even while the daemon
+  is away. The step sets `incomplete` and logs how many bytes each file lost.
+
 - The decisions of one answer are begun side by side, each a task of its
   own, so the order they are written in is no order they start in.
 - The waits of an answer come first (`crates/runner/src/listens.rs`, card

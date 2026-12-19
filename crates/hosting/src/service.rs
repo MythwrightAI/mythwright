@@ -394,6 +394,7 @@ impl Hosting {
         self.hand_over(&spec.secrets, &mut env)?;
         let walled = self.walled(spec.walled.as_ref(), cwd, &env).map_err(kernel::Error::unavailable)?;
         Ok(Launch {
+            output_bytes: None,
             script: spec.run.clone(),
             // A program that cannot say where it is leaves nothing to
             // start, and the launch says so.

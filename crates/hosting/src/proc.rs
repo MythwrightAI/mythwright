@@ -47,6 +47,7 @@ const ADOPTED_LOOK: Duration = Duration::from_secs(5);
 const STOPPING_LOOK: Duration = Duration::from_millis(100);
 
 pub(crate) struct Launch {
+    pub output_bytes: Option<u64>,
     /// A script of its user's own, for their system's shell
     /// ([`crate::script`]), or
     pub script: Option<String>,
@@ -297,7 +298,15 @@ impl Launch {
         fs::create_dir_all(&self.dir)?;
         let path = |suffix: &str| self.dir.join(format!("{}.{suffix}", self.tag));
         let (out, err, exit) = (path("out"), path("err"), path("exit"));
-        for stale in [&out, &err, &exit, &offset_path(&out), &offset_path(&err)] {
+        for stale in [
+            &out,
+            &err,
+            &exit,
+            &offset_path(&out),
+            &offset_path(&err),
+            &crate::retained::skipped(&out),
+            &crate::retained::skipped(&err),
+        ] {
             let _ = fs::remove_file(stale);
         }
         let open = |path: &Path| OpenOptions::new().create(true).append(true).open(path);
@@ -333,7 +342,7 @@ impl Launch {
             // liked.
             (Wraps::Program, _) => {
                 let own = crate::wrapped::own().map_err(Error::unavailable)?;
-                crate::wrapped::command(own, &asked, &argv)
+                crate::wrapped::with_limit(own, &asked, &argv, self.output_bytes)
             }
             // As the wrapper starts it.
             (Wraps::Here, Some(script)) => crate::script::command(script).map_err(Error::invalid)?.into(),
@@ -374,8 +383,9 @@ impl Launch {
             }
             Wraps::Here => {
                 let unsaid = asked.unsaid(|variable| self.env.get(variable).cloned());
-                let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid)
-                    .map_err(not_started)?;
+                let started =
+                    crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid, self.output_bytes)
+                        .map_err(not_started)?;
                 (started.pid, started.started, Held::Here(started.how))
             }
         };
@@ -526,9 +536,16 @@ impl Proc {
     /// its wrapper: it has ended, and nothing more is kept of its group.
     pub fn clean(&self) {
         let word = crate::group::word(&self.exit, self.pid);
-        for path in
-            [&self.out, &self.err, &self.exit, &offset_path(&self.out), &offset_path(&self.err), &word]
-        {
+        for path in [
+            &self.out,
+            &self.err,
+            &self.exit,
+            &offset_path(&self.out),
+            &offset_path(&self.err),
+            &crate::retained::skipped(&self.out),
+            &crate::retained::skipped(&self.err),
+            &word,
+        ] {
             let _ = fs::remove_file(path);
         }
         crate::group::ended(self.pid);
@@ -576,13 +593,14 @@ pub(crate) struct Tail {
     partial: Vec<u8>,
     seen: u64,
     incomplete: bool,
+    pub dropped: u64,
     // Commands rebuild their last lines after a restart. Lines ending at or
     // before this byte have already gone to the log. Services just carry on.
     replay: Option<u64>,
 }
 
 const READ_LIMIT: u64 = 1024 * 1024;
-const TRUNCATE_AT: u64 = 16 * 1024 * 1024;
+pub(crate) const TRUNCATE_AT: u64 = 16 * 1024 * 1024;
 
 impl Tail {
     pub fn new(path: &Path, stream: char) -> Tail {
@@ -592,7 +610,16 @@ impl Tail {
             let offset = saved.trim().parse().unwrap_or(0);
             (offset, offset, false)
         });
-        Tail { path: path.to_path_buf(), stream, offset, partial: Vec::new(), seen, incomplete, replay: None }
+        Tail {
+            path: path.to_path_buf(),
+            stream,
+            offset,
+            partial: Vec::new(),
+            seen,
+            incomplete,
+            dropped: 0,
+            replay: None,
+        }
     }
 
     pub fn command(path: &Path, stream: char) -> Tail {
@@ -626,7 +653,13 @@ impl Tail {
 
     fn read_file(&mut self, flush: bool, line: &mut dyn FnMut(char, &str, bool)) -> std::io::Result<()> {
         let mut file = File::open(&self.path)?;
-        let length = file.metadata()?.len();
+        let base = if self.replay.is_some() {
+            file.lock_shared()?;
+            crate::retained::base(&self.path)?
+        } else {
+            0
+        };
+        let length = base + file.metadata()?.len();
         if length < self.seen {
             self.incomplete = true;
             if length < self.offset.max(self.replay.unwrap_or_default()) {
@@ -635,11 +668,21 @@ impl Tail {
                 self.replay = self.replay.map(|_| 0);
             }
         }
+        if base > 0 {
+            self.dropped = base;
+            self.incomplete = true;
+            // A line with no newline must not grow in memory forever either.
+            let retained = self.offset.saturating_sub(base) as usize;
+            if self.partial.len() > retained {
+                self.partial.drain(..self.partial.len() - retained);
+            }
+            self.offset = self.offset.max(base);
+        }
         self.seen = length;
         if length <= self.offset {
             return Ok(());
         }
-        file.seek(SeekFrom::Start(self.offset))?;
+        file.seek(SeekFrom::Start(self.offset - base))?;
         // Rebuild the prefix on adoption so new lines do not wait behind
         // old ones for another notification. Read one new chunk while live,
         // then drain the entire snapshot once the writers are gone (card 1640).
@@ -665,8 +708,7 @@ impl Tail {
                 }
             }
         }
-        // Only long-lived services rotate. A command can append between
-        // checking the length and truncating, and needs its prefix on resume.
+        // The wrapper rotates commands, even while the conductor is away.
         if self.replay.is_none()
             && self.offset >= TRUNCATE_AT
             && self.partial.is_empty()

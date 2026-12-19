@@ -158,8 +158,9 @@ impl Asked {
 
     /// The same read back, with the program and its arguments: `None`
     /// for words no daemon wrote.
-    fn read(words: &[OsString]) -> Option<(Asked, &[OsString])> {
+    fn read(words: &[OsString]) -> Option<(Asked, Option<u64>, &[OsString])> {
         let mut asked = Asked::default();
+        let mut limit = None;
         let mut words = words;
         loop {
             match words {
@@ -167,7 +168,7 @@ impl Asked {
                     // A script is one word, and nothing after it.
                     let fits = if asked.script { program.len() == 1 } else { !program.is_empty() };
                     let whole = !asked.exit.as_os_str().is_empty() && fits;
-                    return whole.then_some((asked, program));
+                    return whole.then_some((asked, limit, program));
                 }
                 [script, rest @ ..] if script == SCRIPT => {
                     asked.script = true;
@@ -175,6 +176,9 @@ impl Asked {
                 }
                 [flag, value, rest @ ..] => {
                     match flag.to_str()? {
+                        "--output-bytes" => {
+                            limit = Some(value.to_str()?.parse::<u64>().ok().filter(|n| *n > 0)?)
+                        }
                         "--exit" => asked.exit = value.into(),
                         "--told" => asked.told = Some(value.into()),
                         "--reads" => asked.reads = Some(value.into()),
@@ -204,8 +208,21 @@ impl Asked {
 /// Its environment, where it runs and where its output goes are the
 /// program's, and are whoever calls this to say.
 pub fn command(own: &Path, asked: &Asked, program: &[impl AsRef<OsStr>]) -> tokio::process::Command {
+    with_limit(own, asked, program, None)
+}
+
+pub(crate) fn with_limit(
+    own: &Path,
+    asked: &Asked,
+    program: &[impl AsRef<OsStr>],
+    limit: Option<u64>,
+) -> tokio::process::Command {
     let mut command = tokio::process::Command::new(own);
-    command.args(asked.words()).args(program);
+    let mut words = asked.words();
+    if let Some(limit) = limit {
+        words.splice(1..1, ["--output-bytes".into(), limit.to_string().into()]);
+    }
+    command.args(words).args(program);
     command.stdin(if asked.told.is_some() { Stdio::piped() } else { Stdio::null() });
     crate::group::leads(command.as_std_mut());
     command
@@ -260,7 +277,11 @@ pub(crate) fn unstarted(err: &std::io::Error) -> i32 {
 
 /// Passes on what a program prints, a line at a time, without what it
 /// was handed.
-fn pass(from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
+fn pass(mut from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
+    if unsaid.is_empty() {
+        let _ = std::io::copy(&mut from, &mut to);
+        return;
+    }
     let mut from = BufReader::new(from);
     let mut line = Vec::new();
     while from.read_until(b'\n', &mut line).is_ok_and(|read| read > 0) {
@@ -268,6 +289,18 @@ fn pass(from: impl Read, mut to: impl Write, unsaid: &Unsaid) {
         let _ = to.write_all(said.as_bytes()).and_then(|()| to.flush());
         line.clear();
     }
+}
+
+pub(crate) fn outputs(
+    exit: &Path,
+    limit: Option<u64>,
+) -> std::io::Result<Option<(crate::retained::Output, crate::retained::Output)>> {
+    limit
+        .map(|limit| {
+            let open = |ext: &str| crate::retained::Output::open(exit.with_extension(ext), limit);
+            Ok((open("out")?, open("err")?))
+        })
+        .transpose()
 }
 
 /// Begins passing on what `child` prints, where it was started to print
@@ -361,7 +394,7 @@ fn stopped(_exit: &Path) {}
 /// first, and then the program with its arguments. What comes back is
 /// the code this process ends with: the program's own.
 pub fn wraps(words: &[OsString]) -> i32 {
-    let Some((asked, program)) = Asked::read(words) else {
+    let Some((asked, limit, program)) = Asked::read(words) else {
         eprintln!("`{WRAPS}` is how this program starts another for itself, and is not a command to give it");
         return 2;
     };
@@ -415,9 +448,17 @@ pub fn wraps(words: &[OsString]) -> i32 {
         }
     };
     let file = command.get_program().to_owned();
-    if !unsaid.is_empty() {
+    if limit.is_some() || !unsaid.is_empty() {
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
     }
+    let outputs = match outputs(&asked.exit, limit) {
+        Ok(outputs) => outputs,
+        Err(why) => {
+            eprintln!("Could not open command output: {why}");
+            say(&asked.exit, 126);
+            return 126;
+        }
+    };
     let reads = asked.reads.as_ref().map(File::open).transpose();
     let started = reads.and_then(|reads| {
         if let Some(reads) = reads {
@@ -427,7 +468,10 @@ pub fn wraps(words: &[OsString]) -> i32 {
     });
     let code = match started {
         Ok(mut child) => {
-            let passing = passing(&mut child, &unsaid, std::io::stdout(), std::io::stderr());
+            let passing = match outputs {
+                Some((out, err)) => passing(&mut child, &unsaid, out, err),
+                None => passing(&mut child, &unsaid, std::io::stdout(), std::io::stderr()),
+            };
             let ended = how(child.wait());
             // Before it is said to be over, what it said last is where
             // it is read: by this, or by whatever it left holding its

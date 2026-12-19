@@ -216,7 +216,7 @@ pub fn begin(
                 asked.unsaid(said)
             };
             let (out, err, exit) = (files.path("out"), files.path("err"), files.path("exit"));
-            let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid)?;
+            let started = crate::here::start(command.as_std_mut(), &asked, &out, &err, unsaid, None)?;
             files.memory.place(started.pid);
             // By what a later factory in this process finds it.
             fs::write(files.path("pid"), started.pid.to_string())?;
