@@ -29,6 +29,9 @@ const HEARS: &[&str] = &[
     "project.rescanned",
     "project.file.changed",
     "collection.ensured",
+    "collection.removed",
+    "collection.restored",
+    "collection.forgotten",
 ];
 
 pub(crate) fn file_ref(project: &str, path: &str) -> String {
@@ -51,12 +54,18 @@ pub(crate) struct Files {
 }
 
 impl Files {
-    /// Reads which folders are libraries again.
-    async fn read_libraries(&self) {
-        let Some(rows) = self.kept.rows() else { return };
-        if let Ok(libraries) = rows.libraries().await {
-            *self.kept.libraries.lock().expect("search lock") = libraries;
+    /// Refresh only this project's part of the cache. Reading ahead into
+    /// another project would hide the change when its own event arrives.
+    async fn libraries_changed(&self, project: &str) -> bool {
+        let Some(rows) = self.kept.rows() else { return false };
+        let Ok(current) = rows.libraries(Some(project)).await else { return false };
+        let mut libraries = self.kept.libraries.lock().expect("search lock");
+        if libraries.iter().filter(|one| one.project == project).eq(&current) {
+            return false;
         }
+        libraries.retain(|one| one.project != project);
+        libraries.extend(current);
+        true
     }
 
     /// The library a file of a project is a document of, if any.
@@ -69,7 +78,7 @@ impl Files {
     /// changes as a folder comes to be a library or stops being one.
     fn stamp(&self, project: &str, path: &str, modified: i64, size: u64) -> String {
         match self.library_of(project, path) {
-            Some(_) => format!("doc:{modified}:{size}"),
+            Some(library) => format!("doc:{}:{}:{modified}:{size}", library.name, library.folder),
             None => format!("{modified}:{size}"),
         }
     }
@@ -112,7 +121,10 @@ impl Source for Files {
 
     fn before_pass(&self) -> Asked<'_, ()> {
         Box::pin(async move {
-            self.read_libraries().await;
+            if let Some(rows) = self.kept.rows() {
+                let libraries = rows.libraries(None).await?;
+                *self.kept.libraries.lock().expect("search lock") = libraries;
+            }
             Ok(())
         })
     }
@@ -186,8 +198,13 @@ impl Source for Files {
                 "project.removed" => Changes::gone(vec![Gone::Under(format!("file:{project}/"))]),
                 // A folder may have come to be a library, or stopped being one:
                 // its files are documents now, or files again.
-                "collection.ensured" => {
-                    self.read_libraries().await;
+                "collection.ensured"
+                | "collection.removed"
+                | "collection.restored"
+                | "collection.forgotten" => {
+                    if event.data["store"] != "documents" || !self.libraries_changed(&project).await {
+                        return Ok(Changes::default());
+                    }
                     Changes { put: self.of_project(&project).await, against_kept: true, ..Changes::default() }
                 }
                 _ => Changes::default(),

@@ -197,9 +197,9 @@ impl studio::search::Rows for Tables {
         })
     }
 
-    fn libraries(&self) -> Asked<'_, Vec<Library>> {
+    fn libraries<'a>(&'a self, project: Option<&'a str>) -> Asked<'a, Vec<Library>> {
         Box::pin(async move {
-            let tables = self.collections.list(None).await?;
+            let tables = self.collections.list(project).await?;
             Ok(tables
                 .iter()
                 .filter(|table| table.store == Store::Documents)

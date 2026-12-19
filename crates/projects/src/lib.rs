@@ -199,6 +199,7 @@ pub trait Holdings: Send + Sync {
 #[derive(Clone)]
 pub struct Projects {
     pub(crate) journal: Journal,
+    walks: Arc<std::sync::atomic::AtomicUsize>,
     /// Where new projects are created unless a path is given.
     pub(crate) root: PathBuf,
     /// Project directories, for the lookups that cannot wait on the database.
@@ -267,6 +268,7 @@ impl Projects {
         // says so to the journal next (`studio::apart::makes`), before any
         // project can be added.
         let projects = Projects {
+            walks: Arc::default(),
             journal,
             root: root.into(),
             dirs: Arc::default(),
@@ -729,6 +731,17 @@ impl Projects {
             .map(|_| ())
     }
 
+    /// Full project walks for scans and search since opening this factory.
+    pub fn walks(&self) -> usize {
+        self.walks.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub async fn stamps(&self, id: &str) -> Result<BTreeMap<String, (i64, u64)>> {
+        let roots = self.roots(id)?;
+        self.walks.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        blocking(move || Ok(roots.stamps())).await
+    }
+
     /// Finds what changed in a project's files since the last look, and
     /// announces it. Cheap when nothing changed: one walk of the directory
     /// and no writes.
@@ -739,8 +752,7 @@ impl Projects {
     pub(crate) async fn snapshot(&self, id: &str, announce: bool) -> Result<Vec<Change>> {
         // Walked where it is: never half way through being moved, when a walk finds nothing.
         let _use = self.briefly(id, "a look over its files").await;
-        let dir = self.roots(id)?;
-        let now: BTreeMap<String, (i64, u64)> = blocking(move || Ok(dir.stamps())).await?;
+        let now = self.stamps(id).await?;
         let project = id.to_string();
         let (seen, dir, writing) = (now.clone(), self.roots(id)?, self.writing.clone());
         let changes: Vec<(Change, Option<(i64, u64)>)> = self
