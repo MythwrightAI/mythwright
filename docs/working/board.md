@@ -881,15 +881,22 @@ reviews, segments and its tables) is in `fleet.md`.
 
 - **Who.** Everyone on a card (`GET /api/board/items/{id}/members`, `mw
   board members <card>`, the card's Members in its Details,
-  the classic client's `src/views/cardmembers.tsx`): its assignee, whoever has it now
+  the classic client's `src/views/cardmembers.tsx`): whoever added it (`author`,
+  the bot where a blueprint's step did), its assignee, whoever has it now
   (`agents::holding`, marked as in its review for a seat), the reviewers it
   names, whoever commented, the agents following its conversation,
-  whoever was brought onto it, and the factory's bot where a blueprint's
+  whoever was brought onto it, whoever else did anything with it (`part`,
+  by the name its history last has where they have left,
+  `studio::done::parts`), and the factory's bot where a blueprint's
   step moved the card (`moved`) or gave it to somebody (`assigned`), as
   its history says (`studio::done::on_card`; a step that did what an agent
   decided is the agent's), each once and marked as which
   (`api::routes::membered`); the bot is `kind: bot`, by its current name,
-  with no role or settings. Read by whoever may read the board.
+  with no role or settings. Having added it, or had a part in it, gives
+  nobody anything. Read by whoever may read the board.
+- **What each did.** A member's History in the classic client is the lines
+  of the card's history that are theirs; what is nobody's is the bot's, so
+  that all of them together are the whole of it.
 - **Kept.** What a card says of somebody on it is its own field `members`
   (`models::MEMBERS`, `own`: written only by `Board::set_members`, in
   `studio/src/board/membered.rs`), a line a member
