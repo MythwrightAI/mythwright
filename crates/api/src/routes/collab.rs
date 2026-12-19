@@ -214,7 +214,7 @@ async fn record_history(
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
     reads_history(&app, &who, &id).await?;
-    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
+    Ok(Json(json!({ "history": app.studio.record_history(&id).await? })))
 }
 
 /// What a record's field of words said before and after the change at the
