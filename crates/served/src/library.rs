@@ -92,10 +92,15 @@ pub async fn follow(studio: &Studio, journal: &Journal, files: &Watch) {
 
 type Root = (String, PathBuf);
 
+struct Listening {
+    changes: hosting::Changes,
+    missing: bool,
+}
+
 /// The distinct document and mockup folders currently followed.
 pub struct Watches<'a> {
     files: &'a Watch,
-    roots: BTreeMap<Root, hosting::Changes>,
+    roots: BTreeMap<Root, Listening>,
 }
 
 impl<'a> Watches<'a> {
@@ -108,9 +113,9 @@ impl<'a> Watches<'a> {
         if self.roots.is_empty() {
             return std::future::pending().await;
         }
-        let waiting = self.roots.iter_mut().map(|(key, changes)| {
+        let waiting = self.roots.iter_mut().map(|(key, listening)| {
             Box::pin(async move {
-                changes.next().await;
+                listening.changes.next().await;
                 key.clone()
             })
         });
@@ -118,13 +123,22 @@ impl<'a> Watches<'a> {
     }
 
     async fn listen(&mut self, key: &Root) {
-        let root = key.1.clone();
-        let listed =
-            tokio::task::spawn_blocking(move || if root.is_dir() { folders(&root) } else { Vec::new() })
-                .await
-                .unwrap_or_default();
+        let root = &key.1;
+        // A library can be declared before any of its path exists. Watch
+        // just the next name in the nearest existing directory. Check it
+        // again after subscribing in case it appeared while we registered.
+        while let Some(part) = root.ancestors().take_while(|part| !part.is_dir()).last() {
+            let changes = self.files.files(&[part]);
+            if !part.is_dir() {
+                self.roots.insert(key.clone(), Listening { changes, missing: true });
+                return;
+            }
+        }
+        let root = root.clone();
+        let listed = tokio::task::spawn_blocking(move || folders(&root)).await.unwrap_or_default();
         let named: Vec<&FilePath> = listed.iter().map(PathBuf::as_path).collect();
-        self.roots.insert(key.clone(), self.files.within(&named));
+        let changes = self.files.within(&named);
+        self.roots.insert(key.clone(), Listening { changes, missing: false });
     }
 
     /// At startup, or after one declaration, return how many roots we had to look over.
@@ -145,6 +159,10 @@ impl<'a> Watches<'a> {
             None
         };
         let Ok(tables) = studio.collections.list(project).await else { return 0 };
+        let declared = event
+            .filter(|e| e.topic == "collection.ensured")
+            .and_then(|e| tables.iter().find(|table| e.data["name"] == table.name))
+            .and_then(|table| root_of(studio, table).ok());
         let roots: BTreeSet<Root> = tables
             .iter()
             .filter(|table| matches!(table.store, Store::Documents | Store::Mockups))
@@ -154,11 +172,16 @@ impl<'a> Watches<'a> {
         let mut scan = BTreeSet::new();
         let mut count = 0;
         for key in roots {
-            if !self.roots.contains_key(&key) {
-                self.listen(&key).await;
-                scan.insert(key.0);
-                count += 1;
+            if let Some(listening) = self.roots.get(&key) {
+                // A repeat can reach us before the notification of creation.
+                let appeared = listening.missing && declared.as_ref() == Some(&key.1) && key.1.is_dir();
+                if !appeared {
+                    continue;
+                }
             }
+            self.listen(&key).await;
+            scan.insert(key.0);
+            count += 1;
         }
         for id in scan {
             let _ = studio.projects.scan(&id).await;

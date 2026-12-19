@@ -80,3 +80,82 @@ async fn declarations_walk_only_the_project_whose_libraries_changed() {
     std::fs::remove_dir_all(dir).unwrap();
     assert_eq!(counts, [(0, 0, 0), (0, 0, 0), (1, 1, 1), (0, 0, 0), (1, 1, 1), (0, 1, 1), (0, 0, 0)]);
 }
+
+#[tokio::test]
+async fn a_library_declared_before_its_folder_is_followed_when_declared_again() {
+    late_folder(true).await;
+}
+
+#[tokio::test]
+async fn a_library_declared_before_its_folder_is_followed_as_soon_as_it_appears() {
+    late_folder(false).await;
+}
+
+async fn late_folder(redeclare: bool) {
+    let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
+    let studio =
+        Studio::open(journal.clone(), Db::memory().unwrap(), dir.join("projects"), dir.join("attachments"))
+            .await
+            .unwrap();
+    let by = Principal::system();
+    studio.projects.create("shop", None, &by).await.unwrap();
+    let shop = studio.projects.dir_of("shop").unwrap();
+    let root = shop.join("notes/guides");
+    let declare = || {
+        let spec = Spec::read(&json!({"title":{"type":"text"}}), &json!(null), Some("documents"))
+            .unwrap()
+            .kept_at(Some("notes/guides"));
+        studio.collections.ensure("shop", "guides", spec, None, &by)
+    };
+    let watch = hosting::Watch::new();
+    let mut events = journal.follow_every(journal.now(), "collection.ensured");
+    declare().await.unwrap();
+    let mut watches = served::library::Watches::new(&watch);
+    let event = events.next().await.unwrap();
+    watches.refresh(&studio, Some(&event)).await;
+    assert!(!root.exists());
+    let write = || {
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("page.md"), "# Page").unwrap();
+    };
+    if redeclare {
+        let before = studio.projects.walks();
+        declare().await.unwrap();
+        let event = events.next().await.unwrap();
+        assert_eq!(watches.refresh(&studio, Some(&event)).await, 0);
+        assert_eq!(studio.projects.walks(), before);
+        write();
+        declare().await.unwrap();
+        let event = events.next().await.unwrap();
+        assert_eq!(watches.refresh(&studio, Some(&event)).await, 1);
+        std::fs::write(root.join("page.md"), "# Revised").unwrap();
+        if watch.problem().is_none() {
+            assert_eq!(watch.followers(&root), 1);
+            let changed =
+                tokio::time::timeout(std::time::Duration::from_secs(10), watches.changed()).await.unwrap();
+            assert_eq!(changed, ("shop".to_string(), root));
+        }
+    } else {
+        drop(watches);
+        // A change outside the library tells us the initial scan has started.
+        let mut changes = journal.follow_every(journal.now(), "project.file.changed");
+        std::fs::write(shop.join("ready.txt"), "ready").unwrap();
+        let observe = async {
+            while changes.next().await.unwrap().data["path"] != "ready.txt" {}
+            if watch.problem().is_some() {
+                return;
+            }
+            write();
+            while changes.next().await.unwrap().data["path"] != "notes/guides/page.md" {}
+            std::fs::write(root.join("page.md"), "# Revised").unwrap();
+            while changes.next().await.unwrap().data["path"] != "notes/guides/page.md" {}
+        };
+        tokio::select! {
+            () = served::library::follow(&studio, &journal, &watch) => panic!("watcher stopped"),
+            result = tokio::time::timeout(std::time::Duration::from_secs(10), observe) => result.unwrap(),
+        }
+    }
+    watch.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
