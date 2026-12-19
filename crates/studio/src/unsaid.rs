@@ -143,6 +143,7 @@ impl Board {
             let moved = crate::board::item(card.clone());
             self.tell_elsewhere(&moved.project, &waiting).await;
             if last.as_ref() == Some(&moved.status) {
+                self.finish_parents(&moved).await?;
                 for (_, id) in &waiting {
                     self.free(id, Some(card.updated), crate::board::FREED_DONE).await?;
                 }

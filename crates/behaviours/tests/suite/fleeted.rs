@@ -149,12 +149,12 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     for (name, version, stands) in [
         ("std/board", "28", false),
         ("std/cards", "9", true),
-        ("std/fleet", "39", false),
-        ("std/arrangement", "23", false),
+        ("std/fleet", "40", false),
+        ("std/arrangement", "24", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "5", false),
+        ("std/project", "6", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -175,8 +175,11 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/fleet", "36"),
         ("std/fleet", "37"),
         ("std/fleet", "38"),
+        ("std/fleet", "39"),
+        ("std/project", "5"),
         ("std/project", "4"),
         ("std/arrangement", "22"),
+        ("std/arrangement", "23"),
     ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
@@ -447,7 +450,7 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
 
 #[test]
 fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_to_leave_its_gate_out() {
-    let asks = behaviours::tables::first_requires();
+    let asks = behaviours::tables::first_segments();
     let rows = |of: &Value| {
         let rows = of.as_array().unwrap().iter();
         rows.map(|row| row["title"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>()
@@ -455,8 +458,14 @@ fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_
     // What the fleet is handed, whether it was up before, how many rows `segments` has and which, and the rows laid.
     let gate = json!({ "id": "shop-segments-1", "title": "Lint", "stage": "work" });
     let cases = [
-        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details"]),
-        (json!({ "segments": asks, "tests": "cargo test" }), false, 0, json!([]), vec!["Details", "Tests"]),
+        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details", "Finish epics"]),
+        (
+            json!({ "segments": asks, "tests": "cargo test" }),
+            false,
+            0,
+            json!([]),
+            vec!["Details", "Finish epics", "Tests"],
+        ),
         // Applied again, what was taken away is not laid again, and what is there stands.
         (json!({ "segments": asks }), true, 0, json!([]), vec![]),
         (json!({ "segments": asks }), false, 1, json!([gate]), vec![]),
@@ -823,4 +832,17 @@ fn a_name_freed_is_said_to_each_that_was_refused_it_and_to_nobody_else() {
             [json!({ "topic": "pool.freed", "pool": "shop/ready", "to": "stage", "as": "shop-1" })]
         );
     }
+}
+
+#[test]
+fn a_stage_carries_its_segments_without_the_boards_rule_for_finishing_parents() {
+    let stages = json!({ "rows": [{ "id": "work", "runs": "std/working", "column": "ready" }] });
+    let segments = json!({ "rows": [
+        { "stage": "", "finish_parts": "Epic" },
+        { "stage": "work", "finish_parts": "", "does": "std/tests" }
+    ] });
+    let (played, _) =
+        asked("std/arrangement", "", Value::Null).played(&[("stages", stages), ("segments", segments)]);
+    let (_, stage) = played.iter().find(|(key, _)| key == "staged-0 start").unwrap();
+    assert_eq!(stage["with"]["segments"], json!([{ "stage": "work", "does": "std/tests" }]));
 }

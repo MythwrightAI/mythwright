@@ -248,6 +248,8 @@ pub fn segments(project: &Value) -> Value {
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },
+            // The kind of parent to finish with its last part. Empty leaves it alone.
+            "finish_parts": { "type": "text", "takes": "board:write", "stands": true },
             // A row that is a gate guards a column (`typed::guards`): a card is taken from before it to it or past
             // it only by its stage's list gone through to its end, by whoever `who` names, or closed for a reason
             // `closes` names; `because` is said with it, and `refused` is what a move it holds is told. Each is the
@@ -341,15 +343,14 @@ pub fn first_gate() -> Value {
     ])
 }
 
-/// What a card must have before it is ready to be worked, in a project set up as the usual: its details. Nobody is
-/// told what a card with none asks for, so one was worked, and sent to be looked over, with nothing to look it over
-/// by. Closing one as not planned or a duplicate asks for none. Every cell a setting, as any row's.
-pub fn first_requires() -> Value {
+/// What a new project asks of cards entering Ready and which parents finish with their parts.
+pub fn first_segments() -> Value {
     json!([
         {
             "title": "Details", "guards": "ready", "requires": ["body"], "closes": ["not-planned", "duplicate"],
             "because": "whoever works it goes by what it says",
         },
+        { "title": "Finish epics", "finish_parts": "Epic" },
     ])
 }
 

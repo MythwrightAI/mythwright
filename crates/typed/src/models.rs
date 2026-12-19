@@ -468,6 +468,7 @@ pub const GUARD: Model = Model {
         Has { name: "title", kind: "text", required: true, own: false },
         Has { name: "stage", kind: "text", required: false, own: false },
         Has { name: crate::guards::GUARDS, kind: "text", required: false, own: false },
+        Has { name: crate::guards::FINISH_PARTS, kind: "text", required: false, own: false },
         Has { name: crate::guards::WHO, kind: "list", required: false, own: false },
         Has { name: crate::guards::CLOSES, kind: "list", required: false, own: false },
         Has { name: crate::guards::BECAUSE, kind: "text", required: false, own: false },

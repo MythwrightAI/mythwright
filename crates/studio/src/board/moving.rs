@@ -249,6 +249,14 @@ impl Board {
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
             counted = Some(moves + 1);
         }
+        let returned = if from != status
+            && columns_of(&board).last() == Some(&from)
+            && let Some(parent) = card.more.get(super::PART_OF).and_then(Value::as_str)
+        {
+            self.returned_part(&board, id, parent, &from).await?
+        } else {
+            None
+        };
         record.data = card.data();
         // That it moved is kept in the write that puts it there: stopped
         // anywhere, a card is where it was said to be.
@@ -304,6 +312,7 @@ impl Board {
                 _ => told(by, through, data),
             };
             says.push(Say::new("board.item.moved", source));
+            says.extend(returned.clone());
             // Begun while it waits on cards not done, as the board allows, it says so.
             if !blockers.is_empty() {
                 let data = json!({

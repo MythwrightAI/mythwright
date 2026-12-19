@@ -23,7 +23,7 @@ use crate::tables;
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "39";
+pub const VERSION: &str = "40";
 
 /// What an external agent's slot says runs it (`extensions::EXTERNAL`), written here as the agents' events say it:
 /// nothing here stands on the crate that keeps slots.
@@ -153,8 +153,9 @@ pub fn behaviour() -> Stands {
 /// project names a test command (37): with none named, which is all 37
 /// could be applied with, it does what 37 did. And before its `segments`
 /// could be given first rows (38): with none said, it does what 38 did.
-pub fn was() -> [Stands; 5] {
-    ["34", "35", "36", "37", "38"].map(|version| {
+/// Version 39 declared no field for finishing a parent with its parts.
+pub fn was() -> [Stands; 6] {
+    ["34", "35", "36", "37", "38", "39"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was

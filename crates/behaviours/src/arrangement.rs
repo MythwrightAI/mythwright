@@ -28,7 +28,7 @@ use crate::stepped::{Did, Stands, Steps, answered, ended, number, shown, takes};
 pub const NAME: &str = "std/arrangement";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "Brings a project's fleet to what its settings say: its roles, its stages and what each does with a card.";
-pub const VERSION: &str = "23";
+pub const VERSION: &str = "24";
 
 /// What an agent that plans is told beside what its row says: how a plan
 /// is written so that its tickets become cards (`std/plan`).
@@ -99,10 +99,12 @@ pub fn behaviour() -> Stands {
 
 /// The same under the version before it counted the external agents of a review's role among those who look (22):
 /// a fleet arranged under it goes on under what it is now, and counts them the next time it is arranged.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "22".into();
-    was
+pub fn was() -> [Stands; 2] {
+    ["22", "23"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -306,7 +308,13 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     stops(steps, "another", &named("nor"), true)?;
     let channel = steps.about("channel");
     let by_hand = stages.or("/gathered/merged_by_hand", Value::Null);
-    let laid = segments.or("/rows", json!([]));
+    // The board alone reads finish_parts. Carrying even its empty default
+    // through every step of every round costs a copy for each (card 1661).
+    let mut laid = list(&segments, "/rows");
+    laid.retain_mut(|row| {
+        let finish = row.as_object_mut().and_then(|cells| cells.remove("finish_parts"));
+        finish.is_none_or(|kind| shown(&kind).is_empty()) || !shown(&row["stage"]).is_empty()
+    });
     steps.in_turn(staged.len(), |steps, nth| {
         let item = &staged[nth];
         let with = json!({

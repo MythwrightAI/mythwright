@@ -226,12 +226,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("waits", String, "the cards it waits on that are not done, each by its id and title")
         .field("blockers", List, "those cards, by id")
         .maybe("through", String, through),
-        card("board.item.stays", "A card of a board that moves a card it frees to Ready was left in Backlog though the last card it waited on was done: whoever chose that may no longer move it (card 1079).")
+        card("board.item.stays", "The board left a card where it was after a blocker finished or a part returned.")
             .field("title", String, "its title")
             .field("status", String, "the column it stays in")
-            .field("why", String, "why it was not moved, as whoever chose it was refused")
+            .field("why", String, "why it was not moved")
             .field(kernel::became::CHANGES, String, "what its history says of it")
-            .field("through", String, "what did it: the board's Waits on"),
+            .field("through", String, "which board rule left it there"),
         card("board.item.unringed", "A card given back from the Trash was given back no longer waiting on cards that would wait on it in a ring by now: said in the write that gives it back (card 1079).")
             .maybe("title", String, "its title")
             .field("dropped", List, "the cards it no longer waits on, by id")

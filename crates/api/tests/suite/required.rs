@@ -137,7 +137,7 @@ async fn a_new_project_comes_with_the_row_that_asks_for_details_and_it_is_change
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
     let read = rig.read("/api/collections/shop/segments/records").await;
     let rows = read["records"].as_array().unwrap();
-    assert_eq!(rows.len(), 1, "{read}");
+    assert_eq!(rows.len(), 2, "{read}");
     let cells = &rows[0]["data"];
     assert_eq!((&cells["guards"], &cells["requires"]), (&json!("ready"), &json!(["body"])), "{cells}");
     let id = add(rig, "Fix the cart", "").await;

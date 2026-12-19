@@ -298,7 +298,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
-    into.add(Arc::new(arrangement::was()));
+    for was in arrangement::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(fleet::behaviour()));
     for was in fleet::was() {
         into.add(Arc::new(was));

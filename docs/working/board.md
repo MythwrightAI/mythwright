@@ -975,8 +975,13 @@ reviews, segments and its tables) is in `fleet.md`.
   kinds`), and said in the board's settings file (`settings::file::KINDS`,
   `[[kinds]]`). People see *type*; the code and the API keep *kind*. A
   card's `kind` is a `record` of `kinds`, empty allowed. **Nothing in the
-  daemon or the client treats a kind specially** but the board's
-  hierarchy, below: a kind is what the board's people make of it.
+  daemon or the client treats a kind specially** unless a setting names it.
+- The usual project's **Finish epics** row in `segments` names Epic in
+  `finish_parts`. Clear the cell or remove the row to turn it off.
+  The bot moves an unmoved parent from the first column to the last
+  when its last part arrives there (`studio::board::finishing`, card 1661).
+  A return leaves a line on the finished parent in the part's own write.
+  Startup checks recently written parts again alongside freed cards.
 - **A kind is read only where a setting names it**: a rule's `gives_to`
   and a stage's `only` and `skip` (`docs/working/fleet.md`, *Which cards a
   stage is for*), beside the hierarchy's `parents`. A line names a kind by
