@@ -68,6 +68,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
         ("git", "text", text(""), "What its program may do with the project's repository behind its wall."),
         ("secrets", "list", list(), "The keys its program is handed, `VARIABLE=name`. Takes `secrets:use`."),
         ("signins", "list", list(), "What it draws its sign-in from, in order."),
+        (
+            "environment",
+            "text",
+            text(""),
+            "The project environment it works under. If empty, the one it was applied under.",
+        ),
         ("outlives", "text", text(""), "Whether its program goes on without the daemon: `on` or `off`."),
         ("web", "text", text(""), "Whether its program may use the web unasked: `on` or `off`."),
         (
@@ -160,7 +166,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
         "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
-        "reports": a("reports"), "activates": a("activates"),
+        "reports": a("reports"), "environment": a("environment"), "activates": a("activates"),
     });
     steps.must("agent", "agent.ensure", with)?;
     Some(())

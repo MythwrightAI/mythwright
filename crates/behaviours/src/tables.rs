@@ -44,7 +44,7 @@ pub fn agents(project: &Value) -> Value {
             { "What they may ask": ["holds"] },
             { "How their program works": ["permission", "commands", "adapter", "model", "outlives", "web", "steps"] },
             { "How their work waits": ["order", "on_stop"] },
-            { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
+            { "What their program can reach": ["wall", "reads", "changes", "git", "secrets", "signins", "environment"] },
             { "What they activate": ["activates"] },
         ],
         "fields": {
@@ -81,6 +81,8 @@ pub fn agents(project: &Value) -> Value {
             "changes": { "type": "list", "takes": "shell", "stands": true },
             "git": { "type": "choice", "of": ["off", "read", "commit", "write"] },
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
+            "signins": { "type": "list", "takes": "secrets:use", "stands": true },
+            "environment": { "type": "text", "takes": "environments:secrets", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             // The commands its program may run unasked under `edit` (card 483): one that runs the project's own code
