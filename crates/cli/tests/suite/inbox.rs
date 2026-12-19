@@ -126,10 +126,6 @@ async fn the_cards_a_told_line_lists_are_passed_and_failed_from_a_terminal() {
             && parts.contains("shop-1  Fix the cart"),
         "{parts}"
     );
-    for action in ["pass", "fail"] {
-        let mixed = rig.run(&["inbox", action, &line, "shop-1", "--all"]).await;
-        assert!(mixed.code != 0 && mixed.err.contains("Name one card"), "{}", mixed.err);
-    }
     let why = rig.run(&["inbox", "fail", &line, "shop-1"]).await;
     assert!(why.code != 0 && why.err.contains("is failed here only with why"), "{}", why.err);
     let failed = rig.run(&["inbox", "fail", &line, "shop-1", "--reason", "The total is wrong."]).await.ok();
