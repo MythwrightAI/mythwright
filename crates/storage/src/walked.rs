@@ -92,7 +92,7 @@ struct Walk<'a> {
 type Found<'f> = dyn FnMut(&str, u64) + 'f;
 
 /// The whole count, or why there is none: then nothing of it is kept.
-pub(crate) fn count(asked: &Asked<'_>) -> Result<Count, Missed> {
+pub(crate) fn count(asked: &Asked<'_>, progress: impl Fn(&str)) -> Result<Count, Missed> {
     let mut walk = Walk {
         asked,
         count: Count { built: asked.built.to_vec(), ..Count::default() },
@@ -114,8 +114,11 @@ pub(crate) fn count(asked: &Asked<'_>) -> Result<Count, Missed> {
         }
     }
     for root in asked.roots {
+        progress(&root.id);
         walk.project(root);
     }
+    // Close the project updates before the separate walk of the data folder.
+    drop(progress);
     walk.data();
     if asked.cut.load(Ordering::SeqCst) {
         return Err(Missed::Cut);

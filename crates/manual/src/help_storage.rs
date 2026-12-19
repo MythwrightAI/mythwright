@@ -26,6 +26,11 @@ everything keeps nothing: the last count stays, and it says so. While
 any folder a count must read cannot be read, no project has figures but
 the last whole count's; whoever manages the factory is told which.
 
+While a new count runs, you see the last figures with their age.
+After a second, the command reports progress on standard error, naming
+each project you can open as it counts. With `--json` you get only the
+final answer.
+
 What of a project is kept from some readers (a private table's, a folder
 a table keeps private, a channel kept to its members) is said once, as
 kept from some readers, to anybody who does not manage the factory. The factory's

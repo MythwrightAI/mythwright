@@ -18,6 +18,19 @@ const WIDTH: usize = 8;
 /// than this is run whole.
 const SHARE: usize = 64;
 
+/// Each whole-product test can start a daemon, and each share of the API
+/// tests has its own pool of restart simulations. A lane can see every
+/// processor on the host while having memory for only a few jobs.
+pub fn product_threads(threads: usize, explicit: bool, build_jobs: Option<&str>) -> usize {
+    if explicit {
+        return threads;
+    }
+    match build_jobs.and_then(|jobs| jobs.parse::<usize>().ok()) {
+        Some(jobs) if jobs > 0 => threads.min(jobs),
+        _ => threads,
+    }
+}
+
 /// What there is room for at once.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {

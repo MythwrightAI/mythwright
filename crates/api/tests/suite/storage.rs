@@ -779,3 +779,39 @@ async fn a_walk_that_panicked_is_over_and_the_next_count_asked_walks() {
     let again = counted(&rig, &rig.token).await;
     assert_eq!(again["walked"], true, "{again}");
 }
+
+async fn followed_count(rig: &Rig, token: &str) -> Vec<Value> {
+    let response = crate::client()
+        .post(format!("{}/api/storage/count", rig.url))
+        .bearer_auth(token)
+        .json(&json!({"progress": true}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.headers()["content-type"], "application/x-ndjson");
+    let body = response.text().await.unwrap();
+    body.lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+}
+
+#[tokio::test]
+async fn following_a_count_names_the_project_before_the_figures() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let lines = followed_count(&rig, &rig.token).await;
+    assert!(lines.iter().any(|line| line == &json!({"counting": "shop"})), "{lines:?}");
+    assert_eq!(lines.last().unwrap()["walked"], true);
+}
+
+#[tokio::test]
+async fn following_a_count_names_only_open_projects_and_ends_with_the_answer() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let mut lines = followed_count(&rig, &grace).await;
+    let answer = lines.pop().unwrap();
+    assert_eq!(answer["walked"], true, "{answer}");
+    assert_eq!(answer["projects"].as_array().unwrap().len(), 1);
+    assert_eq!(answer["projects"][0]["id"], "a");
+    for line in lines {
+        assert!(line == json!({"counting":"a"}) || line == json!({"counting":null}), "{line}");
+    }
+}

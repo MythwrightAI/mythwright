@@ -41,6 +41,13 @@ pub fn count(project: Option<&str>) -> Request {
     Request::asking(Verb::Post, "/api/storage/count".to_string(), Some(json!({ "project": project })))
 }
 
+/// Follow the walk until the same answer arrives.
+pub fn following(project: Option<&str>) -> Request {
+    let mut request = count(project);
+    request.body = Some(json!({"project": project, "progress": true}));
+    request
+}
+
 /// The settings of the counts, as they are, or changed by what is said of them.
 pub fn counting(built: Option<Vec<String>>, fresh: Option<u64>, floor: Option<u64>) -> Request {
     match (&built, fresh, floor) {

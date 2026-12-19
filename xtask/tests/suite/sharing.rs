@@ -1,6 +1,16 @@
 //! How a program's tests are put in shares, and how many run at once.
 
-use xtask::sharing::{Room, room, shares};
+use xtask::sharing::{Room, product_threads, room, shares};
+
+#[test]
+fn a_job_limit_caps_whole_product_tests_unless_test_threads_are_set() {
+    assert_eq!(room(product_threads(32, false, Some("4"))), room(4));
+    assert_eq!(product_threads(2, false, Some("4")), 2);
+    assert_eq!(product_threads(8, true, Some("4")), 8);
+    for jobs in [None, Some("0"), Some("-1"), Some("default")] {
+        assert_eq!(product_threads(32, false, jobs), 32);
+    }
+}
 
 fn tests(count: usize) -> Vec<String> {
     (0..count).map(|index| format!("module_{:02}::test_{index:04}", index / 20)).collect()

@@ -72,7 +72,7 @@ struct Inner {
     /// When this daemon began keeping the counts: work may have run before it unseen.
     started: i64,
     /// The walk under way, if one is: what each ask while it walks waits on.
-    walking: tokio::sync::Mutex<Option<watch::Receiver<Ended>>>,
+    walking: tokio::sync::Mutex<Option<Walking>>,
     /// When a run of each project last ended, as heard.
     ran: Mutex<HashMap<String, i64>>,
     /// Instances a run of which ended, with when, not yet known as a project's: heard in memory and asked of
@@ -103,7 +103,9 @@ pub enum Begun {
 }
 
 /// A walk an ask waits on: begun by it, or under way already.
+#[derive(Clone)]
 pub struct Walking {
+    pub project: watch::Receiver<Option<String>>,
     began: bool,
     ended: watch::Receiver<Ended>,
 }
@@ -120,7 +122,7 @@ impl Begun {
         let (began, mut ended) = match self {
             Begun::Last(count) => return Ok(Counted { count, walked: false }),
             Begun::Tried(why) => return Err(Error::conflict(why)),
-            Begun::Walking(Walking { began, ended }) => (began, ended),
+            Begun::Walking(Walking { began, ended, .. }) => (began, ended),
         };
         let done = ended.wait_for(Option::is_some).await.map_err(|_| {
             Error::unavailable("the count stopped before its end, and nothing of it is kept: ask again")
@@ -229,10 +231,11 @@ impl Storage {
         who.require("projects:read")?;
         let mut walking = self.inner.walking.lock().await;
         // One that went with nothing said (it panicked) is under way no more: whoever waited was told so.
-        let under_way =
-            |ended: &&watch::Receiver<Ended>| ended.borrow().is_none() && ended.has_changed().is_ok();
-        if let Some(ended) = walking.as_ref().filter(under_way) {
-            return Ok(Begun::Walking(Walking { began: false, ended: ended.clone() }));
+        if let Some(active) = walking.as_ref()
+            && active.ended.borrow().is_none()
+            && active.ended.has_changed().is_ok()
+        {
+            return Ok(Begun::Walking(Walking { began: false, ..active.clone() }));
         }
         let settings = self.settings().await;
         let floor = i64::try_from(settings.floor_seconds).unwrap_or(i64::MAX).saturating_mul(1000);
@@ -250,21 +253,28 @@ impl Storage {
             }
         }
         let (tell, ended) = watch::channel(None);
-        *walking = Some(ended.clone());
+        let (progress, project) = watch::channel(None);
+        let active = Walking { began: true, ended, project };
+        *walking = Some(active.clone());
         let (storage, by) = (self.clone(), who.actor());
         tokio::spawn(async move {
-            let came = storage.walk(settings, &by).await;
+            let came = storage.walk(settings, &by, progress).await;
             let _ = tell.send(Some(came));
         });
-        Ok(Begun::Walking(Walking { began: true, ended }))
+        Ok(Begun::Walking(active))
     }
 
     /// One walk, from the reads before it to the write that keeps what it came to. A try that came to no count, for
     /// whatever reason but the daemon stopping, is kept as the last try with why, and said (`storage.failed`).
-    async fn walk(&self, settings: Settings, by: &str) -> std::result::Result<Count, Failed> {
+    async fn walk(
+        &self,
+        settings: Settings,
+        by: &str,
+        progress: watch::Sender<Option<String>>,
+    ) -> std::result::Result<Count, Failed> {
         let journal = self.inner.journal.clone();
         let began = journal.now_ms();
-        let tried = self.attempt(settings, began, by).await;
+        let tried = self.attempt(settings, began, by, progress).await;
         let ended = journal.now_ms();
         // What is said and kept for everybody names no folder and none of an error's own words; the error's own
         // words are kept apart (`detail`), for whoever manages the factory.
@@ -294,7 +304,13 @@ impl Storage {
         tried
     }
 
-    async fn attempt(&self, settings: Settings, began: i64, by: &str) -> std::result::Result<Count, Failed> {
+    async fn attempt(
+        &self,
+        settings: Settings,
+        began: i64,
+        by: &str,
+        progress: watch::Sender<Option<String>>,
+    ) -> std::result::Result<Count, Failed> {
         let journal = self.inner.journal.clone();
         let wrong = |err: Error| Failed::Wrong(format!("the count could not be made: {err}"));
         let mut roots = Vec::new();
@@ -319,7 +335,9 @@ impl Storage {
                 hosting::rooms(&folders).into_iter().map(|(path, room)| (path, room.mount)).collect();
             let asked =
                 Asked { data: &data, roots: &roots, known: &known, built: &built, disks: &disks, cut: &cut };
-            walked::count(&asked)
+            walked::count(&asked, move |project| {
+                progress.send_replace(Some(project.to_owned()));
+            })
         })
         .await
         .map_err(|err| Failed::Wrong(format!("the count could not be finished: {err}")))?;
