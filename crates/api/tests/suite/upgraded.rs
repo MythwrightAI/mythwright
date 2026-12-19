@@ -50,6 +50,7 @@ fn laid(data: &Path, dir: &Path) {
         .status()
         .unwrap();
     assert!(cloned.success(), "the project's repository is made from what it held");
+    crate::lanes::committer(&shop);
     // And each card's place where its work was, on its branch, as the
     // program from before left it; nothing of where it came from.
     let git = |args: &[&str]| {

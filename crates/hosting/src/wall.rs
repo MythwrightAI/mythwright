@@ -167,6 +167,8 @@ enum Access {
     Change,
     /// It may be read.
     Read,
+    /// An empty folder of this command's own, populated by nearer binds.
+    Private,
     /// It is not there: in its place is nothing, which cannot be written.
     Hidden,
 }
@@ -239,6 +241,10 @@ impl Shown {
     /// It may change this folder or file.
     pub fn change(&mut self, path: &Path) {
         self.give(path, Access::Change);
+    }
+
+    pub(crate) fn private(&mut self, path: &Path) {
+        self.give(path, Access::Private);
     }
 
     /// This is not shown, though it is in something that is. A folder
@@ -392,6 +398,7 @@ impl Walls {
                 Access::Device => args.extend(["--dev-bind".into(), from.into(), given.at.into()]),
                 Access::Change => args.extend(["--bind".into(), from.into(), given.at.into()]),
                 Access::Read => args.extend(["--ro-bind".into(), from.into(), given.at.into()]),
+                Access::Private => args.extend(["--tmpfs".into(), given.at.into()]),
                 Access::Hidden if given.at.is_file() => {
                     args.extend(["--ro-bind".into(), "/dev/null".into(), given.at.into()]);
                 }

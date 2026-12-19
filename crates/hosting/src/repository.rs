@@ -152,6 +152,20 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
         (Git::Write, _, _) => {
             shown.change(&repository);
             as_it_is(shown, &repository);
+            // A sibling build can be removed and replaced between planning
+            // the wall and starting bwrap. Even a complete pair of files
+            // seen here need not exist then. Give a build its own entry
+            // alone, including when it runs from a subfolder.
+            let builds = whole::whole(&project.join(kernel::git::BUILDS)).ok();
+            let build = builds
+                .as_deref()
+                .and_then(|root| shown.work().ancestors().find(|dir| dir.parent() == Some(root)));
+            if let Some(own) = build.and_then(|dir| own_part(dir, &repository)) {
+                shown.private(&repository.join("worktrees"));
+                shown.change(&own);
+                part_as_it_is(shown, &own);
+                return;
+            }
             let parts = std::fs::read_dir(repository.join("worktrees")).into_iter().flatten().flatten();
             for part in parts {
                 part_as_it_is(shown, &part.path());

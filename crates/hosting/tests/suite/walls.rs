@@ -309,3 +309,71 @@ fn behind_a_wall_a_program_reads_what_it_was_shown_changes_what_it_may_and_finds
     assert!(!home.join("made").exists() && !home.join(".toolchain/planted").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_walled_build_starts_while_another_environment_is_checked_out_again() {
+    use hosting::repository::{self, Git};
+
+    let project = scratch("builds");
+    let git = |args: &[&str]| {
+        let ran = kernel::git::git(&project).args(args).output().unwrap();
+        assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
+    };
+    git(&["init", "--quiet"]);
+    git(&[
+        "-c",
+        "user.name=Ada",
+        "-c",
+        "user.email=ada@example.invalid",
+        "commit",
+        "--allow-empty",
+        "-m",
+        "first",
+    ]);
+    let add = |at: &str| git(&["worktree", "add", "--detach", at, "HEAD"]);
+    add(".builds/dev");
+    add(".builds/review");
+    let build = |name: &str| {
+        let mut shown = Shown::starting_in(&project.join(".builds").join(name));
+        shown.change(&project);
+        repository::show(&mut shown, Git::Write, &project, None);
+        shown
+    };
+    let dev = build("dev");
+    let args = stand_in(&project).behind(&dev).unwrap();
+    let parts = project.join(".git/worktrees");
+    assert!(told(&args, "--ro-bind", &parts.join("dev/commondir")).is_some());
+    assert!(!args.iter().any(|word| Path::new(word).starts_with(parts.join("review"))));
+
+    let walls = Walls::system();
+    if let Err(why) = walls.can() {
+        println!("skipped real wall: {why}");
+        std::fs::remove_dir_all(project).unwrap();
+        return;
+    }
+    let start = |shown: &Shown| {
+        let said = behind(
+            &walls,
+            shown,
+            &project,
+            "test \"$(ls ../../.git/worktrees)\" = \"$(basename \"$PWD\")\" &&
+             git rev-parse --verify HEAD >/dev/null && git rev-parse --is-inside-work-tree",
+        );
+        assert_eq!(said.trim(), "true");
+    };
+    // Hold the first wall's plan across removal, then race its start
+    // against git putting the second worktree back.
+    for _ in 0..16 {
+        let dev = build("dev");
+        git(&["worktree", "remove", "--force", ".builds/review"]);
+        std::thread::scope(|scope| {
+            scope.spawn(|| add(".builds/review"));
+            start(&dev);
+        });
+        std::thread::scope(|scope| {
+            scope.spawn(|| start(&build("review")));
+            start(&build("dev"));
+        });
+    }
+    std::fs::remove_dir_all(project).unwrap();
+}

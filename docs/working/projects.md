@@ -1428,6 +1428,9 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   repository's turn as a card's place is made; card 914), not by `git
   worktree` in a `shell` step of its own, which could meet a card's place
   being made. One made before keeps its own text until it is made again.
+  Behind a build's wall, Git sees only that build in the repository's
+  list of linked worktrees. Another environment can replace its checkout
+  while the command starts without taking away a file the wall needs.
   What it runs is handed, as each decision's `env`, the environment's
   variables by their names, each secret marked for its builder
   (`Secret::builder`, `mark_builder`, `PUT …/secrets/{name}/builder`,
