@@ -193,6 +193,7 @@ agent:
   # program says of such a file are those a program reading JSON says, and
   # have not been tried against the program.
   retry:
+    renewal: ["OAuth session expired and could not be refreshed"]
     files: [".claude.json", ".claude/.credentials.json", ".claude/settings.json"]
     says: ["empty", "unexpected end of json", "invalid json", "corrupt", "could not be read", "failed to parse", "not valid json"]
     within: 10s

@@ -1,50 +1,45 @@
-//! A turn tried once more where its program met a file of its own while
-//! something else was writing it (card 644): the person's own copy of the
-//! program rewrites its sign-in or its settings now and then, and a turn
-//! started in that moment ends at once, though nothing is wrong a moment
-//! later. What such a failure looks like is its package's to say
-//! (`extensions::retried`); here it is waited out once, and said on the
-//! turn and on the card it is about. One that fails the same way again is
-//! left as any failure is.
+//! Wait out a file or sign-in failure once, recording the reason on the turn and card.
 
 use std::time::Duration;
 
-use serde_json::json;
-
+use extensions::retried::Cause;
 use kernel::Cancel;
+use serde_json::json;
 
 use crate::{Agents, Failure, Slot, TurnInfo};
 
 impl Agents {
-    /// The file of its program's own that a turn of `slot`, which failed as
-    /// `failure` `took_ms` after its program was started, met being
-    /// written, and how long to wait before it is tried again: where its
-    /// package says the failure is that.
-    pub(crate) fn met_written(
+    pub(crate) fn retry_for(
         &self,
         slot: &Slot,
         failure: &Failure,
         took_ms: i64,
-    ) -> Option<(String, Duration)> {
+    ) -> Option<(Cause, Duration)> {
         let package = self.extension(&slot.adapter)?;
         let retry = package.retry.as_ref()?;
-        retry.met(failure, took_ms).map(|file| (file.to_string(), retry.after()))
+        retry.met(failure, took_ms).map(|cause| (cause, retry.after()))
     }
 
-    /// Says that `turn` met `file` being written and is tried again, and
-    /// waits `after`. Whether it waited it out: a turn called off while it
-    /// waits is not tried again.
+    /// A turn called off during the wait is not tried again.
     pub(crate) async fn try_again(
         &self,
         turn: &TurnInfo,
-        (file, after): (String, Duration),
+        (cause, after): (Cause, Duration),
         failure: &Failure,
         cancel: &Cancel,
     ) -> bool {
         let mut data = json!({
-            "slot": turn.slot, "turn": turn.id, "thread": turn.thread, "file": file,
+            "slot": turn.slot, "turn": turn.id, "thread": turn.thread,
             "after_ms": after.as_millis() as u64, "error": failure.message,
         });
+        // Existing boards keep their history template, which names the file.
+        match cause {
+            Cause::File(file) => data["file"] = json!(file),
+            Cause::Renewal => {
+                data["file"] = json!("its shared sign-in");
+                data["renewal"] = json!(true);
+            }
+        }
         // On the card the conversation is about, a line of its history.
         if let Some(card) = deciding::spent::card_in(&turn.thread) {
             data["card"] = json!(card);

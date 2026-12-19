@@ -744,14 +744,19 @@ impl Agents {
                     ..failure
                 },
             };
-            // A file of its program's own met as something else wrote it: tried once more, a moment later
-            // (`crate::again`).
-            let met = self
-                .met_written(&slot, &failure, journal.now_ms() - began)
-                .filter(|_| !retried && !cancel.is_cancelled());
-            if let Some(met) = met {
+            let met = self.retry_for(&slot, &failure, journal.now_ms() - began);
+            if let Some(met) = met.filter(|_| !cancel.is_cancelled()) {
                 if let Some(drawn) = drawn {
                     self.give_back(drawn).await;
+                }
+                if retried {
+                    return match met.0 {
+                        extensions::retried::Cause::Renewal => Err(format!(
+                            "{}. A person must sign in again before this agent can continue.",
+                            failure.message
+                        )),
+                        extensions::retried::Cause::File(_) => Err(failure.message),
+                    };
                 }
                 retried = self.try_again(turn, met, &failure, &cancel).await;
                 if retried { continue } else { return Err(failure.message) }

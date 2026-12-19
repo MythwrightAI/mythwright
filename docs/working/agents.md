@@ -498,7 +498,7 @@ A fleet already under one environment cannot name another.
   message it holds. Played by the API suite's `calledoff.rs`, the CLI
   suite's `calledoff.rs` and the client's `turnstop.mjs`.
 
-### A turn that met a file of its own being written
+### Trying a turn again after a file or sign-in failure
 
 - A turn whose program ended within its first seconds saying a file of its
   own is empty or cannot be read, as its package says such a failure reads
@@ -510,6 +510,10 @@ A fleet already under one environment cannot name another.
   waits; one called off while it waits is not tried again. Failed the same
   way again it is left as any failure is. Played by the API suite's
   `rewritten.rs`, with a stand-in that fails so once and then works (card 644).
+- A shared sign-in can expire at any point. A failure matching the package's
+  `agent.retry.renewal` phrases uses the same single retry, even after the
+  file rule's startup window. The new process reads the sign-in again.
+  A second renewal failure asks a person to sign in again (card 1706).
 
 ## Walls, homes and what an agent is told
 

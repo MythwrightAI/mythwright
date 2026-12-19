@@ -476,7 +476,7 @@ impl Extension {
             Some(wall) => crate::walled::Needs::read(check, wall),
         };
 
-        // What a turn that met a file of its program's own being written says (`crate::retried`).
+        // When to try a turn once more.
         let retry = agent
             .get("retry")
             .filter(|retry| !retry.is_null())
