@@ -250,7 +250,8 @@ pub fn lacks(
         let Some(field) = short else { continue };
         let write = match crossing.from {
             Some(_) => format!(
-                "Write what is missing (`{cli} board set {} {field}=<words>`), then move it again.",
+                "Write that on the card, then move it again. From the command line: `{cli} board set {} \
+                 {field}=<words>`.",
                 crossing.card
             ),
             None => "Say it as the card is added, or add the card to an earlier column until it is written."
@@ -263,12 +264,13 @@ pub fn lacks(
     None
 }
 
-/// A field in a sentence, by what it is called and the name it is written by, and whether it is one or several.
+/// A field in a sentence, by what it is called, and whether it is one or several. The name it is written by is in the
+/// command the sentence ends with.
 fn named(field: &str, called: &str) -> String {
     let are = if called.ends_with('s') { "are" } else { "is" };
     match called == field {
         true => format!("`{field}` {are}"),
-        false => format!("{called} (`{field}`) {are}"),
+        false => format!("{called} {are}"),
     }
 }
 

@@ -1,4 +1,4 @@
-//! Where a card's change can be tried (card mythwright-1708): `try`, one web address, with at most some words after
+//! Where a card's change can be tried (card 1708): `try`, one web address, with at most some words after
 //! it as its name (`https://staging.example/cart The new cart`). Shown as a link right above Approve and Send back,
 //! so what is written there has to be one a link may lead to, whoever writes it: a page opened by a press of a
 //! person who trusts the card is never an address of another kind (`javascript:`, `file:`).

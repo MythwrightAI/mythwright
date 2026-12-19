@@ -205,7 +205,7 @@ fn a_card_comes_into_a_column_or_past_it_only_with_what_its_row_requires_written
         (
             &["body:13"],
             (Some("backlog"), "queued", None),
-            Some("its details (`body`) are 12 characters long, and 13 is the least"),
+            Some("its details are 12 characters long, and 13 is the least"),
         ),
         (&["size"], (Some("backlog"), "queued", None), Some("its `size` is not written")),
         // Past it, and added there or past it, are held alike.
@@ -262,7 +262,7 @@ fn what_is_not_written_is_refused_with_what_to_do_and_in_the_rows_words_where_it
     assert_eq!(
         lacks(std::slice::from_ref(&because), &moved, "mw", &held).unwrap(),
         "shop-1 does not come into queued yet: its `size` is not written: whoever works it goes by what it says. Write \
-         what is missing (`mw board set shop-1 size=<words>`), then move it again."
+         that on the card, then move it again. From the command line: `mw board set shop-1 size=<words>`."
     );
     let added = Crossing { card: "A new card", ..moving(&columns, None, "queued") };
     assert!(

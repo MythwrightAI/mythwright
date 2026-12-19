@@ -52,10 +52,7 @@ async fn a_card_comes_to_a_guarded_column_only_with_what_its_row_requires_writte
     for to in ["ready", "doing", "done"] {
         let (status, said) = change(rig, &rig.token, &id, json!({ "status": to, "title": "Changed" })).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{to}: {said}");
-        assert!(
-            said.contains("does not come into ready yet: its details (`body`) are not written"),
-            "{said}"
-        );
+        assert!(said.contains("does not come into ready yet: its details are not written"), "{said}");
         assert!(said.contains(&format!("board set {id} body=<words>")), "{said}");
     }
     let key = crate::kept::key(rig, &rig.token, &["board"]).await;
@@ -106,7 +103,7 @@ async fn a_card_added_there_and_one_a_blueprint_adds_or_moves_there_are_asked_fo
         let body = json!({ "source": source, "project": "shop", "wait": true });
         let applied = rig.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["status"], "failed", "{applied}");
-        assert!(applied.to_string().contains("its details (`body`) are not written"), "{applied}");
+        assert!(applied.to_string().contains("its details are not written"), "{applied}");
     }
     assert_eq!(card(rig, &id).await["status"], "draft");
     // What starts the building of a project moves those that have them, and says why the others were left.
