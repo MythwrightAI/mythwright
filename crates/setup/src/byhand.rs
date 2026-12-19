@@ -391,6 +391,8 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     spec.changes = spec.changes.take().or_else(|| list(more, "changes"));
     spec.secrets = spec.secrets.take().or_else(|| list(more, "secrets"));
     spec.signins = spec.signins.take().or_else(|| list(more, "signins"));
+    // By hand the environment belongs to the apply, including when a form sent it under params.
+    spec.environment = spec.environment.take().or(text(more, "environment"));
     spec.commands = spec.commands.take().or_else(|| list(more, "commands"));
     spec.git = spec.git.take().or_else(|| text(more, "git"));
     spec.channel = spec.channel.take().or_else(|| text(more, "joins"));

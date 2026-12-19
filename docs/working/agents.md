@@ -427,6 +427,16 @@ the stand-in program (`crates/hosting/standin`).
   `manifests.rs`, the requested suite's `rows.rs` and the API suite's
   `helpers.rs`.
 
+### Sign-ins and environments on the team
+
+The team's `signins` lists the names or kinds to draw from in order. Setting it takes `secrets:use`.
+The team's `environment` names a project environment and takes `environments:secrets` to set.
+Leaving it empty keeps the agent under the fleet's environment.
+
+The fleet passes both through the role to each agent. When the fleet runs under no environment,
+`agent.ensure` checks entry into the named environment as it writes the slot.
+A fleet already under one environment cannot name another.
+
 ### What waits for an agent: stopping it, and the order it takes it in
 
 - Two settings of a slot (card 721), each a column of `slots` (`on_stop`,
@@ -435,6 +445,8 @@ the stand-in program (`crates/hosting/standin`).
   option of `mw agent add` (`--on-stop`, `--order`) and a choice in the
   agent's setup in the client; words and their cases are
   `kernel::queues`. `mw help queue` says them.
+- The team table keeps `hand-on`, `people-first` and `cards-first` as slugs.
+  `std/arrangement` passes them to the role as `hand_on`, `people_first` and `cards_first`.
 - `on_stop` is what stopping it at once does with the turns waiting for it
   (`crate::stopping`, `Agents::stop_as`, which `deactivate` calls with the
   slot's word): `fail` (the default, what was always done: each fails

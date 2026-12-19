@@ -512,6 +512,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
         registry,
         agents,
         ActionSpec::new("agent.ensure", "Bring an agent into the fleet, or update the one with this name.")
+            .arg("environment", T::String, "the project environment it works under, by default the caller's")
             .making("an agent", "name")
             .required("name", T::String, "the agent's name")
             .arg("project", T::String, "the project it works in (default: this instance's)")
@@ -630,17 +631,28 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("role", "the role it is in, if any")
             .idempotent(),
         |agents, cx, args| async move {
-            // Under the environment of what brings it up, as anything it starts is.
-            let under = cx.engine().process(cx.process()).await.ok().map(|info| info.environment);
+            // Like a child call, a slot may name an environment only from under none or the same one.
+            let under = cx.engine().process(cx.process()).await?.environment;
+            let named = text(&args, "environment");
+            let project = text(&args, "project").or_else(|| cx.project().map(str::to_string));
+            let chosen = environments::held::chosen(Some(under), named.as_deref(), "agent.ensure", project.as_deref(), false)?;
+            let actor = cx.principal().actor();
+            let entering = matches!(chosen, environments::held::Chosen::Named(..)).then(|| {
+                environments::rules::Entering::of(&actor, &args, Some(cx.run()))
+                    .managing(cx.principal().can(environments::members::MANAGES))
+            });
             let spec = SlotSpec {
-                environment: under,
+                environment: Some(match chosen {
+                    environments::held::Chosen::Is(name) | environments::held::Chosen::Named(_, name) => name,
+                    environments::held::Chosen::OneOf(_) => unreachable!("only a person chooses a default"),
+                }),
                 name: text(&args, "name").unwrap_or_default(),
                 adapter: text(&args, "adapter"),
                 // Said and empty, a model or what it is told is none: what it is set up as is what is said.
                 model: args.get("model").and_then(Value::as_str).map(str::to_string),
                 // Always said: the instance's, where nothing else is, and where that is none an
                 // agent it brings up works in none (empty), as the text was applied for.
-                project: Some(text(&args, "project").or_else(|| cx.project().map(str::to_string)).unwrap_or_default()),
+                project: Some(project.unwrap_or_default()),
                 channel: text(&args, "channel"),
                 instructions: args.get("instructions").and_then(Value::as_str).map(str::to_string),
                 // Said and empty, it is what an agent usually holds: a
@@ -689,7 +701,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             if let Some(said) = args.get("activates") {
                 crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
             }
-            let slot = agents.ensure(spec, cx.principal()).await?;
+            let slot = agents.brought(spec, cx.principal(), false, entering).await?;
             if let Some(reports) = text(&args, "reports") {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;
             }

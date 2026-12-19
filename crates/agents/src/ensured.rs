@@ -41,7 +41,7 @@ impl Agents {
     /// Creates a slot, or brings an existing one in line with `spec`, and
     /// issues it a fresh credential.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {
-        self.brought(spec, by, false).await
+        self.brought(spec, by, false, None).await
     }
 
     /// Changes what an agent that is there holds, and nothing else of it:
@@ -53,7 +53,7 @@ impl Agents {
     /// it has in hand as in its next.
     pub async fn give(&self, name: &str, scopes: Vec<String>, by: &Principal) -> Result<Slot> {
         let spec = SlotSpec { name: name.to_string(), scopes: Some(scopes), ..SlotSpec::default() };
-        self.brought(spec, by, true).await
+        self.brought(spec, by, true, None).await
     }
 
     /// Whether `spec` could be brought about by `by` as things stand,
@@ -98,7 +98,13 @@ impl Agents {
     }
 
     /// `standing`: only one that is there, left in or stopped as it is.
-    async fn brought(&self, spec: SlotSpec, by: &Principal, standing: bool) -> Result<Slot> {
+    pub(crate) async fn brought(
+        &self,
+        spec: SlotSpec,
+        by: &Principal,
+        standing: bool,
+        entering: Option<environments::rules::Entering<'_>>,
+    ) -> Result<Slot> {
         let Said { slot, existing, into, channel, turn } = match self.said(spec, by, standing, true).await? {
             Ready::Slot(said) => *said,
             Ready::Outside(outside, _held) => {
@@ -112,7 +118,7 @@ impl Agents {
         // (`environments::kept::remove`), which looks at the agents that
         // work under it holding the same turn.
         let environs = match self.inner.environs.get() {
-            Some(held) => held.holding(slot.project.as_deref(), &slot.environment, None).await?,
+            Some(held) => held.holding(slot.project.as_deref(), &slot.environment, entering).await?,
             None => None,
         };
         self.write_slot(slot.clone(), by).await?;

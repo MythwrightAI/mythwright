@@ -139,7 +139,7 @@ fn agents_asked(steps: &Steps) -> Value {
         "fill": {
             "role": { "slug_of": "title" }, "count": 1, "rank": 0, "permission": "edit", "wall": "on",
             "git": "read", "outlives": "off", "web": "off", "steps": "off", "on_stop": "fail",
-            "order": "oldest", "prompt": "", "activates": [],
+            "order": "oldest", "prompt": "", "activates": [], "signins": [], "environment": "",
         },
         "giving": {
             "known": { "by": "again", "true": { "like": "id" }, "otherwise": { "like": "title" } },
@@ -251,6 +251,8 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     // Each row is so many agents of one role.
     steps.in_turn(rows.len(), |steps, nth| {
         let item = &rows[nth];
+        // A table keeps choices as slugs. The agent's settings use underscores.
+        let queue_word = |field: &str| shown(&item[field]).replace('-', "_");
         let instructions = format!("{}\n\n{}\n", shown(&item["told"]), shown(&item["also"]));
         let with = json!({
             "role": item["role"], "name": format!("{project}-{}", shown(&item["known"])),
@@ -258,7 +260,9 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
             "permission": item["permission"], "holds": item["holds"], "wall": item["wall"],
             "reads": item["reads"], "changes": item["changes"], "git": item["git"],
             "secrets": item["secrets"], "outlives": item["outlives"], "web": item["web"],
-            "commands": item["commands"], "steps": item["steps"], "on_stop": item["on_stop"], "order": item["order"], "activates": item["activates"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
+            "signins": item["signins"], "environment": item["environment"],
+            "commands": item["commands"], "steps": item["steps"], "on_stop": queue_word("on_stop"), "order": queue_word("order"),
+            "activates": item["activates"], "channel": item["hears"], "reports": steps.about("channel"), "instructions": instructions,
             "prompt": item["prompt"],
         });
         let called = json!({ "blueprint": crate::role::NAME, "as": format!("role-{}", shown(&item["id"])), "with": with });

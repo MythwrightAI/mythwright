@@ -393,7 +393,10 @@ fn an_agent_is_brought_in_with_its_slots_settings_or_leaves_as_it_is_told() {
 #[test]
 fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_stage_and_says_so() {
     let agents = json!({
-        "rows": [{ "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "" }],
+        "rows": [{
+            "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "",
+            "on_stop": "hand-on", "order": "cards-first", "signins": ["paid", "key"], "environment": "dev",
+        }],
         "again": [], "gone": ["shop-agents-9"], "sum": 1, "ids": ["shop-agents-1"],
         "gathered": { "planning": [] },
     });
@@ -427,6 +430,11 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
     assert_eq!(played[4].1["with"]["name"], "shop-worker");
     assert_eq!(played[4].1["with"]["instructions"], "You work.\n\n\n");
     assert_eq!(played[4].1["with"]["reports"], "ch-1");
+    let role = &played[4].1["with"];
+    assert_eq!(role["on_stop"], "hand_on");
+    assert_eq!(role["order"], "cards_first");
+    assert_eq!(role["signins"], json!(["paid", "key"]));
+    assert_eq!(role["environment"], "dev");
     assert_eq!(
         played[7].1["with"],
         json!({ "name": "shop/ready", "project": "shop", "limit": 1, "order": "first" })
