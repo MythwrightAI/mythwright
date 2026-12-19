@@ -545,7 +545,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@26", "std/cards@9"],
+        ["std/board@27", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -585,7 +585,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at blocking body closed_as \
                     decides due duplicate_of fixes given kind labels members moved needed part_of picks plan pressed priority question release rounds \
-                    rung seating seats sent skips status taken through title waiting";
+                    rung seating seats sent skips status taken through title try waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
     // six, and a change to it alone is no line of the card's history.
@@ -663,12 +663,13 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         "board.item.updated.blocking.taken",
         "board.item.updated.fixes.added",
         "board.item.updated.fixes.taken",
+        "board.item.updated.try",
         "board.item.blocked",
     ];
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
-    assert_eq!(kept.len(), 48);
+    assert_eq!(kept.len(), 49);
     let instance = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(
         instance["instance"]["holds"],
@@ -743,7 +744,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@26"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@27"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

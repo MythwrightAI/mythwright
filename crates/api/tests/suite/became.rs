@@ -206,6 +206,7 @@ async fn a_board_declared_before_its_words_for_a_fields_change_is_given_them_at_
         "board.item.updated.blocking.taken",
         "board.item.updated.fixes.added",
         "board.item.updated.fixes.taken",
+        "board.item.updated.try",
     ];
     assert_eq!(
         (&grown.data["worded"], &grown.data["fields"]),

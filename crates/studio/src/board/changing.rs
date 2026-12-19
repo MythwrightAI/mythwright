@@ -210,8 +210,9 @@ impl Board {
         let mut held = Map::new();
         let had = card.data();
         for (name, value) in changes.more {
-            // Its own review policy, and where what its worker asks goes, are
-            // set by name, as what its board keeps beyond a card's own is.
+            // Its own review policy, where what its worker asks goes and
+            // where it can be tried are set by name, as what its board
+            // keeps beyond a card's own is.
             let policy = set_by_name(&name);
             if CARD.has(&name) && !policy {
                 let how = if name == COLUMN { "move the card to change it" } else { "change it by its name" };
@@ -231,6 +232,7 @@ impl Board {
         }
         let mut data = Card::read(card.data()).data();
         crate::fields::stamp(&board, &mut data, &changed, by, false)?;
+        crate::models::values_refused(&board, changed.iter(), &data)?;
         let given = changed
             .iter()
             .map(|name| (name.as_str(), data.get(name).unwrap_or(&Value::Null), held.get(name)));

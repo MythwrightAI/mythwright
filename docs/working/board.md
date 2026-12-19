@@ -1162,6 +1162,24 @@ reviews, segments and its tables) is in `fleet.md`.
   kind (`views/cardkind.tsx`); a completed one says nothing.
 - API suite `cardsclosed.rs`, CLI suite `closedas.rs`, client check `cardclosed.mjs`.
 
+## Where a card's change can be tried
+
+- **`try` is a field of the card's model** (card mythwright-1708; `typed::models::CARD`, `Card::tried`, set by name as
+  its review policy is, `models::set_by_name`): one web address, `http` or `https`, and after a space what to call it,
+  in 60 letters at most. `hidden`: no column of a view to begin with. `std/board` 27 declares it; 26 stays registered, and a board from before is given it as the daemon
+  starts (`setup::grown`, `Model::complete`).
+- **What it may be is `typed::tried`** (pure, with cases in the studio suite's `tried.rs`), the model's `fits`: asked
+  where a card is added and changed (`Board::added`, `Board::change`) and at the record's own doors
+  (`models::values_refused`). Anything else is refused in a sentence, with nothing written. A card kept as a file may
+  still say something else, so whoever draws a link of it checks it again.
+- Doors: `mw board set <card> try=https://staging.example/cart`, `PATCH /api/board/items/{id}` (`try`, top-level or in
+  `fields`), `fields` of a card being added. A told line's part that lists cards says each one's `try`
+  (`told::listed`).
+- In the classic client it is **Try it**: above the words of Approve and Send back on a card that waits on a person,
+  above the box in a message about one card, and on its row in a message about several (`src/tryit.ts`,
+  `views/tryit.tsx`). It opens in a new tab. The form has it under More properties, as *Try it at*.
+- API suite `tried.rs`, client check `tryit.mjs`.
+
 ## Pools
 
 - A place in a pool (`std/pool`) is held by an instance and freed when the

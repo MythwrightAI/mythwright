@@ -236,6 +236,12 @@ a field at a time: `{cli} board set <card> asks_first=channel` (`card` or
 asks <card>` says what applies to it, where each field comes from, and
 who leads it now.
 
+A card may say where its change can be tried, for whoever is to approve it:
+`{cli} board set <card> try=https://staging.example/cart`, with what to
+call it after a space if it is to be called something. The client shows it
+as Try it, right above Approve and Send back and in what asks about the
+card. It is one web address; `try=` takes it away.
+
 A card's `after` is the cards it waits on (Waits on, in the client), and
 its `fixes` the cards it is a fix for: each takes the ids of cards of the
 same board, between commas. `{cli} board set shop-3 after=shop-1,shop-2`

@@ -227,6 +227,10 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> 
             "labels": item.labels, "thread": thread, "may": may.is_ok(),
             "waits": cards.waits(&item.status, &item.labels, decided.as_ref()),
         });
+        // Where its change can be tried, checked as it was written and again before a link is made of it.
+        if let Some(tried) = &item.tried {
+            card["try"] = json!(tried);
+        }
         if let Some(decided) = decided {
             card["decided"] = json!({
                 "verdict": decided.verdict.as_str(), "who": decided.who, "actor": decided.actor,
