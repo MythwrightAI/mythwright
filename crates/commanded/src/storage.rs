@@ -141,7 +141,7 @@ fn said_whole(said: &Value) -> String {
             out.push(format!("  {:<52} {:>9}", "Kept from some readers", bytes(&kept["bytes"])));
         }
         if let Some(records) = project["records"].as_str() {
-            out.push(format!("  ({records})"));
+            out.push(format!("({records})"));
         }
     }
     if let Some(factory) = said["factory"].as_object() {
