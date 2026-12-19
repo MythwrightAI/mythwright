@@ -85,6 +85,11 @@ told, not looking* in `docs/architecture.md`.
   task of its own and goes on to its end whether or not anybody stays for
   it (`Storage::begin`). Every ask while it walks waits for it and is
   answered by it; only the ask that began it says `walked`.
+- **Following a walk.** With `progress: true`, a waiting ask follows the
+  current project of that walk over one response. Only a project the
+  reader opens is named. The command shows the last figures at once,
+  reports progress after one second on standard error and prints the new
+  figures when ready. With `--json` it asks only for the final answer.
 - **The floor.** An ask within `floor_seconds` (60) of the last count's
   end, under the same names of build output, is answered by the last and
   begins nothing. `wait: false` answers `202` with `counting` only where a

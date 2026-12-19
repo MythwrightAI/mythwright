@@ -56,6 +56,9 @@ fn laid(data: &Path, dir: &Path) {
         let done = crate::lanes::asking(&shop).args(args).status().unwrap();
         assert!(done.success(), "git {args:?}");
     };
+    // The bundle carries no committer identity for the merges still in hand.
+    git(&["config", "user.name", "Ada"]);
+    git(&["config", "user.email", "ada@example.invalid"]);
     for card in ["shop-2", "shop-3", "shop-4"] {
         let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
         git(&["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);

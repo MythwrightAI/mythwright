@@ -14,6 +14,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use futures_util::{StreamExt, stream};
 use kernel::storage::{Count, Line, Part, Tally};
 use kernel::{Error, Principal};
 use serde::Deserialize;
@@ -43,6 +44,7 @@ async fn said(State(app): State<App>, Auth(who): Auth, Query(of): Query<Of>) -> 
 struct Asked {
     /// `false`: answered at once, the count told by `storage.counted` when it ends.
     wait: Option<bool>,
+    progress: Option<bool>,
     project: Option<String>,
 }
 
@@ -58,11 +60,47 @@ async fn count(State(app): State<App>, Auth(who): Auth, body: Option<Json<Asked>
     if asked.wait == Some(false) && matches!(begun, storage::Begun::Walking(_)) {
         return Ok((StatusCode::ACCEPTED, Json(json!({ "counting": true }))).into_response());
     }
-    let counted = begun.counted(&who).await?;
+    if asked.progress == Some(true)
+        && let storage::Begun::Walking(active) = &begun
+    {
+        let mut project = active.project.clone();
+        // A caller joining a walk gets its current project immediately.
+        project.mark_changed();
+        let updates =
+            stream::unfold((project, false, who.clone()), |(mut project, mut visible, reader)| async move {
+                while project.changed().await.is_ok() {
+                    let current = project.borrow_and_update().clone().filter(|id| reader.opens(id));
+                    if visible || current.is_some() {
+                        visible = current.is_some();
+                        return Some((json!({"counting": current}), (project, visible, reader)));
+                    }
+                }
+                visible.then(|| (json!({"counting": null}), (project, false, reader)))
+            });
+        let result = stream::once(async move {
+            match finished(&app, &who, asked.project.as_deref(), begun).await {
+                Ok(answer) => answer,
+                Err(err) => json!({"error": {"message": err.message, "kind": err.kind.name()}}),
+            }
+        });
+        let lines = updates.chain(result).map(|line| Ok::<_, std::convert::Infallible>(format!("{line}\n")));
+        return Ok(([("content-type", "application/x-ndjson")], axum::body::Body::from_stream(lines))
+            .into_response());
+    }
+    Ok(Json(finished(&app, &who, asked.project.as_deref(), begun).await?).into_response())
+}
+
+async fn finished(
+    app: &App,
+    who: &Principal,
+    project: Option<&str>,
+    begun: storage::Begun,
+) -> kernel::Result<Value> {
+    let counted = begun.counted(who).await?;
     // The answer is the count this ask was answered by, never one another ask kept since.
-    let mut answered = answer_with(&app, &who, asked.project.as_deref(), Some(counted.count)).await?;
+    let mut answered = answer_with(app, who, project, Some(counted.count)).await?;
     answered["walked"] = json!(counted.walked);
-    Ok(Json(answered).into_response())
+    Ok(answered)
 }
 
 /// The settings of the counts, each with its default.

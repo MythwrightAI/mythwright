@@ -523,6 +523,9 @@ the test program in `crates/hosting/standin`.
   program runs from its crate's folder with `CARGO_MANIFEST_DIR` set; a
   test that reads anything else cargo sets passes under `cargo test` and
   fails in the gate.
+- For the API and CLI suites, a positive `CARGO_BUILD_JOBS` caps the
+  processor count used to schedule tests unless `RUST_TEST_THREADS` is set.
+  This limits how many daemons run together in a lane with little memory.
 - On sixteen processors or more the gate runs programs side by side and
   splits a suite of more than 64 tests into processes by test name
   (`xtask/src/sharing.rs`). A test that needs another to have run first,

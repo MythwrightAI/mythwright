@@ -5,6 +5,8 @@
 
 use catalogue::storage as forms;
 use serde_json::{Value, json};
+use std::time::Duration;
+use tokio::sync::watch;
 
 use crate::args::Args;
 use crate::client::Client;
@@ -12,34 +14,108 @@ use crate::shown::{list, show, text};
 
 /// `storage [<project>] | storage count [<project>] | storage counting [--built N,N] [--fresh M] [--floor S]`.
 pub async fn storage(client: &Client, args: &Args) -> Result<(), String> {
-    match args.word(1) {
-        Some("count") => {
-            let project = args.word(2);
-            let said = client.request(&forms::count(project)).await?;
-            show(client, &said, || said_whole(&said));
-            Ok(())
-        }
-        Some("counting") => settings(client, args).await,
-        project => {
-            let mut said = client.request(&forms::shown(project)).await?;
-            // Counted first where nothing was, or what was is older than the factory says a count is fresh for.
-            let fresh = said["settings"]["fresh_minutes"].as_i64().unwrap_or(60) * 60_000;
-            let ended = said["counted"]["ended"].as_i64();
-            if ended.is_none_or(|ended| now() - ended > fresh) {
-                // A try that could not read everything keeps the last count, which is said with what was missed.
-                match client.request(&forms::count(project)).await {
-                    Ok(counted) => said = counted,
-                    // Said, never swallowed: what the try came to, then what there is to show.
-                    Err(why) => {
-                        said = client.request(&forms::shown(project)).await?;
-                        said["asked"] = json!(why);
-                    }
+    if args.word(1) == Some("counting") {
+        return settings(client, args).await;
+    }
+    let force = args.word(1) == Some("count");
+    let project = args.word(if force { 2 } else { 1 });
+    let (progress, mut current) = watch::channel(None);
+    let request = figures(client, project, force, &progress);
+    tokio::pin!(request);
+    if client.json {
+        return request.await;
+    }
+    if let Ok(result) = tokio::time::timeout(Duration::from_secs(1), &mut request).await {
+        return result;
+    }
+    eprintln!("Counting what each project takes. The first time can take a few minutes.");
+    loop {
+        tokio::select! {
+            result = &mut request => return result,
+            Ok(()) = current.changed() => {
+                if let Some(id) = current.borrow_and_update().as_ref() {
+                    eprintln!("Counting {id}.");
                 }
             }
-            show(client, &said, || said_whole(&said));
-            Ok(())
         }
     }
+}
+
+async fn figures(
+    client: &Client,
+    project: Option<&str>,
+    force: bool,
+    progress: &watch::Sender<Option<String>>,
+) -> Result<(), String> {
+    let mut previous = None;
+    if !force || !client.json {
+        let said = client.request(&forms::shown(project)).await?;
+        let fresh = said["settings"]["fresh_minutes"].as_i64().unwrap_or(60) * 60_000;
+        if let Some(ended) = said["counted"]["ended"].as_i64() {
+            let ready = !force && now() - ended <= fresh;
+            if ready || !client.json {
+                show(client, &said, || said_whole(&said));
+            }
+            if ready {
+                return Ok(());
+            }
+            previous = Some(ended);
+        }
+    }
+    let counted = if client.json {
+        client.request(&forms::count(project)).await
+    } else {
+        follow(client, project, progress).await
+    };
+    let said = match counted {
+        Ok(said) => said,
+        Err(why) if force => return Err(why),
+        Err(why) => {
+            let mut said = client.request(&forms::shown(project)).await?;
+            said["asked"] = json!(why);
+            said
+        }
+    };
+    // Inside the floor the answer can be the very figures already printed.
+    if !client.json
+        && previous.is_some()
+        && previous == said["counted"]["ended"].as_i64()
+        && said.get("asked").is_none()
+    {
+        return Ok(());
+    }
+    show(client, &said, || said_whole(&said));
+    Ok(())
+}
+
+async fn follow(
+    client: &Client,
+    project: Option<&str>,
+    progress: &watch::Sender<Option<String>>,
+) -> Result<Value, String> {
+    let mut response = client.post_stream(&forms::following(project)).await?;
+    let failed = |err: reqwest::Error| format!("Reading the count failed: {err}");
+    // A previous daemon, or a count within the floor, answers with ordinary JSON.
+    if response.headers().get("content-type").is_none_or(|kind| kind != "application/x-ndjson") {
+        return response.json().await.map_err(failed);
+    }
+    let mut line = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(failed)? {
+        for part in chunk.split_inclusive(|byte| *byte == b'\n') {
+            line.extend_from_slice(part);
+            if part.ends_with(b"\n") {
+                let said: Value = serde_json::from_slice(&line)
+                    .map_err(|err| format!("Reading the count failed: {err}"))?;
+                line.clear();
+                if let Some(why) = said["error"]["message"].as_str() {
+                    return Err(why.to_owned());
+                }
+                let Some(current) = said.get("counting") else { return Ok(said) };
+                progress.send_replace(current.as_str().map(String::from));
+            }
+        }
+    }
+    Err("The connection ended before the count arrived. Ask again.".to_owned())
 }
 
 async fn settings(client: &Client, args: &Args) -> Result<(), String> {
