@@ -220,7 +220,7 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> 
         };
         let thread: Vec<Value> = thread
             .iter()
-            .map(|line| json!({ "who": line.who, "actor": line.actor, "words": line.words, "ts": line.ts, "topic": line.topic }))
+            .map(|line| json!({ "seq": line.seq, "who": line.who, "actor": line.actor, "words": line.words, "ts": line.ts, "topic": line.topic }))
             .collect();
         let mut card = json!({
             "id": item.id, "title": item.title, "status": item.status, "assignee": item.assignee,
@@ -267,6 +267,7 @@ fn pressing_of(
         labels: item.labels.clone(),
         assignee: item.assignee.clone(),
         worked: kernel::parts::worked(lines),
+        columns: Vec::new(),
     }
 }
 
@@ -348,8 +349,9 @@ pub async fn press(
         .map_err(Error::invalid)?;
     let reason = body.get("reason").and_then(Value::as_str).unwrap_or_default();
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
-    let done = kernel::parts::press(cards, &pressing_of(who, &item, &lines, Some(verdict), reason))
-        .map_err(Error::invalid)?;
+    let columns = studio.board.columns(&item.project).await?;
+    let pressing = Pressing { columns, ..pressing_of(who, &item, &lines, Some(verdict), reason) };
+    let done = kernel::parts::press(cards, &pressing).map_err(Error::invalid)?;
     let did = match &done {
         Done::Moved { to, said } => {
             let said = Some(said.as_str()).filter(|said| !said.is_empty());
@@ -366,6 +368,12 @@ pub async fn press(
             studio.board.move_said(card, to, moving, who, actor).await?;
             json!({ "moved": to, "said": said, "given": give })
         }
+        // Failed where it stands: nothing moves, and it is kept as failed with why all the same.
+        Done::Failed { said } => {
+            let words = studio::Approval { words: said, seen: &item };
+            studio.board.fail(card, who, Some(actor), &words).await?;
+            json!({ "failed": true, "stays": item.status, "said": Some(said).filter(|said| !said.is_empty()) })
+        }
         Done::Passed { then } => {
             // Approved by whoever passed it, as a review that passes says
             // it (a line of its history), in the write of what follows:
@@ -373,6 +381,11 @@ pub async fn press(
             // is approved for what was seen of it, or not at all.
             let approval = studio::Approval { words: "", seen: &item };
             match then {
+                // Where passed ones go already, nothing follows.
+                Then::Move(to) if *to == item.status => {
+                    studio.board.approve(card, who, Some(actor), &approval).await?;
+                    json!({ "approved": true })
+                }
                 Then::Nothing => {
                     studio.board.approve(card, who, Some(actor), &approval).await?;
                     json!({ "approved": true })

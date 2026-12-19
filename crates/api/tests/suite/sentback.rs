@@ -157,8 +157,7 @@ async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_sent_back_onc
         (&is["status"], &is["more"]["rounds"], &is["given"]),
         (&json!("review"), &json!(2), &json!(1))
     );
-    let line =
-        "Ada moved it from review to doing, saying: Check the empty cart first., giving it more rounds: 1";
+    let line = "Ada moved it from review to doing with 1 more round, saying: Check the empty cart first.";
     history(&rig, &id, line).await;
 }
 

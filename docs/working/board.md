@@ -613,8 +613,9 @@ reviews, segments and its tables) is in `fleet.md`.
   of whoever approves still asks about it, what that line's part says follows; else it stays. An agent approves no work
   of its own by it.
 - **History says one act in one line** (`kernel::worded`, `did` on `board.item.moved`): "Ada approved it, and it went to
-  done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. A move by
-  hand is a move. `card.approved` and `card.finished` are kept beside it, and left out where a history is listed for
+  done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. Approved
+  with nothing to follow, it says where that leaves the card ("and it stays in review"); given more rounds, how many
+  ("with 1 more round"). A move by hand is a move. `card.approved` and `card.finished` are kept beside it, and left out where a history is listed for
   somebody to read (`worded::said_beside`; `saidBeside` in the classic client's `src/journey.ts`).
 - Something new in the client that moves a card for what a stage does
   reads the row the same way (`crates/api/tests/suite/sentback.rs`,

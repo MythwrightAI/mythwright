@@ -204,6 +204,18 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "its project")
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
+        .maybe("stays", String, "the column it stays in, where the approval had nothing to follow it")
+        .maybe(crate::fieldsaid::KEY, Object, carried),
+        EventSpec::new(
+            "card.failed",
+            "Somebody failed a card where a told line lists it, and it stays where it stands: it was in the column \
+             failed cards go to already, or before it. One that is moved by it says so in `board.item.moved`.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("by", String, "who failed it, by name")
+        .field("words", String, "what is wrong, as they said it; nothing where nothing was said")
+        .field("stays", String, "the column it stands in")
         .maybe(crate::fieldsaid::KEY, Object, carried),
         card(
             "board.item.blocked",

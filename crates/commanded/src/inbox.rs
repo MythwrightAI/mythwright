@@ -115,6 +115,12 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             let done = client.post(&path, json!({ "verdict": verdict, "reason": reason })).await?;
             show(client, &done, || match done["did"]["moved"].as_str() {
                 Some(to) => format!("{card} {verdict}ed: moved to {to}"),
+                None if done["did"]["failed"] == true => {
+                    format!(
+                        "{card} failed: it stays in {}, with why in its history",
+                        text(&done["did"], "stays")
+                    )
+                }
                 None => format!("{card} passed: that is said on it"),
             });
         }

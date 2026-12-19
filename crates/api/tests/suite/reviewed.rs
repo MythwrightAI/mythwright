@@ -171,7 +171,7 @@ async fn a_card_a_told_line_lists_is_passed_or_failed_from_it_and_failed_is_work
     assert_eq!(crate::fleets::card(rig, &shelf).await["status"], "done");
     let passed = press(rig, &rig.token, &mine, 3, &label, "pass", "Looks right.").await;
     assert_eq!(passed.0, StatusCode::OK, "{}", passed.1);
-    history(rig, &label, "Ada approved it").await;
+    history(rig, &label, "Ada approved it, and it stays in staging").await;
     assert_eq!(crate::fleets::card(rig, &label).await["status"], "staging");
     let kept = rig.read(&format!("/api/records/{label}/history")).await;
     let said: Vec<&Value> = kept["history"]
