@@ -228,7 +228,7 @@ fn a_card_comes_into_a_column_or_past_it_only_with_what_its_row_requires_written
     ];
     for (requires, (from, to, closed), refused) in cases {
         let crossing = Crossing { closed_as: *closed, ..moving(&columns, *from, to) };
-        let said = lacks(&[details(requires)], &crossing, "mw", &held);
+        let said = lacks(&[details(requires)], &crossing, "mw", &held).map(|lacked| lacked.told);
         match refused {
             None => assert_eq!(said, None, "{requires:?} {from:?} to {to}"),
             Some(words) => {
@@ -262,16 +262,37 @@ fn what_is_not_written_is_refused_with_what_to_do_and_in_the_rows_words_where_it
     let because = Guard { because: "whoever works it goes by what it says".into(), ..details(&["size"]) };
     let moved = moving(&columns, Some("backlog"), "queued");
     assert_eq!(
-        lacks(std::slice::from_ref(&because), &moved, "mw", &held).unwrap(),
+        lacks(std::slice::from_ref(&because), &moved, "mw", &held).unwrap().told,
         "shop-1 does not come into queued yet: its `size` is not written: whoever works it goes by what it says. Write \
          that on the card, then move it again. From the command line: `mw board set shop-1 size=<words>`."
     );
     let added = Crossing { card: "A new card", ..moving(&columns, None, "queued") };
     assert!(
-        lacks(&[because], &added, "mw", &held).unwrap().ends_with(
+        lacks(&[because], &added, "mw", &held).unwrap().told.ends_with(
             "Say it as the card is added, or add the card to an earlier column until it is written."
         )
     );
     let own = Guard { refused: "{card} first wants {missing}.".into(), ..details(&["size"]) };
-    assert_eq!(lacks(&[own], &moved, "mw", &held).unwrap(), "shop-1 first wants its `size` is not written.");
+    assert_eq!(
+        lacks(&[own], &moved, "mw", &held).unwrap().told,
+        "shop-1 first wants its `size` is not written."
+    );
+}
+
+#[test]
+fn what_a_card_is_refused_for_is_kept_on_it_by_who_moved_it_and_where_it_stays_unless_its_row_keeps_none() {
+    let columns = columns();
+    let because = Guard { because: "whoever works it goes by what it says".into(), ..details(&["size"]) };
+    let kept = |guard: Guard, from| {
+        lacks(&[guard], &moving(&columns, from, "queued"), "mw", &held).expect("it is refused").kept
+    };
+    assert_eq!(
+        kept(because, Some("backlog")).as_deref(),
+        Some(
+            "{who} moved it to queued, and it stays in backlog: its `size` is not written (whoever works it goes by \
+             what it says). Write that on the card, then move it again."
+        )
+    );
+    assert_eq!(kept(details(&["size"]), None), None, "there is no card yet to keep it on");
+    assert_eq!(kept(Guard { unsaid: true, ..details(&["size"]) }, Some("backlog")), None);
 }

@@ -536,13 +536,16 @@ reviews, segments and its tables) is in `fleet.md`.
   least length (`body:40`, `work::guarded::Required`). It is asked first, of everybody, with no way past but a
   closing in `closes` (`lacks`). A row with `requires` and neither a `stage` nor a `who` is no gate (`gates`):
   it refuses nothing else, and the conductor starts no checker for it.
+- What a card lacks is told to whoever moved it and kept among the card's comments, said by the factory
+  (`Board::keep_refused`): who moved it, where it stays and what is missing. It is said once until something is said
+  on the card or it moves. A row with `unsaid` on keeps none, and a card refused as it is added has nowhere to keep it.
 - What is read is the card as the move would leave it: a change and a move in one request are asked together
   (`may_move`, over `Changes::cells`), so details may be written with the move.
 - What moves cards by itself meets the same refusal. A card freed stays, with why in its history
   (`board.item.stays`); `build.start` moves the others and says which were `refused`; a blueprint's step fails
   with the sentence. Merge fixes, plans and milestones write a body of their own.
 - `std/fleet` lays in what its `segments` says as it is first made. Only `std/project`'s fleet row hands it one
-  (`tables::first_requires`), so a fleet applied again, and every project there was, keeps the rows it has.
+  (`tables::first_segments`), so a fleet applied again, and every project there was, keeps the rows it has.
 - It is safety, not policy: the cells are the row's, read at every move,
   and the refusal is the row's `refused` with its holes filled. It is
   asked in the move's turn (`moved_here`), in `may_move` before a change

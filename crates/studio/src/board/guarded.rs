@@ -13,11 +13,12 @@
 use ::typed::guards;
 use ::typed::models::GUARD;
 use kernel::guarded::{Crossing, Guard, Let, Mover, lacks, passes};
-use kernel::{Error, Principal, Result};
+use kernel::{Error, Principal, Result, Source};
 use serde_json::{Map, Value, json};
 
 use super::{Board, Through, columns_of};
 use crate::collections::Collection;
+use crate::records::COMMENTED;
 
 /// A move as the guards read it: the card, where from (nothing for one added), where to, and why it is closed.
 pub(crate) struct Move<'a> {
@@ -108,14 +109,47 @@ impl Board {
             closed_as: moving.closed_as,
         };
         let written = |field: &str| guards::written(field, moving.holds, &board.fields);
-        if let Some(refused) = lacks(&rows, &crossing, brand::CLI, &written) {
-            return Err(Error::invalid(refused));
+        if let Some(lacked) = lacks(&rows, &crossing, brand::CLI, &written) {
+            if let Some(kept) = lacked.kept {
+                let who = through.map(|through| through.behaviour.as_str()).filter(|name| !name.is_empty());
+                let words = kept.replace("{who}", who.unwrap_or(&by.name));
+                self.keep_refused(&board.project, moving.card, &words).await;
+            }
+            return Err(Error::invalid(lacked.told));
         }
         passes(&rows, crossing, &mover, brand::CLI).map_err(Error::denied)
     }
 }
 
+/// How many of the last things said and moved in a project are looked through for what was last kept on a card.
+const LATELY: usize = 200;
+/// What says a card was refused for what is not written on it, as its line names it.
+const BY: &str = "the board's rows";
+
 impl Board {
+    /// Keeps on the card why it was not let in, as something the factory says in its comments (card 1669): whoever
+    /// moved it was told, and whoever opens the card later reads it there. Refused again with nothing said on it and
+    /// nowhere moved since, it is not said twice. A card refused is refused whether or not this is kept.
+    async fn keep_refused(&self, project: &str, card: &str, words: &str) {
+        let journal = self.journal.of(Some(project));
+        let lately = journal::EventQuery {
+            topics: format!("{COMMENTED},board.item.moved"),
+            newest_first: true,
+            limit: LATELY,
+            ..Default::default()
+        };
+        let before = journal.read(lately).await.unwrap_or_default();
+        let last = before.iter().find(|event| event.data["id"] == card);
+        if last.is_some_and(|event| event.topic == COMMENTED && event.data["body"] == words) {
+            return;
+        }
+        let data = json!({
+            "id": card, "project": project, "collection": super::BOARD, "body": words, "by": "system",
+            "through": BY,
+        });
+        let _ = journal.emit(COMMENTED, Source::actor("system"), data).await;
+    }
+
     /// Whether a step's word that it went through a stage's list is taken: it is one of the blueprints the daemon
     /// said go through one ([`Board::lists_gone_through_by`]).
     pub(crate) fn goes_through(&self, through: &Through) -> bool {

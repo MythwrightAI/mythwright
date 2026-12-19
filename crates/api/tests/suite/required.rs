@@ -167,3 +167,51 @@ async fn returning_to_ready_requires_details_even_after_work_started() {
     }
     assert_eq!(patch(json!({"status":"ready","body":LONG})).await.0, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn why_a_card_was_not_let_in_is_kept_among_its_comments_once_until_something_is_said_or_its_row_keeps_none()
+ {
+    let rig = &shop(Some(details())).await;
+    let id = add(rig, "Fix the cart", "").await;
+    let kept = async || {
+        let read = rig.read(&format!("/api/records/{id}/history")).await;
+        let lines = read["history"].as_array().unwrap().clone();
+        lines.into_iter().filter(|line| line["topic"] == "record.commented").collect::<Vec<_>>()
+    };
+    let refuse = async || {
+        assert_eq!(
+            change(rig, &rig.token, &id, json!({ "status": "ready" })).await.0,
+            StatusCode::BAD_REQUEST
+        );
+    };
+    refuse().await;
+    let words = "Ada moved it to ready, and it stays in draft: its details are not written. Write that on the card, \
+                 then move it again.";
+    let said = format!("Shop conductor said: {words}");
+    crate::lanes::history(rig, &id, &said).await;
+    let first = kept().await;
+    assert_eq!((first.len(), &first[0]["data"]["body"]), (1, &json!(words)), "{first:?}");
+    assert_eq!(first[0]["actor"], "system", "the factory says it, and not whoever moved it: {first:?}");
+    // Moved again as it is, it is refused and not said twice; once somebody spoke on it, it is said again.
+    refuse().await;
+    rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "Which cart?" })).await;
+    crate::lanes::history(rig, &id, "Ada said: Which cart?").await;
+    assert_eq!(kept().await.len(), 2);
+    refuse().await;
+    crate::lanes::history_with(rig, &id, &said, 2).await;
+    // A row that keeps none tells whoever moved it, and leaves the card's comments alone.
+    let rows = rig.read("/api/collections/shop/segments/records").await;
+    let row =
+        rows["records"].as_array().unwrap().iter().find(|row| row["data"]["title"] == "Details").unwrap();
+    let path = format!("/api/records/{}", row["id"].as_str().unwrap());
+    let (status, answer) =
+        rig.call(Method::PATCH, &path, Some(&rig.token), Some(json!({ "fields": { "unsaid": true } }))).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "The blue one." })).await;
+    crate::lanes::history(rig, &id, "Ada said: The blue one.").await;
+    let before = kept().await.len();
+    refuse().await;
+    rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "Done?" })).await;
+    crate::lanes::history(rig, &id, "Ada said: Done?").await;
+    assert_eq!(kept().await.len(), before + 1, "{:?}", kept().await);
+}

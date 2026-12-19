@@ -308,11 +308,15 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     stops(steps, "another", &named("nor"), true)?;
     let channel = steps.about("channel");
     let by_hand = stages.or("/gathered/merged_by_hand", Value::Null);
-    // The board alone reads finish_parts. Carrying even its empty default
-    // through every step of every round costs a copy for each (card 1661).
+    // The board alone reads finish_parts and unsaid. Carrying even their empty defaults
+    // through every step of every round costs a copy for each (cards 1661, 1669).
     let mut laid = list(&segments, "/rows");
     laid.retain_mut(|row| {
-        let finish = row.as_object_mut().and_then(|cells| cells.remove("finish_parts"));
+        let cells = row.as_object_mut();
+        let finish = cells.and_then(|cells| {
+            cells.remove("unsaid");
+            cells.remove("finish_parts")
+        });
         finish.is_none_or(|kind| shown(&kind).is_empty()) || !shown(&row["stage"]).is_empty()
     });
     steps.in_turn(staged.len(), |steps, nth| {
