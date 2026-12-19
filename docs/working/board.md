@@ -314,7 +314,8 @@ reviews, segments and its tables) is in `fleet.md`.
   `give` of `board.move`, *Send back* in the drawer where its rounds are
   used up, and a person's Fail of a card a message lists, `told::press`
   over `Board::rounds_lacked`: as many as it lacks to go round once more;
-  an agent's Fail gives none). The board
+  an agent's Fail gives none). Only a person may give more rounds. The board refuses a positive
+  `give` from an agent or a step carrying an agent's decision, before writing any accompanying edit. The board
   writes, in the move's write, how many it was given all told and the
   words it was last sent back with (`given`, `sent`: model fields only
   the board writes, `work::cards::sending`, with cases); a give-move that

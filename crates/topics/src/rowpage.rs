@@ -98,7 +98,8 @@ impl Topics {
         by.require("records:write")?;
         paged_field(field)?;
         writes_row(table, by)?;
-        match rooms.send(&record.id, PAGE, (room, client), version, steps) {
+        let saved = record.data.get(PAGE).and_then(Value::as_str).unwrap_or_default();
+        match rooms.send(&record.id, PAGE, saved, (room, client), version, steps) {
             Ok((now, taken)) => {
                 let mut said = about_row(table, record);
                 said["field"] = json!(PAGE);

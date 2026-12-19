@@ -288,3 +288,21 @@ async fn a_card_approved_or_sent_back_by_a_person_where_a_stage_reviews_says_so_
         "{kept:?}"
     );
 }
+
+#[tokio::test]
+async fn an_agent_cannot_give_extra_rounds_with_a_board_move() {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let agent = crate::outsideworkers::joined(&rig, "scout").await;
+    let path = format!("/api/board/items/{id}");
+    let body = json!({"status":"review", "give":"1", "title":"Changed"});
+    let (status, answer) = rig.call(reqwest::Method::PATCH, &path, Some(&agent), Some(body)).await;
+    assert_eq!(status, reqwest::StatusCode::FORBIDDEN, "{answer}");
+    let unchanged = card(&rig, &id).await;
+    assert_eq!(unchanged["title"], "Add a cart");
+    assert_eq!(unchanged["status"], "draft");
+    let body = json!({"status":"review", "give":0});
+    let (status, answer) = rig.call(reqwest::Method::PATCH, &path, Some(&agent), Some(body)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+}

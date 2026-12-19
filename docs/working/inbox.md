@@ -747,8 +747,8 @@ member views. Channels themselves are in `docs/working/channels.md`.
   nobody was heard from for a minute, it is made afresh from what is kept.
   A page that went without saying so (its browser closed at once) is
   counted in it for that minute: what it would bring is waited for two
-  seconds (`BROUGHT_WITHIN_MS`), and then the room is made afresh. A room
-  with steps not yet saved stays while anybody is counted in it. A page
+  seconds (`BROUGHT_WITHIN_MS`), and then the room is made afresh. Steps sent before the rewrite
+  do not show that anyone is still there. Steps sent after the rewrite keep the room and its unsaved edits. A page
   in a room made afresh joins it as any page does whose room is gone.
   `pagerewritten.mjs` checks it.
   Who is here, and where their cursors and selections are, is said

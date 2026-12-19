@@ -150,3 +150,20 @@ async fn a_new_project_comes_with_the_row_that_asks_for_details_and_it_is_change
     assert_eq!(status, StatusCode::OK);
     assert_eq!(change(rig, &rig.token, &id, json!({ "status": "ready" })).await.0, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn returning_to_ready_requires_details_even_after_work_started() {
+    let rig = &shop(None).await;
+    let id = add(rig, "Fix the cart", "").await;
+    let patch = async |body| change(rig, &rig.token, &id, body).await;
+    assert_eq!(patch(json!({"status":"doing"})).await.0, StatusCode::OK);
+    add_row(rig, "segments", details()).await;
+    for from in ["doing", "review"] {
+        assert_eq!(patch(json!({"status":from})).await.0, StatusCode::OK);
+        let (status, why) = patch(json!({"status":"ready"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{why}");
+        assert!(why.contains("details are not written"), "{why}");
+        assert_eq!(card(rig, &id).await["status"], from);
+    }
+    assert_eq!(patch(json!({"status":"ready","body":LONG})).await.0, StatusCode::OK);
+}

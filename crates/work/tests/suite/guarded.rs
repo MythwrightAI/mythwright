@@ -215,7 +215,9 @@ fn a_card_comes_into_a_column_or_past_it_only_with_what_its_row_requires_written
         // Closed for a reason the row lets past, and any move that does not come there, ask for nothing.
         (&["size"], (Some("backlog"), "shipped", Some("duplicate")), None),
         (&["size"], (Some("backlog"), "shipped", Some("completed")), Some("its `size` is not written")),
-        (&["size"], (Some("worked"), "queued", None), None),
+        (&["size"], (Some("worked"), "queued", None), Some("its `size` is not written")),
+        (&["size"], (Some("worked"), "backlog", None), None),
+        (&["size"], (Some("queued"), "queued", None), None),
         (&["size"], (Some("queued"), "worked", None), None),
         (&["size"], (None, "backlog", None), None),
         (

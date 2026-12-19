@@ -285,17 +285,18 @@ pub async fn approve(
     studio: &Studio,
     (who, actor): (&Principal, &str),
     card: &str,
-    pass: Option<&str>,
+    pass: impl AsyncFnOnce(&studio::Item) -> Result<Option<String>>,
 ) -> Result<Value> {
     who.require("board:write")?;
     let item = readable(studio, who, card).await?;
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
-    if let Some(to) = pass {
+    // Route the very card the guarded write checks, even if it moves during lookup (card 1670).
+    if let Some(to) = pass(&item).await? {
         let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
         kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
             .map_err(Error::invalid)?;
         let approval = studio::Approval { words: "", seen: &item };
-        let card = studio.board.move_approved(card, to, who, actor, &approval).await?;
+        let card = studio.board.move_approved(card, &to, who, actor, &approval).await?;
         return Ok(
             json!({ "card": studio.board.seen_one(card, who).await?, "verdict": "pass", "did": { "approved": true, "moved": to } }),
         );
@@ -304,7 +305,7 @@ pub async fn approve(
         for line in studio.channels.inbox.list(who, false).await? {
             let told = Told { first: line.created, last: line.raised };
             let parts = kernel::parts::of(line.parts.as_ref().unwrap_or(&Value::Null));
-            let asks = parts.iter().position(|part| match part {
+            let asks = parts.iter().find(|part| match part {
                 Part::Cards(cards) if cards.project == item.project => {
                     let kept = cards.kept.as_ref().is_none_or(|kept| kept.contains(&item.id));
                     let decided = cards.decided(&lines, &item.status, told);
@@ -312,9 +313,9 @@ pub async fn approve(
                 }
                 _ => false,
             });
-            if let Some(at) = asks {
+            if let Some(Part::Cards(cards)) = asks {
                 let pass = json!({ "verdict": "pass" });
-                return press(studio, (who, actor), (&line.id, at + 1, card), &pass).await;
+                return press_seen(studio, (who, actor), cards, item, &pass).await;
             }
         }
     }
@@ -351,6 +352,17 @@ pub async fn press(
     // words it always is; only somebody who may is told of the card.
     who.require("board:write")?;
     let item = readable(studio, who, card).await?;
+    press_seen(studio, (who, actor), cards, item, body).await
+}
+
+async fn press_seen(
+    studio: &Studio,
+    (who, actor): (&Principal, &str),
+    cards: &Cards,
+    item: studio::Item,
+    body: &Value,
+) -> Result<Value> {
+    let card = item.id.as_str();
     if item.project != cards.project {
         return Err(Error::not_found(format!("`{card}` is not a card of `{}`", cards.project)));
     }

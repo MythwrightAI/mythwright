@@ -691,7 +691,8 @@ impl Topics {
         let (table, _) = self.studio.collections.record(&record.id).await?;
         table.may_change(by)?;
         let field = live_field(field)?;
-        match rooms.send(&record.id, field, (room, client), version, steps) {
+        let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
+        match rooms.send(&record.id, field, saved, (room, client), version, steps) {
             Ok((now, taken)) => {
                 // Which sub-pages' blocks these steps took out, for the note that says so and the mark (card 905, B1).
                 if field == "body" && !took_out.is_empty() {
