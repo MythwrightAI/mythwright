@@ -895,8 +895,10 @@ characters after a colon where there is one.
 mw record add shop segments title=Details guards=ready requires=body:40
 ```
 
-- A move or an add into that column, or past it, is refused at once, with
-  what is missing and how to write it. Nothing takes the card meanwhile.
+- A card needs those fields when added there or beyond, moved forward
+  to or past the column, or sent back into it. A reviewer sending a card
+  back to Ready can supply missing details with the move. Otherwise the
+  card stays where it was, with a message saying what to write.
 - It holds for everybody: a person, an agent, a key and a blueprint's
   step. Nobody in `who` is let by it.
 - A closing the row's `closes` names asks for nothing, so a duplicate is

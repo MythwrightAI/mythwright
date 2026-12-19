@@ -484,3 +484,22 @@ async fn a_line_without_a_cards_part_refuses_a_batch() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{why}");
     assert!(why.contains("lists no cards"), "{why}");
 }
+
+#[tokio::test]
+async fn approval_cannot_follow_a_route_chosen_before_a_send_back() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    let studio = &rig.node().app.studio;
+    let who = studio.identity.authenticate(&rig.token).await.unwrap();
+    let card = rig.send("/api/board/shop/items", json!({"title":"Cart","status":"review"})).await;
+    let id = card["id"].as_str().unwrap();
+    let pass = async |seen: &studio::Item| {
+        assert_eq!(seen.status, "review");
+        move_card(&rig, id, "doing", Some("Fix the tax")).await;
+        Ok(Some("done".to_string()))
+    };
+    let result = told::approve(studio, (&who, &who.actor()), id, pass).await;
+    assert_eq!(result.unwrap_err().kind, kernel::ErrorKind::Conflict);
+    assert_eq!(studio.board.get(id).await.unwrap().status, "doing");
+}

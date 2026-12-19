@@ -25,6 +25,16 @@ pub struct Moving<'a> {
     pub closing: Option<&'a Closing>,
 }
 
+// Check before a combined edit and move, and again at the write all doors use (card 1696).
+fn may_give(by: &Principal, give: u64, through: Option<&Through>) -> Result<()> {
+    if give > 0
+        && (by.kind != kernel::PrincipalKind::User || through.is_some_and(|step| step.decided.is_some()))
+    {
+        return Err(Error::denied("Only a person may give a card more rounds. Move it without `give`."));
+    }
+    Ok(())
+}
+
 impl Board {
     /// Moves a card to a column, to the bottom unless `before` names the
     /// card it should sit above.
@@ -98,9 +108,10 @@ impl Board {
         status: &str,
         by: &Principal,
         said: Option<&str>,
-        (closing, changes): (Option<&Closing>, &super::Changes),
+        (closing, changes, give): (Option<&Closing>, &super::Changes, u64),
     ) -> Result<()> {
         by.require("board:write")?;
+        may_give(by, give, None)?;
         let (board, record) = self.card(id).await?;
         check_status(&columns_of(&board), status)?;
         self.collections.steered(&board, by).await?;
@@ -153,6 +164,7 @@ impl Board {
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
     ) -> Result<(Item, String)> {
         by.require("board:write")?;
+        may_give(by, give, through)?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
         if let Some(approval) = approved {

@@ -25,9 +25,9 @@
 //! **Rewritten by another door** while the room stands: the room remembers the text the page was kept as when it last
 //! knew (`kept`), and one that joins a room whose page is kept as another is handed the room only where somebody is in
 //! it to put the two together (card 1687). Nobody heard from lately, the room is made afresh from what is kept. Somebody
-//! counted in it and everything in it saved, what they would bring is waited for a moment ([`BROUGHT_WITHIN_MS`]), and
-//! the room is made afresh where nothing came: they went without saying so. A room with steps not yet saved is never let
-//! go of while somebody is counted in it. One made afresh has another name: a page still in the one before is told to
+//! counted in it has a moment to bring the rewrite ([`BROUGHT_WITHIN_MS`]). Steps sent before the rewrite say
+//! nothing about whether that page is still open. A room made afresh has another name:
+//! a page still in the one before is told to
 //! join afresh as it next sends, and saves what it shows first.
 //!
 //! **Who is here** (`topic.live.here`) is never kept: each page says where its
@@ -123,6 +123,8 @@ struct Room {
     base: String,
     /// The text the page was kept as when the room last knew: another kept now was written by another door.
     kept: String,
+    /// A rewrite already on disk when an editor sent steps, even before another page joined.
+    rewrite: Option<String>,
     /// The document `base` is, where the page that saved it said it was not what its text is read as: what a page that
     /// joins goes from.
     doc: Option<Value>,
@@ -192,13 +194,14 @@ impl Rooms {
         });
         let mut rooms = locked(&self.rooms);
         let at = (topic.to_string(), field.to_string());
-        if let Some(room) = rooms.get(&at).filter(|room| room.kept.trim_end() != saved.trim_end()) {
-            match (others, room.version == room.based) {
-                (true, true) if !waited => return None,
-                // What they typed, or put into it of what was written: theirs to save.
-                (true, false) => {}
-                _ => drop(rooms.remove(&at)),
+        let text = saved.trim_end();
+        if rooms.get(&at).is_some_and(|room| {
+            room.kept.trim_end() != text && (!others || room.rewrite.as_deref() != Some(text))
+        }) {
+            if others && !waited {
+                return None;
             }
+            rooms.remove(&at);
         }
         let room = rooms.entry(at).or_insert_with(|| Room {
             name: format!(
@@ -232,6 +235,7 @@ impl Rooms {
         &self,
         topic: &str,
         field: &str,
+        saved: &str,
         (name, client): (&str, &str),
         version: u64,
         steps: Vec<Value>,
@@ -259,6 +263,11 @@ impl Rooms {
             .enumerate()
             .map(|(at, step)| Stepped { version: version + at as u64 + 1, step, client: client.to_string() })
             .collect();
+        // An empty catch-up request says nothing about whether the editor has brought the rewrite.
+        if !taken.is_empty() {
+            let text = saved.trim_end();
+            room.rewrite = (room.kept.trim_end() != text).then(|| text.to_string());
+        }
         room.version += taken.len() as u64;
         room.steps.extend(taken.iter().cloned());
         self.stirred.notify_waiters();
@@ -284,6 +293,7 @@ impl Rooms {
         }
         room.base = text.to_string();
         room.kept = kept.to_string();
+        room.rewrite = None;
         room.doc = doc.cloned();
         room.based = version;
         // Those before it are kept a while for a page behind, which is handed them as any page behind is.

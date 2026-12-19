@@ -226,7 +226,12 @@ pub fn lacks(
     cli: &str,
     written: &dyn Fn(&str) -> Option<Written>,
 ) -> Option<String> {
-    for guard in guards.iter().filter(|guard| guard.crossed(crossing) && !guard.closed(crossing)) {
+    for guard in guards {
+        // A send-back enters the column again. It needs the fields, without running a forward gate in reverse.
+        let enters = crossing.to == guard.column && crossing.from != Some(crossing.to);
+        if guard.requires.is_empty() || guard.closed(crossing) || !(enters || guard.crossed(crossing)) {
+            continue;
+        }
         // The first field that is short is the one the card is told how to write.
         let mut short = None;
         let mut missing = Vec::new();

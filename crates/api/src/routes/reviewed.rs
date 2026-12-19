@@ -36,8 +36,8 @@ async fn approve(
     Said { who, actor }: Said,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    let pass = super::routed::passes_to(&app, &id, &who).await?;
-    Ok(Json(told::approve(&app.studio, (&who, &actor), &id, pass.as_deref()).await?))
+    let pass = async |card: &studio::Item| super::routed::passes_to(&app, card, &who).await;
+    Ok(Json(told::approve(&app.studio, (&who, &actor), &id, pass).await?))
 }
 
 async fn press(

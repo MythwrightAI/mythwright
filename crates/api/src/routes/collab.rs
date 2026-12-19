@@ -585,7 +585,7 @@ async fn item_change(
             })?;
             // Why it is closed goes with the move to the last column, in its write (`typed::closing`).
             let closing = typed::closing::Closing::taken(&mut changes.more);
-            let with = (Some(&closing), &changes);
+            let with = (Some(&closing), &changes, give);
             app.studio.board.may_move(&id, status, &who, Some(&actor), with).await?;
             Some((status, give, closing))
         }

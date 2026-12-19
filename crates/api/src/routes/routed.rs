@@ -196,10 +196,9 @@ async fn row_of(
 /// where no such stage has its column, or it hands them nowhere.
 pub(super) async fn passes_to(
     app: &App,
-    card: &str,
+    card: &studio::Item,
     who: &kernel::Principal,
 ) -> Result<Option<String>, Error> {
-    let card = app.studio.board.get(card).await?;
     if !who.can("records:read") {
         return Ok(None);
     }

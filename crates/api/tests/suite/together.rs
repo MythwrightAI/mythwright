@@ -505,13 +505,38 @@ async fn what_somebody_still_in_a_page_brings_or_typed_is_handed_to_whoever_join
         assert_eq!(taken, json!({ "taken": true, "version": 1 }));
     };
     tokio::join!(next, brings);
-    // Typed by Ada and not saved yet as it is rewritten again: nobody's joining takes it away, nor waits.
+    // Unsaved typing survives a second rewrite when Ada's page responds to it.
     posted(&rig, &format!("{live}/steps"), sent(1, vec![step("x", 1)])).await;
     written(&rig, &page, "Now Old. And more.").await;
+    let taken = posted(&rig, &format!("{live}/steps"), sent(2, vec![step(" And more.", 10)])).await;
     let joined = posted(&rig, &live, joins("c-nell")).await;
-    assert_eq!(
-        (joined["room"].clone(), joined_text(&joined)),
-        (room.clone(), "xNow Old.".to_string()),
-        "{joined}"
-    );
+    assert_eq!(taken["taken"], true);
+    assert_eq!(joined["room"], room);
+    assert_eq!(joined_text(&joined), "xNow Old. And more.");
+}
+
+#[tokio::test]
+async fn reopening_before_presence_expires_ignores_steps_left_before_a_rewrite() {
+    let (rig, clock) = clocked("abandoned").await;
+    let page = id(&rig.send("/api/pages", json!({"title":"Left","body":"Old."})).await);
+    let live = format!("/api/pages/{page}/live");
+    let joins = |client: &str| json!({"client":client,"field":"body"});
+    let room = posted(&rig, &live, joins("ada")).await["room"].clone();
+    posted(&rig, &format!("{live}/here"), json!({"client":"ada","field":"body","version":0})).await;
+    let sent = json!({"client":"ada","field":"body","room":room,"version":0,"steps":[step("x",1)]});
+    assert_eq!(posted(&rig, &format!("{live}/steps"), sent).await["taken"], true);
+    written(&rig, &page, "New.").await;
+    let sleeps = clock.sleep_count();
+    let next = posted(&rig, &live, joins("grace"));
+    tokio::pin!(next);
+    let next = tokio::select! {
+        joined = &mut next => joined,
+        () = clock.sleeps_started(sleeps + 1) => {
+            clock.advance(Duration::from_millis(topics::live::BROUGHT_WITHIN_MS as u64 + 1));
+            next.await
+        }
+    };
+    assert_eq!(next["base"], "New.", "{next}");
+    assert_eq!(next["steps"], json!([]));
+    assert_ne!(next["room"], room);
 }
