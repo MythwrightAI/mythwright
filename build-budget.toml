@@ -636,25 +636,31 @@ crate_peak_mb = 4500
 # their events a turn), kept from the turns' events by `requested`. A plain card came
 # to 239 events, 68 stored, 648 done and 218 writes; one with a command to 243 and 70;
 # the council's to 95 stored and 928 done; the reviewed card to 239, 68 and 219.
-plain_events = 243
-plain_stored = 70
+# Raised on 2026-12-18 (card 1700) for what happened to a card's code, each thing a line of its history: its branch made,
+# its work committed and where it landed (`api::coded`), three events and their lines, with where the project's branches
+# stand kept in the same write. In two runs a plain card came to 245 events, 74 stored, 686 and 691 done and 225 writes;
+# one with a command to 249, 76, 698 to 701 and 229; the council's to 101 stored, 966 done and 311 writes; the reviewed
+# card to 245, 74, 686, 226 and 1080 frames. What is done moves by a few with whether two moves of a branch are
+# heard as one, so each has room for that.
+plain_events = 250
+plain_stored = 76
 plain_instances = 9
 plain_runs = 27
-plain_done = 665
-plain_writes = 222
-plain_commits = 222
+plain_done = 710
+plain_writes = 232
+plain_commits = 232
 plain_frames = 1041
 plain_decided = 30820
-command_events = 248
-command_stored = 72
+command_events = 254
+command_stored = 78
 command_instances = 11
 command_runs = 29
 # Raised on 2026-12-16 for the columns a gate guards: every move of a card reads its project's `segments` rows
 # for the columns they guard (`studio::board::guarded`), three pieces of work a move. A card with a row laid
 # into its round came to 677 done where the same card came to 665 before; the room above it is kept as it was.
-command_done = 681
-command_writes = 225
-command_commits = 225
+command_done = 722
+command_writes = 236
+command_commits = 236
 # Raised from 1036 to 1108 on 2026-12-17: the test failed 17 of 120 runs crowded (four at once on two processors)
 # at release 9e3b4eefd on this figure alone, at 1042 to 1055, with every other figure under its own. 24 runs more,
 # each card's new frames read from the log's frame headers and named by table with SQLite's `dbstat`, came to 1001
@@ -669,12 +675,12 @@ command_frames = 1108
 # the card's round is handed: 98 bytes more a card, 36334 to 36432. Five in a hundred over, rounded up.
 command_decided = 38260
 council_events = 350
-council_stored = 98
+council_stored = 104
 council_instances = 11
 council_runs = 34
-council_done = 950
-council_writes = 311
-council_commits = 311
+council_done = 1000
+council_writes = 318
+council_commits = 318
 council_frames = 1394
 council_decided = 50570
 # A card reviewed by the behaviour `std/review@12` (Rust) in
@@ -702,14 +708,14 @@ council_decided = 50570
 # same events, runs and writes, which no run here has made again: the test
 # now names every piece of work of a card that is over, reads and writes
 # by whose, so the next one says whose they were.
-behaved_events = 243
-behaved_stored = 70
+behaved_events = 250
+behaved_stored = 76
 behaved_instances = 9
 behaved_runs = 27
-behaved_done = 665
-behaved_writes = 223
-behaved_commits = 223
-behaved_frames = 1077
+behaved_done = 710
+behaved_writes = 233
+behaved_commits = 233
+behaved_frames = 1134
 behaved_decided = 30890
 
 # A factory at rest (card 956): four projects with their fleets and stand-in

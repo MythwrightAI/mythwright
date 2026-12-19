@@ -132,6 +132,7 @@ mod classified;
 mod cleanstart;
 mod client;
 mod clocked;
+mod coded;
 mod coderuns;
 mod columned;
 mod comings;

@@ -545,7 +545,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@27", "std/cards@9"],
+        ["std/board@28", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -642,6 +642,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(kept.contains(&("card.unkept", true)), "{kept:?}");
     // And that a card passed by hand had its branch merged for that, or had not.
     assert!(kept.contains(&("card.merged", true)) && kept.contains(&("card.unmerged", true)), "{kept:?}");
+    // And what happened to its code (`coded.rs`).
+    let coded = ["card.branched", "card.committed", "card.landed"];
+    assert!(coded.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that it was left for a person, and that it waits for one where nobody is there (`waited.rs`).
     assert!(kept.contains(&("card.left", true)) && kept.contains(&("card.waits", true)), "{kept:?}");
     // And that it was given back from the Trash, said as that and not as added; and what is attached, and taken away.
@@ -669,7 +672,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
-    assert_eq!(kept.len(), 49);
+    assert_eq!(kept.len(), 52);
     let instance = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(
         instance["instance"]["holds"],
@@ -744,7 +747,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@27"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@28"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
