@@ -259,6 +259,8 @@ pub fn segments(project: &Value) -> Value {
             // name, with the least number of characters after a colon where there is one. A row that says this, and no
             // stage and nobody in `who`, refuses nothing else.
             "requires": { "type": "list" },
+            // Turned on, what a card is refused for is told to whoever moved it and kept from its comments.
+            "unsaid": { "type": "flag" },
             // What the project's conductor runs to check a card that went past it, as itself, and where such a
             // card is put back (`std/ready`): naming a blueprint to run takes applying any.
             "ready": { "type": "text", "takes": "blueprints:run", "suggests": ["std/ready"] },

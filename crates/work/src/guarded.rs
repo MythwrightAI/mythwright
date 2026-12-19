@@ -36,6 +36,18 @@ pub struct Guard {
     pub refused: String,
     /// What a card must have written on it to come into the column.
     pub requires: Vec<Required>,
+    /// Whether a card refused for what is not written keeps nothing of it among its comments.
+    pub unsaid: bool,
+}
+
+/// A card refused for what is not written on it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lacked {
+    /// What whoever moved it is told, with what to do.
+    pub told: String,
+    /// What is kept among the card's comments, to be read by anybody later, with `{who}` for whoever moved it: nothing
+    /// where the row keeps none, nor of a card that is not there yet.
+    pub kept: Option<String>,
 }
 
 impl Guard {
@@ -219,13 +231,14 @@ pub fn passes(
 
 /// Why a card may not come where it is moved for what is not written on it, of the first guard it crosses that
 /// requires more than it holds: asked whoever moves it, and passed only by a closing the row names. `written` is what
-/// the card holds under a field, or nothing where the board has no such field.
+/// the card holds under a field, or nothing where the board has no such field. It is said twice: as whoever moved it
+/// is told, and as the card keeps it.
 pub fn lacks(
     guards: &[Guard],
     crossing: &Crossing<'_>,
     cli: &str,
     written: &dyn Fn(&str) -> Option<Written>,
-) -> Option<String> {
+) -> Option<Lacked> {
     for guard in guards {
         // A send-back enters the column again. It needs the fields, without running a forward gate in reverse.
         let enters = crossing.to == guard.column && crossing.from != Some(crossing.to);
@@ -264,7 +277,18 @@ pub fn lacks(
         };
         let words = if guard.refused.contains("{missing}") { guard.refused.as_str() } else { LACKS };
         let said = words.replace("{missing}", &missing.join("; ")).replace("{write}", &write);
-        return Some(filled(&said, guard, crossing, "", cli));
+        let kept = crossing.from.filter(|_| !guard.unsaid).map(|from| {
+            let why = match guard.because.trim() {
+                "" => String::new(),
+                because => format!(" ({because})"),
+            };
+            format!(
+                "{{who}} moved it to {}, and it stays in {from}: {}{why}. Write that on the card, then move it again.",
+                crossing.to,
+                missing.join("; ")
+            )
+        });
+        return Some(Lacked { told: filled(&said, guard, crossing, "", cli), kept });
     }
     None
 }

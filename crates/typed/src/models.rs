@@ -474,6 +474,7 @@ pub const GUARD: Model = Model {
         Has { name: crate::guards::REFUSED, kind: "text", required: false, own: false },
         Has { name: crate::guards::READY, kind: "text", required: false, own: false },
         Has { name: crate::guards::REQUIRES, kind: "list", required: false, own: false },
+        Has { name: crate::guards::UNSAID, kind: "flag", required: false, own: false },
     ],
     home: Some(crate::guards::HOME),
     doors: "nothing",

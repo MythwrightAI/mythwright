@@ -19,6 +19,8 @@ pub const CLOSES: &str = "closes";
 pub const BECAUSE: &str = "because";
 pub const REFUSED: &str = "refused";
 pub const REQUIRES: &str = "requires";
+/// Whether what a card is refused for is kept from its comments.
+pub const UNSAID: &str = "unsaid";
 /// The blueprint the project's conductor runs to check a card that went past
 /// the gate (`std/ready` where the row names none), and where it is put back.
 pub const READY: &str = "ready";
@@ -90,5 +92,6 @@ pub fn read(id: &str, data: &Map<String, Value>) -> kernel::guarded::Guard {
         refused: text(REFUSED),
         // One that cannot be read was refused as it was written (`fits`).
         requires: listed(data, REQUIRES).iter().filter_map(|one| Required::read(one).ok()).collect(),
+        unsaid: data.get(UNSAID).and_then(Value::as_bool).unwrap_or_default(),
     }
 }

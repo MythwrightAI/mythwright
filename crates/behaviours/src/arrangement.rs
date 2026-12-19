@@ -302,7 +302,14 @@ fn arranged(steps: &mut Steps) -> Option<Value> {
     stops(steps, "another", &named("nor"), true)?;
     let channel = steps.about("channel");
     let by_hand = stages.or("/gathered/merged_by_hand", Value::Null);
-    let laid = segments.or("/rows", json!([]));
+    // The board alone reads `unsaid`. Carrying even its empty default through every step of every round costs a
+    // copy for each (card 1669).
+    let mut laid = list(&segments, "/rows");
+    for row in &mut laid {
+        if let Some(cells) = row.as_object_mut() {
+            cells.remove("unsaid");
+        }
+    }
     steps.in_turn(staged.len(), |steps, nth| {
         let item = &staged[nth];
         let with = json!({
