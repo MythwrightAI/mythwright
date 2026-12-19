@@ -9,11 +9,12 @@
 //! Watch`), and nothing looks on a timer; what moved is read from git as
 //! it is then, set against what was said last ([`moved`]).
 //!
-//! A repository is followed so only where something asked for it
-//! ([`Followed`], `branches.follow`): agents commit on branches of their
-//! own all day, and nothing is to be said of each commit where nothing
-//! hears. Whoever asks asks again as the daemon starts (`std/pipeline`
-//! does, on `system.started`): what is asked is kept in memory only.
+//! Each move is said only where something asked for it ([`Followed`],
+//! `branches.follow`): agents commit on branches of their own all day, and
+//! nothing is to be said of each where nothing hears. Whoever asks asks
+//! again as the daemon starts (`std/pipeline` does, on `system.started`):
+//! what is asked is kept in memory only. What a move says of a piece of
+//! work (`crate::noted`) is said for every project, and kept apart ([`noted`]).
 //!
 //! Where it was said last is kept by whoever says it, in the write that
 //! says it, so that a branch that moved while the daemon was away, or in
@@ -21,6 +22,7 @@
 //! branches are said, never a remote's or a tag.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -163,44 +165,118 @@ pub fn register(registry: &mut Registry, followed: std::sync::Arc<Followed>) {
             // Where they are as it is asked is kept, where nothing was, so
             // that one that moves before the follower has begun is said.
             let journal = cx.engine().journal().of(Some(&project));
-            said(&journal, &project, &cx.workdir(), true).await;
+            begun(&journal, &project, &cx.workdir()).await;
             followed.ask(&project);
             Ok(json!({ "project": project }))
         })
     });
 }
 
-/// Says each branch of the repository in `dir` that moved since it was
-/// last said, with where each is now kept in the same write; where none
-/// was ever kept, keeps where they are and says nothing. What was said
-/// last is read in that write, so that nothing says one move twice.
-/// Asked `first`, it only keeps where they are where nothing was kept:
-/// it reads them beside whoever says moves, and may read them before
-/// what that one has just said.
-pub async fn said(journal: &Journal, project: &str, dir: &Path, first: bool) {
+/// What a project's moves say, each an event's topic, whose it is and what it says.
+pub type Says = Vec<(&'static str, Source, serde_json::Value)>;
+
+/// Keeps where each branch of the repository in `dir` is, where nothing
+/// was kept of the project, and says nothing: a branch that moves from
+/// then on is said by whoever follows it, who may have just said one.
+pub async fn begun(journal: &Journal, project: &str, dir: &Path) {
     let Ok(now) = heads(dir).await else { return };
-    let project = project.to_string();
-    let _ = journal
-        .write(move |writing| {
-            let kept: Option<String> = writing
-                .transaction()
-                .query_row(
-                    "SELECT value FROM kv WHERE namespace = ?1 AND key = ?2",
-                    [NAMESPACE, &project],
-                    |row| row.get(0),
-                )
-                .ok();
-            let kept: Option<Heads> = kept.and_then(|kept| serde_json::from_str(&kept).ok());
-            let moved = kept.as_ref().map(|was| moved(was, &now)).unwrap_or_default();
-            if kept.is_some() && (first || moved.is_empty()) {
-                return Ok(());
-            }
-            for one in &moved {
-                let data =
-                    json!({ "project": project, "branch": one.branch, "from": one.from, "to": one.to });
-                writing.say("project.branch.moved", Source::actor("system"), data)?;
-            }
-            writing.keep(NAMESPACE, &project, &json!(now))
-        })
-        .await;
+    written(journal, project, &None, &now, Vec::new()).await;
+}
+
+/// Says each branch of the repository in `dir` that moved since it was
+/// last said (`project.branch.moved`).
+pub async fn said(journal: &Journal, project: &str, dir: &Path) {
+    let says = |moved: Vec<Moved>, _| async move {
+        let say = |one: &Moved| {
+            let data = json!({ "project": project, "branch": one.branch, "from": one.from, "to": one.to });
+            ("project.branch.moved", Source::actor("system"), data)
+        };
+        moved.iter().map(say).collect()
+    };
+    since(journal, project, dir, says).await;
+}
+
+/// Says what `says` makes of each branch that moved since it was last
+/// asked, for what its moves mean to whoever asks (`crate::noted`). Where
+/// that was is kept apart from what [`said`] keeps: that one begins only
+/// once something asks to hear moves, and is owed every one since.
+///
+/// `last` is where they were the last time it was asked since the daemon
+/// started: a repository says it changed for much that moves no branch (a
+/// file staged, a lock taken), and then nothing is read of what is kept.
+pub async fn noted<F: Future<Output = Says>>(
+    journal: &Journal,
+    project: &str,
+    dir: &Path,
+    last: &Mutex<Option<Heads>>,
+    says: impl Fn(Vec<Moved>, Heads) -> F,
+) {
+    let Ok(now) = heads(dir).await else { return };
+    if last.lock().expect("last heads lock").as_ref() == Some(&now) {
+        return;
+    }
+    if since(journal, &noted_key(project), dir, says).await {
+        *last.lock().expect("last heads lock") = Some(now);
+    }
+}
+
+/// The key under which where a project's branches were last noted is kept.
+pub fn noted_key(project: &str) -> String {
+    format!("@noted/{project}")
+}
+
+/// Says what `says` makes of the moves since what is kept under `key`, and
+/// of where each branch was, with where each is now kept in the same
+/// write; where nothing was ever kept, keeps it and says nothing. What was
+/// kept is as it was read before, or all of it is read and worked out
+/// again, so that nothing says one move twice. Whether it came to that.
+async fn since<F: Future<Output = Says>>(
+    journal: &Journal,
+    key: &str,
+    dir: &Path,
+    says: impl Fn(Vec<Moved>, Heads) -> F,
+) -> bool {
+    for _ in 0..TRIES {
+        let Ok(now) = heads(dir).await else { return false };
+        let Ok(kept) = journal.kv_get(NAMESPACE, key).await else { return false };
+        let was: Option<Heads> = kept.and_then(|kept| serde_json::from_value(kept).ok());
+        let events = match &was {
+            None => Vec::new(),
+            Some(was) => match moved(was, &now) {
+                none if none.is_empty() => return true,
+                moved => says(moved, was.clone()).await,
+            },
+        };
+        if written(journal, key, &was, &now, events).await {
+            return true;
+        }
+    }
+    false
+}
+
+/// How often what moved is read again where another kept it meanwhile.
+const TRIES: usize = 5;
+
+/// Says `events` and keeps `now` under `key`, where what is kept there is still `was`; whether it was.
+async fn written(journal: &Journal, key: &str, was: &Option<Heads>, now: &Heads, events: Says) -> bool {
+    let (key, was, now) = (key.to_string(), was.clone(), now.clone());
+    let written = journal.write(move |writing| {
+        let kept: Option<String> = writing
+            .transaction()
+            .query_row("SELECT value FROM kv WHERE namespace = ?1 AND key = ?2", [NAMESPACE, &key], |row| {
+                row.get(0)
+            })
+            .ok();
+        let kept: Option<Heads> = kept.and_then(|kept| serde_json::from_str(&kept).ok());
+        if kept != was {
+            return Ok(false);
+        }
+        for (topic, source, data) in &events {
+            writing.say(topic, source.clone(), data.clone())?;
+        }
+        writing.keep(NAMESPACE, &key, &json!(now))?;
+        Ok(true)
+    });
+    // What could not be written is not tried again here: it is said as the branches next move.
+    written.await.map_or(true, |(written, _)| written)
 }

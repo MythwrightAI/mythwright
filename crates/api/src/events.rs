@@ -46,6 +46,27 @@ pub fn events() -> Vec<EventSpec> {
              the train lands, in place of the train's own",
         ),
         EventSpec::new(
+            "card.branched",
+            "A card's own branch was made in its project's repository. Said once, as the repository says its branches \
+             moved, by whatever made it.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("branch", String, "the branch, as `lane/shop-4`"),
+        coded(
+            "card.committed",
+            "A commit was made on a card's own branch: one event for each, the oldest first, said once as the branch \
+             moved. Work replayed onto something newer is not said again.",
+        )
+        .maybe("more", Int, "how many more were made before it in the same move, which are not said one by one"),
+        coded(
+            "card.landed",
+            "The project's own branch, the one its folder is on, came to have commits whose words name a card: one \
+             event for a card each time the branch moves, of the newest of them.",
+        )
+        .maybe("count", String, "how many commits name it, in words, where more than one does")
+        .maybe("commits", List, "each of them, the newest first, twenty at most, where more than one does"),
+        EventSpec::new(
             "train.cancel",
             "Somebody cancelled a stage's train while its gates ran (`board train cancel`): the gates are cut off, \
              and the train sends its cards back to gathering, telling each (`train.back`).",
@@ -138,7 +159,23 @@ pub fn events() -> Vec<EventSpec> {
             ("project.git", "projects:read"),
             ("project.branch.moved", "projects:read"),
             ("card.routed", "board:read"),
+            ("card.branched", "board:read"),
+            ("card.committed", "board:read"),
+            ("card.landed", "board:read"),
             ("train.cancel", "board:read"),
         ],
     )
+}
+
+/// An event that says a commit of a card.
+fn coded(topic: &'static str, says: &'static str) -> EventSpec {
+    EventSpec::new(topic, says)
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("branch", String, "the branch it is on")
+        .field("commit", String, "the commit, whole")
+        .field("short", String, "its first seven letters")
+        .field("subject", String, "its first line")
+        .field("by", String, "who made it, as git says: whoever commits writes that")
+        .field("at", Int, "when it was made, as git says, in milliseconds")
 }

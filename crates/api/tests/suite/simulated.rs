@@ -434,6 +434,7 @@ fn left_in_review(usual: &Value) -> Value {
     let merged = |said: &str| {
         said.starts_with("Shop conductor moved it from review to done")
             || said == "it reached done"
+            || said.starts_with("it landed on ")
             || said.contains(" approved it")
     };
     let mut said: Vec<String> = usual["shop-1"]

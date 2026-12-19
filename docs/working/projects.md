@@ -598,7 +598,7 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   the rows of its `triggers` table say (`std/pipeline` declares the table;
   *Pipelines and triggers*, above): by hand (`pipeline.asked`,
   emitted from outside as whoever asks), as a branch moves
-  (`project.branch.moved`), as a card comes to a column, a set time after it
+  (`project.branch.moved`, said only where a trigger asks), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
 - Its fields read plainly (`std/pipeline` 7, card 1092): each declares a `label` and a
   `description` (`on` is headed Runs, its options By hand, As a branch moves, As a card comes to a

@@ -19,7 +19,7 @@ use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 pub const NAME: &str = "std/board";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
-pub const VERSION: &str = "27";
+pub const VERSION: &str = "28";
 
 /// The columns a board starts with, left to right.
 pub const COLUMNS: [&str; 5] = ["backlog", "ready", "doing", "review", "done"];
@@ -104,14 +104,15 @@ pub fn behaviour() -> Stands {
 /// was closed (`closed_as`, `duplicate_of`, 23), before a kind said the
 /// kinds a card of it may be part of (`parents`, 24), and before a card
 /// said which stages it skips and goes through (`skips`, `through`, 25), and
-/// before a card said where its change can be tried (`try`, 26). A
+/// before a card said where its change can be tried (`try`, 26), and before
+/// its history said its branch, its commits and where it landed (27). A
 /// board applied under one
 /// goes on under what it is now: what it lacks is given it as the daemon
 /// starts (`setup::kinds`, `setup::released`, `setup::grown`, which pairs
 /// `after` with `blocking` and fills it from what the cards wait on, and
 /// gives a `status` that says no colours those of the columns that ship).
-pub fn was() -> [Stands; 11] {
-    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"].map(|version| {
+pub fn was() -> [Stands; 12] {
+    ["16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -352,6 +353,9 @@ pub fn history() -> Value {
         "card.worked": "{agent} worked on it[, and its program was refused {refused}][, started as `{permission}`][. {change}]",
         "card.went_on": "the daemon was stopped while {agent} had it, and {agent} went on with it",
         "agent.turn.again": "{actor}'s program met {file} as it was being written, and was tried again a moment later",
+        "card.branched": "its branch {branch} was made",
+        "card.committed": "{by} committed {short}: {subject}[, after {more} more]",
+        "card.landed": "it landed on {branch} as {short}[, the last of {count}]",
         "card.pushed": "its branch {branch} was sent to {remote}",
         "card.proposed": "a pull request was opened for it: {url}",
         "card.unkept": "what was changed could not be committed: {why}",

@@ -95,7 +95,8 @@ pub async fn said(rig: &Rig, channel: &str) -> Value {
 /// out the lines of the topics `leaving` names, each of which a scenario
 /// says why it may differ. That a card was left for a person is held,
 /// and not the words of why ([`LEFT`]): those are the application's to
-/// choose, and are held where they are chosen.
+/// choose, and are held where they are chosen. So is what a commit is
+/// called ([`unnamed`]).
 pub async fn histories(rig: &Rig, project: &str, leaving: &[&str]) -> Value {
     let board = read_if_there(rig, &format!("/api/board/{project}")).await;
     let mut histories = BTreeMap::new();
@@ -109,13 +110,23 @@ pub async fn histories(rig: &Rig, project: &str, leaving: &[&str]) -> Value {
             .filter(|line| !leaving.iter().any(|topic| line["topic"] == *topic))
             .map(|line| match line["topic"] == "card.left" {
                 true => LEFT.to_string(),
-                false => line["said"].as_str().unwrap_or_default().to_string(),
+                false => unnamed(line),
             })
             .collect();
         said.sort();
         histories.insert(id.to_string(), said);
     }
     json!(histories)
+}
+
+/// What a line says, with a commit in it by no name: what a commit is
+/// called goes by the moment it was made, which is another in every play.
+fn unnamed(line: &Value) -> String {
+    let said = line["said"].as_str().unwrap_or_default();
+    match line["data"]["short"].as_str() {
+        Some(short) => said.replace(short, "(a commit)"),
+        None => said.to_string(),
+    }
 }
 
 /// What stands in a card's history for its having been left for a person.

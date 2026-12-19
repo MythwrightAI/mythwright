@@ -184,10 +184,21 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
         });
         return Ok(());
     }
-    let whole = if args.has("whole") { "?whole=true" } else { "" };
-    let diff = client.get(&format!("/api/board/items/{}/diff{whole}", encode(id))).await?;
+    let whole = if args.has("whole") { "&whole=true" } else { "" };
+    let diff = client.get(&format!("/api/board/items/{}/diff?named=true{whole}", encode(id))).await?;
     show(client, &diff, || {
         let worked = &diff["worked"];
+        // What landed with its id in its words, the branch gone or there never having been one.
+        let named = diff["named"].as_array().into_iter().flatten();
+        let named: Vec<String> = named
+            .map(|one| {
+                let commit: String = text(one, "commit").chars().take(10).collect();
+                format!("  {commit} {}", text(one, "subject"))
+            })
+            .collect();
+        if worked.is_null() && !named.is_empty() {
+            return format!("{id} has no branch of its own now; commits that name it:\n{}", named.join("\n"));
+        }
         if worked.is_null() {
             return text(&diff, "said").to_string();
         }

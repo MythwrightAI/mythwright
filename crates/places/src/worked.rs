@@ -18,6 +18,8 @@ use crate::{BRANCHES, PATCH, bounded, seen};
 pub struct Worked {
     /// Its branch, by name (`lane/shop-4`).
     pub branch: String,
+    /// What the folder is on, by name (`main`), which the rest is said against; nothing where it is on no branch.
+    pub onto: Option<String>,
     /// Its commits that the folder's branch has not, newest first, at most fifty.
     pub commits: Vec<Commit>,
     /// What git says the work changes, file by file (`diff --stat`).
@@ -41,7 +43,9 @@ pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked
         true => bounded(seen::answered(dir, &["diff", "--end-of-options"], &[&against]).await?, PATCH),
         false => (String::new(), false),
     };
-    Ok(Some(Worked { branch, commits, stat: stat.trim_end().to_string(), patch, cut }))
+    let (named, onto, _) = seen::asked(dir, &["symbolic-ref", "--short", "--quiet", "HEAD"], &[]).await?;
+    let onto = Some(onto.trim().to_string()).filter(|onto| named && !onto.is_empty());
+    Ok(Some(Worked { branch, onto, commits, stat: stat.trim_end().to_string(), patch, cut }))
 }
 
 /// The item's branch, by its name and whole (`refs/heads/lane/shop-4`), where it has one in `dir`.

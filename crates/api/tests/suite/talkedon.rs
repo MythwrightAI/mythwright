@@ -331,6 +331,7 @@ async fn a_cards_work_on_its_branch_is_shown_with_its_commits_and_whole_where_as
     git(&["switch", "--quiet", "main"]);
     let worked = rig.read(&format!("/api/board/items/{id}/diff")).await;
     assert_eq!(worked["worked"]["branch"], format!("lane/{id}"), "{worked}");
+    assert_eq!(worked["worked"]["onto"], "main", "{worked}");
     assert_eq!(worked["worked"]["commits"][0]["subject"], "Mugs", "{worked}");
     assert!(worked["worked"]["stat"].as_str().unwrap().contains("mugs.md"), "{worked}");
     assert_eq!(worked["worked"]["patch"], "", "the change itself only where asked");

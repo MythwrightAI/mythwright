@@ -383,7 +383,8 @@ where it may read the card, and only by whoever holds what it holds. A blueprint
 it in what it says on a card with nobody asking (a gate sending the card back) asks it as
 the project's conductor, on the leave the blueprint runs on and no further than it holds,
 once between two comments by people. `{cli} board talking <card>` says which agents follow a
-card; `{cli} board diff <card> [--whole]` shows what its work changed on its branch.
+card; `{cli} board diff <card> [--whole]` shows what its work changed on its branch,
+or, once that is gone, the commits that name the card.
 
 `{cli} board members <card>` lists everyone on a card: whom it is given
 to, whoever the fleet has given it to now, its reviewers and the seats of

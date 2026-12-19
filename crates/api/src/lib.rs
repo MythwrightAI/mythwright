@@ -11,6 +11,7 @@
 //! client reads a thing once and then follows the stream.
 
 mod aliased;
+mod coded;
 pub mod commands;
 pub mod documented;
 mod documents;

@@ -74,6 +74,7 @@ mod forwarded;
 mod gathered;
 mod kept;
 mod merged;
+pub mod noted;
 mod registered;
 mod reverted;
 pub mod seen;

@@ -600,14 +600,28 @@ reviews, segments and its tables) is in `fleet.md`.
   its three parts (What I did, How I checked it, What is left / what I need from you: what `lane-round.md` and
   `turn/told.md` ask for) each under its name where it has them, as it came otherwise; the arrows, the buttons at its
   sides and the strip at its foot step between hand-backs, Escape gives the keyboard back to its line, and on a phone it
-  has the whole screen. Its words are nowhere in Details. Then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
-  each with the lines it adds and takes away and folded until it is opened to its change, unified or side by side, a
-  new file whole, the commits and the branch on the Git page; then the card's own fields. What a worker hands back is
+  has the whole screen. Its words are nowhere in Details. Then one line of its code, which leads to its Version
+  control (below); then the card's own fields. What a worker hands back is
   said on the card by its round as the worker's own comment wherever its stage says it first on the card (`asks_first:
   card`, the default; `std/asks`), and is drawn among Comments as said, not asked; a stage that says it in the channel
   first says it there alone, as it always did. `mw board review <card>` says the
   hand-back and what the work changed, and `mw board approve <card>` passes it as Approve does. Checked by
   `prreview.mjs`, `passed.rs` and the CLI suite's `fleets.rs`.
+- **A card's code is in a tab of its own**, Version control, in the classic client (`views/versioncontrol.tsx`): its
+  branch and how much of it the project's own branch has not yet (`onto`), or where it landed; its pull requests; its
+  commits, each opening what it alone changed (`GET /api/projects/{id}/git/commits/{commit}`); and what the branch
+  changes, file by file, unified or side by side. What its branch has is `GET /api/board/items/{id}/diff?whole=true`;
+  with its branch gone, the commits its history kept; and of a card its history says nothing of, those whose words name
+  it (`?named=true`, `mw board diff <card>`).
+- **What happened to its code is in its history, each thing once** (`api::coded`): `card.branched`, `card.committed`,
+  `card.landed`, said as the repository says a branch moved and never worked out as a card is looked at.
+  `places::seen::follow` follows every project's branches; `places::noted` reads what a move says of a card: a branch
+  called as a card's is (`places::branched`) was made or has commits; the branch the project's folder is on has commits
+  whose words name a card (`shop-12`, whole). Where each branch stood is kept in the write that says it, apart from what
+  a pipeline's trigger is told (`branches::said`), so a branch moved while the daemon was away is said as it is back; what
+  was there as a project was first followed is said of no card. Work replayed by a rebase is not said again, nor a revert
+  as landing. A commit is by whom git says, which anybody who commits writes: the line names them (`by`), and is the
+  system's. Tested by the API suite's `coded.rs`.
 - **Every Approve says that it approved it**: the card's page, `mw board approve` and Pass in a message. It is
   `POST /api/board/items/{id}/approve` (`told::approve`), the act Pass is. Where the stage that looks the card over hands
   what passes on (its row's `pass`), the card goes there in the write of the approval; where none does and an inbox line
