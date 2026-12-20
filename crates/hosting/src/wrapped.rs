@@ -394,6 +394,14 @@ fn stopped(_exit: &Path) {}
 /// first, and then the program with its arguments. What comes back is
 /// the code this process ends with: the program's own.
 pub fn wraps(words: &[OsString]) -> i32 {
+    #[cfg(unix)]
+    if words.first().is_some_and(|word| word == crate::terminal::FLAG) {
+        let _stays = stays();
+        return crate::terminal::run(&words[1..]).unwrap_or_else(|err| {
+            eprintln!("The terminal could not run its shell: {err}");
+            126
+        });
+    }
     let Some((asked, limit, program)) = Asked::read(words) else {
         eprintln!("`{WRAPS}` is how this program starts another for itself, and is not a command to give it");
         return 2;

@@ -45,6 +45,12 @@ const STARTED: &[(&str, usize, For, &str)] = &[
         "a service's health check written for a shell",
     ),
     (
+        "crates/hosting/src/terminal/unix.rs",
+        2,
+        For::Project(&["proc::clean(&mut command)", "held.dress(&mut command)"]),
+        "the terminal wrapper starts with a clean environment for the owner or a wall for anyone else, and the login shell inherits it",
+    ),
+    (
         "crates/extensions/src/performed.rs",
         1,
         For::Project(&["hosting::clean_keeping(&mut command, &extension.variables)"]),
