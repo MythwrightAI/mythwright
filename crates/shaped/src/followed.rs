@@ -224,6 +224,7 @@ impl Shaped {
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
+            kind: "parts.refused".into(),
         };
         let _ = self.studio().channels.tell(&Principal::system(), telling).await;
     }

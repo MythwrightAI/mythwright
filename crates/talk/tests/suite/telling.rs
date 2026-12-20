@@ -14,7 +14,7 @@ use crate::{Rig, agent};
 
 /// A rig that knows these people by the ids they have, and what each of
 /// them and of `agents` holds.
-async fn rig_of(people: &[Principal], agents: &[Principal]) -> Rig {
+pub(crate) async fn rig_of(people: &[Principal], agents: &[Principal]) -> Rig {
     let rig = Rig::new().await;
     let named = people.to_vec();
     rig.channels.names_with(Arc::new(move |_, names| {
@@ -27,7 +27,7 @@ async fn rig_of(people: &[Principal], agents: &[Principal]) -> Rig {
     rig
 }
 
-fn telling(to: &[&str], says: &str, about: &str, said_by: &str) -> Telling {
+pub(crate) fn telling(to: &[&str], says: &str, about: &str, said_by: &str) -> Telling {
     Telling {
         to: to.iter().map(|word| word.to_string()).collect(),
         says: says.into(),
@@ -38,6 +38,7 @@ fn telling(to: &[&str], says: &str, about: &str, said_by: &str) -> Telling {
         parts: Vec::new(),
         agent: String::new(),
         notice: None,
+        kind: String::new(),
     }
 }
 
@@ -48,7 +49,7 @@ fn told(told: &[&str], passed: &[&str]) -> Told {
 
 /// What each line of `by`'s box says, the latest told first, with how
 /// often it was told.
-async fn says(rig: &Rig, by: &Principal) -> Vec<(String, u32)> {
+pub(crate) async fn says(rig: &Rig, by: &Principal) -> Vec<(String, u32)> {
     let lines = rig.channels.inbox.list(by, false).await.unwrap();
     lines.into_iter().map(|line| (line.says.unwrap_or_default(), line.count)).collect()
 }

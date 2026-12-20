@@ -121,6 +121,7 @@ impl Automations {
             parts: Vec::new(),
             agent: String::new(),
             notice: notice.then_some(rung),
+            kind: String::new(),
         };
         let told = self.studio.channels.tell(by, telling).await?;
         Ok(json!({ "told": told.told }))

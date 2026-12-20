@@ -32,7 +32,10 @@ is above that one.
 Past a limit the system ends what uses the most of what is under it: for
 `each`, a program of that one turn, step or service, and nothing of another.
 Its step or turn says so where it fails, the inbox of the factory's owner
-says it once an hour, and `{cli} memory` lists the last ones. An agent is
+says it once an hour, and `{cli} memory` lists the last ones. That line is a
+kind of notice, `memory.ended`: `{cli} inbox off memory.ended` turns it off
+for you, and `{cli} inbox kind memory.ended --whom agent:<name>` tells
+somebody else in the owner's place (`{cli} help notices`). An agent is
 told its limit in its brief. Nothing is swapped to the disk to get round a
 limit.
 

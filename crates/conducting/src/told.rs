@@ -427,6 +427,7 @@ impl Conducting {
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
+            kind: "process.failed".into(),
         };
         let told = self.channels.tell(&Principal::system(), telling).await.map_err(failed)?;
         Ok(json!({ "told": told.told }))

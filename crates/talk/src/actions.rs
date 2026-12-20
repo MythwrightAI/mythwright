@@ -402,6 +402,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                     .map_err(ActionError::new)?,
                 agent: text(&args, "agent").unwrap_or_default(),
                 notice: None,
+                kind: String::new(),
             };
             let came = channels.tell(cx.principal(), asked).await?;
             Ok(json!({ "told": came.told, "passed": came.passed }))

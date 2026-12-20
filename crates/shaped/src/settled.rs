@@ -143,6 +143,7 @@ async fn tell(shaped: &Shaped, path: &str, card: Option<&str>) {
         parts: Vec::new(),
         agent: String::new(),
         notice: None,
+        kind: "parts.waiting".into(),
     };
     let _ = shaped.studio().channels.tell(&Principal::system(), telling).await;
 }
