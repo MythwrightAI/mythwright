@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--config DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--runs here|nothing] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -27,8 +27,12 @@ it listens at http://127.0.0.1:7700, on this machine only.
   --listen 127.0.0.1:7701     another address. One that other machines can see
                               (this machine's address on your network) is
                               what a second device needs (`{cli} help device`)
-  --data DIR                  where the factory keeps everything, in place of
+  --data DIR                  where the factory keeps its data, in place of
                               its usual folder
+  --config DIR                keep settings and sign-ins directly in DIR.
+                              Use the same flag on every command, or set
+                              {prefix}_CONFIG once. The flag takes precedence.
+                              This leaves XDG_CONFIG_HOME unchanged.
   --profile NAME              a second factory beside the first, with its own
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
@@ -61,7 +65,8 @@ waits. An address that something else has is said to be somebody else's.
 Every other command finds the daemon at `--url`, at the address this
 terminal last signed in to, or at http://127.0.0.1:7700; a factory started
 somewhere else is told to each command (`--url http://127.0.0.1:7701`) or
-once in the environment, as `{cli} help` says in its last line."
+once in the environment, as `{cli} help` says in its last line.",
+            prefix = brand::ENV_PREFIX
         ),
         "open" => format!(
             "\

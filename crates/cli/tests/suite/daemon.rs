@@ -687,3 +687,99 @@ async fn a_daemon_with_nothing_on_its_path_starts_a_service_and_stops_it_when_as
     .await;
     let _ = std::fs::remove_dir_all(nothing);
 }
+
+#[tokio::test]
+async fn separate_settings_folders_keep_the_two_factories_signed_in_apart() {
+    let home = scratch("settings");
+    let first = home.join("one");
+    let second = home.join("two");
+    let one = first.to_str().unwrap();
+    let two = second.to_str().unwrap();
+    let mut a = Daemon::start_told("serve", None, None, &["--config", one]).await;
+    let mut b = Daemon::start_told("up", None, None, &["--config", two]).await;
+    let config = brand::env_var("CONFIG");
+    let env = [(config.as_str(), two.to_string())];
+    run_in(&home, &a.url, &env, &["--config", one, "whoami"]).await.ok();
+    run_in(&home, &b.url, &env, &["whoami"]).await.ok();
+    assert_ne!(run_in(&home, &a.url, &env, &["whoami"]).await.code, 0);
+    for (daemon, folder) in [(&mut a, first), (&mut b, second)] {
+        assert!(folder.join("session.json").is_file());
+        assert!(!daemon.dir.join("config").join(brand::ID).exists());
+        daemon.run(&["down", "--config", folder.to_str().unwrap()]).await.ok();
+        soon("the daemon to exit", daemon.child.wait()).await.unwrap();
+    }
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+#[tokio::test]
+async fn help_names_the_settings_folder_flag_and_variable() {
+    let home = scratch("settings-help");
+    for args in [&["help"][..], &["help", "up"], &["help", "serve"]] {
+        let said = run_in(&home, brand::DEFAULT_URL, &[], args).await.ok();
+        assert!(said.contains("--config DIR") && said.contains(&brand::env_var("CONFIG")));
+    }
+    std::fs::remove_dir_all(home).unwrap();
+}
+
+#[tokio::test]
+async fn an_unwalled_agent_keeps_its_xdg_home_with_a_separate_settings_folder() {
+    settings_for_agent(false).await;
+}
+
+#[tokio::test]
+async fn a_wall_hides_the_settings_folder_even_when_the_agent_reads_its_parent() {
+    if let Err(why) = api::Walls::system().can() {
+        eprintln!("{why}");
+        return;
+    }
+    settings_for_agent(true).await;
+}
+
+async fn settings_for_agent(walled: bool) {
+    let parent = scratch("agent-settings");
+    let settings = parent.join("private");
+    let session = settings.join("session.json");
+    std::fs::write(parent.join("visible"), "visible").unwrap();
+    let check = if walled {
+        crate::standin::argv(&[
+            "swallow",
+            "has",
+            parent.join("visible").to_str().unwrap(),
+            "lacks",
+            session.to_str().unwrap(),
+            "say",
+            "hidden",
+        ])
+    } else {
+        crate::standin::argv(&["swallow", "var", "XDG_CONFIG_HOME"])
+    };
+    let command = format!("reader={}", check.join(" "));
+    let config = settings.to_str().unwrap();
+    let mut daemon =
+        Daemon::start_told("serve", None, None, &["--config", config, "--command", &command]).await;
+    assert!(session.is_file());
+    let mut add = vec!["agent", "add", "reader", "--adapter", "reader", "--channel", "shop"];
+    if walled {
+        add.extend(["--reads", parent.to_str().unwrap()]);
+    } else {
+        add.push("--no-wall");
+    }
+    for args in [&["channel", "create", "shop"][..], &add, &["post", "shop", "@reader check"]] {
+        daemon.run(&[&["--config", config][..], args].concat()).await.ok();
+    }
+    let result = soon("the reader to answer", async {
+        loop {
+            let said = daemon.run(&["--config", config, "agent", "turns", "reader", "--json"]).await.ok();
+            let turns: serde_json::Value = serde_json::from_str(&said).unwrap();
+            if matches!(turns["turns"][0]["status"].as_str(), Some("done" | "failed")) {
+                break turns["turns"][0].clone();
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    let expected = if walled { "hidden".into() } else { daemon.dir.join("config").display().to_string() };
+    assert_eq!(result["reply"], expected, "{result}");
+    daemon.stop().await;
+    std::fs::remove_dir_all(parent).unwrap();
+}

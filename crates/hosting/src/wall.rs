@@ -383,6 +383,27 @@ impl Walls {
             all.push(Given { at: lookup, from: None, access: Access::Read });
         }
         all.extend(shown.given.iter().cloned());
+        // A settings folder chosen by the caller can be anywhere, including
+        // under a folder the agent may read. Omit binds from inside it and
+        // cover it wherever a parent is shown, even under another name.
+        if let Some(folder) = brand::config_override() {
+            let settings = real(&folder);
+            let mut hidden = Vec::new();
+            all.retain(|given| {
+                if matches!(given.access, Access::Hidden | Access::Private) {
+                    return true;
+                }
+                let from = real(given.from.as_ref().unwrap_or(&given.at));
+                if from.starts_with(&settings) {
+                    return false;
+                }
+                if let Ok(rest) = settings.strip_prefix(&from) {
+                    hidden.push(Given { at: given.at.join(rest), from: None, access: Access::Hidden });
+                }
+                true
+            });
+            all.extend(hidden);
+        }
         // The nearer is said later, and so is what holds: within one
         // folder, the stricter.
         all.sort_by_key(|given| (given.at.components().count(), given.access));

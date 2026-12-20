@@ -260,7 +260,8 @@ pub const TOPICS: &[&[&str]] = &[
 /// The flags every command takes: which daemon, as whom, how it is said,
 /// and how many threads the program works on. `--env` is the old spelling
 /// of `--profile`, and is taken without being said.
-pub const EVERYWHERE: &[&str] = &["url", "profile", "env", "token", "as", "json", "workers", "help"];
+pub const EVERYWHERE: &[&str] =
+    &["url", "config", "profile", "env", "token", "as", "json", "workers", "help"];
 
 /// One command as the help says it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -327,7 +328,7 @@ fn flags_in(text: &str) -> Vec<String> {
 }
 
 /// The flags of [`EVERYWHERE`] that are followed by a value.
-const EVERYWHERE_VALUED: &[&str] = &["url", "profile", "env", "token", "as", "workers"];
+const EVERYWHERE_VALUED: &[&str] = &["url", "config", "profile", "env", "token", "as", "workers"];
 
 /// What is written after the program's name, without the flags every
 /// command takes that stand before the command's own word.
