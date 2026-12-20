@@ -410,3 +410,25 @@ fn a_rung_that_would_have_an_agent_judge_its_own_work_is_passed_over_to_the_next
     );
     assert_eq!((told.keep[2].clone(), told.further), (json!(2), false));
 }
+
+#[test]
+fn the_wait_before_a_rung_acts_is_separate_from_the_time_until_the_next() {
+    let mut asked = waits(json!([
+        {"who":"@grace", "before":"3h", "after":"4h", "step":1},
+        {"who":"applier", "step":2}
+    ]));
+    let pending = next(&asked).unwrap();
+    assert_eq!(pending.came, Some(Came::Waiting));
+    assert_eq!((pending.next, pending.after.as_str()), (0, "3h"));
+    asked.kept = pending.keep;
+    assert_eq!(next(&asked).unwrap().came, Some(Came::Nothing));
+    asked.due = Some(0);
+    let first = next(&asked).unwrap();
+    assert_eq!(first.came, Some(Came::Acts));
+    assert_eq!((first.next, first.after.as_str()), (1, "4h"));
+    asked.kept = first.keep;
+    assert_eq!(next(&asked).unwrap().came, Some(Came::Nothing));
+    asked.due = Some(1);
+    assert_eq!(next(&asked).unwrap().rung.who, "applier");
+    assert!(read(&[json!({"who":"applier", "before":"never"})]).is_err());
+}

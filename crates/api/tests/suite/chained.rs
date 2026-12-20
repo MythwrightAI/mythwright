@@ -45,7 +45,7 @@ async fn rung(rig: &Rig, fields: Value) {
     let before = rig.mark();
     rig.send("/api/collections/shop/chain/records", json!({ "fields": fields })).await;
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/chain@3" && event.data["flow"] == "on.changed"
+        event.seq > before && event.data["blueprint"] == "std/chain@4" && event.data["flow"] == "on.changed"
     })
     .await;
 }
@@ -54,7 +54,7 @@ async fn rung(rig: &Rig, fields: Value) {
 /// handler `flow`, is over.
 async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/chain@3" && event.data["flow"] == flow
+        event.seq > said && event.data["blueprint"] == "std/chain@4" && event.data["flow"] == flow
     })
     .await;
 }
@@ -84,7 +84,7 @@ async fn a_card_that_waits_is_told_to_each_rung_of_the_chain_in_turn_while_it_wa
     let waits = rig.event("card.waits", move |event| event.data["card"] == its.as_str()).await;
     crate::tells::heard(&rig, "on.waited", waits.seq).await;
     let chained =
-        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain@3";
+        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain@4";
     let all = journal::EventQuery { topics: "run.started".into(), limit: 10_000, ..Default::default() };
     let ran: Vec<_> = rig.said(all).await.into_iter().filter(|event| chained(event)).collect();
     assert!(ran.iter().all(|event| event.data["flow"] == "main"), "{ran:?}");
@@ -411,4 +411,53 @@ async fn handback_waiting_for_a_person_makes_no_episode() {
     clock.advance(Duration::from_secs(360));
     assert!(handbacks(&rig).await.is_empty());
     assert!(lines(&rig, &rig.token, "handback").await.is_empty());
+}
+
+async fn visit(rig: &Rig, id: &str) {
+    let before = rig.mark();
+    move_card(rig, id, "ready", Some("Check the totals.")).await;
+    let its = id.to_owned();
+    let waits = rig.event("card.waits", move |event| event.seq > before && event.data["card"] == its).await;
+    heard(rig, "on.waited", waits.seq).await;
+    timing(rig, waits.seq).await;
+}
+
+async fn elapse(rig: &Rig, clock: &ManualClock, hours: u64) {
+    let before = rig.mark();
+    clock.advance(Duration::from_secs(hours * 3600));
+    let due = rig.event("later.over", move |event| event.seq > before).await;
+    heard(rig, "on.due", due.seq).await;
+}
+
+#[tokio::test]
+async fn a_second_review_visit_has_its_own_four_hours() {
+    let (rig, clock) = ticking().await;
+    let grace = person(&rig, "Grace").await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    rung(&rig, json!({"title":"lead","waits":["review"],"step":1,"who":"applier","after":"4h"})).await;
+    rung(&rig, json!({"title":"next","waits":["review"],"step":2,"who":"@grace"})).await;
+    let id = add(&rig, "Check totals", &[]).await;
+    visit(&rig, &id).await;
+    clock.advance(Duration::from_secs(3600));
+    visit(&rig, &id).await;
+    elapse(&rig, &clock, 3).await;
+    let early = lines(&rig, &grace.token, "review").await;
+    elapse(&rig, &clock, 1).await;
+    let due = lines(&rig, &grace.token, "review").await;
+    assert!(early.is_empty(), "hour four {early:?}, hour five {due:?}");
+    assert_eq!(due.len(), 1);
+    assert_eq!(due[0].1, 1);
+}
+
+#[tokio::test]
+async fn a_review_visit_can_wait_before_the_first_rung_acts() {
+    let (rig, clock) = ticking().await;
+    let grace = person(&rig, "Grace").await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    rung(&rig, json!({"title":"lead","waits":["review"],"who":"@grace","before":"3h"})).await;
+    let id = add(&rig, "Check totals", &[]).await;
+    visit(&rig, &id).await;
+    assert!(lines(&rig, &grace.token, "review").await.is_empty());
+    elapse(&rig, &clock, 3).await;
+    assert_eq!(lines(&rig, &grace.token, "review").await.len(), 1);
 }

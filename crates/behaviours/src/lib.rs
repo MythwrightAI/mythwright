@@ -174,6 +174,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
 /// what it said for each of a list as a decision of its own (`fire-1`, …),
 /// which a run begun so goes on with.
 pub const WAS: &[(&str, &str)] = &[
+    ("std/chain", "3"),
+    ("std/chain-wait", "6"),
     ("std/pipeline", "5"),
     ("std/pipeline", "6"),
     ("std/pipeline", "7"),
