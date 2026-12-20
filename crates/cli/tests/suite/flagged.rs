@@ -6,7 +6,7 @@ use crate::Rig;
 
 /// The flags every command takes, as the refusal says them.
 fn everywhere() -> &'static str {
-    "(`--url`, `--profile`, `--token`, `--as`, `--json`, `--workers` and `--help`)"
+    "(`--url`, `--config`, `--profile`, `--token`, `--as`, `--json`, `--workers` and `--help`)"
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

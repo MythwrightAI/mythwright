@@ -78,10 +78,30 @@ pub fn is_text_as_yaml(path: &str) -> bool {
 /// client looks for it first.
 pub const DEFAULT_URL: &str = "http://127.0.0.1:7700";
 
+/// The command line chooses once, before starting any threads. The daemon,
+/// its walls and the client must all see the same folder.
+static CONFIG: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+pub fn set_config_dir(folder: std::path::PathBuf) {
+    CONFIG.set(folder).expect("the settings folder is chosen once");
+}
+
+/// An explicit folder is the settings folder itself, wherever the system
+/// keeps other programs' settings.
+pub fn config_override() -> Option<std::path::PathBuf> {
+    CONFIG
+        .get()
+        .cloned()
+        .or_else(|| std::env::var_os(env_var("CONFIG")).filter(|path| !path.is_empty()).map(Into::into))
+}
+
 /// Where this user's settings for the product are kept: the saved session,
 /// which every client on the machine (command line, desktop app) shares.
 pub fn config_dir() -> std::path::PathBuf {
     use std::path::PathBuf;
+    if let Some(folder) = config_override() {
+        return folder;
+    }
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)

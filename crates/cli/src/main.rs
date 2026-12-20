@@ -107,6 +107,12 @@ fn main() -> ExitCode {
         Ok(args) => args,
         Err(message) => return usage(&message),
     };
+    if let Some(folder) = args.value("config") {
+        if folder.is_empty() {
+            return usage("`--config` needs a folder");
+        }
+        brand::set_config_dir(folder.into());
+    }
     // How many threads the work is done on is said before there are any
     // (`serve::workers`): the runtime is made here and not for us.
     let workers = match serve::workers(&args) {
