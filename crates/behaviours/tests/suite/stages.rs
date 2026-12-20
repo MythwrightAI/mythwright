@@ -284,6 +284,35 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
 }
 
 #[test]
+fn a_row_that_leaves_how_an_agent_is_chosen_empty_begins_a_round_that_takes_it_so() {
+    // An older project's row has no such cell, and a person may empty one:
+    // what is handed on is empty, which a round has always taken as the usual.
+    let mut bare = row("work");
+    for cell in ["picks", "after_restart"] {
+        bare[cell] = Value::Null;
+    }
+    let answer = asked("std/working", "go", event("pool.granted", json!({ "as": "shop-1", "pool": "" })))
+        .with(json!({ "row": bare }))
+        .done(vec![
+            ended("card", "board.get", card("ready", json!({}))),
+            ended("mine", "board.update", json!({})),
+            ended("given", "agent.assign", json!({ "came": "role", "agent": "shop-worker-1", "given": true, "meant": true, "role": "worker" })),
+        ])
+        .answer()
+        .1;
+    let round = &answer["do"][3]["with"];
+    assert_eq!((&round["blueprint"], &round["with"]["picks"]), (&json!("std/lane-round"), &json!("")));
+    let shipped = behaviours::shipped();
+    for name in ["std/lane-round", "std/work", "std/turn", "std/seat", "std/review"] {
+        let found = shipped.find(name, None).unwrap();
+        for cell in ["picks", "after_restart"] {
+            let setting = found.meta().takes.iter().find(|one| one.name == cell).unwrap();
+            assert!(setting.choices.contains(&round["with"][cell]), "`{name}` refuses an empty `{cell}`");
+        }
+    }
+}
+
+#[test]
 fn a_card_moved_out_of_doing_has_its_round_stopped_unless_that_round_began_since_and_is_kept_so_where_it_is_as_read()
  {
     // The card's fourth move, while a round told of its second has it.

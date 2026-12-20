@@ -328,7 +328,10 @@ fn asked(steps: &Steps, card: &Did, words: &Did) -> Value {
 }
 
 /// Settings shared by a turn and the blueprints that choose an agent for it.
+/// Nothing said is the usual, and is one of them: a stage whose row leaves
+/// the cell empty hands it on empty, and its round is not refused for it.
 pub(crate) fn agent_choices(takes: Vec<behaviour::Setting>) -> Vec<behaviour::Setting> {
-    let takes = one_of(takes, "picks", deciding::picks::Order::WORDS);
-    one_of(takes, "after_restart", &["again", "leave"])
+    let picks = [&[""], deciding::picks::Order::WORDS].concat();
+    let takes = one_of(takes, "picks", &picks);
+    one_of(takes, "after_restart", &["", "again", "leave"])
 }
