@@ -101,7 +101,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
         unknown.err.contains(
-            "try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
+            "try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, unshare, draft or remove"
         ),
         "{}",
         unknown.err
@@ -643,6 +643,17 @@ async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_fro
     assert!(
         listed.split_whitespace().collect::<Vec<_>>().join(" ").contains("Soon table shared: everybody"),
         "{listed}"
+    );
+    // Even the last shared view can go back to being the owner's alone.
+    for view in ["Soon", "Open"] {
+        rig.run(&["record", "unshare", "shop", "sprints", view]).await.ok();
+    }
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    let lines: Vec<String> =
+        listed.lines().map(|line| line.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+    assert_eq!(
+        lines,
+        ["Soon table private: only you", "Open list private: only you changed by you, not saved"]
     );
     let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
     assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
