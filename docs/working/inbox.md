@@ -1398,8 +1398,8 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (`notice_choices`) stay as they were said. A package that came with the installation and differs
   from the copy in use rings nothing: nothing says which of the two is the newer, and a copy that
   differs may be one its owner changed (`Agents::behind_by`).
-- **The factory's own lines** (card 1692; the owner, of six lines in a day that a program was ended
-  for lack of memory, which no switch turned off). What the daemon tells somebody by itself, with no
+- **The factory's own lines** (card 1692: six lines in a day said that a program was ended for lack
+  of memory, and no switch turned them off). What the daemon tells somebody by itself, with no
   blueprint behind it, names its kind of notice (`talk::telling::Telling::kind`): one with no event
   (`notices::OWN`: `memory.ended`, `conductor.failed`, `process.failed`, `runs.deleting`,
   `runs.deleted`, `runs.packed`, `workspace.offered`, `blueprint.refused`, `agents.waiting`), or
