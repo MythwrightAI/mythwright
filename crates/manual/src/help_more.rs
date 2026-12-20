@@ -508,7 +508,8 @@ told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
 its commands are shown (`command-wall`), how long its runs are kept
 (`runs-kept`) and its flags (`flags`). Each
 kind of them is also a TOML file of the project's folder, which says the
-rows and nothing else:
+rows and nothing else. Use the folder name for <kind>, except for
+`teams` and `boards`, which take `team` and `board`.
 
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
@@ -522,10 +523,14 @@ rows and nothing else:
   {folder}/commands/<project>.toml    command-wall: What its commands are
                                       shown behind their wall: `toolchains`,
                                       `reads`, `changes`, `wall` (help wall)
+  {folder}/automations/<project>.toml what runs when a row changes (help
+                                      automations)
   {folder}/runs/<project>.toml        runs-kept: How long its runs are kept:
                                       `whole_days` (or `always = true`), `at`
                                       with its zone, `within` minutes (help
                                       logs); given as it is first exported
+  {folder}/process/<project>.toml     run-mode: guided, autopilot, agent
+                                      or direct
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
