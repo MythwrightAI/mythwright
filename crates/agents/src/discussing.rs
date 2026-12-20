@@ -171,6 +171,7 @@ impl Agents {
             parts: vec![json!({ "kind": "message", "channel": channel.id, "message": said.id })],
             agent: String::new(),
             notice: None,
+            kind: "agents.waiting".into(),
         };
         let _ = channels.tell(&Principal::system(), told).await;
     }

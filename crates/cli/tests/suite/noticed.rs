@@ -28,7 +28,10 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     let kinds = rig.run(&["inbox", "kinds"]).await.ok();
     assert!(
         kinds.contains("card.added  off  A card is added to a board  [from board.item.created]")
-            && kinds.contains("factory.upgraded  on   A new version of the program is running"),
+            && kinds.contains("factory.upgraded  on   A new version of the program is running")
+            // What the factory tells by itself is a kind as the others, with its own switch (card 1692).
+            && kinds
+                .contains("memory.ended  on   A program was ended for lack of memory  [the factory's own lines]"),
         "{kinds}"
     );
     assert_eq!(rig.run(&["inbox", "on", "card.added"]).await.ok().trim(), "card.added: on for you");

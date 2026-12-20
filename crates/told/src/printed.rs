@@ -92,6 +92,14 @@ pub fn kind(kind: &Value) -> String {
         _ => String::new(),
     };
     let from = match text(kind, "topic") {
+        // What the daemon tells by itself, with whom it is told in place of whoever it is told as it ships.
+        "" if talk::notices::OWN.contains(&text(kind, "kind")) => {
+            let whom: Vec<&str> = list(&kind["whom"]).iter().filter_map(Value::as_str).collect();
+            match whom.is_empty() {
+                true => "the factory's own lines".to_string(),
+                false => format!("the factory's own lines, to {}", whom.join(", ")),
+            }
+        }
         "" => "the inbox's own lines".to_string(),
         topic => format!("from {topic}"),
     };

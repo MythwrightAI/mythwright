@@ -34,6 +34,17 @@
 //! of news at all (`named`, `replied`, `followed`, `following`), whose
 //! choices are kept here too.
 //!
+//! **The factory's own lines** ([`OWN`]) are kinds with no event too: what
+//! the daemon tells somebody by itself, in words of its own (a program
+//! ended for lack of memory, the factory's conductor failed, runs deleted
+//! in the night). Each such telling names its kind
+//! (`crate::telling::Telling::kind`), and is told whoever it is told as it
+//! ships (the factory's owner, mostly) or, where its `whom` names
+//! somebody, a person or an agent, them in their place; a person, or the
+//! kind, turned off, it is told nobody. So nothing the daemon says by
+//! itself is without a switch (the API suite's `ownlines.rs` reads the
+//! sources for every line there is).
+//!
 //! **A choice** is a row of `notice_choices`: of a kind, told or not, for
 //! one person (`who`, everywhere or in one project), or for everybody of a
 //! project (`who` empty), said by whoever manages it. What stands for
@@ -115,6 +126,22 @@ pub const LINES: &[&str] = &["named", REPLIED, "followed", "following"];
 /// The kind of a line of something said that replies to what its owner
 /// said, naming them not (card 1169): told unless they turn it off.
 pub const REPLIED: &str = crate::inbox::REPLIED;
+/// The kinds with no event that are the factory's own lines: what the
+/// daemon tells somebody by itself, each telling naming its kind
+/// (`crate::telling::Telling::kind`). One is told or not, called what it
+/// is called, and told to whom its `whom` names (each `user:<id>` or
+/// `agent:<name>`) in place of whoever it is told as it ships.
+pub const OWN: &[&str] = &[
+    "memory.ended",
+    "conductor.failed",
+    "process.failed",
+    "runs.deleting",
+    "runs.deleted",
+    "runs.packed",
+    "workspace.offered",
+    "blueprint.refused",
+    "agents.waiting",
+];
 /// What changing the kinds takes, and a project's choices.
 pub const KINDS: &str = "admin";
 pub const PROJECT: &str = "projects:write";
@@ -183,12 +210,19 @@ fn to_everybody(kind: NoticeKind) -> NoticeKind {
     NoticeKind { whom: vec!["everybody".into()], ..kind }
 }
 
+/// A kind of the factory's own lines ([`OWN`]): no event, and nobody named
+/// in place of whoever it is told as it ships.
+fn said_alone(kind: &str, label: &str) -> NoticeKind {
+    ships(kind, label, "", "", "", "", false)
+}
+
 /// The kinds that ship. What is told unless somebody says otherwise is the
 /// factory's own news (a new version running, a part of its own that
 /// waits on a word or could not be used, a package that could not be
-/// read), a deployment that failed, and a message that names you; the
-/// work's news (cards, trains, deployments ready, what one follows)
-/// is told whoever turns it on.
+/// read), a deployment that failed, what the daemon tells by itself
+/// ([`OWN`]), and a message that names you; the work's news (cards,
+/// trains, deployments ready, what one follows) is told whoever turns it
+/// on.
 pub fn shipped() -> Vec<NoticeKind> {
     vec![
         chosen_only(ships(
@@ -292,6 +326,16 @@ pub fn shipped() -> Vec<NoticeKind> {
             "project:project",
             true,
         ))),
+        // The factory's own lines ([`OWN`]): told unless somebody turns one off.
+        said_alone("memory.ended", "A program was ended for lack of memory"),
+        said_alone("conductor.failed", "The factory’s conductor failed"),
+        said_alone("process.failed", "A process you applied failed"),
+        said_alone("runs.deleting", "Runs past the days they are kept will be deleted"),
+        said_alone("runs.deleted", "Runs past the days they are kept were deleted in the night"),
+        said_alone("runs.packed", "The factory’s runs were packed for the first time"),
+        said_alone("workspace.offered", "The factory’s own workspace is offered"),
+        said_alone("blueprint.refused", "A project’s own blueprint could not be loaded"),
+        said_alone("agents.waiting", "Agents answering each other wait for a person"),
         ships("named", "Somebody names you in a channel", "", "", "", "", false),
         ships(REPLIED, "Somebody replies to what you said", "", "", "", "", false),
         chosen_only(ships("followed", "A page you follow changes", "", "", "", "", false)),
@@ -505,6 +549,20 @@ pub fn checked(
             "`{name}` is the inbox's own lines of news: it is told or not, and called what it is called, and nothing else of it changes"
         )));
     }
+    let own = OWN.contains(&name);
+    if own
+        && (asked.topic.is_some()
+            || asked.fits.is_some()
+            || asked.says.is_some()
+            || asked.opens.is_some()
+            || asked.own.is_some())
+    {
+        return Err(Error::invalid(format!(
+            "`{name}` is a line the factory tells by itself: it is told or not, called what it is called, and told \
+             whom you say in place of whoever it is told as it ships (`--whom agent:<name>`, `user:<id>`), and \
+             nothing else of it changes"
+        )));
+    }
     if let Some(topic) = &asked.topic {
         kind.topic = topic.trim().to_string();
     }
@@ -526,7 +584,18 @@ pub fn checked(
     if kind.label.is_empty() {
         kind.label = name.to_string();
     }
-    if !lines {
+    if own {
+        // One that was never written names nobody, as it ships.
+        if was.is_none() && asked.whom.is_none() {
+            kind.whom.clear();
+        }
+        if let Some(one) = kind.whom.iter().find(|one| !actor(one)) {
+            return Err(Error::invalid(format!(
+                "`{one}` is nobody `{name}` can be told in place of whoever it is told as it ships: say each as \
+                 `user:<id>` or `agent:<name>`, or nobody (`--whom ''`) for whoever that is"
+            )));
+        }
+    } else if !lines {
         let Some(spec) = spec.filter(|spec| spec.topic == kind.topic) else {
             return Err(Error::invalid(format!(
                 "`{}` is no event this factory describes: a notice is said from an event and in what its description says it carries (`mw help events`)",
@@ -573,6 +642,19 @@ pub fn checked(
     kind.by = by.to_string();
     kind.changed = now;
     Ok(kind)
+}
+
+/// Whether `word` says a person or an agent as an actor: `user:<id>`, `agent:<name>`.
+fn actor(word: &str) -> bool {
+    ["user:", "agent:"].iter().any(|kind| word.strip_prefix(kind).is_some_and(|rest| !rest.is_empty()))
+}
+
+/// Whom the factory's own line of `kind` is told in place of whoever it is
+/// told as it ships, as the write under way finds it: each actor its
+/// `whom` names. Nobody, where it names none, or is no kind there is.
+pub(crate) fn named(connection: &rusqlite::Connection, kind: &str) -> rusqlite::Result<Vec<String>> {
+    let whom = kind_of(connection, kind)?.map(|kind| kind.whom).unwrap_or_default();
+    Ok(whom.into_iter().filter(|one| actor(one)).collect())
 }
 
 /// What is said of a kind, or a choice, as it changes.
@@ -643,6 +725,16 @@ impl Channels {
             self.journal.db().call(move |connection| kind_of(connection, &name)).await?
         };
         let kind = checked(name, &asked, was.as_ref(), spec.as_ref(), &by.actor(), self.journal.now_ms())?;
+        if OWN.contains(&name) && asked.whom.is_some() {
+            // Somebody who cannot be told would be told nothing: said now, not as the line is lost.
+            let found = self.whom(by, &kind.whom).await?;
+            if let Some(one) = found.passed.first() {
+                return Err(Error::invalid(format!(
+                    "`{one}` has no inbox to be told `{name}` in: an agent the factory starts has none, one that \
+                     comes in from outside has"
+                )));
+            }
+        }
         let (written, actor) = (kind.clone(), by.actor());
         self.journal
             .write(move |writing| {

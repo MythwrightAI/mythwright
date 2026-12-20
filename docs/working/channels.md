@@ -611,7 +611,9 @@ value said as `null` (`usual`) is said no more.
   `again_most` failures within `again_within` (3 in `10m`) none is made
   until the next start, and why is said (`held`). `conductoragain.rs` plays it.
 - The factory's own failing tells its owner and whoever its `told_also`
-  names, each `user:<id>` or `agent:<name>` (`conducting::answer`).
+  names, each `user:<id>` or `agent:<name>` (`conducting::answer`), as the
+  kind of notice `conductor.failed` (`docs/working/inbox.md`, *The factory's
+  own lines*).
 
 ### The factory's conductor's channel, and offers (card 860, C8)
 

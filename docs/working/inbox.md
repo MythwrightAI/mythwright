@@ -1398,6 +1398,25 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (`notice_choices`) stay as they were said. A package that came with the installation and differs
   from the copy in use rings nothing: nothing says which of the two is the newer, and a copy that
   differs may be one its owner changed (`Agents::behind_by`).
+- **The factory's own lines** (card 1692; the owner, of six lines in a day that a program was ended
+  for lack of memory, which no switch turned off). What the daemon tells somebody by itself, with no
+  blueprint behind it, names its kind of notice (`talk::telling::Telling::kind`): one with no event
+  (`notices::OWN`: `memory.ended`, `conductor.failed`, `process.failed`, `runs.deleting`,
+  `runs.deleted`, `runs.packed`, `workspace.offered`, `blueprint.refused`, `agents.waiting`), or
+  `parts.waiting` and `parts.refused` for the line the owner is told beside those notices.
+- In the write that tells (`Channels::tell`), nobody who chose to be told none of that kind is told
+  it, and nobody while the kind is off but whoever turned it on (`notices::chosen`). A telling that
+  names no kind, a blueprint's or an automation's, is told as before.
+- **Whom.** Such a kind's `whom` names who is told in place of whoever the daemon would tell, each
+  `user:<id>` or `agent:<name>` (`mw inbox kind memory.ended --whom agent:keeper`); empty, as it
+  ships. A person named is told a notice where the telling is one, an agent a told line. Changing it
+  refuses a name nobody has and an agent with no inbox (`Channels::whom`); where nobody named can be
+  told as the line is told, whoever it was told before is. Nothing else of such a kind changes but
+  its label and whether it is told (`notices::checked`).
+- **Every line is listed.** The API suite's `ownlines.rs` reads the sources for every place that
+  puts a line in an inbox (`Telling {`, `Tell {`), each file listed with the kinds that switch it or
+  whose word it is. A new one fails there until it is listed. `talk`'s `owned.rs` plays the switch
+  and the whom.
 - **A new version running.** `served::ran`, asked by `Told::notices` before it tells anything: where
   the program's version (`folders::place::version`) is not the one the factory last ran, kept in its
   kv (`program`/`ran`), it says `system.upgraded` (`version`, `was`; anybody signed in hears it) in

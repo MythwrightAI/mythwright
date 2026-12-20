@@ -123,6 +123,7 @@ impl Automations {
             parts: Vec::new(),
             agent: String::new(),
             notice: notice.then_some(rung),
+            kind: String::new(),
         };
         self.studio.channels.tell(&due.maker, telling).await.map(|_| ())
     }

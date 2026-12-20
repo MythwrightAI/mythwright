@@ -203,7 +203,8 @@ impl Conducting {
             size(bytes),
             if places.is_empty() { "no project".to_string() } else { places.join(", ") },
         );
-        self.tell_owner(owner, says, ("deleting", "once runs-kept deleting from".into())).await
+        self.tell_owner(owner, says, ("runs.deleting", "deleting", "once runs-kept deleting from".into()))
+            .await
     }
 
     /// Tells the owner, once a night for each place, what was deleted.
@@ -226,11 +227,17 @@ impl Conducting {
             size(deleted.bytes),
             deleted.held,
         );
-        self.tell_owner(owner, says, ("deleted", format!("runs-kept deleted {key}"))).await?;
+        self.tell_owner(owner, says, ("runs.deleted", "deleted", format!("runs-kept deleted {key}"))).await?;
         factory.kv_set(TOLD, &key, &json!({ "runs": deleted.runs })).await
     }
 
-    async fn tell_owner(&self, owner: String, says: String, (why, said_by): (&str, String)) -> Result<()> {
+    /// Tells the owner a line of `kind`, the kind of notice that says whether it is told, and whom in their place.
+    async fn tell_owner(
+        &self,
+        owner: String,
+        says: String,
+        (kind, why, said_by): (&str, &str, String),
+    ) -> Result<()> {
         let telling = talk::telling::Telling {
             to: vec![owner],
             says,
@@ -241,6 +248,7 @@ impl Conducting {
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
+            kind: kind.into(),
         };
         self.channels.tell(&Principal::system(), telling).await?;
         Ok(())

@@ -43,6 +43,16 @@
 //! **Passed over.** Somebody who holds no reading of a box has none: an
 //! agent the factory starts, so far. Such a one is told nothing, nothing
 //! is written, and the step is told so.
+//!
+//! **The factory's own.** What the daemon tells by itself, with no
+//! blueprint and nobody's automation behind it, names its kind of notice
+//! ([`Telling::kind`], one of `crate::notices::OWN` or a kind said from
+//! the same event). It is told whom the kind's `whom` names, where that
+//! is somebody who can be told, in place of those the daemon would tell;
+//! and nobody who chose to be told none of that kind, nor anybody while
+//! the kind is off, is told it, as the write that tells finds it
+//! (`crate::notices::chosen`). What a blueprint tells names no kind: its
+//! own settings say whom it tells and whether.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -87,6 +97,11 @@ pub struct Telling {
     /// told no notice: it is told a line that waits on it. Nothing where it
     /// waits on whoever is told.
     pub notice: Option<crate::noticing::Noticed>,
+    /// The kind of notice it is, where the daemon tells it by itself: what
+    /// says whether it is told, and whom in place of `to`
+    /// (`crate::notices::OWN`). Nothing where a blueprint or somebody's
+    /// automation tells it.
+    pub kind: String,
 }
 
 /// What reads the cards a column of a project's board holds, by their ids
@@ -100,7 +115,8 @@ pub type Columns =
 pub struct Told {
     /// Each actor the line is in the box of, in the order they were named.
     pub told: Vec<String>,
-    /// Each that has no box, and was told nothing.
+    /// Each that has no box, and was told nothing. Somebody who chose to
+    /// be told none of its kind is in neither.
     pub passed: Vec<String>,
 }
 
@@ -133,10 +149,27 @@ impl Channels {
         let from = bot_actor(&self.speaker.name());
         let (channels, now) = (self.clone(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
+            // The factory's own line is told whom its kind names, where one of them can be told.
+            let own = !asked.kind.is_empty();
+            let mut to = asked.to.clone();
+            if own {
+                let mut named = Vec::new();
+                for one in crate::notices::named(writing.transaction(), &asked.kind)? {
+                    let held = channels.inbox.holds_now(writing.transaction(), &one)?;
+                    let boxed = held.is_none_or(|held| covers(&held, READ));
+                    if boxed && channels.named_by(writing.transaction(), &one, &applier)?.is_ok() {
+                        named.push(one);
+                    }
+                }
+                if !named.is_empty() {
+                    to = named;
+                }
+            }
+            let of = asked.notice.as_ref().and_then(|notice| notice.project.clone()).unwrap_or_default();
             // Who each word names, as this write finds them; then what
             // each holds, which says whether they have a box at all.
             let mut owners: Vec<String> = Vec::new();
-            for word in &asked.to {
+            for word in &to {
                 let named = match channels.named_by(writing.transaction(), word, &applier)? {
                     Ok(named) => named,
                     Err(why) => return Ok(Err(why)),
@@ -152,6 +185,10 @@ impl Channels {
                 let held = channels.inbox.holds_now(writing.transaction(), &owner)?;
                 if held.is_some_and(|held| !covers(&held, READ)) {
                     came.passed.push(owner);
+                    continue;
+                }
+                // Nobody who chose to be told none of its kind is told what the factory says by itself.
+                if own && !crate::notices::chosen(writing.transaction(), &owner, &of, &asked.kind)? {
                     continue;
                 }
                 let rung = asked.notice.clone().filter(|_| kind_of(&owner) == "user");

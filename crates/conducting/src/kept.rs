@@ -305,6 +305,7 @@ impl Conducting {
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
+            kind: "runs.packed".into(),
         };
         self.channels.tell(&Principal::system(), telling).await?;
         factory.kv_set(crate::take_up::KEPT, FIRST, &json!({ "place": place, "runs": packed.runs })).await
