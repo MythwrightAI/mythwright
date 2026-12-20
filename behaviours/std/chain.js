@@ -27,7 +27,7 @@ var meta = {
   name: "std/chain",
   version: 3,
   description: "Says who is next for a card that waits on somebody, as the rows of the project's chain say.",
-  takes: [{ name: "project", kind: "text", sentence: "The project whose fleet this is attached to." }],
+  takes: [{ name: "project", label: "Project", kind: "text", sentence: "The project whose fleet this is attached to." }],
   hears: [
     { name: "changed", on: "record.*", where: { project: "${params.project}", collection: "chain" } },
     { name: "left", on: "card.left", where: { project: "${params.project}" }, turn: "${event.data.card}" },

@@ -12,7 +12,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
+use crate::stepped::{Did, Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/work";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -99,6 +99,9 @@ pub fn behaviour() -> Stands {
             "What its branch is called as its place is made, a template of `${item}` and `${title}`; `lane/${item}`, if empty.",
         ),
     ]);
+    let takes = crate::turn::agent_choices(takes);
+    let takes = one_of(takes, "refused_means", &["note", "blocked"]);
+    let takes = one_of(takes, "posts", &["turn", "card", "channel"]);
     let does = ["board.get", "place.make", "channel.post", "record.said", "text.put"];
     let meta = meta(
         NAME,

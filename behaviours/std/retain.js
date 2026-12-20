@@ -26,10 +26,10 @@ var meta = {
   process_name: "${params.pipeline}",
   description: "Keeps a table to the rows of its last days, on a timer or at a time of day: those past them go to the Trash, or for good where its pipeline says so.",
   takes: [
-    { name: "project", kind: "text", says: "The project whose pipeline it is." },
-    { name: "pipeline", kind: "text", says: "The pipeline, by its name." },
-    { name: "row", kind: "text", says: "The row of the project's `fills` that holds the pipeline." },
-    { name: "when", kind: "text", says: "When it keeps the table: `every 6h` or `at 03:00 Europe/Zagreb`, as its contract says." },
+    { name: "project", label: "Project", kind: "text", says: "The project whose pipeline it is." },
+    { name: "pipeline", label: "Pipeline", kind: "text", says: "The pipeline, by its name." },
+    { name: "row", label: "Row", kind: "text", says: "The row of the project's `fills` that holds the pipeline." },
+    { name: "when", label: "Retention schedule", kind: "text", says: "When it keeps the table: `every 6h` or `at 03:00 Europe/Zagreb`, as its contract says." },
   ],
   one_at_a_time: true,
   hears: [

@@ -24,33 +24,33 @@ var meta = {
   version: "3",
   description: "Hosts one service behind an address that never changes, and replaces it safely when it changes.",
   takes: [
-    { name: "name", kind: "text", sentence: "The slot's name; also the name of its router." },
+    { name: "name", label: "Name", kind: "text", sentence: "The slot's name; also the name of its router." },
     {
-      name: "service", kind: "table",
+      name: "service", label: "Service", kind: "table",
       sentence: "What to run: cmd (a program and its arguments), cli (this program's own command line) or run " +
         "(a script of your own), and its env, health, restart.",
     },
-    { name: "listen", kind: "number", default: 0, sentence: "Port of the stable address; 0 picks a free one." },
+    { name: "listen", label: "Listen", kind: "number", default: 0, sentence: "Port of the stable address; 0 picks a free one." },
     {
-      name: "expose", kind: "flag", default: true,
+      name: "expose", label: "Expose", kind: "flag", default: true,
       sentence: "Put a stable address in front. False for a component nothing connects to.",
     },
-    { name: "rollout", kind: "text", default: "canary", sentence: "How a new version takes over: canary or replace." },
+    { name: "rollout", label: "Rollout", choices: ["canary", "replace"], kind: "text", default: "canary", sentence: "How a new version takes over: canary or replace." },
     {
-      name: "weights", kind: "list", default: [10, 50, 100],
+      name: "weights", label: "Weights", kind: "list", default: [10, 50, 100],
       sentence: "Share of traffic the new version gets at each stage.",
     },
-    { name: "observe", kind: "text", default: "20s", sentence: "How long each stage is watched." },
+    { name: "observe", label: "Observation time", kind: "text", default: "20s", sentence: "How long each stage is watched." },
     {
-      name: "max_fail_ratio", kind: "number", default: 0.05,
+      name: "max_fail_ratio", label: "Maximum failure ratio", kind: "number", default: 0.05,
       sentence: "Share of the new version's connections that may fail.",
     },
     {
-      name: "min_connections", kind: "number", default: 0,
+      name: "min_connections", label: "Minimum connections", kind: "number", default: 0,
       sentence: "How many connections the new version must have been sent in a stage for the stage to pass. " +
         "With 0, one that was sent nothing is promoted all the same, and the slot says it was promoted unwatched.",
     },
-    { name: "ready_timeout", kind: "text", default: "60s", sentence: "How long the new version has to become healthy." },
+    { name: "ready_timeout", label: "Time to become ready", kind: "text", default: "60s", sentence: "How long the new version has to become healthy." },
   ],
   does: [
     "router.ensure", "rollout.next", "service.start", "service.wait_healthy", "service.stop",

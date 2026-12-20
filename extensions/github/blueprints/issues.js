@@ -49,18 +49,18 @@ var NAME = "github/issues";
 
 var meta = {
   name: NAME,
-  version: "6",
+  version: "7",
   description: "Keeps the cards of a project that are linked with an issue on GitHub in step with it.",
   takes: [
-    { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read and write this repository's issues and nothing else. Left empty, the program acts as whoever is signed in to it on this device." },
-    { name: "channel", kind: "text", default: "", sentence: "Where to say that a ticket was linked, or that something could not be done. Left empty, the channel called what the project is." },
-    { name: "out_label", kind: "text", default: "", sentence: "A label that links a card: a card given it has an issue made for it, where whoever labelled it holds `extensions:github`. Left empty, a card is linked only by a row of `links`." },
-    { name: "in_label", kind: "text", default: "", sentence: "A label on GitHub that links an issue: an issue that has it has a card made for it. Left empty, an issue is linked only by a row of `links`." },
-    { name: "closed", kind: "text", default: "", sentence: "The column a card is put in when its issue is closed, and whose cards have their issue closed. Left empty, the board's last." },
-    { name: "reopened", kind: "text", default: "", sentence: "The column a card is put in when its issue is opened again, or made for an issue that is open. Left empty, the board's first." },
-    { name: "prefer", kind: "text", default: "here", sentence: "Which side is taken where a ticket changed on both since they last agreed: `here` or `there`." },
-    { name: "takes_in", kind: "text", default: "trusted", sentence: "Whose changes of an issue's title or body on GitHub are taken into its card once the two are linked, and whose words there may answer what an agent asked on the card: `everyone`, anybody who can write there; `trusted`, only somebody GitHub says has standing in the repository (its owner, a member of its organisation, a collaborator), a change by anybody else being held until somebody here says which stands; or `nobody`, so that the card's words are changed only here." },
-    { name: "timer", kind: "flag", default: false, sentence: "Whether to ask GitHub once a minute what changed, for a factory GitHub cannot reach." },
+    { name: "key", label: "Secret name", kind: "text", default: "", sentence: "A secret the factory keeps that the program acts as at GitHub: a token of a bot's account or an application's, with leave to read and write this repository's issues and nothing else. Left empty, the program acts as whoever is signed in to it on this device." },
+    { name: "channel", label: "Channel", kind: "text", default: "", sentence: "Where to say that a ticket was linked, or that something could not be done. Left empty, the channel called what the project is." },
+    { name: "out_label", label: "Outgoing label", kind: "text", default: "", sentence: "A label that links a card: a card given it has an issue made for it, where whoever labelled it holds `extensions:github`. Left empty, a card is linked only by a row of `links`." },
+    { name: "in_label", label: "Incoming label", kind: "text", default: "", sentence: "A label on GitHub that links an issue: an issue that has it has a card made for it. Left empty, an issue is linked only by a row of `links`." },
+    { name: "closed", label: "Column when closed", kind: "text", default: "", sentence: "The column a card is put in when its issue is closed, and whose cards have their issue closed. Left empty, the board's last." },
+    { name: "reopened", label: "Column when reopened", kind: "text", default: "", sentence: "The column a card is put in when its issue is opened again, or made for an issue that is open. Left empty, the board's first." },
+    { name: "prefer", label: "Which side wins a conflict", choices: ["here", "there"], kind: "text", default: "here", sentence: "Which side is taken where a ticket changed on both since they last agreed: `here` or `there`." },
+    { name: "takes_in", label: "Whose changes to accept", choices: ["everyone", "trusted", "nobody"], kind: "text", default: "trusted", sentence: "Whose changes of an issue's title or body on GitHub are taken into its card once the two are linked, and whose words there may answer what an agent asked on the card: `everyone`, anybody who can write there; `trusted`, only somebody GitHub says has standing in the repository (its owner, a member of its organisation, a collaborator), a change by anybody else being held until somebody here says which stands; or `nobody`, so that the card's words are changed only here." },
+    { name: "timer", label: "Check for changes every minute", kind: "flag", default: false, sentence: "Whether to ask GitHub once a minute what changed, for a factory GitHub cannot reach." },
   ],
   // Handed a key, the program goes by it; with none named it is not set.
   env: { GH_TOKEN: { secret: "${params.key}" } },

@@ -9,12 +9,12 @@
 
 var meta = {
   name: "jira/issues-timer",
-  version: "4",
+  version: "5",
   description: "Asks Jira once a minute which issues changed, for a factory Jira cannot reach, and has the issues blueprint look when any did.",
   takes: [
-    { name: "site", kind: "text", sentence: "The address of the Jira site." },
-    { name: "jira_project", kind: "text", sentence: "The key of the Jira project." },
-    { name: "key", kind: "text", sentence: "A secret the factory keeps that the program acts as in Jira." },
+    { name: "site", label: "Site", kind: "text", sentence: "The address of the Jira site." },
+    { name: "jira_project", label: "Jira project", kind: "text", sentence: "The key of the Jira project." },
+    { name: "key", label: "Secret name", kind: "text", sentence: "A secret the factory keeps that the program acts as in Jira." },
   ],
   env: { JIRA_KEY: { secret: "${params.key}" } },
   hears: [

@@ -43,10 +43,10 @@ var meta = {
   version: "1",
   description: "A tour of the factory: a channel, a page, a table, a board and an agent, each done for real by whoever takes it and checked off.",
   takes: [
-    { name: "channel", kind: "text", sentence: "The channel it speaks in: the factory's conductor's, where it was offered." },
-    { name: "thread", kind: "text", default: "", sentence: "The message it says each step under: the one it was offered from." },
+    { name: "channel", label: "Channel", kind: "text", sentence: "The channel it speaks in: the factory's conductor's, where it was offered." },
+    { name: "thread", label: "Thread", kind: "text", default: "", sentence: "The message it says each step under: the one it was offered from." },
     {
-      name: "person", kind: "text", default: "",
+      name: "person", label: "Person", kind: "text", default: "",
       sentence: "Whoever took it, as an actor (`user:<id>`): each step is checked off as they do it. Nobody, and anybody's does.",
     },
   ],

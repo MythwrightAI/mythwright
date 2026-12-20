@@ -17,14 +17,14 @@ var meta = {
   version: "3",
   description: "Writes a project's published documents out as web pages, and again whenever the library changes.",
   takes: [
-    { name: "library", kind: "text", default: "docs", sentence: "The library, by its name: `docs` is what `std/docs` makes." },
+    { name: "library", label: "Library", kind: "text", default: "docs", sentence: "The library, by its name: `docs` is what `std/docs` makes." },
     {
-      name: "to", kind: "text", default: "site",
+      name: "to", label: "Destination", kind: "text", default: "site",
       sentence: "The folder of the project the pages are written to, from the top of the project. It is replaced " +
         "as a whole, and has to be beside the library's own folder, not in it.",
     },
     {
-      name: "publish", kind: "text", default: "marked",
+      name: "publish", label: "Documents to publish", choices: ["marked", "all"], kind: "text", default: "marked",
       sentence: "Which documents: `marked`, the ones whose own settings say `public: true`; or `all`.",
     },
   ],

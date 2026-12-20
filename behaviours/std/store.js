@@ -16,19 +16,19 @@ var meta = {
   description: "Makes and hosts a SQLite database as a store service, for tables to be kept in.",
   takes: [
     {
-      name: "name", kind: "text", default: "store",
+      name: "name", label: "Name", kind: "text", default: "store",
       sentence: "The store's name. With the project's, it is the name of its service on this device.",
     },
     {
-      name: "file", kind: "text", default: "",
+      name: "file", label: "File", kind: "text", default: "",
       sentence: "The database file, relative to the project. Left empty, it is `.data/<name>.db`, which is not " +
         "listed among the project's files.",
     },
     {
-      name: "port", kind: "number", default: 0,
+      name: "port", label: "Port", kind: "number", default: 0,
       sentence: "The port of its address; 0 picks a free one, and keeps it for as long as the store is not stopped.",
     },
-    { name: "ready_timeout", kind: "text", default: "60s", sentence: "How long it has to start answering." },
+    { name: "ready_timeout", label: "Time to become ready", kind: "text", default: "60s", sentence: "How long it has to start answering." },
   ],
   does: ["shell"],
   holds: ["shell", "fleet", "blueprints"],
