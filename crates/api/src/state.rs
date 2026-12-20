@@ -59,6 +59,7 @@ pub struct Inner {
     pub squeezed: served::squeezed::Kept,
     /// What each project's signals received over OTLP are held to, as they are now (`crate::routes::otlp`).
     pub otlp: crate::routes::otlp::Buckets,
+    pub(crate) terminals: crate::routes::terminals::Terminals,
     /// Each file being connected, held while a decision of it is checked
     /// and said, so that two sent at once are said once (`sources::Deciding`).
     pub deciding: sources::Deciding,
@@ -176,6 +177,7 @@ impl App {
             ways: served::ways::Ways::default(),
             squeezed: Default::default(),
             otlp: Default::default(),
+            terminals: Default::default(),
             deciding: Default::default(),
             stop,
             drain: Default::default(),

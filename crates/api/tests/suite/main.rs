@@ -515,6 +515,7 @@ mod tasklists;
 mod telemetried;
 mod tells;
 mod templated;
+mod terminals;
 mod testsgate;
 mod texted;
 mod texts;

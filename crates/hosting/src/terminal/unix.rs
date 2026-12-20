@@ -189,6 +189,9 @@ impl Drop for Terminal {
 }
 
 impl Terminal {
+    pub fn id(&self) -> &str {
+        self.session.as_ref().expect("live terminal").session.id.as_str()
+    }
     pub fn resize(&self, rows: u16, columns: u16) -> io::Result<()> {
         size(&self.master, rows, columns)
     }
@@ -215,10 +218,14 @@ impl Terminal {
         Ok(status)
     }
 
-    pub async fn close(mut self) -> io::Result<ExitStatus> {
+    pub async fn close(self) -> io::Result<ExitStatus> {
+        self.finish("closed").await
+    }
+
+    pub async fn finish(mut self, reason: &str) -> io::Result<ExitStatus> {
         self.control.take();
         if let Some(live) = self.session.take() {
-            live.end("closed").await;
+            live.end(reason).await;
         }
         self.wait().await
     }

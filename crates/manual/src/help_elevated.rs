@@ -5,6 +5,9 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "terminals" => format!(
+            "{cli} terminals [close <id>]\n\nList your open terminals or close one by its id. Opening a shell takes a signed-in client page."
+        ),
         "elevate" | "elevations" => format!(
             "{cli} elevate [<code>] [--end]
 {cli} elevations [--all] [--limit N]

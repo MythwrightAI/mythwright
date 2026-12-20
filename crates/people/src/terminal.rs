@@ -64,6 +64,21 @@ impl Drop for Session {
 }
 
 impl Identity {
+    /// Deadline for a live connection that cannot wait for another request.
+    pub async fn session_expires(&self, cookie: &str) -> Result<i64> {
+        let hash = digest(cookie);
+        self.journal
+            .db()
+            .call(move |db| {
+                journal::optional(db.query_row(
+                    "SELECT expires FROM sessions WHERE token = ?1",
+                    [hash],
+                    |r| r.get(0),
+                ))
+            })
+            .await?
+            .ok_or_else(|| Error::unauthenticated("Sign in again."))
+    }
     pub async fn terminal_settings(&self) -> Result<Settings> {
         let mut settings = Settings::default();
         for (key, value) in self.journal.kv_list("terminal").await? {

@@ -795,6 +795,7 @@ impl Node {
             let _ = serving.await;
         }
         phases.mark("serving ended");
+        self.app.terminals.stop().await;
         // Every external agent still connected is said away, once, before
         // anything else of the stop: what serving dropped as it stopped is
         // written first, and a stream that ends after writes nothing.
@@ -956,6 +957,7 @@ async fn take_up(app: &App) -> Result<usize> {
 /// [`Node::stop`], which comes here last.
 impl Drop for Node {
     fn drop(&mut self) {
+        self.app.terminals.halt();
         for task in &self.tasks {
             task.abort();
         }
