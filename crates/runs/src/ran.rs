@@ -149,14 +149,19 @@ pub fn permit_applying(shape: &Shape, principal: &Principal, name: &str) -> std:
 
 /// Whether two bearers are the same one holding the same things. A name is
 /// not authority: someone renamed has not been given or lost anything.
-fn same_authority(one: &Principal, other: &Principal) -> bool {
+pub fn same_authority(one: &Principal, other: &Principal) -> bool {
     let held = |principal: &Principal| {
         let mut scopes = principal.scopes.clone();
         scopes.sort();
         scopes.dedup();
         scopes
     };
-    one.kind == other.kind && one.id == other.id && held(one) == held(other)
+    // Keys are withdrawn separately, including two made by the same person.
+    one.kind == other.kind
+        && one.id == other.id
+        && one.key == other.key
+        && one.opens == other.opens
+        && (one.scopes == other.scopes || held(one) == held(other))
 }
 
 /// Refuses an apply over `existing` by someone who does not hold what the

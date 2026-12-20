@@ -5,8 +5,8 @@
 //! rule, whoever asks ([`Engine::reapply`]; it is written out in
 //! `docs/architecture.md`, *Instances and runs*, and nowhere else):
 //!
-//! 1. the same text and the same params: nothing happens, and steps of
-//!    it that are still going go on;
+//! 1. the same text and params: steps still going go on. Once settled,
+//!    the same bearer asking again changes nothing; another asks for an update;
 //! 2. asked with force: its steps run again;
 //! 3. the text says `on_update` and the instance is active: it is carried
 //!    over ([`crate::carry`]);
@@ -43,8 +43,7 @@
 //! when they applied it. So an apply over a running instance is an apply
 //! like the first. It is the asker's text, and from the moment it takes it
 //! runs as the asker, with no more than the asker holds, whoever started
-//! the instance and whatever they held. Asking for what is already running
-//! is not an update: nothing happens, and it goes on as whoever applied it.
+//! the instance and whatever they held. A run in hand keeps the bearer it began with.
 //!
 //! The text and the authority are never apart:
 //!
@@ -64,7 +63,7 @@
 //!   update's own steps started is handed back ([`crate::settle`]).
 //!
 //! Children follow by the same rule and by no other mechanism: a child the
-//! new text starts, or names again with other text or params, is applied
+//! new text starts, or names again as another bearer, is applied
 //! by its parent's run, which acts as the asker, so it is checked and
 //! updated here in its turn. One the new text leaves as it is keeps the
 //! text, the params and the authority it was given by whoever applied them.
@@ -114,6 +113,9 @@ pub(crate) struct How {
     /// The steps are to run again whatever else is so.
     pub force: bool,
     pub asker: Asker,
+    /// A direct apply or a parent asking for its own child. A step
+    /// finding an independent shared instance does not take it over.
+    pub handover: bool,
     /// The step that asked, for a `spawn` ([`crate::carry::asked_by`]).
     pub step: Option<String>,
     /// For the look below: the text is the one the tree above it is held
@@ -253,7 +255,8 @@ impl Engine {
         let (by, heard) = (Some(request.principal.clone()), crate::whose::taken());
         let definition =
             Definition { revision, source, params, principal: by, state: None, before: None, heard };
-        let how = How { force: request.force, asker, step, held: false };
+        let handover = within.is_none() || request.parent.is_some();
+        let how = How { force: request.force, asker, handover, step, held: false };
         match self.reapply(&mut turn, existing, shape, definition, request.labels.clone(), how).await {
             Ok(applied) => Ok(applied),
             Err(refused) => {
@@ -339,7 +342,7 @@ impl Engine {
         shape: Arc<Shape>,
         mut definition: Definition,
         labels: Labels,
-        How { force, asker, step, held }: How,
+        How { force, asker, handover, step, held }: How,
     ) -> Result<Applied> {
         let asked = asker == Asker::Person;
         let by = definition.principal.clone().unwrap_or_else(|| existing.principal.clone());
@@ -380,10 +383,7 @@ impl Engine {
         // here, since that is what has a run in hand: one loaded for this
         // asking with a run still written as running has nobody running it.
         let under_way = last.as_ref().filter(|run| !loaded && run.status == RunStatus::Running);
-        // 1. Whoever asks: what is already running goes on as whoever
-        // applied it, and nobody's authority is given to it or taken from
-        // it by asking for what is there. Only an update that takes changes
-        // hands.
+        // 1. Work already under way keeps the authority it started with.
         let same_text = existing.revision == definition.revision;
         // Waiting to be carried over to something else, what it is now is no longer what it will be.
         let same = same_text
@@ -434,7 +434,11 @@ impl Engine {
             let why = crate::unbegun::why(existing.error.as_deref().unwrap_or_default());
             return Err(Error::invalid(why.to_string()));
         }
-        let unchanged = same && settled_ok;
+        // A settled instance asked for by another bearer needs a checked
+        // update even with identical settings. Only what the caller actually
+        // applies changes hands, never a descendant merely found below it.
+        let unchanged =
+            same && settled_ok && (!handover || runs::ran::same_authority(&existing.principal, &by));
         if unchanged && !force {
             if loaded {
                 // Loaded for an asker whose asking changed nothing: it is
@@ -486,9 +490,12 @@ impl Engine {
         // before this reads it or set on what this writes, never written
         // over. Carried over or taken in place, it is read where that is.
         let setting = live.setting.lock().await;
-        let state = may_apply_over(&existing, &shape, &by).and_then(|()| {
-            initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
-        });
+        // The definition may have been pinned or read again since apply_once.
+        let state = crate::asked::required(&shape, &by)
+            .and_then(|()| may_apply_over(&existing, &shape, &by))
+            .and_then(|()| {
+                initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
+            });
         let state = match state {
             Ok(state) => state,
             Err(refused) => {

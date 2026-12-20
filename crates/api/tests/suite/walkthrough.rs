@@ -253,14 +253,16 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
     rig.count("agent.turn.finished", 1).await;
     let said = transcript(&rig, "general").await;
-    assert_eq!(
-        said[1],
+    assert!(said[1].starts_with(
         "helper: I could not set the fleet up: starting a fleet takes `blueprints:run`, `fleet`, `agents`, \
-         `blueprints`, `shell`, `emit`, which helper does not hold, and an agent holds only what somebody gives it. \
+         `blueprints`, `shell`, `inbox`, `emit:fleet.arranged`"
+    ), "{said:?}");
+    assert!(said[1].contains("`emit:pool.asked`"), "{said:?}");
+    assert!(said[1].ends_with(
+        "which helper does not hold, and an agent holds only what somebody gives it. \
          Set it up yourself with `mw fleet init shop`, or give helper those and ask again. `shop` has no board \
-         yet, and a fleet works one: give it its board first (`mw apply std/board --project shop`).",
-        "{said:?}"
-    );
+         yet, and a fleet works one: give it its board first (`mw apply std/board --project shop`)."
+    ), "{said:?}");
     let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
         live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@40");

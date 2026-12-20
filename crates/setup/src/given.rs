@@ -288,15 +288,11 @@ pub fn named(name: String, project: Option<&str>, params: &mut Fields) -> String
     FLEET_SHIPS.to_string()
 }
 
-/// What `who` would need beside what it holds to be given the fleet that
-/// ships: what applying takes, what the fleet does, and saying what it
-/// does (`emit`: `fleet.arranged` and the rest), which its meta does not
-/// list since everybody but an agent holds it.
+/// Ask for the same scopes the shipped fleet requires on a direct apply,
+/// including the individual topics its stages say.
 pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
-    let holds = engine.behaviour_meta(FLEET_SHIPS).map(|meta| meta.holds).unwrap_or_default();
-    // Whole: a fleet starts many blueprints (its roles, each agent's slot, what each activates), so one name's
-    // scope would not start it (decision 0033, *Consequences*).
-    let takes = std::iter::once("blueprints:run".to_string()).chain(holds).chain(["emit".to_string()]);
+    let requires = engine.behaviour_meta(FLEET_SHIPS).map(|meta| meta.requires).unwrap_or_default();
+    let takes = std::iter::once("blueprints:run".to_string()).chain(requires);
     takes.filter(|scope| !who.can(scope)).collect()
 }
 

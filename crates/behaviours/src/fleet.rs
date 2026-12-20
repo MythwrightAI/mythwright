@@ -64,6 +64,66 @@ fn uses() -> Vec<Use> {
     ]
 }
 
+/// The events a fleet and its stages may say. Any stage can be added
+/// while it runs, so ask for the whole set when the fleet is applied.
+const SAYS: &[&str] = &[
+    "fleet.arranged",
+    "pool.asked",
+    "pool.released",
+    "pool.granted",
+    "pool.waiting",
+    "pool.listening",
+    "pool.paused",
+    "pool.open",
+    "pool.fill",
+    "pool.refused",
+    "pool.freed",
+    "stage.tidy",
+    "stage.due",
+    "stage.again",
+    "stage.came",
+    "stage.passed",
+    "stage.resumed",
+    "stage.taken",
+    "review.arranged",
+    "review.came",
+    "review.due",
+    "review.ended",
+    "review.policy",
+    "review.passed",
+    "review.failed",
+    "review.undecided",
+    "after.asked",
+    "later.over",
+    "card.marked",
+    "card.routed",
+    "card.taken",
+    "card.asked",
+    "card.answered",
+    "card.left",
+    "card.planned",
+    "card.worked",
+    "card.went_on",
+    "card.unkept",
+    "card.slow",
+    "card.pushed",
+    "card.approved",
+    "card.council",
+    "card.waiting",
+    "card.waits",
+    "card.changed_again",
+    "card.fixed",
+    "card.reverted",
+    "card.merged",
+    "card.unmerged",
+    "train.joined",
+    "train.go",
+    "train.left",
+    "train.back",
+    "train.refused",
+    "train.landed",
+];
+
 pub fn behaviour() -> Stands {
     let mut all = vec![
         ("project", "text", None, "The project whose board this works."),
@@ -133,6 +193,13 @@ pub fn behaviour() -> Stands {
         takes: one_of(takes(&all), "planned", &["backlog", "ready"]),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),
+        requires: holds
+            .iter()
+            .copied()
+            .chain(["inbox"])
+            .map(str::to_string)
+            .chain(SAYS.iter().map(|topic| format!("emit:{topic}")))
+            .collect(),
         holds: holds.iter().map(|one| one.to_string()).collect(),
         ends: vec!["on".into()],
         uses: uses(),

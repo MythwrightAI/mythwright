@@ -48,6 +48,10 @@ happens when the daemon stops in the middle of any of this is in
   moved it), once that child's steps have settled; a `call` always
   asks for them. Code that gives an instance a text goes through `reapply`;
   nothing else decides.
+- A settled instance applied by another bearer goes through the same
+  checks and update as a change of settings. This includes children the
+  new run starts or calls again and attachments it applies. Looking below
+  an instance alone never hands over a child with unchanged settings.
 - What is applied over an instance is the text as read while the instance's
   turn is held. An asker reads first (`Engine::read` for a step or a person,
   `Engine::there` for the look below and for following) and takes the turn

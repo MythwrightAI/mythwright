@@ -28,6 +28,13 @@ the simulation, stopped at each point and restarted.
   which it declares and fills once; after that the tables decide and no
   param is read for either. A single worker with a person reviewing, and
   a council with a testing stage, are the same blueprints with other rows.
+- Applying a fleet checks the scopes its stages use before the first
+  change. Add any new event they say to `fleet::SAYS` so that a key can
+  hold each topic separately. The built-in assistant reads the same list.
+- To take over a fleet, apply it again under its existing key. Where
+  someone already took over the parent alone, use
+  `mw apply --process <id> --force` to run its arrangement again.
+  The stages take the new caller's authority as their current work settles.
 - Something new a fleet can be told is a field of one of the tables and a
   param of `std/role`, or a cell a stage reads of its row: never a second
   kind of fleet and never a param that repeats a row. A project's own
