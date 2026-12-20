@@ -1239,9 +1239,13 @@ reviews, segments and its tables) is in `fleet.md`.
   pool hears it end (`ended`), and `pool.turn` drops every name whose
   asker is not there. So a stage stopped and brought back takes up what
   the one before it left, and its giving back of those places finds them
-  free (`forged.rs`). A name nobody is known to have asked for, kept by a
-  pool from before, is taken as it was until it is given back, and asked
-  for again is bound only to one of the pool's own tree (`nobodys`).
+  free (`forged.rs`). If the runner cannot read whether an asker is
+  alive, it reports `instance.read_failed` and keeps the place.
+- Only an instance in the pool's tree can give back a held name kept
+  from before the pool recorded owners. Only one in that tree can ask
+  again and bind such a name, held or waiting (`nobodys`).
+- When the last instance refused a name ends, the pool drops the list
+  for that name even while the place is still held.
 - A place is taken only from the pool that gives it (card 1645, decision
   0052). `std/working` hears `pool.granted` and `pool.listening` from its
   own tree (`scope: tree`): its pool, or itself where it has none. A round

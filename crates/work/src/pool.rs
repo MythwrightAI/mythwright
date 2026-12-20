@@ -285,9 +285,8 @@ pub type Owners = BTreeMap<String, String>;
 /// no instance said it), of a name asked for by `owner` (nobody known),
 /// where `under` says whether `by` is that owner or was started under it.
 ///
-/// An instance speaks for its own place, and a name nobody is known to
-/// have asked for (one a pool kept before it kept who asked, or whose
-/// asker is gone) is asked for and given back as it always was. A name
+/// An instance speaks for its own place. The caller checks names kept
+/// from before owners were recorded separately ([`nobodys`]). A name
 /// somebody asked for is asked for again, or given back, only by that
 /// one or what it started: anybody else's word of it is nothing.
 pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: bool) -> Came<'a> {
@@ -301,16 +300,10 @@ pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: 
     }
 }
 
-/// Whether `came` asks by a name the pool keeps already (`held`, `waiting`, as they stood before it) that nobody is
-/// known to have asked for (`owner`): one a pool kept before it kept who asked. Only one of the pool's own tree is
-/// bound to such a name by asking for it again ([`kept_owners`] is then told nobody of any other).
-///
-/// What asked for it first stands still, and is the stage whose pool it is, as a rule. Were it bound to whatever
-/// asked by it next, the stage's own giving back would be nothing, and the place held until that other one ended; and
-/// a place the stage waits for would be given to the other. Left nobody's, what is said of it is heard as it always
-/// was ([`heeded`]) until it has been given back.
+/// A name held or queued before the pool recorded owners. The caller
+/// checks membership of the pool's tree before accepting either word.
 pub fn nobodys(came: Came<'_>, owner: Option<&str>, held: &[String], waiting: &[String]) -> bool {
-    matches!(came, Came::Asked(who) if who.starts_with(NAMED)
+    matches!(came, Came::Asked(who) | Came::GaveBack(who) if who.starts_with(NAMED)
         && owner.is_none()
         && held.iter().chain(waiting).any(|kept| kept == who))
 }
@@ -381,7 +374,7 @@ pub fn refusals(
         if !still {
             freed.extend(all.iter().map(|to| json!({ "to": to, "as": name_of(name) })));
         }
-        still
+        still && !all.is_empty()
     });
     (refused, freed)
 }

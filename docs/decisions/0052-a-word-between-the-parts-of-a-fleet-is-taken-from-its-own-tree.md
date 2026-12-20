@@ -121,11 +121,10 @@ What makes a word heard:
   place is then its own: given `for` it, which no stage takes, and held until it gives it back or ends. The
   stage's own ask is refused and said, and the card is taken up once the name is free. That can keep a card
   waiting, and sets nothing to work.
-- A pool kept from before it kept `owners` has names nobody is known to have asked for. What any instance says of
-  one is heard, as before, until its place has been given back. Asked for again, such a name is bound to whoever
-  asks only where that is of the pool's own tree, as its stage is (`nobodys`, `Engine::of_one_tree`). Bound to
-  something applied apart that asked first, the stage's own giving back would be passed by, the place held until
-  that other one ended, and a card that waits given to it. The tear closes as such places turn over.
+- A pool kept from before it kept `owners` can have held and waiting names with no known asker. Only an instance
+  of the pool's own tree may give such a place back or ask again and bind the name (`nobodys`, `Engine::of_one_tree`).
+  Otherwise an unrelated instance could free a place mid-round or queue another turn for a held name.
+  An older independent caller outside the tree cannot reclaim such a name. New names still belong to whoever asks.
 - A place held by a name was held until given back, whatever became of what asked. Now it is also free once what
   asked is gone, as a place an instance holds always was. Something short-lived that asks by a name and leaves the
   place for another to give back no longer can; nothing that ships does, and what asks by a name stands.

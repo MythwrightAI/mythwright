@@ -606,6 +606,7 @@ page events/instance.call_kept.md
 page events/instance.failed.md
 page events/instance.finished.md
 page events/instance.labelled.md
+page events/instance.read_failed.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md

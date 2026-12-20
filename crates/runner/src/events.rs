@@ -93,6 +93,9 @@ pub fn events() -> Vec<EventSpec> {
         .field("instance", String, "the instance")
         .field("project", String, "its project")
         .field("applier", String, "who applied it, as an actor"),
+        process("instance.read_failed", "The runner could not check whether an instance is still alive and treats it as present.")
+            .field("id", String, "the instance it looked for")
+            .field("error", String, "why the read failed"),
         process("instance.active", "An instance's steps ended well and it stays, listening.").field(
             "outputs",
             Object,
@@ -236,6 +239,7 @@ pub fn events() -> Vec<EventSpec> {
             ("step", "blueprints:read"),
             ("instance", "blueprints:read"),
             ("instance.unopened", "admin"),
+            ("instance.read_failed", "admin"),
             ("handler", "blueprints:read"),
             ("hook", "blueprints:read"),
             ("poll", "blueprints:read"),

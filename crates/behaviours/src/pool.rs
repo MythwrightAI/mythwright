@@ -312,10 +312,13 @@ fn gone(steps: &mut Steps) -> Option<()> {
     let among = |list: &str| kept(steps, list).as_array().is_some_and(|all| all.contains(&who));
     // Or it asked for a place by a name: that name holds and waits for nothing now.
     let asked = kept(steps, "owners").as_object().is_some_and(|all| all.values().any(|by| *by == who));
+    let refused = kept(steps, "refused").as_object().is_some_and(|all| {
+        all.values().any(|list| list.as_array().is_some_and(|askers| askers.contains(&who)))
+    });
     // Whether it held or waited is read as the run begins, as the text's
     // `when` was: once what came of it is kept, it holds nothing.
     let begun = steps.view.done("turn").is_some();
-    if !begun && (who.is_null() || !(among("held") || among("waiting") || asked)) {
+    if !begun && (who.is_null() || !(among("held") || among("waiting") || asked || refused)) {
         return Some(());
     }
     let turned = turn(steps, json!({ "ended": shown(&who) }))?;

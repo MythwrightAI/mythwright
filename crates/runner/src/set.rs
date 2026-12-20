@@ -269,10 +269,23 @@ impl Engine {
             if one.live(id).is_some() {
                 return true;
             }
-            if matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD)
-                && one.inner.store.process(id).await.ok().flatten().is_some_and(|kept| kept.status.is_live())
-            {
-                return true;
+            if matches!(one.stands(), standing::STARTING | standing::DOWN | standing::HELD) {
+                match one.inner.store.process(id).await {
+                    Ok(Some(kept)) if kept.status.is_live() => return true,
+                    Ok(_) => {}
+                    Err(error) => {
+                        // A failed read cannot justify releasing work. Report it through
+                        // the factory journal even if the project's journal is unavailable.
+                        self.front()
+                            .emit(
+                                "instance.read_failed",
+                                kernel::Source::actor("system"),
+                                serde_json::json!({ "id": id, "error": error.message }),
+                            )
+                            .await;
+                        return true;
+                    }
+                }
             }
         }
         false

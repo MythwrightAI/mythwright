@@ -846,3 +846,10 @@ fn a_stage_carries_its_segments_without_the_boards_rule_for_finishing_parents() 
     let (_, stage) = played.iter().find(|(key, _)| key == "staged-0 start").unwrap();
     assert_eq!(stage["with"]["segments"], json!([{ "stage": "work", "does": "std/tests" }]));
 }
+
+#[test]
+fn a_pool_hears_the_end_of_an_instance_it_only_refused() {
+    let gone = event("instance.finished", json!({}));
+    let kept = json!({ "held": ["key:x"], "owners": {"key:x":"other"}, "refused": {"key:x":["elsewhere"]} });
+    assert_eq!(asked("std/pool", "ended", gone).kept(kept).decides(), ["turn pool.turn"]);
+}

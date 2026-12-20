@@ -285,6 +285,7 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     // The first card's worker has begun its turn, and waits at its gate.
     let thread = format!("lane:{first}");
     let begun = rig.event("agent.turn.started", move |event| event.data["thread"] == thread.as_str()).await;
+    let round = instance_of(&rig, "std/lane-round@18", "/item", &first).await;
     let turn = begun.data["turn"].as_str().unwrap().to_string();
     let stage = instance_of(&rig, "std/working@24", "/row/column", "ready").await;
     rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
@@ -293,6 +294,10 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     // is gone from the card's gate, where only the next is let go.
     rig.event("agent.turn.finished", move |event| event.data["turn"] == turn.as_str()).await;
 
+    rig.event("instance.finished", move |event| event.source.instance.as_deref() == Some(&round)).await;
+    pool_is_free(&rig).await;
+    assert_eq!(stands(&rig, &second).await.0, "ready");
+
     // Brought back by the fleet arranged again for a cell of another
     // stage's row, the new stage takes up the card the one before it left
     // in hand and the one that waited, each in its turn: neither is left
@@ -300,7 +305,14 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
     let again = instance_of(&rig, "std/working@24", "/row/column", "ready").await;
     assert_ne!(again, stage);
-    tokio::join!(let_go(&at, &first), let_go(&at, &second));
+    let next = again.clone();
+    let grant = rig.event("pool.granted", move |event| event.data["for"] == next).await;
+    let taken = grant.data["as"].as_str().unwrap();
+    assert!(taken == first || taken == second);
+    let other = if taken == first { &second } else { &first };
+    assert_eq!(pool(&rig).await.0, [format!("key:{taken}")]);
+    let_go(&at, taken).await;
+    let_go(&at, other).await;
     moved(&rig, &first, "review", 0).await;
     moved(&rig, &second, "review", 0).await;
     pool_is_free(&rig).await;
@@ -531,4 +543,46 @@ async fn places_a_pool_kept_from_before_it_kept_who_asked_are_not_taken_from_the
     pool_is_free(&rig).await;
     let standing = rig.read(&format!("/api/processes/{apart}")).await["instance"]["status"].clone();
     assert_eq!(standing, "active", "what asked apart stands still, and holds nothing up");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_outside_instance_cannot_release_or_requeue_a_held_or_waiting_name_after_upgrade() {
+    let (mut rig, _at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let pool = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let key = rig.read(&format!("/api/processes/{pool}")).await["instance"]["key"].clone();
+    // Use names of no current cards, so the stage cannot ask again during startup.
+    rig.stop().await;
+    let edit = r#"state = json_set(json_remove(state, '$.owners', '$.refused'),
+        '$.held', json('["key:x"]'), '$.waiting', json('["key:y"]'))"#;
+    assert_eq!(crate::upgraded::left_as(&rig, key.as_str().unwrap(), edit), 1);
+    rig.start().await;
+    let apart = speaker(&rig, "a").await;
+    let before = (json!(["key:x"]), json!(["key:y"]));
+    assert_eq!(kept_by(&rig, &pool).await, before);
+    let after = rig.mark();
+    for topic in ["pool.released", "pool.asked"] {
+        for name in ["x", "y"] {
+            says_in(&rig, (&pool, "shop/ready"), ("a", &apart), topic, name).await;
+            assert_eq!(kept_by(&rig, &pool).await, before, "{topic} {name}");
+        }
+    }
+    assert!(granted_since(&rig, &pool, after).await.is_empty());
+    let state = rig.read(&format!("/api/processes/{pool}")).await["instance"]["state"].clone();
+    assert_eq!(state["owners"], json!({}));
+}
+
+#[tokio::test]
+async fn the_last_refused_asker_leaves_no_list_behind_while_the_name_is_held() {
+    let (rig, at) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (card, owner, stage) = asked_for_first(&rig, &at).await;
+    let pool = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
+    // A later ask passes through the same serial pool handler queue.
+    says_in(&rig, (&pool, "shop/ready"), ("a", &owner), "pool.asked", "other").await;
+    let state = rig.read(&format!("/api/processes/{pool}")).await["instance"]["state"].clone();
+    assert_eq!(state["held"], json!([format!("key:{card}")]));
+    assert_eq!(state["refused"], json!({}));
 }
