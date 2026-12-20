@@ -207,6 +207,7 @@ pub const SCOPES: &[(&str, &str)] = &[
          stand in for the blueprints that ship, let an agent's program past its wall, and say how long elevation \
          lasts. Held only while elevated, by a person",
     ),
+    ("elevated:terminal", "open a terminal from a person’s own page while holding shell"),
     (
         "elevated:erase",
         "do what cannot be put back: delete from the Trash for good, have it keep things for fewer days, remove \
