@@ -377,6 +377,7 @@ page commands/store.md
 page commands/study.md
 page commands/table.md
 page commands/telemetry.md
+page commands/terminals.md
 page commands/theme.md
 page commands/to.md
 page commands/tour.md
@@ -947,6 +948,7 @@ page help/storage.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/terminals.md
 page help/theme.md
 page help/told.md
 page help/trash.md

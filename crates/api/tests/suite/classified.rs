@@ -44,6 +44,10 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/auth", Factory(OWN)),
     ("/api/me", Factory(OWN)),
     ("/api/elevations", Factory(OWN)),
+    (
+        "/api/terminals",
+        Door("D1: opening checks the project, management checks the owner and I/O checks the opening page"),
+    ),
     // A grant is its giver's, its agent's and `admin`'s to read (decision 0029), and names a channel, which giving it asks as the giver.
     ("/api/grants", Factory(OWN)),
     ("/api/grants/usual", Factory(MANAGED)),

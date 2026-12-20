@@ -93,6 +93,12 @@ with the kind `elevate`.
 
 | Route | Scope | What it does |
 |---|---|---|
+| `GET /api/terminals` | personal session with `shell` | Your open terminals, with `attached` true for those belonging to this page. |
+| `POST /api/terminals` | page with `shell` and `elevated:terminal` | Open in `project`, optional `folder`, with `rows` and `columns`. Returns `id`. |
+| `GET /api/terminals/stream` | page with `shell` | One fetched SSE stream per page. Frames carry `id` and base64 `data`, `warning` or `closed`. On reconnect `replay: true` marks the last 256 KiB. |
+| `POST /api/terminals/{id}/input` | opening page with `shell` | Write the raw request bytes. |
+| `POST /api/terminals/{id}/resize` | opening page with `shell` | Set positive `rows` and `columns`. |
+| `POST /api/terminals/{id}/close` | personal session with `shell` | End one of your terminals and its jobs. |
 | `GET /api/events` | signed in; each event what its topic takes | The stream of events: `since`, `topics`, or `Last-Event-ID`. |
 | `GET /api/events/recent` | signed in; each event what its topic takes | Events kept, newest first: `topics`, `instance`, `run`, `after`, `limit`. |
 | `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data. |

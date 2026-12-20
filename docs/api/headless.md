@@ -19,6 +19,10 @@ A command has what each comes to another way, or no use for it.
 
 | Route | What it is |
 |---|---|
+| `POST /api/terminals` | Start a shell from a signed-in page. |
+| `GET /api/terminals/stream` | Fetch that page’s terminal output. |
+| `POST /api/terminals/{id}/input` | Send keystrokes from the opening page. |
+| `POST /api/terminals/{id}/resize` | Fit the terminal to its view. |
 | `DELETE /api/channels/{id}/attachments/{attachment}` | Lets go of a file sent for a message that was never sent. |
 | `DELETE /api/pages/{id}/unplaced` | Clears the note a page block shows when its part was not found. |
 | `GET /api/attachments/{id}/seen` | Whether a project file posted in a channel is still there, for its link. |

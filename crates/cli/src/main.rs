@@ -297,6 +297,7 @@ async fn act(args: &Args) -> ExitCode {
         "whoami" => work::whoami(&client).await,
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
+        "terminals" => elevated::terminals(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
         "setup" | "setups" => commanded::setupkept::setup(&client, args).await,
         "profile" => profiles::change(&client, args).await,

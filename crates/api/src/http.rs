@@ -96,7 +96,7 @@ pub async fn measure(State(app): State<App>, mut request: Request, next: Next) -
     };
     // The event stream is open for as long as someone is watching; its
     // "duration" is not a response time.
-    if route != "/api/events" {
+    if route != "/api/events" && route != "/api/terminals/stream" {
         let labels =
             [("route", route.as_str()), ("method", method.as_str()), ("status", class), ("caller", who)];
         app.journal.measure(

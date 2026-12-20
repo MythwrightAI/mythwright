@@ -86,6 +86,7 @@ mod spent;
 mod stopping;
 mod storage;
 mod talked;
+pub(crate) mod terminals;
 mod themes;
 mod together;
 mod views;
@@ -151,6 +152,7 @@ pub fn router(app: App) -> Router {
         .merge(lanes::routes())
         .merge(rows::routes())
         .merge(live::routes())
+        .merge(terminals::routes())
         // Channels and what is said to somebody, by the crate below (`channelled`), behind who is asking.
         .merge(
             channelled::routes()

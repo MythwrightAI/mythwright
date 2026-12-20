@@ -8,10 +8,16 @@ use hosting::terminal::{Open, Terminal};
 use crate::{BINARY, Rig, soon};
 
 async fn factory(walls: Walls) -> Rig {
+    timed_factory(walls, None).await
+}
+async fn timed_factory(walls: Walls, clock: Option<kernel::ManualClock>) -> Rig {
     let dir = crate::scratch("terminal");
     let order = std::sync::Arc::new(journal::Order::default());
     let mut config = Rig::config(&dir, &order, "127.0.0.1:0");
     config.walls = Some(walls);
+    if let Some(clock) = clock {
+        config.clock = Some(std::sync::Arc::new(clock));
+    }
     config.user_home = Some(dir.join("home"));
     std::fs::create_dir_all(dir.join("home")).unwrap();
     std::fs::create_dir_all(dir.join("project")).unwrap();
@@ -181,4 +187,226 @@ async fn even_with_walls_off_only_an_elevated_page_can_open_a_terminal() {
     assert!(error.message.contains("elevated:terminal") && error.message.contains("Confirm it's you"));
     identity.elevate_with_password(&ada.token, "correct horse", None).await.unwrap();
     assert!(launch(&rig, &ada.token, "wrong").await.is_err());
+}
+
+use serde_json::{Value, json};
+use std::time::Duration;
+
+struct Page {
+    url: String,
+    cookie: String,
+    key: String,
+    token: String,
+    id: String,
+}
+impl Page {
+    async fn new(rig: &Rig, member: bool) -> (Self, kernel::Principal) {
+        let app = &rig.node.as_ref().unwrap().app;
+        app.terminal_program(BINARY.into());
+        rig.run(&["register", "--email", "ada@example.com", "--name", "Ada", "--password", "correct horse"])
+            .await
+            .ok();
+        let identity = &app.studio.identity;
+        let ada = identity.sign_in("ada@example.com", "correct horse").await.unwrap();
+        let by = ada.account.principal();
+        app.studio.projects.create("shop", None, &by).await.unwrap();
+        let person = if member {
+            let code = identity.invite(&by, None).await.unwrap();
+            let nell = identity
+                .register("nell@example.com", "Nell", "correct horse", Some(&code), true)
+                .await
+                .unwrap();
+            identity.give(&nell.account.id, "shell", &by).await.unwrap();
+            nell
+        } else {
+            ada
+        };
+        let person = identity.for_page(person, None).await.unwrap();
+        identity.elevate_with_password(&person.token, "correct horse", None).await.unwrap();
+        (
+            Self {
+                url: format!("{}/api/terminals", rig.url),
+                cookie: format!("{}={}", app.place.cookie, person.token),
+                key: person.page.unwrap(),
+                token: person.token,
+                id: person.account.id,
+            },
+            by,
+        )
+    }
+    fn request(&self, post: bool, path: &str) -> reqwest::RequestBuilder {
+        let url = format!("{}{path}", self.url);
+        let http = crate::client();
+        let req = if post { http.post(url) } else { http.get(url) };
+        req.header("cookie", &self.cookie).header("x-page-key", &self.key)
+    }
+    async fn open(&self) -> String {
+        let response = self
+            .request(true, "")
+            .json(&json!({"project":"shop","rows":24,"columns":80}))
+            .send()
+            .await
+            .unwrap();
+        let status = response.status();
+        let result = response.json::<Value>().await.unwrap();
+        assert_eq!(status, 200, "{result}");
+        result["id"].as_str().unwrap().to_owned()
+    }
+}
+
+#[tokio::test]
+async fn one_stream_carries_two_shells_and_the_command_lists_and_closes_them() {
+    let clock = kernel::ManualClock::new();
+    let rig = timed_factory(Walls::Open, Some(clock.clone())).await;
+    let (page, _) = Page::new(&rig, false).await;
+    let mut stream = page.request(false, "/stream").send().await.unwrap().error_for_status().unwrap();
+    assert_eq!(page.request(false, "/stream").send().await.unwrap().status(), 409);
+    let a = page.open().await;
+    let b = page.open().await;
+    let list = rig.run(&["terminals"]).await.ok();
+    assert!(list.contains(&a) && list.contains(&b), "{list}");
+    for id in [&a, &b] {
+        page.request(true, &format!("/{id}/resize"))
+            .json(&json!({"rows":40,"columns":99}))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap();
+        page.request(true, &format!("/{id}/input"))
+            .body("\nprintf 'hi%s' here\n")
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap();
+    }
+    let mut data = String::new();
+    soon("output from both terminals", async {
+        while !data.contains(&a) || !data.contains(&b) {
+            data.push_str(std::str::from_utf8(&stream.chunk().await.unwrap().unwrap()).unwrap());
+        }
+    })
+    .await;
+    rig.run(&["terminals", "close", &a]).await.ok();
+    assert!(!rig.run(&["terminals"]).await.ok().contains(&a));
+    clock.advance(Duration::from_secs(29 * 60));
+    soon("idle warning", async {
+        while !data.contains("warning") {
+            data.push_str(std::str::from_utf8(&stream.chunk().await.unwrap().unwrap()).unwrap());
+        }
+    })
+    .await;
+    clock.advance(Duration::from_secs(61));
+    soon("idle close", async {
+        while !data.contains("\"closed\":\"idle\"") {
+            data.push_str(std::str::from_utf8(&stream.chunk().await.unwrap().unwrap()).unwrap());
+        }
+    })
+    .await;
+    assert!(!rig.run(&["terminals"]).await.ok().contains(&b));
+}
+
+async fn withdraw(member: bool) {
+    let walls = if member { Walls::system() } else { Walls::Open };
+    if member && walls.can().is_err() {
+        return;
+    }
+    let rig = factory(walls).await;
+    let (page, by) = Page::new(&rig, member).await;
+    let app = &rig.node.as_ref().unwrap().app;
+    let mut closed = app.journal.follow_every(Default::default(), "terminal.closed");
+    let id = page.open().await;
+    if member {
+        app.studio.identity.take(&page.id, "shell", &by).await.unwrap();
+    } else {
+        app.studio.identity.sign_out(&page.token).await.unwrap();
+    }
+    let event = soon("terminal withdrawn", closed.next()).await.unwrap();
+    assert_eq!(event.data["terminal"], id);
+    assert_eq!(event.data["reason"], "withdrawn");
+}
+#[tokio::test]
+async fn signing_out_ends_a_disconnected_shell() {
+    withdraw(false).await
+}
+#[tokio::test]
+async fn taking_shell_ends_a_disconnected_shell() {
+    withdraw(true).await
+}
+
+#[tokio::test]
+async fn a_missing_stream_gets_only_the_grace_and_shutdown_ends_the_rest() {
+    let clock = kernel::ManualClock::new();
+    let mut rig = timed_factory(Walls::Open, Some(clock.clone())).await;
+    let (page, _) = Page::new(&rig, false).await;
+    let mut closed =
+        rig.node.as_ref().unwrap().app.journal.follow_every(Default::default(), "terminal.closed");
+    page.open().await;
+    clock.advance(Duration::from_secs(31));
+    assert_eq!(soon("grace", closed.next()).await.unwrap().data["reason"], "disconnected");
+    page.open().await;
+    drop(closed);
+    let tokens = rig.dir.join("data/run/terminal-tokens");
+    assert_eq!(std::fs::read_dir(&tokens).unwrap().count(), 1);
+    assert!(rig.node.take().unwrap().stop().await.is_empty());
+    assert_eq!(std::fs::read_dir(tokens).unwrap().count(), 0);
+}
+
+#[tokio::test]
+async fn only_the_opening_page_can_type_and_replay_the_output() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let rig = factory(Walls::Open).await;
+    let (page, _) = Page::new(&rig, false).await;
+    let identity = &rig.node.as_ref().unwrap().app.studio.identity;
+    let second = identity.sign_in("ada@example.com", "correct horse").await.unwrap();
+    let second = identity.for_page(second, Some(&page.token)).await.unwrap();
+    let mut stream = page.request(false, "/stream").send().await.unwrap().error_for_status().unwrap();
+    let id = page.open().await;
+    let path = format!("/{id}/input");
+    let other = crate::client()
+        .post(format!("{}{path}", page.url))
+        .header("cookie", &page.cookie)
+        .header("x-page-key", second.page.unwrap());
+    assert_eq!(other.body("ignored").send().await.unwrap().status(), 404);
+    page.request(true, &path)
+        .body("\nprintf 'replay%s' here\n")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    async fn marker(stream: &mut reqwest::Response, replay: bool) {
+        let mut data = String::new();
+        let mut output = Vec::new();
+        loop {
+            data.push_str(std::str::from_utf8(&stream.chunk().await.unwrap().unwrap()).unwrap());
+            while let Some(end) = data.find("\n\n") {
+                let frame: String = data.drain(..end + 2).collect();
+                if let Some(body) = frame.strip_prefix("data: ") {
+                    let value: Value = serde_json::from_str(body).unwrap();
+                    if let Some(encoded) = value["data"].as_str() {
+                        assert_eq!(value["replay"] == true, replay);
+                        output.extend(STANDARD.decode(encoded).unwrap());
+                        if String::from_utf8_lossy(&output).contains("replayhere") {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    soon("output", marker(&mut stream, false)).await;
+    drop(stream);
+    let mut stream = soon("reconnect", async {
+        loop {
+            let response = page.request(false, "/stream").send().await.unwrap();
+            if response.status() != 409 {
+                return response.error_for_status().unwrap();
+            }
+        }
+    })
+    .await;
+    soon("replayed output", marker(&mut stream, true)).await;
+    rig.run(&["terminals", "close", &id]).await.ok();
 }

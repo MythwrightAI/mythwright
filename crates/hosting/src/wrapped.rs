@@ -75,7 +75,7 @@ pub fn answers() {
 /// instead. Asked before anything is started, so that a factory inside a
 /// program that is not the factory's own is told at once, and not by
 /// what it started never ending.
-pub(crate) fn own() -> Result<&'static Path, String> {
+pub fn own() -> Result<&'static Path, String> {
     if !ANSWERS.load(Ordering::Relaxed) {
         return Err(format!(
             "this factory is inside a program that is not its own (a test's), which cannot be started again as \
