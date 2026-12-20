@@ -101,6 +101,7 @@ pub fn behaviour() -> Stands {
             "The blueprints each activates beyond the hard rules: `usual` for those that ship for every agent, `none` alone for nothing. If empty, the usual.",
         ),
     ]);
+    let takes = crate::agent::access_and_queue(takes);
     let takes = one_of(takes, "leave", &["finish", "now"]);
     let mut meta =
         meta(NAME, VERSION, DESCRIPTION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);

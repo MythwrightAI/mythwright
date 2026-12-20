@@ -17,7 +17,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Did, Stands, Steps, beside, ended, meta, takes, truthy};
+use crate::stepped::{Did, Stands, Steps, beside, ended, meta, one_of, takes, truthy};
 
 pub const NAME: &str = "std/turn";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -98,6 +98,9 @@ pub fn behaviour() -> Stands {
              it is left for a person.",
         ),
     ]);
+    let takes = crate::turn::agent_choices(takes);
+    let takes = one_of(takes, "refused_means", &["note", "blocked"]);
+    let takes = one_of(takes, "posts", &["turn", "card"]);
     let does = ["board.get", "turn.came", "text.put", "agent.task", "work.worked"];
     Stands {
         meta: meta(
@@ -322,4 +325,10 @@ fn asked(steps: &Steps, card: &Did, words: &Did) -> Value {
             },
         },
     ] })
+}
+
+/// Settings shared by a turn and the blueprints that choose an agent for it.
+pub(crate) fn agent_choices(takes: Vec<behaviour::Setting>) -> Vec<behaviour::Setting> {
+    let takes = one_of(takes, "picks", deciding::picks::Order::WORDS);
+    one_of(takes, "after_restart", &["again", "leave"])
 }

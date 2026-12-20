@@ -16,7 +16,7 @@
 //! taken off the board. Where a text's handler would not run (its `when`
 //! does not hold) the run ends at once, having done nothing.
 
-use behaviour::{Behaviour, Done, Failed, Hears, Meta, Setting, View};
+use behaviour::{Behaviour, Done, Failed, Hears, Meta, View};
 use serde_json::{Value, json};
 
 /// What it is named, and the version that follows the text's last.
@@ -61,18 +61,6 @@ impl Behaviour for Review {
     }
 }
 
-fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
-    Setting {
-        name: name.into(),
-        kind: kind.into(),
-        default,
-        sentence: sentence.into(),
-        label: String::new(),
-        choices: Vec::new(),
-        optional: false,
-    }
-}
-
 /// What the text's handler `name` heard: named as it was, so that a
 /// review the text had in session goes on with this (`conductor`'s carry).
 fn hears(name: &str, on: &str, matches: Value, scope: Option<&str>) -> Hears {
@@ -87,62 +75,61 @@ fn hears(name: &str, on: &str, matches: Value, scope: Option<&str>) -> Hears {
 }
 
 fn meta() -> Meta {
+    use crate::stepped::{one_of, setting};
     let text = |name, default: &str, sentence| setting(name, "text", Some(json!(default)), sentence);
     let int = |name, default: i64, sentence| setting(name, "int", Some(json!(default)), sentence);
+    let takes = vec![
+        setting("project", "text", None, "The project it works in."),
+        setting("item", "text", None, "The card's id."),
+        text(
+            "stage",
+            "review",
+            "The column whose stage asked for this, and where the card is while it is reviewed.",
+        ),
+        text("role", "reviewer", "The role those who look are of."),
+        int("seats", 1, "How many agents look at it, each for itself."),
+        text("agent", "", "One agent, by its name, who looks at it alone in place of those of the role."),
+        text(
+            "after_restart",
+            "again",
+            "What becomes of what an agent had in hand here at a restart: `again` or `leave`.",
+        ),
+        int(
+            "restarts",
+            3,
+            "How many times at most the daemon may be started again in the middle of the same piece of work.",
+        ),
+        text("picks", "first", "Where there are more of the role than seats: which of them sit."),
+        int("needed", 0, "How many of them have to approve for it to pass; more than half of them, if 0."),
+        text(
+            "pool",
+            "",
+            "The pool a review takes a place in before its session begins; none to begin at once.",
+        ),
+        text("arranged", "", "What its stage calls the arrangement this review was begun under."),
+        text(
+            "decides",
+            "enough",
+            "`enough`: decided as soon as enough approve, or enough no longer can; `all`: once every seat has chosen.",
+        ),
+        setting(
+            "another_program",
+            "flag",
+            Some(json!(false)),
+            "Whether a seat is never given to an agent on the program that worked the card, nor to that agent.",
+        ),
+        text(
+            "seat_waits",
+            "",
+            "How long an external agent's seat is waited for, as `4h`; a day where nothing is said.",
+        ),
+    ];
+    let takes = crate::turn::agent_choices(takes);
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
         description: DESCRIPTION.into(),
-        takes: vec![
-            setting("project", "text", None, "The project it works in."),
-            setting("item", "text", None, "The card's id."),
-            text(
-                "stage",
-                "review",
-                "The column whose stage asked for this, and where the card is while it is reviewed.",
-            ),
-            text("role", "reviewer", "The role those who look are of."),
-            int("seats", 1, "How many agents look at it, each for itself."),
-            text("agent", "", "One agent, by its name, who looks at it alone in place of those of the role."),
-            text(
-                "after_restart",
-                "again",
-                "What becomes of what an agent had in hand here at a restart: `again` or `leave`.",
-            ),
-            int(
-                "restarts",
-                3,
-                "How many times at most the daemon may be started again in the middle of the same piece of work.",
-            ),
-            text("picks", "first", "Where there are more of the role than seats: which of them sit."),
-            int(
-                "needed",
-                0,
-                "How many of them have to approve for it to pass; more than half of them, if 0.",
-            ),
-            text(
-                "pool",
-                "",
-                "The pool a review takes a place in before its session begins; none to begin at once.",
-            ),
-            text("arranged", "", "What its stage calls the arrangement this review was begun under."),
-            text(
-                "decides",
-                "enough",
-                "`enough`: decided as soon as enough approve, or enough no longer can; `all`: once every seat has chosen.",
-            ),
-            setting(
-                "another_program",
-                "flag",
-                Some(json!(false)),
-                "Whether a seat is never given to an agent on the program that worked the card, nor to that agent.",
-            ),
-            text(
-                "seat_waits",
-                "",
-                "How long an external agent's seat is waited for, as `4h`; a day where nothing is said.",
-            ),
-        ],
+        takes: one_of(takes, "decides", &["enough", "all"]),
         hears: vec![
             hears("begin", "instance.active", json!({}), Some("own")),
             hears(

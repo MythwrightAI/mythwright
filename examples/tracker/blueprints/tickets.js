@@ -17,14 +17,14 @@ var NAME = "tracker/tickets";
 
 var meta = {
   name: NAME,
-  version: "4",
+  version: "5",
   description: "Keeps the cards of a project that are linked with a ticket of the tracker in step with it: its title, its body and whether it is closed.",
   takes: [
-    { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that our tracker's command acts as. Left empty, it acts as whoever runs the daemon." },
-    { name: "channel", kind: "text", default: "", sentence: "Where to say what could not be done. Left empty, the channel called what the project is." },
-    { name: "prefer", kind: "text", default: "here", sentence: "Which side is taken where a ticket changed on both since they last agreed: `here` or `there`." },
-    { name: "takes_in", kind: "text", default: "everyone", sentence: "Whose changes of a ticket's title or body are taken into its card: `everyone`, or `nobody`." },
-    { name: "timer", kind: "flag", default: false, sentence: "Whether to ask the tracker once a minute what changed." },
+    { name: "key", label: "Secret name", kind: "text", default: "", sentence: "A secret the factory keeps that our tracker's command acts as. Left empty, it acts as whoever runs the daemon." },
+    { name: "channel", label: "Channel", kind: "text", default: "", sentence: "Where to say what could not be done. Left empty, the channel called what the project is." },
+    { name: "prefer", label: "Which side wins a conflict", choices: ["here", "there"], kind: "text", default: "here", sentence: "Which side is taken where a ticket changed on both since they last agreed: `here` or `there`." },
+    { name: "takes_in", label: "Whose changes to accept", choices: ["everyone", "nobody"], kind: "text", default: "everyone", sentence: "Whose changes of a ticket's title or body are taken into its card: `everyone`, or `nobody`." },
+    { name: "timer", label: "Check for changes every minute", kind: "flag", default: false, sentence: "Whether to ask the tracker once a minute what changed." },
   ],
   // The key the command acts as, named by a setting and handed to every step.
   env: { TRACKER_TOKEN: { secret: "${params.key}" } },

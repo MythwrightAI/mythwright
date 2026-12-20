@@ -25,7 +25,7 @@ var meta = {
   description: "Gives every service an instance starts a log feed, which follows the service's log and ships it somewhere.",
   takes: [
     {
-      name: "to", kind: "text", default: "",
+      name: "to", label: "Destination", kind: "text", default: "",
       sentence: "A command that reads lines on standard input. Without it, each service's log is appended to " +
         "<service>.feed.log in the project.",
     },

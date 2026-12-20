@@ -15,9 +15,9 @@ var meta = {
   version: "4",
   description: "Says that a row of a project's triggers is due at the time of day it names, for its pipeline to run.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project whose pipelines these are." },
-    { name: "row", kind: "text", sentence: "The row, by its id." },
-    { name: "at", kind: "text", sentence: "The time of day with its zone, as `02:00 Europe/Zagreb`." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project whose pipelines these are." },
+    { name: "row", label: "Row", kind: "text", sentence: "The row, by its id." },
+    { name: "at", label: "Time of day", kind: "text", sentence: "The time of day with its zone, as `02:00 Europe/Zagreb`." },
   ],
   hears: [{ name: "came", at: "${params.at}" }],
   does: ["triggers.due"],

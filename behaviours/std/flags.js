@@ -24,9 +24,9 @@ var meta = {
   version: "3",
   description: "A project's feature flags, a row a flag, whose value in each environment is a variable of that environment.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project whose flags these are." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project whose flags these are." },
     {
-      name: "looks_at", kind: "text", default: "09:00 UTC",
+      name: "looks_at", label: "When to check", kind: "text", default: "09:00 UTC",
       sentence: "When each day it looks for flags past their day, as a time of day with its zone, such as " +
         "`09:00 Europe/Zagreb`.",
     },

@@ -15,14 +15,14 @@ var meta = {
   version: 2,
   description: "Lets a channel's agents talk things over with each other in its threads, bringing a person in only for what a person must decide.",
   takes: [
-    { name: "channel", kind: "text", says: "The channel, by its name or id." },
-    { name: "agents", kind: "list", default: [], says: "Who talk things over as equals, each `name: what it is for`, which the others are told." },
-    { name: "lead", kind: "text", default: "", says: "The agent a person talks to: what a person says naming no agent is its alone. None, if empty." },
-    { name: "advisors", kind: "list", default: [], says: "Whom the lead consults, each `name: what it is for`: technical advice, confirming a plan." },
-    { name: "on", kind: "list", default: ["tagged", "plans", "asked"], says: "What begins a discussion: `tagged`, an agent names another; `plans`, an agent says what it answered is a plan; `asked`, a person asks two or more to discuss something." },
-    { name: "turns", kind: "number", default: 6, says: "How many turns agents take in one stretch before a person is asked: 1 to 20." },
-    { name: "agreeing", kind: "text", default: "one", says: "How a discussion is agreed: `one` agrees once everyone has spoken, or `all` agree." },
-    { name: "tell_on", kind: "list", default: ["agree", "needs", "cap"], says: "Which endings the person is told of in their inbox: `agree`, `needs` a person, or the `cap` reached." },
+    { name: "channel", label: "Channel", kind: "text", says: "The channel, by its name or id." },
+    { name: "agents", label: "Agents", kind: "list", default: [], says: "Who talk things over as equals, each `name: what it is for`, which the others are told." },
+    { name: "lead", label: "Lead agent", kind: "text", default: "", says: "The agent a person talks to: what a person says naming no agent is its alone. None, if empty." },
+    { name: "advisors", label: "Advisors", kind: "list", default: [], says: "Whom the lead consults, each `name: what it is for`: technical advice, confirming a plan." },
+    { name: "on", label: "What starts a discussion", kind: "list", default: ["tagged", "plans", "asked"], says: "What begins a discussion: `tagged`, an agent names another; `plans`, an agent says what it answered is a plan; `asked`, a person asks two or more to discuss something." },
+    { name: "turns", label: "Turns", kind: "number", default: 6, says: "How many turns agents take in one stretch before a person is asked: 1 to 20." },
+    { name: "agreeing", label: "How to agree", choices: ["one", "all"], kind: "text", default: "one", says: "How a discussion is agreed: `one` agrees once everyone has spoken, or `all` agree." },
+    { name: "tell_on", label: "When to notify", kind: "list", default: ["agree", "needs", "cap"], says: "Which endings the person is told of in their inbox: `agree`, `needs` a person, or the `cap` reached." },
   ],
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.

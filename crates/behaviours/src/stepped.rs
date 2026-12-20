@@ -289,6 +289,60 @@ pub fn beside(base: &Map<String, Value>, over: Value) -> Value {
     Value::Object(all)
 }
 
+/// Most names read as words once spaced. Spell out the shorter names
+/// people would otherwise have to learn from the description.
+fn label(name: &str) -> String {
+    match name {
+        "of" => "Segments for this round",
+        "at" => "Position in the round",
+        "against" => "Votes to send back",
+        "looked" => "Reviewers",
+        "here" => "Current column",
+        "pass" => "Column on approval",
+        "fail" => "Column on rejection",
+        "first" => "Where to post first",
+        "then" => "Where to post if unanswered",
+        "told_also" => "Who else to notify",
+        "back" => "Returned from review",
+        "apart" => "Conversation to avoid",
+        "leave" => "When the agent leaves",
+        "stays" => "Where the card waits",
+        "item" => "Card",
+        "git" => "Git access",
+        "cwd" | "dir" => "Working directory",
+        "picks" => "How to choose an agent",
+        "posts" => "Who posts the answer",
+        "refused_means" => "What a refusal means",
+        "on_stop" => "What happens to queued work",
+        "outlives" => "Keep running without the daemon",
+        "web" => "Web access",
+        "holds" => "Permissions",
+        "usual" => "Use the usual permissions",
+        "steps" => "List steps before starting",
+        "works" => "Where the agent works",
+        "signins" => "Sign-ins",
+        "in" => "Where to run",
+        "fails" => "When the command fails",
+        "decides" => "When to decide",
+        "needed" => "Approvals needed",
+        "yes" => "Approval word",
+        "no" => "Rejection word",
+        "lasts" => "Time limit",
+        "not" => "Excluded agents",
+        "told" => "Instructions",
+        "record_to" => "Results table",
+        "again_most" => "Maximum retries",
+        _ => {
+            let mut words = name.replace('_', " ");
+            if let Some(first) = words.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            return words;
+        }
+    }
+    .into()
+}
+
 /// One of a behaviour's settings, as its text's param says it.
 pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> Setting {
     Setting {
@@ -296,7 +350,7 @@ pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -
         kind: kind.into(),
         default,
         sentence: sentence.into(),
-        label: String::new(),
+        label: label(name),
         choices: Vec::new(),
         optional: false,
     }

@@ -35,14 +35,14 @@ var meta = {
   version: 7,
   description: "Adds the tickets a plan ends with to the board as cards.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
-    { name: "path", kind: "text", sentence: "The plan, from the top of the project: `docs/plans/cart.md`." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
+    { name: "path", label: "Path", kind: "text", sentence: "The plan, from the top of the project: `docs/plans/cart.md`." },
     {
-      name: "ready", kind: "flag", default: false,
+      name: "ready", label: "Ready", kind: "flag", default: false,
       sentence: "Make the cards ready once they are added: each is begun as soon as the cards it waits on are done. Otherwise they stay in the board's first column until someone moves them.",
     },
-    { name: "channel", kind: "text", default: "", sentence: "Where it is said that they were added; nowhere if empty." },
-    { name: "wrote", kind: "text", default: "", sentence: "Who wrote the plan, where known: an agent (`agent:<name>`) is said in each card's history." },
+    { name: "channel", label: "Channel", kind: "text", default: "", sentence: "Where it is said that they were added; nowhere if empty." },
+    { name: "wrote", label: "Who wrote it", kind: "text", default: "", sentence: "Who wrote the plan, where known: an agent (`agent:<name>`) is said in each card's history." },
   ],
   does: [
     "fs.read", "tickets.read", "board.list", "record.list", "tickets.given", "channel.post", "board.add", "tickets.filed",

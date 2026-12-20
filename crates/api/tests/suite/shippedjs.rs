@@ -54,12 +54,7 @@ fn every_behaviour_that_ships_as_a_script_loads_and_answers_each_of_its_cases_as
 
 #[test]
 fn every_blueprint_that_ships_says_what_it_is_for_in_one_sentence() {
-    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
-    let mut metas: Vec<behaviour::Meta> = SCRIPTS
-        .iter()
-        .map(|(name, _)| scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone())
-        .collect();
-    metas.extend(behaviours::shipped().all().map(|one| one.meta().clone()));
+    let metas = shipped();
     for meta in &metas {
         let said = meta.description.trim();
         assert!(!said.is_empty(), "`{}` {} says nothing of what it is for", meta.name, meta.version);
@@ -77,12 +72,7 @@ fn every_blueprint_that_ships_says_what_it_is_for_in_one_sentence() {
 /// (card 1570).
 #[test]
 fn everything_a_blueprint_that_ships_holds_or_requires_the_factorys_owner_holds() {
-    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
-    let mut metas: Vec<behaviour::Meta> = SCRIPTS
-        .iter()
-        .map(|(name, _)| scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone())
-        .collect();
-    metas.extend(behaviours::shipped().all().map(|one| one.meta().clone()));
+    let metas = shipped();
     let owner = people::identity::Account {
         id: "owner".into(),
         email: "owner@example.com".into(),
@@ -166,7 +156,67 @@ fn a_councils_settings_say_in_words_what_each_is_read_as() {
     assert_eq!(label("needed").as_deref(), Some("How many must approve"));
     assert_eq!(label("within").as_deref(), Some("How long each has to answer"));
     assert_eq!(label("mode").as_deref(), Some("How they answer"));
-    assert!(meta.takes.iter().all(|one| !one.label.is_empty()), "every council setting says its words");
-    let pipeline = scripts.compiled("std/pipeline").unwrap_or_else(|why| panic!("{why}")).meta().clone();
-    assert!(pipeline.takes.iter().all(|one| one.label.is_empty()), "one that says none is read by its name");
+    let mode = meta.takes.iter().find(|one| one.name == "mode").unwrap();
+    assert_eq!(mode.choices, ["independent", "discuss"]);
+}
+
+fn shipped() -> Vec<behaviour::Meta> {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    let mut metas: Vec<behaviour::Meta> = SCRIPTS
+        .iter()
+        .map(|(name, _)| scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone())
+        .collect();
+    metas.extend(behaviours::shipped().all().map(|one| one.meta().clone()));
+    metas
+}
+
+#[test]
+fn every_blueprint_that_ships_says_each_settings_label_and_fixed_choices() {
+    let mut missing = std::collections::BTreeSet::new();
+    let mut check = |meta: &behaviour::Meta| {
+        for setting in &meta.takes {
+            if setting.label.trim().is_empty() {
+                missing.insert(format!("{}.{} needs a label", meta.name, setting.name));
+            }
+            let fixed: &[&str] = match meta.name.as_str() {
+                "std/council" | "std/council-session" => {
+                    &["mode", "pick", "outcome", "memory", "discussion", "captain_sees", "report", "blind"]
+                }
+                "std/agent" | "std/role" => &[
+                    "wall", "web", "steps", "outlives", "git", "on_stop", "order", "leave", "works", "usual",
+                ],
+                "std/guided" | "std/guided-step" | "std/milestone" | "std/simulate" => &["mode"],
+                "std/lane-round" | "std/work" | "std/review" | "std/turn" | "std/seat" | "std/proposal"
+                | "std/proposal-round" => {
+                    &["picks", "after_restart", "posts", "refused_means", "decides", "why"]
+                }
+                "std/pause" => &["does", "how", "services", "heavy"],
+                "std/slot" => &["rollout"],
+                "std/site" => &["publish"],
+                "std/discuss" => &["agreeing"],
+                "std/table" => &["layout"],
+                "std/design" => &["verdict"],
+                "std/visualise" => &["kind"],
+                "std/docs" => &["fields_kept"],
+                "std/connect" => &["began"],
+                "std/judge" | "std/judge-scores" => &["then"],
+                "std/tests" | "std/run" => &["in", "fails"],
+                "std/pool" => &["order"],
+                "std/asks" => &["first", "then", "kind"],
+                "std/fleet" => &["planned"],
+                "std/board" => &["store"],
+                "std/cards" => &["follows"],
+                "research-answer" => &["words"],
+                _ => &["takes_in", "prefer"],
+            };
+            if setting.kind == "text" && fixed.contains(&setting.name.as_str()) && setting.choices.len() < 2 {
+                missing.insert(format!("{}.{} needs choices", meta.name, setting.name));
+            }
+        }
+    };
+    for meta in shipped() {
+        check(&meta);
+    }
+    super::texts::shipped(check);
+    assert!(missing.is_empty(), "{}", missing.into_iter().collect::<Vec<_>>().join("\n"));
 }

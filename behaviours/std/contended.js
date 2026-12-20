@@ -24,26 +24,26 @@ var meta = {
   version: "7",
   description: "One A/B test of a card, done: each contender works the card in a place of its own, the judges look, and the winner's work becomes the card's.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project it works in." },
-    { name: "item", kind: "text", sentence: "The card." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
+    { name: "item", label: "Card", kind: "text", sentence: "The card." },
     {
-      name: "test", kind: "table",
+      name: "test", label: "Test", kind: "table",
       sentence: "The test's row, as `rows.read` gives it with what it leaves unsaid filled in.",
     },
-    { name: "asking", kind: "text", default: "", sentence: "Which round of the card this is, for asking each agent once." },
+    { name: "asking", label: "Card round", kind: "text", default: "", sentence: "Which round of the card this is, for asking each agent once." },
     {
-      name: "answer", kind: "flag", default: false,
+      name: "answer", label: "Answer", kind: "flag", default: false,
       sentence: "What was said as the card came is a person's answer to which entry is taken.",
     },
-    { name: "note", kind: "text", default: "", sentence: "What was said as the card came." },
-    { name: "channel", kind: "text", default: "", sentence: "Where the contenders report; nowhere if empty." },
+    { name: "note", label: "Note", kind: "text", default: "", sentence: "What was said as the card came." },
+    { name: "channel", label: "Channel", kind: "text", default: "", sentence: "Where the contenders report; nowhere if empty." },
     {
-      name: "finish", kind: "list", default: [],
+      name: "finish", label: "Finishing steps", kind: "list", default: [],
       sentence: "How the card is finished where it is worked, as its stage's row says (`std/turn`): each " +
         "contender is told it.",
     },
-    { name: "later", kind: "list", default: [], sentence: "With `finish`: what somebody else checks after a contender." },
-    { name: "lasts", kind: "text", default: "", sentence: "How long a contender's turn may take, as `45m`." },
+    { name: "later", label: "Follow-up checks", kind: "list", default: [], sentence: "With `finish`: what somebody else checks after a contender." },
+    { name: "lasts", label: "Time limit", kind: "text", default: "", sentence: "How long a contender's turn may take, as `45m`." },
   ],
   does: [
     "compare.start", "rows.read", "contest.ways", "record.update", "board.list", "rows.start", "contest.outcome",
