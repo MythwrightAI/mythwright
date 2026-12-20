@@ -321,7 +321,7 @@ async fn a_round_under_way_as_it_is_paused_ends_first_across_a_restart_and_its_t
 }
 
 /// The update changes the settings before the fill's one handler reaches its pause.
-async fn at_rest(rig: &Rig, mark: u64, fill: &str) {
+pub async fn at_rest(rig: &Rig, mark: u64, fill: &str) {
     rig.event("handler.paused", |event| {
         event.seq > mark && event.source.instance.as_deref() == Some(fill) && event.data["handler"] == "heard"
     })
@@ -331,7 +331,7 @@ async fn at_rest(rig: &Rig, mark: u64, fill: &str) {
 }
 
 /// The process that fills `Builds`.
-async fn fill_of(rig: &Rig) -> String {
+pub async fn fill_of(rig: &Rig) -> String {
     let listed = rig.read("/api/fills?project=shop").await;
     listed["pipelines"][0]["instance"].as_str().expect("what fills it").to_string()
 }
