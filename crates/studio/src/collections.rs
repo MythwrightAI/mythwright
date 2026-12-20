@@ -12,6 +12,8 @@
 //! This module knows nothing of boards. What a board does with a collection
 //! (columns, the order of cards, what moving one means) is in `board`.
 
+mod sharing;
+
 use journal::{Journal, Prepared, optional};
 use kernel::{Error, Principal, Result, Source};
 use rusqlite::params;
