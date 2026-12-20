@@ -153,8 +153,7 @@ impl Records {
             given.map(|(name, value)| (name.as_str(), value, None)),
             by,
         )?;
-        self.collections.steered(&collection, by).await?;
-        self.collections.may_name(&collection, &data, None, by).await?;
+        self.collections.check_row(&collection, &data, None, by).await?;
         self.collections.pointed(&collection, &data, None).await?;
         let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),

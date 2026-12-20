@@ -945,6 +945,24 @@ pub fn paged(collection: &crate::Collection) -> bool {
     collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
 }
 
+/// The program and approval mode newly paired on a fleet row. An older
+/// pair may predate the package now installed, so leave it alone when
+/// the writer changes only other cells. `was` holds only changed cells.
+pub fn fleet_mode<'a>(
+    collection: &crate::Collection,
+    data: &'a Map<String, Value>,
+    was: Option<&Map<String, Value>>,
+) -> Option<(&'a str, &'a str)> {
+    if collection.name != "agents"
+        || collection.takes.as_deref() != Some("agents:write")
+        || was.is_some_and(|cells| !cells.contains_key("adapter") && !cells.contains_key("permission"))
+    {
+        return None;
+    }
+    let text = |name: &str| data.get(name).and_then(Value::as_str).filter(|s| !s.is_empty());
+    Some((text("adapter").unwrap_or_default(), text("permission").unwrap_or("edit")))
+}
+
 /// Who follows a record of `collection` that holds `data`: nobody, but of a
 /// page of a wiki or a library's document.
 pub fn followers(collection: &crate::Collection, data: &Map<String, Value>) -> Vec<String> {

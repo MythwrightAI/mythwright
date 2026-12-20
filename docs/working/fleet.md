@@ -72,7 +72,11 @@ the simulation, stopped at each point and restarted.
   the most of one name `agent.counted` brings up) with `least`, `most` and
   `beyond` of its field (`data.md`), so more is refused from every door in
   a sentence saying the most and that another row of the same role adds
-  to it. A row the fleet takes and then cannot arrange (a cell an agent's
+  to it. When a row is added or its `adapter` or `permission` changes,
+  the studio asks the agents whether the installed package accepts the
+  mode (`check_modes_with`). An unknown package leaves the choice open.
+  Other edits leave an old pair alone, even if the package has changed.
+  A row the fleet takes and then cannot arrange (a cell an agent's
   slot refuses) fails the arrangement, which as an update goes back to
   what it was running, as does each role and agent it was bringing there:
   `std/fleet` says the row was not taken. A second change before it is

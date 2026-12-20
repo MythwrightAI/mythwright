@@ -373,6 +373,27 @@ impl Agents {
                 articles: OnceLock::new(),
             }),
         };
+        // The studio is itself kept by Agents. Look up the package on
+        // each write so installing or replacing it takes effect at once.
+        let weak = Arc::downgrade(&agents.inner);
+        studio.collections.check_modes_with(move |adapter, asked| {
+            let Some(inner) = weak.upgrade() else { return Ok(()) };
+            let agents = Agents { inner };
+            let usual;
+            let adapter = if adapter.is_empty() {
+                usual = agents.default_adapter();
+                &usual
+            } else {
+                adapter
+            };
+            let Some(package) = agents.extension(adapter) else { return Ok(()) };
+            let modes = package.modes();
+            if extensions::modes::word_of(&modes, asked).is_none() {
+                let title = if package.title.is_empty() { adapter } else { &package.title };
+                return Err(Error::invalid(extensions::modes::unsupported(title, &modes, asked)));
+            }
+            Ok(())
+        });
         let fleet_up = agents.inner.fleet_up.clone();
         agents.add_adapter(
             "builtin",
