@@ -128,6 +128,24 @@ pub struct Attachments {
     dir: PathBuf,
 }
 
+/// Whose each file kept for a message is, all at once (`storage` asks it before it walks the data folder): the
+/// project of its channel, none for a workspace's own or a conversation's, and whether it is kept from some readers,
+/// which it is in a channel kept to its members and in a conversation, which is its people's alone (`crate::kept`).
+pub async fn whose(journal: &Journal) -> Result<Vec<kernel::storage::Whose>> {
+    journal
+        .db()
+        .call(|connection| {
+            let mut statement = connection.prepare(
+                "SELECT a.id, c.project, coalesce(c.kept, 0) = 1 OR coalesce(c.conversation, 0) = 1
+                 FROM attachments a LEFT JOIN channels c ON c.id = a.channel",
+            )?;
+            let rows = statement
+                .query_map([], |row| Ok(kernel::storage::Whose::of(row.get(0)?, row.get(1)?, row.get(2)?)))?;
+            rows.collect()
+        })
+        .await
+}
+
 /// What kind of thing a file is, by the end of its name, for one that
 /// arrived without saying.
 pub fn media_of(name: &str) -> &'static str {

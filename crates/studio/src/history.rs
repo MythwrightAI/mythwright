@@ -116,6 +116,47 @@ pub(crate) fn placed(place: Option<&str>) -> Option<&str> {
     place.filter(|place| !kernel::place::is_factory(place))
 }
 
+impl crate::Studio {
+    /// Wait for the keeper to finish what was already committed when asked.
+    /// Take the targets once so later traffic cannot keep the reader waiting.
+    /// The keeper itself can read lines through Collections without waiting on itself.
+    pub async fn record_history(&self, record: &str) -> Result<Vec<Line>> {
+        let mut progress = self.history_through.clone();
+        let mut targets = Vec::new();
+        for journal in self.collections.may_keep(record) {
+            let end = journal.last_seq();
+            let through = self.journal.place_in(&progress.borrow(), &journal);
+            if through >= end {
+                continue;
+            }
+            // The last number can outlive its event after a restart or pruning.
+            // A follower reading back the log can only reach a stored event.
+            let target = if journal.taken() >= end || journal.passed_after(end - 1) {
+                let query = EventQuery {
+                    after: through,
+                    before: end + 1,
+                    newest_first: true,
+                    limit: 1,
+                    ..Default::default()
+                };
+                let Some(last) = journal.read(query).await?.pop() else { continue };
+                last.seq
+            } else {
+                end
+            };
+            targets.push((journal, target));
+        }
+        let ready = progress.wait_for(|places| {
+            targets.iter().all(|(journal, end)| self.journal.place_in(places, journal) >= *end)
+        });
+        // A follower that fell behind may have missed an event no longer in the log.
+        if !matches!(tokio::time::timeout(std::time::Duration::from_secs(5), ready).await, Ok(Ok(_))) {
+            return Err(kernel::Error::unavailable("The record's history is still catching up. Try again."));
+        }
+        self.collections.history(record).await
+    }
+}
+
 impl Collections {
     /// What the factory's bot is called in the place `project`: that
     /// project's conductor, or itself for the factory's own. What it did
@@ -626,6 +667,7 @@ impl Collections {
         identity: Identity,
         channels: talk::Channels,
         tables: crate::named::Declared,
+        progress: tokio::sync::watch::Sender<Places>,
     ) -> tokio::task::AbortHandle {
         let _ = self.bot.set(channels.speaker.clone());
         let this = self.clone();
@@ -635,7 +677,14 @@ impl Collections {
             let mut declared = this.list(None).await.unwrap_or_default();
             *tables.write().expect("declared lock") = declared.clone();
             let mut since = 0;
-            while let Ok(event) = follow.next().await {
+            progress.send_replace(follow.places().clone());
+            loop {
+                // Publish only after processing the previous event, including
+                // events skipped below. The durable checkpoint can lag many events.
+                if let Some(name) = follow.heard_in() {
+                    progress.send_modify(|places| places.put(name, follow.places().of(name)));
+                }
+                let Ok(event) = follow.next().await else { break };
                 if event.seq == 0 || event.topic == TOPIC {
                     continue;
                 }

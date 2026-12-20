@@ -260,8 +260,10 @@ pub struct Hears {
     #[serde(default)]
     pub turn: Option<String>,
     /// Whose events: `project` (where nothing is said), `own` (its own
-    /// and its children's), `fleet` (the factory's) or `target` (those of
-    /// the instance it is attached to). Beside the design,
+    /// and its children's), `fleet` (the factory's), `target` (those of
+    /// the instance it is attached to) or `tree` (those of whatever was
+    /// started under the same root as it was, and of nobody else who may
+    /// say the topic). Beside the design,
     /// since what an instance says of itself (`instance.active`) carries
     /// nothing to match it by.
     #[serde(default)]

@@ -9,13 +9,11 @@
 //! worktrees only for each git that writes it.
 
 use kernel::Fields;
+use kernel::git::BUILDS;
 use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, text};
-
-/// Where builds are checked out, from the top of the project.
-pub(super) const BUILDS: &str = ".builds";
 
 /// The branch or commit `commit` checked out, detached, at `.builds/<item>`; what was there before taken away first.
 pub(super) async fn checkout(it: &Place, args: &Fields) -> ActionResult {

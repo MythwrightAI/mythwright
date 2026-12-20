@@ -12,6 +12,17 @@ use crate::together::{Unbegun, say};
 use crate::{Agents, Reply, TurnInfo};
 
 impl Agents {
+    /// A stopped project cannot hear the removal until Start. End its queued
+    /// work now, even if the card is given back before then.
+    pub async fn card_removed(&self, card: &str) {
+        let system = Principal::system();
+        let name = format!("removal of card `{card}`");
+        let Ok(turns) = self.on_cards(&system).await else { return };
+        for held in turns.into_iter().filter(|held| held.card == card) {
+            let _ = self.call_off(&held.turn, &system, &name, true).await;
+        }
+    }
+
     /// Calls off the turn `id` for `who`, called `name`, who `may_stop` its agent or asked it: one in hand is stopped
     /// where it is, one waiting ended there.
     pub async fn call_off(&self, id: &str, who: &Principal, name: &str, may_stop: bool) -> Result<TurnInfo> {

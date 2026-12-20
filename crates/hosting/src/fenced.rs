@@ -231,10 +231,7 @@ impl Hosting {
         if walls == Walls::Open {
             return Ok(Fence::Open(None));
         }
-        let ruled = match self.inner.rules.get() {
-            Some(rules) => rules(by.clone(), project.map(str::to_string)).await,
-            None => Ruled::Walled { owner: false, shows: Shows::default() },
-        };
+        let ruled = self.ruled(by, project).await;
         let (owner, shows) = match ruled {
             Ruled::Open(why) => return Ok(Fence::Open(Some(why))),
             Ruled::Walled { owner, shows } => (owner, shows),
@@ -246,20 +243,44 @@ impl Hosting {
                 false => Err(refused(&by.name, &why)),
             };
         }
+        let mut shows = shows;
+        let said = shows.said.take();
+        Ok(Fence::Walled(self.for_actor(by, shows)?, said))
+    }
+
+    pub(crate) async fn ruled(&self, by: &Principal, project: Option<&str>) -> Ruled {
+        match self.inner.rules.get() {
+            Some(rules) => rules(by.clone(), project.map(str::to_string)).await,
+            None => Ruled::Walled { owner: false, shows: Shows::default() },
+        }
+    }
+
+    pub(crate) fn for_actor(&self, by: &Principal, shows: Shows) -> Result<Fenced, String> {
         // A key is somebody's own, apart from them: its home is its own.
         let actor = by.key.as_ref().map(|key| format!("key:{key}")).unwrap_or_else(|| by.actor());
         let home = self.run_dir().join("homes").join(folder_of(&actor));
         std::fs::create_dir_all(&home)
             .map_err(|err| format!("its home ({}) could not be made: {err}", home.display()))?;
-        let Shows { hidden, reads, changes, toolchains, said } = shows;
+        let Shows { hidden, reads, changes, toolchains, .. } = shows;
         let fenced = Fenced { whose: by.name.clone(), home, hidden, base: None, reads, changes, toolchains };
-        Ok(Fence::Walled(fenced, said))
+        Ok(fenced)
     }
 
     /// What a command walled by `fenced` is started behind, working in
     /// `cwd` of `base` (its project's folder, or the folder a step with no
     /// project works in), with the folders of `path` to find programs in.
     pub(crate) fn held(&self, fenced: &Fenced, base: &Path, cwd: &Path, path: &str) -> Result<Held, String> {
+        self.held_with(fenced, base, cwd, path, &[])
+    }
+
+    pub(crate) fn held_with(
+        &self,
+        fenced: &Fenced,
+        base: &Path,
+        cwd: &Path,
+        path: &str,
+        files: &[&Path],
+    ) -> Result<Held, String> {
         let apart = self.inner.apart.get().cloned().unwrap_or_default();
         let mut shown = Shown::starting_in(cwd);
         for folder in [Some(&apart.data), Some(&apart.settings), apart.home.as_ref()].into_iter().flatten() {
@@ -280,6 +301,9 @@ impl Hosting {
             }
         };
         shown.path(path);
+        for file in files {
+            shown.read(file);
+        }
         // What `$FACTORY_CLI` names, which comes with no credential.
         if let Some(program) = crate::proc::program() {
             shown.read(program);

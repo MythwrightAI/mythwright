@@ -598,7 +598,7 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   the rows of its `triggers` table say (`std/pipeline` declares the table;
   *Pipelines and triggers*, above): by hand (`pipeline.asked`,
   emitted from outside as whoever asks), as a branch moves
-  (`project.branch.moved`), as a card comes to a column, a set time after it
+  (`project.branch.moved`, said only where a trigger asks), as a card comes to a column, a set time after it
   last ran (`every`), and at a time of day with its zone (`at`).
 - Its fields read plainly (`std/pipeline` 7, card 1092): each declares a `label` and a
   `description` (`on` is headed Runs, its options By hand, As a branch moves, As a card comes to a
@@ -611,6 +611,9 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   each topic by its name (`std/pipeline` 9, cards 1570, 1573): `emit:pipeline.fired`, `.refused`,
   `emit:pool.asked` and the rest its pool says, `emit:later.over`, and `inbox:write`. A key holding
   just those is let in; one without one is refused at once, naming each and the command that gives it.
+- A run's place is taken only from the pipeline's own pool (`std/pipeline` 10, card 1645, decision 0052):
+  its wait for `pool.granted` says `scope: tree`, and the pool is started under the pipeline. A key that
+  starts pipelines holds `emit:pool.granted`, and what it says of a place is acted on by no fleet.
 - That a row's time of day came is the factory's own saying (`triggers.due`, `settings::due`, asked by
   `std/pipeline-at` 4): `pipeline.due` is said as `system`, of the step's instance, so only what started
   it hears it (`scope: own`), and asks no `emit` of anybody. What the pipeline then runs is still held
@@ -721,7 +724,10 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   again without it, and its rounds take what was said meanwhile, in order.
   A pipeline removed is stopped; set again, it is another, begun from then.
   A paused fill does not hold its table: one whose every handler is paused
-  (`Engine::is_paused`) is passed over as a table is removed. Turned on with
+  (`Engine::is_paused`) is passed over as a table is removed. The list and detail
+  of event pipelines report this as `at_rest`. Follow `handler.paused` for the
+  fill instance and read again then, since `instance.updated` can come before
+  the handler reaches its pause. Turned on with
   that table in the Trash, it is refused and stays paused (`may_fill_again`):
   given back, it fills it; deleted for good, its next round makes it again.
   `std/fill` 6 is `carried`: a round under way as it is paused ends before
@@ -1288,7 +1294,8 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
 - No table step. API suite `selfsynced.rs` (every hour, Pause and Resume,
   an hour missed while stopped; at a time of day, two missed while
   stopped; a burst, one more after a round under way; a watched file
-  changed while stopped; Edit and what is refused; the daemon stopped at
+  changed before it is followed, while paused and while stopped; Edit and
+  what is refused; the daemon stopped at
   each place of a round at its time of day and of one as the file
   changes), studio suite `contracts.rs` (`typed::when`), client
   `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.
@@ -1421,6 +1428,9 @@ to any other mode, and from any to `agent`. The rest takes `projects:write`.
   repository's turn as a card's place is made; card 914), not by `git
   worktree` in a `shell` step of its own, which could meet a card's place
   being made. One made before keeps its own text until it is made again.
+  Behind a build's wall, Git sees only that build in the repository's
+  list of linked worktrees. Another environment can replace its checkout
+  while the command starts without taking away a file the wall needs.
   What it runs is handed, as each decision's `env`, the environment's
   variables by their names, each secret marked for its builder
   (`Secret::builder`, `mark_builder`, `PUT …/secrets/{name}/builder`,

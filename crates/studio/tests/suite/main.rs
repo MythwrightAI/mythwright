@@ -53,6 +53,7 @@ mod stores;
 mod synced;
 mod takes;
 mod trashed;
+mod tried;
 mod whose;
 mod windowed;
 mod workspaces;

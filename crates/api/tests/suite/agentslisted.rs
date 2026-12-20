@@ -3,7 +3,7 @@
 //! asked once for what all the agents have in hand, where it was asked once for each agent. What it says of each is
 //! what that agent's own readings say.
 
-use std::time::{Duration, Instant};
+use std::collections::BTreeMap;
 
 use kernel::Principal;
 use serde_json::{Value, json};
@@ -15,18 +15,16 @@ use crate::Rig;
 const JOURNALS: usize = 22;
 const AGENTS: usize = 20;
 
-/// The least of three timings of `read`.
-async fn quickest<F, T>(mut read: impl FnMut() -> F) -> Duration
-where
-    F: std::future::Future<Output = T>,
-{
-    let mut best = Duration::MAX;
-    for _ in 0..3 {
-        let began = Instant::now();
-        read().await;
-        best = best.min(began.elapsed());
-    }
-    best
+/// Count only the agents crate's reads. The node does other work on the same files.
+async fn reads(rig: &Rig) -> BTreeMap<String, u64> {
+    let query = journal::MetricQuery {
+        name: "db.work".into(),
+        labels: vec![("caller".into(), "agents".into()), ("kind".into(), "read".into())],
+        group_by: vec!["db".into()],
+        ..Default::default()
+    };
+    let series = rig.node().app.journal.query_metrics(query).await.unwrap();
+    series.into_iter().map(|one| (one.labels["db"].clone(), one.total.count)).collect()
 }
 
 #[tokio::test]
@@ -67,6 +65,20 @@ async fn the_list_of_agents_says_of_each_what_its_own_readings_say_asking_each_f
         let project = format!("shop-{}", (one % nth) + 1);
         rig.send("/api/agents", json!({ "name": format!("helper-{one}"), "project": project })).await;
     }
+    // Before any turn starts, every file may hold turns for all twenty agents.
+    let slots = agents.slots().await.unwrap();
+    let shown: Vec<_> = slots.iter().collect();
+    let mut expected = reads(&rig).await;
+    for file in agents.every_turns() {
+        let db = match file.name() {
+            journal::FACTORY => "journal",
+            name => name,
+        };
+        *expected.entry(db.to_string()).or_default() += 1;
+    }
+    agents.at_hand_of_each(&shown, &Principal::system()).await.unwrap();
+    assert_eq!(reads(&rig).await, expected, "one read per file for all {AGENTS} agents");
+
     let before = rig.mark();
     let mut queued = Vec::new();
     for name in ["maker", "drawer"] {
@@ -112,24 +124,6 @@ async fn the_list_of_agents_says_of_each_what_its_own_readings_say_asking_each_f
         assert!(one["working"]["turn"].is_string(), "{name} is at work: {one}");
         assert_eq!(one["waiting"][0]["turn"], *turn, "{name} has one waiting: {one}");
     }
-
-    // At once, each file is asked one question for all twenty; one at a time, twenty: the first is held to half the
-    // second's time at most, each the quickest of three, and the list to a time the debug build makes on a busy machine.
-    let slots = agents.slots().await.unwrap();
-    let shown: Vec<_> = slots.iter().collect();
-    let at_once = quickest(|| agents.at_hand_of_each(&shown, &by)).await;
-    let each = quickest(|| async {
-        for slot in &shown {
-            agents.at_hand(&slot.name, &by).await.unwrap();
-        }
-    })
-    .await;
-    let read = quickest(|| rig.read("/api/agents")).await;
-    println!(
-        "{AGENTS} agents, {JOURNALS} files: in hand at once {at_once:?}, one at a time {each:?}; the list {read:?}"
-    );
-    assert!(at_once * 2 <= each, "at once {at_once:?}, one at a time {each:?}");
-    assert!(read < Duration::from_secs(2), "the list took {read:?}");
 
     // Let go, each answers both and nothing is left in hand.
     let mark = rig.mark();

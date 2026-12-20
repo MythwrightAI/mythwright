@@ -130,7 +130,7 @@ pub(crate) const STEP: &str = "
 
 /// What a session is said by in the record: enough to tell two apart, and
 /// nothing that is any part of its token.
-fn said_session(hash: &str) -> String {
+pub(crate) fn said_session(hash: &str) -> String {
     digest(hash).chars().take(12).collect()
 }
 

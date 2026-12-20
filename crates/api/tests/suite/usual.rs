@@ -377,7 +377,12 @@ async fn a_fleet_applied_by_hand_where_there_is_no_board_says_so_with_the_comman
     );
     // Given its board afterwards, in that order, the fleet works it: a card made ready is taken.
     rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart", "status": "ready" })).await;
+    let card = rig
+        .send(
+            "/api/board/shop/items",
+            json!({ "title": "Add a cart", "body": "Customers need one.", "status": "ready" }),
+        )
+        .await;
     let taken = rig
         .event("board.item.moved", |event| event.data["id"] == card["id"] && event.data["to"] == "doing")
         .await;
@@ -448,7 +453,7 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     assert_eq!(again["there"], json!(["board", "ab"]), "in the list's order: {again}");
     assert!(again["left"].is_null(), "{again}");
     assert_eq!(ever(&rig, "shop", "std/ab@6").await, [instance.as_str()]);
-    assert_eq!(ever(&rig, "shop", "std/board@26").await.len(), 1);
+    assert_eq!(ever(&rig, "shop", "std/board@28").await.len(), 1);
     assert_eq!(steps_run(&rig, &instance).await, 1, "its steps were not run again for being asked again");
 
     // What looks after the tests is stopped where what runs is: the table and what is in it stay,

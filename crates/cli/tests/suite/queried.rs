@@ -7,9 +7,11 @@ use crate::Rig;
 async fn a_boards_cards_are_held_to_a_line_in_the_familiar_syntax_from_the_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();
-    rig.run(&["board", "add", "shop", "A", "cart", "--label", "ui"]).await.ok();
-    rig.run(&["board", "add", "shop", "A", "wheel", "--label", "ops"]).await.ok();
-    rig.run(&["board", "add", "shop", "A", "bell", "--label", "ui"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "cart", "--body", "What it is for.", "--label", "ui"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "wheel", "--body", "What it is for.", "--label", "ops"])
+        .await
+        .ok();
+    rig.run(&["board", "add", "shop", "A", "bell", "--body", "What it is for.", "--label", "ui"]).await.ok();
     rig.run(&["board", "move", "shop-3", "done"]).await.ok();
 
     let open = rig.run(&["board", "shop", "--query", "is:open label:ui"]).await.ok();

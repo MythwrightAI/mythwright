@@ -76,8 +76,8 @@ impl Library {
 
 /// What the index reads of tables, asked back of whoever keeps them.
 pub trait Rows: Send + Sync {
-    /// Every library there is.
-    fn libraries(&self) -> Asked<'_, Vec<Library>>;
+    /// Every library, optionally limited to one project.
+    fn libraries<'a>(&'a self, project: Option<&'a str>) -> Asked<'a, Vec<Library>>;
     /// Every row of every table the index holds (not a board's cards,
     /// which are found as cards, nor a library's documents, which are
     /// found as files are), each topic with what was said on it.

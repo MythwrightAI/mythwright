@@ -136,7 +136,7 @@ async fn a_card_a_told_line_lists_is_passed_or_failed_from_it_and_failed_is_work
     let failed = press(rig, &rig.token, &mine, 2, &cart, "fail", "The cart forgets the tax.").await;
     assert_eq!(failed.0, StatusCode::OK, "{}", failed.1);
     moved(rig, &cart, "ready", before).await;
-    history(rig, &cart, "Ada moved it from staging to ready, saying: The cart forgets the tax.").await;
+    history(rig, &cart, "Ada sent it back to ready, saying: The cart forgets the tax.").await;
     let again = moved(rig, &cart, "staging", before).await;
     crate::lanes::at_rest(rig, again).await;
     let prompts = given(rig, "shop-worker-1").await;
@@ -171,7 +171,7 @@ async fn a_card_a_told_line_lists_is_passed_or_failed_from_it_and_failed_is_work
     assert_eq!(crate::fleets::card(rig, &shelf).await["status"], "done");
     let passed = press(rig, &rig.token, &mine, 3, &label, "pass", "Looks right.").await;
     assert_eq!(passed.0, StatusCode::OK, "{}", passed.1);
-    history(rig, &label, "Ada approved it").await;
+    history(rig, &label, "Ada approved it, and it stays in staging").await;
     assert_eq!(crate::fleets::card(rig, &label).await["status"], "staging");
     let kept = rig.read(&format!("/api/records/{label}/history")).await;
     let said: Vec<&Value> = kept["history"]
@@ -395,4 +395,63 @@ async fn a_card_passed_from_a_told_line_is_approved_only_once_what_comes_after_m
     assert!(passed.1.contains("\"pressed\":\"signed\""), "{}", passed.1);
     history(rig, &cart, "Ada approved it").await;
     history(rig, &cart, "Ada signed it").await;
+}
+
+#[tokio::test]
+async fn a_comment_only_member_cannot_decide_even_in_place() {
+    let rig = &Rig::new().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    let invite = rig.send("/api/agent/invite", json!({"name":"scout","template":"helper"})).await;
+    let (_, joined) = rig
+        .call(Method::POST, "/api/agent/join", None, Some(json!({"invitation":invite["invitation"]})))
+        .await;
+    let token = joined["token"].as_str().unwrap();
+    for title in ["Cart", "Shelf"] {
+        rig.send("/api/board/shop/items", json!({"title":title,"status":"review","labels":["batch"]})).await;
+    }
+    rig.send("/api/board/items/shop-1/members", json!({"who":"scout","set":{"may":"read"}})).await;
+    let part = json!({"kind":"cards","label":"batch","fail_to":"review"});
+    let params = json!({"to":["agent:scout","applier"],"parts":[part,part]});
+    let applied =
+        rig.send("/api/apply", json!({"source":TOLD,"project":"shop","params":params,"wait":true})).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let id = line(rig, token).await;
+    let shown = parts(rig, token, &id).await;
+    assert_eq!(shown[0]["cards"][0]["may"], false, "{shown:?}");
+    for (status, why) in [
+        asked(rig, token, Method::POST, "/api/board/items/shop-1/approve", Some(json!({}))).await,
+        press(rig, token, &id, 1, "shop-1", "pass", "").await,
+        press(rig, token, &id, 1, "shop-1", "fail", "Missing.").await,
+    ] {
+        assert_eq!(status, StatusCode::FORBIDDEN, "{why}");
+        assert!(why.contains("may only read and comment"), "{why}");
+    }
+    let mine = line(rig, &rig.token).await;
+    for scope in ["board:read", "board:write"] {
+        let limited = key(rig, &rig.token, &["inbox", scope]).await;
+        for action in ["pass", "fail"] {
+            let (status, why) = press(rig, &limited, &mine, 1, "shop-1", action, "Missing.").await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{scope} {action}: {why}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn approval_cannot_follow_a_route_chosen_before_a_send_back() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    let studio = &rig.node().app.studio;
+    let who = studio.identity.authenticate(&rig.token).await.unwrap();
+    let card = rig.send("/api/board/shop/items", json!({"title":"Cart","status":"review"})).await;
+    let id = card["id"].as_str().unwrap();
+    let pass = async |seen: &studio::Item| {
+        assert_eq!(seen.status, "review");
+        move_card(&rig, id, "doing", Some("Fix the tax")).await;
+        Ok(Some("done".to_string()))
+    };
+    let result = told::approve(studio, (&who, &who.actor()), id, pass).await;
+    assert_eq!(result.unwrap_err().kind, kernel::ErrorKind::Conflict);
+    assert_eq!(studio.board.get(id).await.unwrap().status, "doing");
 }

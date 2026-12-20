@@ -3204,7 +3204,7 @@ is in scope.
 | `wait` for a duration, an event (`where`, `timeout`, `after`, `scope`, `say`), or for what it started to end (`ended`) | The runner's own `wait`, with the same arguments | same |
 | A handler on an event, with `for:` (plain equalities, `${params}`, `${instance}`, `${target}`) | Meta `hears: [{ name, on, where }]` | same |
 | A handler's `when` | Its run's first answer: one that ends at once having decided nothing begins no run (`Engine::passes_by`) | same |
-| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011) |
+| A handler's `scope` (`project`, `fleet`, `own`, `target`) | `hears[].scope`; a scope that is none is refused at load | same (refusal closed by 7d05f011); and `tree`, which no text had (decision 0052) |
 | A handler at a time of day (`at`) | `hears[].at`, which may name a setting | same |
 | A handler on a timer (`every`) | `hears` says no `every`; the runner has the timer (`TriggerSource::Every`) | **closed**: `hears[].every`; played by `plays::meta::handlers_that_go_by_the_clock…` |
 | A handler on what an action gives when it changes (`poll`) | `hears[].poll: { every, do, with }` | same |
@@ -3519,7 +3519,7 @@ holds from the next card (`docs/fleet.md`, *Which cards it is for*).
 - **Which stages.** Two cells of `stages` (`only`, `skip`) and two
   fields of a card (`skips`, `through`), read by `deciding::passing`
   through the action `item.passes`; `docs/working/fleet.md` says where.
-- **Versions.** `std/working` 23 (18 to 22 kept), `std/reviewing` 21 (18
+- **Versions.** `std/working` 24 (18 to 23 kept), `std/reviewing` 21 (18
   to 20 kept), `std/planning` 8 (7 kept) and `std/board` 26 (16 to 25
   kept, 25 being card 1032's kind hierarchy). Each earlier version is the same behaviour under its number.
 - **Not raced.** A stage with nothing said decides what it did, with no
@@ -3716,8 +3716,8 @@ a round with `first` (`sync.begin`: begun only where the file is other
 than the last round read, and not said to be late). 1 is answered by what
 ships now (`behaviours::WAS`): an instance of 1 is already active and
 following, follows again on `system.started` as 2 does, and never hears
-its first moment again. **The race** (`syncedraced.rs`, 1 as it last
-shipped kept as `raced/synced1.js`): a file connected and written at once,
+its first moment again. **The race** (run as 2 was built, 1 as it last
+shipped loaded as the factory's own): a file connected and written at once,
 written once it is followed, written while paused and resumed, and written
 while the factory was stopped. 2 began a round for each, each `synced`;
 1 began none for the first and the third, its rounds the same as 2's
@@ -3726,6 +3726,15 @@ stopped. Crowded 40 at once on two processors, 0 failed. The tests:
 `selfsynced`'s file written as its following begins (on 1, 2 failed of
 80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
 of 80 on 2).
+
+The race is no longer in the suite (card 1163): this is its record. It
+took each part to be over once nothing had been said for 400 ms with no
+run under way, a guess at the machine and nothing the factory says. It
+failed once, with a journal for each project: 2's first part was read
+with no round begun. It did not fail again in 168 runs crowded harder.
+Nothing ships 1, and `selfsynced` holds 2 to each part, waiting on what
+the factory says: written before it is followed, once it is followed,
+while its pipeline is paused, and while the factory is stopped.
 
 ## As built: processes named for what they do, and keepers (card 901)
 
@@ -3763,8 +3772,8 @@ begun under 2 to what 2 decided. **Not raced**: given the same row, 3
 decides what 2 did, step for step, and only the words it is handed
 differ; a 2 cannot be handed `row` (a setting it does not name is
 refused), so there is no same work to race them on. The race of 2
-against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
-still holds.
+against 1, while it was in the suite, handed 1 its row as 3's keeper
+hands it, and held.
 
 ### A table kept to its last days (card 887)
 

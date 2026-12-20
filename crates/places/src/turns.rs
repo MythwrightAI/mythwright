@@ -80,12 +80,34 @@ impl Place {
     /// this one git. It is held for a few milliseconds at most and waited
     /// for without a word.
     pub(super) async fn listed(&self, asked: &[&str]) -> Result<Said, ActionError> {
-        let list = self.git.list(&self.shared().await?);
-        let _list = tokio::select! {
-            list = list.lock_owned() => list,
-            () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
-        };
+        let _list = self.list().await?;
         self.ask(&self.project, asked).await
+    }
+
+    /// The repository's worktrees as git lists them (`worktree list
+    /// --porcelain`), read with the list held. It only reads, but it reads
+    /// every worktree's part of the list, and stops at one that another
+    /// git is half way through adding or removing (`failed to read
+    /// .git/worktrees/<id>/commondir`, or its `locked`, or `Invalid
+    /// path`): read in no turn beside another item's place being made or
+    /// cleared, an item's own place was said to be one whose worktrees
+    /// could not be listed, and was kept for a person who had nothing to
+    /// do there (card 1658). Git's answer, whatever it is, and all of it:
+    /// a repository of many worktrees says more than is kept of what git
+    /// says otherwise, and its lines are not each written in the step's log.
+    pub(super) async fn worktrees(&self) -> Result<Said, ActionError> {
+        let _list = self.list().await?;
+        self.read(&self.project, &["worktree", "list", "--porcelain"]).await
+    }
+
+    /// The repository's list of worktrees and its settings, held for the
+    /// one git asked next and waited for without a word.
+    async fn list(&self) -> Result<OwnedMutexGuard<()>, ActionError> {
+        let list = self.git.list(&self.shared().await?);
+        tokio::select! {
+            list = list.lock_owned() => Ok(list),
+            () = self.cx.cancel().cancelled() => Err(ActionError::cancelled()),
+        }
     }
 
     /// A worktree added at `place` on `onto`, as `git worktree add` would
@@ -161,11 +183,7 @@ impl Place {
     /// and is over at once. What it says is nobody's business but its log's.
     pub(super) fn upkeep(&self) -> Pin<Box<dyn Future<Output = Result<(), ActionError>> + Send + '_>> {
         Box::pin(async move {
-            let list = self.git.list(&self.shared().await?);
-            let _list = tokio::select! {
-                list = list.lock_owned() => list,
-                () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
-            };
+            let _list = self.list().await?;
             self.ask_once(&self.project, &["maintenance", "run", "--auto", "--quiet"]).await?;
             Ok(())
         })

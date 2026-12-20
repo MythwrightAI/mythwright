@@ -375,9 +375,28 @@ impl Agents {
         // What becomes of it otherwise is what whoever asked for it said, and after so many such stops it is left
         // whatever they said: a turn that brings the daemon down does not go round for ever. Its row says why it
         // ended: it was called off as the daemon stopped (`crate::calledoff`).
-        let said_off = cut_off && turn.error.is_some();
+        // The daemon may have stopped between removing the card and calling
+        // off its work. Check the round that asked, as agent.let_go does.
+        // Standalone councils also use card conversations and dispatch hints.
+        let removed = if let Some(by) = turn.asked_by.as_deref()
+            && let Some(card) = deciding::spent::card_in(&turn.thread)
+            && by.split('/').any(|key| key.strip_prefix("round-") == Some(card))
+            && let Err(error) = self.inner.studio.board.card(card).await
+            && error.kind == kernel::ErrorKind::NotFound
+        {
+            Some(format!("card `{card}` was removed"))
+        } else {
+            None
+        };
+        if !cut_off && let Some(why) = &removed {
+            self.call_off_unbegun(Unbegun::Turn(turn.id.clone()), why).await;
+            self.notify(&turn.id);
+            return;
+        }
+        let card_gone = removed.is_some();
+        let said_off = cut_off && (turn.error.is_some() || card_gone);
         let mut left = match cut_off {
-            true if said_off => turn.error.clone(),
+            true if said_off => turn.error.clone().or(removed),
             true if turn.restarts > turn.most => Some(format!(
                 "the daemon was stopped while {} had this in hand, {} times now, and it is begun again after {} \
                  such stops at most. It is left as it was for a person: ask again to have it done",
@@ -435,7 +454,12 @@ impl Agents {
                     .to_string(),
             );
         }
-        self.begin(&turn, started, about).await;
+        // A removed card's running turn only needs its ending recorded.
+        if !card_gone && !self.begin(&turn, started, about).await {
+            self.inner.running.lock().expect("agents lock").remove(&turn.id);
+            self.inner.put_back.notify_waiters();
+            return;
+        }
 
         // Whether somebody called it off: an agent that was stopped at its work did not fail at it, and whoever reads
         // how it ended is told which.
@@ -744,14 +768,19 @@ impl Agents {
                     ..failure
                 },
             };
-            // A file of its program's own met as something else wrote it: tried once more, a moment later
-            // (`crate::again`).
-            let met = self
-                .met_written(&slot, &failure, journal.now_ms() - began)
-                .filter(|_| !retried && !cancel.is_cancelled());
-            if let Some(met) = met {
+            let met = self.retry_for(&slot, &failure, journal.now_ms() - began);
+            if let Some(met) = met.filter(|_| !cancel.is_cancelled()) {
                 if let Some(drawn) = drawn {
                     self.give_back(drawn).await;
+                }
+                if retried {
+                    return match met.0 {
+                        extensions::retried::Cause::Renewal => Err(format!(
+                            "{}. A person must sign in again before this agent can continue.",
+                            failure.message
+                        )),
+                        extensions::retried::Cause::File(_) => Err(failure.message),
+                    };
                 }
                 retried = self.try_again(turn, met, &failure, &cancel).await;
                 if retried { continue } else { return Err(failure.message) }

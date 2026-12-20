@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "23", "updated", "regiven"),
+        ("std/working", "24", "updated", "regiven"),
         ("std/reviewing", "22", "updated", "marked"),
         ("std/planning", "9", "updated", "taken_off"),
     ] {
@@ -232,6 +232,7 @@ fn a_card_due_where_cards_are_worked_asks_for_its_turn_waits_on_others_or_is_hel
     // With no pool, its turn has come.
     let at_once = due().done(vec![ended("card", "board.get", card("ready", json!({})))]).answer().1;
     assert_eq!(at_once["do"][1]["with"]["to"], "key:shop-1");
+    assert_eq!(at_once["do"][1]["with"]["for"], "stage-1", "it gives the place to itself");
     // One that waits on another asks whether it is done.
     let after = card("ready", json!({ "after": ["shop-9"] }));
     assert_eq!(
@@ -281,6 +282,35 @@ fn a_cards_turn_begins_its_round_and_what_the_round_came_to_is_done_here() {
     let (decided, answer) = go().done(done).answer();
     assert_eq!(decided.last().unwrap(), "asked emit", "{decided:?}");
     assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["question"], "Which?");
+}
+
+#[test]
+fn a_row_that_leaves_how_an_agent_is_chosen_empty_begins_a_round_that_takes_it_so() {
+    // An older project's row has no such cell, and a person may empty one:
+    // what is handed on is empty, which a round has always taken as the usual.
+    let mut bare = row("work");
+    for cell in ["picks", "after_restart"] {
+        bare[cell] = Value::Null;
+    }
+    let answer = asked("std/working", "go", event("pool.granted", json!({ "as": "shop-1", "pool": "" })))
+        .with(json!({ "row": bare }))
+        .done(vec![
+            ended("card", "board.get", card("ready", json!({}))),
+            ended("mine", "board.update", json!({})),
+            ended("given", "agent.assign", json!({ "came": "role", "agent": "shop-worker-1", "given": true, "meant": true, "role": "worker" })),
+        ])
+        .answer()
+        .1;
+    let round = &answer["do"][3]["with"];
+    assert_eq!((&round["blueprint"], &round["with"]["picks"]), (&json!("std/lane-round"), &json!("")));
+    let shipped = behaviours::shipped();
+    for name in ["std/lane-round", "std/work", "std/turn", "std/seat", "std/review"] {
+        let found = shipped.find(name, None).unwrap();
+        for cell in ["picks", "after_restart"] {
+            let setting = found.meta().takes.iter().find(|one| one.name == cell).unwrap();
+            assert!(setting.choices.contains(&round["with"][cell]), "`{name}` refuses an empty `{cell}`");
+        }
+    }
 }
 
 #[test]
@@ -463,4 +493,84 @@ fn a_card_due_where_it_is_planned_is_put_to_an_agent_and_handed_on_after() {
     let (decided, answer) = after.answer();
     assert_eq!(decided.last().unwrap(), "on board.move");
     assert_eq!(answer["do"][2]["with"]["note"], "Planned.");
+}
+
+#[test]
+fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stages_own_tree() {
+    // A place given, and a pool come back to listening: the stage acts on both, with what whoever applied the
+    // fleet holds. Each is the pool's word, or the stage's own where it has no pool, and both are of its tree:
+    // held to the topic alone, a key that may say `pool.granted` and nothing else had the stage take a card the
+    // pool never gave a place (card 1645).
+    let shipped = behaviours::shipped();
+    let mut heard = Vec::new();
+    for one in shipped.all() {
+        for hears in &one.meta().hears {
+            if hears.on == "pool.granted" {
+                assert_eq!(
+                    hears.scope.as_deref(),
+                    Some("tree"),
+                    "{} hears a place given",
+                    one.meta().named()
+                );
+                assert!(!hears.outside, "{}", one.meta().named());
+                heard.push(one.meta().named());
+            }
+        }
+    }
+    // Every version of the stage that is still found, and not only the one that ships now.
+    for version in ["18", "19", "20", "21", "22", "23", behaviours::working::VERSION] {
+        assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
+    }
+    let working = shipped.find("std/working", None).unwrap();
+    let listening = working.meta().hears.iter().find(|hears| hears.on == "pool.listening").unwrap();
+    assert_eq!(listening.scope.as_deref(), Some("tree"));
+}
+
+#[test]
+fn a_place_its_pool_gives_another_that_asked_by_a_cards_name_is_not_taken_by_the_stage() {
+    // A place held by a card's name is whoever asked for it (card 1645): the stage's own word, or what it
+    // started, gives it back, and the grant says whose it is. One given to another, who asked by the name of a
+    // card here before the stage did, is that other's: the stage does not set the card to work with it.
+    let given = |to: &str| {
+        let data =
+            json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false, "for": to });
+        asked("std/working", "go", event("pool.granted", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(given("stage-9").decides(), ["end on"]);
+    assert_eq!(given("stage-1").decides(), ["card board.get"]);
+    // A grant that says nobody, as a pool said it before it kept who asked, is taken as it was.
+    let before = json!({ "as": "shop-1", "pool": "shop/ready", "to": "key:shop-1", "waited": false });
+    assert_eq!(asked("std/working", "go", event("pool.granted", before)).decides(), ["card board.get"]);
+}
+
+#[test]
+fn a_cards_name_its_pool_says_is_free_again_is_asked_for_again_by_the_stage_it_was_refused_to_and_no_other() {
+    let free = |to: &str| {
+        let data = json!({ "pool": "shop/ready", "to": to, "as": "shop-1" });
+        asked("std/working", "freed", event("pool.freed", data)).with(json!({ "pool": "shop/ready" }))
+    };
+    assert_eq!(free("stage-9").decides(), ["end on"]);
+    // As a card due here: read, and its turn asked for once.
+    assert_eq!(free("stage-1").decides(), ["card board.get"]);
+    let (decided, answer) =
+        free("stage-1").done(vec![ended("card", "board.get", card("ready", json!({})))]).answer();
+    assert_eq!(decided, ["card board.get", "turn emit"]);
+    assert_eq!(
+        (&answer["do"][1]["with"]["topic"], &answer["do"][1]["with"]["as"]),
+        (&json!("pool.asked"), &json!("shop-1"))
+    );
+}
+
+#[test]
+fn removal_stops_the_round_without_tidying_its_place_only_in_the_new_version() {
+    let removed = event("board.item.removed", json!({ "id": "shop-1", "project": "shop" }));
+    let stage = asked("std/working", "unboarded", removed);
+    let (_, view) = stage.view();
+    let previous = behaviours::shipped().find("std/working", Some("23")).unwrap();
+    let before = previous.next(&view.to_value()).unwrap();
+    assert!(before.get("end").is_some(), "{before}");
+    let (decided, answer) = stage.answer();
+    assert_eq!(decided, ["over stop"]);
+    assert_eq!(answer["do"][0]["with"], json!({ "instance": "round-shop-1", "missing_ok": true }));
+    assert_eq!(stage.done(vec![ended("over", "stop", json!({}))]).decides(), ["end on"]);
 }

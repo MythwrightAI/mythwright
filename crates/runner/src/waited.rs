@@ -81,13 +81,16 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
     };
     let (pause, timeout) = (millis("for")?, millis("timeout")?);
     let pattern = args.get("event").and_then(Value::as_str);
-    let everywhere = match args.get("scope").and_then(Value::as_str) {
-        None | Some("project") => false,
-        Some("fleet") => true,
+    // Whose it hears: every project's, or only what its own tree said ([`crate::Engine::same_tree`]).
+    let (everywhere, tree) = match args.get("scope").and_then(Value::as_str) {
+        None | Some("project") => (false, false),
+        Some("fleet") => (true, false),
+        Some("tree") => (false, true),
         Some(other) => {
             return Err(ActionError::new(format!(
                 "`scope` says whose events a wait hears: `project`, its own project's and the factory's own, \
-                 which is the usual; or `fleet`, every project's. `{other}` is neither"
+                 which is the usual; `tree`, only what something started under the same root as its instance \
+                 said; or `fleet`, every project's. `{other}` is none of them"
             )));
         }
     };
@@ -344,7 +347,7 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                     if let Some(hook) = cx.engine.inner.set.bounded.get() {
                         hook(operation).await;
                     }
-                    let sought = Sought { operation, pattern, everywhere, filter: filter.as_ref() };
+                    let sought = Sought { operation, pattern, everywhere, tree, filter: filter.as_ref() };
                     if let Some(found) = looked_up(&call, &bound, &sought).await? {
                         // Called off as it looked, it takes in nothing ([`crate::meets`]).
                         if call.cancel.is_cancelled() {
@@ -410,6 +413,10 @@ pub(crate) async fn wait(call: Call<'_>, args: Fields) -> Result<Done, ActionErr
                 if !everywhere && !cx.engine.within_reach(&cx.live, &heard_in, &event).await {
                     continue;
                 }
+                // And of those, where it says so, only what its own tree said.
+                if tree && !cx.engine.same_tree(&event, &cx.live.id).await {
+                    continue;
+                }
                 let event = serde_json::to_value(&*event).unwrap_or(Value::Null);
                 if let Some(filter) = &filter {
                     let mut scope = call.scope.clone();
@@ -444,6 +451,7 @@ struct Sought<'a> {
     operation: &'a str,
     pattern: &'a str,
     everywhere: bool,
+    tree: bool,
     filter: Option<&'a Cond>,
 }
 
@@ -493,6 +501,7 @@ async fn looked_up(
             if !kernel::event::topic_matches_any(sought.pattern, &event.topic)
                 || !cx.engine.hears(&cx.principal, &cx.live.id, &event).await
                 || (!sought.everywhere && !cx.engine.within_reach(&cx.live, &name, &event).await)
+                || (sought.tree && !cx.engine.same_tree(&event, &cx.live.id).await)
             {
                 continue;
             }

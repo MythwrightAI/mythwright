@@ -7,7 +7,9 @@
 //! A line keeps what it was told with; what a part comes to is asked of
 //! the board as it is when it is read: the cards a part of cards lists,
 //! each with what was said on it since it came where it is listed, and
-//! whether whoever reads may pass or fail it. A part of a column kept
+//! whether whoever reads may pass or fail it, and what it was decided since
+//! the line was told, at whichever door (`Cards::decided`, by the card's own
+//! history). A part of a column kept
 //! which cards were there as it was told, and lists those wherever each
 //! is now, one that is gone said to be gone; one that kept none (a line
 //! from before, a part of a label) lists what is there now. Nothing is read for them
@@ -40,7 +42,7 @@ pub mod read;
 pub mod taken;
 
 use journal::Journal;
-use kernel::parts::{Cards, Done, Part, Pressing, Then, Verdict};
+use kernel::parts::{Cards, Done, Part, Pressing, Then, Told, Verdict};
 use kernel::{Error, Principal, Result};
 use serde_json::{Value, json};
 use studio::Studio;
@@ -62,7 +64,10 @@ pub async fn parts(
     id: &str,
 ) -> Result<Value> {
     let line = studio.channels.inbox.one(who, id).await?;
+    let told = Told { first: line.created, last: line.raised };
     let mut shown = Vec::new();
+    // How many of the cards it lists wait to be decided, of how many, where every part that lists some could be read.
+    let mut counted = Some((0, 0));
     for (tab, part) in kernel::parts::tabbed(line.parts.as_ref().unwrap_or(&Value::Null)) {
         let mut said = match part {
             Part::Links(links) => json!({ "kind": "links", "links": links }),
@@ -114,10 +119,18 @@ pub async fn parts(
                     "fail_to": cards.fail_to, "pass_to": cards.pass_to, "pass_press": cards.pass_press,
                     "reason": cards.reason, "kept": cards.kept.is_some(),
                 });
-                match listed(studio, who, &cards).await {
-                    Ok(listed) => said["cards"] = json!(listed),
+                match listed(studio, who, &cards, told).await {
+                    Ok(listed) => {
+                        let left = listed.iter().filter(|card| card["waits"] == true).count();
+                        said["left"] = json!(left);
+                        counted = counted.map(|(all, of)| (all + left, of + listed.len()));
+                        said["cards"] = json!(listed);
+                    }
                     // Whoever may not read the board is shown none of it, and told why.
-                    Err(refused) => said["refused"] = json!(refused.message),
+                    Err(refused) => {
+                        said["refused"] = json!(refused.message);
+                        counted = None;
+                    }
                 }
                 said
             }
@@ -152,7 +165,9 @@ pub async fn parts(
         }
         shown.push(said);
     }
-    Ok(json!({ "line": line.id, "parts": shown }))
+    // Answered, where it asked about cards and none waits any more.
+    let answered = counted.is_some_and(|(left, of)| of > 0 && left == 0);
+    Ok(json!({ "line": line.id, "parts": shown, "answered": answered }))
 }
 
 /// What a part comes to put beside what it says of itself, or why whoever
@@ -168,10 +183,12 @@ fn read_into(said: &mut Value, read: Result<Value>) {
 }
 
 /// The cards a part lists as the board is now, each as it is shown with
-/// the part: what was said on it since it came there, and whether `who`
+/// the part: what was said on it since it came there, what it was decided
+/// since the line was told and whether it waits to be, and whether `who`
 /// may pass or fail it, with why not.
-async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<Value>> {
+async fn listed(studio: &Studio, who: &Principal, cards: &Cards, told: Told) -> Result<Vec<Value>> {
     who.require("board:read")?;
+    studio.collections.get(&cards.project, studio::board::BOARD).await?.may_read(who)?;
     let board = &studio.board;
     let mut shown = Vec::new();
     let items = match (&cards.kept, cards.column.is_empty()) {
@@ -194,19 +211,31 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<V
     for item in items.iter().filter(|item| kept || cards.lists(&item.status, &item.labels)) {
         let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
         let thread = kernel::parts::thread(&lines, &cards.column);
+        let decided = cards.decided(&lines, &item.status, told);
         let pressing = pressing_of(who, item, &lines, None, "");
-        let may = match who.require("board:write") {
+        let may = match studio::board::Board::may_decide(item, who) {
             Ok(()) => kernel::parts::may(cards, &pressing),
             Err(refused) => Err(refused.message),
         };
         let thread: Vec<Value> = thread
             .iter()
-            .map(|line| json!({ "who": line.who, "actor": line.actor, "words": line.words, "ts": line.ts, "topic": line.topic }))
+            .map(|line| json!({ "seq": line.seq, "who": line.who, "actor": line.actor, "words": line.words, "ts": line.ts, "topic": line.topic }))
             .collect();
         let mut card = json!({
             "id": item.id, "title": item.title, "status": item.status, "assignee": item.assignee,
             "labels": item.labels, "thread": thread, "may": may.is_ok(),
+            "waits": cards.waits(&item.status, &item.labels, decided.as_ref()),
         });
+        // Where its change can be tried, checked as it was written and again before a link is made of it.
+        if let Some(tried) = &item.tried {
+            card["try"] = json!(tried);
+        }
+        if let Some(decided) = decided {
+            card["decided"] = json!({
+                "verdict": decided.verdict.as_str(), "who": decided.who, "actor": decided.actor,
+                "ts": decided.ts, "why": decided.why, "stands": decided.stands,
+            });
+        }
         if let Err(why) = may {
             card["why_not"] = json!(why);
         }
@@ -222,7 +251,7 @@ async fn listed(studio: &Studio, who: &Principal, cards: &Cards) -> Result<Vec<V
 /// A card a part kept that is on its board no longer.
 fn gone(id: &str) -> Value {
     json!({ "id": id, "gone": true, "title": "", "status": "", "assignee": null, "labels": [], "thread": [],
-            "may": false, "why_not": format!("{id} is no longer on the board: it was deleted, or is in the Trash") })
+            "may": false, "waits": false, "why_not": format!("{id} is no longer on the board: it was deleted, or is in the Trash") })
 }
 
 fn pressing_of(
@@ -241,7 +270,62 @@ fn pressing_of(
         labels: item.labels.clone(),
         assignee: item.assignee.clone(),
         worked: kernel::parts::worked(lines),
+        columns: Vec::new(),
     }
+}
+
+/// Approves a card by `who` where it is not read from a line, such as on its own page: what Pass does. Where the stage
+/// that looks it over hands what passes on (`pass`, the column), it goes there, as what follows from the approval, in one
+/// write with it. Where none does and a line in their box still asks about it, it is passed there, with whatever that
+/// line's part says follows (the latest told, of several); where none asks, it is approved and stays. An agent approves
+/// no work of its own either way.
+pub async fn approve(
+    studio: &Studio,
+    (who, actor): (&Principal, &str),
+    card: &str,
+    pass: impl AsyncFnOnce(&studio::Item) -> Result<Option<String>>,
+) -> Result<Value> {
+    who.require("board:write")?;
+    let item = readable(studio, who, card).await?;
+    let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
+    // Route the very card the guarded write checks, even if it moves during lookup (card 1670).
+    if let Some(to) = pass(&item).await? {
+        let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
+        kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
+            .map_err(Error::invalid)?;
+        let approval = studio::Approval { words: "", seen: &item };
+        let card = studio.board.move_approved(card, &to, who, actor, &approval).await?;
+        return Ok(
+            json!({ "card": studio.board.seen_one(card, who).await?, "verdict": "pass", "did": { "approved": true, "moved": to } }),
+        );
+    }
+    if who.can("inbox:read") {
+        for line in studio.channels.inbox.list(who, false).await? {
+            let told = Told { first: line.created, last: line.raised };
+            let parts = kernel::parts::of(line.parts.as_ref().unwrap_or(&Value::Null));
+            let asks = parts.iter().find(|part| match part {
+                Part::Cards(cards) if cards.project == item.project => {
+                    let kept = cards.kept.as_ref().is_none_or(|kept| kept.contains(&item.id));
+                    let decided = cards.decided(&lines, &item.status, told);
+                    kept && cards.waits(&item.status, &item.labels, decided.as_ref())
+                }
+                _ => false,
+            });
+            if let Some(Part::Cards(cards)) = asks {
+                let pass = json!({ "verdict": "pass" });
+                return press_seen(studio, (who, actor), cards, item, &pass).await;
+            }
+        }
+    }
+    // As a part of its own column would ask, with nothing said of what follows.
+    let here = Cards { project: item.project.clone(), column: item.status.clone(), ..Cards::default() };
+    kernel::parts::may(&here, &pressing_of(who, &item, &lines, Some(Verdict::Pass), ""))
+        .map_err(Error::invalid)?;
+    let approval = studio::Approval { words: "", seen: &item };
+    studio.board.approve(card, who, Some(actor), &approval).await?;
+    Ok(
+        json!({ "card": studio.board.get_for(card, who).await?, "verdict": "pass", "did": { "approved": true } }),
+    )
 }
 
 /// Passes or fails a card the line's part lists: `verdict` (`pass` or
@@ -265,7 +349,18 @@ pub async fn press(
     // Whether whoever asks may move a card at all is said first, in the
     // words it always is; only somebody who may is told of the card.
     who.require("board:write")?;
-    let item = studio.board.get(card).await?;
+    let item = readable(studio, who, card).await?;
+    press_seen(studio, (who, actor), cards, item, body).await
+}
+
+async fn press_seen(
+    studio: &Studio,
+    (who, actor): (&Principal, &str),
+    cards: &Cards,
+    item: studio::Item,
+    body: &Value,
+) -> Result<Value> {
+    let card = item.id.as_str();
     if item.project != cards.project {
         return Err(Error::not_found(format!("`{card}` is not a card of `{}`", cards.project)));
     }
@@ -273,16 +368,30 @@ pub async fn press(
         .map_err(Error::invalid)?;
     let reason = body.get("reason").and_then(Value::as_str).unwrap_or_default();
     let lines = studio::said::lines(&studio.collections.history(&item.id).await?);
-    let done = kernel::parts::press(cards, &pressing_of(who, &item, &lines, Some(verdict), reason))
-        .map_err(Error::invalid)?;
+    let columns = studio.board.columns(&item.project).await?;
+    let pressing = Pressing { columns, ..pressing_of(who, &item, &lines, Some(verdict), reason) };
+    let done = kernel::parts::press(cards, &pressing).map_err(Error::invalid)?;
     let did = match &done {
         Done::Moved { to, said } => {
             let said = Some(said.as_str()).filter(|said| !said.is_empty());
-            studio
-                .board
-                .move_said(card, to, studio::board::Moving { note: said, ..Default::default() }, who, actor)
-                .await?;
-            json!({ "moved": to, "said": said })
+            // A person's word gives it what it has not got: failed as it is, it would be left for a person again at
+            // once. An agent's keeps to the limit (card 1696).
+            let person = who.kind == kernel::PrincipalKind::User;
+            let give = if person { studio.board.rounds_lacked(&item).await? } else { 0 };
+            let moving = studio::board::Moving {
+                note: said,
+                give,
+                did: Some(kernel::worded::SENT_BACK),
+                ..Default::default()
+            };
+            studio.board.move_said(card, to, moving, who, actor).await?;
+            json!({ "moved": to, "said": said, "given": give })
+        }
+        // Failed where it stands: nothing moves, and it is kept as failed with why all the same.
+        Done::Failed { said } => {
+            let words = studio::Approval { words: said, seen: &item };
+            studio.board.fail(card, who, Some(actor), &words).await?;
+            json!({ "failed": true, "stays": item.status, "said": Some(said).filter(|said| !said.is_empty()) })
         }
         Done::Passed { then } => {
             // Approved by whoever passed it, as a review that passes says
@@ -291,6 +400,11 @@ pub async fn press(
             // is approved for what was seen of it, or not at all.
             let approval = studio::Approval { words: "", seen: &item };
             match then {
+                // Where passed ones go already, nothing follows.
+                Then::Move(to) if *to == item.status => {
+                    studio.board.approve(card, who, Some(actor), &approval).await?;
+                    json!({ "approved": true })
+                }
                 Then::Nothing => {
                     studio.board.approve(card, who, Some(actor), &approval).await?;
                     json!({ "approved": true })
@@ -310,5 +424,13 @@ pub async fn press(
         }
     };
     let verdict = if verdict == Verdict::Pass { "pass" } else { "fail" };
-    Ok(json!({ "card": studio.board.get(card).await?, "verdict": verdict, "did": did }))
+    Ok(json!({ "card": studio.board.get_for(card, who).await?, "verdict": verdict, "did": did }))
+}
+
+/// An inbox line can name a board its reader no longer opens.
+async fn readable(studio: &Studio, who: &Principal, id: &str) -> Result<studio::Item> {
+    who.require("board:read")?;
+    let (board, record) = studio.board.card(id).await?;
+    board.may_read_row(id, &record.data, who)?;
+    Ok(studio::board::item(record))
 }

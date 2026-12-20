@@ -44,7 +44,7 @@ pub fn agents(project: &Value) -> Value {
             { "What they may ask": ["holds"] },
             { "How their program works": ["permission", "commands", "adapter", "model", "outlives", "web", "steps"] },
             { "How their work waits": ["order", "on_stop"] },
-            { "What their program can reach": ["wall", "reads", "changes", "git", "secrets"] },
+            { "What their program can reach": ["wall", "reads", "changes", "git", "secrets", "signins", "environment"] },
             { "What they activate": ["activates"] },
         ],
         "fields": {
@@ -81,6 +81,8 @@ pub fn agents(project: &Value) -> Value {
             "changes": { "type": "list", "takes": "shell", "stands": true },
             "git": { "type": "choice", "of": ["off", "read", "commit", "write"] },
             "secrets": { "type": "list", "takes": "secrets:use", "stands": true },
+            "signins": { "type": "list", "takes": "secrets:use", "stands": true },
+            "environment": { "type": "text", "takes": "environments:secrets", "stands": true },
             "outlives": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             "web": { "type": "choice", "of": ["on", "off"], "takes": { "on": "shell" } },
             // The commands its program may run unasked under `edit` (card 483): one that runs the project's own code
@@ -246,6 +248,8 @@ pub fn segments(project: &Value) -> Value {
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },
+            // The kind of parent to finish with its last part. Empty leaves it alone.
+            "finish_parts": { "type": "text", "takes": "board:write", "stands": true },
             // A row that is a gate guards a column (`typed::guards`): a card is taken from before it to it or past
             // it only by its stage's list gone through to its end, by whoever `who` names, or closed for a reason
             // `closes` names; `because` is said with it, and `refused` is what a move it holds is told. Each is the
@@ -255,6 +259,12 @@ pub fn segments(project: &Value) -> Value {
             "closes": { "type": "list" },
             "because": { "type": "text" },
             "refused": { "type": "text" },
+            // What a card must have written on it to come into that column, whoever moves it: its fields, each by its
+            // name, with the least number of characters after a colon where there is one. A row that says this, and no
+            // stage and nobody in `who`, refuses nothing else.
+            "requires": { "type": "list" },
+            // Turned on, what a card is refused for is told to whoever moved it and kept from its comments.
+            "unsaid": { "type": "flag" },
             // What the project's conductor runs to check a card that went past it, as itself, and where such a
             // card is put back (`std/ready`): naming a blueprint to run takes applying any.
             "ready": { "type": "text", "takes": "blueprints:run", "suggests": ["std/ready"] },
@@ -332,6 +342,17 @@ pub fn first_gate() -> Value {
             "closes": ["not-planned", "duplicate"], "record_to": "test-runs", "rounds": 2, "stop_after": "1h",
             "at_once": 1,
         },
+    ])
+}
+
+/// What a new project asks of cards entering Ready and which parents finish with their parts.
+pub fn first_segments() -> Value {
+    json!([
+        {
+            "title": "Details", "guards": "ready", "requires": ["body"], "closes": ["not-planned", "duplicate"],
+            "because": "whoever works it goes by what it says",
+        },
+        { "title": "Finish epics", "finish_parts": "Epic" },
     ])
 }
 

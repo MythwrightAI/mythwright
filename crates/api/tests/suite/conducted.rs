@@ -109,6 +109,7 @@ pub(crate) fn laid(data: &Path, dir: &Path, package: bool) -> Before {
     for project in ["shop", "yard"] {
         let bundle = fixture(&format!("{project}.bundle"));
         git(dir, &["clone", "-q", bundle.to_str().unwrap(), project]);
+        crate::lanes::committer(&dir.join(project));
     }
     // Each card in hand's place, on its branch, as the program from before left it.
     let shop = dir.join("shop");

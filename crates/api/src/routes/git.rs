@@ -114,8 +114,9 @@ async fn part(
 pub async fn follow(app: App) {
     let (watch, looked, branched) = (app.hosting.watch().clone(), app.agents.looked(), app.agents.branches());
     let journal = app.journal.clone();
+    let of = app.clone();
     let listed = move || {
-        let app = app.clone();
+        let app = of.clone();
         async move {
             let listed = app.studio.projects.list().await.unwrap_or_default().into_iter();
             listed.map(|one| places::seen::Followed {
@@ -125,5 +126,9 @@ pub async fn follow(app: App) {
             })
         }
     };
-    places::seen::follow(watch, looked, branched, journal, listed).await;
+    let noted = move |project: String, dir: std::path::PathBuf, moved: Vec<_>, was| {
+        let app = app.clone();
+        async move { crate::coded::said(&app, &project, &dir, &moved, &was).await }
+    };
+    places::seen::follow(watch, looked, branched, journal, listed, noted).await;
 }

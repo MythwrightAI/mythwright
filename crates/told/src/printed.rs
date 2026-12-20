@@ -32,10 +32,15 @@ pub fn part((at, part): (usize, &Value)) -> String {
                 column if kept => format!("that were in {column} as it was told"),
                 column => format!("in {column}"),
             };
+            let left = match part["left"].as_u64() {
+                Some(left) => kernel::parts::left(left as usize, list(&part["cards"]).len()),
+                None => String::new(),
+            };
             let head = format!(
-                "{number}. the cards of {} {listed}; failed go to {}",
+                "{number}. the cards of {} {listed}; failed go to {}{}",
                 text(part, "project"),
-                text(part, "fail_to")
+                text(part, "fail_to"),
+                if left.is_empty() { left } else { format!("; {left}") }
             );
             if let Some(refused) = part["refused"].as_str() {
                 return format!("{head}\n   {refused}");
@@ -51,10 +56,29 @@ pub fn part((at, part): (usize, &Value)) -> String {
                     (false, status) if !column.is_empty() && status != column => format!("  (in {status})"),
                     _ => String::new(),
                 };
-                format!("   {}  {}{now}{last}", text(card, "id"), text(card, "title"))
+                format!("   {}  {}{now}{}{last}", text(card, "id"), text(card, "title"), decided(card))
             });
             std::iter::once(head).chain(cards).collect::<Vec<_>>().join("\n")
         }
+    }
+}
+
+/// What a listed card was decided, where somebody did: what it comes to now, or of one to be decided again, what
+/// was said of it last.
+fn decided(card: &Value) -> String {
+    let decided = &card["decided"];
+    let (said, who) = match text(decided, "verdict") {
+        "pass" => ("passed", text(decided, "who")),
+        "fail" => ("failed", text(decided, "who")),
+        _ => return String::new(),
+    };
+    let why = match text(decided, "why") {
+        "" => String::new(),
+        why => format!(": {why}"),
+    };
+    match decided["stands"] == true {
+        true => format!("  {said} by {who}{why}"),
+        false => format!("  (to be decided again; last {said} by {who}{why})"),
     }
 }
 

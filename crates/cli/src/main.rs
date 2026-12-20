@@ -297,6 +297,7 @@ async fn act(args: &Args) -> ExitCode {
         "whoami" => work::whoami(&client).await,
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
+        "terminals" => elevated::terminals(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
         "setup" | "setups" => commanded::setupkept::setup(&client, args).await,
         "profile" => profiles::change(&client, args).await,
@@ -400,6 +401,7 @@ async fn act(args: &Args) -> ExitCode {
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
         "resource" | "resources" => resourced::resource(&client, args).await,
+        "storage" => commanded::storage::storage(&client, args).await,
         "tree" => treed::tree(&client, args).await,
         "type" | "types" => typecmd::types(&client, args).await,
         "mcp" => match args.heed().check() {

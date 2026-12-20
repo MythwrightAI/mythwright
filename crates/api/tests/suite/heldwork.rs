@@ -362,3 +362,99 @@ async fn work_turned_down_begins_no_more_of_its_agents_turns_at_once_than_it_let
     moved(&rig, &first, "review", 0).await;
     moved(&rig, &second, "review", 0).await;
 }
+
+async fn removed_card(stopped: bool, restart: bool) {
+    if stopped && crate::kept_ways::one_journal() {
+        return;
+    }
+    let (mut rig, mut held) = rig().await;
+    let dir = shop(&rig, json!({ "reviewers": 0 })).await;
+    let (id, asked) = in_hand(&rig, &mut held).await;
+    let lane = dir.join(".lanes").join(&id);
+    std::fs::write(lane.join("draft"), "unfinished").unwrap();
+    if stopped {
+        let body = json!({ "to": "stopped", "how": "terminate", "wait": true });
+        let (_, now) = press(&rig, &rig.token, body).await;
+        assert_eq!(now["stopped"]["stands"], "held", "{now}");
+    }
+    let trash = if restart {
+        // Stop between the board write and the door calling off the turn.
+        let gone = rig.node().app.studio.board.remove(&id, &kernel::Principal::system()).await.unwrap();
+        rig.restart().await;
+        gone.trash.unwrap()
+    } else {
+        let (status, gone) =
+            rig.call(Method::DELETE, &format!("/api/board/items/{id}"), Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{gone}");
+        gone["trash"].as_str().unwrap().to_string()
+    };
+    if stopped {
+        let (_, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
+        assert_eq!(now["started"], true, "{now}");
+    }
+    let card = id.clone();
+    rig.event("agent.turn.finished", move |event| {
+        event.seq > asked && event.data["card"] == card && event.data["called_off"] == true
+    })
+    .await;
+    let (status, restored) =
+        rig.call(Method::POST, &format!("/api/trash/{trash}/restore"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    let other = add(&rig, "Add a till", &[]).await;
+    move_card(&rig, &other, "ready", None).await;
+    held.work();
+    moved(&rig, &other, "review", asked).await;
+    assert_eq!(held.asked("work"), 2);
+    let starts = journal::EventQuery { topics: "agent.turn.started".into(), ..Default::default() };
+    let thread = format!("lane:{id}");
+    let events = rig.said(starts).await;
+    assert_eq!(events.iter().filter(|event| event.data["thread"] == thread).count(), 1);
+    assert_eq!(rig.read(&format!("/api/records/{id}")).await["data"]["status"], "doing");
+    assert_eq!(git(&lane, &["branch", "--show-current"]).trim(), format!("lane/{id}"));
+    assert_eq!(std::fs::read_to_string(lane.join("draft")).unwrap(), "unfinished");
+}
+
+#[tokio::test]
+async fn a_removed_card_ends_the_turn_and_keeps_its_branch() {
+    removed_card(false, false).await;
+}
+
+#[tokio::test]
+async fn a_removed_card_is_not_taken_up_on_start() {
+    removed_card(true, false).await;
+}
+
+#[tokio::test]
+async fn a_removed_card_is_not_taken_up_on_start_after_a_restart() {
+    removed_card(true, true).await;
+}
+
+#[tokio::test]
+async fn a_removed_card_in_hand_is_not_begun_again_as_the_daemon_starts() {
+    let (mut rig, mut held) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let (id, asked) = in_hand(&rig, &mut held).await;
+    let kept = rig.kept_in("shop");
+    rig.stop().await;
+
+    // As in restarted.rs, leave the daemon a running turn whose card changed
+    // before its stage could hear. No removal handler can win the race here.
+    let db = journal::Db::open(&kept).unwrap();
+    let card = id.clone();
+    let rows = db
+        .call(move |connection| connection.execute("DELETE FROM records WHERE id = ?1", [card]))
+        .await
+        .unwrap();
+    assert_eq!(rows, 1);
+    db.close();
+    db.closed().await;
+    rig.start().await;
+    rig.event("agent.turn.finished", move |event| {
+        event.seq > asked && event.data["card"] == id && event.data["called_off"] == true
+    })
+    .await;
+    let starts =
+        journal::EventQuery { topics: "agent.turn.started".into(), after: asked, ..Default::default() };
+    assert!(rig.said(starts).await.iter().all(|event| event.data["slot"] != "shop-worker-1"));
+    assert_eq!(held.asked("work"), 1);
+}

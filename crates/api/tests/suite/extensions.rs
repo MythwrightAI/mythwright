@@ -198,7 +198,7 @@ async fn an_agent_is_not_run_more_freely_than_it_was_meant_to_be() {
 
 /// A stand-in package whose program has approval modes of its own: one that only looks, one that changes files,
 /// its default, and none that does anything.
-fn moded(rig: &Rig) -> String {
+pub(crate) fn moded(rig: &Rig) -> String {
     let modes = "  modes:\n    - name: look\n      is: read\n      says: 'It looks, and changes nothing.'\n    - name: tidy\n      is: edit\n      default: true\n      says: 'It changes files where it works, unasked.'\n  input:";
     package(rig).replace("  input:", modes)
 }

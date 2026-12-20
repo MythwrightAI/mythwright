@@ -167,6 +167,8 @@ pub const KEPT: &[&str] = &[
     runner::environs::NAMESPACE,
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
+    // The factory's settings of its counts go; its last count does not, and is counted again there (card 1629).
+    kernel::storage::SETTINGS,
     // How long an id a project had answers for it (`projects::aliases`), which is how the factory is kept.
     projects::aliases::KEEPS,
     kernel::outline::NAMESPACE,

@@ -20,9 +20,15 @@ async fn a_request_is_sent_as_the_terminal_is_signed_in_and_its_answer_printed_a
     // A body is sent as it is given.
     rig.run(&["project", "create", "shop"]).await.ok();
     let added: Value = serde_json::from_str(
-        &rig.run(&["api", "POST", "/api/board/shop/items", "--body", r#"{"title": "Pack an order"}"#])
-            .await
-            .ok(),
+        &rig.run(&[
+            "api",
+            "POST",
+            "/api/board/shop/items",
+            "--body",
+            r#"{"title": "Pack an order", "body": "For Sunday."}"#,
+        ])
+        .await
+        .ok(),
     )
     .unwrap();
     assert_eq!((&added["title"], &added["status"]), (&Value::from("Pack an order"), &Value::from("backlog")));
@@ -74,7 +80,7 @@ async fn a_request_refused_or_not_sendable_says_why_and_fails() {
 async fn a_saved_request_is_listed_by_folder_sent_filled_from_its_environment_and_its_answers_listed() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "shop"]).await.ok();
-    rig.run(&["board", "add", "shop", "Pack an order"]).await.ok();
+    rig.run(&["board", "add", "shop", "Pack an order", "--body", "What it is for."]).await.ok();
     rig.run(&["project", "environment", "shop", "dev", "add"]).await.ok();
     rig.run(&["project", "environment", "shop", "dev", "set", "card=shop-1"]).await.ok();
     let saved =

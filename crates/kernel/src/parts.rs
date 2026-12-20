@@ -44,13 +44,16 @@
 //! it comes to is asked when it is read and pressed, of the cards as they
 //! are then: which it lists ([`Cards::lists`]), what a press comes to
 //! ([`press`]), and what was said on a card since it came where it is
-//! listed ([`thread`]). Everything here is a function of what it is
+//! listed ([`thread`]), and what a card came to since the line was told
+//! ([`Cards::decided`]). Everything here is a function of what it is
 //! handed; who reads a board, moves a card and asks who may is whoever
 //! keeps them.
 
 use serde_json::{Map, Value, json};
 
+mod decided;
 mod read;
+pub use decided::{Decided, FAILED, Told, left};
 pub use read::{
     Chosen, MOST_SAID, Measured, brief, chosen, columns, in_seconds, measured, process_called, run_called,
     tabs,
@@ -683,6 +686,14 @@ pub enum Verdict {
 }
 
 impl Verdict {
+    /// The word it is read by.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::Fail => "fail",
+        }
+    }
+
     pub fn read(word: &str) -> Result<Verdict, String> {
         match word {
             "pass" => Ok(Verdict::Pass),
@@ -707,9 +718,12 @@ pub struct Pressing {
     pub assignee: Option<String>,
     /// The agents that worked it, as actors.
     pub worked: Vec<String>,
+    /// The columns of its board, in order; none where they are not known.
+    pub columns: Vec<String>,
 }
 
-/// What a press comes to. Failed, where the card is moved, with why.
+/// What a press comes to. Failed, where the card is moved, with why, or
+/// that it stays where it stands, which is kept as failed all the same.
 /// Passed, it is approved by whoever passed it, and then moved where the
 /// part says, or has what the part says of its column pressed on it, or
 /// nothing more: no words are said on it for passing, which are said only
@@ -717,6 +731,7 @@ pub struct Pressing {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Done {
     Moved { to: String, said: String },
+    Failed { said: String },
     Passed { then: Then },
 }
 
@@ -759,6 +774,16 @@ pub fn may(cards: &Cards, pressing: &Pressing) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a card failed stays where it stands: where failed ones go
+/// already, or, of a label's, before that on its board. Work that has not
+/// come that far is not moved on by being failed.
+fn stays(cards: &Cards, pressing: &Pressing) -> bool {
+    let at = |column: &str| pressing.columns.iter().position(|one| one == column);
+    pressing.status == cards.fail_to
+        || cards.column.is_empty()
+            && matches!((at(&pressing.status), at(&cards.fail_to)), (Some(is), Some(to)) if is < to)
+}
+
 /// What passing or failing a card that a part of cards lists comes to,
 /// or why it is refused, in a sentence.
 pub fn press(cards: &Cards, pressing: &Pressing) -> Result<Done, String> {
@@ -770,6 +795,7 @@ pub fn press(cards: &Cards, pressing: &Pressing) -> Result<Done, String> {
         Some(Verdict::Fail) if said.is_empty() && cards.reason => Err(format!(
             "{id} is failed here only with why: say it, and that is what its agent is told when it next has the card"
         )),
+        Some(Verdict::Fail) if stays(cards, pressing) => Ok(Done::Failed { said }),
         Some(Verdict::Fail) => Ok(Done::Moved { to: cards.fail_to.clone(), said }),
         Some(Verdict::Pass) => Ok(Done::Passed {
             then: match (cards.pass_to.as_str(), cards.pass_press.as_str()) {
@@ -784,18 +810,28 @@ pub fn press(cards: &Cards, pressing: &Pressing) -> Result<Done, String> {
 /// A line of a card's history, as much of it as is gone by here.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Line {
+    /// Its place in the history, by which it is gone to; nought where whoever made the line does not say.
+    pub seq: u64,
     pub topic: String,
     /// Who did it, as an actor.
     pub actor: String,
+    pub through: String,
     /// Who did it, by name.
     pub who: String,
     pub ts: i64,
-    /// Where a move or an adding put it.
+    /// Where a move or an adding put it, and where a move took it from.
     pub to: String,
+    pub from: String,
     /// What was said: of something said on it, its words; of a question, the question.
     pub words: String,
+    /// Why, of a move or an approval: what was said with it.
+    pub why: String,
+    /// Who approved it, or failed it where it stands, as it says: whoever marked it, where a review's step said it.
+    pub by: String,
     /// Whose turn it was, of a line that says one ended: the agent's name.
     pub agent: String,
+    /// The labels a change of the card gave it.
+    pub given: Vec<String>,
 }
 
 impl Line {
@@ -805,19 +841,43 @@ impl Line {
         let text =
             |keys: &[&str]| keys.iter().find_map(|key| data[*key].as_str()).unwrap_or_default().to_string();
         Line {
+            seq: 0,
             topic: topic.to_string(),
             actor: actor.to_string(),
+            through: text(&["through"]),
             who: who.to_string(),
             ts,
             to: text(&["to", "status"]),
+            from: text(&["from"]),
             words: text(&["body", "question"]),
+            why: text(&["note", "words"]),
+            by: if topic == decided::APPROVED || topic == decided::FAILED {
+                text(&["by"])
+            } else {
+                String::new()
+            },
             agent: text(&["agent", "asker"]),
+            given: given(&data["was"]["labels"], &data["now"]["labels"]),
         }
+    }
+
+    /// Whether it is a change of the card that gave it `label`.
+    fn gives(&self, label: &str) -> bool {
+        self.given.iter().any(|given| given == label)
     }
 
     fn said(&self) -> bool {
         self.topic == COMMENTED || self.topic == ASKED
     }
+}
+
+/// The labels a change came to hold that were not there before it.
+fn given(was: &Value, now: &Value) -> Vec<String> {
+    let words = |labels: &Value| -> Vec<String> {
+        labels.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
+    };
+    let was = words(was);
+    words(now).into_iter().filter(|label| !was.contains(label)).collect()
 }
 
 const COMMENTED: &str = "record.commented";
@@ -854,10 +914,16 @@ pub fn discussed(lines: &[Line], turns: &[String], note: &str) -> Vec<Line> {
     let note = note.trim();
     lines[last.map_or(0, |at| at + 1)..]
         .iter()
-        .filter(|line| line.topic == COMMENTED)
+        // Failed where it stood, a card is not moved, so no move tells its agent why: it is told here, with what was said.
+        .filter_map(|line| match line.topic.as_str() {
+            COMMENTED => Some(line.clone()),
+            decided::FAILED if !line.why.trim().is_empty() => {
+                Some(Line { words: line.why.clone(), ..line.clone() })
+            }
+            _ => None,
+        })
         .filter(|line| Some(&line.actor) != worker.as_ref())
         .filter(|line| note.is_empty() || line.words.trim() != note)
-        .cloned()
         .collect()
 }
 

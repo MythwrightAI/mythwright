@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::Hosting;
 use crate::proc::{KillOnDrop, Launch, Proc, Tail};
 
-/// Lines of each stream kept for the step's output; the full text is in the log.
+/// Lines of each stream kept for the step's output; the step log rotates separately.
 const KEEP_LINES: usize = 40;
 
 /// What `cli` means, said the same wherever a command is described.
@@ -38,6 +38,7 @@ impl Shell {
             .arg("cwd", T::String, "directory to run in, relative to the project")
             .arg("env", T::Object, "extra environment variables")
             .arg("clear_env", T::Bool, "start from an almost empty environment")
+            .arg("output_bytes", T::Int, "bytes to keep per command output file (default 16 MiB), oldest lines left out first")
             .arg("ok_codes", T::List, "exit codes that count as success (default: just 0)")
             .arg(
                 "stop_after",
@@ -49,6 +50,7 @@ impl Shell {
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
+            .output("incomplete", "true if older output was left out or a file could not be read in full")
             .output("duration_ms", "how long it ran")
             .output("stopped", "where it ran past `stop_after` and was stopped: that time, as it was said");
         Self { spec, hosting }
@@ -154,7 +156,15 @@ pub(crate) fn launch_from(
         .map(|fenced| hosting.held(fenced, &base, &cwd, &path))
         .transpose()
         .map_err(ActionError::new)?;
+    let output_bytes = match args.get("output_bytes") {
+        None => crate::proc::TRUNCATE_AT,
+        Some(value) => value
+            .as_u64()
+            .filter(|n| *n > 0)
+            .ok_or_else(|| ActionError::new("`output_bytes` must be a positive integer"))?,
+    };
     Ok(Launch {
+        output_bytes: Some(output_bytes),
         script,
         argv,
         cwd,
@@ -195,18 +205,42 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     };
     tokio::pin!(over);
     let mut guard = KillOnDrop::new(proc.pid, cx.engine().clone());
-    let mut tails = [Tail::new(&proc.out, 'o'), Tail::new(&proc.err, 'e')];
+    let mut tails = [Tail::command(&proc.out, 'o'), Tail::command(&proc.err, 'e')];
     let mut kept: [VecDeque<String>; 2] = [VecDeque::new(), VecDeque::new()];
     let mut relay = |tails: &mut [Tail; 2], flush: bool| {
         for (tail, kept) in tails.iter_mut().zip(kept.iter_mut()) {
-            tail.read(flush, &mut |stream, line| {
-                cx.log(stream, line);
+            tail.read(flush, &mut |stream, line, fresh| {
+                if fresh {
+                    cx.log(stream, line);
+                }
                 if kept.len() == KEEP_LINES {
                     kept.pop_front();
                 }
                 kept.push_back(line.to_string());
             });
         }
+        if flush && tails.iter().any(Tail::incomplete) {
+            let [out, err] = tails;
+            if out.dropped > 0 || err.dropped > 0 {
+                cx.log('s', &format!("Command output is incomplete. The file limit left out {} earlier bytes of stdout and {} of stderr.", out.dropped, err.dropped));
+            } else {
+                cx.log(
+                    's',
+                    "Command output is incomplete because a file shrank or could not be read in full.",
+                );
+            }
+        }
+    };
+    let result = |code: Option<i32>, kept: &[VecDeque<String>; 2], tails: &[Tail; 2]| {
+        let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
+        let mut data = json!({
+            "code": code, "stdout": text(&kept[0]), "stderr": text(&kept[1]),
+            "duration_ms": cx.clock().now_ms() - started,
+        });
+        if tails.iter().any(Tail::incomplete) {
+            data["incomplete"] = json!(true);
+        }
+        data
     };
 
     // Told when the output grows, then one read for whatever was written
@@ -230,12 +264,9 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
                 guard.disarm();
                 proc.clean();
                 let said = stop_after.unwrap_or_default();
-                let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
-                let duration_ms = cx.clock().now_ms() - started;
-                return Err(ActionError::new(format!("ran past {said} and was stopped")).with_data(json!({
-                    "code": null, "stopped": said, "stdout": text(&kept[0]), "stderr": text(&kept[1]),
-                    "duration_ms": duration_ms,
-                })));
+                let mut data = result(None, &kept, &tails);
+                data["stopped"] = json!(said);
+                return Err(ActionError::new(format!("ran past {said} and was stopped")).with_data(data));
             }
         }
     };
@@ -249,29 +280,26 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     }
     let memory = memory.map(|said| format!(". {said}")).unwrap_or_default();
 
-    let duration_ms = cx.clock().now_ms() - started;
-    let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
-    let (stdout, stderr) = (text(&kept[0]), text(&kept[1]));
+    let data = result(code, &kept, &tails);
     let ok_codes: Vec<i64> = args
         .get("ok_codes")
         .and_then(Value::as_array)
         .map(|codes| codes.iter().filter_map(Value::as_i64).collect())
         .unwrap_or_else(|| vec![0]);
     match code {
-        Some(code) if ok_codes.contains(&i64::from(code)) => {
-            Ok(json!({ "code": code, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }))
-        }
+        Some(code) if ok_codes.contains(&i64::from(code)) => Ok(data),
         Some(code) => {
-            let last = stderr.lines().last().or_else(|| stdout.lines().last()).unwrap_or_default();
+            let last = ["stderr", "stdout"]
+                .into_iter()
+                .find_map(|key| data[key].as_str()?.lines().last())
+                .unwrap_or_default();
             let detail = if last.is_empty() { String::new() } else { format!(": {last}") };
-            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(
-                json!({ "code": code, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }),
-            ))
+            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(data))
         }
         // Killed by a signal, or its status was lost. That is not a zero.
         None => Err(ActionError::new(format!(
             "ended without an exit code (killed, or its status was lost){memory}"
         ))
-        .with_data(json!({ "code": null, "stdout": stdout, "stderr": stderr, "duration_ms": duration_ms }))),
+        .with_data(data)),
     }
 }

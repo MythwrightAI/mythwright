@@ -148,7 +148,8 @@ pub fn events() -> Vec<EventSpec> {
                 "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
                  the entry that let it `by`, and the row's `because`",
             )
-            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
+            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note`, where nothing was said with it, then says what it was last sent back with")
+            .maybe("did", String, "what the move was where it was more than one: `approved`, a person passed it and it went where its stage or the message that asked hands what passes; `sent_back`, a person sent it back with Send back or Fail. Its history says that, and not that it was moved")
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
             .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
@@ -203,6 +204,18 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "its project")
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
+        .maybe("stays", String, "the column it stays in, where the approval had nothing to follow it")
+        .maybe(crate::fieldsaid::KEY, Object, carried),
+        EventSpec::new(
+            "card.failed",
+            "Somebody failed a card where a told line lists it, and it stays where it stands: it was in the column \
+             failed cards go to already, or before it. One that is moved by it says so in `board.item.moved`.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("by", String, "who failed it, by name")
+        .field("words", String, "what is wrong, as they said it; nothing where nothing was said")
+        .field("stays", String, "the column it stands in")
         .maybe(crate::fieldsaid::KEY, Object, carried),
         card(
             "board.item.blocked",
@@ -213,12 +226,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("waits", String, "the cards it waits on that are not done, each by its id and title")
         .field("blockers", List, "those cards, by id")
         .maybe("through", String, through),
-        card("board.item.stays", "A card of a board that moves a card it frees to Ready was left in Backlog though the last card it waited on was done: whoever chose that may no longer move it (card 1079).")
+        card("board.item.stays", "The board left a card where it was after a blocker finished or a part returned.")
             .field("title", String, "its title")
             .field("status", String, "the column it stays in")
-            .field("why", String, "why it was not moved, as whoever chose it was refused")
+            .field("why", String, "why it was not moved")
             .field(kernel::became::CHANGES, String, "what its history says of it")
-            .field("through", String, "what did it: the board's Waits on"),
+            .field("through", String, "which board rule left it there"),
         card("board.item.unringed", "A card given back from the Trash was given back no longer waiting on cards that would wait on it in a ring by now: said in the write that gives it back (card 1079).")
             .maybe("title", String, "its title")
             .field("dropped", List, "the cards it no longer waits on, by id")

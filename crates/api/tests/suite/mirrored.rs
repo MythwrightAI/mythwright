@@ -481,3 +481,112 @@ async fn the_boards_file_says_its_columns_and_a_column_added_there_is_on_the_boa
         "{said:?}"
     );
 }
+
+#[cfg(unix)]
+mod fleet_permissions {
+    use super::*;
+
+    const ROW: &str = "/api/collections/shop/agents/records";
+    const REFUSED: &str =
+        "`full` is not an approval mode of Stand-in: its modes are `look` (read), `tidy` (edit)";
+
+    async fn install(rig: &Rig) {
+        rig.send("/api/packages", json!({ "source": crate::extensions::moded(rig) })).await;
+    }
+
+    fn planner() -> Value {
+        json!({"fields":{"title":"planner","count":0,"adapter":"standin","permission":"full"}})
+    }
+
+    async fn patch(rig: &Rig, fields: Value) -> (StatusCode, Value) {
+        patch_of(rig, "planner", fields).await
+    }
+
+    async fn patch_of(rig: &Rig, title: &str, fields: Value) -> (StatusCode, Value) {
+        let id = row(rig, "agents", title).await;
+        rig.call(
+            Method::PATCH,
+            &format!("/api/records/{id}"),
+            Some(&rig.token),
+            Some(json!({"fields":fields})),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn a_new_row_is_refused_with_the_modes_its_program_has() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        install(&rig).await;
+        let (status, error) = rig.post(ROW, planner()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        assert!(!titles(&rig, "agents").await.contains(&"planner".to_string()));
+    }
+
+    #[tokio::test]
+    async fn a_record_change_and_a_team_file_give_the_same_refusal() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        install(&rig).await;
+        let mut valid = planner();
+        valid["fields"]["permission"] = json!("look");
+        rig.send(ROW, valid).await;
+        let (status, error) = patch(&rig, json!({"permission":"full"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        let file = export(&rig, "team").await;
+        let text = file["text"].as_str().unwrap();
+        let added = format!(
+            "{text}\n[[agents]]\ntitle = \"another\"\ncount = 0\nadapter = \"standin\"\npermission = \"full\"\n"
+        );
+        for file in [edited(text, "permission = \"look\"", "permission = \"full\""), added] {
+            let (status, error) = apply(&rig, &rig.token, "team", &file, false).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+            assert!(why(&error).contains(REFUSED), "{error}");
+        }
+        assert_eq!(cell(&rig, "agents", "planner", "permission").await, "look");
+    }
+
+    #[tokio::test]
+    async fn an_old_row_keeps_its_mode_while_other_cells_change() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        rig.send(ROW, planner()).await;
+        install(&rig).await;
+        let (status, answer) = patch(&rig, json!({"rank":2,"permission":"full"})).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        assert_eq!(cell(&rig, "agents", "planner", "rank").await, 2);
+        assert_eq!(cell(&rig, "agents", "planner", "permission").await, "full");
+    }
+
+    #[tokio::test]
+    async fn a_missing_package_leaves_the_mode_open_until_a_known_program_is_chosen() {
+        let (rig, _) = rig().await;
+        shop(&rig, json!({})).await;
+        let mut unknown = planner();
+        unknown["fields"]["adapter"] = json!("elsewhere");
+        rig.send(ROW, unknown).await;
+        install(&rig).await;
+        let (status, error) = patch(&rig, json!({"adapter":"standin"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        assert_eq!(why(&error), REFUSED);
+        assert_eq!(cell(&rig, "agents", "planner", "adapter").await, "elsewhere");
+    }
+
+    /// Its program may only look or do anything at all, which is what some that ship say: the rows a new project is
+    /// given say `edit`, and are there all the same, to be put right by whoever made it.
+    #[tokio::test]
+    async fn a_new_project_is_given_its_agents_though_the_usual_program_has_no_mode_that_edits() {
+        let rig = Rig::with("api-unheld", |config, _| config.default_adapter = Some("standin".into())).await;
+        let rig = Rig::owned(rig).await;
+        let source = crate::extensions::moded(&rig).replace("is: edit", "is: full");
+        rig.send("/api/packages", json!({ "source": source })).await;
+        let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
+        assert_eq!(titles(&rig, "agents").await, ["architect", "worker", "reviewer"], "{made}");
+        let (status, answer) = patch_of(&rig, "worker", json!({"permission":"tidy"})).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let (status, error) = patch_of(&rig, "reviewer", json!({"permission":"edit"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+    }
+}

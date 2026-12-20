@@ -427,6 +427,16 @@ the stand-in program (`crates/hosting/standin`).
   `manifests.rs`, the requested suite's `rows.rs` and the API suite's
   `helpers.rs`.
 
+### Sign-ins and environments on the team
+
+The team's `signins` lists the names or kinds to draw from in order. Setting it takes `secrets:use`.
+The team's `environment` names a project environment and takes `environments:secrets` to set.
+Leaving it empty keeps the agent under the fleet's environment.
+
+The fleet passes both through the role to each agent. When the fleet runs under no environment,
+`agent.ensure` checks entry into the named environment as it writes the slot.
+A fleet already under one environment cannot name another.
+
 ### What waits for an agent: stopping it, and the order it takes it in
 
 - Two settings of a slot (card 721), each a column of `slots` (`on_stop`,
@@ -435,6 +445,8 @@ the stand-in program (`crates/hosting/standin`).
   option of `mw agent add` (`--on-stop`, `--order`) and a choice in the
   agent's setup in the client; words and their cases are
   `kernel::queues`. `mw help queue` says them.
+- The team table keeps `hand-on`, `people-first` and `cards-first` as slugs.
+  `std/arrangement` passes them to the role as `hand_on`, `people_first` and `cards_first`.
 - `on_stop` is what stopping it at once does with the turns waiting for it
   (`crate::stopping`, `Agents::stop_as`, which `deactivate` calls with the
   slot's word): `fail` (the default, what was always done: each fails
@@ -486,7 +498,7 @@ the stand-in program (`crates/hosting/standin`).
   message it holds. Played by the API suite's `calledoff.rs`, the CLI
   suite's `calledoff.rs` and the client's `turnstop.mjs`.
 
-### A turn that met a file of its own being written
+### Trying a turn again after a file or sign-in failure
 
 - A turn whose program ended within its first seconds saying a file of its
   own is empty or cannot be read, as its package says such a failure reads
@@ -498,6 +510,10 @@ the stand-in program (`crates/hosting/standin`).
   waits; one called off while it waits is not tried again. Failed the same
   way again it is left as any failure is. Played by the API suite's
   `rewritten.rs`, with a stand-in that fails so once and then works (card 644).
+- A shared sign-in can expire at any point. A failure matching the package's
+  `agent.retry.renewal` phrases uses the same single retry, even after the
+  file rule's startup window. The new process reads the sign-in again.
+  A second renewal failure asks a person to sign in again (card 1706).
 
 ## Walls, homes and what an agent is told
 
@@ -797,6 +813,11 @@ placed. A turn's brief says its limit (`brief/memory.md`).
     checked out and locked `initializing` in the list, checked out outside
     it, then unlocked (`Place::add_worktree`); a branch made for it is made
     first, apart, and taken away again where the worktree could not be;
+  - the list read whole (`worktree list`, before a place is taken away and
+    where a branch is brought forward) is asked through `Place::worktrees`,
+    with the list held: it writes nothing, but stops the same way at a
+    worktree half added or removed, and a place cleared beside one would
+    be kept for a person as one whose worktrees could not be listed;
   - git's own upkeep (`git maintenance run --auto`) writes the list too: it
     takes away worktrees it finds unfinished, which one being added is for
     a moment. Git starts it detached after a commit, a merge or a fetch,

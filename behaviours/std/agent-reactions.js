@@ -39,13 +39,13 @@ var meta = {
   version: 3,
   description: "Marks what an agent was asked with its own reactions: ⏳ while it is at work on it, and what it takes only where it is told to.",
   takes: [
-    { name: "slot", kind: "text", sentence: "The agent whose turns these are, by its name." },
+    { name: "slot", label: "Agent slot", kind: "text", sentence: "The agent whose turns these are, by its name." },
     {
-      name: "working", kind: "text", optional: true,
+      name: "working", label: "Reaction while working", kind: "text", optional: true,
       sentence: "What it puts on what it is at work on, and takes off when it is done; none, if empty. Not said, the factory's variable `reactions_working`, else ⏳.",
     },
     {
-      name: "taken", kind: "text", optional: true,
+      name: "taken", label: "Reaction when accepted", kind: "text", optional: true,
       sentence: "What it puts on what it was asked as it takes it, and leaves there; none, if empty. Not said, the factory's variable `reactions_taken`, else none.",
     },
   ],

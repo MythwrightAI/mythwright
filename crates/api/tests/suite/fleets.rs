@@ -195,6 +195,12 @@ pub(crate) async fn add(rig: &Rig, title: &str, after: &[&str]) -> String {
     rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
 }
 
+/// The same with its details written, which a project set up as the usual asks of a card before it is ready.
+pub(crate) async fn detailed(rig: &Rig, title: &str) -> String {
+    let card = json!({ "title": title, "body": "What it is for, and how it is known to be right." });
+    rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
+}
+
 pub(crate) async fn card(rig: &Rig, id: &str) -> Value {
     let board = rig.read("/api/board/shop").await;
     board["items"].as_array().unwrap().iter().find(|card| card["id"] == id).cloned().unwrap()
@@ -286,7 +292,7 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
     assert_eq!(git(&dir, &["log", "-1", "--format=%s"]), format!("{id}: Add a cart"));
     // The stage that worked it tidied up after it: the worktree is gone, and the branch with it.
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@23" && event.data["flow"] == "on.tidied"
+        event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());

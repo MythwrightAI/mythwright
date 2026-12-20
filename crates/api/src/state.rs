@@ -59,6 +59,7 @@ pub struct Inner {
     pub squeezed: served::squeezed::Kept,
     /// What each project's signals received over OTLP are held to, as they are now (`crate::routes::otlp`).
     pub otlp: crate::routes::otlp::Buckets,
+    pub(crate) terminals: crate::routes::terminals::Terminals,
     /// Each file being connected, held while a decision of it is checked
     /// and said, so that two sent at once are said once (`sources::Deciding`).
     pub deciding: sources::Deciding,
@@ -90,6 +91,8 @@ pub struct Inner {
     pub conducting: conducting::Conducting,
     /// The daemon stopped and started again by what keeps it running (`folders::restarting`).
     pub restarting: Arc<folders::restarting::Restarting>,
+    /// What the factory takes on disk, counted when asked (`storage`).
+    pub storage: storage::Storage,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -159,6 +162,7 @@ impl App {
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
+        let storage = storage::Storage::new(journal.clone(), studio.projects.clone(), place.data.clone());
         let inner = Inner {
             journal,
             engine,
@@ -173,6 +177,7 @@ impl App {
             ways: served::ways::Ways::default(),
             squeezed: Default::default(),
             otlp: Default::default(),
+            terminals: Default::default(),
             deciding: Default::default(),
             stop,
             drain: Default::default(),
@@ -187,6 +192,7 @@ impl App {
             ran,
             conducting,
             restarting,
+            storage,
         };
         App { inner: Arc::new(inner) }
     }

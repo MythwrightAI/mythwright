@@ -61,6 +61,7 @@ pub mod noted;
 pub mod opened;
 pub mod outside;
 pub mod stated;
+pub mod terminal;
 pub mod themes;
 
 pub use appearance::Appearance;

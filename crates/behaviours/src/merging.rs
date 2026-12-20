@@ -174,13 +174,11 @@ pub(crate) fn hold(plan: &mut Plan<'_>, merging: &Merging) -> Option<Option<Stri
         "params": { "name": pool, "project": project, "limit": 1 },
         "wait": true,
     });
-    plan.needed("merging", "instance.start", stands)?;
-    let waited = json!({
-        "event": "pool.granted",
-        "where": "event.data.to == instance.id",
-        "say": { "topic": "pool.asked", "pool": pool, "about": item },
-    });
-    plan.needed("held", "wait", waited)?;
+    // The place is taken from the pool this very step started or found, and from nobody else who may say that
+    // one was given (card 1645): it is an instance of its own, shared by every card's merge, and of no card's tree.
+    let started = plan.needed("merging", "instance.start", stands)?.clone();
+    let asked = json!({ "topic": "pool.asked", "pool": pool, "about": item });
+    plan.needed("held", "wait", crate::stage::place_waited_of(&started, asked))?;
     Some(Some(pool))
 }
 

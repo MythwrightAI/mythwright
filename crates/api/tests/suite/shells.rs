@@ -34,6 +34,11 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
         "and what that shell is told so that it reads the user's line as it was written",
     ),
     (
+        "crates/hosting/src/terminal/unix.rs",
+        r#"let shell = std::env::var_os("SHELL").filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/sh".into());"#,
+        "the user opens an interactive login shell, defaulting to `/bin/sh` when SHELL is unset or empty",
+    ),
+    (
         "crates/hosting/src/wall.rs",
         ".args([\"--\", \"/bin/sh\", \"-c\", \":\"])",
         "the trial of whether a wall can be held: a command that does nothing, started behind one by the \

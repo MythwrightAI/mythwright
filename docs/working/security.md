@@ -26,6 +26,10 @@ with more authority than whoever asked for it.
     (`ActionCx::emit_as_the_factory`: `pipeline.due` by `triggers.due`, card
     1573), of the step's instance, so only its own hear it, and asks nothing;
   - a handler that counts what its own children emit says `scope: own`;
+  - a handler or wait that acts on what another part of its own fleet tells
+    it says `scope: tree`, or names the instance it started: the topic alone
+    lets anybody who may say it stand in for that part (decision 0052; a key
+    holding only `emit:pool.granted` had a stage take a card, card 1645);
   - giving an agent work takes holding what it holds
     (`agents::actions::pick`), naming one on a card among it
     (`agents::carded`, `Agents::not_asked`);
@@ -519,9 +523,11 @@ programs, and doing it where nobody can see (card 700).
 
 ### What is held only while elevated
 
-One area of scopes, `elevated` (`kernel::principal::ELEVATED`, three lines
-of `SCOPES`). Each is a person's act, done directly, never by a program:
+The scopes in `elevated` (`kernel::principal::ELEVATED`) cover actions
+a person takes directly.
 
+- **`elevated:terminal`** lets a person with `shell` [open a terminal](#personal-terminals)
+  after confirming their identity.
 - **`elevated:read`: reading what is kept from you.** A kept channel one is
   not in (`talk::kept::EVERYTHING`, which was `private`). Other people's
   drafts and private views are not here because nobody reaches them at
@@ -540,9 +546,9 @@ of `SCOPES`). Each is a person's act, done directly, never by a program:
   channel for good (`Channels::remove`), starting a profile over
   (`/profiles/{name}/reset`).
 
-The owner holds the area by their role. Somebody else holds a part of it
-only by being given it (`mw give`) by an elevated person who holds it, and
-they too hold it only while elevated.
+The owner holds the area by role. For anyone else, `elevated:terminal`
+comes with `shell`. The other parts must be given by an elevated person
+who holds them. Each becomes available when the recipient confirms their identity.
 
 Deliberately not on the list:
 
@@ -836,6 +842,42 @@ Settings › Grants).
   are the agent; `vouched` (`for`, `for_name`, `grant`) on the message and
   `for`, `for_name`, `grant`, `naming` on `channel.message` say for whom.
   The client and `mw read` show the person first, "Ada · through helper".
+
+## Personal terminals
+
+A person needs `shell` and access to the chosen project to open a terminal.
+The owner holds `shell` by role. Anyone else given it needs a working wall
+and a starting folder that resolves inside the project. The owner's login
+shell runs without a wall, with the daemon account's access to the machine.
+
+By default the daemon checks for `elevated:terminal` each time a page
+opens a shell. One confirmation covers several terminals while it lasts.
+The factory can instead remember proof for the session (`Proof::Session`).
+The default limit is eight live terminals per opening session.
+
+The cookie and `x-page-key` together identify the opening page. Only that
+pair can open its shells, send input, resize them or read their shared stream.
+A personal session with `shell` can list and close its person's terminals
+across pages. Keys, agents and devices cannot use the terminal routes.
+
+On Unix the daemon gives each shell a private token file for `mw`.
+Each use checks the opening session and `shell` again and carries no elevated
+access. The token cannot manage terminals. Ending elevation leaves the shell
+running. Ending the terminal invalidates the token and removes its file.
+
+The daemon ends a terminal on close, shell exit, shutdown, expiry or loss
+of the opening session, or loss of `shell`. The daemon also takes two time
+limits from the factory settings when the terminal opens.
+
+- After 30 minutes by default without input or output, the daemon closes
+  the terminal. It warns the page one minute beforehand.
+- If the stream drops or falls behind, the page normally has 30 seconds
+  to reconnect. The same limit applies while waiting for the first stream.
+  On reconnect the daemon replays up to the last 256 KiB per live terminal.
+
+The journal records `terminal.opened` and `terminal.closed` with the
+project, folder and whether a wall was used. Neither event contains
+keystrokes or output. See [decision 0055](../decisions/0055-one-terminal-stream-per-page.md).
 
 ## Commands run for somebody
 

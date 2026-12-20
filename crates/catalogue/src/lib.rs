@@ -14,6 +14,7 @@
 //! shell, `mw api`, a browser or the daemon's own machine, a secret taken in or printed, access given, what cannot
 //! be put back, and what runs until stopped.
 
+pub mod storage;
 pub mod trash;
 
 use serde_json::Value;
@@ -23,6 +24,7 @@ use serde_json::Value;
 pub enum Verb {
     Get,
     Post,
+    Put,
     Patch,
     Delete,
 }
@@ -107,7 +109,7 @@ pub struct Command {
 }
 
 /// Every form defined here.
-pub const COMMANDS: &[&Command] = &[&trash::RESTORE];
+pub const COMMANDS: &[&Command] = &[&trash::RESTORE, &storage::SHOWN, &storage::COUNT, &storage::COUNTING];
 
 /// The form named `key`.
 pub fn command(key: &str) -> Option<&'static Command> {

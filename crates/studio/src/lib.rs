@@ -149,6 +149,7 @@ pub struct Studio {
     journal: Journal,
     /// What keeps the histories of records ([`Collections::keep_history`]).
     keeper: Arc<tokio::task::AbortHandle>,
+    history_through: tokio::sync::watch::Receiver<journal::Places>,
     /// The records, held here for what answers for a line of something
     /// said on one, which the channels' inbox holds only weakly
     /// ([`named::OnRecords`]): held there, the journal held them back.
@@ -201,7 +202,8 @@ impl Studio {
         let held = Arc::new(collections.clone());
         let on_records = named::OnRecords { collections: Arc::downgrade(&held), declared: tables.clone() };
         channels.inbox.records_with(Arc::new(on_records));
-        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables));
+        let (progress, history_through) = tokio::sync::watch::channel(journal::Places::default());
+        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables, progress));
         let board = Board::open(journal.clone(), collections.clone()).await?;
         let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
@@ -247,6 +249,7 @@ impl Studio {
             emojis: emojis::Emojis::open(journal.clone()).await?,
             journal,
             keeper,
+            history_through,
             _records: held,
         })
     }

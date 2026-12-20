@@ -27,6 +27,7 @@ use crate::collections::{Collection, Collections, Field, Record, Spec, Store};
 mod adding;
 mod approved;
 mod changing;
+mod finishing;
 mod freed;
 mod guarded;
 mod hued;
@@ -36,6 +37,7 @@ mod moving;
 mod nested;
 mod parts;
 mod removed;
+mod rounds;
 
 pub use adding::New;
 pub use approved::Approval;

@@ -192,6 +192,25 @@ async fn row_of(
     }))
 }
 
+/// Where a card approved by hand goes: the column the stage that looks over cards where it is hands what passes to; none
+/// where no such stage has its column, or it hands them nowhere.
+pub(super) async fn passes_to(
+    app: &App,
+    card: &studio::Item,
+    who: &kernel::Principal,
+) -> Result<Option<String>, Error> {
+    if !who.can("records:read") {
+        return Ok(None);
+    }
+    let row = row_of(app, &card.project, &card.status, who).await?;
+    let reviews = |row: &serde_json::Map<String, Value>| {
+        matches!(row.get("does").and_then(Value::as_str), None | Some("") | Some("review"))
+    };
+    let pass =
+        row.filter(reviews).and_then(|row| row.get("pass").and_then(Value::as_str).map(str::to_string));
+    Ok(pass.filter(|pass| !pass.is_empty()))
+}
+
 /// The first of `project`'s stages that reviews, with its column said.
 async fn first_reviewing(
     app: &App,

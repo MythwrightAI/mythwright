@@ -742,6 +742,7 @@ What still runs on a timer, in full:
 
 | What | How often | Grows with |
 |---|---|---|
+| A terminal’s session, idle warning, idle close and disconnect grace | at the next deadline on the journal clock | open terminals |
 | A run's write the journal refused, asked again (`runs::again::Patience`; on the journal's clock) | 50 ms, then longer each time, a minute at most | writes refused and not yet kept |
 | A service's health check | what its blueprint says (default 2 s) | services that have one |
 | A project's work turned down, back on at its time (`runner::quieted`; on the journal's clock, kept across a restart) | once, when its time comes; moved on as it is asked for again | projects turned down |

@@ -199,8 +199,10 @@ pub const VIEW_POLICY: &str = "sandbox allow-scripts; default-src 'none'; script
 /// Put ahead of a view's own page. It gives the page the reader's colours
 /// as they are told to it (`--text`, `--accent` and the rest, and a
 /// `theme` event when they change), a plain starting look, and tells the
-/// channel how tall the page is so that it is given that much room. It
-/// can say nothing to the channel but that. It asks for the colours only
+/// channel how tall the page is so that it is given that much room, and
+/// that Escape was pressed in it where the page did not take it, so that a
+/// viewer it fills can be closed from it (card 1680). It can say nothing
+/// to the channel but that. It asks for the colours only
 /// once the page's own scripts have run, so that one listening for them
 /// is listening by the time they come.
 const VIEW_START: &str = r#"<!doctype html><meta charset="utf-8">
@@ -211,7 +213,8 @@ addEventListener("message",(e)=>{const t=e.source===parent&&e.data&&e.data.theme
 for(const k in t.colours)root.style.setProperty("--"+k,t.colours[k]);root.style.colorScheme=t.scheme;
 window.theme=t;dispatchEvent(new CustomEvent("theme",{detail:t}))});
 addEventListener("DOMContentLoaded",()=>{new ResizeObserver(size).observe(root);size();say({ready:true})});
-addEventListener("load",size)})();</script>
+addEventListener("load",size);
+addEventListener("keydown",(e)=>{if(e.key==="Escape")setTimeout(()=>e.defaultPrevented||say({escape:true}))})})();</script>
 "#;
 
 /// An attachment that is a page, as it is shown in a channel: its own

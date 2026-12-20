@@ -29,6 +29,7 @@ pub mod ports;
 mod proc;
 mod quieted;
 pub mod repository;
+mod retained;
 pub mod rollout;
 mod router;
 mod said;
@@ -40,6 +41,7 @@ pub mod shares;
 mod shell;
 pub mod spent;
 mod system;
+pub mod terminal;
 pub mod tested;
 pub mod toolchains;
 pub mod unsaid;
@@ -67,7 +69,7 @@ pub use proc::{
 };
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
 pub use service::{Health, Probe, Restart, ServiceInfo, ServiceSpec, Status};
-pub use system::{Resources, resources, unplaced, volume};
+pub use system::{Resources, Room, resources, rooms, unplaced, volume};
 pub use wall::{Shown, Walls};
 pub use watch::{Changes, Watch};
 

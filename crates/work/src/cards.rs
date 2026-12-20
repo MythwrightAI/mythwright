@@ -238,11 +238,11 @@ pub struct Sending {
 ///
 /// Put in a column before the one it was in, with something said, it was
 /// sent back, and what was said is kept as the words it was last sent
-/// back with. A move that gives it more rounds adds them to what it was
-/// given, keeps those words as they were, and says them after whatever
-/// its mover said: whoever works it next is told what whoever looked at
-/// it last said, as well as why it was given another go. A move that
-/// leaves it in its column changes nothing.
+/// back with, whether or not it is given more rounds with them: whoever
+/// works it next is told exactly what its mover said. A move that gives it
+/// more rounds adds them to what it was given; saying nothing, it says what
+/// the card was last sent back with, so that nobody takes it up told
+/// nothing. A move that leaves it in its column changes nothing.
 pub fn sending(
     columns: &[String],
     (from, to): (&str, &str),
@@ -254,19 +254,23 @@ pub fn sending(
     if from == to {
         return Sending { note, ..kept };
     }
-    if give > 0 {
-        let note = match (note.as_str(), kept.sent.as_str()) {
-            (_, "") => note.clone(),
-            (said, last) if said.contains(last) => note.clone(),
-            ("", last) => format!("{SENT}{last}"),
-            (said, last) => format!("{said}\n\n{SENT}{last}"),
-        };
-        return Sending { note, given: kept.given + give, ..kept };
-    }
     let at = |column: &str| columns.iter().position(|one| one == column);
     let back = matches!((at(from), at(to)), (Some(from), Some(to)) if to < from);
-    let sent = if back && !note.is_empty() { note.clone() } else { kept.sent };
-    Sending { note, sent, given: kept.given }
+    let given = kept.given + give;
+    match (note.is_empty(), back) {
+        (false, true) => Sending { sent: note.clone(), note, given },
+        (true, _) if give > 0 && !kept.sent.is_empty() => {
+            Sending { note: format!("{SENT}{}", kept.sent), sent: kept.sent, given }
+        }
+        _ => Sending { note, sent: kept.sent, given },
+    }
+}
+
+/// How many rounds a card sent back `rounds` times, which was `given` so many more than its stage allows, has not got to be
+/// sent back once more: nought while it may be, and where the stage says no `most`. Sent back with none, it would be left
+/// for a person again at once; and it lacks more than one where it was sent back past the limit and given none.
+pub fn rounds_lacked(most: Option<u64>, rounds: u64, given: u64) -> u64 {
+    most.map_or(0, |most| (rounds + 1).saturating_sub(most + given))
 }
 
 /// How the words a card was last sent back with are said to whoever

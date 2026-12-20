@@ -92,7 +92,9 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   write (`forget_project`), and its entry in the Trash keeps which (`channels`).
 - Given back from the Trash, it takes those channels back in the same write
   (`restore_channels`, card 1483): each still there and no project's is its own
-  again. One removed in between stays in the Trash; one given to another project stays there.
+  again. One given to another project stays there. One deleted in between stays in the Trash.
+  Restoring the project puts its id back on the channel's saved row and undoes only an archive
+  made by removing the project. Restoring that channel later returns it to the project if still there.
 - The rule is enforced in one place, `Workspaces::settle` (via
   `Studio::settle`): it makes a missing workspace, puts unplaced projects and
   ownerless channels in the usual one, and emits each as the system; with
@@ -1282,12 +1284,17 @@ value said as `null` (`usual`) is said no more.
   N" and Save, stepped by the buttons at its sides, the arrow keys, Home and
   End, a swipe or a trackpad scrolled sideways, and the strip at its foot; a
   log or a text read in place as a channel's file is peeked at (`PeekBody`,
-  its first 256 KB). A page's pictures open in the same viewer, among the
+  its first 256 KB). A text and a table have the window's whole width, what steps at the ends of
+  the strip, and a text's long lines are wrapped unless Wrap in the head is
+  let go (card 1684). A page attached plays (card 1680,
+  `views/attachedpage.tsx`) in the box a channel shows one in, by the keys
+  of a page's visual (`visuals.md`), with Full screen and its Source in the
+  head; a hand-back's pictures open in the same viewer. A page's pictures open in the same viewer, among the
   page's: one in a reply pressed, one in its text by Open in the bar of the
   picture chosen in its editor (`views/pictured.tsx`, `write/pictured.ts`).
   A card's comments draw no pictures (their words are drawn as words). Escape in it closes it and leaves the drawer under it. Tests:
   `attaching.rs` (studio), `recordfiles.rs`, `snapshots.rs`, `records.rs`,
-  `docsed.rs`, the classic client's `scripts/attached.mjs`, the classic client's `scripts/carousel.mjs`.
+  `docsed.rs`, the classic client's `scripts/attached.mjs`, `carousel.mjs`, `widetext.mjs` and `attachedpage.mjs`.
 
 ## A channel's documents
 

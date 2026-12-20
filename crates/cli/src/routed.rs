@@ -101,29 +101,22 @@ async fn handed_back(client: &Client, id: &str) -> Result<Value, String> {
 }
 
 /// `board approve <card>`: a card that waits on a person passed by them, as Approve on the card does: moved to
-/// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so.
+/// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so. Where no
+/// stage of its project reviews, it is approved as Pass in an inbox message approves one.
 pub async fn approve(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "the card")?;
     let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
-    let Some(pass) = laid["pass"].as_str().filter(|pass| !pass.is_empty()) else {
-        return Err(format!(
-            "{id} has nowhere to be passed to: no stage of its project reviews where it is and says where what passes goes; move it yourself with `board move {id} <column>`"
-        ));
-    };
-    let card = client
-        .call(
-            reqwest::Method::PATCH,
-            &format!("/api/board/items/{}", encode(id)),
-            Some(json!({ "status": pass })),
-        )
-        .await?;
-    show(client, &card, || {
-        let merges = if laid["by_hand"] == "merge" {
-            ": its branch is merged into the project's as it is passed"
-        } else {
-            ""
-        };
-        format!("{} is now in {}{merges}", text(&card, "id"), text(&card, "status"))
+    let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), json!({})).await?;
+    show(client, &done, || match done["did"]["moved"].as_str() {
+        Some(to) => {
+            let merges = if laid["by_hand"] == "merge" && laid["pass"] == to {
+                ": its branch is merged into the project's as it is passed"
+            } else {
+                ""
+            };
+            format!("{id} is approved, and went to {to}{merges}")
+        }
+        None => format!("{id} is approved, and stays in {}", text(&done["card"], "status")),
     });
     Ok(())
 }
@@ -191,10 +184,21 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
         });
         return Ok(());
     }
-    let whole = if args.has("whole") { "?whole=true" } else { "" };
-    let diff = client.get(&format!("/api/board/items/{}/diff{whole}", encode(id))).await?;
+    let whole = if args.has("whole") { "&whole=true" } else { "" };
+    let diff = client.get(&format!("/api/board/items/{}/diff?named=true{whole}", encode(id))).await?;
     show(client, &diff, || {
         let worked = &diff["worked"];
+        // What landed with its id in its words, the branch gone or there never having been one.
+        let named = diff["named"].as_array().into_iter().flatten();
+        let named: Vec<String> = named
+            .map(|one| {
+                let commit: String = text(one, "commit").chars().take(10).collect();
+                format!("  {commit} {}", text(one, "subject"))
+            })
+            .collect();
+        if worked.is_null() && !named.is_empty() {
+            return format!("{id} has no branch of its own now; commits that name it:\n{}", named.join("\n"));
+        }
         if worked.is_null() {
             return text(&diff, "said").to_string();
         }

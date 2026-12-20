@@ -18,4 +18,7 @@ Its work is on the branch lane/<card>, with 2 commits the project's branch has n
 What happened to it, oldest first:
 - Ada added it to backlog
 - Ada changed its assignee from nobody to Ada, added the labels merch and blue, changed its due date from nothing to 24 Dec 2026 and changed its seats from nothing to 2
+- its branch lane/<card> was made
+- Ada committed <commit>: Mugs
+- Ada committed <commit>: Cups too
 

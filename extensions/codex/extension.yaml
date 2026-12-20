@@ -85,6 +85,10 @@ agent:
       failed: true
       error: ${ event.message }
 
+  # Another agent may have renewed the shared sign-in first.
+  retry:
+    renewal: ["OAuth session expired and could not be refreshed"]
+
   # How it is handed a sign-in the factory holds, for an agent that is told
   # to draw one. Written from the program's documentation and NOT tried
   # against the program: see the README beside this file before relying

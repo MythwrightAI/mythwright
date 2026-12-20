@@ -56,3 +56,26 @@ async fn a_team_file_asked_for_changed_by_hand_and_applied_changes_the_rows_and_
     let help = rig.run(&["help", "settings"]).await.ok();
     assert!(help.contains(&format!("{cli} settings apply <project>")), "{help}");
 }
+
+#[tokio::test]
+async fn every_settings_file_is_shown_exported_applied_and_listed_in_help() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop", "--with", "pipelines"]).await.ok();
+    rig.run(&["apply", "std/automations", "--project", "shop"]).await.ok();
+    rig.run(&["apply", "std/flags", "--project", "shop", "--param", "project=shop"]).await.ok();
+    for kind in settings::file::KINDS {
+        rig.run(&["settings", "export", "shop", kind.name]).await.ok();
+        let shown = rig.run(&["settings", "show", "shop", kind.name]).await.ok();
+        assert!(shown.contains(&format!("kind = \"{}\"", kind.name)), "{shown}");
+        let file = rig.project("shop").join(settings::file::path_of(kind, "shop"));
+        assert_eq!(std::fs::read_to_string(file).unwrap().trim_end(), shown.trim_end());
+        rig.run(&["settings", "apply", "shop", kind.name]).await.ok();
+        rig.run(&["settings", "versions", "shop", kind.name]).await.ok();
+    }
+
+    let help = rig.run(&["help", "settings"]).await.ok();
+    let paths: Vec<_> = help.split_whitespace().filter(|word| word.ends_with("/<project>.toml")).collect();
+    let expected: Vec<_> =
+        settings::file::KINDS.iter().map(|kind| settings::file::path_of(kind, "<project>")).collect();
+    assert_eq!(paths, expected);
+}

@@ -116,3 +116,57 @@ pub fn on_card(history: &[Line]) -> Vec<&'static str> {
     }
     did
 }
+
+/// Whoever a line of a card's history is of: the agent or the person who
+/// did it, with the name they had then, and nothing where it is the
+/// factory's doing (a behaviour's step, the daemon), which is its bot's.
+/// What an agent decided is the agent's; that one worked on the card is
+/// said by its round, and is the agent's too. Who a commit is by is what
+/// git says, which is no word of who anybody is.
+fn doer(line: &Line) -> Option<(String, String)> {
+    if let Some(agent) = kernel::worded::decided(&line.data) {
+        return Some((format!("agent:{agent}"), agent.to_string()));
+    }
+    if let Some(agent) =
+        line.data.get("agent").and_then(Value::as_str).filter(|_| WORKED.contains(&&*line.topic))
+    {
+        return Some((format!("agent:{agent}"), agent.to_string()));
+    }
+    let by = line.data.get("by").and_then(Value::as_str).filter(|_| line.topic == crate::records::COMMENTED);
+    let actor = by
+        .or(line.actor.as_deref())
+        .filter(|_| by.is_some() || kernel::worded::through(&line.data).is_none());
+    let actor = actor.filter(|actor| actor.starts_with("user:") || actor.starts_with("agent:"))?;
+    Some((actor.to_string(), line.who.clone()))
+}
+
+/// The lines a card's round says of the agent that had it.
+const WORKED: [&str; 3] = ["card.worked", "card.planned", "card.went_on"];
+
+/// Who has had a part in a card, of the lines of its history: whoever
+/// added it, and everybody who did any of the rest, each once, by their
+/// name as they were last said; nothing for the factory's bot.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Parts {
+    /// Who added it: nothing where its history does not say.
+    pub author: Option<Option<String>>,
+    /// Everybody in it, in the order they first did something.
+    pub all: Vec<(Option<String>, String)>,
+}
+
+/// Who has had a part in a card, as its history says.
+pub fn parts(history: &[Line]) -> Parts {
+    let mut parts = Parts::default();
+    for line in history {
+        let (actor, name) = doer(line).map_or((None, String::new()), |(actor, name)| (Some(actor), name));
+        let given_back = line.data.get("restored").and_then(Value::as_bool) == Some(true);
+        if parts.author.is_none() && line.topic == "board.item.created" && !given_back {
+            parts.author = Some(actor.clone());
+        }
+        match parts.all.iter_mut().find(|(one, _)| *one == actor) {
+            Some((_, was)) => *was = name,
+            None => parts.all.push((actor, name)),
+        }
+    }
+    parts
+}

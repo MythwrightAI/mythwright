@@ -269,3 +269,119 @@ pub fn told(
         about: subject.map(|who| about_of(abouts, who).to_string()).unwrap_or_default(),
     }
 }
+
+/// Who asked for each place held, or waited for, by a name (`key:<name>`):
+/// the instance that asked, by the name. Kept for as long as the name
+/// holds or waits, as what it asked about is ([`Abouts`]).
+///
+/// A name is no instance and is never gone by itself, and anybody may say
+/// it; so a place held by one is bound to whoever asked for it (card
+/// 1645): only that instance, or something started under it, asks for it
+/// again or gives it back ([`heeded`]), and once that instance is gone the
+/// name holds and waits for nothing.
+pub type Owners = BTreeMap<String, String>;
+
+/// What a pool takes `came` to be, said by the instance `by` (none, where
+/// no instance said it), of a name asked for by `owner` (nobody known),
+/// where `under` says whether `by` is that owner or was started under it.
+///
+/// An instance speaks for its own place, and a name nobody is known to
+/// have asked for (one a pool kept before it kept who asked, or whose
+/// asker is gone) is asked for and given back as it always was. A name
+/// somebody asked for is asked for again, or given back, only by that
+/// one or what it started: anybody else's word of it is nothing.
+pub fn heeded<'a>(came: Came<'a>, by: Option<&str>, owner: Option<&str>, under: bool) -> Came<'a> {
+    match came {
+        Came::Asked(who) | Came::GaveBack(who)
+            if who.starts_with(NAMED) && owner.is_some() && !(by.is_some() && under) =>
+        {
+            Came::Nothing
+        }
+        _ => came,
+    }
+}
+
+/// Whether `came` asks by a name the pool keeps already (`held`, `waiting`, as they stood before it) that nobody is
+/// known to have asked for (`owner`): one a pool kept before it kept who asked. Only one of the pool's own tree is
+/// bound to such a name by asking for it again ([`kept_owners`] is then told nobody of any other).
+///
+/// What asked for it first stands still, and is the stage whose pool it is, as a rule. Were it bound to whatever
+/// asked by it next, the stage's own giving back would be nothing, and the place held until that other one ended; and
+/// a place the stage waits for would be given to the other. Left nobody's, what is said of it is heard as it always
+/// was ([`heeded`]) until it has been given back.
+pub fn nobodys(came: Came<'_>, owner: Option<&str>, held: &[String], waiting: &[String]) -> bool {
+    matches!(came, Came::Asked(who) if who.starts_with(NAMED)
+        && owner.is_none()
+        && held.iter().chain(waiting).any(|kept| kept == who))
+}
+
+/// Who asked for each name after a turn that `came` of what `by` said and
+/// left `held` and `waiting`: what was kept before, with whoever has just
+/// asked for a name nobody had asked for, and of those names alone that
+/// still hold a place or wait for one. One that asks again for a name it
+/// asked for, or that something above it asked for, leaves it whose it was.
+pub fn kept_owners(
+    mut owners: Owners,
+    came: Came<'_>,
+    by: Option<&str>,
+    held: &[String],
+    waiting: &[String],
+) -> Owners {
+    if let (Came::Asked(who), Some(by)) = (came, by.filter(|by| !by.is_empty()))
+        && who.starts_with(NAMED)
+    {
+        owners.entry(who.to_string()).or_insert_with(|| by.to_string());
+    }
+    owners.retain(|who, _| held.contains(who) || waiting.contains(who));
+    owners
+}
+
+/// Each place given (`granted`, as [`told`] says them), with whose it is
+/// (`for`) where it was asked for by a name somebody is known to have
+/// asked for it as: what the one it is for takes, and nobody else.
+pub fn whose(granted: Vec<Value>, owners: &Owners) -> Vec<Value> {
+    granted
+        .into_iter()
+        .map(|mut given| {
+            let owner = given["to"].as_str().and_then(|to| owners.get(to)).cloned();
+            if let (Some(owner), Some(given)) = (owner, given.as_object_mut()) {
+                given.insert("for".into(), Value::String(owner));
+            }
+            given
+        })
+        .collect()
+}
+
+/// Who was refused each name as they asked for it, by the name: the
+/// instances, in the order they were refused, each once. Kept for as long
+/// as the name holds a place or waits for one.
+pub type Refused = BTreeMap<String, Vec<String>>;
+
+/// What is kept of who was refused each name after a turn that refused
+/// `newly` (the name, and who asked) and left `held` and `waiting`; and
+/// each to be told that a name it was refused is free (`to`, and the name
+/// it asked `as`). A refused ask is not kept as waiting, nor is the place
+/// handed on to it when it frees: whoever was refused is told once, and
+/// asks again itself (card 1645).
+pub fn refusals(
+    mut refused: Refused,
+    newly: Option<(&str, &str)>,
+    held: &[String],
+    waiting: &[String],
+) -> (Refused, Vec<Value>) {
+    if let Some((name, by)) = newly {
+        let all = refused.entry(name.to_string()).or_default();
+        if !all.iter().any(|one| one == by) {
+            all.push(by.to_string());
+        }
+    }
+    let mut freed = Vec::new();
+    refused.retain(|name, all| {
+        let still = held.contains(name) || waiting.contains(name);
+        if !still {
+            freed.extend(all.iter().map(|to| json!({ "to": to, "as": name_of(name) })));
+        }
+        still
+    });
+    (refused, freed)
+}

@@ -20,7 +20,7 @@ async fn a_project_is_begun_from_a_brief_given_its_team_and_started_building_fro
     assert!(applied.contains("applied: its team file is at version"), "{applied}");
     let listed = rig.run(&["record", "list", "shop", "agents"]).await.ok();
     assert!(listed.contains("builder"), "{listed}");
-    rig.run(&["board", "add", "shop", "Shelves"]).await.ok();
+    rig.run(&["board", "add", "shop", "Shelves", "--body", "What it is for."]).await.ok();
     let built = rig.run(&["project", "build", "shop"]).await.ok();
     assert!(built.contains("1 moved to be worked, 0 waiting"), "{built}");
     // A flag the step does not read is refused before anything is sent.

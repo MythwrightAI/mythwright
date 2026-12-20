@@ -23,11 +23,13 @@
 //! system gives anybody; it is seen when something else is, or when
 //! whoever looks asks again.
 //!
-//! A repository is followed so only once somebody has looked at it
-//! ([`Looked`]): a factory's projects are repositories that agents commit
-//! in all day, and nothing is to be said of each commit for a page
-//! nobody opened. What is followed of every project's folder that is no
-//! repository is that one is made there, which is how a project comes to
+//! Everything git keeps of a repository is followed so only once somebody
+//! has looked at it ([`Looked`]): a factory's projects are repositories
+//! that agents commit in all day, and nothing is to be said of each change
+//! for a page nobody opened. Of every other only its branches are
+//! followed, since a move of one may be a line of what happened to a piece
+//! of work (`crate::noted`). What is followed of every project's folder
+//! that is no repository is that one is made there, which is how a project comes to
 //! be listed with a Git page at all.
 
 use std::collections::HashSet;
@@ -184,8 +186,9 @@ impl Looked {
 
 /// What a repository is followed for: its Git page (`page`: everything
 /// git keeps of it, each change said), and its branches (`branches`: each
-/// that moved said, `crate::branches`). One follower does both, so that a
-/// repository is followed once whatever is asked of it.
+/// that moved said, `crate::branches`). What a move says of a piece of
+/// work (`crate::noted`) it is always followed for. One follower does all
+/// of it, so that a repository is followed once whatever is asked of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct For {
     pub page: bool,
@@ -206,17 +209,15 @@ pub enum Heard {
 
 /// Follows the repository in `dir` for as long as this is awaited, and
 /// tells `heard` what it heard, each time once it follows it again, so
-/// that nothing that changes while `heard` is at work goes unheard. Where
-/// it is followed for nothing (`wants` says neither), that it is made one
-/// is all that is told, once; a folder that is no repository is followed
-/// for one to be made there (`git init`), whatever it is followed for.
+/// that nothing that changes while `heard` is at work goes unheard. A
+/// folder that is no repository is followed for one to be made there (`git
+/// init`), whatever it is followed for.
 pub async fn followed<F: Future<Output = ()>>(
     watch: hosting::Watch,
     dir: PathBuf,
     wants: For,
     heard: impl Fn(Heard) -> F,
 ) {
-    let whole = wants.page || wants.branches;
     let mut owed: Option<Heard> = None;
     let mut first = true;
     loop {
@@ -239,7 +240,6 @@ pub async fn followed<F: Future<Output = ()>>(
             // A worktree of another repository, whose `.git` is a file that says where that is.
             false if made.exists() || !dir.is_dir() => None,
             false => Some(watch.files(&[made.as_path()]).or_looking_slowly()),
-            true if !whole => None,
             true => Some(
                 watch.within(&named.iter().map(PathBuf::as_path).collect::<Vec<_>>()).or_looking_slowly(),
             ),
@@ -263,25 +263,33 @@ pub struct Followed {
 
 /// Follows the repository of every project somebody has looked at, of
 /// every project something asked to have its branches said
-/// (`branches.follow`, [`crate::branches`]), and of every other that a
-/// repository is made in, for as long as the daemon runs: one follower for
-/// a project's repository, whatever it is followed for ([`followed`]). It
+/// (`branches.follow`, [`crate::branches`]), and of every other, for as
+/// long as the daemon runs: one follower for a project's repository, whatever it is followed for ([`followed`]). It
 /// says `project.git.changed` of one each time the system says any of it
 /// may have changed, where somebody looked at it, and each branch of it
 /// that moved (`project.branch.moved`, with where each was said to be last
 /// kept in the project's journal in the write that says the moves, so that
 /// a branch that moved while the daemon was away is said once it is back),
-/// where its branches are followed. Which projects there are (`listed`) is
+/// where its branches are followed. What a move says of a piece of work is
+/// made into events by `noted`, which is handed the project, its folder,
+/// the moves and where each branch was. Which projects there are (`listed`) is
 /// looked at again whenever one is added, taken away or has its folder
 /// moved, whenever somebody looks at one nobody had, and whenever one more
 /// has its branches followed.
-pub async fn follow<I: IntoIterator<Item = Followed>, L: Future<Output = I>>(
+pub async fn follow<I: IntoIterator<Item = Followed>, L: Future<Output = I>, B>(
     watch: hosting::Watch,
     looked: std::sync::Arc<Looked>,
     branched: std::sync::Arc<crate::branches::Followed>,
     journal: journal::Journal,
     listed: impl Fn() -> L,
-) {
+    noted: impl Fn(String, PathBuf, Vec<crate::branches::Moved>, crate::branches::Heads) -> B
+    + Clone
+    + Send
+    + Sync
+    + 'static,
+) where
+    B: Future<Output = crate::branches::Says> + Send + 'static,
+{
     let mut heard = journal.follow_every(journal.now(), "project.created,project.removed,project.moved");
     // What was followed is let go of first, wholly: each follower begins
     // by saying what changed since, so nothing is missed between, and two
@@ -295,8 +303,10 @@ pub async fn follow<I: IntoIterator<Item = Followed>, L: Future<Output = I>>(
             let wants = For { page: looked.has(&project.id), branches: branching.contains(&project.id) };
             let (dir, was, journal, id) =
                 (project.dir.clone(), project.repository, journal.clone(), project.id);
+            let (noted, last) = (noted.clone(), std::sync::Arc::new(Mutex::new(None)));
             let said = move |heard: Heard| {
                 let (journal, id, dir) = (journal.clone(), id.clone(), dir.clone());
+                let (noted, last) = (noted.clone(), last.clone());
                 async move {
                     let changed = match heard {
                         // One that was no repository as the projects were listed, and is one now, was made.
@@ -312,9 +322,14 @@ pub async fn follow<I: IntoIterator<Item = Followed>, L: Future<Output = I>>(
                             serde_json::json!({ "project": id }),
                         );
                     }
+                    let of = journal.of(Some(&id));
                     if wants.branches {
-                        crate::branches::said(&journal.of(Some(&id)), &id, &dir, false).await;
+                        crate::branches::said(&of, &id, &dir).await;
                     }
+                    crate::branches::noted(&of, &id, &dir, &last, |moved, was| {
+                        noted(id.clone(), dir.clone(), moved, was)
+                    })
+                    .await;
                 }
             };
             following.spawn(followed(watch.clone(), project.dir, wants, said));

@@ -438,6 +438,7 @@ impl Handler {
             (TriggerScope::Fleet, _) => true,
             (TriggerScope::Project, _) => self.engine.within_reach(&self.live, heard_in, event).await,
             (TriggerScope::Own, Some(id)) => self.engine.is_within(id, &self.live.id).await,
+            (TriggerScope::Tree, Some(_)) => self.engine.same_tree(event, &self.live.id).await,
             // An attachment watches its target, and it is itself part of its
             // target's tree. Leaving its own subtree out is what stops it
             // reacting to what it causes: a log feed must not grow a feed.

@@ -14,14 +14,25 @@ use crate::models::{Card, MOVED, Moved};
 
 /// How a card is moved beyond where to: the card it is to go above, what
 /// is said as it is moved, how many more rounds than its stage allows it
-/// is given, and why it is closed where it is moved to the board's last
+/// is given, what the move was where it was more than a move (`kernel::worded::DID`), and why it is closed where it is moved to the board's last
 /// column (nothing said is completed, or as it was).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Moving<'a> {
     pub before: Option<&'a str>,
     pub note: Option<&'a str>,
     pub give: u64,
+    pub did: Option<&'static str>,
     pub closing: Option<&'a Closing>,
+}
+
+// Check before a combined edit and move, and again at the write all doors use (card 1696).
+fn may_give(by: &Principal, give: u64, through: Option<&Through>) -> Result<()> {
+    if give > 0
+        && (by.kind != kernel::PrincipalKind::User || through.is_some_and(|step| step.decided.is_some()))
+    {
+        return Err(Error::denied("Only a person may give a card more rounds. Move it without `give`."));
+    }
+    Ok(())
 }
 
 impl Board {
@@ -67,7 +78,8 @@ impl Board {
         said: &str,
         approval: &Approval<'_>,
     ) -> Result<Item> {
-        self.moved(id, status, Moving::default(), by, None, (Some(said), Some(approval))).await
+        let passed = Moving { did: Some(kernel::worded::PASSED), ..Moving::default() };
+        self.moved(id, status, passed, by, None, (Some(said), Some(approval))).await
     }
 
     /// The same, with what was said as it was moved (`note`: why a card in
@@ -88,16 +100,18 @@ impl Board {
 
     /// Whether `by` may move a card to `status`, asked as a move asks it, with nothing written: said as `said`
     /// where a key moves it, and closed as `closing` says where it goes to the last column. A column a row guards
-    /// is asked here too, so that a move refused leaves the card as it was.
+    /// is asked here too, so that a move refused leaves the card as it was; of the card with what is written on it
+    /// first (`changes`), where it is changed and moved in one request.
     pub async fn may_move(
         &self,
         id: &str,
         status: &str,
         by: &Principal,
         said: Option<&str>,
-        closing: Option<&Closing>,
+        (closing, changes, give): (Option<&Closing>, &super::Changes, u64),
     ) -> Result<()> {
         by.require("board:write")?;
+        may_give(by, give, None)?;
         let (board, record) = self.card(id).await?;
         check_status(&columns_of(&board), status)?;
         self.collections.steered(&board, by).await?;
@@ -107,8 +121,15 @@ impl Board {
         }
         let (closed_as, _) = self.closed(&board, id, (&card, status), closing).await?;
         let closed = closed_as.as_deref();
-        let moving =
-            super::guarded::Move { card: id, from: Some(&card.status), to: status, closed_as: closed };
+        let mut holds = card.data();
+        holds.extend(changes.cells());
+        let moving = super::guarded::Move {
+            card: id,
+            from: Some(&card.status),
+            to: status,
+            closed_as: closed,
+            holds: &holds,
+        };
         self.guarded(&board, moving, by, (None, said)).await.map(|_| ())
     }
 
@@ -137,12 +158,13 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        Moving { before, note, give, closing }: Moving<'_>,
+        Moving { before, note, give, did, closing }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
     ) -> Result<(Item, String)> {
         by.require("board:write")?;
+        may_give(by, give, through)?;
         let _turn = self.collections.changing(id).await;
         let (board, mut record) = self.card(id).await?;
         if let Some(approval) = approved {
@@ -178,8 +200,13 @@ impl Board {
             true => Vec::new(),
             false => {
                 let closed = closed_as.as_deref();
-                let moving =
-                    super::guarded::Move { card: id, from: Some(&from), to: status, closed_as: closed };
+                let moving = super::guarded::Move {
+                    card: id,
+                    from: Some(&from),
+                    to: status,
+                    closed_as: closed,
+                    holds: &card.data(),
+                };
                 self.guarded(&board, moving, by, (through, said)).await?
             }
         };
@@ -222,6 +249,14 @@ impl Board {
                 Moved { from: from.clone(), by: kind.to_string(), said: words, count: moves + 1 }.kept();
             counted = Some(moves + 1);
         }
+        let returned = if from != status
+            && columns_of(&board).last() == Some(&from)
+            && let Some(parent) = card.more.get(super::PART_OF).and_then(Value::as_str)
+        {
+            self.returned_part(&board, id, parent, &from).await?
+        } else {
+            None
+        };
         record.data = card.data();
         // That it moved is kept in the write that puts it there: stopped
         // anywhere, a card is where it was said to be.
@@ -257,6 +292,9 @@ impl Board {
             if give > 0 {
                 data["given"] = json!(give);
             }
+            if let Some(did) = did {
+                data[kernel::worded::DID] = json!(did);
+            }
             if let Some(moves) = counted {
                 data["moves"] = json!(moves);
             }
@@ -274,6 +312,7 @@ impl Board {
                 _ => told(by, through, data),
             };
             says.push(Say::new("board.item.moved", source));
+            says.extend(returned.clone());
             // Begun while it waits on cards not done, as the board allows, it says so.
             if !blockers.is_empty() {
                 let data = json!({

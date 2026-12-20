@@ -178,6 +178,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "6"),
     ("std/pipeline", "7"),
     ("std/pipeline", "8"),
+    ("std/pipeline", "9"),
+    ("std/tests", "1"),
     ("std/pipeline-at", "3"),
     ("std/environments", "2"),
     ("std/plan", "5"),
@@ -296,7 +298,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));
-    into.add(Arc::new(arrangement::was()));
+    for was in arrangement::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(fleet::behaviour()));
     for was in fleet::was() {
         into.add(Arc::new(was));
@@ -306,7 +310,9 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(project::behaviour()));
-    into.add(Arc::new(project::was()));
+    for was in project::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));

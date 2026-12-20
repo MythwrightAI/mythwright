@@ -56,6 +56,9 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+/// Where each environment's detached checkout lives, relative to the project.
+pub const BUILDS: &str = ".builds";
+
 /// The variable a key is handed to git in, and through git to the helper
 /// that answers with it. Whoever starts the command puts the key there as
 /// it starts; it is in no argument.

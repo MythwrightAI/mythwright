@@ -128,6 +128,7 @@ mod standin;
 mod startedover;
 mod stepped;
 mod stopping;
+mod storage;
 mod stores;
 mod studied;
 mod styled;
@@ -135,6 +136,8 @@ mod tableread;
 mod telemetried;
 mod telemetrykeys;
 mod tells;
+#[cfg(unix)]
+mod terminal;
 #[path = "../../../api/tests/suite/texted.rs"]
 mod texted;
 mod themed;

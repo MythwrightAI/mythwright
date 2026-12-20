@@ -12,6 +12,7 @@ mod issuers;
 mod keymap;
 mod members;
 mod outside;
+mod terminal;
 mod themes;
 
 use std::sync::Arc;

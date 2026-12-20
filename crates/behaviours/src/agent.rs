@@ -68,6 +68,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
         ("git", "text", text(""), "What its program may do with the project's repository behind its wall."),
         ("secrets", "list", list(), "The keys its program is handed, `VARIABLE=name`. Takes `secrets:use`."),
         ("signins", "list", list(), "What it draws its sign-in from, in order."),
+        (
+            "environment",
+            "text",
+            text(""),
+            "The project environment it works under. If empty, the one it was applied under.",
+        ),
         ("outlives", "text", text(""), "Whether its program goes on without the daemon: `on` or `off`."),
         ("web", "text", text(""), "Whether its program may use the web unasked: `on` or `off`."),
         (
@@ -124,8 +130,7 @@ pub fn settings() -> Vec<behaviour::Setting> {
 
 pub fn behaviour() -> Stands {
     let settings = one_of(settings(), "leave", &["", "finish", "now"]);
-    let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
-    let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
+    let settings = access_and_queue(settings);
     let settings = one_of(settings, "usual", &["on", "off"]);
     let settings = one_of(settings, "works", &["", "own", "asked"]);
     let mut meta = meta(NAME, VERSION, DESCRIPTION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
@@ -160,8 +165,18 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
         "commands": a("commands"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "works": a("works"), "channel": a("joins"),
-        "reports": a("reports"), "activates": a("activates"),
+        "reports": a("reports"), "environment": a("environment"), "activates": a("activates"),
     });
     steps.must("agent", "agent.ensure", with)?;
     Some(())
+}
+
+/// A role offers the same access and queue settings as an individual agent.
+pub(crate) fn access_and_queue(mut settings: Vec<behaviour::Setting>) -> Vec<behaviour::Setting> {
+    for name in ["wall", "outlives", "web", "steps"] {
+        settings = one_of(settings, name, &["", "on", "off"]);
+    }
+    let settings = one_of(settings, "git", &["", "off", "read", "commit", "write"]);
+    let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
+    one_of(settings, "order", &["", "oldest", "people_first", "cards_first"])
 }

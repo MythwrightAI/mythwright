@@ -72,7 +72,13 @@ the simulation, stopped at each point and restarted.
   the most of one name `agent.counted` brings up) with `least`, `most` and
   `beyond` of its field (`data.md`), so more is refused from every door in
   a sentence saying the most and that another row of the same role adds
-  to it. A row the fleet takes and then cannot arrange (a cell an agent's
+  to it. When a row is added or its `adapter` or `permission` changes,
+  the studio asks the agents whether the installed package accepts the
+  mode (`check_modes_with`). An unknown package leaves the choice open.
+  Other edits leave an old pair alone, even if the package has changed.
+  The rows a new project starts with are given as they ship, unchecked:
+  its person changes the ones their program cannot take.
+  A row the fleet takes and then cannot arrange (a cell an agent's
   slot refuses) fails the arrangement, which as an update goes back to
   what it was running, as does each role and agent it was bringing there:
   `std/fleet` says the row was not taken. A second change before it is
@@ -392,7 +398,8 @@ the simulation, stopped at each point and restarted.
   column. A round in hand was called off with its stage, and the new
   working stage takes each such card up again (`took`, `std/resumed`,
   `work.left`: in `doing`, taken from its column, row saying a round began
-  and nothing more), giving back the card's named pool place. It does so
+  and nothing more), giving back the card's named pool place, which is
+  free already: whoever asked for it was the stage stopped. It does so
   in the card's own turn (`resumed`, heard of `stage.resumed`), asking
   `work.left` again of the row as it is then: the stage's own first round
   may have taken a card before the look, and a card it has looks just so,
@@ -442,7 +449,7 @@ the simulation, stopped at each point and restarted.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 23, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
+- **Versions.** `std/working` 24, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
@@ -636,6 +643,10 @@ channel says what its agents are held to (`docs/working/channels.md`,
   project's branch while a card is out, beside a person's own commits.
   What happens when such a branch no longer merges is the review stage's
   (card 480).
+- Removing a card calls off its turns, including those queued by Stop.
+  The working stage (24) stops its round without clearing its worktree.
+  If the daemon stopped between removal and cancellation, the worker
+  checks the card before taking up the turn. Restoring a card starts no round.
 - A card somebody moves out of `doing` while its agent works has its round
   stopped where the row says `moved_away: stop` (the default): `away` in
   `std/working`, which no card turn holds up. What a move means is a block

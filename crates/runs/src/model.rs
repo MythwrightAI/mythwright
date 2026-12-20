@@ -320,6 +320,11 @@ pub enum TriggerScope {
     Fleet,
     /// Only events from this instance and its children.
     Own,
+    /// Only events from its tree: whatever was started under the same
+    /// root as this instance, itself and the root among them. A word that
+    /// passes between the parts of one thing somebody applied is taken
+    /// from those parts, and from nobody else who may say its topic.
+    Tree,
     /// Only events from the instance this one is attached to.
     Target,
 }

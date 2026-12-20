@@ -117,3 +117,32 @@ pub fn said(me: &Value) -> Option<String> {
     let until = me["elevation"]["until"].as_i64()?;
     Some(format!("elevated for {} more (`{} elevate --end` ends it)", left(until), brand::CLI))
 }
+
+pub async fn terminals(client: &Client, args: &Args) -> Result<(), String> {
+    match (args.word(1), args.word(2), args.word(3)) {
+        (None, None, None) => {
+            let result = client.get("/api/terminals").await?;
+            show(client, &result, || {
+                let rows: Vec<_> = list(&result["terminals"])
+                    .iter()
+                    .map(|s| {
+                        vec![
+                            text(s, "id").to_string(),
+                            text(s, "project").to_string(),
+                            text(s, "folder").to_string(),
+                        ]
+                    })
+                    .collect();
+                if rows.is_empty() { "No open terminals.".into() } else { table(&rows) }
+            });
+        }
+        (Some("close"), Some(id), None)
+            if id.starts_with("terminal_") && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') =>
+        {
+            let result = client.post(&format!("/api/terminals/{id}/close"), json!({})).await?;
+            show(client, &result, || format!("Closed {id}."));
+        }
+        _ => return Err(format!("Use `{} terminals [close <id>]`.", brand::CLI)),
+    }
+    Ok(())
+}

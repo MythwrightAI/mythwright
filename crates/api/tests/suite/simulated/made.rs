@@ -98,7 +98,7 @@ impl Scenario for Made {
             1 => {
                 let id = match crate::simulated::card_called(play, "Add a cart").await {
                     Some(card) => card["id"].as_str().unwrap().to_string(),
-                    None => crate::fleets::add(&play.rig, "Add a cart", &[]).await,
+                    None => crate::fleets::detailed(&play.rig, "Add a cart").await,
                 };
                 crate::simulated::put(play, &id, "backlog", "ready", None).await;
                 play.notes.insert("card", id);

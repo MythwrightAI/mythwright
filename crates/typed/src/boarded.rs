@@ -132,6 +132,7 @@ pub fn rules() -> Vec<Rule> {
         ),
         says("board.item.updated", kernel::became::NOW_SAID),
         says("board.item.updated.due", "changed its due date from {was} to {now}"),
+        says("board.item.updated.try", "changed where it can be tried from {was} to {now}"),
         says("board.item.removed", "{actor} took it away"),
         // What is said on the card itself: whatever anyone says, and what
         // an agent asked instead of guessing, which a lane says of its card.

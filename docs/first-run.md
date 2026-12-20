@@ -208,8 +208,9 @@ reply in a thread, and what you say on a card or a row, work the same way.
 
 ## 7. A card, taken by an agent
 
-Add a card to the project's **Board** and drag it to *ready*. The fleet
-opens a lane for it and hands it to a worker.
+Add a card to the project's **Board**, say in its details what is to be
+done, and drag it to *ready*. A card with no details is not let in there.
+The fleet opens a lane for it and hands it to a worker.
 
 ### Who does it
 
@@ -428,8 +429,8 @@ mw compare start workers --project shop --of std/lane-round --per item \
     --way careful --with careful.role=careful
 
 # 3. Cards, as you would add them anyway.
-mw board add shop "Sweep the floor" --status ready
-mw board add shop "Count the till" --status ready
+mw board add shop "Sweep the floor" --status ready --body "Before the shop opens."
+mw board add shop "Count the till" --status ready --body "After the shop closes."
 
 # 4. Side by side: how many cards each way was given, where each went and
 #    how long after, and what its agents' turns came to.
@@ -470,15 +471,22 @@ that takes several cards, a bug found while building it.
   with a line saying what it is for.
 - **Managing kinds**: the board's **Settings** (on its gear) lists them,
   makes others (**New type**), and edits or deletes one from its **⋯**.
-  Nothing is done differently for any kind.
+
+If you add a type called Epic, a new project's **Finish epics** row in
+`segments` moves an epic from Backlog to Done when its last part finishes.
+The bot leaves an epic alone if you moved it yourself or it has no parts.
+Adding a part or sending one back leaves the epic in Done.
+
+Clear `finish_parts` on that row to turn it off, or name another type to
+finish that way. The board counts a part as done in its last column.
 
 Here a card of kind Feature, three cards that are part of it, and the
 last waiting on the other two:
 
 ```sh
 mw board add shop "Open the shop" --field kind=Feature
-mw board add shop "The till" --field part_of=shop-1
-mw board add shop "The shelves" --field part_of=shop-1
+mw board add shop "The till" --body "Takes cash and cards." --field part_of=shop-1
+mw board add shop "The shelves" --body "Along the back wall." --field part_of=shop-1
 mw board add shop "The opening day" --field part_of=shop-1 --field after=shop-2,shop-3
 mw board parts shop-1                           # its parts, and how many are done
 mw board kinds shop                             # the board's kinds

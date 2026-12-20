@@ -214,7 +214,7 @@ async fn record_history(
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
     reads_history(&app, &who, &id).await?;
-    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
+    Ok(Json(json!({ "history": app.studio.record_history(&id).await? })))
 }
 
 /// What a record's field of words said before and after the change at the
@@ -501,7 +501,7 @@ async fn item_add(
 /// What a change to a card says by name beside a card's own fields
 /// (`studio::models::CARD`): how it is moved, and the fields its board
 /// declared beyond a card's own, given together.
-const MOVING: &[&str] = &["before", "note", "fields", "within", "give"];
+const MOVING: &[&str] = &["before", "note", "fields", "within", "give", "sent_back"];
 
 /// What a card cost, by round: each time it was worked and looked over,
 /// the agents' turns of it, what they say they took, and what was
@@ -585,7 +585,8 @@ async fn item_change(
             })?;
             // Why it is closed goes with the move to the last column, in its write (`typed::closing`).
             let closing = typed::closing::Closing::taken(&mut changes.more);
-            app.studio.board.may_move(&id, status, &who, Some(&actor), Some(&closing)).await?;
+            let with = (Some(&closing), &changes, give);
+            app.studio.board.may_move(&id, status, &who, Some(&actor), with).await?;
             Some((status, give, closing))
         }
         None => None,
@@ -594,7 +595,9 @@ async fn item_change(
     if let Some((status, give, closing)) = moving {
         // What is said as it is moved goes with the move (`note`); moved with a key, it is the key that moved it.
         let (before, note, closing) = (text(&body, "before"), text(&body, "note"), Some(&closing));
-        let moving = studio::board::Moving { before, note, give, closing };
+        // Sent back with the client's Send back (`sent_back`), it is said so and not as a move.
+        let did = (body.get("sent_back") == Some(&json!(true))).then_some(kernel::worded::SENT_BACK);
+        let moving = studio::board::Moving { before, note, give, did, closing };
         item = app.studio.board.move_said(&id, status, moving, &who, &actor).await?;
     }
     Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))
@@ -678,6 +681,7 @@ async fn item_remove(
         }
     }
     let removed = app.studio.board.remove(&id, &who).await?;
+    app.agents.card_removed(&id).await;
     let mut answer = crate::trash::moved(&app, removed.trash).await;
     answer["waited"] = json!(removed.waited);
     answer["unseen"] = json!(removed.unseen);

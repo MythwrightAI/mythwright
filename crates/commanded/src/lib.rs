@@ -66,6 +66,7 @@ pub mod shown;
 pub mod signins;
 pub mod spoken;
 pub mod stepped;
+pub mod storage;
 pub mod telemetried;
 pub mod themed;
 pub mod topics;

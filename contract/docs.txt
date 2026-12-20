@@ -372,10 +372,12 @@ page commands/signin.md
 page commands/site.md
 page commands/status.md
 page commands/stop.md
+page commands/storage.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
 page commands/telemetry.md
+page commands/terminals.md
 page commands/theme.md
 page commands/to.md
 page commands/tour.md
@@ -457,6 +459,10 @@ page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md
 page events/card.asked.md
+page events/card.branched.md
+page events/card.committed.md
+page events/card.failed.md
+page events/card.landed.md
 page events/card.left.md
 page events/card.routed.md
 page events/cards.measured.md
@@ -550,6 +556,7 @@ page events/grant.used.md
 page events/grant.withdrawn.md
 page events/handler.failed.md
 page events/handler.held.md
+page events/handler.paused.md
 page events/handler.runaway.md
 page events/hook.failed.md
 page events/identity.elevation.began.md
@@ -629,6 +636,8 @@ page events/part.vouched.md
 page events/part.waiting.md
 page events/pipeline.due.md
 page events/poll.failed.md
+page events/pool.freed.md
+page events/pool.refused.md
 page events/process.adopted.md
 page events/process.let_be.md
 page events/process.owing.md
@@ -743,6 +752,9 @@ page events/step.retrying.md
 page events/step.skipped.md
 page events/step.started.md
 page events/step.waiting.md
+page events/storage.counted.md
+page events/storage.failed.md
+page events/storage.set.md
 page events/system.across.md
 page events/system.comparison.added.md
 page events/system.comparison.ended.md
@@ -774,6 +786,8 @@ page events/system.stopping.md
 page events/system.unnamed.md
 page events/system.upgraded.md
 page events/system.views.md
+page events/terminal.closed.md
+page events/terminal.opened.md
 page events/theme.chosen.md
 page events/theme.gone.md
 page events/theme.kept.md
@@ -930,9 +944,11 @@ page help/signin.md
 page help/site.md
 page help/status.md
 page help/steps.md
+page help/storage.md
 page help/stores.md
 page help/table.md
 page help/template.md
+page help/terminals.md
 page help/theme.md
 page help/told.md
 page help/trash.md

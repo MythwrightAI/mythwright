@@ -668,6 +668,7 @@ impl Client {
         let method = match request.verb {
             catalogue::Verb::Get => Method::GET,
             catalogue::Verb::Post => Method::POST,
+            catalogue::Verb::Put => Method::PUT,
             catalogue::Verb::Patch => Method::PATCH,
             catalogue::Verb::Delete => Method::DELETE,
         };
@@ -687,6 +688,17 @@ impl Client {
     pub async fn post_granted(&self, path: &str, body: Value, grant: &str) -> Result<Value, String> {
         let request = self.http.post(format!("{}{path}", self.url)).header(GRANT, grant);
         self.answer(request.json(&body)).await
+    }
+
+    /// A POST whose successful answer may arrive one line at a time.
+    pub(crate) async fn post_stream(&self, form: &catalogue::Request) -> Result<reqwest::Response, String> {
+        let request = self.http.post(format!("{}{}", self.url, form.path)).json(&form.body);
+        let response = self.sent(request).await?;
+        let status = response.status();
+        if status.is_success() {
+            return Ok(response);
+        }
+        Err(self.refused(status, response.json().await.unwrap_or(Value::Null)).await)
     }
 
     /// Opens a long-lived response, such as the event stream.

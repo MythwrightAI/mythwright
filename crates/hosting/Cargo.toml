@@ -24,6 +24,7 @@ kernel = { workspace = true }
 received = { workspace = true }
 link = { workspace = true }
 journal = { workspace = true }
+people = { workspace = true }
 runner = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

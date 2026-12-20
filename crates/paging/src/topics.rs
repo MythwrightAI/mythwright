@@ -107,9 +107,9 @@ async fn join(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    client_of(&body)?;
+    let client = client_of(&body)?;
     let field = said(&body, "field").unwrap_or("body");
-    Ok(Json(keeper(&app).join(&app.live, &id, field, &who).await?))
+    Ok(Json(keeper(&app).join(&app.live, &id, (field, &client), &who).await?))
 }
 
 /// Steps of a document of a page, sent at the version the page has, with the sub-pages whose blocks they took out

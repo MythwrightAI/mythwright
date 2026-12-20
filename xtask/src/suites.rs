@@ -267,7 +267,15 @@ fn run(job: &Job, threads: usize, played_to: &Path, root: &Path) -> Result<Ran, 
 /// timings`. Every program is run whatever another came to, so that one
 /// run says everything that fails.
 pub fn run_all(repo: &Repo, programs: &[Program]) -> Outcome {
-    let room = sharing::room(clock::threads());
+    let mut processors = clock::threads();
+    if programs.iter().any(|program| WHOLE_PRODUCT.contains(&program.krate.as_str())) {
+        processors = sharing::product_threads(
+            processors,
+            std::env::var_os("RUST_TEST_THREADS").is_some(),
+            std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),
+        );
+    }
+    let room = sharing::room(processors);
     let (at_once, threads) = (room.at_once, room.threads);
     let jobs = jobs(programs, room);
     // The largest first, so that the small ones fill what room there is at

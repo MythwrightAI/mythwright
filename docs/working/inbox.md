@@ -741,7 +741,17 @@ member views. Channels themselves are in `docs/working/channels.md`.
   of the one there is now. A
   whole text saved by any other door (an agent's) is put together with the
   page's by that page's save, and what it came to is sent to the others as
-  steps. Who is here, and where their cursors and selections are, is said
+  steps. A page that joins is never handed a room whose text was written
+  over since with nobody left in it (card 1687): the room keeps what the
+  page was kept as when it last knew, and where that is no longer so, and
+  nobody was heard from for a minute, it is made afresh from what is kept.
+  A page that went without saying so (its browser closed at once) is
+  counted in it for that minute: what it would bring is waited for two
+  seconds (`BROUGHT_WITHIN_MS`), and then the room is made afresh. Steps sent before the rewrite
+  do not show that anyone is still there. Steps sent after the rewrite keep the room and its unsaved edits. A page
+  in a room made afresh joins it as any page does whose room is gone.
+  `pagerewritten.mjs` checks it.
+  Who is here, and where their cursors and selections are, is said
   as it changes and every `HERE_EVERY_MS` (`/live/here`,
   `topic.live.here`, passed on to readers of the topic alone, never kept):
   their faces at the head, each in a colour of the palette by who they are
@@ -2215,7 +2225,10 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   fail is `POST /api/inbox/<line>/parts/<n>/cards/<card>` as the presser:
   `board:write` first, then `kernel::parts::press` (still listed, a reason
   where asked for, and never an agent on a card it worked on or is assigned).
-  Fail moves the card with the reason (`Board::move_said`). Pass records
+  Fail moves the card with the reason (`Board::move_said`). One that stands where failed ones go already, or, of a
+  label's part, before that on its board, stays where it is: `card.failed` is written with the words
+  (`Board::fail`), which its history says, whoever asked may hear, and its agent is told next time it has the card
+  (`kernel::parts::discussed`). Pass records
   `card.approved` (a history line, not a comment) in the write that moves
   it to `pass_to` (`Board::move_approved`) or presses `pass_press`
   (`Board::press`), or alone where the part says neither
@@ -2223,6 +2236,21 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   was moved since the pass looked at it. Nothing is stored on the line.
   `card.approved` is described in `studio`'s `events.rs`; `card` is not in
   `RESERVED_TOPICS` because blueprints emit it.
+- What each card came to is worked out, never stored (`Cards::decided`, `kernel/src/parts/decided.rs`, with
+  cases) from its history since the line was told. A review's approval (`through`) counts only when followed
+  by a move to `pass_to`. Other approvals count at once.
+- A move from the original column to `fail_to` means failure, with the note saying why. A move to
+  `pass_to` means a pass. Other destinations decide nothing. A failure in place (`card.failed`) stands
+  until the card moves on.
+- The column the line found a card in is the part's. Of a label's part it is the one the card first left since
+  the line was told, or is in still; a card given the label later is the line's from then on (`was` and `now` of
+  `board.item.updated`).
+- Each card carries `decided` (`verdict`, `who`, `actor`, `ts`, `why`, `stands`) and `waits`; the part carries
+  `left`, and the answer `answered`, true once no card waits. A card brought back, or a line told again, keeps the
+  last verdict with `stands` false, and waits again.
+- Whoever draws it shows a switch between Pass and Fail, set to the verdict that stands. It may be set the other way
+  while `may` is true, which is whether the press is allowed. A fail is not set until its reason is said.
+- A history line is written after the move it is of, so a page reads the parts again on `collection.history`.
 - Three more kinds are read as the reader may read what each is of, saying why
   in place where not (`told::read`): `rows` (a project table's rows by id or
   cell value, chosen by `kernel::rows::read` as `rows.read` does, `saying`

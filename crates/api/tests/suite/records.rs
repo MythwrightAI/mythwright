@@ -86,6 +86,22 @@ async fn history(rig: &Rig, record: &'static str, lines: usize) -> Vec<String> {
 }
 
 #[tokio::test]
+async fn immediate_history_includes_every_edit_the_record_has_acknowledged() {
+    let rig = planned("local").await;
+    rig.send("/api/collections/shop/sprints/records", json!({ "fields": { "title": "November" } })).await;
+    let one = "/api/records/shop-sprints-1";
+    for size in 1..=50 {
+        let (status, changed) =
+            ask(&rig, Method::PATCH, one, Some(json!({ "fields": { "size": size } }))).await;
+        assert_eq!(status, StatusCode::OK, "{changed}");
+        let read = rig.read("/api/records/shop-sprints-1/history").await;
+        let lines = read["history"].as_array().unwrap();
+        assert_eq!(lines.len(), size + 1, "creation and {size} edits");
+        assert_eq!(lines[size]["data"]["now"]["size"], size);
+    }
+}
+
+#[tokio::test]
 async fn a_record_is_made_read_changed_and_taken_away_over_http_wherever_its_collection_is_kept() {
     for store in ["local", "files"] {
         let rig = planned(store).await;

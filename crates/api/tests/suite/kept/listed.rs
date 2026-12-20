@@ -316,9 +316,10 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/library.rs",
-        "journal.follow_every(journal.now(), \"collection.ensured,project.removed,project.moved\");",
+        "let mut declared = journal.follow_every(journal.now(), LIBRARY_CHANGES);",
         1,
-        "which libraries there are, and where: three topics, none a channel's, and nothing handed on",
+        "table and project changes tell the daemon which document and mockup folders to watch. \
+         It uses the project and store to refresh those watches and hands no event to anyone",
     ),
     (
         "crates/deployed/src/secrets.rs",

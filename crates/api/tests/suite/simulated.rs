@@ -434,6 +434,7 @@ fn left_in_review(usual: &Value) -> Value {
     let merged = |said: &str| {
         said.starts_with("Shop conductor moved it from review to done")
             || said == "it reached done"
+            || said.starts_with("it landed on ")
             || said.contains(" approved it")
     };
     let mut said: Vec<String> = usual["shop-1"]
@@ -543,7 +544,7 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@38").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@40").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
                     json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
@@ -565,7 +566,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet@38"
+                    && event.data["blueprint"] == "std/fleet@40"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }

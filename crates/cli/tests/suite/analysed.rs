@@ -8,7 +8,7 @@ use crate::Rig;
 async fn a_boards_activity_views_and_counts_are_said_from_the_terminal() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();
-    rig.run(&["board", "add", "shop", "A", "till"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "till", "--body", "What it is for."]).await.ok();
     rig.run(&["board", "add", "shop", "A", "bell"]).await.ok();
     rig.run(&["board", "move", "shop-1", "doing"]).await.ok();
     rig.run(&["record", "comment", "shop-2", "Brass", "or", "steel?"]).await.ok();

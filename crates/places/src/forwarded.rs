@@ -208,7 +208,10 @@ async fn moved(
 ) -> Result<Option<String>, ActionError> {
     let project = &it.project;
     // Where it is checked out, its worktree's files move with it.
-    let listed = it.does(project, &["worktree", "list", "--porcelain"]).await?;
+    let listed = it.worktrees().await?;
+    if !listed.ok() {
+        return Err(ActionError::new(listed.why()));
+    }
     let mut checked_out = None;
     let mut path = None;
     for line in listed.out.lines() {

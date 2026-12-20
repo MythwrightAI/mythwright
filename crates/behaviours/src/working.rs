@@ -30,7 +30,7 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "23";
+pub const VERSION: &str = "24";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -51,7 +51,7 @@ fn heard_by() -> Vec<Handler> {
         handler("added", "board.item.created", json!({ "project": project, "status": column })),
         handler("first", "instance.active", json!({})).own(),
         handler("staffed", "fleet.arranged", json!({ "project": project })),
-        handler("listening", "pool.listening", json!({ "pool": "${params.pool}" })),
+        handler("listening", "pool.listening", json!({ "pool": "${params.pool}" })).tree(),
         handler("took", "instance.active", json!({})).own(),
         handler("begun", "stage.due", json!({ "project": project, "stage": column })),
         handler("pressed", "board.item.pressed", json!({ "project": project, "status": column })),
@@ -63,7 +63,12 @@ fn heard_by() -> Vec<Handler> {
         ),
         handler("tidying", "stage.tidy", json!({ "project": project })),
         handler("unboarded", "board.item.removed", json!({ "project": project })),
-        handler("go", "pool.granted", json!({ "pool": "${params.pool}" })).by("${event.data.as}"),
+        // A place is given by the stage's pool, or by the stage itself where it has none: both of its tree,
+        // and nobody else's word that one was given is taken (card 1645).
+        handler("go", "pool.granted", json!({ "pool": "${params.pool}" })).tree().by("${event.data.as}"),
+        // A card's name the stage was refused, another having asked for it first, is free again: told by its
+        // pool, to the stage that was refused it alone (card 1645).
+        handler("freed", "pool.freed", json!({ "pool": "${params.pool}" })).tree().by("${event.data.as}"),
         handler("once_more", "stage.again", json!({ "project": project, "stage": column }))
             .by("${event.data.card}"),
         handler("resumed", "stage.resumed", json!({ "project": project, "stage": column }))
@@ -94,24 +99,14 @@ pub fn behaviour() -> Stands {
     Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
-/// The same under the versions before: before what a card's worker asks
-/// or reports for a person went where its row and the card say (18),
-/// before a stage was a rule of the bot's that gives each card it takes to
-/// an agent and may be paused or moved on by hand (19), before a card
-/// left said whose words its why is (20), and before a card moved away
-/// stopped its round only where that round was begun before the move, and
-/// kept that only where the card was as it read it (21), and before a card
-/// it is not for passed through (22). A stage begun
-/// under any of them goes on, with what it keeps, under what it is now:
-/// what its row says nothing of is what it always did, and what it does
-/// that it did not is to say whom a card is given to and whose words a card
-/// left is, and to leave a round begun since a move be.
+/// Until 24 removal only prompted a look at what was waiting.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21", "22"]
+    ["18", "19", "20", "21", "22", "23"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
             was.meta.version = version.into();
+            was.next = |view| decide(view, false);
             was
         })
         .collect()
@@ -119,6 +114,10 @@ pub fn was() -> Vec<Stands> {
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+fn decide(view: &View, stop_removed: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
@@ -134,9 +133,11 @@ pub fn next(view: &View) -> Value {
         "listening" => listening(&mut steps),
         "took" => took(&mut steps),
         "begun" => begun(&mut steps),
+        "freed" => freed(&mut steps),
         "pressed" => pressed(&mut steps),
         "cleared" => cleared(&mut steps),
         "unmerged" => unmerged(&mut steps),
+        "unboarded" if stop_removed => stop_round(&mut steps).and_then(|_| tidying(&mut steps)),
         "tidying" | "unboarded" => tidying(&mut steps),
         "go" => go(&mut steps),
         "once_more" => once_more(&mut steps),
@@ -316,9 +317,25 @@ fn took(steps: &mut Steps) -> Option<()> {
 /// A card here is due what the stage does with one: its turn is asked
 /// for, it waits on others or for something to be pressed, or nothing.
 fn begun(steps: &mut Steps) -> Option<()> {
+    let id = card_said(steps, "/data/card");
+    due(steps, id)
+}
+
+/// A card's name its pool refused this stage, another having asked for it
+/// first, is free again: the card is due as it was, and asks once more.
+/// Told to another stage, it is that one's.
+fn freed(steps: &mut Steps) -> Option<()> {
+    if *heard(steps, "/data/to") != own(steps) {
+        return Some(());
+    }
+    let id = card_said(steps, "/data/as");
+    due(steps, id)
+}
+
+/// What a stage does with a card due here (`id`).
+fn due(steps: &mut Steps, id: String) -> Option<()> {
     // A card the stage is not for passes through, whoever is in its role.
     let (project, column, pool) = (steps.text("project"), row_text(steps, "column"), steps.text("pool"));
-    let id = card_said(steps, "/data/card");
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if card.text_or("/status", "") == column
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "hands_to"))?
@@ -368,10 +385,16 @@ fn begun(steps: &mut Steps) -> Option<()> {
     if came == "turn" && pool.is_empty() && !behind {
         let granted = json!({
             "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
+            "for": own(steps),
         });
         steps.must("at_once", "emit", granted)?;
     }
     Some(())
+}
+
+/// This stage's own instance: whom a place it is given is for.
+fn own(steps: &Steps) -> Value {
+    steps.view.instance.get("id").cloned().unwrap_or(Value::Null)
 }
 
 /// Whether the card waits behind one worked from here that is not merged
@@ -454,7 +477,10 @@ fn tidying(steps: &mut Steps) -> Option<()> {
 /// what its ending comes to is done here.
 fn go(steps: &mut Steps) -> Option<()> {
     let id = card_said(steps, "/data/as");
-    if id.is_empty() {
+    // A place given to another, which asked by this card's name, is not the stage's to take (card 1645): a grant
+    // that says nobody is from a pool kept from before it kept who asked, and taken as it was.
+    let given_to = heard(steps, "/data/for");
+    if id.is_empty() || (!given_to.is_null() && *given_to != own(steps)) {
         return Some(());
     }
     let (project, column, pool, channel) =
@@ -785,6 +811,7 @@ fn once_more(steps: &mut Steps) -> Option<()> {
     if pool.is_empty() {
         let granted = json!({
             "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
+            "for": own(steps),
         });
         steps.must("at_once", "emit", granted)?;
         return Some(());
@@ -908,12 +935,19 @@ fn away(steps: &mut Steps) -> Option<()> {
     Some(())
 }
 
+/// Removal ends the round just as Done does, but leaves the branch and worktree alone.
+fn stop_round(steps: &mut Steps) -> Option<()> {
+    let id = card_said(steps, "/data/id");
+    steps.must("over", "stop", json!({ "instance": format!("round-{id}"), "missing_ok": true }))?;
+    Some(())
+}
+
 /// A card that was worked from here is done: a round that still has it is
 /// ended, and its place is to be tidied away, but where a person passed it
 /// from a column whose stage merges what is passed by hand.
 fn done(steps: &mut Steps) -> Option<()> {
+    stop_round(steps)?;
     let id = card_said(steps, "/data/id");
-    steps.must("over", "stop", json!({ "instance": format!("round-{id}"), "missing_ok": true }))?;
     let from = heard(steps, "/data/from");
     let by_hand = steps.about("merged_by_hand").as_array().is_some_and(|all| all.contains(from));
     if !heard(steps, "/data/through").is_null() || !by_hand {

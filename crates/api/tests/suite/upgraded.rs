@@ -50,12 +50,16 @@ fn laid(data: &Path, dir: &Path) {
         .status()
         .unwrap();
     assert!(cloned.success(), "the project's repository is made from what it held");
+    crate::lanes::committer(&shop);
     // And each card's place where its work was, on its branch, as the
     // program from before left it; nothing of where it came from.
     let git = |args: &[&str]| {
         let done = crate::lanes::asking(&shop).args(args).status().unwrap();
         assert!(done.success(), "git {args:?}");
     };
+    // The bundle carries no committer identity for the merges still in hand.
+    git(&["config", "user.name", "Ada"]);
+    git(&["config", "user.email", "ada@example.invalid"]);
     for card in ["shop-2", "shop-3", "shop-4"] {
         let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
         git(&["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);
@@ -150,12 +154,12 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     }
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
-        ("std/arrangement@23", 1),
-        ("std/board@26", 1),
+        ("std/arrangement@24", 1),
+        ("std/board@28", 1),
         ("std/cards@9", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
-        ("std/fleet@38", 1),
+        ("std/fleet@40", 1),
         ("std/lane-round@18", 2),
         ("std/pool@10", 2),
         ("std/review@14", 1),
@@ -164,7 +168,7 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/told@8", 1),
         ("std/turn@11", 2),
         ("std/work@13", 2),
-        ("std/working@23", 1),
+        ("std/working@24", 1),
     ]
     .into_iter()
     .map(|(name, count)| (name.to_string(), count))
@@ -823,7 +827,7 @@ async fn say_in(rig: &Rig, channel: &str, body: &str) {
 /// Rewrites what the instance called `key` keeps in the stopped factory's journals: `edit`, an SQL `SET` of the
 /// `instances` table. How many it changed.
 #[cfg(unix)]
-fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
+pub(crate) fn left_as(rig: &Rig, key: &str, edit: &str) -> usize {
     let mut left = 0;
     let data = rig.config.data_dir.clone();
     for db in [data.join("journal.db"), data.join("journals/shop.db")].iter().filter(|db| db.exists()) {

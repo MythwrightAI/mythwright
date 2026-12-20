@@ -517,10 +517,14 @@ channel`).
 What a blueprint told may show more beside its words, as its parts:
 addresses, and a board's cards in one column or with one label.
 `{cli} inbox parts <line>` lists them, each card with the last thing said
-on it. `inbox pass` and `inbox fail` pass or fail one of those cards: a
-card failed goes where its part says (`ready` unless it says), with why
-as what was said as it was moved, which its agent is told when it next
-has it; one passed goes where its part says, or stays and that it passed
+on it, and how many are left to decide. A card passed or failed since the
+line was told says so, with by whom and why, whether it was decided here,
+on the card or by moving it; one brought back is to be decided again.
+`inbox pass` and `inbox fail` pass or fail one of those cards: a
+failed card goes where its part says (`ready` by default). It stays if
+already there, or if listed by label and earlier on the board. Either
+way its history says why, and its agent is told next time it has the
+card. A passed card goes where its part says, or stays and that it passed
 is said on it. It takes changing the board, and an agent does not pass
 or fail its own work.
 

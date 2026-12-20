@@ -71,6 +71,7 @@ pub mod sought;
 pub mod spent;
 pub mod spoken;
 pub mod stamped;
+pub mod storage;
 pub mod talked;
 pub mod text;
 pub mod topics;

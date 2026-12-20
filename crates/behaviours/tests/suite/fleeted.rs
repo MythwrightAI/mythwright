@@ -147,14 +147,14 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "26", false),
+        ("std/board", "28", false),
         ("std/cards", "9", true),
-        ("std/fleet", "38", false),
-        ("std/arrangement", "23", false),
+        ("std/fleet", "40", false),
+        ("std/arrangement", "24", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "4", false),
+        ("std/project", "6", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -174,7 +174,12 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/fleet", "35"),
         ("std/fleet", "36"),
         ("std/fleet", "37"),
+        ("std/fleet", "38"),
+        ("std/fleet", "39"),
+        ("std/project", "5"),
+        ("std/project", "4"),
         ("std/arrangement", "22"),
+        ("std/arrangement", "23"),
     ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
@@ -391,7 +396,10 @@ fn an_agent_is_brought_in_with_its_slots_settings_or_leaves_as_it_is_told() {
 #[test]
 fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_stage_and_says_so() {
     let agents = json!({
-        "rows": [{ "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "" }],
+        "rows": [{
+            "id": "shop-agents-1", "role": "worker", "known": "worker", "brings": 1, "told": "You work.", "also": "",
+            "on_stop": "hand-on", "order": "cards-first", "signins": ["paid", "key"], "environment": "dev",
+        }],
         "again": [], "gone": ["shop-agents-9"], "sum": 1, "ids": ["shop-agents-1"],
         "gathered": { "planning": [] },
     });
@@ -425,6 +433,11 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
     assert_eq!(played[4].1["with"]["name"], "shop-worker");
     assert_eq!(played[4].1["with"]["instructions"], "You work.\n\n\n");
     assert_eq!(played[4].1["with"]["reports"], "ch-1");
+    let role = &played[4].1["with"];
+    assert_eq!(role["on_stop"], "hand_on");
+    assert_eq!(role["order"], "cards_first");
+    assert_eq!(role["signins"], json!(["paid", "key"]));
+    assert_eq!(role["environment"], "dev");
     assert_eq!(
         played[7].1["with"],
         json!({ "name": "shop/ready", "project": "shop", "limit": 1, "order": "first" })
@@ -433,6 +446,53 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
     assert_eq!(played[10].1["blueprint"], "std/working");
     assert_eq!(played[10].1["as"], "working-shop-stages-1");
     assert_eq!(end["said"]["working"], json!(["worker"]));
+}
+
+#[test]
+fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_to_leave_its_gate_out() {
+    let asks = behaviours::tables::first_segments();
+    let rows = |of: &Value| {
+        let rows = of.as_array().unwrap().iter();
+        rows.map(|row| row["title"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>()
+    };
+    // What the fleet is handed, whether it was up before, how many rows `segments` has and which, and the rows laid.
+    let gate = json!({ "id": "shop-segments-1", "title": "Lint", "stage": "work" });
+    let cases = [
+        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details", "Finish epics"]),
+        (
+            json!({ "segments": asks, "tests": "cargo test" }),
+            false,
+            0,
+            json!([]),
+            vec!["Details", "Finish epics", "Tests"],
+        ),
+        // Applied again, what was taken away is not laid again, and what is there stands.
+        (json!({ "segments": asks }), true, 0, json!([]), vec![]),
+        (json!({ "segments": asks }), false, 1, json!([gate]), vec![]),
+        // Naming its tests later, the gate is laid beside a row of no stage, and never over a stage's own.
+        (json!({ "segments": asks, "tests": "cargo test" }), true, 1, asks.clone(), vec!["Tests"]),
+        (json!({ "segments": asks, "tests": "cargo test" }), true, 1, json!([gate]), vec![]),
+    ];
+    for (over, seeded, records, there, laid) in cases {
+        let gives = [
+            ("check", json!({ "ok": true })),
+            ("segments", json!({ "records": records })),
+            ("laid", json!({ "rows": there })),
+        ];
+        let mut asked = asked("std/fleet", "", Value::Null).kept(json!({ "seeded": seeded }));
+        asked.over = over.clone();
+        let (played, _) = asked.played(&gives);
+        let given: Vec<String> = played
+            .iter()
+            .filter(|(key, with)| key.ends_with("rows.start") && with["collection"] == "segments")
+            .flat_map(|(_, with)| rows(&with["rows"]))
+            .collect();
+        assert_eq!(given, laid, "{over} over {there}");
+    }
+    // A project set up as the usual hands its fleet that row.
+    let usual = behaviours::project::rows();
+    let fleet = usual.as_array().unwrap().iter().find(|row| row["name"] == "fleet").unwrap();
+    assert_eq!(fleet["with"]["segments"], asks);
 }
 
 #[test]
@@ -670,4 +730,119 @@ fn a_setting_its_text_held_to_a_few_values_is_held_to_them() {
     assert_eq!(choices("std/agent", "leave"), [json!(""), json!("finish"), json!("now")]);
     assert_eq!(choices("std/pool", "order").len(), 3);
     assert_eq!(choices("std/fleet", "planned"), [json!("backlog"), json!("ready")]);
+}
+
+#[test]
+fn a_place_said_to_be_given_back_by_no_instance_is_not_heard_as_an_ask_by_none_never_was() {
+    // Said from outside, which no instance said, by whoever may say the topic: one topic over from what a stage
+    // takes as a place given (card 1645), it would free a card's place and give it to the next.
+    let held =
+        json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "owners": { "key:shop-1": "elsewhere" } });
+    let nobody =
+        json!({ "topic": "pool.released", "data": { "pool": "shop/ready", "as": "shop-1" }, "source": {} });
+    assert_eq!(asked("std/pool", "released", nobody).kept(held.clone()).decides(), ["end on"]);
+    // Said by an instance, it is worked out by `pool.turn`, which is handed who said it and who asked for each.
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(held).played(&[]);
+    assert_eq!(played[0].0, "turn pool.turn");
+    assert_eq!(
+        (&played[0].1["gives_back"], &played[0].1["gives_back_as"]),
+        (&json!("elsewhere"), &json!("shop-1"))
+    );
+    assert_eq!(played[0].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+}
+
+#[test]
+fn a_pool_keeps_who_asked_for_each_name_and_says_in_each_place_it_gives_whose_it_is() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "elsewhere" },
+        "granted": [{ "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" }],
+    });
+    let (played, _) = asked("std/pool", "asked", heard.clone()).played(&[("turn", turned.clone())]);
+    assert_eq!(played[0].1["owners"], json!({}), "what it keeps before anything is kept");
+    assert_eq!(played[1].1["owners"], json!({ "key:shop-1": "elsewhere" }));
+    let telling = asked("std/pool", "asked", heard)
+        .done(vec![ended("turn", "pool.turn", turned), ended("kept", "set", json!({}))]);
+    let said = said_for_each(&telling.answer(), "granted");
+    assert_eq!(
+        said[0],
+        json!({ "topic": "pool.granted", "pool": "shop/ready", "to": "key:shop-1", "as": "shop-1", "waited": false, "for": "elsewhere" })
+    );
+}
+
+#[test]
+fn a_pool_kept_from_before_it_kept_who_asked_hands_pool_turn_nobody_for_its_names() {
+    // A pool begun before it kept who asked for each name keeps none: `pool.turn` takes a name nobody is known
+    // to have asked for as it did, until its place has been given back.
+    let before = json!({ "held": ["key:shop-1"], "waiting": ["key:shop-2"], "abouts": {}, "priorities": {} });
+    let by = event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }));
+    let (played, _) = asked("std/pool", "released", by).kept(before).played(&[]);
+    assert_eq!(played[0].1["owners"], json!({}));
+    assert_eq!(played[0].1["held"], json!(["key:shop-1"]));
+}
+
+#[test]
+fn a_pool_hears_that_whoever_asked_for_a_name_it_keeps_has_ended() {
+    // What asked by a name is gone: the place the name holds is free, and nothing else would give it back.
+    let gone = event("instance.finished", json!({}));
+    let owned = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+    assert_eq!(asked("std/pool", "ended", gone.clone()).kept(owned).decides(), ["turn pool.turn"]);
+    let others = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "another" } });
+    assert_eq!(asked("std/pool", "ended", gone).kept(others).decides(), ["end on"]);
+}
+
+#[test]
+fn an_ask_for_a_name_another_holds_is_said_refused_to_whoever_asked_naming_who_holds_it() {
+    let heard = event("pool.asked", json!({ "pool": "shop/ready", "as": "shop-1", "about": "shop-1" }));
+    let turned = json!({
+        "held": ["key:shop-1"], "waiting": [], "abouts": {}, "priorities": {},
+        "owners": { "key:shop-1": "apart" }, "refused": { "key:shop-1": ["elsewhere"] },
+        "turned_down": { "to": "elsewhere", "as": "shop-1", "held_by": "apart" },
+    });
+    let (played, _) = asked("std/pool", "asked", heard).played(&[("turn", turned)]);
+    assert_eq!(keys(&played), ["turn pool.turn", "kept set", "turned_down emit"]);
+    assert_eq!(played[1].1["refused"], json!({ "key:shop-1": ["elsewhere"] }));
+    assert_eq!(
+        played[2].1,
+        json!({ "topic": "pool.refused", "pool": "shop/ready", "to": "elsewhere", "as": "shop-1", "held_by": "apart" })
+    );
+}
+
+#[test]
+fn a_name_freed_is_said_to_each_that_was_refused_it_and_to_nobody_else() {
+    // Freed by whoever held it giving it back while it stands, or by its ending: either way each refused it
+    // is told once, and asks again itself; nothing is handed to it.
+    let freed = json!({ "held": [], "freed": [{ "to": "stage", "as": "shop-1" }] });
+    for (by, heard) in [
+        ("released", event("pool.released", json!({ "pool": "shop/ready", "as": "shop-1" }))),
+        ("ended", event("instance.finished", json!({}))),
+    ] {
+        let kept = json!({ "held": ["key:shop-1"], "owners": { "key:shop-1": "elsewhere" } });
+        let (played, _) =
+            asked("std/pool", by, heard.clone()).kept(kept.clone()).played(&[("turn", freed.clone())]);
+        assert_eq!(keys(&played), ["turn pool.turn", "kept set", "freed emit"], "{by}");
+        let telling = asked("std/pool", by, heard)
+            .kept(kept)
+            .done(vec![ended("turn", "pool.turn", freed.clone()), ended("kept", "set", json!({}))]);
+        let said = said_for_each(&telling.answer(), "freed");
+        assert_eq!(
+            said,
+            [json!({ "topic": "pool.freed", "pool": "shop/ready", "to": "stage", "as": "shop-1" })]
+        );
+    }
+}
+
+#[test]
+fn a_stage_carries_its_segments_without_the_boards_rule_for_finishing_parents() {
+    let stages = json!({ "rows": [{ "id": "work", "runs": "std/working", "column": "ready" }] });
+    let segments = json!({ "rows": [
+        { "stage": "", "finish_parts": "Epic" },
+        { "stage": "work", "finish_parts": "", "does": "std/tests" }
+    ] });
+    let (played, _) =
+        asked("std/arrangement", "", Value::Null).played(&[("stages", stages), ("segments", segments)]);
+    let (_, stage) = played.iter().find(|(key, _)| key == "staged-0 start").unwrap();
+    assert_eq!(stage["with"]["segments"], json!([{ "stage": "work", "does": "std/tests" }]));
 }

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::fleets::{add, card, given, rig, says, shop};
 use crate::lanes::{history, history_with, move_card, moved};
+use crate::reviewed::{TOLD, line, press};
 
 /// The fleet's two stages, where the one that reviews sends a card that
 /// did not pass back to the column the other works from.
@@ -119,7 +120,7 @@ async fn give(rig: &Rig, id: &str, column: &str, give: u64, note: Option<&str>) 
 }
 
 #[tokio::test]
-async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_given_one_more_round_is_worked_again_with_what_its_reviewer_said()
+async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_sent_back_once_more_by_a_person_is_worked_again_with_exactly_their_words()
  {
     let (rig, at) = rig().await;
     shop(&rig, json!({ "rounds": 1 })).await;
@@ -135,8 +136,7 @@ async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_given_one_mor
     let moved = give(&rig, &id, "doing", 1, Some("Check the empty cart first.")).await;
     assert_eq!(moved["given"], 1, "{moved}");
 
-    // It is worked again, told what they said and what its reviewer last
-    // said; looked at once more, where it would have been left at once;
+    // It is worked again, told what they said and that alone; looked at once more, where it would have been left at once;
     // sent back once more and then left, its one round spent.
     let its = id.clone();
     let again =
@@ -147,7 +147,7 @@ async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_given_one_mor
     assert!(
         worked[2].starts_with("This card was sent back, for you to take up again")
             && worked[2].contains("Check the empty cart first.")
-            && worked[2].contains("shop-reviewer-1: The total is wrong."),
+            && !worked[2].contains("The total is wrong."),
         "{}",
         worked[2]
     );
@@ -157,7 +157,7 @@ async fn a_card_left_after_being_sent_back_as_often_as_allowed_and_given_one_mor
         (&is["status"], &is["more"]["rounds"], &is["given"]),
         (&json!("review"), &json!(2), &json!(1))
     );
-    let line = "Ada moved it from review to doing, saying: Check the empty cart first.\n\nWhen it was last sent back: shop-reviewer-1: The total is wrong., giving it more rounds: 1";
+    let line = "Ada moved it from review to doing with 1 more round, saying: Check the empty cart first.";
     history(&rig, &id, line).await;
 }
 
@@ -201,4 +201,108 @@ async fn a_card_given_one_more_round_by_a_move_the_daemon_stopped_after_is_worke
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2);
     let is = card(&rig, &id).await;
     assert_eq!((&is["more"]["rounds"], &is["given"]), (&json!(2), &json!(1)));
+}
+
+#[tokio::test]
+async fn a_card_out_of_rounds_failed_by_a_person_in_a_message_is_worked_again_with_exactly_their_words_and_an_agents_fail_gives_no_round()
+ {
+    // Card 1696: failed as it was, a card sent back as often as its stage allows was left for a person again at once.
+    let (rig, at) = rig().await;
+    shop(&rig, json!({ "rounds": 1 })).await;
+    says(&at, "shop-reviewer-1", "The total is wrong.", "send_back");
+    let invited = rig.send("/api/agent/invite", json!({ "name": "scout", "template": "helper" })).await;
+    let body = json!({ "invitation": invited["invitation"] });
+    let (_, joined) = rig.call(reqwest::Method::POST, "/api/agent/join", None, Some(body)).await;
+    let scout = joined["token"].as_str().expect("an agent that joined").to_string();
+
+    let id = add(&rig, "Add a cart", &[]).await;
+    let labelled = json!({ "labels": ["told"] });
+    let path = format!("/api/board/items/{id}");
+    rig.call(reqwest::Method::PATCH, &path, Some(&rig.token), Some(labelled)).await;
+    move_card(&rig, &id, "ready", None).await;
+    let its = id.clone();
+    let left = rig.event("card.left", move |event| event.data["card"] == its.as_str()).await;
+    assert_eq!(left.data["rounds"], 1, "{left:?}");
+
+    let parts = json!([{ "kind": "cards", "project": "shop", "label": "told", "fail_to": "doing" }]);
+    let params = json!({ "to": ["applier", "agent:scout"], "parts": parts });
+    let body = json!({ "source": TOLD, "project": "shop", "key": "told", "params": params, "wait": true });
+    let applied = rig.send("/api/apply", body).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+
+    // By an agent: it goes back given nothing, is worked, and is left again at once, its reviewer not asked.
+    let theirs = line(&rig, &scout).await;
+    let (status, said) = press(&rig, &scout, &theirs, 1, &id, "fail", "Count it again.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{said}");
+    assert!(said.contains(r#""given":0"#), "{said}");
+    let its = id.clone();
+    let again =
+        rig.event("card.left", move |event| event.seq > left.seq && event.data["card"] == its.as_str()).await;
+    assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "looked at no more: {again:?}");
+    assert_eq!(card(&rig, &id).await["given"], json!(0));
+
+    // By a person: given what it has not got, worked again told their words alone, and looked at once more.
+    let before = given(&rig, "shop-worker-1").await.len();
+    let mine = line(&rig, &rig.token).await;
+    let (status, said) = press(&rig, &rig.token, &mine, 1, &id, "fail", "The empty cart says nothing.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{said}");
+    assert!(said.contains(r#""given":2"#), "what it lacks, sent back past its limit by the agent: {said}");
+    let its = id.clone();
+    rig.event("card.left", move |event| event.seq > again.seq && event.data["card"] == its.as_str()).await;
+    assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "looked at once more");
+    let worked = given(&rig, "shop-worker-1").await;
+    assert!(
+        worked[before].starts_with("This card was sent back, for you to take up again")
+            && worked[before].contains("The empty cart says nothing.")
+            && !worked[before].contains("The total is wrong.")
+            && !worked[before].contains("Count it again."),
+        "{}",
+        worked[before]
+    );
+}
+
+#[tokio::test]
+async fn a_card_approved_or_sent_back_by_a_person_where_a_stage_reviews_says_so_in_one_line_and_not_that_they_moved_it()
+ {
+    let (rig, _) = rig().await;
+    // Nobody reviews: a worked card waits in review for a person.
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    let reviewed = moved(&rig, &id, "review", 0).await;
+    let body = json!({ "status": "doing", "note": "The total is wrong.", "sent_back": true });
+    let path = format!("/api/board/items/{id}");
+    rig.call(reqwest::Method::PATCH, &path, Some(&rig.token), Some(body)).await;
+    history(&rig, &id, "Ada sent it back to doing, saying: The total is wrong.").await;
+    moved(&rig, &id, "review", reviewed).await;
+
+    let done = rig.send(&format!("{path}/approve"), json!({})).await;
+    assert_eq!((&done["did"]["moved"], &done["card"]["status"]), (&json!("done"), &json!("done")), "{done}");
+    history(&rig, &id, "Ada approved it, and it went to done").await;
+    // Both events are kept, the approval and the move, and neither says that she moved it.
+    let kept = rig.read(&format!("/api/records/{id}/history")).await;
+    let kept = kept["history"].as_array().unwrap();
+    assert!(kept.iter().any(|line| line["topic"] == "card.approved"), "{kept:?}");
+    assert!(
+        !kept.iter().any(|line| line["said"].as_str().unwrap().starts_with("Ada moved it from review")),
+        "{kept:?}"
+    );
+}
+
+#[tokio::test]
+async fn an_agent_cannot_give_extra_rounds_with_a_board_move() {
+    let (rig, _) = rig().await;
+    shop(&rig, json!({ "reviewers": 0 })).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let agent = crate::outsideworkers::joined(&rig, "scout").await;
+    let path = format!("/api/board/items/{id}");
+    let body = json!({"status":"review", "give":"1", "title":"Changed"});
+    let (status, answer) = rig.call(reqwest::Method::PATCH, &path, Some(&agent), Some(body)).await;
+    assert_eq!(status, reqwest::StatusCode::FORBIDDEN, "{answer}");
+    let unchanged = card(&rig, &id).await;
+    assert_eq!(unchanged["title"], "Add a cart");
+    assert_eq!(unchanged["status"], "draft");
+    let body = json!({"status":"review", "give":0});
+    let (status, answer) = rig.call(reqwest::Method::PATCH, &path, Some(&agent), Some(body)).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
 }

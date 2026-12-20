@@ -19,9 +19,10 @@ pub const MOST_NAME: usize = 80;
 pub const SETTING_KINDS: &[&str] = &["text", "number", "flag", "list", "table", "any"];
 
 /// Whose events what it hears may be: its own project's (where nothing
-/// is said), every project's, its own and its children's, or those of
-/// what it is attached to.
-pub const SCOPES: &[&str] = &["project", "fleet", "own", "target"];
+/// is said), every project's, its own and its children's, those of
+/// what it is attached to, or those of its tree: whatever was started
+/// under the same root as it was.
+pub const SCOPES: &[&str] = &["project", "fleet", "own", "target", "tree"];
 
 /// What a meta may say.
 const FIELDS: &[&str] = &[
@@ -282,6 +283,13 @@ fn hears(value: &Value) -> Result<Value, String> {
         }
     };
     let outside = value.get("outside").and_then(Value::as_bool).unwrap_or(false);
+    // Nothing outside is of its tree: said both, it would hear nothing, and say so to nobody.
+    if outside && scope == Some("tree") {
+        return Err(format!(
+            "what it hears of `{on}` is said from outside (`outside: true`) and heard only of its own tree \
+             (`scope: tree`), and nothing said from outside is of its tree: say one of the two"
+        ));
+    }
     // What its handler is called, where it says (a text's handler's name).
     let name = match value.get("name") {
         None | Some(Value::Null) => None,

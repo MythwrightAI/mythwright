@@ -459,7 +459,7 @@ agent:                      # optional: a package brings an agent, actions, blue
     key: EXAMPLE_API_KEY    # the variable it reads a key from
     limit: { ... }          # how a limit shows
 
-  retry:                    # optional: a turn that met a file of its own being written
+  retry:                    # optional: when to try a turn once more
     files: [".example.json"] # the files it reads as it starts
     says: ["is empty"]      # what it says of one it could not read
 
@@ -882,14 +882,18 @@ value is never put in an argument, and no expression of a manifest can
 read one. The variable names must not be the application's own (`PATH`,
 and names beginning `MW_` or `FACTORY_`).
 
-### `retry`: a turn that met a file of its own being written
+### `retry`: when to try a turn once more
 
 A program reads its sign-in and settings from files as it starts. The
 person's own copy of it may be rewriting one at that moment, and the turn
 ends at once, though nothing is wrong a second later. `retry` says what
 such a failure looks like.
 
-A turn that fails so is tried once more after a moment. That is said on
+Two agents can also try to renew a shared sign-in at the same time, even
+well into a turn. The one that fails can read the renewed sign-in on a
+fresh start. If renewal fails again, the error asks a person to sign in again.
+
+Either failure gets one more try after a moment. That is said on
 the turn (`agent.turn.again`) and in the history of the card its
 conversation is about. One that fails the same way again is left as any
 failure is.
@@ -899,7 +903,8 @@ agent:
   retry:
     files: [".example.json", ".example/settings.json"]
     says: ["is empty", "unexpected end of json"]
-    within: 10s                   # optional: how soon it must have ended (10s)
+    renewal: ["could not renew the shared sign-in"]
+    within: 10s                   # optional: how soon a file error must occur (10s)
     after: 2s                     # optional: how long it waits first (2s)
 ```
 
@@ -907,13 +912,14 @@ agent:
 |---|---|
 | `files` | The program's own files it reads as it starts, as it names them when one could not be read. |
 | `says` | What the program says of a file it could not read: any of them, in any case. |
-| `within` | A turn whose program ended later than this after it was started is not one of these. |
+| `renewal` | What the program says when it cannot renew the sign-in, in any case. |
+| `within` | How soon after startup a file error must occur. |
 | `after` | How long it waits before the turn is tried again. |
 
-A failure is one of these where the turn's error, or what the program
-printed on standard error, names one of `files` and says one of `says`,
-and the program ended within `within`. Nothing else is tried again. A
-package that says nothing has no turn tried again.
+Give `files` and `says` together, or `renewal` alone, or both rules.
+The turn's error and standard error are searched for a filename and one
+of the phrases in `says` within the startup window, or a phrase in
+`renewal` at any time. A package without `retry` gets no such retry.
 
 ### `wall`: what its program needs behind a wall
 

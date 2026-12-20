@@ -66,14 +66,14 @@ var meta = {
   version: 1,
   description: "A table's rows studied as flashcards: a row graded is given the day it is next due, by SM-2.",
   takes: [
-    { name: "project", kind: "text", says: "The project whose table it is." },
-    { name: "table", kind: "text", says: "The table whose rows are studied, by its name." },
-    { name: "due", kind: "text", default: "due", says: "The date field a row is next due on; a row that says none is due now." },
-    { name: "interval", kind: "text", default: "interval", says: "The number field a row's interval is kept in, in days." },
-    { name: "ease", kind: "text", default: "ease", says: "The number field a row's ease is kept in: how much longer each interval is than the one before." },
-    { name: "grade", kind: "text", default: "grade", says: "The field a row is graded in, cleared once its next day is set." },
-    { name: "grades", kind: "list", default: GRADES, says: "The four words a row is graded with, from forgotten to easy: again, hard, good, easy." },
-    { name: "zone", kind: "text", default: "UTC", says: "The zone a day is counted in, by its name in the zone database, such as `Europe/Zagreb`." },
+    { name: "project", label: "Project", kind: "text", says: "The project whose table it is." },
+    { name: "table", label: "Table", kind: "text", says: "The table whose rows are studied, by its name." },
+    { name: "due", label: "Due", kind: "text", default: "due", says: "The date field a row is next due on; a row that says none is due now." },
+    { name: "interval", label: "Interval", kind: "text", default: "interval", says: "The number field a row's interval is kept in, in days." },
+    { name: "ease", label: "Ease", kind: "text", default: "ease", says: "The number field a row's ease is kept in: how much longer each interval is than the one before." },
+    { name: "grade", label: "Grade", kind: "text", default: "grade", says: "The field a row is graded in, cleared once its next day is set." },
+    { name: "grades", label: "Grades", kind: "list", default: GRADES, says: "The four words a row is graded with, from forgotten to easy: again, hard, good, easy." },
+    { name: "zone", label: "Zone", kind: "text", default: "UTC", says: "The zone a day is counted in, by its name in the zone database, such as `Europe/Zagreb`." },
   ],
   // Each row in its own turn: two grades of one row are worked out one after the other.
   hears: [
