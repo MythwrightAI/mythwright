@@ -12,12 +12,35 @@ pub use ::typed::declared::*;
 
 use crate::collections::Collection;
 
-pub(crate) type CheckMode = Box<dyn Fn(&str, &str) -> Result<()> + Send + Sync>;
+use crate::models::contest::Contest;
+use kernel::BoxFut;
+use std::sync::{Arc, OnceLock};
+
+#[derive(Clone, Default)]
+pub(crate) struct Checks {
+    mode: Arc<OnceLock<CheckMode>>,
+    contest: Arc<OnceLock<CheckContest>>,
+}
+
+type CheckContest =
+    Box<dyn Fn(crate::Collections, String, Contest, Principal) -> BoxFut<'static, Result<()>> + Send + Sync>;
+type CheckMode = Box<dyn Fn(&str, &str) -> Result<()> + Send + Sync>;
 
 impl crate::Collections {
     /// Ask the keeper of installed packages which modes a program accepts.
     pub fn check_modes_with(&self, check: impl Fn(&str, &str) -> Result<()> + Send + Sync + 'static) {
-        let _ = self.mode.set(Box::new(check));
+        let _ = self.checks.mode.set(Box::new(check));
+    }
+
+    /// Ask the contest action about the fleet and any shared comparison.
+    pub fn check_contests_with(
+        &self,
+        check: impl Fn(crate::Collections, String, Contest, Principal) -> BoxFut<'static, Result<()>>
+        + Send
+        + Sync
+        + 'static,
+    ) {
+        let _ = self.checks.contest.set(Box::new(check));
     }
 
     /// Checks that need the rest of the factory, for both individual
@@ -32,21 +55,25 @@ impl crate::Collections {
         self.steered(collection, by).await?;
         self.may_name(collection, data, was, by).await?;
         if let Some((adapter, mode)) = crate::models::fleet_mode(collection, data, was)
-            && let Some(check) = self.mode.get()
+            && let Some(check) = self.checks.mode.get()
         {
             check(adapter, mode)?;
+        }
+        if let Some(test) = Contest::changed(collection, data, was)
+            && let Some(check) = self.checks.contest.get()
+        {
+            check(self.clone(), collection.project.clone(), test, by.clone()).await?;
         }
         Ok(())
     }
 }
 
 impl crate::Records {
-    /// These records, for rows given as they ship: which modes a program accepts is not asked. A new project whose
-    /// usual program has no mode a row names is better off with the row, to be changed, than with none, and the
-    /// fleet says which it could not bring up.
+    /// Keep every shipped row even when packages or the rest of the
+    /// fleet are not yet in place. Later edits use the ordinary checks.
     pub fn as_shipped(&self) -> crate::Records {
         let mut records = self.clone();
-        records.collections.mode = Default::default();
+        records.collections.checks = Default::default();
         records
     }
 }

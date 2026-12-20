@@ -83,7 +83,7 @@ use runner::{ActionCx, ActionResult, Registry};
 /// stands among them, by what adds the agents' actions, and does nothing
 /// for a registry with no agents in it (each is a function of what it
 /// is handed).
-pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
+pub fn register(registry: &mut Registry, tables: &studio::Collections, between: impl FnOnce(&mut Registry)) {
     tally::register(registry);
     counted::register(registry);
     between(registry);
@@ -99,7 +99,7 @@ pub fn register(registry: &mut Registry, between: impl FnOnce(&mut Registry)) {
     turn::register(registry);
     chain::register(registry);
     timed::register(registry);
-    contested::register(registry);
+    contested::register(registry, tables);
     passed::register(registry);
     triggered::register(registry);
     // What a plan's tickets and two sides of something come to, which

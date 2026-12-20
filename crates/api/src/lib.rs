@@ -476,6 +476,25 @@ impl Node {
         agents.reads_articles(place.data.join(paging::articled::KIND));
         gateway.attach(&engine);
         let comparisons = comparisons::Comparisons::attach(&engine);
+        let weak = engine.downgrade();
+        studio.collections.check_contests_with(move |tables, project, test, by| {
+            let weak = weak.clone();
+            Box::pin(async move {
+                let mut known = Vec::new();
+                if !test.compared.is_empty() {
+                    let engine = weak
+                        .upgrade()
+                        .ok_or_else(|| kernel::Error::unavailable("the factory is stopping"))?;
+                    let comparisons = comparisons::Comparisons::of(&engine)?;
+                    if let Ok(one) = comparisons.comparison(&test.compared).await
+                        && one.project.as_deref() == Some(&project)
+                    {
+                        known = one.ways.into_iter().map(|way| way.name).collect();
+                    }
+                }
+                deciding::contested::fleet::check(&tables, &project, test, known, &by).await
+            })
+        });
         // What the program has of its own to ask in place of a text's steps (Rust, then
         // JavaScript), what the packages installed bring, and then what the factory keeps,
         // loaded while it runs: found by the runner before it takes anything up.

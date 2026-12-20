@@ -25,6 +25,7 @@
 //! person.
 
 pub mod described;
+pub mod fleet;
 pub mod outcome;
 pub mod pending;
 pub mod scores;
@@ -82,9 +83,9 @@ pub(crate) fn count(args: &kernel::Fields, key: &str) -> i64 {
 }
 
 /// Adds what is asked of a contest to what a behaviour can do.
-pub fn register(registry: &mut Registry) {
+pub fn register(registry: &mut Registry, tables: &studio::Collections) {
     pending::register(registry);
-    ways::register(registry);
+    ways::register(registry, tables);
     tally::register(registry);
     scores::register(registry);
     shown::register(registry);

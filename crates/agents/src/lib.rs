@@ -724,7 +724,9 @@ impl Agents {
         seating::register(registry, self);
         drawing::register(registry, self);
         places::register(registry, &self.inner.places);
-        deciding::register(registry, |registry| present::register(registry, self));
+        deciding::register(registry, &self.inner.studio.collections, |registry| {
+            present::register(registry, self)
+        });
         deciding::timed::register_reading(registry, &self.inner.studio);
         registry.emits(events::events());
     }

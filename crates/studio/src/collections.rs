@@ -52,7 +52,7 @@ pub struct Collections {
     /// What says whether a record is the row an agent is brought up by
     /// (`own_rows_with`); nothing until whoever keeps the agents says it.
     pub(crate) own: std::sync::Arc<std::sync::OnceLock<crate::declared::OwnRow>>,
-    pub(crate) mode: std::sync::Arc<std::sync::OnceLock<crate::declared::CheckMode>>,
+    pub(crate) checks: crate::declared::Checks,
     /// The factory's bot, whose doing what a behaviour's step does to a
     /// record is said to be (`history`); told as histories are first kept.
     pub(crate) bot: std::sync::Arc<std::sync::OnceLock<talk::Speaker>>,
@@ -167,7 +167,7 @@ impl Collections {
             service,
             changing,
             own: Default::default(),
-            mode: Default::default(),
+            checks: Default::default(),
             bot: Default::default(),
             said_by: Default::default(),
             counted: Default::default(),

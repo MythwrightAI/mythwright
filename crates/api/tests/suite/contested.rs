@@ -660,3 +660,82 @@ async fn a_contender_is_told_how_the_card_is_finished_where_it_is_worked_and_is_
     let states: Vec<Value> = entries(&rig, &test).await.values().map(|row| row["state"].clone()).collect();
     assert_eq!(states, [json!("unkept"), json!("unkept")], "{states:?}");
 }
+
+async fn refused_contest(contenders: &[&str], judges: &str, reason: &str) {
+    let (rig, _, _) = tested(1).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let test = json!({"fields": {"card": id, "contenders": contenders, "judges": judges}});
+    let (status, answer) =
+        rig.call(Method::POST, "/api/collections/shop/contests/records", Some(&rig.token), Some(test)).await;
+    assert!(status.is_client_error(), "{answer}");
+    assert!(said(&answer).contains(reason), "{answer}");
+    assert!(rows(&rig, "contests", "card", &id).await.is_empty());
+}
+
+#[tokio::test]
+async fn writing_a_contest_requires_two_contenders() {
+    refused_contest(&["otter"], "judge", "two contenders").await;
+}
+
+#[tokio::test]
+async fn writing_a_contest_refuses_repeated_contenders() {
+    refused_contest(&["otter", "otter"], "judge", "written twice").await;
+}
+
+#[tokio::test]
+async fn writing_a_contest_requires_known_contenders() {
+    refused_contest(&["otter", "@absent"], "judge", "@absent").await;
+}
+
+#[tokio::test]
+async fn writing_a_contest_requires_known_judges() {
+    refused_contest(&["otter", "slate"], "absent", "absent").await;
+}
+
+#[tokio::test]
+async fn writing_a_contest_excludes_workers_from_judging() {
+    refused_contest(&["otter", "slate"], "@shop-otter-1", "their own work").await;
+}
+
+#[tokio::test]
+async fn an_old_contest_can_change_other_cells_but_a_new_judge_is_checked() {
+    let (rig, _, _) = tested(1).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let fields = json!({"card": id, "contenders": ["otter"], "judges": "judge"});
+    let old = rig
+        .node()
+        .app
+        .studio
+        .records
+        .as_shipped()
+        .add("shop", "contests", fields.as_object().unwrap().clone(), &kernel::Principal::system(), None)
+        .await
+        .unwrap();
+    let path = format!("/api/records/{}", old.id);
+    let change =
+        |fields: Value| rig.call(Method::PATCH, &path, Some(&rig.token), Some(json!({"fields":fields})));
+    let (status, answer) = change(json!({"seats":2})).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, answer) = change(json!({"judges":"reviewer"})).await;
+    assert!(status.is_client_error() && said(&answer).contains("two contenders"), "{answer}");
+    let (status, answer) = change(json!({"contenders":["otter","slate"]})).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn writing_a_contest_in_a_settings_batch_checks_the_default_judge() {
+    let (rig, _, _) = tested(1).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    let fields = json!({"card": id, "contenders": ["otter", "reviewer"]});
+    let add =
+        studio::laid::Wanted::Add { table: "contests".into(), cells: fields.as_object().unwrap().clone() };
+    let refused = rig
+        .node()
+        .app
+        .studio
+        .records
+        .lay("shop", vec![add], (&kernel::Principal::system(), None), None)
+        .await
+        .unwrap_err();
+    assert!(refused.error.message.contains("their own work"), "{refused:?}");
+}
