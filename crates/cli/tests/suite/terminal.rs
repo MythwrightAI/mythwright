@@ -23,22 +23,32 @@ async fn open(rig: &Rig, owner: bool) -> Result<Terminal, String> {
     let app = &rig.node.as_ref().unwrap().app;
     let identity = &app.studio.identity;
     let ada = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
+    let giver = ada.account.principal();
     let person = if owner {
         ada
     } else {
         let code = identity.invite(&ada.account.principal(), None).await.unwrap();
         identity.register("nell@example.com", "Nell", "correct horse", Some(&code), true).await.unwrap()
     };
-    let file = rig.dir.join("token");
-    hosting::owned::write(&file, person.token.as_bytes()).unwrap();
+    if !owner {
+        identity.give(&person.account.id, "shell", &giver).await.unwrap();
+    }
+    let person = identity.for_page(person, None).await.unwrap();
+    identity.elevate_with_password(&person.token, "correct horse", None).await.unwrap();
+    launch(rig, &person.token, person.page.as_deref().unwrap()).await.map_err(|err| err.message)
+}
+
+async fn launch(rig: &Rig, cookie: &str, page: &str) -> kernel::Result<Terminal> {
+    let app = &rig.node.as_ref().unwrap().app;
     let project = rig.dir.join("project");
     app.hosting
         .terminal(Open {
-            by: &person.account.principal(),
+            identity: &app.studio.identity,
+            cookie,
+            page,
             project: None,
             base: &project,
             cwd: &project,
-            token: &file,
             program: Path::new(BINARY),
             rows: 24,
             columns: 80,
@@ -79,8 +89,37 @@ async fn login_shell_has_a_terminal_folder_size_and_the_openers_identity() {
     term.resize(38, 113).unwrap();
     let out = answer(&term, "echo; stty size").await;
     assert!(out.contains("\n38 113\n"), "{out}");
+    // Keep a copy in this test factory to prove that removing the file
+    // alone isn't what stops the command working.
+    let env = brand::env_var("TOKEN_FILE");
+    answer(&term, &format!(r#"cp "${env}" saved"#)).await;
+    let file = rig.dir.join("project/saved");
+    let saved = std::fs::read_to_string(&file).unwrap();
+    let identity = &rig.node.as_ref().unwrap().app.studio.identity;
+    let who = identity.authenticate(&saved).await.unwrap();
+    assert!(!who.can("elevated:terminal"));
+    assert!(identity.elevate_owner(&saved, None).await.is_err());
     term.write(b"exit 23\n").await.unwrap();
     assert_eq!(soon("exit", term.wait()).await.unwrap().code(), Some(23));
+    assert!(identity.authenticate(&saved).await.is_err());
+    let ran = rig.run_with(&[(&env, file.display().to_string())], &["whoami"]).await;
+    assert_ne!(ran.code, 0);
+    let journal = &rig.node.as_ref().unwrap().app.journal;
+    let events = journal
+        .read(journal::EventQuery { topics: "terminal.*".into(), ..Default::default() })
+        .await
+        .unwrap();
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].topic, "terminal.opened");
+    assert_eq!(events[1].topic, "terminal.closed");
+    assert_eq!(events[1].data["reason"], "exited");
+    assert_eq!(events[0].data["terminal"], events[1].data["terminal"]);
+    for event in events {
+        assert_eq!(event.source.takes, Some(kernel::principal::own_by(&[&who.actor()], Some("admin"))));
+        assert_eq!(event.data["walled"], false);
+        let data = event.data.to_string();
+        assert!(!data.contains(&saved) && !data.contains("whoami") && !data.contains("endhere"));
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -122,4 +161,24 @@ async fn a_members_terminal_sees_its_token_and_project_but_not_the_owners_home()
     assert!(out.contains("Nell (user:acct_"), "{out}");
     assert!(rig.dir.join("project/written").is_file());
     soon("close", term.close()).await.unwrap();
+}
+
+#[tokio::test]
+async fn even_with_walls_off_only_an_elevated_page_can_open_a_terminal() {
+    let rig = factory(Walls::Open).await;
+    let identity = &rig.node.as_ref().unwrap().app.studio.identity;
+    let agent = identity
+        .issue(people::CredentialKind::Agent, "builder", "Builder", Some(vec!["shell".into()]))
+        .await
+        .unwrap();
+    assert!(identity.authenticate(&agent).await.unwrap().can("shell"));
+    assert!(launch(&rig, &agent, "page").await.is_err());
+    let ada = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
+    let ada = identity.for_page(ada, None).await.unwrap();
+    let page = ada.page.as_deref().unwrap();
+    let error = launch(&rig, &ada.token, page).await.err().unwrap();
+    assert_eq!(error.kind, kernel::ErrorKind::Elevate);
+    assert!(error.message.contains("elevated:terminal") && error.message.contains("Confirm it's you"));
+    identity.elevate_with_password(&ada.token, "correct horse", None).await.unwrap();
+    assert!(launch(&rig, &ada.token, "wrong").await.is_err());
 }

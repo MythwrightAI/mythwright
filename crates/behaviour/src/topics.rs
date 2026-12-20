@@ -11,6 +11,7 @@ pub const RESERVED_TOPICS: &[&str] = &[
     "agent",
     "channel",
     "inbox",
+    "terminal",
     "theme",
     "arranged",
     "clock",

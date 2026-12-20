@@ -10,7 +10,9 @@ use std::path::Path;
 use std::process::{ExitStatus, Stdio};
 
 use kernel::whole::{whole, within};
+use kernel::{Error, Source};
 use rustix::{process, pty, termios};
+use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::Mutex;
@@ -26,15 +28,39 @@ pub struct Terminal {
     reader: Mutex<tokio::fs::File>,
     writer: Mutex<tokio::fs::File>,
     child: Child,
+    session: Option<Live>,
 }
 
 impl Hosting {
     /// Only the owner in person can dispense with the wall, even on a
     /// daemon started with walls off. Use the same account and project
     /// judgement as a command, including what the project keeps private.
-    pub async fn terminal(&self, open: Open<'_>) -> Result<Terminal, String> {
-        let Open { by, project, base, cwd, token, program, rows, columns } = open;
-        let ruled = self.ruled(by, project).await;
+    pub async fn terminal(&self, open: Open<'_>) -> kernel::Result<Terminal> {
+        let (session, credential) = open.identity.terminal_session(open.cookie, open.page).await?;
+        let ruled = self.ruled(&session.by, open.project).await;
+        let walled = matches!(ruled, Ruled::Walled { owner: false, .. });
+        let file = Token(self.run_dir().join("terminal-tokens").join(&session.id));
+        crate::owned::write(&file.0, credential.as_bytes())?;
+        let actor = session.by.actor();
+        let source = Source::actor(&actor).taking(Some(&kernel::principal::own_by(&[&actor], Some("admin"))));
+        let data = json!({"terminal":session.id, "session":session.opener, "project":open.project,
+            "folder":open.cwd.display().to_string(),"walled":walled});
+        let mut terminal =
+            self.launch_terminal(open, ruled, &session.by, &file.0).map_err(Error::unavailable)?;
+        let journal = self.inner.journal.clone();
+        journal.emit("terminal.opened", source.clone(), data.clone()).await?;
+        terminal.session = Some(Live { session, file, journal, source, data });
+        Ok(terminal)
+    }
+
+    fn launch_terminal(
+        &self,
+        open: Open<'_>,
+        ruled: Ruled,
+        by: &kernel::Principal,
+        token: &Path,
+    ) -> Result<Terminal, String> {
+        let Open { base, cwd, program, rows, columns, .. } = open;
         let mut command = Command::new(program);
         command.args([wrapped::WRAPS, FLAG]);
         let path = std::env::var("PATH").unwrap_or_default();
@@ -112,7 +138,7 @@ fn start(mut command: Command, rows: u16, columns: u16) -> io::Result<Terminal> 
     let writer = Mutex::new(tokio::fs::File::from_std(master.try_clone()?));
     let mut child = command.stdin(Stdio::piped()).stdout(slave.try_clone()?).stderr(slave).spawn()?;
     // Child::wait closes stdin. Keep it separately until close or drop.
-    Ok(Terminal { control: child.stdin.take(), master, reader, writer, child })
+    Ok(Terminal { session: None, control: child.stdin.take(), master, reader, writer, child })
 }
 
 fn size(fd: impl AsFd, rows: u16, columns: u16) -> io::Result<()> {
@@ -121,6 +147,45 @@ fn size(fd: impl AsFd, rows: u16, columns: u16) -> io::Result<()> {
         termios::Winsize { ws_row: rows, ws_col: columns, ws_xpixel: 0, ws_ypixel: 0 },
     )?;
     Ok(())
+}
+
+struct Token(std::path::PathBuf);
+
+impl Drop for Token {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+struct Live {
+    session: people::terminal::Session,
+    file: Token,
+    journal: journal::Journal,
+    source: Source,
+    data: Value,
+}
+
+impl Live {
+    fn end(self, reason: &str) -> impl Future<Output = ()> + use<> {
+        let Self { session, file, journal, source, mut data } = self;
+        drop(session);
+        drop(file);
+        data["reason"] = json!(reason);
+        async move {
+            let _ = journal.emit("terminal.closed", source, data).await;
+        }
+    }
+}
+
+impl Drop for Terminal {
+    fn drop(&mut self) {
+        if let Some(live) = self.session.take() {
+            let closed = live.end("dropped");
+            if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+                runtime.spawn(closed);
+            }
+        }
+    }
 }
 
 impl Terminal {
@@ -143,11 +208,18 @@ impl Terminal {
     }
 
     pub async fn wait(&mut self) -> io::Result<ExitStatus> {
-        self.child.wait().await
+        let status = self.child.wait().await?;
+        if let Some(live) = self.session.take() {
+            live.end("exited").await;
+        }
+        Ok(status)
     }
 
     pub async fn close(mut self) -> io::Result<ExitStatus> {
         self.control.take();
+        if let Some(live) = self.session.take() {
+            live.end("closed").await;
+        }
         self.wait().await
     }
 }

@@ -10,7 +10,17 @@ pub fn events() -> Vec<EventSpec> {
     let router = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary).field("router", String, "the router's name")
     };
+    let terminal = |topic: &str, summary: &str| {
+        EventSpec::new(topic, summary)
+            .field("terminal", String, "which terminal")
+            .field("session", String, "the opening session's public identifier")
+            .maybe("project", String, "the project it opened in")
+            .field("folder", String, "the starting folder")
+            .field("walled", Bool, "whether the shell ran behind a wall")
+    };
     let all = vec![
+        terminal("terminal.opened","A person opened a terminal."),
+        terminal("terminal.closed","A terminal ended.").field("reason",String,"why it ended"),
         service("service.started", "A service's program was started.")
             .maybe("pid", Int, "the program's process")
             .maybe("port", Int, "the port it was told to listen on"),
@@ -96,6 +106,8 @@ pub fn events() -> Vec<EventSpec> {
     behaviour::events::heard(
         all,
         &[
+            // Each source takes its opener or admin through own_by.
+            ("terminal", behaviour::events::ANYONE),
             ("service", "fleet:read"),
             ("router", "fleet:read"),
             ("system.degraded", "fleet:read"),

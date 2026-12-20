@@ -133,7 +133,7 @@ pub(crate) const SCHEMA: &[&str] = &[
 /// saying there is none takes as long as saying the password is wrong.
 static NOBODYS: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_new();
 
-const SESSION_MS: i64 = 30 * 24 * 3600 * 1000;
+pub(crate) const SESSION_MS: i64 = 30 * 24 * 3600 * 1000;
 pub(crate) const MIN_PASSWORD: usize = 8;
 /// Wrong passwords allowed for one email within the window below.
 const MAX_ATTEMPTS: usize = 5;
@@ -200,6 +200,12 @@ impl Account {
             if !kernel::principal::covers(&scopes, given) {
                 scopes.push(given.clone());
             }
+        }
+        // A person given shell may open a terminal once they prove who they are.
+        if kernel::principal::covers(&scopes, "shell")
+            && !kernel::principal::covers(&scopes, "elevated:terminal")
+        {
+            scopes.push("elevated:terminal".into());
         }
         Principal {
             kind: PrincipalKind::User,
@@ -328,6 +334,8 @@ pub struct Identity {
     /// How a password is hashed: as hard as the hash makes it, unless
     /// the factory is its own test ([`Hashing`]).
     hashing: Arc<std::sync::OnceLock<Hashing>>,
+    /// Live terminal credentials and their opening sessions.
+    pub(crate) terminals: crate::terminal::Sessions,
     /// The sessions elevated now, in memory alone ([`crate::elevated`]).
     pub(crate) elevations: crate::elevated::Elevations,
     /// Who opens which project and workspace, held in memory ([`crate::membered`]).
@@ -388,6 +396,7 @@ impl Identity {
             groups,
             links,
             hashing,
+            terminals: Default::default(),
             elevations,
             membered,
             arriving: Arc::default(),
@@ -810,7 +819,9 @@ impl Identity {
     pub async fn known(&self, token: &str) -> Result<(Principal, Option<String>)> {
         let (hash, now) = (digest(token), self.journal.now_ms());
         let refused = || Error::unauthenticated("that token is not valid; sign in again");
-        if token.starts_with("ses_") {
+        let terminal = token.starts_with("term_");
+        if terminal || token.starts_with("ses_") {
+            let hash = if terminal { self.terminals.parent(&hash).ok_or_else(refused)? } else { hash };
             let account: Option<Account> = self
                 .journal
                 .db()
@@ -828,6 +839,10 @@ impl Identity {
             // (`crate::elevated`): the one place a session's scopes are.
             let account = account.ok_or_else(refused)?;
             let whole = self.principal_of(&account);
+            if terminal {
+                whole.require("shell")?;
+                return Ok((whole.for_later(), None));
+            }
             return Ok((
                 match self.elevated_now(&digest(token)) {
                     Some(_) => whole,

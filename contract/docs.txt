@@ -785,6 +785,8 @@ page events/system.stopping.md
 page events/system.unnamed.md
 page events/system.upgraded.md
 page events/system.views.md
+page events/terminal.closed.md
+page events/terminal.opened.md
 page events/theme.chosen.md
 page events/theme.gone.md
 page events/theme.kept.md
