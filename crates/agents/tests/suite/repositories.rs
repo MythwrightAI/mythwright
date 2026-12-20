@@ -89,6 +89,7 @@ async fn a_repository_is_shown_as_far_as_an_agent_may_do_git_with_it_and_what_gi
     );
     assert!(!said.windows(2).any(|two| two[0] == "--bind" && two[1].contains("/.git")), "{said:#?}");
     assert!(!walled.env().contains("GIT_AUTHOR_NAME"));
+    assert!(!std::fs::read_to_string(walled.here.join("args")).unwrap().contains(" --bind "));
 
     // Committing its own work, in a card's worktree: the worktree's own
     // part, new objects, and the branch it is on with those beside it.
@@ -114,6 +115,12 @@ async fn a_repository_is_shown_as_far_as_an_agent_may_do_git_with_it_and_what_gi
         assert!(env.lines().any(|one| one == line), "{line}: {env}");
     }
     let about = std::fs::read_to_string(walled.here.join("args")).unwrap();
+    let binds = about.trim_end().split(" --bind ").skip(1).collect::<Vec<_>>();
+    let expected = ["objects", "worktrees/shop-1", "refs/heads/lane", "logs/refs/heads/lane"].map(|part| {
+        let path = repository.join(part);
+        format!("{0} {0}", path.display())
+    });
+    assert_eq!(binds, expected);
     assert!(about.contains("You may commit your own work with git"), "{about}");
 
     // The same in the project itself: the repository, less what git would run and what is not branches.
@@ -276,4 +283,34 @@ async fn an_agent_shown_its_repository_is_told_the_branch_and_commit_it_works_at
     may(&walled, "off").await;
     walled.does("builder", "echo done", in_lane).await;
     assert!(!told().contains("Where you work is on"), "{}", told());
+}
+
+#[tokio::test]
+async fn an_edit_program_can_include_the_lanes_commit_folders_in_its_own_sandbox() {
+    let walls = Walls::system();
+    if let Err(why) = walls.can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let walled = Walled::holding(walls).await;
+    let project = walled.project();
+    let (lane, _) = with_a_lane(&project);
+    let spec = SlotSpec {
+        name: "builder".into(),
+        permission_mode: Some("edit".into()),
+        git: Some("commit".into()),
+        ..SlotSpec::default()
+    };
+    walled.rig.agents.ensure(spec, &ada()).await.unwrap();
+    // A second sandbox writes only the workspace and the folders named
+    // by its package. Without those binds even git add cannot lock the index.
+    let tries = [
+        r#"while [ "$#" -gt 0 ] && [ "$1" != --bind ]; do shift; done"#,
+        r#"bwrap --ro-bind / / --dev /dev --bind "$PWD" "$PWD" "$@" sh -c 'echo mine > mine.txt && git add mine.txt && git commit -qm mine && echo committed'"#,
+    ].join("; ");
+    let turn = walled.does("builder", &tries, Some(".lanes/shop-1")).await;
+    // Git can report a refused packed-refs.lock while clearing merge
+    // state after a successful commit. That lock stays outside the grant.
+    assert!(turn.reply.lines().any(|line| line == "committed"), "{:?}: {}", turn.error, turn.reply);
+    assert_eq!(git(&lane, &["log", "-1", "--format=%s"]), "mine");
 }

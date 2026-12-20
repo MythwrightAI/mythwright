@@ -56,6 +56,7 @@ impl Extension {
             "model": turn.model,
             "permission": turn.permission_mode,
             "workdir": turn.workdir.to_string_lossy(),
+            "lane_git": turn.behind.as_ref().map(|wall| wall.shown.lane_git()).unwrap_or_default(),
             // The factory's own command: what it is called, and where it is
             // for this program.
             "cli": brand::CLI,

@@ -549,6 +549,7 @@ agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
 | `turn.session` | The program's handle on the conversation so far, or `null` for a new one. |
 | `turn.permission` | How much it may do without asking: `read`, `edit` or `full`. |
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
+| `turn.lane_git` | Folders the wall lets a lane change for `git=commit`. Empty for other turns. |
 | `turn.web` | `true` where the slot lets its program use the web unasked (`mw help web`), else `false`. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps first (`mw help steps`), else `false`. |
 | `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), on `edit` only. |

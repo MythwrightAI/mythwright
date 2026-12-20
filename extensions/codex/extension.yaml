@@ -42,6 +42,11 @@ agent:
     # else.
     - when: ${ turn.permission == "edit" }
       args: ["--sandbox", "workspace-write", "-c", "sandbox_workspace_write.network_access=true"]
+    # The linked worktree keeps its index outside the workspace. Include
+    # just the commit folders already writable behind the outer wall.
+    - when: ${ turn.permission == "edit" }
+      each: ${ turn.lane_git }
+      args: ["--add-dir", "${ item }"]
     - when: ${ turn.permission == "full" }
       args: ["--dangerously-bypass-approvals-and-sandbox"]
     - when: ${ turn.model != null }

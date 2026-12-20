@@ -53,7 +53,7 @@ asked=$(cat)
 { env > "HERE/env"; printf '%s\n' "$*" > "HERE/args"; } 2>/dev/null
 case "$asked" in *crash*) echo "cannot find my settings" >&2; exit 3 ;; esac
 case "$asked" in *spent*) echo "You have hit your spend limit. It resets at 5pm." >&2; exit 1 ;; esac
-said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
+said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" standin "$@" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
 printf '{"text":"%s"}\n' "$said"
 "#;
 
@@ -66,6 +66,8 @@ agent:
   args:
     - ["--about", "${ turn.system }"]
     - ["--own", "${ turn.cli_path }"]
+    - each: ${ turn.lane_git }
+      args: ["--bind", "${ item }", "${ item }"]
     - when: ${ turn.web == true }
       args: ["--looks-things-up"]
   input: ${ turn.prompt }

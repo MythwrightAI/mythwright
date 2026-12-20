@@ -165,6 +165,8 @@ enum Access {
     Device,
     /// It may be changed.
     Change,
+    /// Writable Git metadata for a commit in a linked worktree.
+    LaneGit,
     /// It may be read.
     Read,
     /// An empty folder of this command's own, populated by nearer binds.
@@ -241,6 +243,20 @@ impl Shown {
     /// It may change this folder or file.
     pub fn change(&mut self, path: &Path) {
         self.give(path, Access::Change);
+    }
+
+    pub(crate) fn change_lane_git(&mut self, path: &Path) {
+        self.give(path, Access::LaneGit);
+    }
+
+    /// A program that restricts writes to its workspace also needs these
+    /// folders outside the worktree to commit there.
+    pub fn lane_git(&self) -> Vec<&str> {
+        self.given
+            .iter()
+            .filter(|given| given.access == Access::LaneGit)
+            .filter_map(|given| given.at.to_str())
+            .collect()
     }
 
     pub(crate) fn private(&mut self, path: &Path) {
@@ -417,7 +433,9 @@ impl Walls {
             let from = given.from.as_deref().unwrap_or(&given.at);
             match given.access {
                 Access::Device => args.extend(["--dev-bind".into(), from.into(), given.at.into()]),
-                Access::Change => args.extend(["--bind".into(), from.into(), given.at.into()]),
+                Access::Change | Access::LaneGit => {
+                    args.extend(["--bind".into(), from.into(), given.at.into()])
+                }
                 Access::Read => args.extend(["--ro-bind".into(), from.into(), given.at.into()]),
                 Access::Private => args.extend(["--tmpfs".into(), given.at.into()]),
                 Access::Hidden if given.at.is_file() => {

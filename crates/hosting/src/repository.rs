@@ -130,16 +130,16 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
         (Git::Read, _, _) | (Git::Commit, true, None) => shown.read(&repository),
         (Git::Commit, _, Some(own)) => {
             shown.read(&repository);
-            shown.change(&repository.join("objects"));
-            shown.change(&own);
+            shown.change_lane_git(&repository.join("objects"));
+            shown.change_lane_git(&own);
             part_as_it_is(shown, &own);
             // The branch it is on, with those named beside it: a ref is
             // written by a file beside it being given its name.
             let head = std::fs::read_to_string(own.join("HEAD")).unwrap_or_default();
             let beside = head.trim().strip_prefix("ref: ").and_then(|branch| Path::new(branch).parent());
             if let Some(beside) = beside.filter(|beside| beside.starts_with("refs/heads")) {
-                shown.change(&repository.join(beside));
-                shown.change(&repository.join("logs").join(beside));
+                shown.change_lane_git(&repository.join(beside));
+                shown.change_lane_git(&repository.join("logs").join(beside));
             }
         }
         (Git::Commit, false, None) => {
