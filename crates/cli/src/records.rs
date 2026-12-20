@@ -532,7 +532,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 false => format!("`{view}` of `{collection}` is filtered as you said"),
             });
         }
-        Some("share") => {
+        Some(action @ ("share" | "unshare")) => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
             let view = args.need(4, "the view")?;
             let path = format!(
@@ -541,6 +541,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 encode(collection),
                 encode(view)
             );
+            if action == "unshare" {
+                let found = client.call(Method::DELETE, &path, None).await?;
+                show(client, &found, || format!("only you see `{view}` of `{collection}` now"));
+                return Ok(());
+            }
             let found = client.post(&path, json!({})).await?;
             show(client, &found, || {
                 format!("`{view}` of `{collection}` is shared: everybody who may read the table sees it now")
@@ -548,7 +553,7 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, draft or remove"
+                "`record {other}` is not a command; try list, add, show, named, set, batch, comment, attach, attachments, detach, title, kept, press, views, filter, share, unshare, draft or remove"
             ));
         }
         None => {
