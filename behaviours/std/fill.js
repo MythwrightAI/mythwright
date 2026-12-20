@@ -49,10 +49,10 @@ var meta = {
   process_name: "${params.pipeline}",
   description: "Fills a table as its pipeline's contract says: each event heard made into a row, written by its key.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project whose table it fills." },
-    { name: "pipeline", kind: "text", sentence: "The pipeline, by its name: the row of the project's `fills` that holds its contract." },
-    { name: "topic", kind: "text", sentence: "What it hears: the topic its contract's source names." },
-    { name: "paused", kind: "flag", default: false, sentence: "Whether its pipeline is paused: it fills nothing, and keeps its place among the events until it is not." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project whose table it fills." },
+    { name: "pipeline", label: "Pipeline", kind: "text", sentence: "The pipeline, by its name: the row of the project's `fills` that holds its contract." },
+    { name: "topic", label: "Topic", kind: "text", sentence: "What it hears: the topic its contract's source names." },
+    { name: "paused", label: "Paused", kind: "flag", default: false, sentence: "Whether its pipeline is paused: it fills nothing, and keeps its place among the events until it is not." },
   ],
   hears: [{ name: "heard", on: "${params.topic}", outside: true, paused: "params.paused" }],
   // Each event heard, step by step, as its process's page lays it out (card 904). Its own steps, which make the

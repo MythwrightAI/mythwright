@@ -14,7 +14,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
+use crate::stepped::{Did, Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/run";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -48,6 +48,8 @@ pub fn behaviour() -> Stands {
              with.",
         ),
     ]);
+    let takes = one_of(takes, "in", &["card", "project"]);
+    let takes = one_of(takes, "fails", &["back", "left"]);
     let does = [
         "place.changed",
         "segments.where",

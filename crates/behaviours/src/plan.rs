@@ -111,18 +111,7 @@ pub(crate) fn view_of(view: &Value) -> Result<View, behaviour::Failed> {
         .map_err(|err| behaviour::Failed(format!("its `next` failed: the view could not be read: {err}")))
 }
 
-/// One of a behaviour's settings.
-pub(crate) fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -> behaviour::Setting {
-    behaviour::Setting {
-        name: name.into(),
-        kind: kind.into(),
-        default,
-        sentence: sentence.into(),
-        label: String::new(),
-        choices: Vec::new(),
-        optional: false,
-    }
-}
+pub(crate) use crate::stepped::setting;
 
 /// A text of `value` at `pointer`, or nothing.
 pub(crate) fn text_at<'v>(value: &'v Value, pointer: &str) -> &'v str {

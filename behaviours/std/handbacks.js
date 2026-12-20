@@ -7,11 +7,11 @@ var meta = {
   version: "1",
   description: "Times hand-backs left in Review and tells one owner, with one fallback for a missed delivery.",
   takes: [
-    { name: "project", kind: "text", says: "The project whose board to watch." },
-    { name: "column", kind: "text", default: "review", says: "The column work comes back to." },
-    { name: "after", kind: "duration", default: "15m", says: "How long a hand-back can wait." },
-    { name: "owner", kind: "text", says: "One actor (agent:name or user:id) or applier. A default worker is passed over unless its slot grants inbox:read." },
-    { name: "fallback", kind: "text", default: "applier", says: "One actor or applier, tried if the owner has no inbox." },
+    { name: "project", label: "Project", kind: "text", says: "The project whose board to watch." },
+    { name: "column", label: "Column", kind: "text", default: "review", says: "The column work comes back to." },
+    { name: "after", label: "How long to wait", kind: "duration", default: "15m", says: "How long a hand-back can wait." },
+    { name: "owner", label: "Owner", kind: "text", says: "One actor (agent:name or user:id) or applier. A default worker is passed over unless its slot grants inbox:read." },
+    { name: "fallback", label: "Fallback", kind: "text", default: "applier", says: "One actor or applier, tried if the owner has no inbox." },
   ],
   one_at_a_time: true,
   hears: [

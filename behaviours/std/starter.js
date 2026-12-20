@@ -12,11 +12,11 @@ var meta = {
   description: "Starts a project with a board, a library and a fleet, as whoever takes it, ready for a first card.",
   takes: [
     {
-      name: "name", kind: "text", default: "My first project",
+      name: "name", label: "Name", kind: "text", default: "My first project",
       sentence: "What the project is called; refused, saying which project has it, where that is taken.",
     },
     {
-      name: "set_up", kind: "list", default: ["board", "docs", "fleet"],
+      name: "set_up", label: "Set up", kind: "list", default: ["board", "docs", "fleet"],
       sentence: "What it starts with, by the names of what a project may be set up with (`mw project create --help`).",
     },
   ],

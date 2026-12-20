@@ -63,9 +63,9 @@ var meta = {
   process_name: "Runs the pipelines of its triggers",
   description: "Runs a project's pipelines as the rows of its triggers say: by hand, as a branch moves, as a card comes to a column, on a timer or at a time of day.",
   takes: [
-    { name: "project", kind: "text", sentence: "The project whose pipelines these are." },
+    { name: "project", label: "Project", kind: "text", sentence: "The project whose pipelines these are." },
     {
-      name: "at_once", kind: "number", default: 2,
+      name: "at_once", label: "At once", kind: "number", default: 2,
       sentence: "How many pipelines of the project run at once; one under a key another runs under always waits for it.",
     },
   ],

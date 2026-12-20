@@ -18,7 +18,7 @@ var meta = {
   version: 2,
   description: "A project's mockups: folders of plain web files made to try an idea with.",
   takes: [
-    { name: "folder", kind: "text", default: "mockups", says: "The folder of the project the mockups are in, from the top of the project. Each folder in it that holds an `index.html` is one." },
+    { name: "folder", label: "Folder", kind: "text", default: "mockups", says: "The folder of the project the mockups are in, from the top of the project. Each folder in it that holds an `index.html` is one." },
   ],
   does: ["collection.ensure"],
   ends: ["on"],

@@ -56,6 +56,7 @@ pub fn behaviour() -> Stands {
         ),
         ("seat_waits", "text", text(""), "How long an external agent sitting here is waited for, as `4h`."),
     ]);
+    let takes = crate::turn::agent_choices(takes);
     let does = ["board.get", "place.changed", "text.put", "agent.task"];
     let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &does, &["board", "agents", "projects"]);
     meta.keeps_nothing = false;

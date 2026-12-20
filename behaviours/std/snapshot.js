@@ -13,7 +13,7 @@ var meta = {
   description: "Writes a copy of this factory to a folder, to start another factory from.",
   takes: [
     {
-      name: "to", kind: "text",
+      name: "to", label: "Destination", kind: "text",
       sentence: "The folder to write it to, by its whole path: one that does not exist yet, or an empty one, " +
         "outside the factory's data and its projects.",
     },
