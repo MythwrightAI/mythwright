@@ -40,6 +40,17 @@ impl crate::Collections {
     }
 }
 
+impl crate::Records {
+    /// These records, for rows given as they ship: which modes a program accepts is not asked. A new project whose
+    /// usual program has no mode a row names is better off with the row, to be changed, than with none, and the
+    /// fleet says which it could not bring up.
+    pub fn as_shipped(&self) -> crate::Records {
+        let mut records = self.clone();
+        records.collections.mode = Default::default();
+        records
+    }
+}
+
 impl crate::Collections {
     /// Refuses unless `by` could write each record of the collection this
     /// one steers, as each stands: what its cells say giving them their

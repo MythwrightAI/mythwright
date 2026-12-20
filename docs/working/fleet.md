@@ -76,6 +76,8 @@ the simulation, stopped at each point and restarted.
   the studio asks the agents whether the installed package accepts the
   mode (`check_modes_with`). An unknown package leaves the choice open.
   Other edits leave an old pair alone, even if the package has changed.
+  The rows a new project starts with are given as they ship, unchecked:
+  its person changes the ones their program cannot take.
   A row the fleet takes and then cannot arrange (a cell an agent's
   slot refuses) fails the arrangement, which as an update goes back to
   what it was running, as does each role and agent it was bringing there:

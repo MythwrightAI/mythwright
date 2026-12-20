@@ -499,7 +499,11 @@ mod fleet_permissions {
     }
 
     async fn patch(rig: &Rig, fields: Value) -> (StatusCode, Value) {
-        let id = row(rig, "agents", "planner").await;
+        patch_of(rig, "planner", fields).await
+    }
+
+    async fn patch_of(rig: &Rig, title: &str, fields: Value) -> (StatusCode, Value) {
+        let id = row(rig, "agents", title).await;
         rig.call(
             Method::PATCH,
             &format!("/api/records/{id}"),
@@ -568,5 +572,21 @@ mod fleet_permissions {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
         assert_eq!(why(&error), REFUSED);
         assert_eq!(cell(&rig, "agents", "planner", "adapter").await, "elsewhere");
+    }
+
+    /// Its program may only look or do anything at all, which is what some that ship say: the rows a new project is
+    /// given say `edit`, and are there all the same, to be put right by whoever made it.
+    #[tokio::test]
+    async fn a_new_project_is_given_its_agents_though_the_usual_program_has_no_mode_that_edits() {
+        let rig = Rig::with("api-unheld", |config, _| config.default_adapter = Some("standin".into())).await;
+        let rig = Rig::owned(rig).await;
+        let source = crate::extensions::moded(&rig).replace("is: edit", "is: full");
+        rig.send("/api/packages", json!({ "source": source })).await;
+        let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": true })).await;
+        assert_eq!(titles(&rig, "agents").await, ["architect", "worker", "reviewer"], "{made}");
+        let (status, answer) = patch_of(&rig, "worker", json!({"permission":"tidy"})).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let (status, error) = patch_of(&rig, "reviewer", json!({"permission":"edit"})).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
     }
 }
