@@ -10,7 +10,7 @@
 //! whom, and the source is read here, so a line written later fails until
 //! somebody has said which kind turns it off, or whose word it is.
 //!
-//! What is counted, a line at a time, comments left out: every `Telling {`
+//! What is counted, leaving out comment lines: every `Telling {`
 //! and `Tell {` written as a value under `crates/*/src` (not where one is
 //! declared, implemented or returned by a function, and not an
 //! automation's step, `Step::Tell`). Every line of an inbox is made by one
@@ -128,13 +128,23 @@ const TELLS: &[(&str, usize, Switch)] = &[
         1,
         Theirs("somebody answered a question of a message its owner asked, was asked or spoke on"),
     ),
-    ("crates/topics/src/decided.rs", 1, Theirs("somebody answered a question of a page its owner is told of")),
+    (
+        "crates/topics/src/decided.rs",
+        1,
+        Theirs("somebody answered a question of a page its owner is told of"),
+    ),
     (
         "crates/told/src/goes.rs",
         1,
-        Theirs("a run waits on its owner's word to go on: asked of them by name, by the blueprint that waits"),
+        Theirs(
+            "a run waits on its owner's word to go on: asked of them by name, by the blueprint that waits",
+        ),
     ),
-    ("crates/told/src/taken.rs", 1, Theirs("an agent asks its owner's leave to take a blueprint they applied")),
+    (
+        "crates/told/src/taken.rs",
+        1,
+        Theirs("an agent asks its owner's leave to take a blueprint they applied"),
+    ),
     (
         "crates/told/src/asks.rs",
         2,
@@ -186,16 +196,19 @@ fn as_listed(path: &Path) -> String {
 
 fn comment(line: &str) -> bool {
     let line = line.trim_start();
-    line.starts_with("//") || line.starts_with("/*") || line.starts_with('*')
+    line.starts_with("//") || line.starts_with("/*")
 }
 
-/// How many times `line` writes a telling or a line as a value.
-fn written(line: &str) -> usize {
-    ["Telling {", "Tell {"]
+/// Count constructors even where the opening brace is on the next line.
+fn written(text: &str) -> usize {
+    ["Telling", "Tell"]
         .iter()
-        .flat_map(|what| line.match_indices(what))
-        .filter(|(at, _)| {
-            let before = &line[..*at];
+        .flat_map(|what| text.match_indices(what))
+        .filter(|(at, name)| {
+            if !text[*at + name.len()..].trim_start().starts_with('{') {
+                return false;
+            }
+            let before = &text[..*at];
             let word = before.chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_');
             let declared = ["struct", "impl", "->"].iter().any(|said| before.trim_end().ends_with(said));
             !word && !declared && !before.ends_with("Step::")
@@ -215,7 +228,11 @@ fn found() -> BTreeMap<String, (usize, String)> {
     let mut found = BTreeMap::new();
     for path in rust {
         let text = std::fs::read_to_string(&path).unwrap();
-        let count: usize = text.lines().filter(|line| !comment(line)).map(written).sum();
+        if !text.contains("Tell") {
+            continue;
+        }
+        let text = text.lines().filter(|line| !comment(line)).collect::<Vec<_>>().join("\n");
+        let count = written(&text);
         if count > 0 {
             found.insert(as_listed(&path), (count, text));
         }
@@ -249,7 +266,9 @@ fn every_line_the_factory_tells_by_itself_is_of_a_kind_of_notice_that_can_be_tur
     let mut told = BTreeSet::new();
     for (path, (_, switch)) in &listed {
         let Some((_, text)) = found.get(*path) else {
-            wrong.push(format!("{path} is listed in TELLS and puts no line in an inbox any more: take it off"));
+            wrong.push(format!(
+                "{path} is listed in TELLS and puts no line in an inbox any more: take it off"
+            ));
             continue;
         };
         match switch {
@@ -262,15 +281,31 @@ fn every_line_the_factory_tells_by_itself_is_of_a_kind_of_notice_that_can_be_tur
                              turn it off"
                         ));
                     }
-                    if !text.contains(&format!("\"{kind}\"")) {
-                        wrong.push(format!("{path} is listed with `{kind}` and tells nothing of that kind"));
-                    }
                 }
-                // A telling of the daemon's own that names no kind asks nobody's choice.
-                let unnamed = text.lines().filter(|line| !comment(line) && line.contains("kind: String::new()"));
-                if kinds.is_empty() || unnamed.count() > 0 {
+                // Check the field of each telling in order. A kind mentioned elsewhere in
+                // the file (or used twice in place of another) does not switch that line.
+                let fields: Vec<_> = text
+                    .split("Telling {")
+                    .skip(1)
+                    .map(|body| {
+                        body.split("};")
+                            .next()
+                            .unwrap()
+                            .lines()
+                            .find_map(|line| line.trim().strip_prefix("kind: "))
+                    })
+                    .collect();
+                let mut expected: Vec<_> = kinds.iter().map(|kind| format!("\"{kind}\".into(),")).collect();
+                if *path == "crates/conducting/src/deleting.rs" {
+                    // Both notices pass their kind through the same helper.
+                    let calls: Vec<_> =
+                        text.split(".tell_owner(").skip(1).map(|call| call.split('"').nth(1)).collect();
+                    assert_eq!(calls, kinds.iter().copied().map(Some).collect::<Vec<_>>(), "{path}");
+                    expected = vec!["kind.into(),".into()];
+                }
+                if kinds.is_empty() || !fields.iter().copied().eq(expected.iter().map(|s| Some(s.as_str()))) {
                     wrong.push(format!(
-                        "{path} tells something by itself that names no kind of notice: nobody can turn it off"
+                        "{path} must name each notice kind on its telling: expected {expected:?}, found {fields:?}"
                     ));
                 }
             }
@@ -282,7 +317,9 @@ fn every_line_the_factory_tells_by_itself_is_of_a_kind_of_notice_that_can_be_tur
     }
     // Each kind with no event that is the daemon's own is told somewhere: one nothing tells is a switch of nothing.
     for own in talk::notices::OWN.iter().filter(|own| !told.contains(**own)) {
-        wrong.push(format!("`{own}` ships as a line the factory tells by itself, and no file of TELLS tells it"));
+        wrong.push(format!(
+            "`{own}` ships as a line the factory tells by itself, and no file of TELLS tells it"
+        ));
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

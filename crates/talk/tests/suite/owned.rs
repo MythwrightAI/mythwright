@@ -63,7 +63,8 @@ async fn what_the_factory_tells_by_itself_is_told_nobody_who_turned_its_kind_off
     assert_eq!(came.told, actors(&["user:mira"]));
 
     // What a blueprint tells names no kind, and is told whatever anybody chose of the kinds.
-    let asked = Telling { why: "memory.ended".into(), ..telling(&both, "Look.", "shop-4", "run_1 tell try 1") };
+    let asked =
+        Telling { why: "memory.ended".into(), ..telling(&both, "Look.", "shop-4", "run_1 tell try 1") };
     assert_eq!(channels.tell(&ada, asked).await.unwrap().told, actors(&both));
 }
 
@@ -106,15 +107,24 @@ async fn the_factorys_own_line_is_told_whom_its_kind_names_in_place_of_whoever_i
         (whom(&["agent:nobody"]), "names nobody to tell"),
         (whom(&["agent:starter"]), "`agent:starter` has no inbox"),
         (whom(&["everybody"]), "`everybody` is nobody `memory.ended` can be told"),
-        (KindAsked { topic: Some("memory.ended".into()), ..KindAsked::default() }, "a line the factory tells by itself"),
-        (KindAsked { says: Some("{said}".into()), ..KindAsked::default() }, "a line the factory tells by itself"),
+        (
+            KindAsked { topic: Some("memory.ended".into()), ..KindAsked::default() },
+            "a line the factory tells by itself",
+        ),
+        (
+            KindAsked { says: Some("{said}".into()), ..KindAsked::default() },
+            "a line the factory tells by itself",
+        ),
     ] {
         let refused = channels.set_notice_kind(&ada, "memory.ended", asked, None).await.unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid, "{refused:?}");
         assert!(refused.message.contains(why), "{}", refused.message);
     }
     let label = KindAsked { label: Some("Out of memory".into()), ..KindAsked::default() };
-    assert_eq!(channels.set_notice_kind(&ada, "memory.ended", label, None).await.unwrap().label, "Out of memory");
+    assert_eq!(
+        channels.set_notice_kind(&ada, "memory.ended", label, None).await.unwrap().label,
+        "Out of memory"
+    );
 
     // One named who has no inbox any more loses nobody the line: whoever it is told as it ships is told.
     channels.set_notice_kind(&ada, "memory.ended", whom(&["agent:keeper"]), None).await.unwrap();

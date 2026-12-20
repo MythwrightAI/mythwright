@@ -203,7 +203,8 @@ impl Conducting {
             size(bytes),
             if places.is_empty() { "no project".to_string() } else { places.join(", ") },
         );
-        self.tell_owner(owner, says, ("runs.deleting", "deleting", "once runs-kept deleting from".into())).await
+        self.tell_owner(owner, says, ("runs.deleting", "deleting", "once runs-kept deleting from".into()))
+            .await
     }
 
     /// Tells the owner, once a night for each place, what was deleted.
@@ -231,7 +232,12 @@ impl Conducting {
     }
 
     /// Tells the owner a line of `kind`, the kind of notice that says whether it is told, and whom in their place.
-    async fn tell_owner(&self, owner: String, says: String, (kind, why, said_by): (&str, &str, String)) -> Result<()> {
+    async fn tell_owner(
+        &self,
+        owner: String,
+        says: String,
+        (kind, why, said_by): (&str, &str, String),
+    ) -> Result<()> {
         let telling = talk::telling::Telling {
             to: vec![owner],
             says,
