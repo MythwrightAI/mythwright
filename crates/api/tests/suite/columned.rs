@@ -85,10 +85,7 @@ async fn a_blueprint_says_the_order_of_a_views_columns_what_it_is_frozen_up_to_a
             "        rows: { kind: table, figures: { nowhere: filled } }\n",
             "says a figure at the foot of `nowhere`, which is not a column",
         ),
-        (
-            "        rows: { kind: gallery, figures: { points: sum } }\n",
-            "says `figures`, which is for a table",
-        ),
+        ("        rows: { kind: gallery, figures: { title: sum } }\n", "says `sum` at the foot of `title`"),
         (
             "        rows: { kind: table, columns: title }\n",
             "says `columns`, which is a list of its columns in the order they stand",
@@ -101,10 +98,7 @@ async fn a_blueprint_says_the_order_of_a_views_columns_what_it_is_frozen_up_to_a
             "        rows: { kind: table, widths: { title: 20 } }\n",
             "says `title` is 20 pixels wide, and a column is from 60 to 2000",
         ),
-        (
-            "        rows: { kind: gallery, widths: { title: 200 } }\n",
-            "says `widths`, which is for a table: how wide each of its columns is",
-        ),
+        ("        rows: { kind: gallery, widths: { title: 20 } }\n", "says `title` is 20 pixels wide"),
         (
             "        rows: { kind: gallery, group: status }\n",
             "says `group: status`, which is for a board, an order, a table or a list",
@@ -192,7 +186,6 @@ async fn somebody_saves_what_a_view_says_of_its_columns_and_it_is_said_kept_and_
         ),
         (json!({ "freezes": 3 }), "says `freezes`, which is the one column it is frozen up to"),
         (json!({ "kind": "list", "freezes": "title" }), "says `freezes: title`, which is for a table"),
-        (json!({ "kind": "list", "figures": { "points": "sum" } }), "says `figures`, which is for a table"),
         (
             json!({ "widths": { "points": 12 } }),
             "says `points` is 12 pixels wide, and a column is from 60 to 2000",
@@ -202,7 +195,6 @@ async fn somebody_saves_what_a_view_says_of_its_columns_and_it_is_said_kept_and_
             json!({ "widths": { "points": "wide" } }),
             "says `widths`, which is a map from a column to how wide it is",
         ),
-        (json!({ "kind": "list", "widths": { "points": 90 } }), "says `widths`, which is for a table"),
     ];
     for (more, wanted) in wrongly {
         let mut asked = json!({ "name": "Mine", "kind": "table" });
@@ -266,4 +258,35 @@ async fn what_a_view_says_of_its_columns_is_saved_by_whoever_may_save_a_view_and
         rig.call(Method::POST, "/api/collections/shop/guarded/views", Some(&clerk), Some(asked)).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("shell"), "{refused}");
+}
+
+#[tokio::test]
+async fn a_view_keeps_its_widths_and_figures_through_layout_changes_until_cleared() {
+    let rig = shop().await;
+    assert_eq!(applied(&rig, &rig.token, &stock(false, "")).await.0, "ok");
+    let mut mine = json!({
+        "name": "Mine", "widths": {"title": 320}, "figures": {"points": "sum"}
+    });
+    for kind in ["table", "gallery", "list", "calendar", "table"] {
+        mine["kind"] = json!(kind);
+        if kind == "list" {
+            mine["widths"]["title"] = json!(240);
+            mine["figures"]["points"] = json!("mean");
+        }
+        let (status, answer) = save(&rig, &rig.token, mine.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let saved = view(&rig, "Mine").await;
+        for key in ["kind", "widths", "figures"] {
+            assert_eq!(saved[key], mine[key], "{saved}");
+        }
+    }
+
+    for kind in ["list", "table"] {
+        let cleared = json!({"name": "Mine", "kind": kind, "widths": {}, "figures": {}});
+        let (status, answer) = save(&rig, &rig.token, cleared).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let saved = view(&rig, "Mine").await;
+        assert_eq!(saved["kind"], kind);
+        assert!(saved.get("widths").is_none() && saved.get("figures").is_none(), "{saved}");
+    }
 }

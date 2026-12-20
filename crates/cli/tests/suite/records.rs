@@ -762,3 +762,29 @@ async fn a_button_is_added_through_the_api_command_and_pressed_from_the_terminal
     let refused = rig.run(&["record", "press", "shop-sprints-1", "close", "second"]).await;
     assert!(refused.err.contains("say its number, counted from 1"), "{}", refused.err);
 }
+
+#[tokio::test]
+async fn a_view_changed_from_the_terminal_keeps_its_width_and_total_when_shown_as_a_table_again() {
+    use serde_json::{Value, json};
+
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+
+    let path = "/api/collections/shop/sprints/views";
+    let mut view = json!({"name": "Sizes", "widths": {"size": 120}, "figures": {"size": "sum"}});
+    for kind in ["table", "gallery", "list", "calendar", "table"] {
+        view["kind"] = json!(kind);
+        rig.run(&["api", "POST", path, "--body", &view.to_string()]).await.ok();
+        let read = rig.run(&["api", "GET", path]).await.ok();
+        let loaded: Value = serde_json::from_str(&read).unwrap();
+        let saved = &loaded["views"][0];
+        assert_eq!(saved["kind"], kind);
+        assert_eq!(saved["widths"]["size"], 120);
+        assert_eq!(saved["figures"]["size"], "sum");
+        view["widths"] = saved["widths"].clone();
+        view["figures"] = saved["figures"].clone();
+    }
+}
