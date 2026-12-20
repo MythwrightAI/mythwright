@@ -66,6 +66,7 @@ pub mod saved;
 pub mod savedlines;
 mod schema;
 pub mod speaker;
+pub mod tabs;
 pub mod taken;
 pub mod telling;
 pub mod trashed;

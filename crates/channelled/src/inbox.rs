@@ -22,6 +22,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use talk::inbox::{Line, READ};
 use talk::notices::KindAsked;
+use talk::tabs::{Tab, Tabs};
 
 use crate::ApiResult;
 use crate::{App, Auth};
@@ -29,6 +30,8 @@ use crate::{App, Auth};
 pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/inbox", get(inbox))
+        .route("/inbox/tabs", get(tabs))
+        .route("/inbox/tabs/{kind}", put(set_tab))
         .route("/inbox/read", post(read_in))
         .route("/inbox/{id}", get(line))
         .route("/inbox/{id}/read", post(read))
@@ -104,6 +107,7 @@ async fn choose(
 
 #[derive(Deserialize)]
 struct Asked {
+    tab: Option<Tab>,
     /// What was put away too.
     #[serde(default)]
     all: bool,
@@ -120,11 +124,37 @@ async fn inbox(
     Auth(who): Auth,
     Query(asked): Query<Asked>,
 ) -> ApiResult<Json<Value>> {
-    let (mut lines, unread) = app.studio.channels.inbox_of(&who, asked.all).await?;
+    let (tabs, mut lines, counts) = app.studio.channels.inbox_tab(&who, asked.all, asked.tab).await?;
     if asked.heard {
         heard(&app, &who, &mut lines, |line| line.line.kind.as_str()).await?;
     }
-    Ok(Json(json!({ "lines": lines, "unread": unread })))
+    let lines: Vec<_> = lines.iter().map(|shown| placed(&tabs, shown)).collect();
+    Ok(Json(json!({ "lines": lines, "unread": counts.messages+counts.notifications,"unread_by_tab":counts })))
+}
+
+async fn tabs(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Tabs>> {
+    Ok(Json(app.studio.channels.inbox.tabs(&who).await?))
+}
+
+#[derive(Deserialize)]
+struct TabChoice {
+    tab: Tab,
+}
+
+async fn set_tab(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(kind): Path<String>,
+    Json(choice): Json<TabChoice>,
+) -> ApiResult<Json<Value>> {
+    app.studio.channels.inbox.set_tab(&who, kind.clone(), choice.tab).await?;
+    Ok(Json(json!({"kind":kind,"tab":choice.tab})))
+}
+
+fn placed(tabs: &Tabs, shown: &talk::inboxed::Shown) -> Value {
+    let mut value = json!(shown);
+    value["tab"] = json!(tabs.shown(shown));
+    value
 }
 
 /// Keeps of `lines` of the box of whoever asks those delivered to them: of an agent, the kinds of line its slot
@@ -150,7 +180,26 @@ pub(crate) async fn heard<T>(
 /// a page of the line itself. Somebody else's answers as one that is
 /// not there.
 async fn line(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.channels.inbox_line(&who, &id).await?)))
+    let channels = &app.studio.channels;
+    let shown = channels.inbox_line(&who, &id).await?;
+    let mut value = placed(&channels.inbox.tabs(&who).await?, &shown);
+    if shown.line.kind == talk::inbox::Kind::Notice {
+        let mut actions = json!({});
+        if !shown.line.about.is_empty() {
+            actions["open"] = json!(shown.line.about);
+        }
+        if who.can(talk::inbox::WRITE)
+            && channels
+                .notice_kinds(&who, shown.line.project.as_deref())
+                .await?
+                .iter()
+                .any(|kind| kind.kind.kind == shown.line.why)
+        {
+            actions["off"] = json!(shown.line.why);
+        }
+        value["actions"] = actions;
+    }
+    Ok(Json(value))
 }
 
 /// What a change to one line is answered with. Whoever also reads the
@@ -195,7 +244,12 @@ async fn read_in(
         }
     };
     let inbox = &app.studio.channels.inbox;
-    let mut answer = json!({ "read": inbox.read_in(&who, place).await? });
+    let tab = body
+        .get("tab")
+        .map(|value| serde_json::from_value::<Tab>(value.clone()))
+        .transpose()
+        .map_err(|_| Error::invalid("Choose messages or notifications for the inbox tab."))?;
+    let mut answer = json!({ "read": inbox.read_tab(&who, place,tab).await? });
     if who.can(READ) {
         answer["unread"] = json!(inbox.unread(&who).await?);
     }

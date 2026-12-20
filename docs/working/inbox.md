@@ -1160,6 +1160,15 @@ suite's `articlecomment.rs`, the kernel suite's `onarticle.rs` and `articleasked
 
 ## The inbox
 
+### Messages and Notifications
+
+One inbox has two tabs. `mw inbox tabs` shows the default for each line kind with the caller’s changes applied.
+`mw inbox tab notice messages` saves one choice in `inbox_tabs` and announces `inbox.tab` to that owner alone.
+Notices and changes one follows usually go to Notifications. A followed page’s latest reply uses `followed_reply` and usually goes to Messages.
+
+`mw inbox --messages` and `--notifications` filter before the list limit. Either switch also limits `inbox read --all`.
+`mw inbox show <line>` opens a notice without marking it read. The subject and action to silence its kind accompany its full words.
+
 ### What a line is
 
 - Everybody has an inbox only they read (`talk::inbox`, `talk::inboxed`). A

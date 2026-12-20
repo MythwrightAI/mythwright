@@ -452,9 +452,11 @@ what they held.",
             prefix = brand::ENV_PREFIX
         ),
         "inbox" | "to" | "conversation" | "conversations" => format!(
-            "{cli} inbox [--all]
+            "{cli} inbox [--all] [--messages|--notifications]
+{cli} inbox show <line>
+{cli} inbox tabs | inbox tab <kind> messages|notifications
 {cli} inbox --follow [--json]
-{cli} inbox read <line> | inbox read --all
+{cli} inbox read <line> | inbox read --all [--messages|--notifications]
 {cli} inbox unread <line>
 {cli} inbox changes <line>
 {cli} inbox parts <line>
@@ -472,6 +474,9 @@ what a blueprint told you, and news of what happened that you are told
 (a notice: a card added, a deployment failed, a new version running),
 which kinds of it you choose with `inbox on|off` (`{cli} help told`).
 It is the one place you are told anything: there is no bell beside it.
+Messages includes replies on followed pages. Notifications includes notices and other changes you follow.
+`inbox tabs` lists your choices. Changing one moves existing lines too.
+`inbox show` opens a line without marking it read.
 `{cli} inbox` lists what waits there, the
 latest first, each line with its id, whether you have read it, where it was
 said and by whom, and the words as you may read them now: a line of

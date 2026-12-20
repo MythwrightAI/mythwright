@@ -598,6 +598,7 @@ page events/inbox.follows.md
 page events/inbox.kind.md
 page events/inbox.read.md
 page events/inbox.saved.md
+page events/inbox.tab.md
 page events/inbox.told.md
 page events/inbox.unread.md
 page events/instance.active.md

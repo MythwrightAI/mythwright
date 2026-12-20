@@ -453,6 +453,10 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("channel", String, "the id of the channel it was said in, where a message was saved")
         .maybe("line", String, "the inbox line's id, where a line was saved as itself")
         .field("saved", Bool, "whether it is saved now"),
+        EventSpec::new("inbox.tab", "Somebody chose a tab for one kind of inbox line. Only they hear it.")
+            .field("owner", String, "whose inbox, as an actor")
+            .field("kind", String, "the kind of line")
+            .field("tab", String, "messages or notifications"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")

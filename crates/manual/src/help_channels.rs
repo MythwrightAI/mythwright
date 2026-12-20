@@ -216,7 +216,7 @@ names it (`@conductor board`) is one of
   record list | show | add | set | comment | remove
   agent list | agent stop <name> [--idle] | agent move <name> <project>|--none
   read <channel> | post <channel> <message...> | channel rename <channel> <name>
-  inbox [--all] | inbox read <line>|--all | inbox away <line>
+  inbox [--all] [--messages|--notifications] | inbox read <line>|--all [--messages|--notifications] | inbox away <line>
   project environment <project> [<env> run <branch>]
   project brief | interview | team propose | team apply | workspace | build
   compare [list] | compare show | compare end | search <words...>

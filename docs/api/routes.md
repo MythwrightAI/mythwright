@@ -607,12 +607,14 @@ Each of these answers `404`, saying running blocks is off, while no package that
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/inbox` | `inbox:read` | One's own inbox, what waits on one, newest first, and how many are unread; `all`. Notices, news said from an event (`notice`), are lines of it with the rest (card 1307). |
-| `GET /api/inbox/{id}` | `inbox:read` | One line of it. |
+| `GET /api/inbox` | `inbox:read` | Newest lines with their `tab`, whole-box `unread` and `unread_by_tab` counts. Filter with `tab=messages` or `tab=notifications`, include put-away lines with `all=true`. |
+| `GET /api/inbox/tabs` | `inbox:read` | The caller's `tabs`, by line kind. A reply on a followed page uses `followed_reply`. |
+| `PUT /api/inbox/tabs/{kind}` | `inbox:write` | Choose the caller's `tab` for a kind of line, including existing lines. |
+| `GET /api/inbox/{id}` | `inbox:read` | One whole line with `created`, `raised` and `count`. A notice includes available `actions` with its target (`open`) and kind to silence (`off`). |
 | `POST /api/inbox/{id}/read` | `inbox:write` | A line is read: answered with the line and how many wait unread where `inbox:read` is held too, and with its `id`, `read` and `away` alone where it is not. |
 | `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
 | `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
-| `POST /api/inbox/read` | `inbox:write` | Every line of the inbox is read, notices with the rest, or those of one `place`: how many, and how many wait unread where `inbox:read` is held too. |
+| `POST /api/inbox/read` | `inbox:write` | Mark all read, optionally limited by `tab` and `place`. Returns how many changed and, with `inbox:read`, the remaining unread total. |
 | `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
 | `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now: of a card listed, what it was `decided` since the line was told, whether it `waits`, its `thread`, each thing said by its place in the card's history (`seq`), and where it can be tried (`try`); how many are `left`; and whether the line is `answered`. |
 | `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |

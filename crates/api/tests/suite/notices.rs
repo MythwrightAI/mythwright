@@ -457,7 +457,8 @@ async fn what_the_bell_kept_is_carried_into_the_inbox_unread_and_put_away_as_it_
     database
         .execute_batch(
             "CREATE INDEX inbox_bell ON inbox (owner, bell, raised) WHERE away IS NULL;
-             UPDATE schema_versions SET version = version - 1 WHERE namespace = 'inbox';",
+             DROP TABLE inbox_tabs;
+             UPDATE schema_versions SET version = 7 WHERE namespace = 'inbox';",
         )
         .unwrap();
     drop(database);
@@ -584,4 +585,59 @@ async fn a_new_version_running_is_told_in_everybodys_inbox_once_and_opens_what_i
     assert_eq!(upgraded.data["was"], json!("0.0.2"));
     let line = rung_of(&rig, &mira.token, &mira.actor, "factory.upgraded", mark).await;
     assert_eq!(line["count"], json!(2), "the same line raised: {line}");
+}
+
+#[tokio::test]
+async fn inbox_tabs_are_personal_and_read_independently() {
+    let mut rig = Rig::new().await;
+    let mira = person(&rig, "Mira").await;
+    let odo = person(&rig, "Odo").await;
+    let (shop, channel) = project_with(&rig, "Shop", &mira).await;
+    let token = &mira.token;
+    assert_eq!(choose(&rig, token, "card.added", json!({"told":true})).await.0, StatusCode::OK);
+    let mark = rig.mark();
+    let card = card(&rig, &odo.token, &shop, "Cart").await;
+    rung(&rig, &mira.actor, "card.added", mark).await;
+    say(&rig, &odo.token, &channel, json!({"body":"@Mira hello"})).await;
+    let node = &rig;
+    let get = |path: String| async move { node.call(Method::GET, &path, Some(token), None).await.1 };
+    let found = get("/api/inbox".into()).await;
+    assert_eq!(found["unread_by_tab"], json!({"messages":1,"notifications":1}), "{found}");
+    let news = get("/api/inbox?tab=notifications".into()).await;
+    assert_eq!(news["lines"].as_array().unwrap().len(), 1);
+    let line = &news["lines"][0];
+    assert_eq!(line["tab"], "notifications");
+    let path = format!("/api/inbox/{}", line["id"].as_str().unwrap());
+    let opened = get(path.clone()).await;
+    assert_eq!(opened["about"], format!("card:{card}"));
+    assert_eq!(opened["says"], line["says"]);
+    assert_eq!(opened["actions"]["off"], "card.added");
+    assert_eq!(opened["actions"]["open"], opened["about"]);
+    assert_eq!(opened["count"], 1);
+    assert!(opened["created"].is_i64() && opened["raised"].is_i64());
+    let bad = rig.call(Method::POST, "/api/inbox/read", Some(token), Some(json!({"tab":"other"}))).await;
+    assert!(bad.0.is_client_error());
+    assert_eq!(get("/api/inbox".into()).await["unread"], 2);
+    assert_eq!(rig.call(Method::GET, &path, Some(&odo.token), None).await.0, StatusCode::NOT_FOUND);
+    let read = does(&rig, token, Method::POST, "/api/inbox/read", json!({"tab":"messages"})).await;
+    assert_eq!(read["read"], 1);
+    assert_eq!(read["unread"], 1);
+    let tabs = "/api/inbox/tabs/notice";
+    does(&rig, token, Method::PUT, tabs, json!({"tab":"messages"})).await;
+    assert_eq!(get(path).await["tab"], "messages");
+    assert_eq!(get("/api/inbox".into()).await["unread_by_tab"], json!({"messages":1,"notifications":0}));
+    assert_eq!(
+        rig.call(Method::GET, "/api/inbox/tabs", Some(&odo.token), None).await.1["tabs"]["notice"],
+        "notifications"
+    );
+    let read_only = key(&rig, token, &["inbox:read"]).await;
+    assert_eq!(
+        rig.call(Method::PUT, tabs, Some(&read_only), Some(json!({"tab":"notifications"}))).await.0,
+        StatusCode::FORBIDDEN
+    );
+    rig.stop().await;
+    rig.start().await;
+    let after = rig.call(Method::GET, "/api/inbox/tabs", Some(token), None).await.1;
+    assert_eq!(after["tabs"]["notice"], "messages");
+    rig.stop().await;
 }

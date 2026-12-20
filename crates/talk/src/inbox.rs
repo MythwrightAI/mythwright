@@ -138,6 +138,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     crate::savedlines::STEP,
     crate::raised::STEP,
     crate::notices::INBOXED,
+    crate::tabs::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -736,20 +737,7 @@ impl Inbox {
     pub async fn list(&self, by: &Principal, all: bool) -> Result<Vec<Line>> {
         by.require(READ)?;
         let (owner, held, memory) = (by.actor(), by.scopes.clone(), self.memory.clone());
-        self.journal
-            .db()
-            .call(move |connection| {
-                // Each way says what its index says, word for word.
-                let which = if all { "" } else { "AND away IS NULL" };
-                let mut statement = connection.prepare(&format!(
-                    "SELECT {LINE} FROM inbox WHERE owner = ?1 {which} ORDER BY raised DESC, rowid DESC LIMIT {MOST}"
-                ))?;
-                let lines: Vec<Line> = statement.query_map([&owner], read_line)?.collect::<rusqlite::Result<_>>()?;
-                let ids: Vec<String> = lines.iter().map(|line| line.id.clone()).collect();
-                let over = passed_over(connection, &memory, &owner, &held, &ids)?;
-                Ok(lines.into_iter().filter(|line| !over.contains(&line.id)).collect())
-            })
-            .await
+        self.journal.db().call(move |connection| listed(connection, &memory, &owner, &held, all, None)).await
     }
 
     /// How many lines wait unread in `by`'s own box, of those they are
@@ -838,37 +826,6 @@ impl Inbox {
             Ok(Some(line))
         });
         wrote.await?.0.ok_or_else(|| no_line(id))
-    }
-
-    /// Says that `by` read every line of their own box that opens
-    /// `place`, or with no place every line there is: those they are
-    /// shown. How many were unread until now; where none was, nothing
-    /// is written or said.
-    pub async fn read_in(&self, by: &Principal, place: Option<&str>) -> Result<usize> {
-        by.require(WRITE)?;
-        let (inbox, owner, held) = (self.clone(), by.actor(), by.scopes.clone());
-        let (place, now) = (place.map(str::to_string), self.journal.now_ms());
-        let wrote = self.journal.write(move |writing| {
-            let transaction = writing.transaction();
-            let mut unread = transaction.prepare(
-                "SELECT id FROM inbox WHERE owner = ?1 AND read IS NULL AND (?2 IS NULL OR place = ?2)
-                 ORDER BY rowid",
-            )?;
-            let lines: Vec<String> = unread
-                .query_map(params![owner, place], |row| row.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            let over = passed_over(transaction, &inbox.memory, &owner, &held, &lines)?;
-            let lines: Vec<String> = lines.into_iter().filter(|id| !over.contains(id)).collect();
-            let mut mark = transaction.prepare("UPDATE inbox SET read = ?2 WHERE id = ?1")?;
-            for id in &lines {
-                mark.execute(params![id, now])?;
-            }
-            if !lines.is_empty() {
-                inbox.said_of(writing, "inbox.read", &owner, &lines, place.as_deref())?;
-            }
-            Ok(lines.len())
-        });
-        Ok(wrote.await?.0)
     }
 
     /// Puts the line `id` of `by`'s own box away: it is listed no longer
@@ -971,6 +928,7 @@ impl Inbox {
     /// finds it. Nobody is told: whose it was is gone. How many lines
     /// went.
     pub fn forget_owner(writing: &Writing<'_>, owner: &str) -> rusqlite::Result<usize> {
+        writing.transaction().execute("DELETE FROM inbox_tabs WHERE owner = ?1", [owner])?;
         writing.transaction().execute("DELETE FROM saved_lines WHERE owner = ?1", [owner])?;
         crate::raised::forget(writing.transaction(), "owner = ?1", owner)?;
         writing.transaction().execute("DELETE FROM inbox WHERE owner = ?1", [owner])
@@ -995,4 +953,34 @@ impl Inbox {
         writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
         Ok(())
     }
+}
+
+pub(crate) fn listed(
+    connection: &rusqlite::Connection,
+    memory: &Memory,
+    owner: &str,
+    held: &[String],
+    all: bool,
+    filter: Option<(&crate::tabs::Tabs, crate::tabs::Tab)>,
+) -> rusqlite::Result<Vec<Line>> {
+    // Each way says what its index says, word for word.
+    let which = if all { "" } else { "AND away IS NULL" };
+    let mut statement = connection.prepare(&format!(
+        "SELECT {LINE} FROM inbox WHERE owner = ?1 {which} ORDER BY raised DESC, rowid DESC"
+    ))?;
+    let mut rows = statement.query([owner])?;
+    let mut lines = Vec::new();
+    while lines.len() < MOST
+        && let Some(row) = rows.next()?
+    {
+        if let Some((tabs, which)) = filter
+            && tabs.of(row)? != Some(which)
+        {
+            continue;
+        }
+        lines.push(read_line(row)?);
+    }
+    let ids: Vec<String> = lines.iter().map(|line| line.id.clone()).collect();
+    let over = passed_over(connection, memory, owner, held, &ids)?;
+    Ok(lines.into_iter().filter(|line| !over.contains(&line.id)).collect())
 }

@@ -47,6 +47,13 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
     assert!(mine.contains("unread  #general  [walls] @ada the gate is hung"), "{mine}");
     assert!(mine.ends_with("1 unread\n") && !mine.contains("hang the gate"), "{mine}");
     let hung = line_of(&mine, "the gate is hung");
+    assert!(rig.run(&["inbox", "--messages"]).await.ok().contains(&hung));
+    assert!(!rig.run(&["inbox", "--notifications"]).await.ok().contains(&hung));
+    assert!(rig.run(&["inbox", "show", &hung]).await.ok().contains("the gate is hung"));
+    rig.run(&["inbox", "tab", "named", "notifications"]).await.ok();
+    assert!(rig.run(&["inbox", "--notifications"]).await.ok().contains(&hung));
+    assert!(rig.run(&["inbox", "read", "--all", "--messages"]).await.ok().contains("0 lines read"));
+    rig.run(&["inbox", "tab", "named", "messages"]).await.ok();
 
     // Neither reads the other's: a line that is not one's own is one
     // that is not there, to the factory's owner as to the agent.
