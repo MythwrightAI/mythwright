@@ -40,10 +40,9 @@ pub use ::windowed::{Record, record_id};
 
 #[derive(Clone)]
 pub struct Collections {
-    /// The factory's own journal: its clock, its ids, what is said that
-    /// is no one table's, and the way to the journal that keeps a
-    /// project's rows ([`Collections::rows`]). No table of a project's
-    /// is asked for through this by itself.
+    /// The factory's clock, ids, events outside a table and the way to
+    /// a project's journal ([`Collections::rows`]). Never read project
+    /// rows through this journal directly.
     factory: Journal,
     pub(crate) projects: Projects,
     pub(crate) service: StoreService,
@@ -53,6 +52,7 @@ pub struct Collections {
     /// What says whether a record is the row an agent is brought up by
     /// (`own_rows_with`); nothing until whoever keeps the agents says it.
     pub(crate) own: std::sync::Arc<std::sync::OnceLock<crate::declared::OwnRow>>,
+    pub(crate) mode: std::sync::Arc<std::sync::OnceLock<crate::declared::CheckMode>>,
     /// The factory's bot, whose doing what a behaviour's step does to a
     /// record is said to be (`history`); told as histories are first kept.
     pub(crate) bot: std::sync::Arc<std::sync::OnceLock<talk::Speaker>>,
@@ -167,6 +167,7 @@ impl Collections {
             service,
             changing,
             own: Default::default(),
+            mode: Default::default(),
             bot: Default::default(),
             said_by: Default::default(),
             counted: Default::default(),
@@ -864,8 +865,7 @@ impl Collections {
             given.map(|(name, value)| (name.as_str(), value, None)),
             by,
         )?;
-        self.steered(collection, by).await?;
-        self.may_name(collection, &data, None, by).await?;
+        self.check_row(collection, &data, None, by).await?;
         self.pointed(collection, &data, None).await?;
         if collection.store == Store::Documents {
             return self.add_document(collection, data, by, say).await;

@@ -6,11 +6,39 @@
 //! the names it had.
 
 use kernel::{Error, Principal, Result};
-use serde_json::json;
+use serde_json::{Map, Value, json};
 
 pub use ::typed::declared::*;
 
 use crate::collections::Collection;
+
+pub(crate) type CheckMode = Box<dyn Fn(&str, &str) -> Result<()> + Send + Sync>;
+
+impl crate::Collections {
+    /// Ask the keeper of installed packages which modes a program accepts.
+    pub fn check_modes_with(&self, check: impl Fn(&str, &str) -> Result<()> + Send + Sync + 'static) {
+        let _ = self.mode.set(Box::new(check));
+    }
+
+    /// Checks that need the rest of the factory, for both individual
+    /// writes and rows applied together from a settings file.
+    pub(crate) async fn check_row(
+        &self,
+        collection: &Collection,
+        data: &Map<String, Value>,
+        was: Option<&Map<String, Value>>,
+        by: &Principal,
+    ) -> Result<()> {
+        self.steered(collection, by).await?;
+        self.may_name(collection, data, was, by).await?;
+        if let Some((adapter, mode)) = crate::models::fleet_mode(collection, data, was)
+            && let Some(check) = self.mode.get()
+        {
+            check(adapter, mode)?;
+        }
+        Ok(())
+    }
+}
 
 impl crate::Collections {
     /// Refuses unless `by` could write each record of the collection this

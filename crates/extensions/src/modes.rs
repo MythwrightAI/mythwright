@@ -109,7 +109,7 @@ pub fn word_of(modes: &[Mode], asked: &str) -> Option<String> {
 }
 
 /// The sentence that refuses `asked` for a program called `title`, naming the modes it has.
-pub fn refused(title: &str, modes: &[Mode], asked: &str) -> String {
+pub fn unsupported(title: &str, modes: &[Mode], asked: &str) -> String {
     let named: Vec<String> = modes
         .iter()
         .map(|mode| {
@@ -120,10 +120,13 @@ pub fn refused(title: &str, modes: &[Mode], asked: &str) -> String {
             }
         })
         .collect();
+    format!("`{asked}` is not an approval mode of {title}: its modes are {}", named.join(", "))
+}
+
+pub fn refused(title: &str, modes: &[Mode], asked: &str) -> String {
     format!(
-        "`{asked}` is not an approval mode of {title}: its modes are {}. Approval modes are the program's own, and \
-         differ from one program to another",
-        named.join(", ")
+        "{}. Approval modes are the program's own, and differ from one program to another",
+        unsupported(title, modes, asked)
     )
 }
 

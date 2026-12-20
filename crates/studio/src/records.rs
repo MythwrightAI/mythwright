@@ -401,8 +401,7 @@ impl Records {
             .iter()
             .map(|name| (name.as_str(), record.data.get(name).unwrap_or(&Value::Null), was.get(name)));
         crate::fields::may_set(&collection, &record.data, given, by)?;
-        self.collections.steered(&collection, by).await?;
-        self.collections.may_name(&collection, &record.data, Some(&was), by).await?;
+        self.collections.check_row(&collection, &record.data, Some(&was), by).await?;
         Ok(Checking::Change(Box::new(Checked { collection, record, changed, was })))
     }
 
