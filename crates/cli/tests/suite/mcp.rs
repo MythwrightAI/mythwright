@@ -28,6 +28,10 @@ struct Door {
 impl Door {
     async fn start(home: &Path, url: &str, agent: &str) -> Door {
         let mut command = command_in(home, url, &["mcp", "--as", agent, "--url", url]);
+        command
+            .arg("--config")
+            .arg(home.join("config").join(brand::ID))
+            .env("XDG_CONFIG_HOME", home.join("unused"));
         // Started in the home, so that whatever is left of it is ended
         // with the home's (`Ended`); and ended with the test however it ends.
         command
@@ -196,6 +200,7 @@ async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_no
         (vec!["agent", "invite", "other"], "credential"),
         (vec!["post", "shop", "hi", "--attach", "/etc/hostname"], "names a file of this machine"),
         (vec!["--as", "other", "whoami"], "is not given here"),
+        (vec!["whoami", "--config", "other"], "is not given here"),
         (vec!["record", "attach", card.as_str(), "/etc/hostname"], "reads files of this machine"),
         (vec!["frobnicate"], "no command offered through this door"),
     ] {
