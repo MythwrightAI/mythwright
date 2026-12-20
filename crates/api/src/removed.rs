@@ -166,7 +166,11 @@ pub(crate) async fn given_back(app: &App, project: &str, kept: &Value, who: &Pri
             app.studio.channels.unarchive(&reader, channel, who).await
         };
         if let Err(why) = back.await {
-            said.push(format!("its channel `{channel}` is still archived: {}", why.message));
+            if let Ok(Some(name)) = app.studio.projects.open_channel_in_trash(channel, who).await {
+                said.push(format!("its channel {name} is in the Trash, and comes back from there."));
+            } else {
+                said.push(format!("its channel `{channel}` is still archived: {}", why.message));
+            }
         }
     }
     for one in kept["applied"].as_array().into_iter().flatten() {
