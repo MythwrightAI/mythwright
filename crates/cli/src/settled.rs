@@ -13,22 +13,25 @@
 //! ```
 
 use serde_json::{Value, json};
+use settings::file::KINDS;
 
 use crate::args::Args;
 use crate::client::{Client, encode};
 use crate::work::{list, show, text};
 
-/// The kinds of file there are, as the daemon calls them.
-const KINDS: &[&str] = &["team", "board", "pipelines", "pages", "automations", "runs", "hosting"];
+fn kinds() -> String {
+    KINDS.iter().map(|kind| kind.name).collect::<Vec<_>>().join(", ")
+}
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.need(1, "what to do: list, show, versions, export, apply or follow")?;
     let project = args.need(2, "the project")?;
     let base = format!("/api/projects/{}/settings", encode(project));
     let kind = args.word(3);
-    if let Some(kind) = kind.filter(|kind| !KINDS.contains(kind)) {
-        return Err(format!("there is no settings file `{kind}`; there are: {}", KINDS.join(", ")));
+    if let Some(kind) = kind.filter(|kind| !KINDS.iter().any(|file| file.name == *kind)) {
+        return Err(format!("there is no settings file `{kind}`; there are: {}", kinds()));
     }
+    let missing = || format!("say which file it is: {}", kinds());
     let force = args.has("force");
     match what {
         "list" => {
@@ -36,12 +39,12 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             show(client, &listed, || said(&listed));
         }
         "show" => {
-            let kind = args.need(3, "which file: team, board, pipelines, pages or hosting")?;
+            let kind = kind.ok_or_else(missing)?;
             let shown = client.get(&format!("{base}/{kind}")).await?;
             show(client, &shown, || text(&shown, "text").trim_end().to_string());
         }
         "versions" => {
-            let kind = args.need(3, "which file: team, board, pipelines, pages or hosting")?;
+            let kind = kind.ok_or_else(missing)?;
             let shown = client.get(&format!("{base}/{kind}")).await?;
             show(client, &shown, || {
                 let lines: Vec<String> = list(&shown["versions"])
@@ -98,9 +101,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             };
             let kinds = match (kind, &from) {
                 (Some(kind), _) => vec![kind.to_string()],
-                (None, Some(_)) => {
-                    return Err("say which file it is: team, board, pipelines, pages or hosting".into());
-                }
+                (None, Some(_)) => return Err(missing()),
                 (None, None) => listed_kinds(client, &base).await?,
             };
             let mut applied = Vec::new();
