@@ -334,6 +334,18 @@ impl Projects {
         Some(found)
     }
 
+    /// A restore's report is kept for project readers, so never put a private channel's title in it.
+    pub async fn open_channel_in_trash(&self, channel: &str, by: &Principal) -> Result<Option<String>> {
+        by.require("channels:read")?;
+        let id = channel.to_string();
+        let asked =
+            "SELECT called FROM trash WHERE kind = 'channel' AND thing = ?1 AND reads = 'channels:read'";
+        self.journal
+            .db()
+            .call(move |connection| optional(connection.query_row(asked, [id], |row| row.get(0))))
+            .await
+    }
+
     pub async fn restore_project(&self, entry: &Trashed, by: &Principal) -> Result<()> {
         by.require("projects:write")?;
         let kept = &entry.kept["project"];
@@ -409,6 +421,20 @@ impl Projects {
             }
             if let Some(restoring) = restoring.filter(|_| !channels.is_empty()) {
                 restoring(writing, &row.id, &channels, &Source::actor(&actor))?;
+                // A channel deleted in between stays in the Trash. Undo the project's changes to its
+                // saved row too, leaving an archive made by hand and any later owner alone.
+                writing.transaction().execute(
+                    "UPDATE trash SET kept = json_set(kept, '$.channels[0].project', ?1,
+                        '$.channels[0].archived', CASE WHEN thing IN (SELECT value FROM json_each(?3))
+                            THEN NULL ELSE json_extract(kept, '$.channels[0].archived') END)
+                     WHERE kind = 'channel' AND thing IN (SELECT value FROM json_each(?2))
+                       AND json_extract(kept, '$.channels[0].project') IS NULL",
+                    params![
+                        row.id,
+                        out.kept["channels"].to_string(),
+                        out.kept["removed"]["channels"].to_string()
+                    ],
+                )?;
             }
             take_out(writing, &out, "trash.restored", &actor, json!({}))?;
             writing.say_here("project.created", Source::actor(&actor), data)?;

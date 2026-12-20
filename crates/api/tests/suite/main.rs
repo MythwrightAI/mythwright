@@ -77,6 +77,7 @@ mod agentsopened;
 mod allowed;
 mod alone;
 mod analysed;
+mod analystremoved;
 mod anchored;
 mod answered;
 mod answeredmoved;
