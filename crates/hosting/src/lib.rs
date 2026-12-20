@@ -41,6 +41,7 @@ pub mod shares;
 mod shell;
 pub mod spent;
 mod system;
+pub mod terminal;
 pub mod tested;
 pub mod toolchains;
 pub mod unsaid;
