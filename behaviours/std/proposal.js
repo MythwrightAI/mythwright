@@ -36,14 +36,14 @@ var meta = {
     },
     { name: "role", label: "Role", kind: "text", default: "architect", sentence: "The role whose agents plan." },
     {
-      name: "after_restart", label: "After restart", choices: ["again", "leave"], kind: "text", default: "again",
+      name: "after_restart", label: "After restart", choices: ["", "again", "leave"], kind: "text", default: "again",
       sentence: "What becomes of what an agent had in hand here when the daemon is stopped and started again: `again`, it goes on; `leave`, it is left where it is for a person, and the channel says why.",
     },
     {
       name: "restarts", label: "Restarts", kind: "number", default: 3,
       sentence: "How many times at most the daemon may be started again in the middle of the same piece of work before it is left for a person, whatever `after_restart` says.",
     },
-    { name: "picks", label: "How to choose an agent", choices: ["first", "turn", "least", "rank"], kind: "text", default: "first", sentence: "Which of the role's agents it is, of those with as little in hand as each other: `first`, `turn`, `least` or `rank`." },
+    { name: "picks", label: "How to choose an agent", choices: ["", "first", "turn", "least", "rank"], kind: "text", default: "first", sentence: "Which of the role's agents it is, of those with as little in hand as each other: `first`, `turn`, `least` or `rank`." },
     { name: "from", label: "Starting point", kind: "text", default: "backlog", sentence: "The column whose cards are planned: where the card is while this lives." },
     {
       name: "to", label: "Destination", kind: "text", default: "",
