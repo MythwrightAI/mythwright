@@ -459,7 +459,12 @@ async fn a_project_that_is_there_is_given_what_it_may_start_with_and_asked_again
     // What looks after the tests is stopped where what runs is: the table and what is in it stay,
     // and asked for again the project is given it anew, over what it kept.
     let card = rig.send("/api/board/shop/items", json!({ "title": "Open the shop" })).await["id"].clone();
-    let test = json!({ "fields": { "card": card, "contenders": ["worker", "reviewer"] } });
+    rig.send(
+        "/api/collections/shop/agents/records",
+        json!({"fields":{"title":"judge","role":"judge","count":1}}),
+    )
+    .await;
+    let test = json!({ "fields": { "card": card, "contenders": ["worker", "architect"], "judges":"judge" } });
     let kept = rig.send("/api/collections/shop/contests/records", test).await["id"].clone();
     rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     assert!(!running(&rig, "shop").await.contains(&"std/ab".to_string()));

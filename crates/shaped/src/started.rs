@@ -37,6 +37,8 @@ const MOST_BUTTONS: usize = 24;
 const MOST_LISTED: i64 = 20;
 /// How many it shows where it says nothing.
 const LISTED: i64 = 6;
+/// The most times the Setup Guide may be asked to show itself once it is done.
+const MOST_SHOWN: i64 = 1_000_000;
 
 /// A start screen's file read: its header and its sections, as the client
 /// is handed them; or why it cannot be read, a sentence.
@@ -100,6 +102,7 @@ fn section_of(nth: usize, said: &Toml) -> Result<Value, String> {
     let takes: &[&str] = match kind {
         "buttons" => &["kind", "title", "buttons"],
         "recent" | "pinned" => &["kind", "title", "count"],
+        "setup" => &["kind", "title", "shows"],
         _ => &["kind", "title"],
     };
     if let Some(key) = section.keys().find(|key| !takes.contains(&key.as_str())) {
@@ -150,6 +153,18 @@ fn section_of(nth: usize, said: &Toml) -> Result<Value, String> {
                 }
             };
             out.insert("count".into(), json!(count));
+        }
+        "setup" => {
+            let shows = match section.get("shows") {
+                None => None,
+                Some(Toml::Integer(shows)) if (0..=MOST_SHOWN).contains(shows) => Some(*shows),
+                Some(_) => {
+                    return Err(format!(
+                        "section {nth}'s `shows` is to be a whole number from 0 to {MOST_SHOWN}"
+                    ));
+                }
+            };
+            out.insert("shows".into(), json!(shows));
         }
         _ => {}
     }

@@ -408,6 +408,9 @@ async fn called(door: &Door, arguments: &Value) -> (String, bool) {
 /// factory, and answers what it printed.
 async fn run(door: &Door, words: &[String], input: Option<String>) -> (String, bool) {
     let mut command = tokio::process::Command::new(&door.program);
+    if let Some(folder) = brand::config_override() {
+        command.env(brand::env_var("CONFIG"), folder);
+    }
     command.arg("--as").arg(&door.agent).arg("--url").arg(&door.url).args(words);
     // Who it acts as is said by the flags and nothing else.
     for name in ["TOKEN", "TOKEN_FILE", "AGENT", "URL", "PROFILE", "ENV"] {

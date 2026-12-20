@@ -29,6 +29,7 @@ use serde_json::{Map, Value};
 use crate::fields::Field;
 pub use crate::topicrow::Topic;
 pub use crate::tried::TRY;
+pub mod contest;
 
 /// One field as a model has it. What a choice can be is not the model's
 /// to say: a board's columns are its behaviour's.

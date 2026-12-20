@@ -29,6 +29,7 @@ const DAEMON_FLAGS: &[&str] = &[
     "profile",
     "banner",
     "data",
+    "config",
     "listen",
     "ui",
     "projects",

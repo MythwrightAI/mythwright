@@ -16,7 +16,10 @@
 #              name.
 #   "recent"   what was lately opened, `count` of it (6 unless said)
 #   "pinned"   what was pinned, `count` of it (6 unless said)
-#   "setup"    the Setup Guide: the first steps, and what is worth doing next
+#   "setup"    the Setup Guide: the first steps, and what is worth doing next.
+#              Once every step is done it is shown `shows` times more (5
+#              unless said, 0 for none), and is then in System, with a line
+#              under the first buttons that opens it.
 
 [header]
 mark = true

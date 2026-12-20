@@ -23,6 +23,7 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    "config",
     // The factory's settings of its counts: the folders a build makes, how long a count is fresh, the floor between
     // two (`storage counting --built target,dist --fresh 60 --floor 60`).
     "built",

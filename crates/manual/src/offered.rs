@@ -117,7 +117,7 @@ const REFUSED: &[(&[&str], &str)] = &[
 ];
 
 /// Flags that say whom a command acts as and where: the door's own.
-const WHO_AND_WHERE: &[&str] = &["as", "token", "url", "profile", "env"];
+const WHO_AND_WHERE: &[&str] = &["as", "token", "url", "config", "profile", "env"];
 
 /// Flags with which this program reads or writes a file of this machine.
 const LOCAL_FILES: &[&str] = &["from", "out", "attach", "file", "view"];

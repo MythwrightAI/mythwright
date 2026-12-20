@@ -10,7 +10,7 @@ pub fn overview() -> String {
     format!(
         "{product}: a software factory you run yourself.
 
-usage: {cli} <command> [arguments] [--json]
+usage: {cli} <command> [arguments] [--json] [--config DIR]    --config or ${prefix}_CONFIG sets the folder for settings and sign-ins.
 
 running it
   up [--data DIR] [--listen ADDR]     start the daemon and keep it running (help workers for --workers N)
