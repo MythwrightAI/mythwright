@@ -37,7 +37,7 @@ cargo xtask changes          # how many commits needed a rebuild, week by week
 cargo xtask notices          # after a dependency changed: the notices a package carries, made again
 ```
 
-The classic client is checked in its own repository (`./check` there), against a daemon built here.
+The client, Mythwright client, is checked in its own repository (`./check` there), against a daemon built here.
 
 Each rule of the repository is a gate, and a gate that fails says why it
 exists. The rules, and the things that are easy to get wrong, are in
@@ -55,8 +55,8 @@ and are as true for a person. In short:
   services running on purpose, so a rig ends what is of its folder as it
   is put away, and a stand-in that waits ends by itself as well. The
   gates that run the tests look at what is running before and after and
-  fail for what was left, naming it; a check of the client says of its
-  daemon that it ends with the check (the classic client's `scripts/ends.mjs`).
+  fail for what was left, naming it; a check of the client stops each
+  daemon it starts as the check ends.
 - Every event is described where it is emitted. What the program
   promises is written down in `contract/` and held to: the steps its
   databases are made by, the pages it writes of itself, and each version
@@ -109,8 +109,8 @@ what each holds and where something new goes. Beside them:
 | `examples/` | Examples to read and load, among them the blueprints `mw example add` brings. |
 
 The product ships no client ([decision 0050](docs/decisions/0050-mythwright-ships-no-client.md)): the
-client, and the desktop window onto it, are a repository of their own kept beside this one
-(`mythwright-client`), as the classic client is while it is still used.
+client, Mythwright client, and the desktop window onto it are a repository of their own kept
+beside this one (`mythwright-client`). It is the one client.
 
 [docs/architecture.md](docs/architecture.md) has the decisions behind this,
 and [docs/roadmap.md](docs/roadmap.md) what is intended and not built. Read

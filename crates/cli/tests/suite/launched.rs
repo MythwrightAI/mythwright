@@ -347,18 +347,15 @@ async fn desktop_with_no_window_beside_it_or_in_the_copy_says_where_it_looked_an
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn help_client_names_the_client_beside_the_repository_and_the_classic_only_as_one_named() {
+async fn help_client_names_the_client_beside_the_repository_and_no_other() {
     let dir = scratch("help-client");
     let said = run_in(&dir, "http://127.0.0.1:1", &[], &["help", "client"]).await.ok();
     // The words are wrapped at a line's end: read as one line.
     let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
-    let (client, classic) = (format!("`{}-client`", brand::ID), format!("`{}-classic-client`", brand::ID));
+    let client = format!("`{}-client`", brand::ID);
     assert!(said.contains(&format!("in a folder called {client} beside")), "{said}");
     assert!(said.contains("the client built beside that checkout"), "{said}");
-    assert!(said.contains(&format!("--client ../{}-classic-client", brand::ID)), "{said}");
-    assert!(
-        !said.contains(&format!("called {classic}")),
-        "the classic is no longer where an install looks: {said}"
-    );
+    assert!(said.contains("`--client DIR` names another folder"), "{said}");
+    assert!(!said.contains("classic"), "the one client is the one beside the repository: {said}");
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -137,12 +137,10 @@ the test program in `crates/hosting/standin`.
 - A line of shell that waits on something it started ends that itself
   with a signal that cannot be caught (`kill -9 $!` in its trap): a group
   asked to stop does not reach a child started a moment later.
-- The client's checks do the same through `endsWithThis` in
-  the classic client's `scripts/ends.mjs`: the daemon is told to stop as the script exits,
-  whatever made it exit; a check that starts a service says what stops
-  its instances first (`stopsAll`); and on exit a check asks the tooling
-  what it left and fails for it. A new check calls `endsWithThis` for
-  each daemon it starts.
+- The client's checks, in the client's own repository, do the same:
+  each daemon a check starts is told to stop as the check ends; a check
+  that starts a service says what stops its instances first; and the
+  tooling here says what a check left (`cargo xtask left --numbers`), for a check to fail for it.
 - A process is over when the wrapper that started it has ended. The
   wrapper outlives its program (`stays` in `hosting::wrapped`, a handler
   that does nothing and is not inherited as ignoring would be), so
@@ -204,9 +202,8 @@ the test program in `crates/hosting/standin`.
   system gave and took back, in this order:
   - A program that can take its own port is told port 0 and reports
     where it is, and whoever started it reads that: the daemon prints
-    `is running at`, which a check reads with `saysWhere`
-    (the classic client's `scripts/where.ts`, reading the whole line; a daemon that exits
-    first fails the check there). A test or check that listens itself
+    `is running at`, which a client's check reads before it goes on
+    (a daemon that exits first fails the check there). A test or check that listens itself
     listens on port 0 and keeps the listener.
   - Where the number must be known before the program runs (it is
     started again at the same address; `up` restarts it as started; its
@@ -556,9 +553,8 @@ the test program in `crates/hosting/standin`.
 
 ## The client's checks
 
-- The product ships no client (decision 0050). The classic client's browser checks are its own, in its
-  repository beside this one, against a daemon built here (`target/debug/factory`), and so is the walker
-  that runs them in groups (its `docs/client-checks.md`). The gate here runs none of them.
+- The product ships no client (decision 0050). Mythwright client's browser checks are its own, in its
+  repository beside this one, against a daemon built from here. The gate here runs none of them.
 
 ## Budgets
 

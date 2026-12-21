@@ -6,7 +6,7 @@ client's page about the program shows it, and `mw docs export` writes it
 out.
 
 Mythwright ships no client ([decision 0050](decisions/0050-mythwright-ships-no-client.md)).
-Where a guide says *the client*, it means the classic client, a
+Where a guide says *the client*, it means Mythwright client, a
 repository of its own put beside this one; its own documents are there.
 
 ## Getting started
@@ -17,8 +17,8 @@ repository of its own put beside this one; its own documents are there.
 | [install.md](install.md) | Release packages, Windows and macOS, building from source, where a client comes from, and which build to take. |
 | [first-ten-minutes.md](first-ten-minutes.md) | A real agent on a card, what a project starts with, the fleet's tables, and two ways compared, as commands. |
 | [blueprints-by-example.md](blueprints-by-example.md) | Four short blueprints to copy: a board in your own columns, an event of your own, the bot, a rule that keeps time. |
-| [first-run.md](first-run.md) | The first hour in the classic client, step by step, and what to try next (*in the program*). |
-| [about.md](about.md) | What it is for and what it is not; `mw about` says it, and so does the classic client's page about the program (*in the program*). |
+| [first-run.md](first-run.md) | The first hour in the client, step by step, and what to try next (*in the program*). |
+| [about.md](about.md) | What it is for and what it is not; `mw about` says it, and so does a client's page about the program (*in the program*). |
 | [protected.md](protected.md) | What is protected, and what is not. Read it before running it anywhere that matters. |
 | [upgrading.md](upgrading.md) | Moving to another build and back, and what an earlier program left behind becomes. |
 | [../AGENTS.md](../AGENTS.md) | For an agent asked to install it, or to change its code. |
