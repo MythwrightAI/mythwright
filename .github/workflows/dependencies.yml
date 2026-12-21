@@ -1,8 +1,9 @@
-# What the programs and the client are built of, checked against what is known of it (card 968): the crates by
-# `cargo deny` as `deny.toml` says (a known vulnerability fails; an unmaintained or yanked crate is said; licences only
-# those THIRD-PARTY-NOTICES.md is written for; crates.io alone; a crate twice is said), and the client's packages that
-# ship by `npm audit`. Both need what only a network has (the advisory database, the registry's advisories, the tool),
-# so they are here and never in the gate run where a change is made, which downloads nothing.
+# What the program is built of, checked against what is known of it (card 968): the crates by `cargo deny` as
+# `deny.toml` says (a known vulnerability fails; an unmaintained or yanked crate is said; licences only those
+# THIRD-PARTY-NOTICES.md is written for; crates.io alone; a crate twice is said). The client's packages are checked
+# in the client's own repository, since the product ships no client (decision 0050). It needs what only a network has
+# (the advisory database, the tool), so it is here and never in the gate run where a change is made, which downloads
+# nothing.
 #
 # On each pull request from `release` to `main`, which is how a day's landings reach `main`, and once a week on `main`,
 # where an advisory published since anything was landed is found. A weekly run that fails opens an issue of the
@@ -53,12 +54,6 @@ jobs:
       # Unmaintained and yanked are said and fail nothing: their levels are the run's to set, not the file's.
       - name: The crates
         run: cargo deny --locked check --warn unmaintained --warn yanked advisories licenses bans sources
-
-      # What ships of the client: its packages, as its lock file has them, but those only its build and tests use.
-      - name: The client's packages
-        if: success() || failure()
-        working-directory: ui
-        run: npm audit --omit=dev
 
       - name: Said where the owner sees it
         if: failure() && github.event_name == 'schedule'
