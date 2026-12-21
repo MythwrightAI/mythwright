@@ -511,6 +511,8 @@ kind of them is also a TOML file of the project's folder, which says the
 rows and nothing else. Use the folder name for <kind>, except for
 `teams` and `boards`, which take `team` and `board`.
 
+  {folder}/keep-moving/<project>.toml reminders, read by the factory from
+                                      its application project
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
   {folder}/boards/<project>.toml      the board's columns and their colours

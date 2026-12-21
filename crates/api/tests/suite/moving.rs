@@ -64,6 +64,21 @@ async fn patch(rig: &Rig, path: &str, body: Value) {
 }
 
 #[tokio::test]
+async fn a_project_can_import_reminders_before_exporting_without_changing_the_factory_rules() {
+    let (rig, _, app) = factory().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    let path = "/api/projects/shop/settings/keep-moving";
+    let text = "[[reminders]]\ntitle = \"Local\"\nminutes = 17\n";
+    rig.send(&format!("{path}/apply"), json!({"text":text})).await;
+    let exported = rig.send(&format!("{path}/export"), json!({})).await;
+    assert!(exported["text"].as_str().unwrap().contains("minutes = 17"));
+    assert_eq!(rows(&rig, "shop", "reminders").await.len(), 1);
+    let rules = rows(&rig, &app, "reminders").await;
+    assert_eq!(rules.len(), 4);
+    assert!(rules.iter().all(|r| r["data"]["minutes"] == 60));
+}
+
+#[tokio::test]
 async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool() {
     let (rig, clock, app) = factory().await;
     fleets::shop(&rig, json!({"reviewers":0})).await;

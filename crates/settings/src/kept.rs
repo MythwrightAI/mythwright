@@ -140,12 +140,35 @@ impl Settings {
         Ok(kept.and_then(|kept| serde_json::from_value(kept).ok()))
     }
 
+    /// The application and a project importing its rules use the same table.
+    /// Only the application project runs the watcher.
+    pub async fn ensure_reminders(&self, project: &str, by: &Principal) -> Result<()> {
+        by.require("projects:write")?;
+        let tables = &self.studio.collections;
+        if tables.find(project, "reminders").await?.is_none() {
+            let table = json!({
+                "fields": {
+                    "title":{"type":"text"}, "find":{"type":"text"}, "ask":{"type":"text"},
+                    "work":{"type":"text"}, "minutes":{"type":"number"}, "every":{"type":"number"},
+                    "asks":{"type":"number"}, "tell":{"type":"text"}, "on":{"type":"flag"}
+                },
+                "anew":true, "by_hand":true, "views":{"all":{"kind":"table"}}
+            });
+            let spec = studio::declared(table.as_object().unwrap(), "")?;
+            tables.ensure(project, "reminders", spec, Some("std/keep-moving"), &Principal::system()).await?;
+        }
+        Ok(())
+    }
+
     /// Gives `project` the table a file of `kind` says where it is one a
     /// project is given only as it is first asked for: how long its runs
-    /// are kept (`crate::runs_kept`) and how its work is run
-    /// (`crate::run_mode`), as its file is written or applied,
+    /// are kept (`crate::runs_kept`), how its work is run
+    /// (`crate::run_mode`) or its reminders, as its file is written or applied,
     /// by whoever may change the project.
     async fn given(&self, project: &str, kind: &Kind, by: &Principal) -> Result<()> {
+        if kind.tables == ["reminders"] {
+            self.ensure_reminders(project, by).await?;
+        }
         if kind.tables == [typed::runs_kept::TABLE] {
             by.require("projects:write")?;
             crate::runs_kept::given(&self.studio, project).await?;

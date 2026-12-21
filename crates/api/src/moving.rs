@@ -28,25 +28,19 @@ pub async fn install(app: &crate::state::App, conducting: &conducting::Conductin
     let Some(project) = app.shaped.application() else { return Ok(()) };
     let tables = &app.studio.collections;
     let system = Principal::system();
-    for (name, fields) in [
-        (
-            RULES,
-            json!({"title":{"type":"text"},"find":{"type":"text"},"ask":{"type":"text"},"work":{"type":"text"},"minutes":{"type":"number"},"every":{"type":"number"},"asks":{"type":"number"},"tell":{"type":"text"},"on":{"type":"flag"}}),
-        ),
-        (
-            LOG,
-            json!({"title":{"type":"text"},"agent":{"type":"text"},"project":{"type":"text"},"place":{"type":"text"},"since":{"type":"number"},"at":{"type":"number"},"action":{"type":"text"},"recipient":{"type":"text"},"attempt":{"type":"number"},"moved":{"type":"number"}}),
-        ),
-    ] {
-        if tables.find(&project, name).await?.is_none() {
-            let spec = studio::declared(
-                json!({"fields":fields,"anew":true,"by_hand":name==RULES,"views":{"all":{"kind":"table"}}})
-                    .as_object()
-                    .unwrap(),
-                "",
-            )?;
-            tables.ensure(&project, name, spec, Some(NAME), &system).await?;
-        }
+    app.settings.ensure_reminders(&project, &system).await?;
+    if tables.find(&project, LOG).await?.is_none() {
+        let table = json!({
+            "fields": {
+                "title":{"type":"text"}, "agent":{"type":"text"}, "project":{"type":"text"},
+                "place":{"type":"text"}, "since":{"type":"number"}, "at":{"type":"number"},
+                "action":{"type":"text"}, "recipient":{"type":"text"}, "attempt":{"type":"number"},
+                "moved":{"type":"number"}
+            },
+            "anew":true, "by_hand":false, "views":{"all":{"kind":"table"}}
+        });
+        let spec = studio::declared(table.as_object().unwrap(), "")?;
+        tables.ensure(&project, LOG, spec, Some(NAME), &system).await?;
     }
     let kind = settings::file::kind(KEY).unwrap();
     if app.settings.kept(&project, kind).await?.is_none() {
