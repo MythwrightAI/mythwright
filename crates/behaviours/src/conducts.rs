@@ -379,7 +379,7 @@ fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
             let said =
                 json!({ "instance": instance, "body": format!("`{name}` failed."), "about_run": one["run"] });
             let said = steps.step(&format!("say-{nth}"), "conductor.say", said)?;
-            let told = format!("`{name}` failed, and nothing begins it again.");
+            let told = format!("`{name}` failed.");
             steps.step(
                 &format!("tell-{nth}"),
                 "conductor.tell",
@@ -487,7 +487,7 @@ fn cases_v2() -> Vec<Case> {
         json!({ "do": [
             read,
             { "key": "say-0", "do": "conductor.say", "with": { "instance": "in-a", "body": "`std/board` failed.", "about_run": "run-a" } },
-            { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed, and nothing begins it again." } },
+            { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed." } },
             { "key": "decided-0", "do": "process.decided", "with": { "instance": "in-a", "decided": "told" } },
             { "key": "decided-1", "do": "process.decided", "with": { "instance": "in-b", "decided": "nothing" } },
         ] }),

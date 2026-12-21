@@ -227,6 +227,8 @@ async fn the_factorys_conductor_failing_at_a_start_is_told_by_the_next_once_and_
         rig.event("process.told", |event| event.seq > mark && event.data["process"] == was.as_str()).await;
     let now = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
     assert_ne!(now, was);
+    let notice = told_of(&rig, &was).await;
+    assert!(notice[0]["says"].as_str().unwrap().contains(&now), "{notice:?}");
     assert_eq!(told.data["conductor"], now.as_str(), "taken over by the one applied anew: {:?}", told.data);
     assert_eq!(told_of(&rig, &was).await.len(), 1);
     let inbox = rig.read("/api/inbox").await;
@@ -402,4 +404,32 @@ async fn a_deciding_run_the_daemon_stopped_in_is_taken_up_and_decides_once() {
     let shop = rig.read("/api/conductors/shop").await;
     assert!(shop["undecided"].as_array().unwrap().is_empty(), "{shop}");
     assert_eq!(rig.count_of("process.let_be").await, 1);
+}
+
+#[tokio::test]
+async fn a_failure_notice_names_what_took_its_place_even_when_it_began_later() {
+    let (mut rig, data, counter) = shop_with_a_counter("watched-replaced").await;
+    let key = rig.node().app.engine.process(&counter).await.unwrap().key;
+    rig.stop().await;
+    its_text_gone(&data, &counter);
+    rig.start().await;
+    told_once(&rig, &counter, 0).await;
+    let notice = told_of(&rig, &counter).await;
+    assert!(!notice[0]["says"].as_str().unwrap().contains("nothing begins it again"), "{notice:?}");
+
+    let mark = rig.mark();
+    let applied = rig
+        .send(
+            "/api/apply",
+            json!({
+                "source": COUNTER, "project": "shop", "key": key, "wait": true
+            }),
+        )
+        .await;
+    let replacement = applied["instance"].as_str().unwrap();
+    rig.event("inbox.told", |event| event.seq > mark && event.data["about"] == replacement).await;
+    let follow = told_of(&rig, replacement).await;
+    assert_eq!(follow.len(), 1);
+    let says = follow[0]["says"].as_str().unwrap();
+    assert!(says.contains(&counter) && says.contains(replacement) && says.contains(&key), "{says}");
 }

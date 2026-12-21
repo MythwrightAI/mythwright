@@ -26,6 +26,8 @@ type Place = Option<String>;
 #[derive(Default)]
 pub struct Answer {
     known: Mutex<HashMap<Place, String>>,
+    /// Failures already told while no replacement had started, by place and root key.
+    pub(crate) waiting: Mutex<HashMap<(Place, String), String>>,
 }
 
 impl runner::Supervisors for Answer {
@@ -193,6 +195,12 @@ pub async fn follow(
     let mut follow = journal.follow_every(after, topics);
     while let Ok(event) = follow.next().await {
         let project = event.data["project"].as_str();
+        if event.topic == "instance.started"
+            && event.data["parent"].is_null()
+            && let (Some(id), Some(key)) = (event.source.instance.as_deref(), event.data["key"].as_str())
+        {
+            let _ = conducting.replaced(&engine, project, key, id).await;
+        }
         match (event.topic.as_str(), event.source.instance.clone()) {
             ("memory.ended", _) => {
                 let _ = short_of_memory(&conducting, &event).await;

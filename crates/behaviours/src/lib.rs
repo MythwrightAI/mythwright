@@ -182,6 +182,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/pipeline", "8"),
     ("std/pipeline", "9"),
     ("std/tests", "1"),
+    ("std/ready", "1"),
+    ("std/entry", "4"),
     ("std/pipeline-at", "3"),
     ("std/environments", "2"),
     ("std/plan", "5"),
@@ -192,6 +194,9 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/proposal", "6"),
     ("std/proposal-round", "8"),
     ("std/requests", "1"),
+    ("std/visualise", "1"),
+    ("std/visualise", "2"),
+    ("std/visualise", "3"),
     ("std/visualise", "4"),
     ("std/visualise", "5"),
     ("std/visualise", "6"),
@@ -230,6 +235,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/fills", "2"),
     ("std/fills", "3"),
     ("std/fills", "4"),
+    ("std/connect", "1"),
     ("std/connect", "2"),
     // 2 is the first a guided process's gates are opened only by a person's choice (decision 0047): whatever waits at
     // one of 1's goes on as 2 says.

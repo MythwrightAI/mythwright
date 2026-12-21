@@ -134,7 +134,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
                 let row = it.own(&cx, &me, &text(&args, "instance"), false).await?;
-                it.tell(&row, &text(&args, "body")).await
+                it.tell(cx.engine(), &row, &text(&args, "body")).await
             })
         },
     );
@@ -409,21 +409,77 @@ impl Conducting {
     /// Tells whoever applied `row` that it failed, with why, once
     /// ([`conductor.tell`]): the factory's owner where nobody holds what
     /// applied it now (the factory itself, a device, a person or key gone).
-    async fn tell(&self, row: &ProcessInfo, body: &str) -> ActionResult {
+    async fn tell(&self, engine: &Engine, row: &ProcessInfo, body: &str) -> ActionResult {
+        let why = row.error.as_deref().unwrap_or("it said nothing of why");
+        let next = replacement(engine, row).await.map_err(failed)?;
+        let mut says = body.to_string();
+        if let Some(one) = &next {
+            says.push_str(&format!(" `{}` (`{}`) took its place.", one.behaviour, one.id));
+        }
+        let told = self.notice(row, &row.id, format!("{says}\n\n{why}")).await?;
+        if next.is_none() && told["told"].as_array().is_some_and(|who| !who.is_empty()) {
+            // A keeper may start a replacement after the failure was told.
+            // Listen first, then check again to close the gap while telling.
+            let key = (row.project.clone(), row.key.clone());
+            self.answer.waiting.lock().expect("answer lock").insert(key, row.id.clone());
+            if let Some(one) = replacement(engine, row).await.map_err(failed)? {
+                self.replaced(engine, row.project.as_deref(), &row.key, &one.id).await?;
+            }
+        }
+        Ok(told)
+    }
+
+    /// Tell the original applier once, under the same notice preference,
+    /// when the next root starts under this key in this project.
+    pub(crate) async fn replaced(
+        &self,
+        engine: &Engine,
+        project: Option<&str>,
+        key: &str,
+        id: &str,
+    ) -> ActionResult {
+        let place = (project.map(str::to_owned), key.to_owned());
+        let old = self.answer.waiting.lock().expect("answer lock").get(&place).cloned();
+        let Some(old) = old.filter(|old| old != id) else { return Ok(Value::Null) };
+        // A delayed event can be for the failure itself or an older root.
+        let row = engine.process(&old).await.map_err(failed)?;
+        let one = engine.process(id).await.map_err(failed)?;
+        if one.created < row.created
+            || one.parent.is_some()
+            || one.project != row.project
+            || one.key != row.key
+        {
+            return Ok(Value::Null);
+        }
+        {
+            let mut waiting = self.answer.waiting.lock().expect("answer lock");
+            if waiting.get(&place) != Some(&old) {
+                return Ok(Value::Null);
+            }
+            waiting.remove(&place);
+        }
+        let says = format!("`{}` (`{id}`) took the place of `{old}` under `{key}`.", one.behaviour);
+        self.notice(&row, id, says).await
+    }
+
+    async fn notice(&self, row: &ProcessInfo, about: &str, says: String) -> ActionResult {
         let applier = row.principal.actor();
         let to = match self.identity.holder(&applier).await.map_err(failed)? {
             Some(_) => Some(applier),
             None => self.identity.owner().await.map_err(failed)?,
         };
         let Some(to) = to else { return Ok(json!({ "told": [] })) };
-        let why = row.error.as_deref().unwrap_or("it said nothing of why");
         let telling = talk::telling::Telling {
             to: vec![to],
-            says: format!("{body}\n\n{why}"),
+            says,
             why: "failed".into(),
-            about: row.id.clone(),
-            place: row.id.clone(),
-            said_by: format!("once conductor {}", row.id),
+            about: about.into(),
+            place: about.into(),
+            said_by: if about == row.id {
+                format!("once conductor {}", row.id)
+            } else {
+                format!("once conductor replaced {}", row.id)
+            },
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
@@ -432,4 +488,17 @@ impl Conducting {
         let told = self.channels.tell(&Principal::system(), telling).await.map_err(failed)?;
         Ok(json!({ "told": told.told }))
     }
+}
+
+/// There is at most one live root under a key in its project.
+async fn replacement(engine: &Engine, row: &ProcessInfo) -> kernel::Result<Option<ProcessInfo>> {
+    let filter = ProcessFilter {
+        live_only: true,
+        roots_only: true,
+        project: row.project.clone(),
+        nobodys: row.project.is_none(),
+        limit: 100_000,
+        ..Default::default()
+    };
+    Ok(engine.processes(filter).await?.into_iter().find(|one| one.key == row.key && one.id != row.id))
 }

@@ -3,10 +3,8 @@
 //! for finds it, while the text stays reachable by its own version until
 //! texts go.
 
-#[cfg(unix)]
 use serde_json::json;
 
-#[cfg(unix)]
 use crate::Rig;
 
 #[test]
@@ -125,4 +123,79 @@ async fn a_log_feed_attached_after_its_instance_started_a_service_follows_that_s
     .await;
     let started = rig.count_of("service.started").await;
     assert_eq!(started, 2, "the service once and its feed once");
+}
+
+// The first JavaScript version, independent of WAS. Some names already had
+// numbered texts before they became scripts. Those texts are carried by
+// the runner. Every subsequent number must still resolve as a script.
+fn first_script(name: &str) -> u64 {
+    match name {
+        "std/snapshot" | "std/profile" | "std/environments" | "std/discuss" | "std/discussion"
+        | "std/table" | "std/docs" | "std/mockups" => 2,
+        "std/rolling" | "std/slot" | "std/store" | "std/site" | "std/log-feed" | "std/flags"
+        | "std/pipeline-at" | "std/topics" | "std/judge" | "std/judge-scores" | "std/chain" => 3,
+        "std/bot" | "std/watch" | "std/entry" => 4,
+        "std/pipeline" | "std/contest" | "std/plan" => 5,
+        "std/ab" | "std/told" | "std/chain-wait" | "std/proposal" => 6,
+        "std/contended" => 7,
+        "std/proposal-round" => 8,
+        _ => 1,
+    }
+}
+
+#[tokio::test]
+async fn the_texts_of_every_earlier_script_version_resume_after_an_upgrade() {
+    let mut rig = Rig::new().await;
+    let engine = &rig.node().app.engine;
+    let mut earlier = Vec::new();
+    let mut missing = Vec::new();
+    for &(name, _) in behaviours::SCRIPTS {
+        let now = engine.behaviour_found(None, name, None).unwrap();
+        let version = now.meta().version.parse::<u64>().unwrap();
+        for was in first_script(name)..version {
+            let named = format!("{name}@{was}");
+            match engine.behaviour_found(None, name, Some(&was.to_string())) {
+                Err(_) => missing.push(named),
+                Ok(old) if !old.meta().keeps_nothing => earlier.push((named, !old.meta().hears.is_empty())),
+                Ok(_) => {} // The runner ends these at restart by design.
+            }
+        }
+    }
+    assert!(missing.is_empty(), "keep these shipped versions in behaviours::WAS: {missing:?}");
+
+    // Leave a standing instance under each pinned source, without running
+    // the scripts' setup or starting the services they would normally own.
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let mut held = Vec::new();
+    for (nth, (named, listens)) in earlier.iter().enumerate() {
+        let key = format!("held-{nth}");
+        let applied = rig
+            .send(
+                "/api/apply",
+                json!({
+                    "project": "shop", "source": crate::apart::COUNTER, "key": key, "wait": true
+                }),
+            )
+            .await;
+        held.push((key, named, *listens, applied["instance"].as_str().unwrap().to_owned()));
+    }
+    rig.stop().await;
+    for (key, named, _, _) in &held {
+        let edit = format!("behaviour = '{named}', source = 'behaviour:{named}', text = NULL");
+        assert_eq!(crate::upgraded::left_as(&rig, key, &edit), 1);
+    }
+    rig.start().await;
+    for (_, named, listens, id) in held {
+        let row = rig.node().app.engine.process(&id).await.unwrap();
+        assert_eq!(row.behaviour, *named);
+        // With its main run already over, a script with no handlers can
+        // finish as soon as the runner has picked it up.
+        assert!(
+            row.status == runner::InstanceStatus::Active
+                || (!listens && row.status == runner::InstanceStatus::Done),
+            "{named} was {:?}: {:?}",
+            row.status,
+            row.error
+        );
+    }
 }

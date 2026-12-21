@@ -97,7 +97,7 @@ fn cases() -> Vec<Case> {
     let why = "the conductor of `shop` is no member of #shop";
     let read = json!({ "key": "owed", "do": "process.owed", "with": {}, "must": true });
     let say = json!({ "key": "say-0", "do": "conductor.say", "with": { "instance": "in-a", "body": "`std/board` failed.", "about_run": "run-a" } });
-    let tell = json!({ "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed, and nothing begins it again." } });
+    let tell = json!({ "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed." } });
     let swept = |said: Value, about: Value| {
         json!({ "about": about, "by": "failed", "done": [
             done("owed", "process.owed", owing.clone()), done("say-0", "conductor.say", said),

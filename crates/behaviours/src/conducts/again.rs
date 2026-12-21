@@ -113,7 +113,7 @@ fn cases() -> Vec<Case> {
             json!({ "do": [
                 read.clone(),
                 { "key": "say-0", "do": "conductor.say", "with": { "instance": "in-c", "body": "`conductor` failed.", "about_run": "run-c" } },
-                { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-c", "body": "`conductor` failed, and nothing begins it again." } },
+                { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-c", "body": "`conductor` failed." } },
                 decided,
                 { "key": "ensure-0", "do": "conductor.ensure", "with": { "project": "shop", "again_most": 3, "again_within": "10m" } },
                 { "key": "stop-0", "do": "conductor.stop", "with": { "project": "old" } },
