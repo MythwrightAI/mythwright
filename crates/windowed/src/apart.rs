@@ -131,6 +131,7 @@ pub const TABLES: &[(&str, Told)] = &[
     // Which tellings raised a line before the one it names: theirs, as the line is.
     ("inbox_raised", Told::Factory),
     ("inbox_tabs", Told::Factory),
+    ("notice_messages", Told::Factory),
     ("follows", Told::Factory),
     ("follow_changes", Told::Factory),
     ("notice_kinds", Told::Factory),

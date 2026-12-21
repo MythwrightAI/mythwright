@@ -162,6 +162,10 @@ pub(crate) fn tell_of(
             _ => false,
         };
         for actor in within.iter().filter(|actor| **actor != message.author).filter(boxed) {
+            if crate::threads::answer(writing, inbox, actor, message)? {
+                told += 1;
+                continue;
+            }
             let tell = Tell::conversed(actor, &channel.id, &message.id, &message.author);
             told += usize::from(inbox.tell_in(writing, &tell, message.created)?.is_some());
         }

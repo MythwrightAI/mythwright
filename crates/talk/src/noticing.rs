@@ -19,7 +19,7 @@
 //! **Once.** Everybody told of one event is told in one write, which keeps
 //! where this has heard to: stopped anywhere, an event is told once. A
 //! notice is a line of the inbox (`crate::inbox`), one for each person,
-//! kind and thing it opens, raised by the next of the same (a card that
+//! project and thing it opens, raised by the next of the same (a card that
 //! comes to Review again), and told by the event's number, so that the
 //! same event heard again tells nothing.
 //!
@@ -32,7 +32,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
 use behaviour::EventSpec;
-use journal::{Journal, Places, optional};
+use journal::{Journal, Places};
 use kernel::principal::covers;
 use kernel::{BoxFut, Event, Source};
 use serde_json::Value;
@@ -82,26 +82,30 @@ pub(crate) fn passed_over(
     lines: &[String],
 ) -> rusqlite::Result<HashSet<String>> {
     let mut over = HashSet::new();
-    let mut notice = connection
-        .prepare("SELECT about, place, takes, hears FROM inbox WHERE id = ?1 AND kind = 'notice'")?;
+    let mut notice = connection.prepare(
+        "SELECT i.about, i.place, m.takes, m.hears FROM inbox i JOIN notice_messages m ON m.line=i.id
+         WHERE i.id=?1 AND i.kind='notice' GROUP BY m.takes,m.hears",
+    )?;
     for id in lines {
-        let found = notice.query_row([id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)));
-        let Some((about, place, takes, hears)) = optional(found)? else { continue };
-        let (about, place, takes, hears): (String, String, Option<String>, Option<String>) =
-            (about, place, takes, hears);
-        let hears = hears.is_none_or(|scope| scope.is_empty() || covers(held, &scope));
-        // What the event took is asked as every handing over of one asks it.
-        let source = Source::default().taking(takes.as_deref());
-        let event = Event { seq: 0, ts: 0, topic: String::new(), source, data: Value::Null };
-        let journal = memory.journal.get().and_then(journal::Downgraded::upgrade);
-        let takes = journal.is_some_and(|journal| journal.may_tell_as(owner, held, &event));
-        let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
-        let reads = !record
-            || memory.records.get().is_none_or(|records| {
-                records.takes(&place).is_some_and(|takes| crate::commented::reads(held, &takes))
-            });
-        if !(hears && takes && reads) {
-            over.insert(id.clone());
+        let mut rows = notice.query([id])?;
+        while let Some(row) = rows.next()? {
+            let (about, place, takes, hears): (String, String, Option<String>, Option<String>) =
+                (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
+            let hears = hears.is_none_or(|scope| scope.is_empty() || covers(held, &scope));
+            // What the event took is asked as every handing over of one asks it.
+            let source = Source::default().taking(takes.as_deref());
+            let event = Event { seq: 0, ts: 0, topic: String::new(), source, data: Value::Null };
+            let journal = memory.journal.get().and_then(journal::Downgraded::upgrade);
+            let takes = journal.is_some_and(|journal| journal.may_tell_as(owner, held, &event));
+            let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
+            let reads = !record
+                || memory.records.get().is_none_or(|records| {
+                    records.takes(&place).is_some_and(|takes| crate::commented::reads(held, &takes))
+                });
+            if !(hears && takes && reads) {
+                over.insert(id.clone());
+                break;
+            }
         }
     }
     Ok(over)
@@ -246,7 +250,7 @@ async fn notify(
             .journal
             .db()
             .call(move |connection| whom(connection, naming.as_deref(), &asked, &of, &data));
-        let about = opened(&kind.opens, &event.data).unwrap_or_default();
+        let about = opened(&kind.opens, &event.data).unwrap_or_else(|| format!("event:{}", event.seq));
         let opens = about.split_once(':').map_or(about.as_str(), |(_, id)| id);
         let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
         let place = if record { opens.to_string() } else { about.clone() };

@@ -150,6 +150,7 @@ impl Stub {
     fn turn(&self, prompt: &str, session: Option<&str>) -> Turn {
         let (said, plans) = (self.said.clone(), self.plans.clone());
         Turn {
+            id: "turn-test".into(),
             slot: "builder".into(),
             principal: ada(),
             system: "You are builder.".into(),

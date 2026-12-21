@@ -69,6 +69,7 @@ pub mod speaker;
 pub mod tabs;
 pub mod taken;
 pub mod telling;
+mod threads;
 pub mod trashed;
 mod typing;
 pub mod unattached;

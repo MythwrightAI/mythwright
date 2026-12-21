@@ -1167,7 +1167,20 @@ One inbox has two tabs. `mw inbox tabs` shows the default for each line kind wit
 Notices and changes one follows usually go to Notifications. A followed page’s latest reply uses `followed_reply` and usually goes to Messages.
 
 `mw inbox --messages` and `--notifications` filter before the list limit. Either switch also limits `inbox read --all`.
-`mw inbox show <line>` opens a notice without marking it read. The subject and action to silence its kind accompany its full words.
+`mw inbox show <line>` opens a notice without marking it read. It shows the whole thread, oldest first, and the action to silence the latest notice kind.
+
+### Notice threads
+
+- A notice has one line per recipient, project and subject. The line carries the latest notice. Its `new` counts incoming
+  messages since reading or putting it away. Mark unread makes a read thread wait again. The box counts it once.
+- `mw inbox reply <line> <words...>` appends a reply. Only the recipient can open or answer the thread.
+  Every read checks the scopes and restrictions of all its notices and current access to the underlying record.
+  Only the recipient hears `inbox.replied`, which contains no message text.
+- Naming agents sends that reply alone in a kept conversation with them. Their answers return to the thread.
+  These messages are references, read with current channel access and membership. No other thread text goes to the agents.
+- Inbox step 10 keeps the messages in `notice_messages`. Earlier lines contribute the last text each kept.
+  The newest line keeps its id, earlier saved references and replay keys. Memory notices open `turn:<id>`
+  and name the slot in `agent`. Events without a usable target fall back to their event number.
 
 ### What a line is
 
@@ -1448,7 +1461,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   (`noticing`/`heard` in the factory's kv): told once whatever stops. A notice is a line about what
   it opens (`card:shop-4`; its `place` the record's id for a card, a row or a page), `why` its kind,
   `says` its words, `said_by` the event's number, `project`, and what hearing the event took
-  (`takes`, `hears`): one a person, kind and thing, raised by the next (a card come to Review
+  (`takes`, `hears`): one a person, project and thing, raised by the next (a card come to Review
   again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
   (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
   (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).

@@ -48,6 +48,9 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     assert!(listed.ends_with("1 unread\n"), "{listed}");
     assert_eq!(rig.run(&["inbox", "read", "--all"]).await.ok().trim(), "1 line read; 0 unread");
 
+    let line = listed.split_whitespace().next().unwrap();
+    rig.run(&["inbox", "reply", line, "Check", "the", "hinge."]).await.ok();
+
     // Which kinds are told, and one turned off again: the next card tells nothing, a card moved to Review still does.
     let kinds = rig.run(&["inbox", "kinds"]).await.ok();
     assert!(
@@ -70,6 +73,12 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
     assert!(
         listed.contains("walls moved “Hang the gate” to Review") && !listed.contains("Oil the hinge"),
         "{listed}"
+    );
+    let thread = rig.run(&["inbox", "show", line]).await.ok();
+    let (first, rest) = thread.split_once("Check the hinge.").unwrap_or_else(|| panic!("{thread}"));
+    assert!(
+        first.contains("walls added") && rest.contains("walls moved") && first.contains("1 new"),
+        "{thread}"
     );
     assert_eq!(
         rig.run(&["inbox", "usual", "card.added"]).await.ok().trim(),

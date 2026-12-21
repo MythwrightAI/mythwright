@@ -321,14 +321,22 @@ impl Agents {
                     "packages installed together were cut off part-way, and could not be put in place: {err}"
                 );
                 let _ = journal
-                    .emit("package.broken", Source::actor("system"), json!({ "problem": problem }))
+                    .emit(
+                        "package.broken",
+                        Source::actor("system"),
+                        json!({ "problem": problem, "package":"installation" }),
+                    )
                     .await;
                 None
             }
         };
-        let (extensions, problems) = extension::load_all(&config.extensions);
-        for problem in problems {
-            let data = json!({ "problem": problem });
+        let mut problems = Vec::new();
+        let extensions =
+            extensions::brought::load_reporting(&config.extensions, &|_| None, |package, problem| {
+                problems.push((package, problem))
+            });
+        for (package, problem) in problems {
+            let data = json!({ "problem": problem,"package":package });
             let _ = journal.emit("package.broken", Source::actor("system"), data).await;
         }
         let active_for = activefor::kept(&journal).await;

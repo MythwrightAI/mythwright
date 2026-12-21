@@ -205,8 +205,18 @@ pub fn load_all_with(
     dir: &std::path::Path,
     over: &dyn Fn(&str) -> Option<String>,
 ) -> (BTreeMap<String, Arc<Extension>>, Vec<String>) {
-    let mut found = BTreeMap::new();
     let mut problems = Vec::new();
+    let found = load_reporting(dir, over, |_, problem| problems.push(problem));
+    (found, problems)
+}
+
+/// Keep the folder name with a failure even when its manifest cannot be read.
+pub fn load_reporting(
+    dir: &std::path::Path,
+    over: &dyn Fn(&str) -> Option<String>,
+    mut report: impl FnMut(String, String),
+) -> BTreeMap<String, Arc<Extension>> {
+    let mut found = BTreeMap::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let manifest = entry.path().join(MANIFEST);
         let own = over(&entry.file_name().to_string_lossy());
@@ -215,10 +225,13 @@ pub fn load_all_with(
             Ok(extension) => {
                 found.insert(extension.name.clone(), Arc::new(extension));
             }
-            Err(wrong) => problems.push(format!("{}: {}", manifest.display(), wrong.join("; "))),
+            Err(wrong) => report(
+                entry.file_name().to_string_lossy().into_owned(),
+                format!("{}: {}", manifest.display(), wrong.join("; ")),
+            ),
         }
     }
-    (found, problems)
+    found
 }
 
 /// Whether a path names a package's archive, by its name: what `package add` and `package check` send or

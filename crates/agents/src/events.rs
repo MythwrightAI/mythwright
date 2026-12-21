@@ -264,7 +264,7 @@ pub fn events() -> Vec<EventSpec> {
             "problem",
             String,
             "what is wrong with it",
-        ),
+        ).field("package",String,"the package folder, or installation for a batch"),
     ];
     // Who may be told of each: whoever may see the agents, what they run on
     // and what they sign in with (never the sign-in itself, which no event

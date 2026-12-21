@@ -116,8 +116,21 @@ pub const WHOM: &[&str] = &["members", "followers", "named", "everybody"];
 /// What a notice may open, by what the event carries: a card, a row of a
 /// table, a page, a run, a project, a project's environment, a channel,
 /// the notes of the releases.
-pub const OPENS: &[&str] =
-    &["card", "record", "page", "run", "project", "environment", "channel", "releases"];
+pub const OPENS: &[&str] = &[
+    "card",
+    "record",
+    "page",
+    "run",
+    "project",
+    "environment",
+    "channel",
+    "releases",
+    "part",
+    "package",
+    "turn",
+    "agent",
+    "process",
+];
 /// The words a notice may say beside what the event carries.
 pub const GIVEN: &[&str] = &["who", "project"];
 /// The kinds with no event: the inbox's own lines that are news, which a
@@ -303,7 +316,7 @@ pub fn shipped() -> Vec<NoticeKind> {
             "part.refused",
             "",
             "{path} could not be used as it is, and what ran before runs still: {why}",
-            "",
+            "part:path",
             true,
         )),
         to_everybody(ships(
@@ -312,7 +325,7 @@ pub fn shipped() -> Vec<NoticeKind> {
             "package.broken",
             "",
             "A package could not be read: {problem}",
-            "",
+            "package:package",
             true,
         )),
         // Of who opens what (decision 0012, PM8): told to whoever manages the factory, who alone hears it, once they

@@ -54,23 +54,43 @@ pub async fn inbox(client: &Client, args: &Args) -> Result<(), String> {
             let changed = client.call(reqwest::Method::PUT, &path, Some(json!({"tab":tab}))).await?;
             show(client, &changed, || format!("{kind}  {tab}"));
         }
+        Some("reply") => {
+            let id = args.need(2, "the notice to reply to")?;
+            let body = args.rest(3);
+            let path = format!("/api/inbox/{}/reply", encode(id));
+            let sent = client.post(&path, json!({"body":body})).await?;
+            show(client, &sent, || format!("Replied to {id}"));
+        }
         Some("show") => {
             let id = args.need(2, "the line to open, by its id")?;
             let line = client.get(&format!("/api/inbox/{}", encode(id))).await?;
             show(client, &line, || {
-                let mut words = told::printed::line(&line);
-                if line["kind"] == "notice" {
-                    let now = crate::client::now_ms();
-                    let when = |key: &str| crate::client::ago(now, line[key].as_i64().unwrap_or_default());
+                if !line["thread"].is_array() {
+                    return told::printed::line(&line);
+                }
+                let mut words = format!("{id}  {}  ({} new)", text(&line, "about"), line["new"]);
+                let now = crate::client::now_ms();
+                let when = |key: &str| crate::client::ago(now, line[key].as_i64().unwrap_or_default());
+                if let Some(agent) = line["agent"].as_str() {
+                    words.push_str(&format!("  @{agent}"));
+                }
+                words.push_str(&format!(
+                    "\nFirst told {} · last updated {} · {} notices",
+                    when("created"),
+                    when("raised"),
+                    line["count"]
+                ));
+                for message in list(&line["thread"]) {
+                    let ago = crate::client::ago(now, message["at"].as_i64().unwrap_or_default());
                     words.push_str(&format!(
-                        "\nFirst told {} · last told {} · {} in total",
-                        when("created"),
-                        when("raised"),
-                        line["count"]
+                        "\n\n[{} · {ago}]\n{}",
+                        text(message, "from"),
+                        text(message, "says")
                     ));
-                    if let Some(kind) = line["actions"]["off"].as_str() {
-                        words.push_str(&format!("\nTurn off this kind with {} inbox off {kind}", brand::CLI));
-                    }
+                }
+                words.push_str(&format!("\n\nReply with {} inbox reply {id} <words...>", brand::CLI));
+                if let Some(kind) = line["actions"]["off"].as_str() {
+                    words.push_str(&format!("\nTurn off this kind with {} inbox off {kind}", brand::CLI));
                 }
                 words
             });

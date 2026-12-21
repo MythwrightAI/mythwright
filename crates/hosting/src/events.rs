@@ -82,6 +82,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("part", String, "what it was started for: `turn`, `step`, `service` or `program`")
         .field("name", String, "whose it was: the agent, the step, the service")
+        .maybe("turn",String,"the turn whose program was ended")
         .maybe("project", String, "its project, where it was for one")
         .field("said", String, "what was ended, why, and what to do about it, as a sentence"),
         EventSpec::new("system.degraded", "Something this device does less well than it could.")

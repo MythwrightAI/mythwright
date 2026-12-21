@@ -218,7 +218,7 @@ impl Inbox {
             }
             let over = passed_over(transaction, &inbox.memory, &owner, &held, &lines)?;
             let lines: Vec<String> = lines.into_iter().filter(|id| !over.contains(id)).collect();
-            let mut mark = transaction.prepare("UPDATE inbox SET read = ?2 WHERE id = ?1")?;
+            let mut mark = transaction.prepare("UPDATE inbox SET read = ?2, fresh=0 WHERE id = ?1")?;
             for id in &lines {
                 mark.execute(params![id, now])?;
             }

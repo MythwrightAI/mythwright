@@ -80,6 +80,8 @@ pub fn holds() -> i32 {
 /// A program ended for lack of memory.
 #[derive(Clone, Debug, Serialize)]
 pub struct Ended {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn: Option<String>,
     pub at: i64,
     pub part: &'static str,
     pub name: String,
@@ -160,6 +162,7 @@ struct Unit {
 
 /// A program that was placed.
 struct Placed {
+    turn: Option<String>,
     /// Its group's folder.
     at: PathBuf,
     owner: Option<Owner>,
@@ -258,7 +261,12 @@ impl Memory {
 
     /// Says whose the program numbered `pid` is.
     pub fn owns(&self, pid: u32, owner: &Owner) {
+        self.owned(pid, owner, None);
+    }
+
+    pub(crate) fn owned(&self, pid: u32, owner: &Owner, turn: Option<&str>) {
         if let Some(placed) = self.inner.lock().expect("memory lock").placed.get_mut(&pid) {
+            placed.turn = turn.map(str::to_owned);
             placed.owner = Some(owner.clone());
         }
     }
@@ -313,7 +321,15 @@ impl Memory {
                 let (killed, past) = (count(&at, "oom_kill"), count(&at, "oom"));
                 state.placed.insert(
                     pid,
-                    Placed { at: at.clone(), owner: None, killed, past, for_all: false, said: None },
+                    Placed {
+                        at: at.clone(),
+                        owner: None,
+                        turn: None,
+                        killed,
+                        past,
+                        for_all: false,
+                        said: None,
+                    },
                 );
                 found.push((on.clone(), pid, at));
             }
@@ -359,6 +375,9 @@ fn say(on: Option<On>, news: Option<Ended>) {
     let (Some(on), Some(news)) = (on, news) else { return };
     tokio::spawn(async move {
         let mut data = json!({ "part": news.part, "name": news.name, "said": news.said });
+        if let Some(turn) = news.turn {
+            data["turn"] = json!(turn);
+        }
         if let Some(project) = &news.project {
             data["project"] = json!(project);
         }
@@ -463,7 +482,15 @@ impl State {
         }
         self.placed.insert(
             pid,
-            Placed { at: at.clone(), owner: None, killed: 0, past: 0, for_all: false, said: None },
+            Placed {
+                at: at.clone(),
+                owner: None,
+                turn: None,
+                killed: 0,
+                past: 0,
+                for_all: false,
+                said: None,
+            },
         );
         Some((on, at))
     }
@@ -493,7 +520,7 @@ impl State {
         };
         let said = sentence(&whose, which, limit);
         placed.said = Some(said.clone());
-        let ended = Ended { at, part, name, project, said };
+        let ended = Ended { turn: placed.turn.clone(), at, part, name, project, said };
         self.ended.push_back(ended.clone());
         while self.ended.len() > SHOWN {
             self.ended.pop_front();

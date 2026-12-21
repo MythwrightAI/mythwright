@@ -695,6 +695,7 @@ impl Agents {
             // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
             let request = Turn {
+                id: turn.id.clone(),
                 slot: slot.name.clone(),
                 principal: self.principal_of(&slot),
                 system,

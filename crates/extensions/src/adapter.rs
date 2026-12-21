@@ -21,6 +21,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// Everything an adapter is given for one turn.
 pub struct Turn {
+    pub id: String,
     pub slot: String,
     /// Who the agent acts as: its slot, with the slot's scopes.
     pub principal: kernel::Principal,

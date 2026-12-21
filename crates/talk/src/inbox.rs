@@ -139,6 +139,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     crate::raised::STEP,
     crate::notices::INBOXED,
     crate::tabs::STEP,
+    crate::threads::STEP,
 ];
 
 /// What kind of thing a line is.
@@ -251,6 +252,8 @@ pub struct Line {
     pub project: Option<String>,
     /// How many times it was told.
     pub count: u32,
+    #[serde(rename = "new", skip_serializing_if = "Option::is_none")]
+    pub fresh: Option<u32>,
     /// When it was first told, and when it was last.
     pub created: i64,
     pub raised: i64,
@@ -345,7 +348,7 @@ impl Tell {
     }
 }
 
-pub(crate) const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent, project";
+pub(crate) const LINE: &str = "id, owner, kind, about, place, came_from, why, says, said_by, count, created, raised, read, away, parts, agent, project, fresh";
 
 pub(crate) fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
     Ok(Line {
@@ -366,6 +369,7 @@ pub(crate) fn read_line(row: &rusqlite::Row<'_>) -> rusqlite::Result<Line> {
         parts: row.get::<_, Option<String>>(14)?.and_then(|kept| serde_json::from_str(&kept).ok()),
         agent: row.get(15)?,
         project: row.get(16)?,
+        fresh: (row.get::<_, String>(2)? == "notice").then(|| row.get(17)).transpose()?,
     })
 }
 
@@ -638,6 +642,11 @@ impl Inbox {
         // its index says, word for word.
         let found = |row: &rusqlite::Row<'_>| Ok((row.get(0)?, row.get(1)?));
         let there: Option<(String, Option<String>)> = optional(match tell.about.is_empty() {
+            false if tell.kind == Kind::Notice => transaction.query_row(
+                "SELECT id, said_by FROM inbox WHERE owner=?1 AND kind='notice' AND about=?2 AND ifnull(project,'')=?3",
+                params![tell.owner, tell.about, tell.noticed.as_ref().and_then(|n|n.project.as_deref()).unwrap_or_default()],
+                found,
+            ),
             false => transaction.query_row(
                 "SELECT id, said_by FROM inbox
                  WHERE owner = ?1 AND kind = ?2 AND about = ?3 AND why = ?4 AND about <> ''",
@@ -693,7 +702,7 @@ impl Inbox {
                 transaction.execute(
                     &format!(
                         "INSERT INTO inbox ({LINE}, takes, hears)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12, ?13, ?14, ?15)"
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10, NULL, NULL, ?11, ?12, ?13, 0, ?14, ?15)"
                     ),
                     params![
                         id,
@@ -716,18 +725,11 @@ impl Inbox {
                 id
             }
         };
+        if tell.kind == Kind::Notice {
+            crate::threads::append(transaction, &id, now)?;
+        }
         let line = line_of(transaction, &tell.owner, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
-        let unread = self.waiting(transaction, &line.owner)?;
-        let data = json!({
-            "owner": line.owner,
-            "line": line.id,
-            "kind": line.kind,
-            "place": line.place,
-            "about": line.about,
-            "count": line.count,
-            "unread": unread,
-        });
-        writing.say_here("inbox.told", Source::actor(&line.from).taking(Some(&takes(&line.owner))), data)?;
+        self.announce(writing, &line)?;
         Ok(Some(line))
     }
 
@@ -751,7 +753,7 @@ impl Inbox {
 
     /// The line `id` of `owner`'s box as the write under way finds it,
     /// for whoever holds `held`: nothing for one that is passed over.
-    fn theirs(
+    pub(crate) fn theirs(
         &self,
         connection: &rusqlite::Connection,
         owner: &str,
@@ -775,8 +777,9 @@ impl Inbox {
             if line.read.is_none() {
                 writing
                     .transaction()
-                    .execute("UPDATE inbox SET read = ?2 WHERE id = ?1", params![line.id, now])?;
+                    .execute("UPDATE inbox SET read = ?2, fresh=0 WHERE id = ?1", params![line.id, now])?;
                 line.read = Some(now);
+                line.fresh = line.fresh.map(|_| 0);
                 inbox.said_of(
                     writing,
                     "inbox.read",
@@ -813,8 +816,11 @@ impl Inbox {
             let found = inbox.theirs(writing.transaction(), &owner, &held, &lookup)?;
             let Some(mut line) = found else { return Ok(None) };
             if line.read.is_some() {
-                writing.transaction().execute("UPDATE inbox SET read = NULL WHERE id = ?1", [&line.id])?;
+                writing
+                    .transaction()
+                    .execute("UPDATE inbox SET read = NULL, fresh=1 WHERE id = ?1", [&line.id])?;
                 line.read = None;
+                line.fresh = line.fresh.map(|_| 1);
                 inbox.said_of(
                     writing,
                     "inbox.unread",
@@ -842,8 +848,9 @@ impl Inbox {
             if line.away.is_none() {
                 writing
                     .transaction()
-                    .execute("UPDATE inbox SET away = ?2 WHERE id = ?1", params![line.id, now])?;
+                    .execute("UPDATE inbox SET away = ?2, fresh=0 WHERE id = ?1", params![line.id, now])?;
                 line.away = Some(now);
+                line.fresh = line.fresh.map(|_| 0);
                 inbox.said_of(
                     writing,
                     "inbox.away",
@@ -940,7 +947,11 @@ impl Inbox {
     pub(crate) fn told_back(&self, writing: &mut Writing<'_>, owner: &str, id: &str) -> rusqlite::Result<()> {
         let transaction = writing.transaction();
         let Some(line) = line_of(transaction, owner, id)? else { return Ok(()) };
-        let unread = self.waiting(transaction, &line.owner)?;
+        self.announce(writing, &line)
+    }
+
+    fn announce(&self, writing: &mut Writing<'_>, line: &Line) -> rusqlite::Result<()> {
+        let unread = self.waiting(writing.transaction(), &line.owner)?;
         let data = json!({
             "owner": line.owner,
             "line": line.id,

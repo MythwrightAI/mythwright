@@ -34,6 +34,7 @@ pub(crate) fn routes() -> Router<App> {
         .route("/inbox/tabs/{kind}", put(set_tab))
         .route("/inbox/read", post(read_in))
         .route("/inbox/{id}", get(line))
+        .route("/inbox/{id}/reply", post(reply))
         .route("/inbox/{id}/read", post(read))
         .route("/inbox/{id}/unread", post(unread))
         .route("/inbox/{id}/away", post(away))
@@ -181,9 +182,13 @@ pub(crate) async fn heard<T>(
 /// not there.
 async fn line(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     let channels = &app.studio.channels;
-    let shown = channels.inbox_line(&who, &id).await?;
-    let mut value = placed(&channels.inbox.tabs(&who).await?, &shown);
+    let mut shown = channels.inbox_line(&who, &id).await?;
+    let tabs = channels.inbox.tabs(&who).await?;
     if shown.line.kind == talk::inbox::Kind::Notice {
+        let (latest, messages) = channels.inbox.thread(&who, &id).await?;
+        shown.line = latest;
+        let mut value = placed(&tabs, &shown);
+        value["thread"] = json!(messages);
         let mut actions = json!({});
         if !shown.line.about.is_empty() {
             actions["open"] = json!(shown.line.about);
@@ -198,8 +203,50 @@ async fn line(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
             actions["off"] = json!(shown.line.why);
         }
         value["actions"] = actions;
+        return Ok(Json(value));
     }
-    Ok(Json(value))
+    Ok(Json(placed(&tabs, &shown)))
+}
+
+#[derive(Deserialize)]
+struct Reply {
+    body: String,
+}
+
+async fn reply(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(asked): Json<Reply>,
+) -> ApiResult<Json<Value>> {
+    let inbox = &app.studio.channels.inbox;
+    who.require(talk::inbox::WRITE)?;
+    let shown = app.studio.channels.inbox_line(&who, &id).await?;
+    // An agent answers from its own conversation line. It never needs
+    // the id of the notice in the sender's box.
+    if shown.line.kind == talk::inbox::Kind::Message && shown.said.is_some_and(|said| said.conversation) {
+        let message = app
+            .studio
+            .channels
+            .post(&shown.line.place, &who, &asked.body, shown.line.said_by.as_deref())
+            .await?;
+        return Ok(Json(json!({"message":message.id})));
+    }
+    if shown.line.kind != talk::inbox::Kind::Notice {
+        return Err(Error::invalid("Choose a notice or a conversation to reply to.").into());
+    }
+    let mut agents = Vec::new();
+    for name in talk::channels::addressed(&asked.body) {
+        if app.agents.find(&name).await?.is_some() && who.actor() != format!("agent:{name}") {
+            agents.push(name);
+        }
+    }
+    let message = if agents.is_empty() {
+        inbox.reply(&who, &id, &asked.body).await?
+    } else {
+        app.agents.converse_on("Inbox reply", &asked.body, &[], &agents, &who, Some(&id)).await?.1.id
+    };
+    Ok(Json(json!({"message":message})))
 }
 
 /// What a change to one line is answered with. Whoever also reads the

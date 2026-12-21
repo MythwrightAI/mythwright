@@ -597,6 +597,7 @@ page events/inbox.chosen.md
 page events/inbox.follows.md
 page events/inbox.kind.md
 page events/inbox.read.md
+page events/inbox.replied.md
 page events/inbox.saved.md
 page events/inbox.tab.md
 page events/inbox.told.md

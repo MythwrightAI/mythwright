@@ -464,6 +464,7 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
              DROP TABLE notice_kinds;
              DROP TABLE notice_choices;
              DROP TABLE inbox_tabs;
+             DROP TABLE notice_messages;
              DELETE FROM schema_versions WHERE namespace = 'inbox';
              DELETE FROM events WHERE topic LIKE 'inbox.%';",
         )

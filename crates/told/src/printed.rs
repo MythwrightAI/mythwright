@@ -115,9 +115,11 @@ pub fn line(line: &Value) -> String {
         (true, true) => "unread",
         (true, false) => "read  ",
     };
-    let times = match line["count"].as_u64().unwrap_or(1) {
-        0 | 1 => String::new(),
-        times => format!(" ({times} times)"),
+    let times = match (line["new"].as_u64(), line["count"].as_u64().unwrap_or(1)) {
+        (Some(0), _) => String::new(),
+        (Some(new), _) => format!(" ({new} new)"),
+        (None, 0 | 1) => String::new(),
+        (None, times) => format!(" ({times} times)"),
     };
     let said = &line["said"];
     let says = if said.is_object() {

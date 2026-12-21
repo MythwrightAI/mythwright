@@ -219,7 +219,7 @@ pub async fn begin(
 /// count what it and everything it starts spend under its agent.
 fn owned(turn: &Turn, pid: u32) {
     if let Some(hosting) = &turn.hosting {
-        hosting.owns(pid, kernel::spent::Owner::new(kernel::spent::Part::Turn, &turn.slot, None));
+        hosting.owns_turn(pid, &turn.slot, &turn.id);
     }
 }
 

@@ -454,6 +454,7 @@ what they held.",
         "inbox" | "to" | "conversation" | "conversations" => format!(
             "{cli} inbox [--all] [--messages|--notifications]
 {cli} inbox show <line>
+{cli} inbox reply <line> <words...>
 {cli} inbox tabs | inbox tab <kind> messages|notifications
 {cli} inbox --follow [--json]
 {cli} inbox read <line> | inbox read --all [--messages|--notifications]
@@ -476,7 +477,10 @@ which kinds of it you choose with `inbox on|off` (`{cli} help told`).
 It is the one place you are told anything: there is no bell beside it.
 Messages includes replies on followed pages. Notifications includes notices and other changes you follow.
 `inbox tabs` lists your choices. Changing one moves existing lines too.
-`inbox show` opens a line without marking it read.
+`inbox show` opens a line without marking it read. For a notice it shows
+the whole thread, oldest first. Reply with `inbox reply`. An @agent in your
+reply receives just that message in a private conversation. Its answers
+appear in the thread. Read, unread and away apply to the whole thread.
 `{cli} inbox` lists what waits there, the
 latest first, each line with its id, whether you have read it, where it was
 said and by whom, and the words as you may read them now: a line of

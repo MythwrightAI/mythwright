@@ -457,6 +457,11 @@ pub fn events() -> Vec<EventSpec> {
             .field("owner", String, "whose inbox, as an actor")
             .field("kind", String, "the kind of line")
             .field("tab", String, "messages or notifications"),
+        EventSpec::new("inbox.replied", "A notice received a reply. Only its owner hears it.")
+            .field("owner", String, "whose inbox, as an actor")
+            .field("lines", List, "the notice that received a reply")
+            .maybe("place", String, "what opens them, where they are all of one place")
+            .field("unread", Int, "how many lines now wait unread in that inbox"),
         EventSpec::new("inbox.read", "Lines of somebody's inbox were read by their owner, who alone hears it.")
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")

@@ -243,17 +243,29 @@ pub async fn follow(
 async fn short_of_memory(conducting: &crate::Conducting, event: &kernel::Event) -> kernel::Result<()> {
     let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
     let of = |name: &str| event.data[name].as_str().unwrap_or_default().to_string();
-    let about = format!("{} {}", of("part"), of("name"));
+    let turn = of("turn");
+    let agent = if of("part") == "turn" { of("name") } else { String::new() };
+    let about = if !turn.is_empty() {
+        format!("turn:{turn}")
+    } else if !agent.is_empty() {
+        format!("agent:{agent}")
+    } else {
+        format!("{}:{}", of("part"), of("name"))
+    };
     let telling = talk::telling::Telling {
         to: vec![owner],
         says: format!("{}.", of("said").trim_end_matches('.')),
-        why: "failed".into(),
+        why: "memory.ended".into(),
         place: about.clone(),
         said_by: format!("once memory {about} {}", event.ts / 3_600_000),
         about,
         parts: Vec::new(),
-        agent: String::new(),
-        notice: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+        agent,
+        notice: Some(talk::noticing::Noticed {
+            project: event.data["project"].as_str().map(str::to_owned),
+            takes: None,
+            hears: None,
+        }),
         kind: "memory.ended".into(),
     };
     conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
@@ -296,8 +308,8 @@ async fn rung(conducting: &crate::Conducting, id: &str, also: Vec<String>) -> ke
             "The factory's conductor failed: nothing looks after what is nobody's, nor gives a project its \
                conductor, until the daemon is started again."
                 .into(),
-        why: "failed".into(),
-        about: id.to_string(),
+        why: "conductor.failed".into(),
+        about: format!("process:{id}"),
         place: id.to_string(),
         said_by: format!("once conductor-bell {id}"),
         parts: Vec::new(),

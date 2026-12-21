@@ -610,7 +610,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/inbox` | `inbox:read` | Newest lines with their `tab`, whole-box `unread` and `unread_by_tab` counts. Filter with `tab=messages` or `tab=notifications`, include put-away lines with `all=true`. |
 | `GET /api/inbox/tabs` | `inbox:read` | The caller's `tabs`, by line kind. A reply on a followed page uses `followed_reply`. |
 | `PUT /api/inbox/tabs/{kind}` | `inbox:write` | Choose the caller's `tab` for a kind of line, including existing lines. |
-| `GET /api/inbox/{id}` | `inbox:read` | One whole line with `created`, `raised` and `count`. A notice includes available `actions` with its target (`open`) and kind to silence (`off`). |
+| `GET /api/inbox/{id}` | `inbox:read` | One whole line with `created`, `raised` and `count`. A notice includes `thread` (oldest first, each with `id`, `from`, `why`, `says`, `at`), `new` and available `actions` with its target (`open`) and kind to silence (`off`). |
+| `POST /api/inbox/{id}/reply` | `inbox:read`, `inbox:write` | Append `body` to your notice or answer your own conversation line. Naming agents sends just this reply under the same permissions as a conversation. Returns the message id as `message`. |
 | `POST /api/inbox/{id}/read` | `inbox:write` | A line is read: answered with the line and how many wait unread where `inbox:read` is held too, and with its `id`, `read` and `away` alone where it is not. |
 | `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
 | `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |

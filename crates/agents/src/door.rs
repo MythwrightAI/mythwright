@@ -387,6 +387,18 @@ impl Agents {
         agents: &[String],
         by: &Principal,
     ) -> Result<(studio::Channel, studio::Message)> {
+        self.converse_on(subject, text, people, agents, by, None).await
+    }
+
+    pub async fn converse_on(
+        &self,
+        subject: &str,
+        text: &str,
+        people: &[studio::Member],
+        agents: &[String],
+        by: &Principal,
+        notice: Option<&str>,
+    ) -> Result<(studio::Channel, studio::Message)> {
         let _held = self.inner.choosing.lock().await;
         let mut brought = Vec::with_capacity(agents.len());
         for name in agents {
@@ -402,7 +414,7 @@ impl Agents {
             brought.push(studio::Member::new(slot.principal().actor(), slot.name));
         }
         let asked = studio::Conversing { subject, text, people, agents: &brought };
-        self.inner.studio.channels.converse(asked, by).await
+        self.inner.studio.channels.converse_on(asked, by, notice).await
     }
 
     /// Brings the agent `slot` into `channel` as `by` to say there what it is asked there

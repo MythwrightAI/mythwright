@@ -168,6 +168,9 @@ async fn a_notice_of_a_row_of_a_private_table_is_told_nobody_who_cannot_read_it(
     );
     // Nell, in the same channel, reads no such row and is told nothing of it.
     assert_eq!(notices(&rig, &nell.token).await, (Vec::new(), 0));
+    let path = format!("/api/inbox/{}", lines[0]["id"].as_str().unwrap());
+    does(&rig, &mira.token, Method::POST, &format!("{path}/reply"), json!({"body":"Keep this private."}))
+        .await;
     // Mira no longer reads it: the notice is passed over, listed and counted nowhere.
     does(
         &rig,
@@ -178,6 +181,10 @@ async fn a_notice_of_a_row_of_a_private_table_is_told_nobody_who_cannot_read_it(
     )
     .await;
     assert_eq!(notices(&rig, &mira.token).await, (Vec::new(), 0));
+    assert_eq!(rig.call(Method::GET, &path, Some(&mira.token), None).await.0, StatusCode::NOT_FOUND);
+    let send =
+        rig.call(Method::POST, &format!("{path}/reply"), Some(&mira.token), Some(json!({"body":"no"}))).await;
+    assert_eq!(send.0, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -252,7 +259,7 @@ async fn the_works_news_is_told_only_once_turned_on_for_a_person_a_project_and_e
     does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({ "status": "done" }))
         .await;
     rung(&rig, &mira.actor, "card.done", mark).await;
-    assert_eq!(notices(&rig, &mira.token).await.0.len(), 3, "Ship it rang nothing; Done did");
+    assert_eq!(notices(&rig, &mira.token).await.0.len(), 2, "Done raised the same card");
     does(&rig, &rig.token, Method::PUT, "/api/inbox/kinds/card.done", json!({ "told": false })).await;
     let mark = rig.mark();
     does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({ "status": "done" }))
@@ -264,7 +271,7 @@ async fn the_works_news_is_told_only_once_turned_on_for_a_person_a_project_and_e
     let (lines, _) = notices(&rig, &mira.token).await;
     let whys: Vec<(&str, u64)> =
         lines.iter().map(|line| (line["why"].as_str().unwrap(), line["count"].as_u64().unwrap())).collect();
-    assert_eq!(whys, [("card.review", 2), ("card.done", 1), ("card.added", 1)]);
+    assert_eq!(whys, [("card.review", 3), ("card.added", 1)]);
 }
 
 #[tokio::test]
@@ -458,6 +465,10 @@ async fn what_the_bell_kept_is_carried_into_the_inbox_unread_and_put_away_as_it_
         .execute_batch(
             "CREATE INDEX inbox_bell ON inbox (owner, bell, raised) WHERE away IS NULL;
              DROP TABLE inbox_tabs;
+             DROP TABLE notice_messages;
+             DROP TRIGGER forget_thread;
+             DROP INDEX notice_subject;
+             ALTER TABLE inbox DROP COLUMN fresh;
              UPDATE schema_versions SET version = 7 WHERE namespace = 'inbox';",
         )
         .unwrap();
@@ -640,4 +651,118 @@ async fn inbox_tabs_are_personal_and_read_independently() {
     let after = rig.call(Method::GET, "/api/inbox/tabs", Some(token), None).await.1;
     assert_eq!(after["tabs"]["notice"], "messages");
     rig.stop().await;
+}
+
+#[tokio::test]
+async fn a_notice_thread_is_private_and_keeps_replies_between_different_kinds_of_news() {
+    let rig = Rig::new().await;
+    let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
+    let shop = project(&rig, "Shop", &mira).await;
+    for kind in ["card.added", "card.review"] {
+        assert_eq!(choose(&rig, &mira.token, kind, json!({"told":true})).await.0, StatusCode::OK);
+    }
+    let mark = rig.mark();
+    let id = card(&rig, &odo.token, &shop, "Add a cart").await;
+    let told = rung(&rig, &mira.actor, "card.added", mark).await;
+    let path = format!("/api/inbox/{}", told["line"].as_str().unwrap());
+    let show = || rig.call(Method::GET, &path, Some(&mira.token), None);
+    let first = show().await.1;
+    assert_eq!(first["thread"][0]["says"], json!("Odo added “Add a cart” to the Shop board"), "{first}");
+    let reply = format!("{path}/reply");
+    for token in [&odo.token, &rig.token] {
+        assert_eq!(rig.call(Method::GET, &path, Some(token), None).await.0, StatusCode::NOT_FOUND);
+        assert_eq!(
+            rig.call(Method::POST, &reply, Some(token), Some(json!({"body":"no"}))).await.0,
+            StatusCode::NOT_FOUND
+        );
+    }
+    does(&rig, &mira.token, Method::POST, &reply, json!({"body":"Ready?"})).await;
+    does(&rig, &mira.token, Method::POST, &format!("{path}/away"), json!({})).await;
+    assert!(notices(&rig, &mira.token).await.0.is_empty());
+    let mark = rig.mark();
+    does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({"status":"review"}))
+        .await;
+    assert_eq!(rung(&rig, &mira.actor, "card.review", mark).await["line"], told["line"]);
+    let shown = show().await.1;
+    assert_eq!(shown["thread"][1]["from"], mira.actor);
+    assert_eq!(shown["thread"][1]["says"], "Ready?");
+    assert_eq!(shown["thread"][2]["why"], "card.review");
+    assert_eq!(shown["new"], 1);
+    for (action, new) in [("read", 0), ("unread", 1)] {
+        does(&rig, &mira.token, Method::POST, &format!("{path}/{action}"), json!({})).await;
+        assert_eq!(show().await.1["new"], new);
+    }
+}
+
+#[tokio::test]
+async fn a_memory_notice_names_the_turn_and_agent_and_only_the_addressed_reply_reaches_an_agent() {
+    let mut rig = Rig::new().await;
+    let invited = rig.send("/api/agent/invite", json!({"name":"scout","template":"helper"})).await;
+    let joined = rig
+        .call(Method::POST, "/api/agent/join", None, Some(json!({"invitation":invited["invitation"]})))
+        .await
+        .1;
+    let scout = joined["token"].as_str().unwrap();
+    let mark = rig.mark();
+    let data =
+        json!({"part":"turn","name":"builder","turn":"turn-123","said":"The program ran out of memory."});
+    rig.node().app.journal.emit("memory.ended", kernel::Source::actor("system"), data).await.unwrap();
+    let told = rig.event("inbox.told", |event| event.seq > mark && event.data["kind"] == "notice").await;
+    let path = format!("/api/inbox/{}", told.data["line"].as_str().unwrap());
+    let notice = rig.read(&path).await;
+    assert_eq!(notice["about"], "turn:turn-123", "{notice}");
+    assert_eq!(notice["agent"], "builder");
+    assert_eq!(notice["actions"]["off"], "memory.ended");
+    rig.send(&format!("{path}/reply"), json!({"body":"Private notes"})).await;
+    rig.send(&format!("{path}/reply"), json!({"body":"@scout check this"})).await;
+    let other = rig.call(Method::GET, &path, Some(scout), None).await;
+    assert_eq!(other.0, StatusCode::NOT_FOUND);
+    let found = rig.call(Method::GET, "/api/inbox", Some(scout), None).await.1;
+    assert_eq!(found["lines"][0]["said"]["body"], "@scout check this", "{found}");
+    assert!(!found.to_string().contains("Private notes"));
+    let own = found["lines"][0]["id"].as_str().unwrap();
+    does(&rig, scout, Method::POST, &format!("/api/inbox/{own}/reply"), json!({"body":"Checked."})).await;
+    let thread = rig.read(&path).await;
+    assert_eq!(thread["thread"][3]["from"], "agent:scout", "{thread}");
+    assert_eq!(thread["thread"][3]["says"], "Checked.");
+    assert_eq!(thread["new"], 2);
+    rig.restart().await;
+    assert_eq!(rig.read(&path).await["thread"], thread["thread"]);
+}
+
+#[tokio::test]
+async fn upgrading_joins_saved_and_unread_notices_of_one_subject_and_keeps_their_words() {
+    let mut rig = Rig::new().await;
+    let actor = rig.read("/api/me").await["actor"].as_str().unwrap().to_owned();
+    rig.stop().await;
+    let db = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
+    db.execute_batch(
+        "DROP TABLE notice_messages;
+         DROP TRIGGER forget_thread;
+         DROP INDEX notice_subject;
+         ALTER TABLE inbox DROP COLUMN fresh;
+         UPDATE schema_versions SET version=9 WHERE namespace='inbox';",
+    )
+    .unwrap();
+    for (id, kind, at) in [("first", "failed", 1), ("last", "ready", 2)] {
+        db.execute(
+            "INSERT INTO inbox(id,owner,kind,about,place,came_from,why,says,said_by,count,created,raised,read)
+             VALUES(?1,?2,'notice','run:one','run:one','system',?3,?3,?1,1,?4,?4,nullif(?4,1))",
+            rusqlite::params![id,actor,kind,at],
+        ).unwrap();
+    }
+    db.execute("INSERT INTO saved_lines VALUES(?1,'first',1)", [&actor]).unwrap();
+    drop(db);
+    rig.start().await;
+    let line = rig.read("/api/inbox/last").await;
+    assert_eq!(line["count"], 2, "{line}");
+    assert_eq!(line["new"], 1);
+    assert!(line["read"].is_null());
+    assert_eq!(line["thread"][0]["says"], "failed");
+    assert_eq!(line["thread"][1]["says"], "ready");
+    assert_eq!(rig.read("/api/inbox").await["unread"], 1);
+    let db = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
+    let saved: String =
+        db.query_row("SELECT line FROM saved_lines WHERE owner=?1", [actor], |r| r.get(0)).unwrap();
+    assert_eq!(saved, "last");
 }

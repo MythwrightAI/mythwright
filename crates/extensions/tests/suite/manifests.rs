@@ -184,6 +184,7 @@ pub(crate) fn asked(
     cli: Option<&Path>,
 ) -> Turn {
     Turn {
+        id: "turn-test".into(),
         slot: "builder".into(),
         principal: ada(),
         system: SYSTEM.into(),
