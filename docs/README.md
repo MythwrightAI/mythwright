@@ -20,6 +20,7 @@ repository of its own put beside this one; its own documents are there.
 | [first-run.md](first-run.md) | The first hour in the classic client, step by step, and what to try next (*in the program*). |
 | [about.md](about.md) | What it is for and what it is not; `mw about` says it, and so does the classic client's page about the program (*in the program*). |
 | [protected.md](protected.md) | What is protected, and what is not. Read it before running it anywhere that matters. |
+| [root-agent.md](root-agent.md) | One agent given root-like access: the scopes that do it, what stays a person's alone, and taking it back. |
 | [upgrading.md](upgrading.md) | Moving to another build and back, and what an earlier program left behind becomes. |
 | [../AGENTS.md](../AGENTS.md) | For an agent asked to install it, or to change its code. |
 
