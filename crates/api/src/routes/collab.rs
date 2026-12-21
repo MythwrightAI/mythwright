@@ -597,7 +597,7 @@ async fn item_change(
         let (before, note, closing) = (text(&body, "before"), text(&body, "note"), Some(&closing));
         // Sent back with the client's Send back (`sent_back`), it is said so and not as a move.
         let did = (body.get("sent_back") == Some(&json!(true))).then_some(kernel::worded::SENT_BACK);
-        let moving = studio::board::Moving { before, note, give, did, closing };
+        let moving = studio::board::Moving { before, note, give, did, closing, release: None };
         item = app.studio.board.move_said(&id, status, moving, &who, &actor).await?;
     }
     Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))

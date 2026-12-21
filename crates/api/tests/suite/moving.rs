@@ -1,0 +1,183 @@
+//! The factory's supervised watcher, on the clock its timer reads.
+use crate::{Rig, fleets, lanes};
+use kernel::ManualClock;
+use reqwest::{Method, StatusCode};
+use serde_json::{Value, json};
+use std::{sync::Arc, time::Duration};
+
+async fn factory() -> (Rig, ManualClock, String) {
+    let clock = ManualClock::new();
+    let time = clock.clone();
+    let mut rig = Rig::with("api-moving", move |config, _| {
+        config.makes_owner = true;
+        config.gives_workspace = true;
+        config.clock = Some(Arc::new(time));
+        config.adapters.push((
+            "writer".into(),
+            crate::standin::argv(&[
+                "swallow",
+                "append",
+                "CHANGES.md",
+                "changed",
+                "say",
+                "Done.",
+                "say",
+                "DECISION: done",
+            ]),
+        ));
+        config
+            .adapters
+            .push(("critic".into(), crate::standin::argv(&["swallow", "say", "DECISION: approve"])));
+    })
+    .await;
+    rig.token = rig.node().made.as_ref().unwrap().token.clone();
+    let app = rig.read("/api/parts").await["application"].as_str().unwrap().to_owned();
+    finished(&rig, 0).await;
+    (rig, clock, app)
+}
+
+async fn finished(rig: &Rig, after: u64) {
+    let run =
+        rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@1").await;
+    assert_eq!(
+        run.data["status"],
+        "ok",
+        "{}",
+        rig.read(&format!("/api/runs/{}", run.source.run.as_ref().unwrap())).await
+    );
+    rig.event("step.waiting", move |e| e.seq > after && e.source.step.as_deref() == Some("waited")).await;
+}
+
+async fn tick(rig: &Rig, clock: &ManualClock) {
+    let mark = rig.mark();
+    clock.advance(Duration::from_secs(900));
+    finished(rig, mark).await;
+}
+
+async fn rows(rig: &Rig, app: &str, table: &str) -> Vec<Value> {
+    rig.read(&format!("/api/collections/{app}/{table}/records")).await["records"].as_array().unwrap().clone()
+}
+
+async fn patch(rig: &Rig, path: &str, body: Value) {
+    let (status, answer) = rig.call(Method::PATCH, path, Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool() {
+    let (rig, clock, app) = factory().await;
+    fleets::shop(&rig, json!({"reviewers":0})).await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"stalled","adapter":"writer","project":"shop","template":"helper"}),
+    )
+    .await;
+    let card = fleets::detailed(&rig, "A shelf").await;
+    patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
+    lanes::move_card(&rig, &card, "doing", None).await;
+    tick(&rig, &clock).await;
+    assert!(rows(&rig, &app, "stalls").await.is_empty());
+    let rules = rows(&rig, &app, "reminders").await;
+    let rule = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    patch(&rig, &format!("/api/records/{}", rule["id"].as_str().unwrap()), json!({"fields":{"minutes":30}}))
+        .await;
+    for count in 1..=2 {
+        let mark = rig.mark();
+        tick(&rig, &clock).await;
+        let log = rows(&rig, &app, "stalls").await;
+        assert_eq!(log.len(), count, "{log:?}");
+        rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
+        assert!(log.iter().all(|r| r["data"]["action"] == "asked" && r["data"]["place"] == card));
+    }
+    let mark = rig.mark();
+    tick(&rig, &clock).await;
+    let ready = lanes::moved(&rig, &card, "ready", mark).await;
+    rig.event("agent.turn.started", move |e| e.seq > ready && e.data["slot"] == "shop-worker-1").await;
+    let log = rows(&rig, &app, "stalls").await;
+    assert_eq!(log.len(), 3);
+    assert!(log.iter().any(|r| r["data"]["action"] == "returned" && r["data"]["moved"] != 0));
+}
+
+#[tokio::test]
+async fn the_grant_has_no_general_writes_and_a_second_instance_cannot_use_it() {
+    let (rig, _, _) = factory().await;
+    let engine = &rig.node().app.engine;
+    let watcher = engine
+        .processes(Default::default())
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.key == "keep-moving")
+        .unwrap();
+    for scope in [
+        "board:write",
+        "records:write",
+        "records:read",
+        "agents:write",
+        "secrets:use",
+        "run:std/fleet",
+        "emit:other.event",
+        "projects:write",
+    ] {
+        assert!(!watcher.principal.can(scope), "{scope}");
+    }
+    let result =
+        rig.send("/api/apply", json!({"blueprint":"std/keep-moving","key":"other","wait":true})).await;
+    let run = rig.read(&format!("/api/runs/{}", result["run"].as_str().unwrap())).await;
+    assert!(run.to_string().contains("supervised work watcher"), "{run}");
+}
+
+#[tokio::test]
+async fn an_outside_lead_is_asked_twice_then_the_owner_hears_once_across_a_restart() {
+    let (mut rig, clock, app) = factory().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    let lead = crate::outsideworkers::joined(&rig, "lead").await;
+    let channel = rig.send("/api/channels", json!({"name":"lobby"})).await;
+    let place = format!("/api/channels/{}", channel["id"].as_str().unwrap());
+    rig.send(&format!("{place}/agents"), json!({"name":"lead"})).await;
+    let messages = format!("{place}/messages");
+    let named = rig.send(&messages, json!({"body":"@lead please check the shelf"})).await;
+    let mark = rig.mark();
+    clock.advance(Duration::from_secs(45 * 60));
+    finished(&rig, mark).await;
+    assert!(rows(&rig, &app, "stalls").await.is_empty());
+    for count in 1..=2 {
+        tick(&rig, &clock).await;
+        assert_eq!(
+            crate::tells::lines(&rig, &lead, "reminder").await.iter().map(|(_, count)| count).sum::<u64>(),
+            count
+        );
+        assert!(crate::tells::lines(&rig, &rig.token, "reminder").await.is_empty());
+    }
+    rig.restart().await;
+    tick(&rig, &clock).await;
+    tick(&rig, &clock).await;
+    assert_eq!(
+        crate::tells::lines(&rig, &rig.token, "reminder").await.iter().map(|(_, count)| count).sum::<u64>(),
+        1
+    );
+    assert_eq!(rows(&rig, &app, "stalls").await.len(), 3);
+    let reply = json!({"body":"Checked.", "reply_to":named["id"]});
+    let (status, answer) = rig.call(Method::POST, &messages, Some(&lead), Some(reply)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    tick(&rig, &clock).await;
+    let log = rows(&rig, &app, "stalls").await;
+    assert_eq!(log.len(), 4, "{log:?}");
+    assert!(log.iter().any(|r| r["data"]["action"] == "moved" && r["data"]["moved"] != 0));
+}
+
+#[tokio::test]
+async fn an_upgrade_installs_the_rules_when_the_application_project_is_accepted() {
+    let mut rig = Rig::with("api-before-moving", |config, _| config.makes_owner = true).await;
+    rig.token = rig.node().made.as_ref().unwrap().token.clone();
+    rig.stop().await;
+    rig.config.gives_workspace = true;
+    rig.start().await;
+    let given = rig.send("/api/parts/workspace", json!({"set_up":true})).await;
+    let app = given["application"].as_str().unwrap();
+    finished(&rig, 0).await;
+    assert_eq!(rows(&rig, app, "reminders").await.len(), 4);
+    assert!(rows(&rig, app, "stalls").await.is_empty());
+    rig.restart().await;
+    assert_eq!(rows(&rig, app, "reminders").await.len(), 4);
+}

@@ -23,6 +23,8 @@ pub struct Moving<'a> {
     pub give: u64,
     pub did: Option<&'static str>,
     pub closing: Option<&'a Closing>,
+    /// Release the assignment only if the visit and assignee still match, under the same write.
+    pub release: Option<&'a Item>,
 }
 
 // Check before a combined edit and move, and again at the write all doors use (card 1696).
@@ -158,7 +160,7 @@ impl Board {
         &self,
         id: &str,
         status: &str,
-        Moving { before, note, give, did, closing }: Moving<'_>,
+        Moving { before, note, give, did, closing, release }: Moving<'_>,
         by: &Principal,
         through: Option<&Through>,
         (said, approved): (Option<&str>, Option<&Approval<'_>>),
@@ -177,6 +179,14 @@ impl Board {
         let mut card = Card::read(std::mem::take(&mut record.data));
         super::may_act(&card, by, through, id)?;
         let from = card.status.clone();
+        if let Some(seen) = release
+            && (seen.id != id
+                || seen.status != from
+                || seen.moved != card.moved
+                || seen.assignee != card.assignee)
+        {
+            return Err(Error::conflict(format!("{id} changed while it was being returned.")));
+        }
         // Said again of a card in the last column with nowhere else to go, why it was closed is a change of it.
         if let Some(closing) =
             closing.filter(|closing| from == status && before.is_none() && closing.is_said())
@@ -240,6 +250,9 @@ impl Board {
         // it there: whatever reads the row next knows it, whoever has
         // heard of the move by then. A board whose own behaviour keeps
         // something else under that name is left what it keeps.
+        if release.is_some() {
+            card.assignee = None;
+        }
         let mut counted = None;
         if from != status && board.field(MOVED).is_some_and(|field| field.kind == "list") {
             let kind =

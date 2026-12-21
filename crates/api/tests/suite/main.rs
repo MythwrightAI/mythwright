@@ -323,6 +323,7 @@ mod modelreported;
 mod models;
 mod moment;
 mod moved;
+mod moving;
 mod noted;
 mod notices;
 mod observed;

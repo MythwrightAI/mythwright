@@ -4237,3 +4237,18 @@ Each may be answered otherwise later:
    `notion-pages`: their blueprints as behaviours and settings, their
    manifests' expressions as fixed blanks and tables), and only then
    `reader` and `blueprint`'s reading of texts.
+
+## Keeping work moving (`std/keep-moving`)
+
+The factory applies the watcher under its conductor when the application project is present.
+Its `reminders` table is mirrored by the `keep-moving` settings file. Change a row there or in
+the table and the next round reads it. The words live in `prompts/keep-moving.md`.
+
+Each enabled row (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
+a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.
+The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (two), the next
+round returns a stalled Doing card or tells `tell` once.
+
+The default recipient is the project's creator where that was a person, otherwise the factory owner.
+An outside agent receives its request in its inbox. Read `stalls` by agent and place for each attempt
+and its outcome. Decision 0056 describes the grant and its limits.

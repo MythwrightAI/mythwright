@@ -47,6 +47,14 @@ pub struct Kind {
 /// Every kind of settings file, each a file of a project's.
 pub const KINDS: &[Kind] = &[
     Kind {
+        name: "keep-moving",
+        folder: "keep-moving",
+        tables: &["reminders"],
+        about: "When the factory asks an agent again, who it asks and who hears if nothing moves.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
         name: "team",
         folder: "teams",
         tables: &["agents"],

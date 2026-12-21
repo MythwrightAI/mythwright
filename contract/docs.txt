@@ -8,6 +8,8 @@
 
 head public version
 
+page actions/activity.append.md
+page actions/activity.read.md
 page actions/actor.holds.md
 page actions/agent.answer.md
 page actions/agent.assign.md
@@ -39,6 +41,7 @@ page actions/board.list.md
 page actions/board.measures.md
 page actions/board.move.md
 page actions/board.press.md
+page actions/board.return.md
 page actions/board.said.md
 page actions/board.settle.md
 page actions/board.update.md
@@ -257,6 +260,7 @@ page actions/triggers.fired.md
 page actions/triggers.refused.md
 page actions/triggers.timed.md
 page actions/turn.came.md
+page actions/turn.queue.md
 page actions/wait.md
 page actions/work.ahead.md
 page actions/work.away.md

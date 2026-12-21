@@ -14,6 +14,7 @@ macro_rules! shipped {
 
 /// Every file of words that ships, by its name.
 pub const WORDS: &[(&str, &str)] = &[
+    shipped!("keep-moving.md"),
     // What an agent is asked on a card in, read by the agents (`agents::carded`) and by no behaviour.
     ("std/prompts/card.md", include_str!("../../../behaviours/std/prompts/card.md")),
     ("std/prompts/card/acts.md", include_str!("../../../behaviours/std/prompts/card/acts.md")),

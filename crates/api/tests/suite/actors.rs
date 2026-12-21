@@ -160,6 +160,11 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     ("crates/channelled/src/conversed.rs", 2, PERSON_OR_AGENT),
     (
+        "crates/api/src/moving.rs",
+        2,
+        "a conductor is neither a human project creator to notify nor an agent whose comment answers a name",
+    ),
+    (
         "crates/api/src/granted.rs",
         1,
         "a grant's giver is a person (`user:`), whose account is asked after; a conductor gives none, and a giver that is \

@@ -23,6 +23,7 @@ mod handed;
 mod http;
 mod letgo;
 mod mockups;
+mod moving;
 pub mod opened;
 mod removed;
 mod routes;
@@ -345,6 +346,7 @@ impl Node {
         automations::register(&mut registry, &studio);
         let conducting = conducting::Conducting::new(journal.clone(), &studio);
         conducting::register(&mut registry, &conducting);
+        let moving = moving::register(&mut registry, &studio, &agents, &conducting);
         if let Some(version) = &config.conductor_at {
             conducting.at(version);
         }
@@ -514,6 +516,7 @@ impl Node {
             gives: config.gives_workspace,
         };
         let shaped = shaped::Shaped::open(handed).await?;
+        let _ = moving.set(shaped.reading());
         phases.mark("blueprints");
         let (projects, kept, from) = (studio.projects.clone(), behaviours.clone(), brought.clone());
         engine.set_words(Arc::new(shaped::words::Found {
@@ -611,6 +614,7 @@ impl Node {
         let conducted =
             Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
                 .await?;
+        Box::pin(moving::install(&app, &conducting)).await?;
         phases.mark("conductors");
         // A test's start told to fail here fails as one whose last steps fail would (`resuming::Held::fails_late`).
         if let Some(why) = config.held.as_ref().and_then(|held| held.late()) {
