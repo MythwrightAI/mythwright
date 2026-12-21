@@ -59,7 +59,7 @@ pub fn routes() -> Router<App> {
     Router::new().route("/live/{project}/{name}", get(live))
 }
 
-/// The most rows a snapshot sends: as many as a page holds of a table it reads whole (`ui/src/rowsread.ts`).
+/// The most rows a snapshot sends: as many as a page holds of a table it reads whole (the classic client's `src/rowsread.ts`).
 pub const MOST: usize = 5_000;
 
 /// What says a line was written in a row's history: where it is a line of what was said on the row, how many

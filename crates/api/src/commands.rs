@@ -15,8 +15,8 @@ use talk::bidden::{Routes, Verb};
 use tower::ServiceExt;
 
 use crate::state::App;
-pub(crate) use studio::commanded::REACHES;
-pub use studio::commanded::TAKES;
+pub(crate) use studio::commanded::reaches;
+pub use studio::commanded::takes;
 
 /// Whoever a request made inside the daemon is made as: somebody already
 /// let in, whose message is being done. It is put on a request here and
@@ -36,10 +36,24 @@ pub(crate) fn listen(app: &App) {
         let app = App::kept(&kept);
         Box::pin(async move {
             if let Some(app) = app {
-                talk::bidden::answer(&app.studio.channels, &Asked(app.clone()), &who, &message).await;
+                let space = workspace_of(&app, &message.channel, &who).await;
+                let asked = Asked(app.clone());
+                talk::bidden::answer(&app.studio.channels, &asked, &who, &message, space.as_deref()).await;
             }
         })
     }));
+}
+
+/// The workspace a channel is in: its own, or its project's, found by `who`'s leave, who has just said something
+/// there; nothing where it cannot be told, a failed lookup included, which the bot takes as a workspace whose
+/// switches cannot be read: a command that may be switched off is not done there (`talk::bidden::answer`).
+async fn workspace_of(app: &App, channel: &str, who: &Principal) -> Option<String> {
+    if let Ok(Some(own)) = app.studio.workspaces.of_channel(channel).await {
+        return Some(own);
+    }
+    let reader = app.studio.channels.may_find(channel, who).await.ok()?;
+    let project = app.studio.channels.get(&reader, channel).await.ok()?.project?;
+    app.studio.workspaces.of_project(&project).await.ok().flatten()
 }
 
 /// This daemon's routes, as the bot asks them.
@@ -56,22 +70,38 @@ impl Routes for Asked {
         let method = match verb {
             Verb::Get => Method::GET,
             Verb::Post => Method::POST,
+            Verb::Put => Method::PUT,
             Verb::Patch => Method::PATCH,
             Verb::Delete => Method::DELETE,
         };
-        Box::pin(ask(&self.0, who, method, path, body))
+        Box::pin(async move { ask(&self.0, who, method, path, body).await.map_err(|refused| refused.said()) })
+    }
+
+    fn request<'a>(
+        &'a self,
+        who: &'a Principal,
+        request: catalogue::Request,
+    ) -> BoxFut<'a, Result<Value, catalogue::Refused>> {
+        let method = match request.verb {
+            Verb::Get => Method::GET,
+            Verb::Post => Method::POST,
+            Verb::Put => Method::PUT,
+            Verb::Patch => Method::PATCH,
+            Verb::Delete => Method::DELETE,
+        };
+        Box::pin(ask(&self.0, who, method, request.path, request.body))
     }
 }
 
-/// Asks one of this daemon's routes as `who`: what it answered, or the
-/// words it refused in.
+/// Asks one of this daemon's routes as `who`: what it answered, or how it
+/// refused and in what words.
 async fn ask(
     app: &App,
     who: &Principal,
     method: Method,
     path: String,
     body: Option<Value>,
-) -> Result<Value, String> {
+) -> Result<Value, catalogue::Refused> {
     let request = Request::builder().method(method).uri(path).header(header::HOST, "localhost");
     let request = match body {
         Some(body) => {
@@ -79,7 +109,11 @@ async fn ask(
         }
         None => request.body(Body::empty()),
     };
-    let mut request = request.map_err(|err| format!("That could not be asked: {err}."))?;
+    let mut request = request.map_err(|err| catalogue::Refused {
+        status: 400,
+        why: format!("it could not be asked: {err}"),
+        reason: None,
+    })?;
     request.extensions_mut().insert(Within(who.clone()));
     let Ok(response) = crate::routes::router(app.clone()).oneshot(request).await;
     let status = response.status();
@@ -87,9 +121,10 @@ async fn ask(
     let answer: Value = read.ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     match status.is_success() {
         true => Ok(answer),
-        false => Err(match answer["error"]["message"].as_str() {
-            Some(why) => format!("That was refused: {why}."),
-            None => format!("That was refused ({status})."),
+        false => Err(catalogue::Refused {
+            status: status.as_u16(),
+            why: answer["error"]["message"].as_str().unwrap_or_default().to_string(),
+            reason: answer["error"]["reason"].as_str().map(str::to_string),
         }),
     }
 }

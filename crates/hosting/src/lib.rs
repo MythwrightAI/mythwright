@@ -16,6 +16,7 @@ pub mod events;
 pub mod fenced;
 pub mod group;
 mod here;
+mod holding;
 pub mod kept;
 pub mod machine;
 pub mod measured;
@@ -26,6 +27,7 @@ pub mod owned;
 pub mod placed;
 pub mod ports;
 mod proc;
+mod quieted;
 pub mod repository;
 pub mod rollout;
 mod router;
@@ -65,7 +67,7 @@ pub use proc::{
 };
 pub use router::{Backend, BackendInfo, RouterInfo, Stats};
 pub use service::{Health, Probe, Restart, ServiceInfo, ServiceSpec, Status};
-pub use system::{Resources, resources, unplaced, volume};
+pub use system::{Resources, Room, resources, rooms, unplaced, volume};
 pub use wall::{Shown, Walls};
 pub use watch::{Changes, Watch};
 
@@ -83,6 +85,8 @@ struct Inner {
     /// timer to find out.
     watch: Watch,
     services: Mutex<HashMap<String, Arc<service::Service>>>,
+    /// The projects whose work is turned down ([`quieted`]).
+    turned: quieted::Turned,
     routers: Mutex<HashMap<String, Arc<router::Router>>>,
     tasks: Mutex<Vec<AbortHandle>>,
     /// Where the daemon answers, once whoever listens has said.
@@ -146,6 +150,7 @@ impl Hosting {
                 run_dir,
                 watch,
                 services: Mutex::default(),
+                turned: Default::default(),
                 routers: Mutex::default(),
                 tasks: Mutex::default(),
                 address: OnceLock::new(),
@@ -360,6 +365,8 @@ impl Hosting {
     /// Ties services and routers to the instances that hold them: when an
     /// instance stops, what it held is stopped with it.
     pub fn attach(&self, engine: &Engine) {
+        // And the programs of a project's steps end as its work is held.
+        engine.on_hold(Arc::new(holding::Holds { hosting: self.clone(), engine: engine.downgrade() }));
         let hosting = self.clone();
         engine.on_stop(Arc::new(move |info: ProcessInfo| {
             let hosting = hosting.clone();

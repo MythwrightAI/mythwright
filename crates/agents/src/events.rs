@@ -136,6 +136,12 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("by", String, "who called it off")
         .maybe("project", String, "the project its agent is in, where it is in one"),
+        turn(
+            "agent.turn.held",
+            "A turn an agent had in hand was ended as its project's work was stopped, and waits to be begun again as that \
+             goes on.",
+        )
+        .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.started", "An agent began a turn.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
@@ -163,6 +169,17 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("decision", String, "what it chose, where it was given a choice")
             .maybe("refused", List, "what its program said it was refused as it went, each by a word, where its package says how it tells")
             .maybe("helpers", List, "the helpers its program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where its program said, where its package says how it tells"),
+        slot(
+            "agent.refused",
+            "An agent was refused something, counted by where the refusal came from (`agents::refusals`): \
+             also counted as the measurement `agent.refused`, by agent, program, project, source and kind.",
+        )
+        .field("program", String, "the package its program runs on (empty for an agent of none)")
+        .field("source", String, "where it came from: `asked`, its program would have asked leave and nobody was there to give it; `scopes`, the daemon refused what its key asked; `person`, it asked a person for a change it may not make")
+        .field("kind", String, "what kind of thing was refused: a tool, by the name its program gives it; a route of the API, by its method and pattern; or `record`, a change of one. Never what it was asked with")
+        .field("count", Int, "how many times, in what this says")
+        .maybe("project", String, "the project its agent is in, where it is in one")
+        .maybe("turn", String, "the turn it was refused in, where that is known"),
         turn(
             "agent.turn.again",
             "An agent's program ended at once having met a file of its own as something else wrote it, as its \

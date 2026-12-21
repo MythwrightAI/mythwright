@@ -606,6 +606,13 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
          back what no row could be held to",
     ),
     (
+        "crates/journal/src/replied.rs",
+        "Source { instance: self.instance.clone(), takes: self.takes.clone(), ..Source::default() };",
+        1,
+        "an answer to an operation let go of for its age, told as an event from what its row kept, so that whether a \
+         wait could have been handed it is asked as the one question asks it of the event: it hands nothing over",
+    ),
+    (
         "crates/runner/src/run.rs",
         "Ok(source) => source.takes,",
         1,
@@ -617,7 +624,7 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
 
 #[test]
 fn what_an_event_takes_is_read_by_the_one_question_and_by_nothing_that_hands_an_event_over_for_itself() {
-    let lines = lines_of(&["crates", "xtask", "desktop", "examples"]);
+    let lines = lines_of(&["crates", "xtask", "examples"]);
     let apart = |says: &str| says.contains("Source {") && says.contains("takes");
     let reads: Vec<_> =
         lines.into_iter().filter(|(_, _, says)| says.contains("source.takes") || apart(says)).collect();

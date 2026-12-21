@@ -71,7 +71,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(paths(&tree).iter().all(|path| !path.contains("fleet.")), "{:?}", paths(&tree));
 
     // It runs as the behaviour that ships, told the project and its channel.
-    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@37").await;
+    rig.event("instance.started", |event| event.data["blueprint"] == "std/fleet@39").await;
     let ran = rig.read("/api/projects/riverside-shop/blueprints").await;
     let fleet = ran["blueprints"].as_array().unwrap().iter().find(|one| one["name"] == "std/fleet").cloned();
     let fleet = fleet.unwrap_or_else(|| panic!("the fleet is not among what the project runs: {ran}"));
@@ -155,7 +155,7 @@ async fn from_signing_up_to_a_running_fleet() {
     let lanes = rig.read("/api/processes?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
-    assert!(blueprints.contains(&"std/fleet@37"), "{blueprints:?}");
+    assert!(blueprints.contains(&"std/fleet@39"), "{blueprints:?}");
     let for_the_card: Vec<&Value> = lanes["instances"]
         .as_array()
         .unwrap()
@@ -263,7 +263,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
     );
     let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
-        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@37");
+        live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@39");
     assert_eq!(fleets.count(), 0, "{live}");
 }
 
@@ -454,7 +454,9 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
 
     // The fleet's worker is the built-in assistant, which cannot do real work.
     rig.board("shop").await;
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Add a cart" })).await;
+    let card = rig
+        .send("/api/board/shop/items", json!({ "title": "Add a cart", "body": "Customers need one." }))
+        .await;
     let id = card["id"].as_str().unwrap();
     rig.call(
         reqwest::Method::PATCH,
@@ -488,7 +490,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
     })
     .await;
     let rounds = rig.read("/api/processes?project=shop").await;
-    let round = |i: &&Value| i["blueprint"] == "std/lane-round@17";
+    let round = |i: &&Value| i["blueprint"] == "std/lane-round@18";
     let round_count = rounds["instances"].as_array().unwrap().iter().filter(round).count();
     assert_eq!(round_count, 1, "one attempt, not a loop");
     let said = transcript(&rig, "shop").await;
@@ -527,7 +529,8 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         params.as_array().unwrap().iter().map(|param| param["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["columns", "store", "database", "kinds"]);
     assert_eq!(params[1]["choices"], json!(["local", "files", "service"]));
-    let card = rig.send("/api/board/shop/items", json!({ "title": "Sell mugs" })).await;
+    let card =
+        rig.send("/api/board/shop/items", json!({ "title": "Sell mugs", "body": "By the till." })).await;
     assert_eq!(card["status"], "backlog", "a card starts in the first column");
 
     // A card that is added is a row of the board's table, and nothing is
@@ -542,7 +545,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@26", "std/cards@9"],
+        ["std/board@28", "std/cards@9"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -582,7 +585,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at blocking body closed_as \
                     decides due duplicate_of fixes given kind labels members moved needed part_of picks plan pressed priority question release rounds \
-                    rung seating seats sent skips status taken through title waiting";
+                    rung seating seats sent skips status taken through title try waiting";
     assert_eq!(fields.join(" "), declared);
     // What is asked on a card is the board's own to keep, beyond a card's
     // six, and a change to it alone is no line of the card's history.
@@ -639,6 +642,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     assert!(kept.contains(&("card.unkept", true)), "{kept:?}");
     // And that a card passed by hand had its branch merged for that, or had not.
     assert!(kept.contains(&("card.merged", true)) && kept.contains(&("card.unmerged", true)), "{kept:?}");
+    // And what happened to its code (`coded.rs`).
+    let coded = ["card.branched", "card.committed", "card.landed"];
+    assert!(coded.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that it was left for a person, and that it waits for one where nobody is there (`waited.rs`).
     assert!(kept.contains(&("card.left", true)) && kept.contains(&("card.waits", true)), "{kept:?}");
     // And that it was given back from the Trash, said as that and not as added; and what is attached, and taken away.
@@ -660,12 +666,13 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         "board.item.updated.blocking.taken",
         "board.item.updated.fixes.added",
         "board.item.updated.fixes.taken",
+        "board.item.updated.try",
         "board.item.blocked",
     ];
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
-    assert_eq!(kept.len(), 48);
+    assert_eq!(kept.len(), 52);
     let instance = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(
         instance["instance"]["holds"],
@@ -740,7 +747,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@26"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@28"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -771,7 +778,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["blueprint"] == "std/fleet@37")
+        .find(|one| one["blueprint"] == "std/fleet@39")
         .map(|one| one["id"].as_str().unwrap().to_string())
         .unwrap_or_else(|| panic!("no fleet under the project's own: {all}, after {fleet:?}"));
     let fleet = fleet.as_str();

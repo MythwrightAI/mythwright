@@ -229,19 +229,12 @@ async fn an_event_said_the_moment_a_pipeline_is_set_is_filled() {
 }
 
 #[tokio::test]
-async fn a_pipeline_paused_fills_nothing_and_changed_hears_what_its_contract_now_names() {
+async fn a_pipeline_changed_hears_what_its_contract_now_names() {
+    // Paused and turned on again, it fills what was said meanwhile: `filledpaused.rs`.
     let rig = shop().await;
     set(&rig, BUILDS).await;
     let token = key(&rig, "build.ran").await;
     let other = key(&rig, "build.done").await;
-    let (status, paused) = rig
-        .call(Method::PUT, "/api/fills/shop/Builds/on", Some(&rig.token), Some(json!({ "on": false })))
-        .await;
-    assert_eq!(status, StatusCode::OK, "{paused}");
-    let (status, _) =
-        rig.call(Method::POST, "/api/emit/build.ran", Some(&token), Some(json!({ "name": "a" }))).await;
-    assert_eq!(status, StatusCode::OK);
-    rig.call(Method::PUT, "/api/fills/shop/Builds/on", Some(&rig.token), Some(json!({ "on": true }))).await;
     said(&rig, &token, "build.ran", "x", json!({ "name": "b" })).await;
     let names: Vec<Value> = rows(&rig, "builds").await.into_iter().map(|row| row["name"].clone()).collect();
     assert_eq!(names, [json!("b")]);
@@ -253,7 +246,7 @@ async fn a_pipeline_paused_fills_nothing_and_changed_hears_what_its_contract_now
     let names: Vec<Value> = rows(&rig, "builds").await.into_iter().map(|row| row["name"].clone()).collect();
     assert_eq!(names, [json!("b"), json!("d")]);
     let shown = at_version(&rig, "/api/fills/shop/Builds", 2).await;
-    // Its rounds are all there, of before it was paused and since.
+    // Its rounds are all there, of before it changed and since.
     assert_eq!(shown["rounds"].as_array().unwrap().len(), 2, "{shown}");
     assert_eq!(shown["version"], json!(2), "{shown}");
     assert_eq!(shown["versions"].as_array().unwrap().len(), 2, "{shown}");

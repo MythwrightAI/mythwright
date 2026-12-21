@@ -5,9 +5,10 @@
 // hears the contract's event and fills a row by it; and for each file
 // kept in sync by itself (on a timer, at a time of day or as it changes),
 // a `std/synced`, which begins its rounds; and for each that keeps a table
-// to its last days, a `std/retain`, which keeps it. One paused, taken away or
-// refused is stopped. A contract changed has what runs it started again
-// with it.
+// to its last days, a `std/retain`, which keeps it. One that hears an event,
+// paused, has its `std/fill` kept paused; any other paused, and one taken
+// away or refused, is stopped. A contract changed has what runs it started
+// again with it.
 //
 // Applied for a project as its first pipeline that fills is set (`mw
 // pipeline set`, or the Pipelines page, as whoever sets it), it declares
@@ -22,7 +23,11 @@
 // (card 901); 2 handed it the row as its pipeline. 4 keeps a `std/retain`
 // going for each pipeline that keeps a table to its last days (card 887),
 // handed its pipeline by its name, its row and when it keeps the table;
-// for every other pipeline it decides what 3 did.
+// for every other pipeline it decides what 3 did. 5 keeps the `std/fill` of a
+// pipeline paused going, applied with `paused` (card 1637), where 4 stopped
+// it: a paused one keeps its place among the events, and turned on it fills
+// what was said meanwhile, where one stopped and started again began from
+// then. One taken away is stopped, and set again begins from then.
 
 var HISTORY = {
   "record.created": "{actor} added it",
@@ -52,7 +57,7 @@ function table(project) {
 
 var meta = {
   name: "std/fills",
-  version: "4",
+  version: "5",
   labels: ["keeper"],
   process_name: "Keeps the pipelines that fill",
   description: "Keeps each of a project's pipelines that fill a table going, as the rows of its `fills` say.",
@@ -106,6 +111,24 @@ var meta = {
       ] },
     },
     {
+      name: "a pipeline paused has what fills for it kept, paused, so that turned on it fills what it missed",
+      view: {
+        about: { project: "shop" },
+        heard: { topic: "record.updated", data: { id: "shop-fills-2", project: "shop", collection: "fills" } },
+        done: [
+          { key: "read", do: "fill.contracts", status: "ended", output: { contracts: [
+            { id: "shop-fills-2", pipeline: "Deployments", on: false, runs: false, paused: true, topic: "release.installed", says: "" },
+          ] } },
+        ],
+      },
+      answer: { do: [
+        { key: "read", do: "fill.contracts", with: { project: "shop" } },
+        { key: "run-shop-fills-2", do: "start", with: {
+          blueprint: "std/fill", as: "fill-shop-fills-2", with: { project: "shop", pipeline: "Deployments", topic: "release.installed", paused: true },
+        } },
+      ] },
+    },
+    {
       name: "a file kept in sync by itself has what syncs it kept going, and one synced when asked has nothing",
       view: {
         about: { project: "shop" },
@@ -148,7 +171,7 @@ var meta = {
       ] },
     },
     {
-      name: "a pipeline paused or taken away has what fills for it stopped",
+      name: "a pipeline taken away has what fills for it stopped",
       view: {
         about: { project: "shop" },
         heard: { topic: "record.removed", data: { id: "shop-fills-2", project: "shop", collection: "fills" } },
@@ -228,10 +251,10 @@ function kept(steps, project, one) {
     steps.decide("synced-" + one.id, "start", {
       blueprint: "std/synced", as: "synced-" + one.id, with: { project: project, pipeline: one.pipeline, row: one.id, when: one.synced },
     });
-  } else if (one.runs) {
-    steps.decide("run-" + one.id, "start", {
-      blueprint: "std/fill", as: "fill-" + one.id, with: { project: project, pipeline: one.pipeline, topic: one.topic },
-    });
+  } else if (one.runs || one.paused) {
+    var given = { project: project, pipeline: one.pipeline, topic: one.topic };
+    if (!one.runs) given.paused = true;
+    steps.decide("run-" + one.id, "start", { blueprint: "std/fill", as: "fill-" + one.id, with: given });
   } else {
     stopped(steps, one.id, one.synced === "" ? "synced-" : "fill-");
   }

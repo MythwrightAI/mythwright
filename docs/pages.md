@@ -326,6 +326,10 @@ its **drawer**, a tab each:
 Its status, pressed by its title, opens the drawer at Details. The drawer
 opens again at the tab it was last open at.
 
+On an article, **Comment** stands before Design, for whoever may write the
+page. With words chosen in the article it begins a comment on them, as Ctrl,
+Alt and M do. With none chosen it opens **Comments**, ready to write in.
+
 In Comments, the reply that answered the page comes first while it stands
 answered. Then comes a box that begins a new chain, then the replies as a
 tree. With the discussion off, it shows the sentence and switch of [Its
@@ -477,7 +481,7 @@ A project with no design library yet says so first, and offers **Make one**
 its blocks are those that ship. Whoever may
 not write the page, or run blueprints, is told so instead.
 
-#### Preview, the block chosen and Blocks
+#### Preview, the block chosen, Writing and Blocks
 
 **Preview** draws the page at a phone's (390) or a tablet's (768) width in
 place, or at a desktop's as it is. It is yours alone, and only while the
@@ -502,6 +506,11 @@ Dark), with Align and Columns as words.
   drawn*, with **Take it out**.
 - A library without the text sizes and schemes is offered **Add those that
   ship**, which puts them in its tokens.
+
+No row of tools stands over a page. Bold, a heading, a list and a quote are
+on the bar over chosen words and on their keys, and the kinds of line are in
+the `/` menu too. **Writing** holds what that bar lacks: **Block of code**,
+with its keys, used where the caret is.
 
 **Blocks** puts on the page what its `/` menu offers and each component of
 its design library, after the block chosen or at the caret.
@@ -756,7 +765,12 @@ A link to `https://…` is drawn with its site's small icon. A paragraph that
 is nothing but one such link is a **bookmark**, drawn as a card. The card
 shows the site's icon and name, the article's date where its page gives one,
 its headline, a line of summary and its picture. The writer's link title,
-where given, stands over the page's own. A run of bookmarks is a feed.
+where given, stands over the page's own. A run of bookmarks is a feed,
+two cards to a line where what holds it is wide enough.
+
+A bookmark works the same inside a tab of a tabs block, a section, a column
+or a card, as at the page's top. A column narrower than two cards shows its
+feed one card to a line.
 
 When and how that is fetched is in [What is fetched from the
 web](#what-is-fetched-from-the-web).

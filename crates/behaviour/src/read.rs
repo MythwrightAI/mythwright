@@ -111,6 +111,12 @@ pub struct Decision {
     /// (a text's `again: true`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub again: bool,
+    /// Let finish, and not cut half way, where its project's work is
+    /// stopped meanwhile: what leaves something outside half done where
+    /// it is cut (a push, a deploy, a migration). Waited for as long as
+    /// its own `timeout` lets it take.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub finish: bool,
     /// A condition asked as its step begins, as a text's `when`: where it
     /// does not hold, the step is passed over. Written as the runner reads
     /// a condition (`state.n > 2`), of the run's params, what its instance
@@ -269,6 +275,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         "retry",
         "recoveries",
         "again",
+        "finish",
         "when",
         "measure",
         "code",
@@ -378,6 +385,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         retry: around::retry(key, fields.get("retry"), said)?,
         recoveries: around::count(fields, "recoveries", key, said)?,
         again: around::flag(fields, "again", key, said)?,
+        finish: around::flag(fields, "finish", key, said)?,
         when: around::word(fields, "when", key, said)?,
         measure: around::word(fields, "measure", key, said)?,
         code: around::word(fields, "code", key, said)?,

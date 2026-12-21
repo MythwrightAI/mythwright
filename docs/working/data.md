@@ -391,7 +391,7 @@ record, or anything that deletes.
 - A field names one record (`record`) or several of one collection
   (`records`). `Field::named` returns the ids either holds; anything that
   follows what a record names calls it, never `as_str` on the value. In the
-  client it is `names` and `idsOf` (`ui/src/table.ts`).
+  client it is `names` and `idsOf` (the classic client's `src/table.ts`).
 - A `record` field is checked when it is written and never when it is read:
   what it names may be gone. Anything that shows or follows one must accept
   an id that names nothing.
@@ -404,7 +404,7 @@ record, or anything that deletes.
   writes a record's fields calls it beside `may_set` (checked by the API
   suite's `scoped.rs` with a key with fewer scopes).
 - What a row opens into is the rows of the tables that name it (`namedBy` in
-  `ui/src/table.ts`, `views/within.tsx`); no table says what is inside
+  the classic client's `src/table.ts`, `views/within.tsx`); no table says what is inside
   another. Something new that nests records is a field that names, not a
   second mechanism.
 - What names a row is shown on it in two ways (card 851, the owner chose
@@ -610,7 +610,7 @@ record, or anything that deletes.
   (`kept_up`). Nothing chosen keeps nothing, and a table stands as it is
   declared. No migration: `beside` is a JSON text that says nothing of it
   where nobody chose. The client keeps the order where it is chosen in place
-  of its order by kind (`columns` in `ui/src/table.ts`).
+  of its order by kind (`columns` in the classic client's `src/table.ts`).
 - Views of a table are shown in name order, whatever order the blueprint
   wrote them in.
 - A view is shared or private (`View::visibility`, `owner`; `typed::whose`);
@@ -670,7 +670,7 @@ table, pinned as `name@version`.
 - **In the client** an owner that is a type is never asked of the daemon
   as an instance: it is said as "Of the type *name*", opening the type's
   page (`/resource/type:<name>`), and its process is found among the
-  group's live ones by its key (`ui/src/views/typeused.tsx`).
+  group's live ones by its key (the classic client's `src/views/typeused.tsx`).
 
 ## Settings files: rows mirrored as TOML
 
@@ -717,10 +717,10 @@ table, pinned as `name@version`.
 - A table is read a window at a time by the daemon (`GET …/rows`,
   `…/rows/counted`). `windowed::window` decides (order and stretches, what a
   view shows, where a reading got to, `plan`, the figures checked against
-  `ui/src/figurecases.json`, and `window::statements`); `studio::window` runs
+  `crates/windowed/tests/cases/figurecases.json`, and `window::statements`); `studio::window` runs
   those statements.
 - A number is what is held as one. Text that reads as one is text to
-  filters, sorts and figures alike (`ui/src/numbercases.json`).
+  filters, sorts and figures alike (`crates/windowed/tests/cases/numbercases.json`).
 - Every statement names the project and table as literals and the index it
   reads by (`INDEXED BY`), so cost never depends on the planner's guess. A
   walk is a range on an index expression (`> -9e999` for "has a value",
@@ -811,6 +811,13 @@ table, pinned as `name@version`.
   `trash` crate (`trash::Trash`, called by `api::trash` and `mw trash`).
   Whoever could read a thing now sees it; whoever could have deleted it
   restores or purges it.
+- A restore may be held narrower (`Trash::restore_only`, `trash::Only`): to a
+  kind, and to a project kept with a workspace, said as `only` with a channel
+  of that workspace's own (`api::trash`). What it does not allow answers as
+  not there. The factory's bot sends it for `trash restore` (decision 0051).
+  `Trash::found_for` is the same, writing nothing, for a refusal decided
+  before the write. What a project's restore leaves behind is kept with it
+  (`Trash::left_behind`: `kv` `trash-left`, `trash.left`), never tried again.
 - A Trash row is kept where its project's records are (`KEPT_APART`), so a
   project moved apart takes its own, and a copy of the factory takes every
   row, the folder and the setting.
@@ -903,8 +910,8 @@ table, pinned as `name@version`.
   `POST /api/records/{id}/comments` with `resolved`, its words then
   optional, `mw record comment --on ... --resolve | --reopen`). The last
   that says either is how they stand: the client marks resolved words no
-  more and keeps every comment (`resolvedOf` in `ui/src/anchored.ts`,
-  `resolvedChains` in `ui/src/replies.ts` for a topic's Comments). Nothing
+  more and keeps every comment (`resolvedOf` in the classic client's `src/anchored.ts`,
+  `resolvedChains` in the classic client's `src/replies.ts` for a topic's Comments). Nothing
   said before is changed. Saying `resolved` without `anchor` is refused.
 - **Edited, redacted, deleted** (`crates/topics/src/comments.rs`, `mw record
   comment edit | redact | delete`). `Comments::change` is the one door, held

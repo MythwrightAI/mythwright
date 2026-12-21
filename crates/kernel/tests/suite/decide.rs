@@ -1,11 +1,11 @@
 //! A page's `decide` blocks as plain text (card 1237), held to the cases the client reads too
-//! (`ui/src/decidecases.json`): each block's id, question, choices and who may answer it.
+//! (`crates/kernel/tests/cases/decidecases.json`): each block's id, question, choices and who may answer it.
 
 use kernel::topics::decide::{self, Decide};
 use serde_json::{Value, json};
 
 fn cases() -> Value {
-    let path = format!("{}/../../ui/src/decidecases.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/tests/cases/decidecases.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

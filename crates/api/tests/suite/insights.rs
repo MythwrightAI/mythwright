@@ -94,7 +94,8 @@ async fn switched_on_each_insight_is_a_table_filled_from_what_measure_says_and_s
         table["views"].as_array().unwrap().iter().filter_map(|view| view["name"].as_str()).collect();
     assert!(views.contains(&"Time over days") && views.contains(&"Passed and failed"), "{views:?}");
 
-    // Switched off, nothing is filled and the rows stay; switched on again, it fills again.
+    // Switched off, nothing is filled and the rows stay; switched on again, it fills what was said meanwhile, and
+    // goes on (card 1637).
     let off = switch(&rig, false, &["builds"]).await;
     assert_eq!(off["insights"][0]["on"], false);
     assert_eq!(off["insights"][1]["on"], true, "only what was named is switched off: {off}");
@@ -102,18 +103,16 @@ async fn switched_on_each_insight_is_a_table_filled_from_what_measure_says_and_s
         .call(Method::POST, "/api/emit/build.ran.shop", Some(&rig.token), Some(json!({ "name": "unheard" })))
         .await;
     assert_eq!(status, StatusCode::OK);
+    assert_eq!(names(&rows(&rig, "builds").await), [json!("client")]);
+    let mark = rig.mark();
     switch(&rig, true, &["builds"]).await;
-    said(
-        &rig,
-        &rig.token,
-        "build.ran.shop",
-        "measure",
-        json!({ "name": "again", "result": "passed", "date": "2026-12-06" }),
-    )
-    .await;
-    assert_eq!(names(&rows(&rig, "builds").await), [json!("client"), json!("again")]);
+    let again = json!({ "name": "again", "result": "passed", "date": "2026-12-06" });
+    let (status, _) = rig.call(Method::POST, "/api/emit/build.ran.shop", Some(&rig.token), Some(again)).await;
+    assert_eq!(status, StatusCode::OK);
+    crate::filledpaused::ended(&rig, mark, "again").await;
+    assert_eq!(names(&rows(&rig, "builds").await), [json!("client"), json!("unheard"), json!("again")]);
     switch(&rig, false, &[]).await;
-    assert_eq!(rows(&rig, "builds").await.len(), 2, "switched off, the rows stay");
+    assert_eq!(rows(&rig, "builds").await.len(), 3, "switched off, the rows stay");
 }
 
 #[tokio::test]

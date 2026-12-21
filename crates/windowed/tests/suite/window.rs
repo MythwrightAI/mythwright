@@ -209,7 +209,7 @@ fn a_window_is_walked_by_an_index_and_a_large_table_is_never_sorted_in_a_stateme
 
 /// The table of figures the client reads too.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/figurecases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/figurecases.json");
     let kept = std::fs::read_to_string(path).expect("the table of figures is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of rows and cases")
 }

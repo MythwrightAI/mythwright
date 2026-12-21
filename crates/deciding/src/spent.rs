@@ -13,7 +13,7 @@
 //! - **Which turns are the card's** is the conversation each is part of
 //!   ([`does`]): `lane:<card>` where it is worked, `plan:<card>` where
 //!   it is planned, and `review:<card>:<seat>` for a seat at its review,
-//!   which is what the client reads (`heldIn` in `ui/src/heldin.ts`). One of any of
+//!   which is what the client reads (`heldIn` in the classic client's `src/heldin.ts`). One of any of
 //!   those with a seat after the card is a seat: something laid into a
 //!   round that has several look at once. What is said on the card is a
 //!   conversation of its own ([`ANSWERING`]): a turn there answers a

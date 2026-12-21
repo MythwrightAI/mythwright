@@ -2,7 +2,9 @@
 //! back from it (`crate::tabled`): each in the write that takes its row out
 //! of the project's tables or puts it back, beside what the Trash says of
 //! its own row (`trash.put`, `trash.restored`), and heard by whoever may
-//! read the table's rows, a private one's by whoever holds its scope.
+//! read the table's rows, a private one's by whoever holds its scope. And
+//! what of a project given back did not come back with it (`trash.left`),
+//! heard by whoever may read projects.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -32,5 +34,19 @@ pub fn events() -> Vec<EventSpec> {
              histories and its views as they were when it was removed.",
         ),
     ];
-    behaviour::events::heard(all, &[("collection", "records:read")])
+    let mut all = behaviour::events::heard(all, &[("collection", "records:read")]);
+    all.extend(behaviour::events::heard(
+        vec![
+            EventSpec::new(
+                "trash.left",
+                "A project came back from the Trash without some of what went with it, which is kept with the \
+                 project (`kv` `trash-left`, by the entry) and never tried again by itself.",
+            )
+            .field("project", String, "the project")
+            .field("trash", String, "the entry it came back from, by its id")
+            .field("left", List, "what did not come back, a sentence each"),
+        ],
+        &[("trash", "projects:read")],
+    ));
+    all
 }

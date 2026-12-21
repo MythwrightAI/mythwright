@@ -17,7 +17,7 @@
 # list that it offers is the one it is taken under. MIT is first because
 # its text is the library's own notice: it names who wrote it. The
 # client's packages are held to the same list (`accepted` in
-# `ui/scripts/notices.ts` reads it from here).
+# here, which the client's `tools/notices.ts` reads).
 accepted = [
     "MIT",
     "Apache-2.0",

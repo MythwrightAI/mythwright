@@ -176,11 +176,14 @@ pub const CELLS: &[&str] = &[
     "warn_after",
     "tail",
     "again_most",
+    // How long a command may run before it is stopped, and how many items run it at once (a gate's, `std/tests`).
+    "stop_after",
+    "at_once",
 ];
 
 /// The cells of a row that say a time (`20m`), which a segment is handed
 /// only where it is one.
-pub const TIMES: &[&str] = &["warn_after"];
+pub const TIMES: &[&str] = &["warn_after", "stop_after"];
 
 /// What [`next`] is asked.
 #[derive(Clone, Debug, Default, PartialEq)]

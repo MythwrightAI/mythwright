@@ -416,7 +416,7 @@ impl Journal {
         let below = below.map_or(i64::MAX, |below| below.min(i64::MAX as u64) as i64);
         let end = self.inner.db.call(move |connection| old_end(connection, before, below)).await?;
         let (topics, keep) = (json!(topics).to_string(), json!(keep).to_string());
-        let (mut gone, mut after) = (0, 0i64);
+        let (mut gone, mut after, now) = (0, 0i64, self.now_ms());
         loop {
             let (inner, topics, keep) = (self.inner.clone(), topics.clone(), keep.clone());
             let taken = self.inner.db.call(move |connection| {
@@ -435,6 +435,8 @@ impl Journal {
                     rows.collect::<rusqlite::Result<_>>()?
                 };
                 if !taken.is_empty() {
+                    // What answered an operation is said gone, so that a wait that comes to it says so (`replied`).
+                    crate::replied::expire(&transaction, &taken, now)?;
                     transaction.execute(
                         "DELETE FROM events WHERE seq IN (SELECT value FROM json_each(?1))",
                         [json!(taken).to_string()],

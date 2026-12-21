@@ -12,6 +12,11 @@
 pub const TOLD: &str = "told";
 /// Nothing is done: it never stood, or a newer one stands in its place.
 pub const NOTHING: &str = "nothing";
+/// It is to be told, and its word could not be said in its project's
+/// channel (the conductor is no member there): kept as owed, said once it
+/// can be, and then told. Never decided by [`decided`]: what is said
+/// decides it.
+pub const UNSAID: &str = "unsaid";
 
 /// What is decided of a failure, by whether it had stood and whether a
 /// newer process is under its key, live or not.

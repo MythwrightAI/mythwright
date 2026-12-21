@@ -24,13 +24,25 @@ use serde_json::{Value, json};
 use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
+pub mod again;
+pub mod gated;
 pub mod grouped;
+pub mod owing;
+pub mod paged;
 pub mod policy;
 
-pub use grouped::behaviour;
+pub use gated::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = grouped::VERSION;
+pub const VERSION: &str = gated::VERSION;
+/// Version 9, which checked no project's gates.
+pub const NINTH: &str = again::VERSION;
+/// Version 8, which gave a project whose conductor failed while the daemon ran a conductor again only at the next start.
+pub const EIGHTH: &str = paged::VERSION;
+/// Version 7, which took up everything it owed in one run, past its ceiling of decisions where that was much.
+pub const SEVENTH: &str = owing::VERSION;
+/// Version 6, which marked a failure told whose word it could not say in its channel.
+pub const SIXTH: &str = grouped::VERSION;
 /// Version 5, which said nothing of an agent's long list of choices under no heading.
 pub const FIFTH: &str = "5";
 /// Version 4, which kept no place's runs: nothing packed them.
@@ -227,6 +239,12 @@ pub fn was() -> Stands {
 /// it read before the stop, when nothing was owed, and the start's own
 /// `system.started` came before it listened.
 pub fn next(view: &View) -> Value {
+    next_then(view, |_, _| Some(()))
+}
+
+/// What is next for `view`, in version 5, with `then` asked last of what each run decides, by what it heard (a
+/// later version's own step after what 5 does).
+pub(crate) fn next_then(view: &View, then: impl Fn(&mut Steps, &str) -> Option<()>) -> Value {
     let mut steps = Steps::new(view);
     let factory = steps.text("project").is_empty();
     let came = match view.by.as_str() {
@@ -242,6 +260,7 @@ pub fn next(view: &View) -> Value {
         "" | "started" | "listening" => steps.step("keep", KEEPS, json!({})).map(|_| ()),
         _ => Some(()),
     });
+    let came = came.and_then(|()| then(&mut steps, view.by.as_str()));
     match came {
         Some(()) => ended(json!({})),
         None => steps.answer(),
@@ -346,25 +365,38 @@ fn greet(steps: &mut Steps, owed: &Value) -> Option<()> {
 /// (with why, which the action reads), and then decided; anything else is
 /// decided, and nothing is said. Each a decision that may fail: one that
 /// cannot be told is decided all the same, and one not decided is read
-/// again by the next sweep.
+/// again by the next sweep. Where it keeps a word it could not say as
+/// owed (`keep_unsaid`, from version 7), such a failure is decided
+/// `unsaid` instead, and what was kept so is said once it may be
+/// ([`owing::said_owed`]).
 fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
+    let keeps = steps.flag(owing::KEEPS_UNSAID);
     let all = owed.pointer("/owed").and_then(Value::as_array).cloned().unwrap_or_default();
     for (nth, one) in all.iter().enumerate() {
         let (instance, name) = (&one["instance"], one["name"].as_str().unwrap_or_default());
-        let decided = policy::decided(one["stood"] == true, one["newer"] == true);
-        if decided == policy::TOLD {
+        let mut decided = json!({ "instance": instance, "decided": policy::decided(one["stood"] == true, one["newer"] == true) });
+        if decided["decided"] == policy::TOLD {
             let said =
                 json!({ "instance": instance, "body": format!("`{name}` failed."), "about_run": one["run"] });
-            steps.step(&format!("say-{nth}"), "conductor.say", said)?;
+            let said = steps.step(&format!("say-{nth}"), "conductor.say", said)?;
             let told = format!("`{name}` failed, and nothing begins it again.");
             steps.step(
                 &format!("tell-{nth}"),
                 "conductor.tell",
                 json!({ "instance": instance, "body": told }),
             )?;
+            if let Some(why) = owing::unsaid(&said).filter(|_| keeps) {
+                decided = json!({ "instance": instance, "decided": policy::UNSAID, "why": why });
+            }
         }
-        let with = json!({ "instance": instance, "decided": decided });
-        steps.step(&format!("decided-{nth}"), "process.decided", with)?;
+        steps.step(&format!("decided-{nth}"), "process.decided", decided)?;
+    }
+    if keeps {
+        owing::said_owed(steps, owed)?;
+    }
+    // A page done and more owed: asked for, so the next page is a run of its own (version 8).
+    if steps.int(paged::PAGE) > 0 && owed["more"] == true {
+        steps.step("more", paged::MORE, json!({}))?;
     }
     Some(())
 }
@@ -399,9 +431,12 @@ pub fn next_was(view: &View) -> Value {
 }
 
 /// What it owes, read: what to take up, and for the factory's what each
-/// project's conductor comes to.
+/// project's conductor comes to. A page of it where it takes a page at a
+/// time (`page`, from version 8).
 fn owed(steps: &mut Steps) -> Option<Value> {
-    let did = steps.must("owed", "process.owed", json!({}))?;
+    let page = steps.int(paged::PAGE);
+    let with = if page > 0 { json!({ "page": page }) } else { json!({}) };
+    let did = steps.must("owed", "process.owed", with)?;
     Some(did.out)
 }
 

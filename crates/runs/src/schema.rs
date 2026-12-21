@@ -626,6 +626,15 @@ pub(crate) const SCHEMA: &[&str] = &[
         PRIMARY KEY (project, night, batch)
     ) WITHOUT ROWID;
 ",
+    "
+    -- The failures that were decided, by what was decided and their
+    -- project: what waits on something still (a conductor's word it could
+    -- not say, kept as owed) is found by whoever looks after its project,
+    -- and made final once (`decide_again`). An index added, holding only
+    -- failures that were decided.
+    CREATE INDEX instances_decided ON instances (decided, project)
+        WHERE status = 'failed' AND decided IS NOT NULL AND supervisor IS NOT NULL;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

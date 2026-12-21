@@ -33,6 +33,14 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          project's channel opens (`about_run`): the run itself is read through `handed::run` by whoever opens it",
     ),
     (
+        "crates/conducting/src/unsaid.rs",
+        "let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());",
+        1,
+        "the last run of a failure whose word a conductor kept as owed, read for its id alone, which its line in \
+         the project's channel opens once it is said (`about_run`): the run itself is read through `handed::run` \
+         by whoever opens it",
+    ),
+    (
         "crates/served/src/named.rs",
         "let older = app.engine.run(whole).await.ok();",
         1,
@@ -361,7 +369,7 @@ fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told
         .filter(|folder| top.join(folder).is_dir())
         .collect();
     assert!(folders.len() > 40, "only {} crates are read: is this still where they are?", folders.len());
-    let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
+    let folders: Vec<&str> = folders.iter().map(String::as_str).collect();
     let mut lines = lines_of(&folders);
     // `api`'s own, and what a crate that came out of it hands a run through to that one (`deployed`'s).
     lines.retain(|(file, ..)| file != "crates/api/src/handed.rs" && file != "crates/deployed/src/handed.rs");

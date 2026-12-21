@@ -33,6 +33,13 @@ pub struct ActionSpec {
     /// writes: a stop before that is taken up as one in the middle of
     /// its action is (`runner::holds`).
     pub idempotent: bool,
+    /// Cut half way, it would leave something outside the factory half
+    /// done (a branch merged, a site published): where its project's work
+    /// is held meanwhile it is let finish (`runner::holding`), as a step
+    /// that says `finish: true` is. No part of what an action is described
+    /// as.
+    #[serde(skip)]
+    pub finishes: bool,
     /// Says nothing, writes nothing and does nothing outside the factory:
     /// what it gives is worked out from what it is handed and what it
     /// reads. Done once more from its start after a stop, it comes to what
@@ -147,6 +154,7 @@ impl ActionSpec {
             by_name: false,
             outputs: Vec::new(),
             idempotent: false,
+            finishes: false,
             decides: false,
             makes: None,
             runs: Vec::new(),
@@ -213,6 +221,12 @@ impl ActionSpec {
 
     pub fn idempotent(mut self) -> Self {
         self.idempotent = true;
+        self
+    }
+
+    /// Says that it is let finish where its project's work is held ([`ActionSpec::finishes`]).
+    pub fn finishing(mut self) -> Self {
+        self.finishes = true;
         self
     }
 
@@ -369,11 +383,23 @@ pub fn intrinsics() -> Vec<ActionSpec> {
                 "say",
                 &[("topic", "string", "where it is published; whatever else is written is what the event carries")],
             )
+            .arg(
+                "replies_to",
+                String,
+                "an operation the awaited event answers, named in its `replies_to`: `own`, the one this wait's `say` \
+                 names (with `operation` and `attempt`), or an id `operation.begin` gave or the event that set the run \
+                 off began (`event.source.operation`). Waited for beside `event`, which says who may answer, and never with `after`; an answer \
+                 said before the wait began is found too, the first the step settles on is kept, and the others change \
+                 nothing. A value that is no such id (nothing, as a hole that found nothing comes to) is refused",
+            )
             .output("timed_out", "true when the timeout passed before the event")
             .output("event", "the event that arrived")
             .output("place", "where that event was said, `{ in, seq }`: what a wait after it begins just after (`after`)")
             .output("ended", "with `ended`: how each ended, by its name; nothing for one that was never started")
             .output("gave", "with `ended`: what each gave out, in the order they are named; nothing for one that never ran")
+            .output("operation", "with `replies_to`: the operation it was answered for")
+            .output("attempt", "with `replies_to`: which try of the operation the answer says it answers, where it says")
+            .output("expired", "with `replies_to`: true where an answer it could have been handed was let go of for its age")
             .idempotent(),
         ActionSpec::new("emit", "Publish an event for anything listening.")
             .required("topic", String, "where to publish, e.g. `build.slow`")

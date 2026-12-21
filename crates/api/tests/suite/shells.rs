@@ -73,13 +73,6 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
         "the gate's own, and not the program's: the tests are run with the network cut off by the system's \
          `unshare`, on Linux, where the gate says it cannot when it cannot",
     ),
-    (
-        "xtask/src/walking.rs",
-        "let _ = Command::new(\"kill\")",
-        "the tooling's own, and not the program's: `cargo xtask walks` ends a client check still going at its \
-         limit with what it started (its daemon, its browser), which are not the tooling's children and which \
-         the standard library it stands on alone cannot signal. Unix's, and nothing the factory runs",
-    ),
 ];
 
 /// A shell, or a program that stops another, by the names one is run by.
@@ -120,7 +113,7 @@ fn nothing_of_the_factorys_own_starts_or_stops_a_program_with_a_shell_or_a_progr
     let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut wrong = Vec::new();
     let (mut looked, mut let_through) = (0, vec![0; LET_THROUGH.len()]);
-    let mut folders = vec![top.join("crates"), top.join("xtask"), top.join("desktop"), top.join("examples")];
+    let mut folders = vec![top.join("crates"), top.join("xtask"), top.join("examples")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder).unwrap().flatten() {
             let path = entry.path();

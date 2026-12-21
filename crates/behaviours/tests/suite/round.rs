@@ -71,6 +71,7 @@ fn each_of_the_round_is_found_by_its_name_and_the_version_after_its_texts_last()
     for (name, version) in [
         ("std/lane-round", "16"),
         ("std/lane-round", "17"),
+        ("std/lane-round", "18"),
         ("std/work", "12"),
         ("std/work", "13"),
         ("std/turn", "9"),

@@ -262,7 +262,10 @@ async fn every_line_a_blueprint_wrote_in_a_cards_history_is_said_by_the_bot_and_
     .await;
     for line in &lines {
         let through = line["data"]["through"].as_str().unwrap_or_default();
-        if line["said"].as_str().unwrap().starts_with("Ada ") {
+        // What was done to its code is as git is seen to move, by no blueprint and by nobody's act (`coded.rs`).
+        if crate::coded::of_its_code(line["said"].as_str().unwrap()) {
+            assert_eq!((line["who"].as_str(), through), (Some("the factory"), ""), "{line:#}");
+        } else if line["said"].as_str().unwrap().starts_with("Ada ") {
             assert_eq!(line["who"], "Ada", "{line:#}");
             assert_eq!(through, "", "a person's own doing is said by no blueprint: {line:#}");
         } else {
@@ -587,4 +590,20 @@ pub(crate) async fn reviews_standing(rig: &Rig, id: &str, mark: u64) -> Vec<Stri
     let begun = said.iter().filter(|event| event.topic == "instance.started");
     let keys = begun.filter_map(|event| event.data["key"].as_str()).filter(|key| key.starts_with(&named));
     keys.filter(|key| !replaced.contains(key)).map(str::to_string).collect()
+}
+
+/// The reviews of a card standing since `mark`, once there is one: a review is begun by a run of its own, and may be
+/// begun, or begun again in its place, after whatever decided it has finished. Waited for by what says so.
+pub(crate) async fn reviews_once_standing(rig: &Rig, id: &str, mark: u64) -> Vec<String> {
+    let mut said = rig.follow_after(mark, "instance.started,review.due");
+    crate::soon("a review of the card to stand", async {
+        loop {
+            let standing = reviews_standing(rig, id, mark).await;
+            if !standing.is_empty() {
+                return standing;
+            }
+            said.next().await.unwrap();
+        }
+    })
+    .await
 }

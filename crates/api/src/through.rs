@@ -7,7 +7,7 @@
 //! say the same. An address of one that says nothing beside it (typed,
 //! kept, copied before) is sent through the client, where whoever is
 //! signed in has what to say: the page there adds it and sends the browser
-//! on (`ui/src/senton.ts`), and somebody not signed in signs in there
+//! on (the classic client's `src/senton.ts`), and somebody not signed in signs in there
 //! first. What asks for it without a browser (a script, a test) is told
 //! to sign in, as anywhere.
 

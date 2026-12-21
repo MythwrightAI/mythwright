@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::{Board, Item, Through, check_status, columns_of, item, lowest, own_among, told_as};
 use crate::collections::{Record, Say};
-use crate::models::{ASKS, CARD, Card, POLICY};
+use crate::models::{CARD, Card, set_by_name};
 
 /// A card as it is added.
 #[derive(Clone, Debug, Default)]
@@ -97,23 +97,35 @@ impl Board {
         };
         // The bottom of its column, asked of the column alone.
         let position = lowest(self.collections.highest_in(&board, &status, None, None).await?);
-        if let Some(own) = more
-            .keys()
-            .find(|name| CARD.has(name) && !POLICY.contains(&name.as_str()) && !ASKS.contains(&name.as_str()))
-        {
+        if let Some(own) = more.keys().find(|name| CARD.has(name) && !set_by_name(name)) {
             return Err(Error::invalid(own_among(own, "written", "give it by its name")));
         }
         // Its own review policy is given by name as the rest is, and read
         // into the card's own fields.
         let card = Card { title: title.to_string(), body, status, labels, more, ..Card::default() };
         let card = Card::read(card.data());
+        let holds = card.data();
+        crate::models::values_refused(&board, holds.keys(), &holds)?;
+        // Added past a column a row guards only as the row lets it, as a move from before every column is, and with
+        // what it requires written.
+        let moving = super::guarded::Move {
+            card: "A new card",
+            from: None,
+            to: &card.status,
+            closed_as: None,
+            holds: &holds,
+        };
+        let lets = self.guarded(&board, moving, by, (through, said)).await?;
         let created = |record: &Record| {
             let item = item(record.clone());
             let mut data =
                 json!({ "id": item.id, "project": item.project, "title": item.title, "status": item.status });
             crate::left::mark(through, &mut data);
+            if let Some(past) = super::guarded::let_past(&lets) {
+                data["let_past"] = past;
+            }
             vec![Say::new("board.item.created", told_as(by, through, said, data))]
         };
-        Ok(item(self.collections.add_saying(&board, card.data(), position, by, created).await?))
+        Ok(item(self.collections.add_saying(&board, holds.clone(), position, by, created).await?))
     }
 }

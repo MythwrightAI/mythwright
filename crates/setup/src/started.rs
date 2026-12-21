@@ -146,7 +146,8 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         .arg("to", T::String, "the column they go to; `ready` where nothing says")
         .arg("release", T::String, "only the cards of this release of the board, by its row's id: what a milestone passed starts")
         .output("moved", "the cards moved, by their ids")
-        .output("waiting", "the cards left, each waiting on a card not yet done"),
+        .output("waiting", "the cards left, each waiting on a card not yet done")
+        .output("refused", "the cards the board did not let come there, each with why"),
     );
 }
 
@@ -418,7 +419,7 @@ async fn build(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
         (board["first"].as_str().unwrap_or_default(), board["last"].as_str().unwrap_or_default());
     let items = board["items"].as_array().cloned().unwrap_or_default();
     let done = |id: &str| items.iter().any(|item| item["id"] == id && item["status"] == last);
-    let (mut moved, mut waiting) = (Vec::new(), Vec::new());
+    let (mut moved, mut waiting, mut refused) = (Vec::new(), Vec::new(), Vec::new());
     let release = said(args, "release");
     let ours = |item: &&Value| {
         let of = item.get("release").filter(|one| !one.is_null()).or_else(|| item["more"].get("release"));
@@ -431,11 +432,15 @@ async fn build(cx: &ActionCx, held: &Principal, args: &Fields) -> ActionResult {
         let id = item["id"].as_str().unwrap_or_default();
         match open.is_empty() {
             true => {
-                here.call("board.move", fields(json!({ "id": id, "to": to }))).await?;
-                moved.push(json!(id));
+                // One the board does not let come there, such as one whose column asks for details it has not got, is
+                // said with why, and keeps none of the others back.
+                match here.call("board.move", fields(json!({ "id": id, "to": to }))).await {
+                    Ok(_) => moved.push(json!(id)),
+                    Err(why) => refused.push(json!({ "id": id, "why": why.message })),
+                }
             }
             false => waiting.push(json!({ "id": id, "waits_on": open })),
         }
     }
-    Ok(json!({ "moved": moved, "waiting": waiting }))
+    Ok(json!({ "moved": moved, "waiting": waiting, "refused": refused }))
 }

@@ -2,7 +2,7 @@
 //! is for, and who else manages it.
 //!
 //! **The rule** ([`manages_as`], held case for case with the client's to
-//! one table, `ui/src/managedcases.json`): whoever may write in channels
+//! one table, `crates/talk/tests/cases/managedcases.json`): whoever may write in channels
 //! (`channels:write`) and either manages the factory (`admin`) or is a
 //! manager of the channel. A channel's managers are people in it: whoever
 //! made it, from the write that makes it, and whoever a manager names one

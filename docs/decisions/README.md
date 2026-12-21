@@ -74,7 +74,7 @@ index lists every entry with its status and date.
 | [0004](0004-a-published-site-is-read-as-whoever-will-read-it.md) | A published site is read as whoever will read it | proposed | 2026-12-05 |
 | [0005](0005-three-is-the-one-library-the-app-ships-to-pages.md) | three.js is the one library the app ships to pages | proposed | 2026-12-05 |
 | [0006](0006-sub-pages-as-blocks.md) | A page's sub-pages are blocks of its body, kept in step after the write | accepted | 2026-12-05 |
-| [0007](0007-the-windows-last-tabs-stay-drawn-while-away.md) | The desktop window's last few tabs stay drawn while away | accepted | 2026-12-05 |
+| [0007](0007-the-windows-last-tabs-stay-drawn-while-away.md) | The desktop window's last few tabs stay drawn while away | superseded by [0050](0050-mythwright-ships-no-client.md) | 2026-12-05 |
 | [0008](0008-permissions-come-with-the-type.md) | Permissions come with the type | accepted | 2026-12-05 |
 | [0009](0009-otlp-decoded-here-from-a-pinned-release.md) | OpenTelemetry is received over HTTP and decoded here from a pinned release, with no gRPC and no protobuf library | proposed | 2026-12-05 |
 | [0010](0010-the-link-is-hybrid-its-kem-from-aws-lc-rs.md) | The link between installations is hybrid, its KEM from aws-lc-rs | accepted | 2026-12-05 |
@@ -114,4 +114,9 @@ index lists every entry with its status and date.
 | [0045](0045-an-external-agent-is-there-by-an-open-stream-or-by-work.md) | An external agent is there by an open stream, or by work | accepted | 2026-12-14 |
 | [0046](0046-what-an-installation-does-on-its-own-machine-is-held-back-by-no-plan.md) | What an installation does on its own machine is held back by no plan | accepted | 2026-12-15 |
 | [0047](0047-who-has-fewer-people-asked-is-a-persons-to-say.md) | Who has fewer people asked is a person's to say, and a gate opens only by a person's choice | accepted | 2026-12-15 |
+| [0048](0048-a-projects-work-is-stopped-by-the-runner-cut-or-let-finish-as-the-person-chooses.md) | A project's work is stopped by the runner, cut or let finish as the person chooses | accepted | 2026-12-16 |
 | [0049](0049-nothing-rests-on-a-write-the-journal-refused.md) | Nothing rests on a write the journal refused: it is asked again until it is kept, or said not to be | accepted | 2026-12-15 |
+| [0050](0050-mythwright-ships-no-client.md) | Mythwright ships no client: the command line and the API are its doors | accepted | 2026-12-17 |
+| [0051](0051-a-command-is-defined-once-and-said-in-a-channel-only-where-marked.md) | A command is defined once for both doors, and said in a channel only where it is marked | accepted | 2026-12-17 |
+| [0053](0053-storage-is-counted-when-asked-and-freeing-is-held.md) | Storage is counted when asked, and freeing space is held | proposed | 2026-12-18 |
+| [0054](0054-storage-figures-by-project-from-a-try-that-was-not-whole.md) | Storage's figures by project, from a try that could not read everything | proposed | 2026-12-18 |

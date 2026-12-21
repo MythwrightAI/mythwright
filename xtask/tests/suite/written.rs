@@ -130,18 +130,7 @@ fn every_command_the_guides_for_agents_name_to_write_a_kept_file_matches_the_sui
         found.iter().filter(|one| one.file == "AGENTS.md" && one.krate.is_some()).count() >= 3,
         "{found:#?}"
     );
-    // What the client's scripts read (`process.env.WRITE_…`).
-    let mut elsewhere = BTreeSet::new();
-    for entry in std::fs::read_dir(top.join("ui/scripts")).unwrap().flatten() {
-        let text = std::fs::read_to_string(entry.path()).unwrap_or_default();
-        for (at, _) in text.match_indices("process.env.WRITE_") {
-            let var: String = text[at + "process.env.".len()..]
-                .chars()
-                .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || *c == '_')
-                .collect();
-            elsewhere.insert(var);
-        }
-    }
+    let elsewhere = BTreeSet::new();
     let problems = stale(&found, &suites(&top), &elsewhere);
     assert!(problems.is_empty(), "say what writes each kept file now:\n{}", problems.join("\n"));
 }

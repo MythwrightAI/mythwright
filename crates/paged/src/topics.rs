@@ -149,7 +149,7 @@ pub const MOST_SITTING: usize = 64;
 
 /// The sitting a save of a topic's page says it is part of: nothing where
 /// it says none, or why what it says is none. A page names each sitting
-/// itself, afresh each time it is opened or left (`ui/src/topicsaving.ts`).
+/// itself, afresh each time it is opened or left (the classic client's `src/topicsaving.ts`).
 pub fn sitting_said(value: Option<&Value>) -> Result<Option<String>, String> {
     match value {
         None | Some(Value::Null) => Ok(None),

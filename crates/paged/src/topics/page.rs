@@ -21,7 +21,7 @@
 //! component, a token, a part of a template) is the design library's,
 //! which this does not know: the site says what names nothing there, and
 //! draws it as nothing said. The client reads the fields the same way
-//! (`ui/src/pagesettings.ts`), case for case (`ui/src/pagesettingcases.json`).
+//! (the classic client's `src/pagesettings.ts`), case for case (`crates/kernel/tests/cases/pagesettingcases.json`).
 
 use serde_json::{Map, Value};
 

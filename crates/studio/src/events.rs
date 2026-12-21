@@ -123,6 +123,12 @@ pub fn events() -> Vec<EventSpec> {
                  saying it (`board.settle`)",
             )
             .maybe("restored", Bool, "that it was given back from the Trash, where it was in its column before")
+            .maybe(
+                "let_past",
+                List,
+                "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
+                 the entry that let it `by`, and the row's `because`",
+            )
             .maybe("through", String, through)
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing),
@@ -135,7 +141,15 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("moves", Int, "which of its moves this is, by how many times it has been moved between columns, this one counted, where its row keeps that (`moved`): what tells a round begun before the move from one begun after it")
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
             .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
-            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
+            .maybe("commit", String, "the commit its work was at as the step that went through its stage's list handed it on (`listed`), for whatever checks that what passed is what went on")
+            .maybe(
+                "let_past",
+                List,
+                "the gates it went past because their rows let whoever moved it by (`who`), each its `row`, `title`, \
+                 the entry that let it `by`, and the row's `because`",
+            )
+            .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note`, where nothing was said with it, then says what it was last sent back with")
+            .maybe("did", String, "what the move was where it was more than one: `approved`, a person passed it and it went where its stage or the message that asked hands what passes; `sent_back`, a person sent it back with Send back or Fail. Its history says that, and not that it was moved")
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
             .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
@@ -190,6 +204,18 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "its project")
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
+        .maybe("stays", String, "the column it stays in, where the approval had nothing to follow it")
+        .maybe(crate::fieldsaid::KEY, Object, carried),
+        EventSpec::new(
+            "card.failed",
+            "Somebody failed a card where a told line lists it, and it stays where it stands: it was in the column \
+             failed cards go to already, or before it. One that is moved by it says so in `board.item.moved`.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "its project")
+        .field("by", String, "who failed it, by name")
+        .field("words", String, "what is wrong, as they said it; nothing where nothing was said")
+        .field("stays", String, "the column it stands in")
         .maybe(crate::fieldsaid::KEY, Object, carried),
         card(
             "board.item.blocked",
@@ -254,7 +280,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(typed::automations::CHAIN, List, chain)
             .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change")
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
-            .maybe(crate::batch::BATCH, Number, BATCH_IS),
+            .maybe(crate::batch::BATCH, Number, BATCH_IS)
+            .maybe(typed::contract::INCOMPLETE, String, "of a pipeline turned on, where what was said while it was paused may not all be filled: what whoever turned it on was told, said with the switch (`settings::fills::incomplete`)"),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, or what it and the rows chosen with it are (`batch`), which gives it back with them; left out where it went at once")

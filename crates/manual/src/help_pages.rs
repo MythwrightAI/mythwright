@@ -9,8 +9,11 @@ pub fn pages() -> String {
 {cli} page make <title...> [--body TEXT] [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>]
 {cli} page show <page>
 {cli} page write <page> [--body TEXT | --file PATH] [--title T]
+{cli} page preview <file> [--name N] [--out FILE]
 {cli} page revisions <page>
 {cli} page linked <page>
+{cli} page bookmark [<page>] <url>
+{cli} page article <page> <url>
 {cli} page discussion <page> on | off
 {cli} page web <page> on | off
 {cli} page branch <page> [list] | make <name...> [--from <branch>] | choose <branch> [--trash-others]
@@ -40,6 +43,12 @@ the client saves what is typed: from what it said as it was read, so that
 what somebody wrote in it meanwhile is joined to them and said so.
 `revisions` says what it said before, oldest first, each by whom and when;
 `linked` says the pages whose words link to it.
+
+`bookmark` says what the page at an address said of itself, as the factory
+kept it; given the page it is pasted into, it is chosen there as a bookmark
+and fetched once. `article` reads, as plain words, the article of a page
+another page links to, fetched the first time and kept. Each fetches only
+where whoever manages the factory lets it fetch pages from the web.
 
 A page may have a discussion: replies, each under the page or under the
 reply it answers, an answer, where it stands (open, answered, closed or

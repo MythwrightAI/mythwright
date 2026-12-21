@@ -20,6 +20,7 @@ doctest = false
 emojis = { workspace = true }
 behaviour = { workspace = true }
 brand = { workspace = true }
+catalogue = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runner = { workspace = true }

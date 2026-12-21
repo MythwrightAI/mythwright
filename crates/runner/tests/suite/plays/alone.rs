@@ -177,7 +177,7 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
 /// something that is not its own, and another project's waits for what
 /// it says as it stops. It is stopped when nothing of its own is under
 /// way, so that which of two things came first is not what a play holds.
-fn stopped_by_another() -> Scenario {
+pub(super) fn stopped_by_another() -> Scenario {
     Scenario::of("boss", "behaviour:test/boss@1")
         .apart()
         .and(then(Does::ApplyFor(LAST, "behaviour:test/hand@1", json!({}))))
@@ -191,7 +191,7 @@ fn stopped_by_another() -> Scenario {
 
 /// The places of the stop itself: where the step that asked for it is
 /// under way, and what the instance says as it is stopped.
-fn of_the_stop(place: &Place) -> bool {
+pub(super) fn of_the_stop(place: &Place) -> bool {
     (place.behaviour == "test/boss@1" && place.step == "stop")
         || (place.behaviour == "test/hand@1" && place.topic.starts_with("instance."))
         || place.topic == "a.gone"
@@ -257,15 +257,39 @@ async fn what_a_start_itself_asks_of_a_conductor_that_starts_after_it_is_asked_a
 /// A rig in memory whose projects have journals of their own: no journal
 /// is shut where one conductor is stopped alone, so none has to be a
 /// file that can be opened again.
-async fn in_memory() -> Rig {
+pub(super) async fn in_memory() -> Rig {
     let rig = Rig::new().await;
     rig.keeps_projects().await;
     rig
 }
 
+/// How the work of one project is stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum How {
+    /// Its conductor, halted between two turns.
+    Alone,
+    /// Held, as a person does (`runner::holding`): pressed at the place, and what is in hand ended after.
+    Held,
+}
+
+fn hold() -> runner::Hold {
+    let (by, by_name) = ("user:ada".to_string(), "Ada".to_string());
+    let how = runner::How::Terminate;
+    runner::Hold {
+        stands: runner::Stands::Holding,
+        how,
+        since: 0,
+        by,
+        by_name,
+        through: None,
+        until: None,
+        keeps_services: false,
+    }
+}
+
 /// A turn after which the one conductor is stopped: the one that kept
 /// the place.
-async fn rest(play: &mut Play, at_the_place: &AtomicBool, project: &str) -> bool {
+async fn rest(play: &mut Play, at_the_place: &AtomicBool, project: &'static str, how: How) -> bool {
     let (mut still, mut last, mut stopped) = (0, play.mark(), false);
     while still < STILL {
         let answered = play.stepped.turn(false).await.unwrap_or(0);
@@ -274,7 +298,14 @@ async fn rest(play: &mut Play, at_the_place: &AtomicBool, project: &str) -> bool
         // database in that turn is written, as it is when a conductor
         // is halted, and nothing of it is done from here.
         if at_the_place.swap(false, Ordering::SeqCst) {
-            stopped = play.rig.engine.halt_one(project);
+            stopped = match how {
+                How::Alone => play.rig.engine.halt_one(project),
+                How::Held => {
+                    let engine = play.rig.engine.clone();
+                    tokio::spawn(async move { engine.hold(project, hold()).await });
+                    true
+                }
+            };
         }
         let now = play.mark();
         (still, last) = if now == last && answered == 0 { (still + 1, last) } else { (0, now) };
@@ -284,8 +315,16 @@ async fn rest(play: &mut Play, at_the_place: &AtomicBool, project: &str) -> bool
 
 /// Starts the conductor that was stopped alone on what it left, the
 /// databases answered a turn at a time as they are for any start.
-async fn start_again(play: &mut Play, project: &'static str) {
+async fn start_again(play: &mut Play, project: &'static str, how: How) {
     let engine = play.rig.engine.clone();
+    if how == How::Held {
+        // Nothing of it is at work, and then it goes on.
+        driven(play, {
+            let engine = engine.clone();
+            async move { engine.until_held(project, |stands| stands == Some(runner::Stands::Held)).await }
+        })
+        .await;
+    }
     engine.halted_one(project).await;
     let db = play.rig.journal.of_project(project).expect("the project has a journal of its own").db().clone();
     let owed = db.call(|connection| connection.query_row(crate::STOPPING, [], |row| row.get(0)));
@@ -295,13 +334,25 @@ async fn start_again(play: &mut Play, project: &'static str) {
         passed.started_again();
         passed.stopping(stopping as usize);
     }
-    let starting = tokio::spawn(async move { engine.start_one(project).await.map(|_| ()) });
+    let started = driven(play, async move {
+        match how {
+            How::Alone => engine.start_one(project).await.map(|_| ()),
+            How::Held => engine.start_again(project, ("user:ada", "Ada")).await.map(|_| ()),
+        }
+    })
+    .await;
+    started.unwrap_or_else(|err| panic!("it was not started again: {}", err.message));
+}
+
+/// Does `work`, the databases answered a turn at a time until it is done.
+async fn driven<T: Send + 'static>(play: &mut Play, work: impl Future<Output = T> + Send + 'static) -> T {
+    let work = tokio::spawn(work);
     let mut idle = 0;
-    while !starting.is_finished() {
+    while !work.is_finished() {
         idle = if play.stepped.turn(false).await == Some(0) { idle + 1 } else { 0 };
         assert!(idle < crate::STALLED, "the conductor started alone did not come to the end of its start");
     }
-    starting.await.unwrap().unwrap_or_else(|err| panic!("it was not started again: {}", err.message));
+    work.await.unwrap()
 }
 
 /// Plays `scenario` with the conductor of `project` stopped alone just
@@ -312,6 +363,7 @@ async fn stopped_alone_at(
     project: &'static str,
     place: &Place,
     usual: &Value,
+    how: How,
 ) -> Result<(), Vec<String>> {
     let mut play = Play::on(in_memory().await, scenario, Some(place), Way::Shut, None).await;
     play.passed.lock().unwrap().alone = Some(project);
@@ -327,8 +379,8 @@ async fn stopped_alone_at(
     });
     let mut stopped = false;
     for _ in 0..4_000 {
-        if rest(&mut play, &at_the_place, project).await {
-            start_again(&mut play, project).await;
+        if rest(&mut play, &at_the_place, project, how).await {
+            start_again(&mut play, project, how).await;
             stopped = true;
             continue;
         }
@@ -343,8 +395,20 @@ async fn stopped_alone_at(
     if !stopped {
         return Err(vec!["it came to rest without ever being where it was to be stopped".to_string()]);
     }
-    let again: BTreeMap<String, usize> = play.passed.lock().unwrap().under_way.clone();
-    let mut apart = differs(usual, &play.came().await, &again);
+    let mut again: BTreeMap<String, usize> = play.passed.lock().unwrap().under_way.clone();
+    let mut came = play.came().await;
+    if how == How::Held {
+        // What is said of the hold itself is no part of what the scenario came to. And what was in hand is what was as
+        // the work was ended, a moment after the press: any one step of it, once more.
+        if let Some(said) = came["said"].as_object_mut() {
+            said.retain(|topic, _| !topic.starts_with("project."));
+        }
+        let asked = usual["asked"].as_object().into_iter().flat_map(|asked| asked.keys());
+        for step in asked.map(|key| key.split(':').next().unwrap_or_default().to_string()) {
+            again.insert(step, 1);
+        }
+    }
+    let mut apart = differs(usual, &came, &again);
     if apart.is_empty() {
         return Ok(());
     }
@@ -365,6 +429,7 @@ pub(crate) async fn stopped_alone(
     scenario: &Scenario,
     project: &'static str,
     at: impl Fn(&Place) -> bool,
+    how: How,
 ) -> (Value, usize) {
     let mut play = Play::on(in_memory().await, scenario, None, Way::Shut, None).await;
     let usual = loop {
@@ -381,7 +446,7 @@ pub(crate) async fn stopped_alone(
     drop(play);
     let mut faults = Vec::new();
     for place in &places {
-        if let Err(why) = stopped_alone_at(scenario, project, place, &usual).await {
+        if let Err(why) = stopped_alone_at(scenario, project, place, &usual, how).await {
             faults.push(format!("  stopped alone after {place}:\n      {}", why.join("\n      ")));
         }
     }
@@ -405,7 +470,7 @@ async fn a_conductor_stopped_alone_anywhere_and_started_again_comes_to_the_same_
     // Stopped just after each thing its own journal kept, and each
     // place of the stop another conductor asked it for.
     let at = |place: &Place| place.behaviour == "test/hand@1" || of_the_stop(place);
-    let (usual, places) = stopped_alone(&stopped_by_another(), LAST, at).await;
+    let (usual, places) = stopped_alone(&stopped_by_another(), LAST, at, How::Alone).await;
     assert_eq!(
         (said(&usual, "a.done"), said(&usual, "a.gone"), said(&usual, "a.seen")),
         (1, 1, 1),

@@ -56,6 +56,9 @@ fn laid(data: &Path, dir: &Path) {
         let done = crate::lanes::asking(&shop).args(args).status().unwrap();
         assert!(done.success(), "git {args:?}");
     };
+    // The bundle carries no committer identity for the merges still in hand.
+    git(&["config", "user.name", "Ada"]);
+    git(&["config", "user.email", "ada@example.invalid"]);
     for card in ["shop-2", "shop-3", "shop-4"] {
         let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
         git(&["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);
@@ -151,12 +154,12 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
     let expected: BTreeMap<String, usize> = [
         ("std/agent@3", 5),
         ("std/arrangement@23", 1),
-        ("std/board@26", 1),
+        ("std/board@28", 1),
         ("std/cards@9", 1),
         ("std/chain@3", 1),
         ("std/docs@3", 1),
-        ("std/fleet@37", 1),
-        ("std/lane-round@17", 2),
+        ("std/fleet@39", 1),
+        ("std/lane-round@18", 2),
         ("std/pool@10", 2),
         ("std/review@14", 1),
         ("std/reviewing@22", 1),
@@ -765,7 +768,7 @@ async fn two_councils_of_one_project_one_left_on_the_tables_from_before_mid_sess
             left += connection
                 .execute(
                     "UPDATE instances SET state = json_remove(state, '$.tables', '$.ballots', '$.procedured'),
-                         behaviour = replace(behaviour, '@14', '@6'), source = replace(source, '@14', '@6')
+                         behaviour = replace(behaviour, '@15', '@6'), source = replace(source, '@15', '@6')
                      WHERE key = 'council-shop-design'",
                     [],
                 )
@@ -859,8 +862,8 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     let (_, channel) = crate::sat::shop(&rig, &["ann"]).await;
     crate::sat::council(&rig, json!({ "seats": ["agent:ann"] })).await;
     rig.stop().await;
-    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@14', '@7'), \
-                source = replace(source, '@14', '@7')";
+    let edit = "state = json_remove(state, '$.blind', '$.procedured'), behaviour = replace(behaviour, '@15', '@7'), \
+                source = replace(source, '@15', '@7')";
     assert_eq!(left_as(&rig, "council-shop-review", edit), 1, "the council is left on 7");
     rig.start().await;
 

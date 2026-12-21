@@ -66,18 +66,22 @@ mod asking;
 mod branched;
 pub mod branches;
 mod checkout;
+mod clashed;
 pub mod commit;
 pub mod fetched;
 mod follows;
 mod forwarded;
 mod gathered;
+mod kept;
 mod merged;
+pub mod noted;
 mod registered;
 mod reverted;
 pub mod seen;
 mod styled;
 mod taken;
 mod turns;
+mod unbranched;
 pub mod worked;
 
 use asking::Asking;
@@ -660,81 +664,6 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
     came(if how == "none" { "" } else { &place }, how, &unasked)
 }
 
-/// What the agent changed is kept as a commit on its branch, if it
-/// left any of it uncommitted. The commit is the agent's; whoever git is
-/// configured as committed it.
-async fn keep(it: &Place, args: &Fields) -> ActionResult {
-    let nowhere = || {
-        it.note("no worktree of its own; nothing to commit for it");
-        Ok(json!({ "placed": false, "committed": false, "at": "", "unkept": "", "said": "", "named": true }))
-    };
-    let Some(dir) = text(args, "dir") else { return nowhere() };
-    let at = it.within(&dir)?;
-    let placed = it.ask(&at, &["rev-parse", "--show-prefix"]).await?;
-    // 128 is no such directory.
-    if placed.is(128) {
-        return nowhere();
-    }
-    let _turn = it.own_turn().await?;
-    if !placed.ok() {
-        return Err(ActionError::new(placed.why()));
-    }
-    if dir == it.place() {
-        it.unlocked(&at).await?;
-    }
-    // Everything the agent left is put forward; whether that is anything
-    // is what git answers with: 1 is that there is something to commit.
-    it.does(&at, &["add", "-A"]).await?;
-    let unkept = |why: String, said: &str, named: bool| {
-        if !flag(args, "unkept_ok", false) {
-            return Err(ActionError::new(why));
-        }
-        it.note("what was left could not be committed");
-        Ok(
-            json!({ "placed": true, "committed": false, "at": "", "unkept": why, "said": said.trim(), "named": named }),
-        )
-    };
-    // A merge begun in its place for whoever worked it (`place.merge`) is
-    // ended by this commit, whether or not anything is left to commit; but
-    // not with what git marked as conflicting still in it, which is theirs
-    // to put right.
-    let merging = it.ask(&at, &["rev-parse", "--verify", "--quiet", "MERGE_HEAD"]).await?.ok();
-    if merging && let Some((why, said)) = merged::marked(it, &at).await? {
-        return unkept(why, &said, true);
-    }
-    let staged = it.ask(&at, &["diff", "--cached", "--quiet"]).await?;
-    let committed = match staged.code {
-        Some(0) if !merging => {
-            it.note("nothing left uncommitted");
-            false
-        }
-        Some(0 | 1) => {
-            // The item's title and the agent's name are an argument each,
-            // so that nothing written on an item is run. The address is
-            // nobody's: `.invalid` can never be a real one.
-            let by = text(args, "by").unwrap_or_else(|| "agent".to_string());
-            let author = format!("--author={by} <{by}@agents.invalid>");
-            let message = text(args, "message").unwrap_or_else(|| it.item.clone());
-            let made = it.ask(&at, &["commit", "--quiet", &author, "-m", &message]).await?;
-            if !made.ok() {
-                // Whoever did the work can put right what is in the work's
-                // way, and cannot tell git who commits here: which it is,
-                // is said, so that nobody is asked for what is not theirs.
-                let named = it.ask(&at, &["var", "GIT_COMMITTER_IDENT"]).await?.ok();
-                return unkept(made.why(), &made.words(), named);
-            }
-            it.note("committed what was left uncommitted");
-            true
-        }
-        _ => return Err(ActionError::new(staged.why())),
-    };
-    let head = it.does(&at, &["rev-parse", "--short", "HEAD"]).await?;
-    it.note(&format!("{} is at {}", it.branch(), head.out.trim()));
-    Ok(
-        json!({ "placed": true, "committed": committed, "at": head.out.trim(), "unkept": "", "said": "", "named": true }),
-    )
-}
-
 /// Its branch is sent to the remote: as the key the step was
 /// handed, and never as whoever runs the daemon where a key was to be used.
 async fn send(it: &Place, args: &Fields) -> ActionResult {
@@ -789,6 +718,11 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     let discard = flag(args, "discard", false);
     let _turn = it.own_turn().await?;
     if there.ok() {
+        // Not on the item's own branch at its tip, what was committed there
+        // may have no other name, and git would take it away without a word.
+        if !discard && let Some(why) = it.unbranched(&place).await? {
+            return came("place_kept", &why);
+        }
         // Not forced: a worktree holding changes that were never committed
         // is the only place they are, unless they are to be thrown away.
         let mut remove = vec!["worktree", "remove", &place];

@@ -1,5 +1,5 @@
 //! The factory's own emoji (card 1253): those people add beside the
-//! built-in ones (`ui/src/emoji.ts`), each a short name (`shipit`) and a
+//! built-in ones (`crates/emojis/shipped/emoji.ts`), each a short name (`shipit`) and a
 //! small picture, written where people write as `:shipit:` and reacted with
 //! by that name.
 //!

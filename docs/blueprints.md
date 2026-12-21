@@ -218,6 +218,7 @@ saying which.
 | `uses` | What is attached to its instance and started beside it, each `{ key, blueprint, with }`: a log feed beside a service (`examples/kv-cache/logged-service.js`). |
 | `env` | What every program it runs is handed: a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
+| `held`, `goes_on` | What is done as its project's work is stopped, and as it goes on again (`project stop`), written as `stops` is. |
 | `carried` | `true`: applied again with other settings, it takes them where it stands, keeps what it keeps and its runs, and is not begun again. |
 | `labels` | What each of its processes is labelled, to be found by (`mw processes --label`; below). |
 | `process_name` | What each of its processes is called where a person sees it (below). |
@@ -562,7 +563,7 @@ step by step.
 
 A blueprint of yours may also do what ships and something more. A round
 of your own can say something in the channel, then call
-`std/lane-round@17` with what it was given, and end with what that said.
+`std/lane-round@18` with what it was given, and end with what that said.
 The version is the one `mw blueprint show std/lane-round` says.
 
 ## Racing two ways on real work
@@ -848,7 +849,7 @@ How to read the tables:
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |
 | `collection.ensure` | `views.*.group` | string | for a board, an order or a table, the field its records are gathered by |
 | `collection.ensure` | `views.*.only` | object | what it is held to: a map from a field to the things a record has to hold one of there to be shown |
-| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most |
+| `collection.ensure` | `views.*.filter` | list | what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `crates/windowed/shipped/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`; a group of them holds where any one does (`{ any: [...] }`) or all do (`{ all: [...] }`), three deep at most |
 | `collection.ensure` | `views.*.sorts` | list | what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true` |
 | `collection.ensure` | `views.*.columns` | list | its columns in the order they stand |
 | `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |

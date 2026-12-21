@@ -102,6 +102,7 @@ as a text's was:
 |---|---|---|
 | `on_success`, `on_fail`, `on_finish` | What is done as a run of it goes well, fails, and ends however it went: entries `{ "do", "with", "when" }`, filled from the run (`${run.status}`, `${params.x}`, `${state.n}`) | the same |
 | `stops` | What is done as its instance stops: actions of `does` or the runner's own (`emit`, `set`, …), each with `with` and `when` | `on_stop` |
+| `held`, `goes_on` | What is done as the work of its project is held, and as it goes on (decision 0048): written as `stops`, given ten seconds together, kept nowhere | none |
 | `carried`, `on_update` | Applied over, it is carried over where it is, and the entries of `on_update` are done in place of its steps (`${was.state.n}`) | `on_update` |
 | `in_place` | Applied over, it takes the other version where it is, nothing run again or done in place of its steps | a text that began as its own did |
 | `asked_as_carried` | Carried over, it is asked too: a run called `on_update`, its `by` `on_update`, shown `was` (`version`, `revision`, `state`, `params`), decides what is done in place of its steps | `on_update`'s steps |
@@ -111,6 +112,7 @@ as a text's was:
 | `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `keeper`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
 | `process_name` | What each of its processes is called where a person sees it (`${params.pipeline}`), filled from its settings as each is read (`Engine::process_name_of`, the API's `process_name`), so a process running is named as the blueprint says now; none, its blueprint and key (card 901) | none |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
+| `hears[].paused` | A handler paused by a condition of the settings (`params.paused`): it takes nothing and keeps its place, so applied again with it not holding it is handed what was said meanwhile | none |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
 it ends; what a text's `needs` ordered a behaviour orders by deciding the
@@ -214,6 +216,7 @@ done as a text's step was):
 | `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`runner`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
+| `finish` | Let finish where its project's work is stopped meanwhile, since cut half way it leaves something outside half done (decision 0048) | none |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
 | `each` | Done for each of a list: an action, a `start` or `call` for each (each child as its item says `as`, or `<key>#<position>`), or (`do: each`) a list of decisions for each item, any but another list | `for_each`, a task |
 | `device`, `env`, `labels` | Where it is done, what its program's environment holds beside the run's, what it is measured under | the same |
@@ -1153,7 +1156,7 @@ touches `crates/`. What each step adds:
 | The council as JS, raced | The `modules` suite: `council.js`'s cases; `costed.rs` `council_*` | The simulation's council play with the council a script: stopped at every place, comes out as one never stopped; a script that throws, runs out of fuel, grows, answers nonsense, each leaves its card with the sentence and the next card is reviewed (four cases, as an earlier prototype had them) | The four council arrangements (argue, critic, relay, panel) as `module` ways (each a script loaded with `mw blueprint load`, and rows), restarts at every turn; the A/B race (below) |
 | Settings files | `settings`' suite: export is canonical (export, apply, export gives the same bytes), each refusal's sentence, apply is one write, `--over`; `the_schema_kept` for `definition_versions` | A file applied, stopped after every event: all of it or none | Each kind of change to how work goes, with each `setting` way written as a file; the client's checks for the board's and team's pages (`docs/working/client-checks.md`), and one for a refused file |
 | The merges | `places`' suite: `place.revert`'s cases; `general` (no merge word below `behaviours`) | A card merged each way and a train of four, stopped at every place (gathered, gates begun and ended, halved, forwarded, sent): every card merged once or sent back once, never both, the project's branch never holding part of a train; the setting changed with a card under way each way: each ends under the strategy it began | A change "merge as a train" (a row's cell) and its check; the race of the two strategies on one project (`compare show`), with stand-ins whose gates fail on a known card |
-| Each replacement | `contract/lines.txt` loses the texts' lines (written by a test since gone; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (`ui/scripts/`, the Activity and run pages show asked steps by key) |
+| Each replacement | `contract/lines.txt` loses the texts' lines (written by a test since gone; nothing grows); `contract/versions.txt` keeps the texts' last lines and gains the behaviours'; the count of lines by kind before and after | Each replaced text's plays and the simulation's scenarios for it run against the behaviour, at every place, and hold as before (no list of places allowed to differ); the upgrade play | A whole factory's work, the councils, each kind of change, and the cost of 20, 100 and 200 cards (card cost and elapsed against the blueprint's); the client's checks that read runs (the classic client's `scripts/`, the Activity and run pages show asked steps by key) |
 
 **The race against the blueprint, for every replacement.** A comparison
 in a factory with a fleet and a review stage (`compare start --of std/review --way
@@ -3425,7 +3428,7 @@ policy*).
   under `finish` and `restart`, `each` against `together`), the play
   `simulated::policied` (a council given in work, the card's and the
   column's policies changed between marks, stopped at each place of the
-  council), the CLI suite's `board review`, and `ui/src/cardreview.test.ts`.
+  council), the CLI suite's `board review`, and the classic client's `src/cardreview.test.ts`.
 
 ## As built: where a worker's questions and reports go
 
@@ -3493,7 +3496,7 @@ rule goes is three settings with defaults that are what it always did
   `work.ended`.
 - **Shown by** `GET /api/board/{project}/rules` (`served::rules`), `mw board
   rules`, `mw help rules`, and each column's one menu in the client
-  (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
+  (the classic client's `src/views/columnmenu.tsx`), with each column's filter and sort kept
   with the board's view (`lanes` of a view, `typed::views::Lane`).
 - **Not raced.** What a running stage does is unchanged where its row says
   nothing new, but the assignee it writes; no comparison was run of 19
@@ -3501,7 +3504,7 @@ rule goes is three settings with defaults that are what it always did
 - **Held by** the API suite's `ruled.rs` (given by the bot and said so,
   paused, moved on by a person, each way of choosing, a card given to a
   person, one given to an agent, one given to another agent while worked),
-  the CLI suite's `ruled.rs`, and `ui/scripts/ruled.mjs`.
+  the CLI suite's `ruled.rs`, and the classic client's `scripts/ruled.mjs`.
 
 ## As built: who works a card and which stages it goes through, by what it is
 
@@ -4141,6 +4144,64 @@ What a release's row adds to the check is not in it yet: the release has no
 field for a command, and giving it one is a new version of `std/board`.
 
 **Tested** by the API suite's `milestoned.rs`.
+
+## As built: workers the factory does not start, watched (`std/watch-workers`, card 1633)
+
+The factory keeps no turn of an outside agent, so nothing else notices one
+that sits idle. `std/watch-workers` 1 looks at the boards it watches and
+tells whoever `tell` names, once, by `inbox.tell`. It moves nothing.
+
+- **Ready**: a watched worker has a card in a `waiting` column it can begin
+  and none in a `working` one, on any board watched, for `ready_for`. A card
+  whose `after` is not done (`board.after`) is no work waiting.
+- **Idle**: a worker in `on_duty` has nothing begun and nothing it can
+  begin, for `idle_for`. A held card it has is named in the line.
+- **An episode** is one a worker and a rule, kept with the instance
+  (`episodes`: when it began, whether it was told). Its while is waited
+  out by a `std/later` child (`due-<episode>`), stopped as it ends.
+- **It looks** as it is turned on (its own `instance.active`), as the daemon
+  starts (`system.started`), as a timer ends, and as a card of a watched
+  board is given, added, removed or moves into a column it reads.
+- **Its time** is the `ts` of what it heard: a while is counted from when it
+  was first seen, never from before it was turned on.
+- **Once**: a line is told with `once` of the episode and when it began, so
+  a restart, a read or another look tells nothing more. A telling that
+  failed is not kept as told, and the next look tries it again.
+
+`board.list` hands each card's `assignee` for it. Quiet (no word on a card
+in Doing) and Review (a hand-back waiting) are the next entries of its
+`RULES`, keyed by project, card and move. **Tested** by its cases and the
+API suite's `outsideworkers.rs`.
+
+## A hand-back left in Review (`std/handbacks`, card 1648)
+
+Apply this once to a project whose hand-backs a named owner takes up.
+Give each recipient as `agent:<name>`, `user:<id>` or `applier`.
+A handle can name two inboxes, so the watcher only accepts single actors.
+A default worker is passed over unless its slot grants `inbox:read`.
+
+```sh
+mw apply std/handbacks --project shop --key handbacks \
+    --param project=shop --param owner=agent:lead --param fallback=applier --param after=15m
+```
+
+Each move into `column` (default `review`) starts the same timer a chain rung uses, `std/later`.
+The fleet's waits for a person stay with `std/told` and the chain.
+A review turn ends the wait when it starts, provided it was queued during this visit.
+A move out, removal or hold for the same move count also ends the wait.
+
+At the deadline the watcher checks the card still stands at that move.
+It tells the owner once and tries the fallback only if delivery passed over the owner.
+Neither telling asks an agent for a turn.
+An unknown actor fails the telling. If both actors lack access, both appear in `passed` and `told` stays empty.
+
+The project's `handbacks` table keeps one row per overdue visit.
+`passed` lists actors without an inbox they can read.
+`told` records whose inbox received the line, without claiming they read it.
+When the wait ends, `elapsed_ms` measures from the move into Review, including the time before delivery.
+
+If a later visit arrives without a departure, the watcher cancels the old timer or marks its row `superseded`.
+The old pickup time remains unknown. The new visit gets its own timer, and duplicate or older moves are ignored.
 
 ## Questions the design left open, answered
 

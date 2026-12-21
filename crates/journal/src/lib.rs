@@ -30,6 +30,7 @@ pub mod numbered;
 pub mod once;
 mod order;
 pub mod prepared;
+pub mod replied;
 pub mod rewrite;
 pub mod scrubbed;
 mod set;
@@ -344,6 +345,48 @@ const SCHEMA: &[&str] = &[
         PRIMARY KEY (of, what)
     ) WITHOUT ROWID;
     CREATE INDEX taken_once_until ON taken_once (until);
+",
+    "
+    -- Each event that answers an operation (its data says `replies_to`,
+    -- a text), by that operation: what a wait that names it looks up
+    -- before it listens, so that an answer said before anybody waited is
+    -- found (`replied`). Only what finds the event is kept: the event says
+    -- the rest. Kept by the database itself from the events, so that every
+    -- way an event is written (said, written with others, moved, copied)
+    -- writes it, and every way one is taken out takes it, in one write.
+    -- An event let go of for its age leaves its row, said `gone`, for as
+    -- long again, and in the write that says so the row is given what of
+    -- the event says who may hear it (its topic, the project its data
+    -- names, the process that said it, what hearing it takes): a wait
+    -- that could have heard it says the answer expired, and never waits
+    -- for one that was said and is no longer there; any other passes it
+    -- over, as it would have passed over the event.
+    -- No event before this is read: no wait named an operation before it.
+    -- And the operation the factory began as it took an event in, kept
+    -- beside it as who said it is, where nothing a sender writes reaches.
+    ALTER TABLE events ADD COLUMN operation TEXT;
+    CREATE TABLE replies (
+        operation TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        ts INTEGER NOT NULL,
+        gone INTEGER,
+        topic TEXT,
+        project TEXT,
+        instance TEXT,
+        takes TEXT,
+        PRIMARY KEY (operation, seq)
+    ) WITHOUT ROWID;
+    CREATE INDEX replies_seq ON replies (seq);
+    CREATE TRIGGER replies_said AFTER INSERT ON events
+        WHEN instr(new.data, '\"replies_to\":\"') > 0 AND json_type(new.data, '$.replies_to') = 'text'
+    BEGIN
+        INSERT OR IGNORE INTO replies (operation, seq, ts)
+            VALUES (json_extract(new.data, '$.replies_to'), new.seq, new.ts);
+    END;
+    CREATE TRIGGER replies_gone AFTER DELETE ON events
+    BEGIN
+        DELETE FROM replies WHERE seq = old.seq AND gone IS NULL;
+    END;
 ",
 ];
 

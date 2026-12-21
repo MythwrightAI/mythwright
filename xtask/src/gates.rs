@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-use crate::repo::{Repo, line_count};
+use crate::repo::{Changed, Repo, line_count};
 use crate::suites::{self, Program, WHOLE_PRODUCT};
 
 pub type GateResult = Result<String, Vec<String>>;
@@ -86,11 +86,10 @@ pub const ALL: &[Gate] = &[
     Gate {
         name: "headless",
         slow: false,
-        why: "everything the client does, a person or an agent does from a terminal by a named command, which \
-              is a door to the same route and adds no rule of its own; a route the client calls that no command \
-              sends is listed in docs/api/headless.md with why (the client's own plumbing, served to a browser \
-              only, reached another way, or still to close), what is still to close only shrinks, and what the \
-              client keeps in the browser alone is listed with what it is",
+        why: "the product ships no client, so everything the API serves a person or an agent does from a terminal \
+              by a named command, which is a door to the same route and adds no rule of its own; a route no command \
+              sends is listed in docs/api/headless.md with why (a client's own plumbing, served to a browser only, \
+              reached another way, or still to close), and what is still to close only shrinks",
         run: headless,
     },
     Gate {
@@ -169,19 +168,13 @@ pub const ALL: &[Gate] = &[
               product are run here and nowhere else in the gate, so they are also the specification",
         run: crate::offline::offline,
     },
-    Gate {
-        name: "ui",
-        slow: true,
-        why: "the client is type-checked and tested like everything else",
-        run: ui,
-    },
 ];
 
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
     &["brand", "link", "work", "received", "paged"],
-    &["kernel"],
+    &["kernel", "catalogue"],
     &["journal", "behaviour", "sifted"],
     &["runs", "people", "manual", "windowed", "emojis"],
     &["environments"],
@@ -208,7 +201,7 @@ const LAYERS: &[&[&str]] = &[
     &["slotted"],
     &["agents", "behaviours", "ran"],
     &["gateway"],
-    &["folders", "precompiled"],
+    &["folders", "precompiled", "storage"],
     &["setup", "served", "modules", "requests", "automations", "conducting"],
     &["shaped"],
     &["resources"],
@@ -216,7 +209,7 @@ const LAYERS: &[&[&str]] = &[
     &["paging"],
     &["api", "mcp"],
     &["commanded"],
-    &["cli", "desktop", "xtask", "kv-cache"],
+    &["cli", "xtask", "kv-cache"],
 ];
 
 const MAX_FILE_LINES: usize = 1_000;
@@ -246,14 +239,12 @@ impl Scope {
     /// of that kind, written by hand in the codebase before this one, was
     /// wrong for four folders at once and wrong in the direction nobody
     /// sees, a suite recorded as not needed that was the one to fail.
-    pub fn changed(repo: &Repo) -> (Scope, Option<String>) {
+    pub fn changed(repo: &Repo, changed: &Changed) -> (Scope, Option<String>) {
         let members = repo.members();
         let mut touched = BTreeSet::new();
-        // The client's files that changed, which its own gate checks.
-        let mut client = Vec::new();
         // Words of `behaviours/std/prompts/` that changed, by their name there.
         let mut prompts: Vec<String> = Vec::new();
-        for file in repo.changed_files() {
+        for file in changed.files.iter().cloned() {
             let owner = members
                 .iter()
                 .filter(|m| file.starts_with(&format!("{}/", m.dir)))
@@ -272,20 +263,18 @@ impl Scope {
                         prompts.push(format!("\"{words}\""));
                     }
                 }
-                None if file.starts_with("ui/") => client.push(file),
                 None => return (Scope::Everything, Some(file)),
             }
         }
-        // A file of the client's that Rust reads is named where it is read,
-        // by where it is, and so are words a crate tells itself, by their
+        // Words a crate tells itself are named where they are read, by their
         // name among the words: a crate that names one that changed is touched.
-        if !client.is_empty() || !prompts.is_empty() {
+        if !prompts.is_empty() {
             for file in repo.files().iter().filter(|file| file.ends_with(".rs")) {
                 let Some(member) = members.iter().find(|m| file.starts_with(&format!("{}/", m.dir))) else {
                     continue;
                 };
                 let text = repo.read(file).unwrap_or_default();
-                if client.iter().chain(&prompts).any(|changed| text.contains(changed.as_str())) {
+                if prompts.iter().any(|changed| text.contains(changed.as_str())) {
                     touched.insert(member.name.clone());
                 }
             }
@@ -302,7 +291,6 @@ impl Scope {
                 break;
             }
         }
-        touched.remove("desktop");
         (Scope::Crates(touched.into_iter().collect()), None)
     }
 
@@ -615,38 +603,33 @@ fn size(repo: &Repo, _: &Scope) -> GateResult {
 const PROSE_ROOM: &[(&str, usize)] =
     &[("docs/library.md", 4), ("docs/profiles.md", 1), ("docs/recording.md", 2), ("docs/releases.md", 10)];
 
-/// How many routes the client calls are listed as still to close in `docs/api/headless.md`: lowered as each is
+/// How many routes the API serves are listed as still to close in `docs/api/headless.md`: lowered as each is
 /// given its command, never raised.
-const HEADLESS_ROOM: usize = 53;
+const HEADLESS_ROOM: usize = 15;
 
-/// Every route the client calls, held to a command that sends it or a row of `docs/api/headless.md`.
+/// Every route the API serves, held to a command that sends it or a row of `docs/api/headless.md`.
 fn headless(repo: &Repo, _: &Scope) -> GateResult {
-    let files = repo.files();
-    let read = |wanted: &dyn Fn(&str) -> bool| -> Vec<(String, String)> {
-        files
-            .iter()
-            .filter(|file| wanted(file))
-            .filter_map(|file| repo.read(file).map(|text| (file.clone(), text)))
-            .collect()
+    let commands: Vec<(String, String)> = repo
+        .files()
+        .iter()
+        .filter(|file| {
+            (file.starts_with("crates/cli/src/")
+                || file.starts_with("crates/commanded/src/")
+                || file.starts_with("crates/catalogue/src/"))
+                && file.ends_with(".rs")
+        })
+        .filter_map(|file| repo.read(file).map(|text| (file.clone(), text)))
+        .collect();
+    let Some(served) = repo.read(xtask::headless::ROUTES) else {
+        return Err(vec![format!(
+            "{} is not there: it writes down every route the API serves",
+            xtask::headless::ROUTES
+        )]);
     };
-    let client = read(&|file| {
-        file.starts_with("ui/src/")
-            && (file.ends_with(".ts") || file.ends_with(".tsx"))
-            && !file.contains(".test.")
-    });
-    let commands = read(&|file| {
-        (file.starts_with("crates/cli/src/") || file.starts_with("crates/commanded/src/"))
-            && file.ends_with(".rs")
-    });
     let guides: Vec<String> =
         ["docs/api/routes.md", "docs/api.md"].iter().filter_map(|file| repo.read(file)).collect();
     let guides: Vec<&str> = guides.iter().map(String::as_str).collect();
-    let reached = xtask::headless::reached(&guides, &client, &commands);
-    let keeping = client
-        .iter()
-        .filter(|(_, text)| xtask::headless::keeps_in_the_browser(text))
-        .map(|(file, _)| file.clone())
-        .collect();
+    let reached = xtask::headless::reached(&served, &guides, &commands);
     // The words the command line answers to, as its dispatch quotes them.
     let words = repo
         .read("crates/cli/src/main.rs")
@@ -660,7 +643,7 @@ fn headless(repo: &Repo, _: &Scope) -> GateResult {
         .unwrap_or_default();
     let Some(list) = repo.read(xtask::headless::FILE) else {
         return Err(vec![format!(
-            "{} is not there: it lists each route the client calls that no command sends, with why",
+            "{} is not there: it lists each route the API serves that no command sends, with why",
             xtask::headless::FILE
         )]);
     };
@@ -668,7 +651,6 @@ fn headless(repo: &Repo, _: &Scope) -> GateResult {
     xtask::headless::judged(&xtask::headless::Judged {
         reached: &reached,
         list: &list,
-        keeping: &keeping,
         commands: &words,
         cli: &cli,
         room: HEADLESS_ROOM,
@@ -800,54 +782,4 @@ fn test(repo: &Repo, scope: &Scope) -> GateResult {
             Err(outcome.problems)
         }
     })
-}
-
-fn ui(repo: &Repo, _: &Scope) -> GateResult {
-    if !repo.root.join("ui/package.json").is_file() {
-        return Ok("no client yet".into());
-    }
-    if !repo.root.join("ui/node_modules").is_dir() {
-        return Ok("skipped: run `npm install` in ui/ to enable".into());
-    }
-    // The client's tests are TypeScript that Node runs as it is. A Node
-    // built without that, as some systems' own packages are, fails every
-    // one of them with a line about a file's ending and nothing of why.
-    let asked = Command::new("node").args(["-p", "process.features.typescript || ''"]).output();
-    if let Ok(asked) = asked
-        && asked.status.success()
-        && String::from_utf8_lossy(&asked.stdout).trim().is_empty()
-    {
-        let version = Command::new("node").arg("--version").output();
-        let version = version.map(|said| String::from_utf8_lossy(&said.stdout).trim().to_string());
-        return Err(vec![format!(
-            "the `node` on the path ({}) does not run TypeScript itself, which the client's tests need: it is \
-             older than 22.18, or was built without it, as a system's own package may be. Use one from \
-             nodejs.org, 22.18 or newer, and run the gate again.",
-            version.unwrap_or_default()
-        )]);
-    }
-    let output = Command::new(xtask::tools::here("npm"))
-        .args(["run", "--silent", "check"])
-        .current_dir(repo.root.join("ui"))
-        .output();
-    match output {
-        Ok(output) if output.status.success() => Ok(String::new()),
-        Ok(output) => {
-            let text = format!(
-                "{}{}",
-                String::from_utf8_lossy(&output.stdout),
-                String::from_utf8_lossy(&output.stderr)
-            );
-            Err(text
-                .lines()
-                .rev()
-                .take(30)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .map(str::to_string)
-                .collect())
-        }
-        Err(err) => Err(vec![format!("could not run npm: {err}")]),
-    }
 }

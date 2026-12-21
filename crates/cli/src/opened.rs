@@ -72,6 +72,14 @@ pub async fn open(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// `open mockup|page|site …`: a way in to one, opened in a browser, or told `--link`, its address printed.
+pub async fn way(client: &Client, args: &Args) -> Result<(), String> {
+    if let Some(address) = commanded::seldom::way(client, args).await? {
+        crate::serve::open_in_browser(&address);
+    }
+    Ok(())
+}
+
 /// The client at one of its paths (`/resource/table:shop/notes`), signed in by a link as `open` is: the link's secret
 /// after the `#`, so the path stays whole; where no link can be made, the path all the same, which says how to sign in.
 pub async fn open_at(client: &Client, args: &Args, path: &str) -> Result<(), String> {

@@ -11,7 +11,7 @@
 //! Which tables get one is what the side panel lists of a project today
 //! (`keysOf` and `listedOf` in the client), read among all its project's
 //! tables, since whether a table sits beside another depends on the others.
-//! The same table of cases is read by the client (`ui/src/partcases.json`, `ui/src/projectparts.ts`).
+//! The same table of cases is read by the client (`crates/studio/tests/cases/partcases.json`, the classic client's `src/projectparts.ts`).
 //! What says a row is a part's (`HOME`), and where which part it is kept (`PARTS`), are the kernel's.
 
 use kernel::topics::home_of;

@@ -4,6 +4,9 @@
 //! cargo xtask check            every gate
 //! cargo xtask check --fast     the static gates only (under a second)
 //! cargo xtask check --changed  compile and test only crates affected by local changes
+//! cargo xtask check --changed-since REV
+//!                              the same, for what changed since where this
+//!                              checkout left REV, committed or not
 //! cargo xtask check --only GATE one gate by its name, as `offline`
 //! cargo xtask check --nightly  every gate, `size` and `budget` said but not failing (decision 0020)
 //! cargo xtask rename --display "New Name" [--id new-name] [--cli nn]
@@ -28,11 +31,19 @@
 //!                              none is named
 //! cargo xtask changes [--since <ref-or-date>]
 //!                              how many commits needed a rebuild, week by week
-//! cargo xtask install [--desktop] [--to DIR] [--bin DIR]
-//!                              build it, put a copy in a folder of its own
-//!                              and the command on your PATH; with
-//!                              --desktop, the window too, and on Linux
-//!                              its entry in the desktop's menu
+//! cargo xtask install [--fast] [--desktop] [--client DIR] [--to DIR] [--bin DIR]
+//!                              build it as it ships (`release`: a link of
+//!                              about 5 minutes after any change), put a
+//!                              copy in a folder of its own and the command
+//!                              on your PATH, with the client built beside
+//!                              the repository (`<id>-client`, or the one
+//!                              --client names) where there is one, since
+//!                              the product ships none; with --desktop, the
+//!                              window too, and on Linux its entry in the
+//!                              desktop's menu; with --fast, the `fast`
+//!                              profile, larger and slower to start, for a
+//!                              machine that installs all day; --help says
+//!                              each
 //! cargo xtask reinstall [--at DIR] [--profile NAME] [--no-build]
 //!                              a factory of its own installed again and
 //!                              started again while agents work behind
@@ -73,12 +84,6 @@
 //!                              warm: p50 and p95 a group and a query, a row
 //!                              each in docs/search-history.csv; --last, the
 //!                              last run shown again
-//! cargo xtask walks [--changed-since REV] [--only a,b] [--except a,b]
-//!                   [--groups N] [--out DIR] [--rounds N] [--limit SECONDS]
-//!                              the client's checks of ui/scripts, built for
-//!                              and walked in groups side by side, the
-//!                              resting-rate ones alone after; what each
-//!                              printed kept under target/xtask/walks
 //! cargo xtask notices [--check]
 //!                              make THIRD-PARTY-NOTICES.md, the notices of
 //!                              what a package bundles, after a dependency
@@ -115,7 +120,6 @@ mod searchcosts;
 mod suites;
 mod tls;
 mod unsafety;
-mod walking;
 mod waying;
 
 use std::process::ExitCode;
@@ -164,11 +168,6 @@ fn main() -> ExitCode {
             Err(message) => fail(&message),
         },
         Some("ways") => match waying::run(&repo, &args[1..]) {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
-            Err(message) => fail(&message),
-        },
-        Some("walks") => match walking::run(&repo, &args[1..]) {
             Ok(true) => ExitCode::SUCCESS,
             Ok(false) => ExitCode::FAILURE,
             Err(message) => fail(&message),
@@ -223,7 +222,7 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!(
-                "usage: cargo xtask <check [--fast] [--changed] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | walks [--changed-since REV] [--only a,b] [--except a,b] [--groups N] [--out DIR] [--rounds N] [--limit SECONDS] | changes [--since <ref-or-date>] | install [--desktop] [--to DIR] [--bin DIR] [--link] [--no-build] [--profile NAME] | package [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
+                "usage: cargo xtask <check [--fast] [--changed | --changed-since REV] [--only GATE] [--nightly] | build-times [--clean] | crate-costs [--rebuild-top N] [--emit] [--last] [--levels] | search-costs [--last] | rename --display NAME [--id ID] [--cli CLI] | timings | crowd CRATE TEST [--times N] [--at-once M] [--cpus K] [--limit SECONDS] | left [--none] | ways [one] [own] [gathered] [ungathered] | changes [--since <ref-or-date>] | install [--fast | --profile NAME] [--desktop] [--client DIR] [--to DIR] [--bin DIR] [--link] [--no-build] [--help] | package [--client DIR] [--no-build] [--profile NAME] [--out DIR] [--target TRIPLE] [--cargo-build WORD] [--no-window] [--nightly YYYYMMDD] | notices [--check] | reinstall [--at DIR] [--profile NAME] [--no-build] | rate [--steps RATExIN_FLIGHT,...] [--span 10m] [--files N] [--history N] [--profile NAME] [--most-gb N] [--out FILE] [--keep] [--laid N]>"
             );
             ExitCode::from(2)
         }
@@ -246,7 +245,27 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
         );
     }
     let fast = args.iter().any(|arg| arg == "--fast");
-    let changed = args.iter().any(|arg| arg == "--changed");
+    // What changed is measured from a base: the last commit with `--changed`, so what is not committed yet, or the
+    // commit this checkout has in common with the one `--changed-since` names, so a committed candidate is measured
+    // from what it was made on. Nothing changed is an answer; a base that cannot be found is an error.
+    let since = match args.iter().position(|arg| arg == "--changed-since") {
+        None => None,
+        Some(at) => match args.get(at + 1).filter(|base| !base.starts_with("--")) {
+            Some(base) => Some(base.as_str()),
+            None => {
+                return fail(
+                    "`--changed-since` names the base a change is measured from, as `--changed-since release`",
+                );
+            }
+        },
+    };
+    let changed = match (since, args.iter().any(|arg| arg == "--changed")) {
+        (None, false) => None,
+        (base, _) => match repo.changed_files(base) {
+            Ok(changed) => Some(changed),
+            Err(problem) => return fail(&problem),
+        },
+    };
     // A nightly release's check: the gates held for a version are said, and do not fail it (decision 0020).
     let nightly = args.iter().any(|arg| arg == "--nightly");
     // One gate by its name, as `--only offline`: for running a slow gate alone, never in place of the whole check.
@@ -257,9 +276,19 @@ fn check(repo: &Repo, args: &[String]) -> ExitCode {
     {
         return fail(&format!("there is no gate called `{name}`: `cargo xtask check` lists them as it runs"));
     }
-    let (scope, because) =
-        if changed { gates::Scope::changed(repo) } else { (gates::Scope::Everything, None) };
+    let (scope, because) = match &changed {
+        Some(changed) => gates::Scope::changed(repo, changed),
+        None => (gates::Scope::Everything, None),
+    };
+    if let Some(changed) = &changed {
+        println!("measured from: {} ({})", changed.base, changed.from.get(..9).unwrap_or(&changed.from));
+    }
     match (&scope, because) {
+        (gates::Scope::Crates(_), _)
+            if let Some(changed) = changed.as_ref().filter(|c| c.files.is_empty()) =>
+        {
+            println!("scope: nothing changed since {}", changed.base)
+        }
         (gates::Scope::Crates(crates), _) => println!(
             "scope: {}",
             if crates.is_empty() { "no Rust crates affected".to_string() } else { crates.join(", ") }

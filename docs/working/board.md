@@ -34,14 +34,14 @@ reviews, segments and its tables) is in `fleet.md`.
   changing the card takes; unsaid is empty or 0, and read as nothing.
   What its review is then under, field by field and whose each is, is
   `GET /api/board/items/{id}/review` (`mw board review`, *Review:* in the
-  card's form, `ui/src/cardreview.ts`); see `fleet.md`.
+  card's form, the classic client's `src/cardreview.ts`); see `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
 ## A column's colour
 
 - A board's column is drawn in the colour of its `status` option, as any
-  choice's option is (`typed::hues`, `ui/src/hues.ts`; `data.md` and
+  choice's option is (`typed::hues`, the classic client's `src/hues.ts`; `data.md` and
   `client-tables.md`): there is no second colour path. `std/board` (23)
   declares the columns that ship in colours that read as progress
   (`behaviours::board::COLUMN_HUES`: backlog grey, ready yellow, doing blue,
@@ -265,7 +265,7 @@ reviews, segments and its tables) is in `fleet.md`.
 - In the form the review fields a card leaves empty say what applies
   instead and where that comes from (`1, the column's`, `2, by default`),
   from what `mw board review` reads (`GET /api/board/items/{id}/review`,
-  `ui/src/cardfields.ts`).
+  the classic client's `src/cardfields.ts`).
 
 ## What a card can do beyond being moved
 
@@ -311,18 +311,22 @@ reviews, segments and its tables) is in `fleet.md`.
 - **One card is given more rounds than its stage allows by a move that
   says so** (card 485): `give` of the move, through every door (the
   route's `give`, `mw board move --give N`, the bot's `board move`,
-  `give` of `board.move`, *One more round* in the drawer). The board
+  `give` of `board.move`, *Send back* in the drawer where its rounds are
+  used up, and a person's Fail of a card a message lists, `told::press`
+  over `Board::rounds_lacked`: as many as it lacks to go round once more;
+  an agent's Fail gives none). Only a person may give more rounds. The board refuses a positive
+  `give` from an agent or a step carrying an agent's decision, before writing any accompanying edit. The board
   writes, in the move's write, how many it was given all told and the
   words it was last sent back with (`given`, `sent`: model fields only
-  the board writes, `kernel::cards::sending`, with cases); a give-move
-  keeps `sent` and says it after the mover's words, so whoever works it
-  is told what was last said (`Moved` carries it, `work.turn` reads it
-  as any note). The move says `given` (a history line), and `board.came`
+  the board writes, `work::cards::sending`, with cases); a give-move that
+  says something says that alone, and keeps it as `sent` (card 1696); one
+  that says nothing says what `sent` held, so whoever works it is told
+  something (`Moved` carries it, `work.turn` reads it as any note). The move says `given` (a history line), and `board.came`
   counts no move that gives. `review.owed` leaves a card only after
   `rounds` plus its own `given`. A give-move redone after a stop finds
   the card moved already and gives nothing twice. The client offers it
   where a card has been sent back as often as its stage's row says,
-  beside what it was given (`outOfRounds` in `ui/src/sentback.ts`). Not
+  beside what it was given (`roundsLacked` in the classic client's `src/sentback.ts`). Not
   held: a stage that works cards caps its own retries (`given_again`) by
   `rounds` alone.
 
@@ -425,7 +429,7 @@ reviews, segments and its tables) is in `fleet.md`.
   card*, in a group at the right of the row the board's views are on
   (`.board-acts` in `board.tsx`), where whatever else a board comes to
   offer goes beside it. It opens a new card's form in the drawer
-  (`ui/src/views/newcard.tsx`), standing in the board's first column
+  (the classic client's `src/views/newcard.tsx`), standing in the board's first column
   until another is chosen there. There is no setting for it and nothing
   is written in a column itself: a project that wants a `+`
   on its columns or another way of adding has its code changed.
@@ -446,9 +450,9 @@ reviews, segments and its tables) is in `fleet.md`.
   asked to be less. Only the row moves. On a phone the views are always
   under the actions.
 - The form's inputs are a card's own form's, one component
-  (`ui/src/views/cardinputs.tsx`), so a field a card's form gains is
+  (the classic client's `src/views/cardinputs.tsx`), so a field a card's form gains is
   there for a card being added too. What it sends is worked out in
-  `ui/src/newcard.ts`, with cases.
+  the classic client's `src/newcard.ts`, with cases.
 - Nothing is said to the board until Add is pressed: Cancel, Escape and
   the drawer's button add nothing. What is written is kept with the
   drawer by its tab (`useKept`), so it is back when the tab is; a form put
@@ -463,7 +467,7 @@ reviews, segments and its tables) is in `fleet.md`.
   before the answer (a fleet takes a card on from Ready within a few
   milliseconds) is put on it only once it has been seen where it was
   added, so that it slides on from there (`placed` in
-  `ui/src/cardsmoved.ts`) and never appears where it was taken.
+  the classic client's `src/cardsmoved.ts`) and never appears where it was taken.
   `addcard.mjs` checks both, and the head with few views and with many.
 - Whoever does not hold `board:write` is not offered *Add card*, and the
   form, reached from the Details, is closed and says what adding takes.
@@ -481,7 +485,7 @@ reviews, segments and its tables) is in `fleet.md`.
   cursors are `windowed::lane`, with cases in the `windowed` suite; the routes' are the API
   suite's `boardwindows.rs`.
 - A column longer than its first window, shown as placed, is shown from where cards arrive, the
-  last put there first (`arrived`, `Lane::shown`, `shownAs` in `ui/src/longcolumns.ts`): a move
+  last put there first (`arrived`, `Lane::shown`, `shownAs` in the classic client's `src/longcolumns.ts`): a move
   puts a card at a column's foot, so in Done what was finished last is at the top, a card moved
   there appears at the top, and more is read on at the foot. A card let go in such a column is
   placed by the order it is shown in (`dropBefore`). A column in an order of its own (newest
@@ -515,6 +519,51 @@ reviews, segments and its tables) is in `fleet.md`.
   (`views/boardkeys.tsx`); `a` gives it from a menu of whom its drawer
   offers. *Keys everywhere* in `client.md` has the rest.
 
+## Columns a gate guards
+
+- A row of a project's `segments` that says `guards` is a gate on that
+  column (the `guard` model, `typed::guards`). A move or add that takes a
+  card from before it to it or past it is refused, by the board's order
+  of columns (`kernel::guarded`, with cases). Nothing knows a column by
+  its name.
+- It passes three ways. The step that went through the row's stage's
+  list to its end says so (`listed` of `board.move`), believed only of the
+  blueprints the daemon names (`lists_gone_through_by`: the shipped round
+  and review stage). A mover the row's `who` names passes, said as
+  `let_past` with the row's `because`. A closing the row's `closes` names
+  passes too.
+- A row may say `requires` as well, or alone: fields that must be written on the card, each with an optional
+  least length (`body:40`, `work::guarded::Required`). It is asked first, of everybody, with no way past but a
+  closing in `closes` (`lacks`). A row with `requires` and neither a `stage` nor a `who` is no gate (`gates`):
+  it refuses nothing else, and the conductor starts no checker for it.
+- What a card lacks is told to whoever moved it and kept among the card's comments, said by the factory
+  (`Board::keep_refused`): who moved it, where it stays and what is missing. It is said once until something is said
+  on the card or it moves. A row with `unsaid` on keeps none, and a card refused as it is added has nowhere to keep it.
+- What is read is the card as the move would leave it: a change and a move in one request are asked together
+  (`may_move`, over `Changes::cells`), so details may be written with the move.
+- What moves cards by itself meets the same refusal. A card freed stays, with why in its history
+  (`board.item.stays`); `build.start` moves the others and says which were `refused`; a blueprint's step fails
+  with the sentence. Merge fixes, plans and milestones write a body of their own.
+- `std/fleet` lays in what its `segments` says as it is first made. Only `std/project`'s fleet row hands it one
+  (`tables::first_segments`), so a fleet applied again, and every project there was, keeps the rows it has.
+- It is safety, not policy: the cells are the row's, read at every move,
+  and the refusal is the row's `refused` with its holes filled. It is
+  asked in the move's turn (`moved_here`), in `may_move` before a change
+  is written, and as a card is added. A project with no such row reads its
+  tables once and is held to nothing.
+- The fallback is the conductor's (`std/conductor` 7, `conducting::ready`):
+  while a row guards a column, the project's conductor applies the checker
+  the rows name in `ready` (`std/ready` where they name none) as itself,
+  under `ready-<name>`, holding beside its own only `CHECKING_SCOPES`. It is
+  asked again whenever the project's fleet is arranged, and stops a checker
+  no row names. `std/ready` puts back a card whose gate did not pass on the
+  commit the round said with its hand-on (`commit` of `board.move`), says
+  who let one by, and leaves one for a person after the row's `rounds`.
+- A project's own round passes no gate by being its own: its step's
+  `listed` is not believed. What is not kept out is a blueprint of the
+  program's own applied by hand for a card: it goes through the stage's
+  list, the gate included, so its hand-on is what the gate allows.
+
 ## Sending a card back
 
 - Where a card that is sent back goes is said by a row, and nothing else
@@ -524,7 +573,7 @@ reviews, segments and its tables) is in `fleet.md`.
   table that sits beside the board and says `about`; the project's
   `stages` by name only for a fleet from an earlier version:
   `sendingBack`) and sends the card where the row about its column says
-  (`backTo` in `ui/src/sentback.ts`, drawn by `views/sendback.tsx`). Only
+  (`backTo` in the classic client's `src/sentback.ts`, drawn by `views/sendback.tsx`). Only
   where no stage has the column, or it names none, is it `review` to
   `doing`.
 - A card sent to the column it is worked from arrives like any card, and
@@ -543,7 +592,7 @@ reviews, segments and its tables) is in `fleet.md`.
   Nothing in the client or `mw` merges: the move is the pass, whichever
   door makes it.
 - **A card in review reads as a pull request** (card 921; the owner, 2026-12-04). At the top of a card's Details
-  (`views/cardwork.tsx`, cut up by `ui/src/worked.ts` with its cases): where it waits on a person (the review route's
+  (`views/cardwork.tsx`, cut up by the classic client's `src/worked.ts` with its cases): where it waits on a person (the review route's
   `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on
   you to review* with how much its work changed and Approve beside Send back, Approve being the same move to the row's
   `pass` (the route's `pass` and `by_hand`), so it merges where the row says so; then each hand-back of its worker
@@ -554,20 +603,44 @@ reviews, segments and its tables) is in `fleet.md`.
   its three parts (What I did, How I checked it, What is left / what I need from you: what `lane-round.md` and
   `turn/told.md` ask for) each under its name where it has them, as it came otherwise; the arrows, the buttons at its
   sides and the strip at its foot step between hand-backs, Escape gives the keyboard back to its line, and on a phone it
-  has the whole screen. Its words are nowhere in Details. Then the files its branch changes (`GET /api/board/items/{id}/diff?whole=true`),
-  each with the lines it adds and takes away and folded until it is opened to its change, unified or side by side, a
-  new file whole, the commits and the branch on the Git page; then the card's own fields. What a worker hands back is
+  has the whole screen. Its words are nowhere in Details. Then one line of its code, which leads to its Version
+  control (below); then the card's own fields. What a worker hands back is
   said on the card by its round as the worker's own comment wherever its stage says it first on the card (`asks_first:
   card`, the default; `std/asks`), and is drawn among Comments as said, not asked; a stage that says it in the channel
   first says it there alone, as it always did. `mw board review <card>` says the
   hand-back and what the work changed, and `mw board approve <card>` passes it as Approve does. Checked by
   `prreview.mjs`, `passed.rs` and the CLI suite's `fleets.rs`.
+- **A card's code is in a tab of its own**, Version control, in the classic client (`views/versioncontrol.tsx`): its
+  branch and how much of it the project's own branch has not yet (`onto`), or where it landed; its pull requests; its
+  commits, each opening what it alone changed (`GET /api/projects/{id}/git/commits/{commit}`); and what the branch
+  changes, file by file, unified or side by side. What its branch has is `GET /api/board/items/{id}/diff?whole=true`;
+  with its branch gone, the commits its history kept; and of a card its history says nothing of, those whose words name
+  it (`?named=true`, `mw board diff <card>`).
+- **What happened to its code is in its history, each thing once** (`api::coded`): `card.branched`, `card.committed`,
+  `card.landed`, said as the repository says a branch moved and never worked out as a card is looked at.
+  `places::seen::follow` follows every project's branches; `places::noted` reads what a move says of a card: a branch
+  called as a card's is (`places::branched`) was made or has commits; the branch the project's folder is on has commits
+  whose words name a card (`shop-12`, whole). Where each branch stood is kept in the write that says it, apart from what
+  a pipeline's trigger is told (`branches::said`), so a branch moved while the daemon was away is said as it is back; what
+  was there as a project was first followed is said of no card. Work replayed by a rebase is not said again, nor a revert
+  as landing. A commit is by whom git says, which anybody who commits writes: the line names them (`by`), and is the
+  system's. Tested by the API suite's `coded.rs`.
+- **Every Approve says that it approved it**: the card's page, `mw board approve` and Pass in a message. It is
+  `POST /api/board/items/{id}/approve` (`told::approve`), the act Pass is. Where the stage that looks the card over hands
+  what passes on (its row's `pass`), the card goes there in the write of the approval; where none does and an inbox line
+  of whoever approves still asks about it, what that line's part says follows; else it stays. An agent approves no work
+  of its own by it.
+- **History says one act in one line** (`kernel::worded`, `did` on `board.item.moved`): "Ada approved it, and it went to
+  done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. Approved
+  with nothing to follow, it says where that leaves the card ("and it stays in review"); given more rounds, how many
+  ("with 1 more round"). A move by hand is a move. `card.approved` and `card.finished` are kept beside it, and left out where a history is listed for
+  somebody to read (`worded::said_beside`; `saidBeside` in the classic client's `src/journey.ts`).
 - Something new in the client that moves a card for what a stage does
   reads the row the same way (`crates/api/tests/suite/sentback.rs`,
-  `ui/scripts/review.mjs`).
+  the classic client's `scripts/review.mjs`).
 - A card its round left for a person says so in its drawer with the
   reason and the column it is taken up again from (`leftFor` in
-  `ui/src/left.ts`, with a case for every shape of `again`), only while
+  the classic client's `src/left.ts`, with a case for every shape of `again`), only while
   nobody has moved it since (per its `moved`).
 
 ## What a card cost
@@ -575,7 +648,7 @@ reviews, segments and its tables) is in `fleet.md`.
 - A card's cost by round is computed once by the daemon (`deciding::spent`,
   pure functions with cases; `api::spent`,
   `GET /api/board/items/{id}/cost`). `mw board cost` and the drawer
-  (`views/cardcost.tsx`, over `ui/src/cardcost.ts`) only render it.
+  (`views/cardcost.tsx`, over the classic client's `src/cardcost.ts`) only render it.
 - Beside its rounds is what agents spent **answering** on the card: every
   turn of what is said on it (`card:<card>`, `spent::ANSWERING`, the
   conversation `agents::carded` asks in), an agent named in a comment or
@@ -607,7 +680,7 @@ reviews, segments and its tables) is in `fleet.md`.
 - A card's turns of its rounds are those whose conversation is the card's
   (`spent::CONVERSATIONS`: `lane:<card>`, `plan:<card>`, `review:<card>`,
   each optionally with a seat; `contend:<card>:<way>`; `judge:<card>`),
-  the same words the client reads (`heldIn` in `ui/src/heldin.ts`). A new
+  the same words the client reads (`heldIn` in the classic client's `src/heldin.ts`). A new
   conversation an agent holds about a card is a line of both, or its
   turns cost the card nothing.
 - What was decided is what the card's history says (`card.approved`,
@@ -622,12 +695,12 @@ reviews, segments and its tables) is in `fleet.md`.
   goes with the turn written beside it (`turns.nth`); where none names one
   they are grouped by order written, which is said (`by_order`).
 - Which card an agent's turn is about is read from its conversation by
-  one function (`heldIn` in `ui/src/heldin.ts`, with cases), so what an
-  agent is said to be doing (`ui/src/doing.ts`), whether it is writing in
-  a channel (`ui/src/typing.ts`), a card's cost and an agent's history
+  one function (`heldIn` in the classic client's `src/heldin.ts`, with cases), so what an
+  agent is said to be doing (the classic client's `src/doing.ts`), whether it is writing in
+  a channel (the classic client's `src/typing.ts`), a card's cost and an agent's history
   agree. An agent the factory does not start has no turns: what it has in
   hand is the cards given to it that are in hand on its project's board
-  (`inHand` in `ui/src/external.ts`). Something new an agent can have in
+  (`inHand` in the classic client's `src/external.ts`). Something new an agent can have in
   hand is a case of `heldIn` and a conversation named for it.
 - Something new that asks an agent for work on a card says a word ending
   in the number of the event that began the asking, or it is placed by
@@ -640,7 +713,7 @@ reviews, segments and its tables) is in `fleet.md`.
   daemon (`deciding::path`: `been` and `ahead`, pure functions with cases;
   `agents::path`, `GET /api/board/items/{id}/path`). `mw board path` and a
   card's Stages tab (`views/cardprocess.tsx`, `views/cardpath.tsx`, drawn
-  from `ui/src/cardpath.ts`) only render it. Nothing is stored for it.
+  from the classic client's `src/cardpath.ts`) only render it. Nothing is stored for it.
 - Where it has been is its history, a stay per column it came to: how it
   came and went (`board.item.moved`, `card.approved`, `card.left`,
   `card.asked`), who held it (the agents its history names, and those
@@ -653,7 +726,7 @@ reviews, segments and its tables) is in `fleet.md`.
 - Its stages are one list of tabs in the drawing (keyboard first: the
   arrows, Home and End move, Enter and Space open, Escape closes). One
   pressed opens what happened there (`views/cardstage.tsx`, worded by
-  `ui/src/cardstage.ts`), under the drawing, or in place under the stage
+  the classic client's `src/cardstage.ts`), under the drawing, or in place under the stage
   where the drawing is narrow (`laidOut`'s `room`): when it came and left
   and how long, who brought it and the note given, who held it, how it
   left with the whole of what that was said with and the line that says
@@ -682,7 +755,7 @@ reviews, segments and its tables) is in `fleet.md`.
   its column's rule (`here`) is said on the node of the stay it is in
   (`laidOut`), and its branches leave that node.
 - That node says what is being done there now (`now` of the path,
-  `agents::doing`; worded by `ui/src/cardnow.ts`): an agent's turn on the
+  `agents::doing`; worded by the classic client's `src/cardnow.ts`): an agent's turn on the
   card in hand, how long so far, the last thing it reported (the later of
   the last line its program printed, `agent.output`, and the last thing
   its agent said on the card) and a pulse while it is live; else the
@@ -712,7 +785,7 @@ reviews, segments and its tables) is in `fleet.md`.
   where it is now and since when, how often it was sent back and came to
   the last column, how many rounds it was worked in and who worked it.
 - On the card they are `times` of its path, drawn under the path in its
-  Stages tab (`views/cardtimes.tsx`, worded by `ui/src/cardtimes.ts`), the
+  Stages tab (`views/cardtimes.tsx`, worded by the classic client's `src/cardtimes.ts`), the
   column it is in counted so far by the page: a row a column, with a bar
   as long as its time against the longest (`barsOf`). They say what the
   drawing does not: how long in each column in all, however often it came
@@ -726,7 +799,7 @@ reviews, segments and its tables) is in `fleet.md`.
   reads each of its cards' history and turns by their indexes, and nothing
   of the rest of the board.
 - Card times is one table laid out by the one table view (card 774,
-  `ui/src/cardrows.ts`, `views/cardtimes.tsx`; *Lists that are no table*
+  the classic client's `src/cardrows.ts`, `views/cardtimes.tsx`; *Lists that are no table*
   in `client-tables.md`): every window read in turn (5,000 cards at most,
   said where there are more), a row a card with its column (a choice, in
   the board's order), Added and Done (days), In all and a column a column
@@ -768,7 +841,7 @@ reviews, segments and its tables) is in `fleet.md`.
   the bot's choice, said in the card's history as the bot's by the rule,
   and a person's change of it while the card is in hand is heard by the
   stage (`regiven`). A card given to a person is never taken by a rule.
-- Who the drawer offers is one function (`givable` in `ui/src/givable.ts`,
+- Who the drawer offers is one function (`givable` in the classic client's `src/givable.ts`,
   with cases): agents of the card's own project, then of other projects in
   its workspace, then agents of no project, and whoever already has it;
   never an agent of another workspace's project.
@@ -798,7 +871,7 @@ reviews, segments and its tables) is in `fleet.md`.
   (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
   queued, begun and ended in the same write that says so
   (`agent.turn.queued` carries its `thread` as `.started` does), so the
-  page reads it once and follows those events (`ui/src/holding.ts`), and a
+  page reads it once and follows those events (the classic client's `src/holding.ts`), and a
   daemon started again reads the turns it took up. Nothing is kept for it
   and no behaviour changes. Work done for a card that is no agent's turn
   (a `std/run` command, a merge, a train and its gates) is read from the
@@ -808,13 +881,13 @@ reviews, segments and its tables) is in `fleet.md`.
   for the card (a case of `heldIn` and of `agents::holding::card_in`), and
   is then said on the card with nothing more; something new done for a
   card that is no agent's is a line of `WORK` in `api::routes::holding`.
-- Who is here on a card (`ui/src/present.ts`) is whoever said something
+- Who is here on a card (the classic client's `src/present.ts`) is whoever said something
   on it, the agents following its conversation (`talking`) and whoever is
   answering on it now, each once and marked as which: in its Comments as a
   channel's head shows its participants (`FacesMenu`), and on its face on
   the line of whom it is assigned to: the assignee's face first, always
   where it is assigned to somebody, then whoever else is here, the
-  assignee counted once (`CardHereLine`, `ui/src/faced.ts`), from who said
+  assignee counted once (`CardHereLine`, the classic client's `src/faced.ts`), from who said
   something on each card of the board (`GET
   /api/collections/{project}/board/talked`). A card assigned to nobody
   with nobody here has no faces. In a list or gallery whoever a cell
@@ -825,15 +898,22 @@ reviews, segments and its tables) is in `fleet.md`.
 
 - **Who.** Everyone on a card (`GET /api/board/items/{id}/members`, `mw
   board members <card>`, the card's Members in its Details,
-  `ui/src/views/cardmembers.tsx`): its assignee, whoever has it now
+  the classic client's `src/views/cardmembers.tsx`): whoever added it (`author`,
+  the bot where a blueprint's step did), its assignee, whoever has it now
   (`agents::holding`, marked as in its review for a seat), the reviewers it
   names, whoever commented, the agents following its conversation,
-  whoever was brought onto it, and the factory's bot where a blueprint's
+  whoever was brought onto it, whoever else did anything with it (`part`,
+  by the name its history last has where they have left,
+  `studio::done::parts`), and the factory's bot where a blueprint's
   step moved the card (`moved`) or gave it to somebody (`assigned`), as
   its history says (`studio::done::on_card`; a step that did what an agent
   decided is the agent's), each once and marked as which
   (`api::routes::membered`); the bot is `kind: bot`, by its current name,
-  with no role or settings. Read by whoever may read the board.
+  with no role or settings. Having added it, or had a part in it, gives
+  nobody anything. Read by whoever may read the board.
+- **What each did.** A member's History in the classic client is the lines
+  of the card's history that are theirs; what is nobody's is the bot's, so
+  that all of them together are the whole of it.
 - **Kept.** What a card says of somebody on it is its own field `members`
   (`models::MEMBERS`, `own`: written only by `Board::set_members`, in
   `studio/src/board/membered.rs`), a line a member
@@ -938,7 +1018,7 @@ reviews, segments and its tables) is in `fleet.md`.
   (`GET /api/board/items/{id}/parts`, `mw board parts`), its parts read by
   what names it (`Collections::naming`), never by reading the board into
   memory. The client works the same out of the board it has read
-  (`ui/src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
+  (the classic client's `src/kinds.ts`: `partsOf`, `progressSaid`), and draws it on a
   card's face and in its form (`views/cardkind.tsx`). On a board's card
   what it is part of is a breadcrumb before its id on the top row
   (`Crumb` in `views/boardcolumn.tsx`, card 1046), its title cut short
@@ -957,7 +1037,7 @@ reviews, segments and its tables) is in `fleet.md`.
   its history in the same write (`board.item.unparted`).
 - **A circle made earlier is read, never walked for ever.** Every walk up
   the parts stops at the first card it passes twice (`work::parted`,
-  `circleOf` in `ui/src/kinds.ts`). `Board::parts` says the circle and what
+  `circleOf` in the classic client's `src/kinds.ts`). `Board::parts` says the circle and what
   to do (`circle`, `said`), and so do `mw board parts` and the card's form.
   Tests: the API suite's `circled.rs`, the CLI suite's `circled.rs`.
 - **A board's hierarchy of card kinds is a setting** (card 1032). Each kind
@@ -981,13 +1061,13 @@ reviews, segments and its tables) is in `fleet.md`.
   before a rule is still moved and retitled. A card given back from the Trash
   comes back as it was. A kind a rule names that is in the Trash is passed
   over. Tests: the API suite's `nested.rs`, the CLI suite's `nested.rs`.
-- **A board of one type** is a saved view (`ui/src/kindviews.ts`): Add a
+- **A board of one type** is a saved view (the classic client's `src/kindviews.ts`): Add a
   view offers one for each kind, laid out as a board and filtered to it, and
   opens the one there is rather than making another. A kind with `parents` is
   gathered by `part_of`, so tasks stand in bands under their features.
 - The board is filtered to a kind or a parent, and gathered by parent into
   bands (swimlanes), as any view is (`filter`, `group`; `groupable` in
-  `ui/src/ordered.ts` offers a `record` field, of another table or, where
+  the classic client's `src/ordered.ts` offers a `record` field, of another table or, where
   two cards share one, of its own); the Order view keeps
   gathering by `part_of`.
 - **Features are retired.** A feature was a record of a project's
@@ -1024,7 +1104,7 @@ reviews, segments and its tables) is in `fleet.md`.
   (`board.kinds.described`) before the table is grown, so a start stopped
   between finishes it at the next and a description taken away after is
   never given again. Checked by `kinded.rs` (both cases) and
-  `ui/scripts/cardtypes.mjs`.
+  the classic client's `scripts/cardtypes.mjs`.
 - The versions: `std/board` 20 declares a kind's description, 19 the
   kinds and the two relations (16, 17, 18 and 19 stay registered,
   answered by what it is now, what they lack given as the daemon starts); `std/fleet` 35 tells a new fleet's architect
@@ -1032,7 +1112,7 @@ reviews, segments and its tables) is in `fleet.md`.
   `std/project` 4 offers no features (3 stays). Checked by the API suite's
   `kinded.rs` (kinds, defaults remembered and offered, parts, views, and
   features carried from a board left as an earlier version made it) and
-  `ui/scripts/kinds.mjs`.
+  the classic client's `scripts/kinds.mjs`.
 
 ## Releases
 
@@ -1059,7 +1139,7 @@ reviews, segments and its tables) is in `fleet.md`.
   `record` field (`filter`/`only`, `group`; `groupable` offers it), counted
   by the daemon a band at a time (`rows/counted`). The client draws a
   card's release on its face beside its kind (`views/cardkind.tsx`,
-  `ui/src/releasing.ts`), leaves the form's Release out while the board has
+  the classic client's `src/releasing.ts`), leaves the form's Release out while the board has
   none and the card names none (`releaseUnmade`), and a board laid out as a
   table without its Release column until one exists, and draws a release's
   own page over its form (`views/releasecards.tsx`): where it stands, its
@@ -1077,7 +1157,7 @@ reviews, segments and its tables) is in `fleet.md`.
   card, refused otherwise, a view held to and gathered by release, a board
   from before), the CLI suite's `written.rs` (step 11 of `first-run.md` run
   as written), `behaviours`' `fleeted.rs` (what `std/board` declares) and
-  `ui/scripts/cardreleases.mjs`.
+  the classic client's `scripts/cardreleases.mjs`.
 
 ## Why a card was closed
 
@@ -1103,9 +1183,27 @@ reviews, segments and its tables) is in `fleet.md`.
   closed_as=…` of a closed card, a blueprint's `board.move` (`closed_as`, `duplicate_of`), and in the client the
   card's form, which offers Closed as and Duplicate of only while the card stands in the last column (and not for a
   card being added) and sends them only then, so a card opened again in the same save is told no reason
-  (`ui/src/closing.ts`, with cases). A closed card's face says Not planned or Duplicate of shop-3 on the line of its
+  (the classic client's `src/closing.ts`, with cases). A closed card's face says Not planned or Duplicate of shop-3 on the line of its
   kind (`views/cardkind.tsx`); a completed one says nothing.
 - API suite `cardsclosed.rs`, CLI suite `closedas.rs`, client check `cardclosed.mjs`.
+
+## Where a card's change can be tried
+
+- **`try` is a field of the card's model** (card mythwright-1708; `typed::models::CARD`, `Card::tried`, set by name as
+  its review policy is, `models::set_by_name`): one web address, `http` or `https`, and after a space what to call it,
+  in 60 letters at most. `hidden`: no column of a view to begin with. `std/board` 27 declares it; 26 stays registered, and a board from before is given it as the daemon
+  starts (`setup::grown`, `Model::complete`).
+- **What it may be is `typed::tried`** (pure, with cases in the studio suite's `tried.rs`), the model's `fits`: asked
+  where a card is added and changed (`Board::added`, `Board::change`) and at the record's own doors
+  (`models::values_refused`). Anything else is refused in a sentence, with nothing written. A card kept as a file may
+  still say something else, so whoever draws a link of it checks it again.
+- Doors: `mw board set <card> try=https://staging.example/cart`, `PATCH /api/board/items/{id}` (`try`, top-level or in
+  `fields`), `fields` of a card being added. A told line's part that lists cards says each one's `try`
+  (`told::listed`).
+- In the classic client it is **Try it**: above the words of Approve and Send back on a card that waits on a person,
+  above the box in a message about one card, and on its row in a message about several (`src/tryit.ts`,
+  `views/tryit.tsx`). It opens in a new tab. The form has it under More properties, as *Try it at*.
+- API suite `tried.rs`, client check `tryit.mjs`.
 
 ## Pools
 
@@ -1262,7 +1360,7 @@ reviews, segments and its tables) is in `fleet.md`.
   requester. Loaded again it keeps nothing new. Never tell anyone to copy
   files anywhere by hand.
 - The commands the notes give for the first run's experiment are read out
-  of `docs/first-run.md` and the README and run as written, by a copy of
+  of `docs/first-run.md` and `docs/first-ten-minutes.md` and run as written, by a copy of
   the program in its own folder (`crates/cli/tests/suite/written.rs`), with
   the stand-in program and the built-in assistant. `researched.rs` checks
   more of the experiment and is changed with them.
@@ -1270,7 +1368,7 @@ reviews, segments and its tables) is in `fleet.md`.
 ## The first run
 
 - With all six steps done, the Setup Guide says what is next (`whatNext`
-  in `ui/src/next.ts`, with cases; drawn by `views/home.tsx`): the board,
+  in the classic client's `src/next.ts`, with cases; drawn by `views/home.tsx`): the board,
   the table whose rows say what the fleet's agents run on (found by what it
   declares, never by name), the example put among the project's
   blueprints, and System for inviting a device. System › Version reopens

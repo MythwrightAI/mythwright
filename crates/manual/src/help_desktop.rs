@@ -1,4 +1,5 @@
-//! `help desktop` and `help install`: the window opened by one word, and the
+//! `help desktop`, `help client` and `help install`: the window opened by one
+//! word, where a client comes from now that the product ships none, and the
 //! package for Windows put in place once so that the word is found.
 
 pub fn topic(name: &str) -> Option<String> {
@@ -11,7 +12,9 @@ pub fn topic(name: &str) -> Option<String> {
 Opens {product}'s window and returns at once: the window's program, found
 beside this `{cli}` (in the unpacked package, or the installed copy) or else
 in the installed copy's folder, started on its own and told what this was
-told. It says which program it started and what onto.
+told. It says which program it started and what onto. The window is the
+client's, installed with it (`{cli} help client`): {product} ships
+neither.
 
 On Windows, told nothing of which factory, it opens onto the one in WSL
 where WSL is there (`wsl.exe`) and no factory has been set up on Windows
@@ -34,6 +37,30 @@ On Linux and macOS it opens the window as running the window's program
 does, with what it was given. Where nothing is answering in WSL the window
 says so as it ends. Once `{cli} install` has put the package for Windows in
 place, `{cli} desktop` in any PowerShell opens it (`{cli} help install`)."
+        ),
+        "client" | "clients" => format!(
+            "\
+{product} ships no client: the daemon and `{cli}` do everything, and every
+route of the API is sent by a command (`{cli} help api`). A client is a
+program of its own that speaks to the API and follows the events, put
+beside the factory and served by it at its address.
+
+The client is a repository of its own, kept in a folder called
+`{id}-client` beside {product}'s repository. `cargo xtask install`
+builds it there (`npm run build`, which runs its `./build`, where its `npm
+ci` is done) and copies its `dist` into the installed copy's `ui`;
+`--desktop` builds the window there too. `--client DIR` names another
+folder. Where there is none, the install says so and leaves whatever
+client was installed before as it is.
+
+The classic client, the one {product} served until it shipped none, is
+installed only by naming it, while it is still used: `cargo xtask install
+--client ../{id}-classic-client`.
+
+The daemon serves, in this order: the folder `{cli} up --ui DIR` names, the
+`ui` folder beside its program, and, for a program run from its checkout,
+the client built beside that checkout. With none, the address answers a
+page that says so, and `{cli} status` says it too."
         ),
         "install" => format!(
             "\

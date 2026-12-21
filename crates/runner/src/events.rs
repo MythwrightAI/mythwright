@@ -8,6 +8,18 @@
 use behaviour::{EventSpec, ValueType::*};
 
 pub fn events() -> Vec<EventSpec> {
+    // Of a press that stopped a project's work, or started it.
+    let pressed = |topic: &str, summary: &str| {
+        EventSpec::new(topic, summary)
+            .field("project", String, "the project")
+            .field("by", String, "who pressed, as an actor")
+            .field("by_name", String, "who pressed, by name")
+            .maybe(
+                "through",
+                String,
+                "what the key it was pressed through is called, where an application's was used",
+            )
+    };
     let run = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary)
             .field("flow", String, "which flow: `main`, or a handler as `on.<name>`")
@@ -65,7 +77,8 @@ pub fn events() -> Vec<EventSpec> {
         step("step.waiting", "A `wait` step began waiting. Passed on as it is said, and kept in the journal only while some instance's text hears it or waits for it.")
             .maybe("event", String, "the topic it waits for")
             .maybe("ended", List, "the keys of the children it waits to have ended")
-            .maybe("until", Int, "when it gives up, in milliseconds since 1970"),
+            .maybe("until", Int, "when it gives up, in milliseconds since 1970")
+            .maybe("quiet", Bool, "a step that runs a command, waiting while its project's work is turned down"),
         process("instance.started", "A blueprint was applied and an instance of it began.")
             .field("blueprint", String, "the blueprint")
             .field("key", String, "its name within its project or its parent")
@@ -126,6 +139,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("error", String, "why: what is wrong with the text there now, or that nobody vouched for it")
             .field("kept", String, "the text that was used"),
         process("instance.state", "An instance's state changed.").open(),
+        EventSpec::new("handler.paused", "A handler reached its pause. Other handlers or runs of the instance may still be at work.")
+            .field("handler", String, "its name"),
         EventSpec::new("handler.failed", "A handler could not start listening.")
             .field("handler", String, "its name")
             .field("error", String, "why"),
@@ -187,6 +202,27 @@ pub fn events() -> Vec<EventSpec> {
         .field("files", Int, "how many files of steps went")
         .field("bytes", Int, "how many bytes those held")
         .maybe("held", String, "what was kept for being owed, in a sentence"),
+        pressed(
+            "project.holding",
+            "The work of a project was stopped for a while: nothing new begins for it, and what it has in hand is being \
+             cut and kept, or let finish. Said again where terminate is pressed over a safe stop.",
+        )
+        .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
+        .field("how", String, "`terminate`, which cuts what is at work, or `safe`, which lets it finish"),
+        pressed("project.held", "Nothing of a project's work is in hand any more: it was stopped, and is kept.")
+            .maybe("until", Int, "until when, where it was said, in milliseconds since 1970")
+            .field("ended", List, "what was ended where it was, each in words"),
+        pressed(
+            "project.quiet",
+            "The work of a project was turned down while an application is in use, or its time moved on: commands \
+             wait, and its programs run at a low priority.",
+        )
+        .field("until", Int, "when it is back on by itself, in milliseconds since 1970"),
+        pressed("project.quiet_over", "The work of a project that was turned down is back on.")
+            .field("pressed", Bool, "whether somebody had it back on, rather than its time coming"),
+        pressed("project.going_on", "The work of a project goes on again from where it was stopped.")
+            .field("held_ms", Int, "how long it was stopped")
+            .field("cut", Bool, "whether it had come to being stopped, rather than being started while it was being stopped"),
     ];
     // What is said of a project's environments is said where they are kept
     // (`environments::events`).
@@ -206,6 +242,7 @@ pub fn events() -> Vec<EventSpec> {
             ("log", "blueprints:read"),
             ("system.profile", "blueprints:read"),
             ("system.logs", "blueprints:read"),
+            ("project", "projects:read"),
         ],
     )
 }

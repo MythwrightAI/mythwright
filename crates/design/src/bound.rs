@@ -8,7 +8,7 @@
 //!
 //! Which records there are is never read here: whoever draws asks the
 //! project's tables as the reader, as the API would, and hands over only
-//! what they may read. Held to the client's (`ui/src/designbound.ts`) by
+//! what they may read. Held to the client's (the classic client's `src/designbound.ts`) by
 //! the cases of `designsitecases.json`.
 
 use std::cmp::Ordering;

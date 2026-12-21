@@ -38,6 +38,7 @@ mod pageaddress;
 mod pagebranches;
 mod pagesettings;
 mod parts;
+mod partsdecided;
 mod partsread;
 mod pinned;
 mod ranked;
@@ -48,6 +49,7 @@ mod sites;
 mod sought;
 mod spent;
 mod spoken;
+mod storage;
 mod styled;
 mod talked;
 mod text;
@@ -145,6 +147,14 @@ fn ids_sort_by_time_and_secrets_are_long() {
     assert_eq!(secret.len(), 52);
     assert_ne!(secret, kernel::id::secret());
     assert!((0..100).all(|_| kernel::id::random_below(10) < 10));
+}
+
+#[test]
+fn only_what_is_shaped_as_an_operation_made_by_the_runner_is_one() {
+    assert!(kernel::id::is_operation(&kernel::id::operation()));
+    let not = ["", "own", "op_", "op_another", "run_01kd0000000000000000", "OP_0123456789abcdefghjkmnpqrs"];
+    let not = not.iter().copied().chain(["op_0123456789abcdefghjkmnpqri", "op_0123456789abcdefghjkmnpqrs7"]);
+    assert!(not.clone().all(|id| !kernel::id::is_operation(id)), "{:?}", not.collect::<Vec<_>>());
 }
 
 #[test]

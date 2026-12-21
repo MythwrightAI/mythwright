@@ -3,7 +3,8 @@
 //! A route is sent where a path is the path argument of a request: in the client `call(method, path)`,
 //! `gathered(path)`, `upload(path, …)`, `uploading(path, …)` (all under `/api`), `fetch(path)`,
 //! `new EventSource(path)`, `shown(path)` and a request's or a window's `.open` (as written); in `mw`, the
-//! client's `.get(path)`, `.post(path, …)`, `.call(method, path, …)` and their kin. A path is a literal that
+//! client's `.get(path)`, `.post(path, …)`, `.call(method, path, …)` and their kin, and the command line's
+//! catalogue's `Request::asking(Verb::…, path, …)`. A path is a literal that
 //! begins with `/`, or a Rust `format!` of one.
 //!
 //! A path bound to a name (`let at = |door| format!(…)`, `const at = (p) => \`…\``, `fn at(…) -> String`) is
@@ -24,7 +25,7 @@ use crate::lexed::{Language, Literal, Part, lexed};
 pub use crate::shaped::{Routes, imports};
 use crate::shaped::{
     Segment, assigns, bound_name, fits, formatted_parts, function_named, is_name, joined, methods_named,
-    opens_an_expression, parameters, split_top, word_byte, word_like,
+    opens_an_expression, parameters, split_top, verbs_named, word_byte, word_like,
 };
 
 pub const METHODS: &[&str] = &["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -570,6 +571,11 @@ impl File<'_> {
             (Side::Command, ".post" | ".post_granted" | ".upload") => (0, one("POST"), true),
             (Side::Command, ".put_bytes") => (0, one("PUT"), true),
             (Side::Command, ".call") => (1, self.rust_methods(open), true),
+            // A request of the command line's catalogue (`catalogue::Request::asking(Verb::Post, path, body)`).
+            (Side::Command, "asking") => {
+                let first = self.arguments(open).first().map(|&(start, end)| &self.source[start..end]);
+                (1, first.map(verbs_named).unwrap_or_default(), true)
+            }
             _ => return None,
         };
         let arguments = self.arguments(open);

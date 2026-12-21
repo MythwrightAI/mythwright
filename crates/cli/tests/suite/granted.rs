@@ -107,7 +107,7 @@ async fn an_agent_posts_under_a_grant_from_the_terminal_and_read_says_whom_it_wa
 async fn a_grant_given_from_the_terminal_ends_when_its_card_reaches_a_value() {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "Shop"]).await.ok();
-    rig.run(&["board", "add", "shop", "Mugs"]).await.ok();
+    rig.run(&["board", "add", "shop", "Mugs", "--body", "What it is for."]).await.ok();
     rig.run(&["channel", "create", "orchard", "--project", "shop"]).await.ok();
     for name in ["helper", "reviewer"] {
         let body = format!(r#"{{"name": "{name}", "project": "shop", "channel": "orchard"}}"#);

@@ -23,7 +23,7 @@ use crate::tables;
 pub const NAME: &str = "std/fleet";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
-pub const VERSION: &str = "37";
+pub const VERSION: &str = "39";
 
 /// What an external agent's slot says runs it (`extensions::EXTERNAL`), written here as the agents' events say it:
 /// nothing here stands on the crate that keeps slots.
@@ -93,11 +93,34 @@ pub fn behaviour() -> Stands {
         Some(tables::first_stages()),
         "What is done with a card when the fleet is first made: the rows the project's `stages` starts with.",
     ));
+    all.push((
+        "segments",
+        "list",
+        Some(json!([])),
+        "What more is done with a card, and what it must have to come into a column, when the fleet is first made: \
+         the rows the project's `segments` starts with.",
+    ));
+    all.push((
+        "tests",
+        "text",
+        Some(json!("")),
+        "The project's test command, as `cargo test`. Where it names one and the project's `segments` has no row \
+         of a stage's, the rows of `gate` are laid in, each that says no command running this one. None: no gate, and nothing \
+         changes.",
+    ));
+    all.push((
+        "gate",
+        "list",
+        Some(tables::first_gate()),
+        "The rows of `segments` laid in where the project names a test command (`tests`): its tests run where \
+         cards are worked, and a card goes on to review only once they pass.",
+    ));
     let does = [
         "system.check",
         "channel.ensure",
         "channel.post",
         "collection.ensure",
+        "rows.read",
         "rows.start",
         "agent.present",
         "record.change",
@@ -126,9 +149,12 @@ pub fn behaviour() -> Stands {
 /// permission (`run:<name>`, decision 0034) where it took applying any
 /// (`blueprints:run`, 36). A fleet applied under any goes on under what it
 /// is now, and its rows keep their words; its team's table is declared
-/// anew as it is applied again.
-pub fn was() -> [Stands; 3] {
-    ["34", "35", "36"].map(|version| {
+/// anew as it is applied again. And before it laid in a gate where its
+/// project names a test command (37): with none named, which is all 37
+/// could be applied with, it does what 37 did. And before its `segments`
+/// could be given first rows (38): with none said, it does what 38 did.
+pub fn was() -> [Stands; 5] {
+    ["34", "35", "36", "37", "38"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -168,6 +194,16 @@ fn seeded(steps: &Steps) -> bool {
     steps.view.kept.get("seeded").and_then(Value::as_bool).unwrap_or(false)
 }
 
+/// Whether a row of the project's `segments` is of a stage's list.
+fn staged(steps: &mut Steps, project: &Value) -> Option<bool> {
+    let read = steps.must("laid", "rows.read", json!({ "project": project, "collection": "segments" }))?;
+    let of_a_stage = |row: &Value| {
+        let cells = row.get("data").unwrap_or(row);
+        cells["stage"].as_str().is_some_and(|stage| !stage.trim().is_empty())
+    };
+    Some(read.at("/rows").as_array().is_some_and(|rows| rows.iter().any(of_a_stage)))
+}
+
 /// Applied: its tables are there, given their first rows once, the fleet
 /// is brought to them, and the first time it is said to be up.
 fn up(steps: &mut Steps) -> Option<()> {
@@ -186,7 +222,7 @@ fn up(steps: &mut Steps) -> Option<()> {
     }
     let agents = steps.must("agents", "collection.ensure", tables::agents(&project))?;
     let stages = steps.must("stages", "collection.ensure", tables::stages(&project))?;
-    steps.must("segments", "collection.ensure", tables::segments(&project))?;
+    let segments = steps.must("segments", "collection.ensure", tables::segments(&project))?;
     steps.must("actions", "collection.ensure", tables::actions(&project))?;
     let seeded = seeded(steps);
     for (key, table, made) in [("first_agents", "agents", &agents), ("first_stages", "stages", &stages)] {
@@ -194,6 +230,24 @@ fn up(steps: &mut Steps) -> Option<()> {
             let rows = json!({ "project": project, "collection": table, "rows": steps.about(table) });
             steps.must(key, "rows.start", rows)?;
         }
+    }
+    let bare = segments.at("/records").as_f64() == Some(0.0);
+    let first = steps.about("segments");
+    if !seeded && bare && first.as_array().is_some_and(|rows| !rows.is_empty()) {
+        let rows = json!({ "project": project, "collection": "segments", "rows": first });
+        steps.must("first_segments", "rows.start", rows)?;
+    }
+    // A project that names its test command is given its gate, where its `segments` has no row of a stage's yet:
+    // as it is first made, or applied again naming one. A row somebody wrote stands, and is never laid over; one that
+    // only says what a card must have is of no stage, and is no reason to leave the gate out.
+    let tests = steps.text("tests");
+    if !tests.trim().is_empty() && (bare || !staged(steps, &project)?) {
+        let rows = tables::gated(&steps.about("gate"), &tests);
+        steps.must(
+            "first_gate",
+            "rows.start",
+            json!({ "project": project, "collection": "segments", "rows": rows }),
+        )?;
     }
     let arranged = steps.must("arranged", "call", handed(steps, channel.clone(), json!("apply")))?;
     if !seeded {

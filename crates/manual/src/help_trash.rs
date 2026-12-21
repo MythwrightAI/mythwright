@@ -32,7 +32,11 @@ calls its round off.
 `{cli} trash` lists what whoever asks could read, the latest first, each
 with who deleted it and when it goes for good. Giving it back, and
 `{cli} trash forget <id>`, which deletes it for good, are for whoever could
-have deleted it.
+have deleted it. `trash restore <id>` said to the factory's bot in a
+workspace's own channel gives back a project of that workspace, as whoever
+said it, if it took no channels or blueprints with it (`{cli} help
+channel`); the list stays yours, here. What of a project did not come back
+with it is kept with it and said in its events (`trash.left`).
 
 `--keep 7` has what has been there seven days deleted for good, at once,
 as the daemon starts and once an hour after that; thirty unless said.

@@ -5,7 +5,7 @@
 //! library page) and the tree of nodes it is drawn from ([`crate::tree`]).
 //!
 //! [`checked`] reads one and refuses it in a sentence, as the client does
-//! (`ui/src/designtree.ts`), case for case (`ui/src/designcases.json`).
+//! (the classic client's `src/designtree.ts`), case for case (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::BTreeSet;
 

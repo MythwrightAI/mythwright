@@ -37,7 +37,7 @@ struct Seat {
 }
 
 fn cases() -> Vec<Case> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/managedcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/managedcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of who manages is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a list of cases")
 }

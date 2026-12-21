@@ -4,8 +4,8 @@
 //! named by this, a function of what their account is called: lowercase,
 //! every run of anything but a plain letter, a digit or `_` a dash, and
 //! no dash at either end. The client offers the same word as a name is
-//! typed (`handleOf` in `ui/src/mentions.ts`), and the two are held to
-//! one table of cases (`ui/src/handles.json`), each by its own tests, so
+//! typed (`handleOf` in the classic client's `src/mentions.ts`), and the two are held to
+//! one table of cases (`crates/people/tests/cases/handles.json`), each by its own tests, so
 //! that what a page offers is what the daemon takes. It is nothing an
 //! account keeps and nothing is unique by it: two accounts called the
 //! same are both named by one word, and a name with no plain letter or

@@ -113,13 +113,13 @@ with more authority than whoever asked for it.
     holds no session.
   The link is traded by `POST /api/auth/link`, which takes no session. The
   page reads it from `#once=` in the address and removes it before
-  anything else reads it (`ui/src/opened.ts`). Something new that signs
+  anything else reads it (the classic client's `src/opened.ts`). Something new that signs
   somebody in without a password goes through a link, never through a
   route that makes or names an account by where the request came from.
 - A daemon's start prints no link when nobody is at a terminal (a log
   would keep it) and opens a browser only at a terminal (`IsTerminal`) or
   with `--open`, so no test or check opens one. Every daemon a client
-  check starts gets settings of its own (`ui/scripts/started.ts`), and a
+  check starts gets settings of its own (the classic client's `scripts/started.ts`), and a
   rig that starts the real program sets `XDG_CONFIG_HOME` as `run_in`
   does. After it prints which program it is, the daemon prints nothing
   until it stops: a rig stops reading there, and writing to a pipe nobody
@@ -211,7 +211,7 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   Each change is one write emitting `identity.given` or `identity.taken`.
   Doors: `PUT`/`DELETE /api/accounts/{id}/given/{scope}`,
   `mw give <email> <scope> [--not]`, and System's People
-  (`views/given.tsx`, `ui/src/given.ts`), which offers only what the
+  (`views/given.tsx`, the classic client's `src/given.ts`), which offers only what the
   daemon would allow (`holds` of `/api/accounts`).
 - A group (`people::groups`) is people and agents (`user:<account>`,
   `agent:<name>`, never another group) with scopes its members hold
@@ -259,7 +259,7 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   names `groups` is vouched for only by whoever holds what they hold.
   `/api/accounts` says each account's `own` (role and given) beside
   `holds`, so that the client says which group gives each scope
-  (`ui/src/heldby.ts`).
+  (the classic client's `src/heldby.ts`).
 - Nothing is sent off the factory but by somebody, or something, holding
   `http:send`: a saved request whose path is an address
   (`requests::outside`, which asks it before a byte is sent, by
@@ -313,7 +313,7 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   that whoever may apply every blueprint gives, and makes keys of, each
   one's, and giving it them is giving what they hold already. `/api/meta`
   says it of the area (`part_of`), so the client's tables of holds offer
-  it to whoever holds that and show it held with it (`ui/src/holds.ts`).
+  it to whoever holds that and show it held with it (the classic client's `src/holds.ts`).
   It is asked in one place, as every apply is, `Engine::apply_once`
   (`Principal::require_apply`), so the route, `mw apply`, applying a
   process again (`current.rs`, asked by name once the process is read,
@@ -375,6 +375,10 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   no more, so the bot's ceiling holds it without `projects:write`.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
+- `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)
+  stop a project's work, start it again, and turn it down, and do nothing
+  else. Each is held by its name alone, as `projects:remove` is: no agent or
+  key that holds `projects` gained it. One that may stop may not start by it.
 - `projects:remove` (card 1463) removes a project whole: what runs for it
   stopped, its agents taken away, its channels archived, the project in the
   Trash. It is held by its name alone (`BY_NAME_ONLY`): holding `projects`,
@@ -745,10 +749,10 @@ said here.
 
 - `/api/me` says `elevation` (until when, how proved) or nothing, and the
   principal's `held_back`. The client offers what `scopes` and `held_back`
-  cover together (`heldOnce` in `ui/src/elevate.ts`), so a dangerous action
+  cover together (`heldOnce` in the classic client's `src/elevate.ts`), so a dangerous action
   is offered to whoever could do it once elevated.
 - A refusal of kind `elevate` is answered in one place (`call` in
-  `ui/src/api.ts`): *Confirm it's you* (`ui/src/views/elevated.tsx`), with
+  the classic client's `src/api.ts`): *Confirm it's you* (the classic client's `src/views/elevated.tsx`), with
   the password where the account has one and the terminal's code
   otherwise, then the request once more. Closed, nothing is done.
 - While elevated, a quiet line over the side panel's foot, in neutral
@@ -1180,7 +1184,7 @@ session. So whoever could have a command run could be the owner.
   who holds what is unchanged. `board.add`, `record.add` and `rows.start`
   set `through` (`board::told_as`, `Board::add_through`), and the history
   line shows the bot's current name with the blueprint after it
-  (`· via std/lane-round`; `viaOf` in `ui/src/journey.ts`). Wording is
+  (`· via std/lane-round`; `viaOf` in the classic client's `src/journey.ts`). Wording is
   `kernel::worded::as_called`, applied when a line is written and again
   when a history is read.
 - An event a step emits itself (`emit`) carries no `through`; the history
@@ -1208,7 +1212,13 @@ session. So whoever could have a command run could be the owner.
   ceiling (`beyond`). What a blueprint says as the bot runs as whoever
   applied it and is not narrowed. A new route the bot calls adds its
   scopes to `REACHES`. Bots of `std/bot` take no commands and have no
-  ceiling. Tests: `commanded.rs`, `ui/scripts/botdone.mjs`.
+  ceiling. Tests: `commanded.rs`, the classic client's `scripts/botdone.mjs`.
+- A form of the command line's catalogue said to the bot (decision 0051)
+  is held to the least of the poster, the most its mark reaches
+  (`catalogue::Channel::reaches`) and the ceiling. `trash restore <id>`
+  reaches `projects:read` and `projects:write`, for a project of the
+  channel's workspace, which the restore route confirms (`trash::Only`).
+  A workspace's switch only narrows, and is `admin`'s. Tests: `saidback.rs`.
 
 ## Private tables and who is told events
 
@@ -1553,7 +1563,7 @@ session. So whoever could have a command run could be the owner.
   by itself and only reads (a picture, an attachment, the event stream, a
   library's pages and a mockup's address opened in a tab of their own)
   cannot send a header, and counts with what its address carries beside
-  the cookie (`by`, `shown` in `ui/src/api.ts`): a new address of that kind
+  the cookie (`by`, `shown` in the classic client's `src/api.ts`): a new address of that kind
   is made with `shown` and added to `served::carried::shown`, and only if it reads.
   A picture or a font the factory's own stylesheet names
   (`/api/parts/style/file`) is one: the daemon writes the `by` the page
@@ -1568,13 +1578,13 @@ session. So whoever could have a command run could be the owner.
   for one written out). Opened where it says nothing that counts (typed,
   kept from before), it is sent to the client's page (`/?to=...`), which
   adds what it shows and sends the browser on, signing in whoever is not
-  first (`ui/src/senton.ts`, which sends on only to such pages). Anything
+  first (the classic client's `src/senton.ts`, which sends on only to such pages). Anything
   other than a browser opening a page is told to sign in, as anywhere.
   Tested in `crates/api/tests/suite/alone.rs`.
 - An SVG attached is handed over to be drawn (`image/svg+xml`, inline): an `<img>` runs nothing
   in it, and opened by itself it is held by the policy every attachment is sent with
   (`sandbox; default-src 'none'`). A picture in somebody's words at an address elsewhere is drawn
-  as a link and never fetched (`ui/src/pictures.ts`).
+  as a link and never fetched (the classic client's `src/pictures.ts`).
 - A link opened beside a page (card 1019) is framed only where the factory
   found, as it fetched the page once, that it lets itself be framed
   elsewhere (its `X-Frame-Options` and `frame-ancestors`,
@@ -1625,22 +1635,22 @@ session. So whoever could have a command run could be the owner.
   (`served::client::CLIENT_POLICY`); something from another address is
   fetched by the daemon and served, or not shown. Besides the daemon it
   may read (`connect-src`) only `blob:` and `data:`, which are already in
-  the page and reach nothing: the model viewer (`ui/src/model/drawing.ts`)
+  the page and reach nothing: the model viewer (the classic client's `src/model/drawing.ts`)
   reads a picture a binary glTF holds as a `blob:` its loader made, and a
   buffer or picture a glTF holds in its address as `data:`. Nothing else
   was widened for it. The policy names no `script-src` or `worker-src`, so
   the decoders of compressed glTF run as they are written to, each in a
   worker made from a `blob:` of what was read and compiling WebAssembly
   there: Draco's and Basis Universal's are served beside the client
-  (`/lib/draco/`, `/lib/basis/`, put there by `ui/build.mjs` from three's
+  (`/lib/draco/`, `/lib/basis/`, put there by the classic client's `build.mjs` from three's
   own copies), meshopt's is built into the viewer's part, and none is ever
   fetched from elsewhere. A glTF that names a file at an address elsewhere,
   or out of the project, is refused before anything is read
-  (`ui/src/model/known.ts`), and the viewer's loaders hand any address it
+  (the classic client's `src/model/known.ts`), and the viewer's loaders hand any address it
   did not find in the project nothing. A model is read as bytes from
   `/raw` and drawn: nothing in it runs. Should a `script-src` ever be set,
   it needs `'wasm-unsafe-eval'` and `worker-src blob:` for the decoders,
-  and `ui/scripts/models.mjs` fails on any refusal of the policy.
+  and the classic client's `scripts/models.mjs` fails on any refusal of the policy.
 - A library page is somebody's document and is sent with a policy that
   lets nothing in it run (`served::library::PAGE_POLICY`). Anything else
   served from a project's files needs the same thought.
@@ -1673,7 +1683,7 @@ session. So whoever could have a command run could be the owner.
   for and naming it, only while it lasts (one that ran out is never
   brought back), and for no longer than a new one would last.
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
-  and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
+  and, in a browser, by the classic client's `scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
 - The program's own model viewer (`_app/model/index.html`, card 910, C8)
   is the one page under a way in whose policy differs from a frame's
@@ -1748,6 +1758,10 @@ session. So whoever could have a command run could be the owner.
   `gateway::own` and `gateway::sealed` re-export it. A pair other than a
   device and its hub handshakes under its own words
   (`sealed::offer_for`, `hear_for`), never `DEVICE_AND_HUB`.
+- What a link says and keeps is pinned as bytes in `link`'s suite
+  (`crates/link/tests/suite/pinned/`): both versions' transcripts, a frame,
+  the keys made from a seed, a value kept sealed. Those files are never
+  written again: a change of format comes as a new version beside the old.
 - A session counts once the device has spoken in it (`Door::proved`): the
   first handshake message can be replayed by anyone, so ending a session
   on a handshake alone would let a stranger end it.
@@ -1829,6 +1843,19 @@ session. So whoever could have a command run could be the owner.
   article as the factory keeps it, the words and their thread, never the
   page's own words or the pages round it (`topics::onarticle`): it learns
   nothing of the page it could not read already, and is offered no command.
+
+- A column a gate guards is passed only as its row says (`kernel::guarded`,
+  asked in the board's move and add; `board.md`, *Columns a gate guards*).
+  A card's own agent cannot move it past its tests, and neither can a
+  person whom the row does not name. The step's word that it went through
+  the stage's list is believed only of the program's own round and review
+  stage. Writing the row takes what writing `segments` takes
+  (`agents:write`), which a fleet's agents do not hold.
+- What checks a card past a gate runs as the project's conductor, holding
+  beside its own only `kernel::principal::CHECKING_SCOPES` (reading the
+  board and tables, moving and commenting on a card, saying `card.left`).
+  Which blueprint is a row's `ready` cell, and writing it takes
+  `blueprints:run`.
 
 ## Across the layers
 

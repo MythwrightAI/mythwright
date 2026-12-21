@@ -293,6 +293,7 @@ impl ActionCx {
         Source {
             device: None,
             from: None,
+            operation: None,
             instance: Some(self.inner.process.clone()).filter(|process| !process.is_empty()),
             run: Some(self.inner.run.clone()).filter(|run| !run.is_empty()),
             step: Some(self.inner.step.clone()).filter(|step| !step.is_empty()),
@@ -344,7 +345,9 @@ impl ActionCx {
             Some(element) => Element::around(&element.items, Some((element.at, saved))),
             None => saved,
         };
-        self.inner.engine.save_checkpoint(&self.inner.run, &self.inner.step, saved).await
+        self.inner.engine.save_checkpoint(&self.inner.run, &self.inner.step, saved).await?;
+        self.inner.engine.placed(&self.inner.run, &self.inner.step);
+        Ok(())
     }
 
     /// Marks the instance as owning something that outlives this run, so it

@@ -434,6 +434,7 @@ fn left_in_review(usual: &Value) -> Value {
     let merged = |said: &str| {
         said.starts_with("Shop conductor moved it from review to done")
             || said == "it reached done"
+            || said.starts_with("it landed on ")
             || said.contains(" approved it")
     };
     let mut said: Vec<String> = usual["shop-1"]
@@ -543,7 +544,7 @@ impl Scenario for BroughtUp {
             // As somebody does who is not sure their asking took: only if
             // no fleet is there. One that is there and still coming up is
             // left to come up.
-            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@37").is_none() => {
+            0 if alive(&play.rig, Some("shop")).await.get("std/fleet@39").is_none() => {
                 let params = fleets::params(json!({ "workers": 1, "reviewers": 0 }));
                 let fleet =
                     json!({ "blueprint": "std/fleet", "project": "shop", "params": params, "wait": false });
@@ -565,7 +566,7 @@ impl Scenario for BroughtUp {
         match nth {
             0 => {
                 event.topic == "run.finished"
-                    && event.data["blueprint"] == "std/fleet@37"
+                    && event.data["blueprint"] == "std/fleet@39"
                     && event.data["flow"] == "main"
                     && event.data["status"] == "ok"
             }
@@ -966,7 +967,7 @@ async fn a_play_that_never_ends_is_said_not_to_have_come_to_rest_which_is_not_a_
     // Said with what was under way: the round, and its agent's turn.
     assert!(why[0].starts_with("still under way: "), "{why:?}");
     assert!(
-        why[0].contains("a run of std/lane-round@17 (main)") && why[0].contains("a turn of shop-worker-1"),
+        why[0].contains("a run of std/lane-round@18 (main)") && why[0].contains("a turn of shop-worker-1"),
         "{why:?}"
     );
     // And with where the card was, which is what was not as meant.

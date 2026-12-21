@@ -1,5 +1,5 @@
 //! The tokens, trees and components the client checks too
-//! (`ui/src/designcases.json`): each read here comes to what its case says,
+//! (`crates/design/tests/cases/designcases.json`): each read here comes to what its case says,
 //! kept or refused in the same sentence.
 
 use design::{component, tokens, tree};
@@ -7,7 +7,7 @@ use serde_json::Value;
 
 /// The table the client reads too.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/designcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/designcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of design cases is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }

@@ -89,7 +89,7 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
         said.contains("for shop: what begins there under `std/lane-round` from now on runs it"),
         "{said}"
     );
-    assert!(said.contains("in place of version 17 that ships"), "{said}");
+    assert!(said.contains("in place of version 18 that ships"), "{said}");
     let listed = rig.run(&["blueprint", "list", "--project", "shop"]).await.ok();
     let own = listed.lines().find(|line| line.starts_with("std/lane-round  ")).unwrap_or_default();
     assert!(own.starts_with("std/lane-round  its own "), "{listed}");
@@ -109,7 +109,7 @@ async fn the_terminal_makes_a_behaviour_that_ships_a_projects_own_says_which_run
     assert_eq!(took.trim_end(), "everything of `std/working` that stands in shop runs version 23 already");
 
     let removed = rig.run(&["blueprint", "remove", "std/lane-round", "--project", "shop"]).await.ok();
-    assert!(removed.contains("what begins there from now on runs as it ships version 17"), "{removed}");
+    assert!(removed.contains("what begins there from now on runs as it ships version 18"), "{removed}");
     let listed = rig.run(&["blueprint", "list", "--project", "shop"]).await.ok();
     assert!(!listed.contains("std/lane-round  its own"), "{listed}");
 }

@@ -8,6 +8,8 @@ pub fn code() -> String {
 {cli} code block <page> <n> [--seconds N] [--allow open|gpu|theirs]...
 {cli} code page <page>
 {cli} code shown <project> [all|own]
+{cli} code tests <page> [<name>]
+{cli} code tests <page> <name> --file <file> | --none
 
 A block of code on a topic's page, or in a document of a library, whose
 language has a runner here has Run: the daemon writes it to a scratch folder
@@ -37,6 +39,12 @@ on the GPU (`gpu`), and before running a block of a page somebody else wrote
 in, for each block as it is written (`theirs`). Answered in the client, or
 here with `--allow`. An agent is asked nothing, and is refused where a
 person would be asked about the wall or the GPU.
+
+A block's fence may name hidden tests (`tests=rate`), run after it as one
+program and counted, of which a reader is told how many passed and nothing
+more. `code tests` lists a page's, or prints one whole; with `--file` it keeps
+them from a file, and `--none` takes them away. Only whoever may change the
+page reads or keeps them.
 
 `code shown` says whether a project keeps the last run of each block for
 whoever reads its pages (`all`, the usual) or for who ran it alone (`own`)."

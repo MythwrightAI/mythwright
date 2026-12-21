@@ -105,7 +105,7 @@ async fn until(daemon: &Daemon, args: &[&str], wanted: &str) -> String {
 async fn worked_and_passed(daemon: &Daemon) {
     daemon.run(&["record", "set", "shop-agents-3", "count=1", "adapter=critic"]).await.ok();
     until(daemon, &["agent", "list"], "shop-reviewer-1").await;
-    daemon.run(&["board", "add", "shop", "Add a cart"]).await.ok();
+    daemon.run(&["board", "add", "shop", "Add a cart", "--body", "What it is for."]).await.ok();
     daemon.run(&["board", "move", "shop-1", "ready"]).await.ok();
     until(daemon, &["board", "shop"], "done (1)").await;
 }

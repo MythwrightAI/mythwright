@@ -88,6 +88,7 @@ pub const TEMPLATES: &[(&str, &str)] = &[
 /// The behaviours that ship as JavaScript, each its name and its text.
 pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/snapshot", include_str!("../../../behaviours/std/snapshot.js")),
+    ("std/pause", include_str!("../../../behaviours/std/pause.js")),
     ("std/profile", include_str!("../../../behaviours/std/profile.js")),
     ("std/environments", include_str!("../../../behaviours/std/environments.js")),
     ("std/rolling", include_str!("../../../behaviours/std/rolling.js")),
@@ -99,6 +100,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/pipeline", include_str!("../../../behaviours/std/pipeline.js")),
     ("std/pipeline-at", include_str!("../../../behaviours/std/pipeline-at.js")),
     ("std/runs-kept", include_str!("../../../behaviours/std/runs-kept.js")),
+    ("std/ready", include_str!("../../../behaviours/std/ready.js")),
+    ("std/tests", include_str!("../../../behaviours/std/tests.js")),
     ("std/discuss", include_str!("../../../behaviours/std/discuss.js")),
     ("std/visualise", include_str!("../../../behaviours/std/visualise.js")),
     ("std/design", include_str!("../../../behaviours/std/design.js")),
@@ -161,6 +164,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/guided-step", include_str!("../../../behaviours/std/guided-step.js")),
     ("std/simulate", include_str!("../../../behaviours/std/simulate.js")),
     ("std/milestone", include_str!("../../../behaviours/std/milestone.js")),
+    ("std/watch-workers", include_str!("../../../behaviours/std/watch-workers.js")),
+    ("std/handbacks", include_str!("../../../behaviours/std/handbacks.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -200,6 +205,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/council", "11"),
     ("std/council", "12"),
     ("std/council", "13"),
+    ("std/council", "14"),
     ("std/council-session", "1"),
     ("std/council-session", "2"),
     ("std/council-session", "3"),
@@ -215,9 +221,11 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/fill", "2"),
     ("std/fill", "3"),
     ("std/fill", "4"),
+    ("std/fill", "5"),
     ("std/fills", "1"),
     ("std/fills", "2"),
     ("std/fills", "3"),
+    ("std/fills", "4"),
     ("std/connect", "2"),
     // 2 is the first a guided process's gates are opened only by a person's choice (decision 0047): whatever waits at
     // one of 1's goes on as 2 says.
@@ -242,7 +250,9 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(round::behaviour()));
-    into.add(Arc::new(round::was()));
+    for was in round::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(work::behaviour()));
     into.add(Arc::new(work::was()));
     into.add(Arc::new(turn::behaviour()));
@@ -296,10 +306,16 @@ pub fn register(into: &mut Shipped) {
         into.add(Arc::new(was));
     }
     into.add(Arc::new(project::behaviour()));
-    into.add(Arc::new(project::was()));
+    for was in project::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::again::behaviour()));
+    into.add(Arc::new(conducts::paged::behaviour()));
+    into.add(Arc::new(conducts::owing::behaviour()));
+    into.add(Arc::new(conducts::grouped::behaviour()));
     into.add(Arc::new(conducts::fifth()));
     into.add(Arc::new(conducts::fourth()));
     into.add(Arc::new(conducts::third()));

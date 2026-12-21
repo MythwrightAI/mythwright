@@ -20,6 +20,7 @@ fn listed(all: &Value) -> String {
 
 pub async fn folders(client: &Client, args: &Args) -> Result<(), String> {
     let all = match args.word(1) {
+        Some("read") => return commanded::seldom::read(client, args).await,
         None | Some("list") => client.get("/api/machine/folders").await?,
         Some("add") => {
             let folder = args.need(2, "the folder, from the top (`/…`)")?;
@@ -32,7 +33,7 @@ pub async fn folders(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`folders` does: list, add <folder> [--reader <scope|group:<id>>], remove <folder>; not `{other}`"
+                "`folders` does: list, add <folder> [--reader <scope|group:<id>>], remove <folder>, read <file>; not `{other}`"
             ));
         }
     };

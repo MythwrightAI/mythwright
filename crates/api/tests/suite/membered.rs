@@ -140,7 +140,8 @@ async fn what_a_card_says_of_somebody_on_it_is_that_cards_alone_falls_back_where
         let rig = &rig;
         async move { rig.read(&format!("/api/board/items/{card}/members?count=true")).await["count"].clone() }
     };
-    assert_eq!((count(one.clone()).await, count(other.clone()).await), (json!(1), json!(0)));
+    // Whoever added each is on it.
+    assert_eq!((count(one.clone()).await, count(other.clone()).await), (json!(2), json!(1)));
 
     // Unsaid again, it is the board's.
     let listing = set(&rig, &one, "helper", json!({ "follows": null })).await;
@@ -417,7 +418,7 @@ async fn whoever_may_change_a_card_may_change_who_is_on_it_and_nobody_else() {
         )
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    assert!(members(&rig, &id).await["members"].as_array().unwrap().is_empty());
+    assert!(of(&members(&rig, &id).await, "agent:helper").is_null());
     // Nobody who is not here is brought onto it.
     let (status, refused) = rig
         .call(
@@ -484,4 +485,42 @@ async fn a_card_waiting_for_a_person_to_review_it_is_reviewed_as_soon_as_it_name
     // Named while it waits, the worker looks at it: one the card names sits, of whatever role.
     set(&rig, &id, "shop-worker-1", json!({ "role": "reviewer" })).await;
     assert_eq!(seated_in(&rig, &id, mark).await, "shop-worker-1");
+}
+
+#[tokio::test]
+async fn whoever_added_a_card_and_everybody_who_did_anything_with_it_is_on_it_with_nothing_given_to_them() {
+    let rig = rig("api-membered-parts", &[("plain", &["swallow", "say", "Noted."])]).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain", "scopes": ["board"] })).await;
+    let id = card(&rig, "Sell mugs").await;
+    let marks = |listing: &Value| -> Vec<(String, Value)> {
+        let all = listing["members"].as_array().unwrap().iter();
+        all.map(|one| (one["name"].as_str().unwrap().to_string(), one["marks"].clone())).collect()
+    };
+    // Whoever wrote it, alone, and nothing is kept on the card for it.
+    let listing = members(&rig, &id).await;
+    let owner = listing["members"][0]["actor"].as_str().unwrap().to_string();
+    assert_eq!(marks(&listing), [("Ada".to_string(), json!(["author"]))], "{listing}");
+    assert!(listing["members"][0]["applies"]["role"]["value"].is_null(), "{listing}");
+    assert_eq!(rig.read(&format!("/api/records/{id}")).await["data"]["members"], json!([]));
+
+    // Given to its author, both are said; an agent that only changed it has a part in it.
+    let (path, given) = (format!("/api/board/items/{id}"), json!({ "assignee": owner }));
+    let (status, said) = rig.call(Method::PATCH, &path, Some(&rig.token), Some(given)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let token = token_of(&rig, "helper");
+    let changed = json!({ "labels": ["kitchen"] });
+    let (status, said) = rig.call(Method::PATCH, &path, Some(&token), Some(changed)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    history_saying(&rig, &id, "kitchen").await;
+    let listing = members(&rig, &id).await;
+    let all = [("Ada".to_string(), json!(["author", "assignee"])), ("helper".to_string(), json!(["part"]))];
+    assert_eq!(marks(&listing), all, "{listing}");
+    assert_eq!(of(&listing, "agent:helper")["known"], true);
+
+    // Gone, it is there by its name still.
+    let (status, said) = rig.call(Method::DELETE, "/api/agents/helper", Some(&rig.token), None).await;
+    assert!(status.is_success(), "{said}");
+    let listing = members(&rig, &id).await;
+    assert_eq!(marks(&listing), all, "{listing}");
+    assert_eq!(of(&listing, "agent:helper")["known"], false, "{listing}");
 }

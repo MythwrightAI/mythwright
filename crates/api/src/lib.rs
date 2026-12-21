@@ -11,6 +11,7 @@
 //! client reads a thing once and then follows the stream.
 
 mod aliased;
+mod coded;
 pub mod commands;
 pub mod documented;
 mod documents;
@@ -320,6 +321,8 @@ impl Node {
         let mut registry = Registry::new();
         hosting.register(&mut registry);
         acting::register(&mut registry, &studio);
+        // Only the program's own steps that go through a stage's list say they did, and pass that stage's guards.
+        studio.board.lists_gone_through_by(&[behaviours::round::NAME, behaviours::reviewing::NAME]);
         agents.register(&mut registry);
         gateway.register(&mut registry);
         comparisons::register(&mut registry);
@@ -360,7 +363,8 @@ impl Node {
         registry
             .emits(modules::events::events())
             .emits(shaped::events::events())
-            .emits(::trash::events::events());
+            .emits(::trash::events::events())
+            .emits(storage::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);
@@ -540,6 +544,9 @@ impl Node {
         );
         app.ways.lasting(config.way_lasts_ms);
         app.resuming.keeps(phases.clone());
+        // However the start ends from here short of up, by an error or by being dropped, what it holds is let go of
+        // as failed, never left waiting (`resuming::Settling`).
+        let settling = app.resuming.settling();
         // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
         let kept = app.weak();
         let keeper: requests::actions::Keeper =
@@ -549,10 +556,11 @@ impl Node {
         // is read is answered at once, and what changes anything waits
         // until that is done (`resuming`). Each request with where it came
         // from, which is what says whether the first account is being made
-        // on this machine.
-        let router = routes::router(app.clone()).into_make_service_with_connect_info::<SocketAddr>();
+        // on this machine; what may change anything done whole, whether or not whoever asked stays for the
+        // answer (`served::finished`).
+        let router = routes::router(app.clone());
         let mut serving = Serving(Some(tokio::spawn(async move {
-            let _ = axum::serve(listener, router).await;
+            let _ = served::finished::serve(listener, router).await;
         })));
         phases.mark("client");
         phases.answers();
@@ -583,6 +591,10 @@ impl Node {
             Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
                 .await?;
         phases.mark("conductors");
+        // A test's start told to fail here fails as one whose last steps fail would (`resuming::Held::fails_late`).
+        if let Some(why) = config.held.as_ref().and_then(|held| held.late()) {
+            return Err(Error::internal(why));
+        }
         // A take approved and not yet made as the daemon stopped, made now that what it applies over runs.
         told::Asks::new(&journal, &studio).reading(&app.engine).settle_taken().await?;
         // Each project's settings files and its rows brought together, for
@@ -601,6 +613,7 @@ impl Node {
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(app.storage.clone().follow_runs(app.engine.clone())).abort_handle());
         tasks.push(
             tokio::spawn(setup::loaded::keep(app.engine.clone(), app.studio.clone(), app.journal.clone()))
                 .abort_handle(),
@@ -670,7 +683,7 @@ impl Node {
             "runs_from": place::runs_from(),
         });
         let _ = journal.emit("system.started", Source::actor("system"), started).await;
-        app.resuming.ends(Ok(()));
+        settling.up();
         let serving = serving.0.take();
         Ok(Node { app, addr, arrived, tasks, serving, opened, had, restarting, made })
     }
@@ -768,6 +781,8 @@ impl Node {
         for task in &self.tasks {
             task.abort();
         }
+        // A count walking the disk ends where it is and keeps nothing.
+        self.app.storage.cut();
         // Stopped is when nothing listens here any more, not a moment before.
         // The folder says so first: it is this node's until its files are
         // put away, and whoever comes to it meanwhile waits for that and
@@ -888,6 +903,8 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.now(Doing::Agents);
     app.agents.start();
     app.resuming.mark("agents");
+    // A project whose work was being stopped, or started again, as the daemon went down is brought to where it was going.
+    app.engine.finish_holds().await;
     // An agent added by hand before agents had a text of their own
     // is given its text, once ([`byhand::take_up`]).
     byhand::take_up(&app.engine, &app.agents).await;

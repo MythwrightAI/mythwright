@@ -5,10 +5,10 @@
 //!
 //! What each kind of column offers, and the days a date may be said by
 //! (today, the past week, next week), are one table that the client reads
-//! too (`ui/src/filtering.json`), so that changing what is offered is a
+//! too (`crates/windowed/shipped/filtering.json`), so that changing what is offered is a
 //! change of that table and of nothing else. What each condition means is
-//! here ([`test`]), and is the client's too (`ui/src/filtering.ts`), each
-//! held to the same cases (`ui/src/filtercases.json`).
+//! here ([`test`]), and is the client's too (the classic client's `src/filtering.ts`), each
+//! held to the same cases (`crates/windowed/tests/cases/filtercases.json`).
 //!
 //! A condition is worked out for whoever reads, as they read it
 //! ([`Reader`]): a day said by a word is the days it comes to in the
@@ -34,7 +34,7 @@ pub use super::grouped::{Clause, Group};
 use super::{Column, said};
 
 /// The table of what is offered, as it ships.
-pub const DEFINITION: &str = include_str!("../../../../ui/src/filtering.json");
+pub const DEFINITION: &str = include_str!("../../shipped/filtering.json");
 
 /// One condition of a view's filter, as a view keeps it: `{ field: due, is:
 /// on_or_before, value: today }`.
@@ -88,7 +88,7 @@ pub struct Days {
 
 /// The table, read once.
 pub static DEFINED: LazyLock<Definition> = LazyLock::new(|| {
-    serde_json::from_str(DEFINITION).expect("ui/src/filtering.json is the table of what a filter offers")
+    serde_json::from_str(DEFINITION).expect("shipped/filtering.json is the table of what a filter offers")
 });
 
 /// The family of conditions a column of `kind` has, where it has one.

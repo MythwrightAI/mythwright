@@ -22,15 +22,15 @@
 //!
 //! **Vim mode** is kept beside it, on or off (off where nothing was
 //! said), as an editor keeps its `vim_mode`: what the client does with
-//! it is the client's (`ui/src/vimkeys.ts`), and keys bound in its
+//! it is the client's (the classic client's `src/vimkeys.ts`), and keys bound in its
 //! contexts (`vim`, and `vim_normal`, `vim_visual` and `vim_insert` in a
 //! box written in) are heard only while it is on.
 //!
 //! **The daemon stores it and acts on none of it.** Which commands there
 //! are, what each does, the client's own keys, and which of two bindings
-//! of the same keys is heard are the client's (`ui/src/commands.ts`);
+//! of the same keys is heard are the client's (the classic client's `src/commands.ts`);
 //! here a command is held only to being named as one is. What is refused
-//! is refused in the same sentence there (`ui/src/keymapcases.json`).
+//! is refused in the same sentence there (`crates/people/tests/cases/keymapcases.json`).
 //!
 //! **Whose it is.** As how what somebody reads looks (`appearance`): the
 //! keymap of a request is always the asker's own, a person's, reading it

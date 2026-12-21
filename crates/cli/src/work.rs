@@ -67,6 +67,18 @@ fn runs_from(meta: &Value) -> Option<&'static str> {
     }
 }
 
+/// What a daemon that serves no client says of it: the product ships none, and the command line does everything.
+fn no_client(meta: &Value) -> Option<String> {
+    (meta["serves_client"] == false).then(|| {
+        format!(
+            "It serves no client: the product ships none, and `{}` does everything a client would. To use one, put the \
+             client beside its repository and install again (`{} help client`).",
+            brand::CLI,
+            brand::CLI
+        )
+    })
+}
+
 /// What a daemon still taking up what it was doing as it started says of
 /// how far it has come (`api::resuming`): nothing of one that is not.
 fn taking_up(meta: &Value) -> Option<String> {
@@ -122,6 +134,7 @@ pub async fn status(client: &Client) -> Result<(), String> {
             resources["load1"].as_f64().map_or("unknown".to_string(), |load| format!("{load:.1}")),
         )];
         lines.extend(runs_from(&meta).map(str::to_string));
+        lines.extend(no_client(&meta));
         // A daemon that has just started, still taking up what it was doing.
         lines.extend(taking_up(&meta));
         lines.extend(meta["started"]["says"].as_str().map(str::to_string));
@@ -289,6 +302,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("environment" | "environments") => return crate::environs::run(client, args).await,
+        Some("add") => return commanded::setupkept::project_add(client, args).await,
         Some("branches") => return crate::environs::branches(client, args).await,
         Some("git") => return crate::gitseen::run(client, args).await,
         Some("brief" | "interview" | "team" | "workspace" | "build" | "mode") => {
@@ -553,7 +567,7 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
         Some("remove") => return crate::removed::project(client, args).await,
         Some(other) => {
             return Err(format!(
-                "`project {other}` is not a command; try list, create, tree, scan, move, forget or remove"
+                "`project {other}` is not a command; try list, create, add, tree, scan, move, forget or remove"
             ));
         }
     }

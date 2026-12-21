@@ -1,6 +1,6 @@
 //! What draws a topic onto a page of a project's site: the client's own
 //! renderer of a topic (`design::topical::SCRIPT`, built by the client's
-//! build from `ui/src/topicsite.ts`), run by the daemon's JavaScript engine
+//! build from the classic client's `src/topicsite.ts`), run by the daemon's JavaScript engine
 //! kept warm ([`crate::warm`]): compiled once for the program, an engine
 //! kept for each thread that draws, each topic held to its fuel.
 

@@ -20,6 +20,7 @@ agents = { workspace = true }
 api = { workspace = true }
 base64 = { workspace = true }
 brand = { workspace = true }
+catalogue = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 kernel = { workspace = true }

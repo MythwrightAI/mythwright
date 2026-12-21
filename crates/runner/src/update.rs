@@ -385,7 +385,10 @@ impl Engine {
         // it by asking for what is there. Only an update that takes changes
         // hands.
         let same_text = existing.revision == definition.revision;
-        let same = same_text && existing.params == definition.params;
+        // Waiting to be carried over to something else, what it is now is no longer what it will be.
+        let same = same_text
+            && existing.params == definition.params
+            && !crate::carry::carried_elsewhere(&live, &definition);
         // Asked for what it is in the middle of: its steps go on as they
         // are, and whoever asked is given the run to wait on. Starting
         // them over would do twice whatever they have done so far, for no

@@ -95,8 +95,11 @@ pub(crate) async fn run(
         _ => {
             let started = step("build.start", json!({ "project": project })).await?;
             let (moved, waiting) = (list(&started["moved"]).len(), list(&started["waiting"]).len());
+            // A card the board did not let be worked, with why: a line each.
+            let refused: String =
+                list(&started["refused"]).iter().map(|one| format!("\n- {}", text(one, "why"))).collect();
             format!(
-                "Building `{project}` is begun: {} moved to be worked, {} waiting on others.",
+                "Building `{project}` is begun: {} moved to be worked, {} waiting on others.{refused}",
                 count(moved, "card", "cards"),
                 count(waiting, "card", "cards")
             )

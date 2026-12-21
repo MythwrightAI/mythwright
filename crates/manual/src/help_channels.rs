@@ -22,9 +22,10 @@ pub fn topic(name: &str) -> Option<String> {
 {cli} channel belongs <name> --project P | --workspace W
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
+{cli} channel running <channel> | channel discussing <channel>
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
 {cli} post <channel> <message...>|- [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss] [--grant <id>]
-{cli} attachment remove <message> <id>
+{cli} attachment remove <message> <id> | attachment keep <id> <project> <path>
 
 `{cli} post` says something in a channel, with whatever is attached to it
 (`--attach`, once for each file). `--thread <message>` says it under that
@@ -52,6 +53,13 @@ to be there, with Restore for whoever may give it back.
 `{cli} attachment remove <message> <id>` takes something off a message,
 for whoever said it or manages the channel, which says what was taken off
 and by whom; a file of a project stays, a copy goes to the Trash.
+`{cli} attachment keep <id> <project> <path>` writes a copy attached to a
+message among the project's files, at that path, and the message names
+that file from then on.
+`{cli} channel running` says what runs and posts in a channel, each process
+with its blueprint, for whoever may read what is applied; `channel
+discussing` says who takes part in its discussions, what begins one, and
+each discussion open there.
 
 `--mark` says what the message is, where the channel's agents talk things
 over (`std/discuss`): `plan`, a plan or proposal of an agent's, which the
@@ -212,7 +220,7 @@ names it (`@conductor board`) is one of
   project environment <project> [<env> run <branch>]
   project brief | interview | team propose | team apply | workspace | build
   compare [list] | compare show | compare end | search <words...>
-  emit <topic> [k=v]... | help
+  emit <topic> [k=v]... | trash restore <id> | help
 
 each as `{cli} help` writes it (`@conductor help` lists them whole), with or
 without `{cli}` before it, and in a project's channel with the project left
@@ -226,7 +234,16 @@ not answered. To be understood in ordinary words, ask an agent by its name.
 In a project's channel the bot is that project's. What is running and who
 is up are that project's there; another project's board is not read, its
 card not moved and its agent not stopped, and an event said there says
-whose it is. In a channel that is no project's it is the factory's."
+whose it is. In a channel that is no project's it is the factory's.
+
+`trash restore <id>` is made where `{cli} trash restore` makes it, and is
+said only in a workspace's own channel: it gives back a project of that
+workspace, asking no more than `projects:read` and `projects:write`, and
+says only the id and that it was a project. One that took channels of its
+own or blueprints with it is refused there with nothing changed, and
+`{cli} trash restore <id>` gives it back whole. Nothing else of the Trash
+is done in a channel. `{cli} bots off <workspace> trash restore` switches it
+off in that workspace's channels (`{cli} help bots`)."
         ),
         _ => return None,
     })

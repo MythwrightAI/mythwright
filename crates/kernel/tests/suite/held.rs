@@ -1,12 +1,12 @@
 //! A page's sub-page blocks and table blocks as plain text, held to the cases the client reads too
-//! (`ui/src/heldcases.json`, `ui/src/tabledcases.json`).
+//! (`crates/kernel/tests/cases/heldcases.json`, `crates/kernel/tests/cases/tabledcases.json`).
 
 use kernel::topics::held;
 use kernel::topics::tabled::{self, Field, Shown};
 use serde_json::Value;
 
 fn cases(name: &str) -> Value {
-    let path = format!("{}/../../ui/src/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/tests/cases/{name}", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

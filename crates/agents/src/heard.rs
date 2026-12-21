@@ -256,6 +256,11 @@ impl Agents {
         if members.is_empty() && mentioned.is_empty() && replied.is_none() {
             return;
         }
+        // A council it names that does not run is said so, by the factory: nothing else would answer its name. Only of
+        // what a person or an agent said, never of what the factory itself says, which names it.
+        if author.starts_with("user:") || author.starts_with("agent:") {
+            self.council_unheard(&channel, event, &mentioned).await;
+        }
         let Ok(slots) = self.slots().await else { return };
         let from_person = author.starts_with("user:");
         let saying = self.named_in_channel(&channel, event, replied.is_some() && mentioned.is_empty()).await;
@@ -543,6 +548,7 @@ impl Agents {
                 asking: None,
                 asked_by: None,
                 place: channel.project.clone(),
+                person: crate::projectheld::a_persons(asker),
             };
             // Said where the message was, when its agent will not take it
             // (it is leaving): whoever spoke to it is not left with silence.

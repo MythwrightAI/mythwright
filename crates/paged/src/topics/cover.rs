@@ -25,7 +25,7 @@
 //! drawn by the client from the theme's own colours. What else is written
 //! in the field is refused at every door that writes a record
 //! ([`fits`]). The client reads the field the same way
-//! (`ui/src/pagecover.ts`).
+//! (the classic client's `src/pagecover.ts`).
 
 use serde_json::{Map, Value};
 

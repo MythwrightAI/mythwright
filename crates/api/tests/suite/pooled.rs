@@ -169,8 +169,11 @@ async fn a_fleet_works_one_card_at_a_time_and_the_next_waits_in_ready_and_says_w
     // As far as its coming to review: the fleet has nobody in the role that
     // reviews, so that it waits for a person may be said a moment after it.
     let came = said.iter().position(|line| line == "Shop conductor moved it from doing to review").unwrap();
-    let journey: Vec<&str> =
-        said[..=came].iter().map(String::as_str).filter(|line| !line.starts_with("Ada ")).collect();
+    let journey: Vec<&str> = said[..=came]
+        .iter()
+        .map(String::as_str)
+        .filter(|line| !line.starts_with("Ada ") && !crate::coded::of_its_code(line))
+        .collect();
     assert_eq!(
         journey,
         [

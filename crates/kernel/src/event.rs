@@ -47,6 +47,12 @@ pub struct Source {
     /// What said it from outside called itself (`mw emit --from build.sh`): its own word.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
+    /// The operation the factory began as it took the event in
+    /// (`mw emit --operation`): an id it made, kept here, beside what the
+    /// event carries, where nothing a sender writes reaches. A field of the
+    /// sender's own called `operation` stays theirs and means nothing to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operation: Option<String>,
 }
 
 impl Source {

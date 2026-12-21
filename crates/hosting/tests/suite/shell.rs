@@ -176,6 +176,30 @@ async fn a_step_that_times_out_leaves_no_process_behind() {
 }
 
 #[tokio::test]
+async fn a_command_past_its_stop_after_is_stopped_and_fails_saying_so_with_what_it_printed() {
+    let rig = Rig::new().await;
+    let since = rig.clock.sleep_count();
+    let mut lines = rig.lines();
+    let runs = argv(&["write", "pids", "%:pid%", "say", "ready", "say", "3 of 85 passed so far", "idle"]);
+    let steps = vec![decided("tests", "shell", json!({ "cmd": runs, "stop_after": "20m" }))];
+    let applied = rig.apply(plan("hung", &[], steps, json!({})), json!({})).await;
+    line(&mut lines, "3 of 85 passed so far").await;
+    let started = pids(&rig.path("pids"));
+
+    rig.clock.sleeps_started(since + 1).await;
+    rig.clock.advance(std::time::Duration::from_secs(20 * 60));
+    let run = rig.finished(&applied).await;
+    let tests = step(&run, "tests");
+    assert_eq!(tests.error.as_deref(), Some("ran past 20m and was stopped"));
+    assert_eq!((tests.output["stopped"].as_str(), tests.output["code"].is_null()), (Some("20m"), true));
+    assert_eq!(
+        tests.output["stdout"], "ready\n3 of 85 passed so far",
+        "what it printed until it was stopped"
+    );
+    gone(&started).await;
+}
+
+#[tokio::test]
 async fn stopping_an_instance_stops_the_command_it_was_running() {
     let rig = Rig::new().await;
     let mut lines = rig.lines();

@@ -1,5 +1,5 @@
 //! A site made of the screens (D7), case for case with the client
-//! (`ui/src/designsitecases.json`): breakpoints and how a style cascades
+//! (`crates/design/tests/cases/designsitecases.json`): breakpoints and how a style cascades
 //! from the widest down, the site's file and its routes, what is drawn of
 //! a table, what a form refuses, and what the daemon's renderer draws.
 
@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 
 /// The table the client reads too.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/designsitecases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/designsitecases.json");
     let kept = std::fs::read_to_string(path).expect("the table of site cases is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }
@@ -250,13 +250,4 @@ fn what_a_form_sends_is_made_a_record_of_its_fields() {
         .collect();
     let made = forms::record_of(&fields, &sent);
     assert_eq!(Value::Object(made), json!({ "email": "ada@example.com", "seats": 3.0, "agree": false }));
-}
-
-#[test]
-fn a_published_page_starts_from_the_reset_the_canvas_draws_with() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/designrender.ts");
-    let source = std::fs::read_to_string(path).expect("the client's renderer is in its sources");
-    let start = source.find("export const RESET = `").expect("the client's renderer says its reset") + 22;
-    let end = start + source[start..].find("`;").expect("the reset ends");
-    assert_eq!(design::publish::RESET, &source[start..end]);
 }

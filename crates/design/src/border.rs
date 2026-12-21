@@ -11,7 +11,7 @@
 //! A shorthand is read into its parts here: each part a width, a style or
 //! a colour (a token stands for the one its type is), each at most once,
 //! and a style always, since a border with none is not drawn. The client
-//! reads it the same way (`ui/src/designborder.ts`), held to the same cases.
+//! reads it the same way (the classic client's `src/designborder.ts`), held to the same cases.
 //!
 //! What a node says is drawn in the order of the properties' names, but
 //! that a side's own comes after the whole box's ([`order`]), so that

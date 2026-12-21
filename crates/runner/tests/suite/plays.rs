@@ -23,7 +23,11 @@ pub(crate) mod compared;
 // What a behaviour starts and calls.
 mod children;
 // What a behaviour that stands hears.
+pub(crate) mod choices;
 mod handlers;
+// What a handler paused by its settings takes, and when.
+pub(crate) mod held;
+mod paused;
 // What is stopped, and what is done as something stops, fails or is carried.
 mod stopped;
 // What a decision leaves behind, and what takes nothing in once called off.
@@ -52,12 +56,15 @@ use crate::anywhere::Found;
 /// The behaviours the plays play, beside those of [`crate::behaved`].
 pub(crate) fn behaviours(shipped: &mut Shipped) {
     alone::behaviours(shipped);
+    held::behaviours(shipped);
+    choices::behaviours(shipped);
     around::behaviours(shipped);
     begun::behaviours(shipped);
     chained::behaviours(shipped);
     children::behaviours(shipped);
     compared::behaviours(shipped);
     handlers::behaviours(shipped);
+    paused::behaviours(shipped);
     left::behaviours(shipped);
     listened::behaviours(shipped);
     meta::behaviours(shipped);

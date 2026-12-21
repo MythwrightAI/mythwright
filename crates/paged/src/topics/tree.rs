@@ -6,7 +6,7 @@
 //! topic). A wiki is a page with no page above it: there is no table of
 //! wikis and no folder kind. What the tree is read as, whether a page may
 //! go somewhere and where it lands there are decided here, case for case
-//! with the table the client reads too (`ui/src/wikicases.json`).
+//! with the table the client reads too (`crates/kernel/tests/cases/wikicases.json`).
 
 use std::collections::{HashMap, HashSet};
 

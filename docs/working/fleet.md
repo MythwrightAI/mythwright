@@ -468,6 +468,8 @@ it is used, so the change holds from then on as the cell says below.
 | `message` | `stages` | `${item}: ${title}` | What the commit that puts a card in says, filled as a prompt is (`deciding::templated`); one that names another blank, or does not read, is the default | From the next merge |
 | `branch` | `stages` | `lane/${item}` | What a card's branch is called, said by the stage that works it as its place is first made (`std/work`'s `branch`, `place.make`); `${title}` is made fit for a branch's name. The name is written in the repository's own settings (`lane.<item>.branch`, `places::branched`), so everything asked of the card afterwards finds it, and a card begun keeps the branch it has | From the next card whose place is made |
 | `tail` | `segments` | 1200 | How many characters of the end of what a failing command printed its card goes back with (`std/run`'s `tail`, `segments.ran`) | From the next time the row's command runs |
+| `stop_after` | `segments` | none | How long `std/tests` lets its command run before the `shell` action stops it (`stop_after` of `shell`, which keeps what it printed and says `stopped`); a stopped run does not pass | From the next time the row's command runs |
+| `at_once` | `segments` | 1 | How many cards run `std/tests`' command at once: places of a pool of the project's (`std/pool`, named `<project>:<pool>`), the rest waiting their turn; 0 as many as come | From the next card that asks for a place: the pool is applied again with the new limit |
 
 What a behaviour that ships in Rust takes has its factory-wide default in
 the application project's `settings/std/<name>.toml` (`std/run`'s `tail`,
@@ -876,6 +878,14 @@ channel says what its agents are held to (`docs/working/channels.md`,
   again as unkept work is). Asked again after a stop, a merge of the
   project's branch as it is now, under way with files to put right, is
   found as it was (`conflicted.rs` in the API suite, both places).
+- **A clash git cannot mark is settled by name.** A file git does not
+  merge line by line (a picture), or one a side took away, holds nothing
+  that says it clashed. `place.merge` names each (`unmarked`), and the
+  worker is told so (`merge/unmarked.md`, `merge/behind-unmarked.md`).
+- `place.keep` reads what git left unmerged before anything is put
+  forward (`crates/places/src/clashed.rs`). Such a file still as the card's
+  branch had it is unsettled, and the work is not kept. A person keeps
+  the card's with `git add` on the file, which leaves it merged.
 - Going back for that is no verdict (`behind` of `review.verdict`, passed
   on by `segments.next` and `std/segments`): the stage keeps it in `back`
   marked `behind` and moves the card with `uncounted`, so neither the
@@ -1028,7 +1038,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
 - The name a row gives is called by that name (`call`): a project's own
   only as somebody who may load it loaded it; one that cannot be run
   leaves the card for a person with a sentence.
-- **A segment that runs something keeps nothing** (`std/run`,
+- **A segment that runs something keeps nothing** (`std/run`, `std/tests`,
   `durable: false`), so after a stop its command is simply run again. It
   gets its card in its environment (`CARD`, `CARD_TITLE`, `CARD_LABELS`;
   `segments.next` adds labels and `fitted` joins a list with commas for a
@@ -1036,6 +1046,16 @@ channel says what its agents are held to (`docs/working/channels.md`,
   `run_in`): the card's worktree or the project's own folder. A card
   meant to be worked in its own place that has none (`place.changed` says
   `there`) is left; its command never runs in the project folder instead.
+- **The gate that ships is JavaScript** (`behaviours/std/tests.js`): what
+  it decides of a run is that file and its settings, never Rust. It tells
+  a run the machine ended (an exit code of its `machine` setting, 137 by
+  default, or none at all) from a failing test: that one ends `again`,
+  counted by the row's `rounds` apart from a card sent back, and is kept
+  as `cut`. A run past `stop_after` is the `shell` action's to stop, as
+  a limit on a process; that it was stopped is said in its output
+  (`stopped`), never read from the error's words. The fleet lays the row
+  in from its settings `tests` and `gate` (`tables::first_gate`, `gated`)
+  where `segments` is empty.
 - Where its row names a table (`record_to`, a cell needing `shell` like
   `command`), each ended run is kept there as a row (`record.add` with
   `declaring`, which creates a project table the first time, fills only

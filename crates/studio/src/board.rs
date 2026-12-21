@@ -28,6 +28,7 @@ mod adding;
 mod approved;
 mod changing;
 mod freed;
+mod guarded;
 mod hued;
 mod legacy;
 mod membered;
@@ -35,6 +36,7 @@ mod moving;
 mod nested;
 mod parts;
 mod removed;
+mod rounds;
 
 pub use adding::New;
 pub use approved::Approval;
@@ -76,6 +78,10 @@ pub struct Board {
     /// Who an actor is now, with what they hold now: whom the bot moves a
     /// card a board frees as (`freed`); said as the studio opens.
     pub(crate) holders: std::sync::Arc<std::sync::OnceLock<people::Identity>>,
+    /// The blueprints whose step's word that it went through a stage's list
+    /// to its end is taken (`Through::listed`, [`guarded`]): the program's
+    /// own, said as the daemon starts; with nothing said, nobody's is.
+    pub(crate) lists: std::sync::Arc<std::sync::OnceLock<Vec<String>>>,
 }
 
 /// What answers whether a card may be given to somebody: handed the
@@ -91,8 +97,8 @@ pub type Gives = std::sync::Arc<
 impl Board {
     pub async fn open(journal: Journal, collections: Collections) -> Result<Board> {
         journal.db().migrate("board", LEGACY).await?;
-        let (settled, gives, holders) = Default::default();
-        let board = Board { journal, collections, settled, gives, holders };
+        let (settled, gives, holders, lists) = Default::default();
+        let board = Board { journal, collections, settled, gives, holders, lists };
         board.adopt_legacy().await?;
         Ok(board)
     }
@@ -270,6 +276,13 @@ impl Board {
     /// anybody, as it always was.
     pub fn gives_with(&self, gives: Gives) {
         let _ = self.gives.set(gives);
+    }
+
+    /// Says which blueprints go through a stage's list to its end before they
+    /// hand a card on, by name: only a step of one of them passes the guards of
+    /// that stage by saying so (`guarded`). Said once, as the daemon starts.
+    pub fn lists_gone_through_by(&self, names: &[&str]) {
+        let _ = self.lists.set(names.iter().map(|name| name.to_string()).collect());
     }
 
     /// A card and the board it is on.

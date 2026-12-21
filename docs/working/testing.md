@@ -138,7 +138,7 @@ the test program in `crates/hosting/standin`.
   with a signal that cannot be caught (`kill -9 $!` in its trap): a group
   asked to stop does not reach a child started a moment later.
 - The client's checks do the same through `endsWithThis` in
-  `ui/scripts/ends.mjs`: the daemon is told to stop as the script exits,
+  the classic client's `scripts/ends.mjs`: the daemon is told to stop as the script exits,
   whatever made it exit; a check that starts a service says what stops
   its instances first (`stopsAll`); and on exit a check asks the tooling
   what it left and fails for it. A new check calls `endsWithThis` for
@@ -205,7 +205,7 @@ the test program in `crates/hosting/standin`.
   - A program that can take its own port is told port 0 and reports
     where it is, and whoever started it reads that: the daemon prints
     `is running at`, which a check reads with `saysWhere`
-    (`ui/scripts/where.ts`, reading the whole line; a daemon that exits
+    (the classic client's `scripts/where.ts`, reading the whole line; a daemon that exits
     first fails the check there). A test or check that listens itself
     listens on port 0 and keeps the listener.
   - Where the number must be known before the program runs (it is
@@ -507,6 +507,10 @@ the test program in `crates/hosting/standin`.
 
 - `cargo xtask check` must pass before work is done; `--changed` checks
   what local changes affect and `--fast` runs the static gates.
+- `--changed-since <rev>` measures from the commit this checkout shares
+  with `<rev>`, so a committed candidate is not measured from itself. It
+  prints the base it measured from. Nothing changed is an answer; a base
+  that names no commit, or no commit to measure from, is an error.
 - Every `.rs` file under a crate's `tests/suite/` is reached from some
   suite's `main.rs` by `mod` lines and `#[path]` (`manifests`, through
   `xtask::reached`): one that is not is never compiled, and three of the
@@ -519,6 +523,9 @@ the test program in `crates/hosting/standin`.
   program runs from its crate's folder with `CARGO_MANIFEST_DIR` set; a
   test that reads anything else cargo sets passes under `cargo test` and
   fails in the gate.
+- For the API and CLI suites, a positive `CARGO_BUILD_JOBS` caps the
+  processor count used to schedule tests unless `RUST_TEST_THREADS` is set.
+  This limits how many daemons run together in a lane with little memory.
 - On sixteen processors or more the gate runs programs side by side and
   splits a suite of more than 64 tests into processes by test name
   (`xtask/src/sharing.rs`). A test that needs another to have run first,
@@ -538,7 +545,7 @@ the test program in `crates/hosting/standin`.
   install writes it; a Linux package carries `menu.sh`, which writes it
   from wherever the folder is. An install told `--to` or `--bin` keeps
   the entry under `<to>/share` and never writes in a home.
-- The status table in `docs/status.md` and the README's first-ten-minutes section are claims.
+- The status table in `docs/status.md`, the README's *Build, check, run* and `docs/first-ten-minutes.md` are claims.
   When what is tested or a command changes, change them, and
   `CONTRIBUTING.md`. Each claim names the test files that check it; a
   claim with none is not made, or is put in the row for what is run by
@@ -547,34 +554,11 @@ the test program in `crates/hosting/standin`.
   stood on 2026-12-12 is in `docs/archive/status-history.md`); add what
   you find and leave, remove it when fixed.
 
-## The client's checks, walked
+## The client's checks
 
-- The gate does not run the client's checks in `ui/scripts/` (each a
-  daemon and a browser; together about an hour). `cargo xtask walks`
-  does: it builds what they need once (`factory`, `cli-standin`,
-  `kv-cache` and the client), walks each check as `client-checks.md`
-  says one is, in groups side by side, and the resting-rate checks
-  (`restrate`, `restrate-*`) alone after them, since beside the others
-  one read four times the wakes. Its last line is the verdict, naming
-  each check that failed and the file of what it printed; it exits
-  non-zero on any. A script another one imports is a helper and never
-  walked (`xtask::walks::checks`).
-- `--changed-since REV` walks the checks changed since that commit
-  (committed or not, and new files) and every check importing a changed
-  helper, with the walkthrough; `--only a,b` and `--except a,b` name them;
-  `--groups N` (by default as many as the processors and memory allow, at
-  most three: three beside other work once took a machine past its memory),
-  `--rounds N` walks each N times, `--limit SECONDS` (twenty minutes) ends
-  one still going, with everything it started. What each printed is
-  `target/xtask/walks/<name>.out` (or `--out DIR`), its pictures under
-  `shots/`, and a line each in `walks.txt` (`name: exit N, S s`), which
-  the next walk reads to give the longest out first.
-- Each check is told who it is in `TESTS_OF` (`xtask::left`), which what
-  it starts carries. What the checks left running is said at the end and
-  fails the walk; what says it is a check's is ended.
-- `BROWSER`, `BROWSER_FLAGS` and `BROWSER_LIBS` are handed on;
-  `BROWSER_LIBS` defaults to libraries unpacked under this checkout's
-  `target/tools/browser-libs`, where there are any.
+- The product ships no client (decision 0050). The classic client's browser checks are its own, in its
+  repository beside this one, against a daemon built here (`target/debug/factory`), and so is the walker
+  that runs them in groups (its `docs/client-checks.md`). The gate here runs none of them.
 
 ## Budgets
 

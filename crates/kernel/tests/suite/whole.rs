@@ -200,7 +200,7 @@ fn nothing_asks_the_system_for_a_whole_path_but_the_one_function() {
     // standard library alone and say why where they are.
     let may = ["crates/kernel/src/whole.rs", "xtask/src/install.rs"];
     let mut files = Vec::new();
-    for folder in ["crates", "desktop", "examples", "xtask"] {
+    for folder in ["crates", "examples", "xtask"] {
         sources(&top.join(folder), &top, &mut files);
     }
     assert!(files.len() > 100 && may.iter().all(|file| files.iter().any(|found| found == file)), "{files:?}");

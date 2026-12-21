@@ -304,7 +304,9 @@ async fn a_projects_fleet_is_given_reviewers_and_made_a_council_by_changing_a_ro
     let rows = rig.run(&["record", "list", "shop", "stages"]).await.ok();
     assert!(rows.contains("shop-stages-1") && rows.contains("shop-stages-2"), "{rows}");
     // A card that is worked waits in review for a person.
-    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready", "--body", "What it is for."])
+        .await
+        .ok();
     event(&rig, "board.item.moved", |event| event.data["id"] == "shop-1" && event.data["to"] == "review")
         .await;
     let board = rig.run(&["board", "shop"]).await.ok();
@@ -332,7 +334,9 @@ async fn a_projects_fleet_is_given_reviewers_and_made_a_council_by_changing_a_ro
         ["shop-architect-1", "shop-reviewer-1", "shop-reviewer-2", "shop-reviewer-3", "shop-worker-1"],
         "{agents}"
     );
-    rig.run(&["board", "add", "shop", "Add", "a", "till", "--status", "ready"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "till", "--status", "ready", "--body", "What it is for."])
+        .await
+        .ok();
     let passed = event(&rig, "review.passed", |event| event.data["card"] == "shop-2").await;
     assert_eq!(passed.data["seats"], 3);
     event(&rig, "board.item.moved", |event| event.data["id"] == "shop-2" && event.data["to"] == "done").await;
@@ -383,7 +387,9 @@ async fn a_card_the_assistant_cannot_work_names_the_row_to_tell_and_is_worked_th
     // A card it is given is not worked, and what is said where the fleet
     // reports is the one command that gives that agent a program which
     // can: its row, by the row's own id, and the cell.
-    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready", "--body", "What it is for."])
+        .await
+        .ok();
     let said = told(&rig, "Something in the fleet failed").await;
     assert!(
         said.contains("shop-worker-1 could not do it: the built-in assistant cannot do this work; "),
@@ -430,11 +436,13 @@ async fn a_card_goes_as_the_stages_row_picks_and_one_given_to_an_agent_from_the_
     };
 
     // Given to nobody, a card is the highest ranked one's.
-    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready", "--body", "What it is for."])
+        .await
+        .ok();
     assert_eq!(worked("shop-1").await, "shop-ace-1");
 
     // Given to one of the others before it is made ready, it is that one's, whatever the row says.
-    rig.run(&["board", "add", "shop", "Add", "a", "till"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "till", "--body", "What it is for."]).await.ok();
     let given = rig.run(&["board", "give", "shop-2", "shop-worker-2"]).await.ok();
     assert_eq!(given.trim(), "shop-2 is given to agent:shop-worker-2");
     let board = rig.run(&["board", "shop"]).await.ok();
@@ -516,8 +524,10 @@ async fn what_a_card_cost_is_written_by_round_with_what_review_decided_and_says_
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
     rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
     fleet(&rig, &[], "count=1", "count=1").await;
-    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready"]).await.ok();
-    rig.run(&["board", "add", "shop", "Add", "a", "till"]).await.ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "cart", "--status", "ready", "--body", "What it is for."])
+        .await
+        .ok();
+    rig.run(&["board", "add", "shop", "Add", "a", "till", "--body", "What it is for."]).await.ok();
     event(&rig, "board.item.moved", |event| event.data["id"] == "shop-1" && event.data["to"] == "done").await;
     // What decided it is read from its history, once that is written.
     let approved = "shop-reviewer-1 approved it: It does what the card asks.";
@@ -606,7 +616,7 @@ async fn a_card_waiting_on_a_person_says_so_in_its_review_and_is_approved_from_t
         "{said}"
     );
     let approved = rig.run(&["board", "approve", "shop-1"]).await.ok();
-    assert!(approved.starts_with("shop-1 is now in done"), "{approved}");
+    assert!(approved.starts_with("shop-1 is approved, and went to done"), "{approved}");
     // Passed, it waits on nobody, and there is nothing more to approve where it is.
     let said = rig.run(&["board", "review", "shop-1"]).await.ok();
     assert!(!said.contains("waits on a person"), "{said}");

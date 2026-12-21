@@ -397,7 +397,7 @@ it; `--none` names none, and such a step is refused, saying where to send it.
 With no name it says how things stand. Naming one takes `admin`."
         ),
         "key" | "keys" | "give" => format!(
-            "{cli} key <name> [--scope S]... | key revoke <id> [--leave] | key roll <id>
+            "{cli} key <name> [--scope S]... | key revoke <id> [--leave | --look] | key roll <id>
 {cli} keys
 {cli} give <email> <scope> [--not]
 
@@ -412,7 +412,7 @@ owner), and `{cli} key revoke <id>` withdraws one: from then it is nobody's
 credential, nor is any key made with it, and what each was being told of
 stops. What they applied is stopped, as `{cli} stop` stops it; what it did
 stays done. `--leave` leaves it running with what the key held, and the
-answer lists it. That is of this device and of what was applied since a
+answer lists it. `--look` says what revoking it would stop, and revokes nothing. That is of this device and of what was applied since a
 key was kept with what it applied: an instance applied before then names
 no key, and what a step applied on another device is that device's
 (`{cli} processes` there). `{cli} key roll <id>` gives a key another
@@ -456,6 +456,7 @@ what they held.",
 {cli} inbox --follow [--json]
 {cli} inbox read <line> | inbox read --all
 {cli} inbox unread <line>
+{cli} inbox changes <line>
 {cli} inbox parts <line>
 {cli} inbox pass <line> <card> [--reason TEXT] [--part N]
 {cli} inbox fail <line> <card> --reason TEXT [--part N]
@@ -516,10 +517,14 @@ channel`).
 What a blueprint told may show more beside its words, as its parts:
 addresses, and a board's cards in one column or with one label.
 `{cli} inbox parts <line>` lists them, each card with the last thing said
-on it. `inbox pass` and `inbox fail` pass or fail one of those cards: a
-card failed goes where its part says (`ready` unless it says), with why
-as what was said as it was moved, which its agent is told when it next
-has it; one passed goes where its part says, or stays and that it passed
+on it, and how many are left to decide. A card passed or failed since the
+line was told says so, with by whom and why, whether it was decided here,
+on the card or by moving it; one brought back is to be decided again.
+`inbox pass` and `inbox fail` pass or fail one of those cards: a
+failed card goes where its part says (`ready` by default). It stays if
+already there, or if listed by label and earlier on the board. Either
+way its history says why, and its agent is told next time it has the
+card. A passed card goes where its part says, or stays and that it passed
 is said on it. It takes changing the board, and an agent does not pass
 or fail its own work.
 
@@ -568,10 +573,12 @@ inbox hold neither until they are given it (`{cli} help key`,
             cli = brand::CLI
         ),
         "environment" | "environments" => crate::help_envs::environments(),
-        "project" | "projects" => format!(
+        "project" | "projects" | "setup" | "setups" => format!(
             "{cli} project list [--who] | project tree <project> | project forget <project>
 {cli} project remove <project> [--look]
 {cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project add <project> <row>...
+{cli} setup list | setup starts [--setup NAME] | setup save <name> <file|->
 {cli} project brief <name> [--brief TEXT]
 {cli} project interview <project> [--blueprint NAME] [--agent NAME]
 {cli} project team <project> propose <file>
@@ -642,6 +649,14 @@ starts with: what is listed above is what ships, and a factory may keep
 setups of its own, saved from the dialog that adds a project, one of them
 its default. `--setup NAME` sets it up as the setup the factory keeps
 under that name, `--with` and `--without` naming rows of it.
+
+`setup list` says the usual rows and each setup kept, by the rows each
+gives; with `--json`, each row whole. `setup save` keeps the rows of a
+JSON file (as `--json` says them) under a name, or as `default`;
+`setup starts` says what each row's blueprint may be handed. `project add`
+gives a project that is there rows of the usual setup by their names, as
+the Details of one of its pages do: what it has already is said to be
+there, and what is left out says why.
 
 A new project's first steps are each one command, and the same asked of
 the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by

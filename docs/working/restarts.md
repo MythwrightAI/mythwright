@@ -89,6 +89,7 @@ was only the text machinery's own is at the end.
 | What is called off first, taking nothing in | a tree stopped | `left::what_is_stopped_later…`, `left::what_is_stopped_sooner…`, `left::what_was_called_off…`, `left::nor_does_what_is_stopped_sooner…` |
 | An apply that comes to what is being stopped | `call`, `start`, an action that applies, or somebody | `meets::*` |
 | What is done as an instance stops, `when`, the runner's own there | meta `stops` | `stopped::what_is_done_as_something_stops…`, `meta::what_is_said_set_and_done_as_something_stops…`, `alone::what_a_start_itself_asks…` |
+| A project's work held and gone on with; what is done around it; what is let finish | `held`, `goes_on` of a meta; `finish` of a decision; an action's `finishing()` | `held::a_projects_work_held_anywhere…`, `held::what_is_held_begins_nothing…`, `held::what_would_be_left_half_done…`, `held::a_project_held_stays_held_over_a_restart…` |
 | What is done as a run goes well, fails, ends | meta `on_success`, `on_fail`, `on_finish` | `around::what_is_done_as_steps_start_and_end_and_as_a_run_ends…`, `stopped::what_a_run_does_as_it_fails…`, `around::a_run_a_decision_ended…` |
 | What could not be done around a step, heard; a step passed over, heard | any of those | `stopped::a_step_passed_over_and_something_around_a_step…` |
 | Carried over, a run in hand finishing on the version it began | meta `carried` | `asked::a_run_in_hand_of_one_that_takes_turns…`, `stopped::a_child_started_again_at_its_next_version…` |
@@ -419,6 +420,15 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   written and waits for no conductor (`Engine::processes_written`,
   `Engine::how_far`). Checked by the API suite's `rising.rs`, which
   holds a start there (`Config::held`).
+- A write is done in a task of its own, begun before the server can find
+  its connection closed (`served::finished`), so one whose caller left is
+  done all the same, held at the door or not. Checked by `leaving.rs`.
+- However a start ends short of up, by an error at any step after it
+  answers or by being dropped, what it holds at the door is let go of as
+  failed and does nothing (`resuming::Settling`). So is one that comes to
+  the door after: only a start that came up lets writes past at once
+  (`Resuming::is_up`). Checked by `leaving.rs`, with a start told to fail
+  after taking up (`Held::fails_late`), and at the door itself.
 - A start says where its time went (`served::started`, card 862): each
   phase is marked as it ends (`Phases::mark`, `Resuming::mark` once the
   node is made), those before it answers apart from those after. The
@@ -817,3 +827,52 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   its blocking threads (`cli` `main`, `wound_up`), then cut off with a
   warning: dropped, a runtime waits for that work however long it takes.
   Checked by the CLI suite's `stopping.rs`.
+
+## One project's work held
+
+A project's work may be stopped and started again while the daemon goes on (decision 0048, `runner::holding`). It
+rests on what a restart does: the project's conductor is halted alone and started again on what it left.
+
+- `Engine::hold` writes the row (`project`/`held` of the project's own journal) with `project.holding` in one write,
+  and tells each `AroundHold` (`stopping`). From then its conductor begins nothing: no handler's run, no poll, no step
+  of a run under way, no run asked what comes next, no step tried again, nothing applied.
+- Then, as a task of the factory's conductor: what behaviours do as they are held (`held` of a meta, ten seconds
+  together), and a wait. Under `terminate` it waits for what may not be cut; under `safe`, for that and for all that
+  each `AroundHold` says is at work (`at_work`). It looks again each time either journal says something.
+- Then the conductor is halted (`standing::HELD`), each `AroundHold` ends what it has at work (`ended`), and
+  `project.held` says it is over. Terminate pressed over a safe stop rewrites the row, and the wait hears it.
+- `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
+  and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
+  behaviours do their `goes_on`. The row goes last.
+- `Engine::hold` asked while it is going on waits until the row is gone, and then holds: a stop pressed during a start
+  is no mistake. Only a daemon being stopped meanwhile refuses it, saying so.
+- A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or
+  going on that the daemon stopped in the middle of, each beside the others. What a behaviour does as it is held is
+  not done again then.
+- What is asked of a held project is answered from its rows. What would begin something is refused for a person
+  (`Engine::not_held`), and waits where a step of another project asks it (`Engine::begins`).
+- **What is let finish** (`Engine::finishes`): an action whose spec says `finishing()` (`place.merge`, `place.gather`,
+  `place.send`, `design.publish`, `library.export`, `docs.export`); a program run under one of the project's
+  environments; an action that cannot be done twice and has kept no place; and a decision that says `finish: true`. New
+  code that leaves something outside half done where it is cut says `finishing()`.
+- A step's program is ended and its record says so (`hosting::holding`): taken up, the command runs again from its start.
+- An agent's turn that work asked for is ended and written as queued again (`agents::projectheld`); one a person asked
+  for goes on (`turns.person`). No restart is counted.
+- A step waiting to be tried again is taken up as a restart takes it: it waits its time again, with no try spent.
+- A wait counts only the time its project's work went on (`runner::heldtime`): each hold's span is kept with
+  `project.going_on` (`project`/`held_spans`, the last 64), and a wait taken up moves its kept time on by the spans
+  since it began. What is kept is never the moved time, so nothing is moved twice. A step's limit is counted afresh at
+  each try, as over a restart.
+- The services the project started are stopped (`hosting::holding`), their names kept first (`services.held` beside
+  the factory's rows), and started again as it goes on; not where the hold says `keeps_services`.
+- **Quiet** (`runner::quieted`): a row `project`/`quiet` with `project.quiet` in one write, read as a conductor is made.
+  A step whose action runs a command (its spec's `runs`) waits before it begins or is tried again, saying
+  `step.waiting` with `quiet`. Each `AroundHold` is told (`quiet`): hosting lowers the project's programs and services
+  and each begun after (`hosting::quieted`); agents begin no more of its work turns at once than `at_once` says
+  (`agents::projectheld`). At its time it is back on by itself (`project.quiet_over`), also after a restart. Agents'
+  programs are not lowered yet.
+- A new thing that works for a project beside its conductor is an `AroundHold`, told by `Engine::on_hold`.
+
+The runner's `plays/held.rs` holds the project at every place of a play and starts it again, and `plays/choices.rs`
+plays both choices, a start while stopping and terminate over a safe stop. The API suite's `heldwork.rs` does it with
+a fleet, and stops the daemon while it is held.

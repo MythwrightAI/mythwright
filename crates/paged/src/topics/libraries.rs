@@ -10,8 +10,8 @@
 //!
 //! `library:<project>` is the project's one library; of a project with several it is the one called `docs`, and
 //! where none is, the first by name ([`chosen`]). `library:<project>/<name>` is the resource's address of the same
-//! library (`resources::Address::Library`). The client reads a link so too (`ui/src/pagelinks.ts`), case for case
-//! with the table both read (`ui/src/librarylinkcases.json`).
+//! library (`resources::Address::Library`). The client reads a link so too (the classic client's `src/pagelinks.ts`), case for case
+//! with the table both read (`crates/kernel/tests/cases/librarylinkcases.json`).
 //!
 //! **A library placed among the pages** is an entry of the tree that stands for the library: no copy of it, and no
 //! row of its own. The page it is under keeps it, in a list of its row the keeper of topics alone writes

@@ -240,3 +240,40 @@ async fn behind_a_real_wall_an_agent_that_may_commit_commits_its_own_work_and_mo
     }
     assert_eq!(git(&project, &["tag", "--list"]), "v1");
 }
+
+#[tokio::test]
+async fn an_agent_shown_its_repository_is_told_the_branch_and_commit_it_works_at_and_one_shown_none_is_told_neither()
+ {
+    let (walls, _) = stand_in();
+    let walled = Walled::holding(walls).await;
+    let project = walled.project();
+    let (lane, _) = with_a_lane(&project);
+    let in_lane = Some(".lanes/shop-1");
+    let told = || std::fs::read_to_string(walled.here.join("args")).unwrap();
+
+    // On its card's branch: the branch, the commit, and who commits, so that it need not ask git.
+    let tip = git(&lane, &["rev-parse", "--short", "HEAD"]);
+    walled.does("builder", "echo done", in_lane).await;
+    let about = told();
+    let on = format!("Where you work is on the branch `lane/shop-1`, at commit `{tip}`");
+    assert!(about.contains(&on), "{about}");
+    assert!(about.contains("what you change is committed for you when you have finished"), "{about}");
+
+    // On no branch: that it is on none, and the commit.
+    git(&lane, &["switch", "--quiet", "--detach"]);
+    git(&lane, &["commit", "--quiet", "--allow-empty", "-m", "loose"]);
+    let tip = git(&lane, &["rev-parse", "--short", "HEAD"]);
+    walled.does("builder", "echo done", in_lane).await;
+    let about = told();
+    assert!(about.contains(&format!("Where you work is on no branch, at commit `{tip}`")), "{about}");
+
+    // In the project's own folder, its own branch.
+    let own = git(&project, &["rev-parse", "--abbrev-ref", "HEAD"]);
+    walled.does("builder", "echo done", None).await;
+    assert!(told().contains(&format!("Where you work is on the branch `{own}`")), "{}", told());
+
+    // Shown no repository, it is told nothing of one.
+    may(&walled, "off").await;
+    walled.does("builder", "echo done", in_lane).await;
+    assert!(!told().contains("Where you work is on"), "{}", told());
+}

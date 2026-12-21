@@ -114,6 +114,17 @@ pub struct Meta {
     /// run, so nothing is asked then: what is done is said beforehand.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stops: Vec<Stop>,
+    /// What is done as the work of its project is stopped for a while
+    /// (decision 0048), in order and before what is in hand is ended, as
+    /// `stops` is written: it lets go of a machine, say. All that is done
+    /// so for a project is given ten seconds together; what is not done by
+    /// then is said and passed over, and the stopping goes on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub held: Vec<Stop>,
+    /// What is done as that work goes on again, once what was in hand has
+    /// been taken up.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goes_on: Vec<Stop>,
     /// It takes its settings changed where it is, as a text that says
     /// `on_update`: an apply over it with other settings brings what it
     /// keeps and its runs under way across, and nothing is asked then; what
@@ -275,6 +286,12 @@ pub struct Hears {
     /// come for so long.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub debounce: Option<String>,
+    /// A condition of its settings (`params.paused`), asked as it begins to
+    /// listen: where it holds, it takes nothing and its place among the
+    /// events stays where it is, so that applied again with it no longer
+    /// holding it is handed what was said meanwhile, in order (card 1637).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused: Option<String>,
 }
 
 /// An action asked on a timer, for what a behaviour hears by asking.

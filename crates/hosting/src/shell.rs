@@ -39,11 +39,18 @@ impl Shell {
             .arg("env", T::Object, "extra environment variables")
             .arg("clear_env", T::Bool, "start from an almost empty environment")
             .arg("ok_codes", T::List, "exit codes that count as success (default: just 0)")
+            .arg(
+                "stop_after",
+                T::String,
+                "how long it may run, as `20m`: past that it is stopped, and fails saying so (`stopped`) with what it \
+                 had printed",
+            )
             .capability("shell")
             .output("code", "the exit code")
             .output("stdout", "the last lines of standard output")
             .output("stderr", "the last lines of standard error")
-            .output("duration_ms", "how long it ran");
+            .output("duration_ms", "how long it ran")
+            .output("stopped", "where it ran past `stop_after` and was stopped: that time, as it was said");
         Self { spec, hosting }
     }
 }
@@ -75,6 +82,11 @@ impl Action for Shell {
     }
 
     fn resume(&self, cx: ActionCx, args: Fields, saved: Value) -> BoxFut<'static, ActionResult> {
+        // Ended as its project's work was held: run again from its start, now that that goes on.
+        if crate::holding::was_cut(&saved) {
+            cx.log('s', "its project's work was stopped while this ran: run again from its start");
+            return self.run(cx, args);
+        }
         let hosting = self.hosting.clone();
         Box::pin(async move {
             let (_, _use) = cx.workdir_in_use("shell").await;
@@ -164,6 +176,24 @@ pub(crate) fn launch_from(
 async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -> ActionResult {
     let watch = hosting.watch();
     let started = cx.clock().now_ms();
+    // How long it may run: a limit of the command's own, unlike a step's `timeout`, so that what it printed until it
+    // was stopped is kept, and that it was stopped for its time is said apart from how any other failure ended.
+    let stop_after =
+        args.get("stop_after").and_then(Value::as_str).map(str::trim).filter(|said| !said.is_empty());
+    let limit = match stop_after {
+        Some(said) => Some(
+            kernel::duration::parse(said).map_err(|why| ActionError::new(format!("`stop_after`: {why}")))?,
+        ),
+        None => None,
+    };
+    let clock = cx.clock().clone();
+    let over = async move {
+        match limit {
+            Some(millis) => clock.sleep(Duration::from_millis(millis)).await,
+            None => std::future::pending().await,
+        }
+    };
+    tokio::pin!(over);
     let mut guard = KillOnDrop::new(proc.pid, cx.engine().clone());
     let mut tails = [Tail::new(&proc.out, 'o'), Tail::new(&proc.err, 'e')];
     let mut kept: [VecDeque<String>; 2] = [VecDeque::new(), VecDeque::new()];
@@ -193,6 +223,19 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
                 guard.disarm();
                 proc.clean();
                 return Err(ActionError::cancelled());
+            }
+            () = &mut over => {
+                proc.stop(Duration::from_secs(2)).await;
+                relay(&mut tails, true);
+                guard.disarm();
+                proc.clean();
+                let said = stop_after.unwrap_or_default();
+                let text = |lines: &VecDeque<String>| lines.iter().cloned().collect::<Vec<_>>().join("\n");
+                let duration_ms = cx.clock().now_ms() - started;
+                return Err(ActionError::new(format!("ran past {said} and was stopped")).with_data(json!({
+                    "code": null, "stopped": said, "stdout": text(&kept[0]), "stderr": text(&kept[1]),
+                    "duration_ms": duration_ms,
+                })));
             }
         }
     };

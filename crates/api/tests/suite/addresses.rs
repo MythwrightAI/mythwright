@@ -22,7 +22,7 @@ async fn every_address_the_client_makes_is_its_page_and_none_of_the_daemons_own_
     let (rig, client) = rig_with_client("one").await;
     std::fs::create_dir_all(client.join("lib")).unwrap();
     std::fs::write(client.join("lib/chart.js"), "/* draws charts */").unwrap();
-    // One of each the grammar makes (`addressOf` in `ui/src/tab.ts`), a document and a file with a dot in their
+    // One of each the grammar makes (`addressOf` in the classic client's `src/tab.ts`), a document and a file with a dot in their
     // last name among them, and an address written before addresses were paths.
     for path in [
         "/shop",

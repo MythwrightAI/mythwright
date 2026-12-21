@@ -71,7 +71,8 @@ async fn set(
     Ok(Json(json!({ "pipeline": pipeline, "said": said })))
 }
 
-/// `{ "on": true }` to switch it on, `false` to pause it.
+/// `{ "on": true }` to switch it on, `false` to pause it. Turned on after a pause longer than the factory keeps what
+/// was said, the answer says its rows of that time are possibly incomplete (`incomplete`).
 async fn switch(
     State(app): State<App>,
     Auth(who): Auth,
@@ -79,7 +80,12 @@ async fn switch(
     body: Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let now = body.get("on").and_then(Value::as_bool).unwrap_or(true);
-    Ok(Json(json!({ "pipeline": door(&app).switch(&at.0.0, &at.0.1, now, &who).await? })))
+    let (pipeline, incomplete) = door(&app).switched(&at.0.0, &at.0.1, now, &who).await?;
+    let mut answer = json!({ "pipeline": pipeline });
+    if let Some(said) = incomplete {
+        answer["incomplete"] = json!(said);
+    }
+    Ok(Json(answer))
 }
 
 async fn remove(

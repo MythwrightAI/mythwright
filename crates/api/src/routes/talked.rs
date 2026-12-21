@@ -51,10 +51,14 @@ async fn talked(
 struct Whole {
     #[serde(default)]
     whole: bool,
+    #[serde(default)]
+    named: bool,
 }
 
 /// What the card's work changed on its branch: its commits, git's summary,
-/// and with `whole` the change itself.
+/// and with `whole` the change itself. With `named`, the commits of what its
+/// project's folder is on whose words name it too, for a card whose branch
+/// is gone or that never had one.
 async fn diff(
     State(app): State<App>,
     Auth(who): Auth,
@@ -66,18 +70,26 @@ async fn diff(
     let card = app.studio.board.get(&id).await?;
     app.studio.collections.get(&card.project, studio::board::BOARD).await?.may_read(&who)?;
     let dir = app.studio.projects.dir_of(&card.project);
-    let worked = match dir {
-        Some(dir) => places::worked::worked(&dir, &card.id, asked.whole).await?,
+    let worked = match &dir {
+        Some(dir) => places::worked::worked(dir, &card.id, asked.whole).await?,
         None => None,
     };
-    Ok(Json(match worked {
+    let named = match &dir {
+        Some(dir) if asked.named => json!(places::noted::naming(dir, &card.id).await),
+        _ => Value::Null,
+    };
+    let mut answer = match worked {
         Some(worked) => json!({ "card": id, "worked": worked }),
         None => json!({
             "card": id,
             "worked": null,
             "said": format!("`{id}` has no branch of its own in its project's repository: nothing has been worked on it apart"),
         }),
-    }))
+    };
+    if !named.is_null() {
+        answer["named"] = named;
+    }
+    Ok(Json(answer))
 }
 
 #[derive(serde::Deserialize)]

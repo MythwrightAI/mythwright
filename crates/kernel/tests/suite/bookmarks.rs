@@ -1,4 +1,4 @@
-//! A page's bookmarks as plain text, held to the cases the client reads too (`ui/src/bookmarkcases.json`), and what a
+//! A page's bookmarks as plain text, held to the cases the client reads too (`crates/kernel/tests/cases/bookmarkcases.json`), and what a
 //! fetched page says of itself.
 
 use kernel::bookmarks::{self, Read};
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 #[test]
 fn which_paragraph_is_a_bookmark_is_read_as_the_client_reads_it() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/bookmarkcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/bookmarkcases.json");
     let cases: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     for case in cases["held"].as_array().unwrap() {
         let found: Vec<Value> = bookmarks::held(case["body"].as_str().unwrap())
@@ -19,7 +19,7 @@ fn which_paragraph_is_a_bookmark_is_read_as_the_client_reads_it() {
 
 /// The cases the client reads too.
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/bookmarkcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/bookmarkcases.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

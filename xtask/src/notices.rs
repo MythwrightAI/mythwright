@@ -12,9 +12,11 @@
 //!   programs are built from for the three systems and the licence text
 //!   each carries, held to the licences `about.toml` accepts, and writes
 //!   them as records (`about.hbs`);
-//! - the client's half from the client's own build, asked which packages
-//!   are in what it serves (`node build.mjs --notices`), as the same
-//!   records.
+//! - the client's half from the build of the client beside the repository
+//!   (`<id>-client`, which a package carries where it is there; the product
+//!   ships none), or of the one `--client DIR` names (the classic client,
+//!   while it is still used), asked which packages are in what it serves
+//!   (`node build.mjs --notices`), as the same records.
 //!
 //! This reads the records, puts them in an order that is the same on any
 //! machine and lays the file out. It says at its head what it was made
@@ -353,6 +355,8 @@ pub struct Named {
     pub said: Vec<String>,
     /// How long the text it is under is.
     pub text: usize,
+    /// Where it is kept, as its line says after its version: nothing for one that says nowhere.
+    pub place: String,
 }
 
 /// What the file holds, read back out of it.
@@ -448,10 +452,12 @@ pub fn read(file: &str) -> Read {
         } else if let (Some(licence), Some(rest)) = (&licence, line.strip_prefix("- `")) {
             let (name, after) = rest.split_once('`').unwrap_or((rest, ""));
             let version = after.split_whitespace().next().unwrap_or_default().trim_end_matches(',');
+            let place = after.split_once(", ").map_or("", |(_, place)| place.trim());
             named.push(Named {
                 name: name.to_string(),
                 version: version.to_string(),
                 licence: licence.clone(),
+                place: place.to_string(),
                 ..Named::default()
             });
             waiting += 1;
@@ -646,15 +652,17 @@ pub fn installed(lock: &str) -> BTreeSet<(String, String)> {
 }
 
 /// The packages the file names that the client's lock does not hold at
-/// that version.
+/// that version. One that says nowhere it is kept was not fetched by npm
+/// (a pinned copy of a repository the client builds from, as moon glass
+/// is), so no lock holds it, and it is held to none.
 pub fn not_installed(read: &Read, lock: &str) -> Vec<String> {
     let installed = installed(lock);
-    let named = read.packages.iter();
+    let named = read.packages.iter().filter(|one| !one.place.is_empty());
     named
         .filter(|one| !installed.contains(&(one.name.clone(), one.version.clone())))
         .map(|one| {
             format!(
-                "{FILE}: it names the client's package `{}` {}, which `ui/package-lock.json` does not hold at \
+                "{FILE}: it names the client's package `{}` {}, which the client's `package-lock.json` does not hold at \
                  that version. Run `{COMMAND}` and commit what it writes",
                 one.name, one.version
             )
@@ -748,18 +756,20 @@ fn crates_half(top: &Path, there: &Read, now: &[(String, String)]) -> Result<Str
 
 /// The client's half, made by the client's own build, which says which
 /// packages are in what it serves.
-fn packages_half(top: &Path) -> Result<String, String> {
-    let ui = top.join("ui");
+fn packages_half(top: &Path, ui: &Path) -> Result<String, String> {
     if !ui.join("node_modules").is_dir() {
         return Err(format!(
-            "the client's packages are not here, and their notices are read from them: run `npm install` in \
-             ui/, then `{COMMAND}` again"
+            "the client's packages are not here, and their notices are read from them: run `npm ci` in {}, \
+             then `{COMMAND}` again",
+            ui.display()
         ));
     }
     println!("  node build.mjs --notices");
     let output = Command::new(tools::here("node"))
         .args(["build.mjs", "--notices"])
-        .current_dir(&ui)
+        .current_dir(ui)
+        // The client reads what it is held to (`about.toml`, the packages) from the checkout it is told.
+        .env("PRODUCT_CHECKOUT", top)
         .output()
         .map_err(|err| format!("could not run `node`: {err}"))?;
     if !output.status.success() {
@@ -776,6 +786,18 @@ fn packages_half(top: &Path) -> Result<String, String> {
          the client is not here.\n\n{}",
         half(&groups, Of::Packages)
     ))
+}
+
+/// The client's repository, beside this one: `<id>-client`, by the id `brand.toml` says, as an install takes it.
+pub fn client(top: &Path) -> std::path::PathBuf {
+    let brand = std::fs::read_to_string(top.join("brand.toml")).unwrap_or_default();
+    let id = brand
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find(|(key, _)| key.trim() == "id")
+        .map(|(_, value)| value.trim().trim_matches('"').to_string())
+        .unwrap_or_default();
+    top.parent().unwrap_or(top).join(format!("{id}-client"))
 }
 
 /// What is there now for a notices file to be made from and held to.
@@ -816,24 +838,39 @@ pub fn held(top: &Path) -> Result<Vec<String>, String> {
     let mut problems = stale(&read, &marks);
     problems.extend(amiss(&read, &own));
     problems.extend(not_locked(&read, &reached));
-    if let Ok(lock) = std::fs::read_to_string(top.join("ui/package-lock.json")) {
+    if let Ok(lock) = std::fs::read_to_string(client(top).join("package-lock.json")) {
         problems.extend(not_installed(&read, &lock));
     }
     Ok(problems)
 }
 
-/// `cargo xtask notices [--check]`: makes the file, or with `--check`
-/// says whether the one that is there is what would be made.
+/// `cargo xtask notices [--check] [--client DIR]`: makes the file, or with
+/// `--check` says whether the one that is there is what would be made; the
+/// client's half from the client beside the repository, or the one named.
 pub fn run(top: &Path, args: &[String]) -> Result<(), String> {
     let check = args.iter().any(|arg| arg == "--check");
-    if let Some(other) = args.iter().find(|arg| *arg != "--check") {
-        return Err(format!("`{other}` is nothing `{COMMAND}` takes: it takes `--check`, or nothing"));
+    let mut ui = client(top);
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--check" => {}
+            "--client" => {
+                ui = rest.next().map(std::path::PathBuf::from).ok_or(
+                    "`--client` names the client's folder: `--client DIR`, as `cargo xtask install` takes it",
+                )?;
+            }
+            other => {
+                return Err(format!(
+                    "`{other}` is nothing `{COMMAND}` takes: it takes `--check` and `--client DIR`, or nothing"
+                ));
+            }
+        }
     }
     let Now { marks, reached, own } = now(top)?;
     let before = std::fs::read_to_string(top.join(FILE)).unwrap_or_default();
     println!("making {FILE}");
     let crates = crates_half(top, &read(&before), &marks)?;
-    let packages = packages_half(top)?;
+    let packages = packages_half(top, &ui)?;
     let made = whole(&marks, &crates, &packages, &brought::part(top)?);
     // Nothing is written that the test of it would then refuse.
     let read = read(&made);

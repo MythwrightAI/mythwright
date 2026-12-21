@@ -105,12 +105,14 @@ async fn help_json_names_every_topic_the_help_answers_and_each_answers() {
         "help_queue.rs",
         "help_templates.rs",
         "help_trash.rs",
+        "help_storage.rs",
         "help_channels.rs",
         "help_notices.rs",
         "help_measured.rs",
         "help_members.rs",
         "help_desktop.rs",
         "help_stopping.rs",
+        "help_factory.rs",
     ] {
         let text = std::fs::read_to_string(repo().join("crates/manual/src").join(file)).unwrap();
         let topic = &text[text.find("pub fn topic(").unwrap()..];
@@ -461,6 +463,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("agent", "invite"),
     ("agent", "stop"),
     ("api", "run"),
+    // A request saved (`api save`), as the client's API page saves one, beside a message saved (`save`).
+    ("api", "save"),
     ("apply", "fleet"),
     ("board", "approve"),
     ("board", "give"),
@@ -469,6 +473,12 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
     ("project", "workspace"),
     ("board", "history"),
+    // What the factory's bot did lately (`bots history`), beside everything's history (`history`).
+    ("bots", "history"),
+    // How long the Trash keeps things, read among the factory's settings (`factory trash`), beside the Trash itself.
+    ("factory", "trash"),
+    // A file at the tip of a card's branch (`board file`), as its review shows it, beside a project's files (`file`).
+    ("board", "file"),
     ("channel", "docs"),
     // A channel's invitations (`channel invite`, card 278), beside an invitation to register (`invite`).
     ("channel", "invite"),
@@ -481,7 +491,13 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("design", "history"),
     ("device", "invite"),
     ("file", "read"),
+    // A window of a file of a folder of this machine (`folders read`), as a project's file is read (`file read`).
+    ("folders", "read"),
     ("fleet", "channel"),
+    // A project's HTML page and its site opened through a way in (`open page`, `open site`), beside the commands that
+    // make pages and serve a folder.
+    ("open", "page"),
+    ("open", "site"),
     // A form read (`form read shop form_…`), as `read` is a channel's.
     ("form", "read"),
     ("inbox", "read"),
@@ -494,6 +510,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("project", "tree"),
     // A resource type kept from its file or a table (`type save`), beside a message saved to come back to (`save`).
     ("type", "save"),
+    // A setup saved (`setup save`), as the dialog that adds a project saves one.
+    ("setup", "save"),
     ("settings", "apply"),
     ("settings", "follow"),
     ("site", "serve"),
@@ -504,6 +522,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("page", "decide"),
     // A theme offered to everybody (`theme offer`), as the client's Offer to everybody says it, beside a message's offer.
     ("theme", "offer"),
+    // A project's work stopped (`work stop`, decision 0048), beside a process stopped.
+    ("work", "stop"),
 ];
 
 #[tokio::test]

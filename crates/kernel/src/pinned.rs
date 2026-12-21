@@ -8,9 +8,9 @@
 //! the channel's (`talk::pins`, for everybody in it). Both say what they
 //! show the same way: a mapping of its `kind` and the few words that name
 //! one of that kind, checked here ([`checked`], case for case with the
-//! client's table, `ui/src/pinnedcases.json`), and known by one line of
+//! client's table, `crates/kernel/tests/cases/pinnedcases.json`), and known by one line of
 //! text ([`Pinned::key`]), which is what the client knows the same tab by
-//! (`tabKey` in `ui/src/tab.ts`, with a view after a `#`) and what the
+//! (`tabKey` in the classic client's `src/tab.ts`, with a view after a `#`) and what the
 //! command line says it as ([`Pinned::from_key`]).
 //!
 //! Nothing here says who may read what a tab shows: that is asked where

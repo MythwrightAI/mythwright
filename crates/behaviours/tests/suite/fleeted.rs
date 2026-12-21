@@ -147,14 +147,14 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "26", false),
+        ("std/board", "28", false),
         ("std/cards", "9", true),
-        ("std/fleet", "37", false),
+        ("std/fleet", "39", false),
         ("std/arrangement", "23", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "4", false),
+        ("std/project", "5", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -169,9 +169,15 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let attached: Vec<&str> = fleet.meta().uses.iter().map(|one| one.behaviour.as_str()).collect();
     assert_eq!(attached, ["std/told", "std/chain"]);
     // The versions before stay found, for what was applied under them.
-    for (name, version) in
-        [("std/fleet", "34"), ("std/fleet", "35"), ("std/fleet", "36"), ("std/arrangement", "22")]
-    {
+    for (name, version) in [
+        ("std/fleet", "34"),
+        ("std/fleet", "35"),
+        ("std/fleet", "36"),
+        ("std/fleet", "37"),
+        ("std/fleet", "38"),
+        ("std/project", "4"),
+        ("std/arrangement", "22"),
+    ] {
         assert_eq!(shipped.find(name, Some(version)).unwrap().meta().named(), format!("{name}@{version}"));
     }
 }
@@ -429,6 +435,47 @@ fn the_arrangement_brings_up_a_role_for_each_row_a_pool_and_a_stage_for_each_sta
     assert_eq!(played[10].1["blueprint"], "std/working");
     assert_eq!(played[10].1["as"], "working-shop-stages-1");
     assert_eq!(end["said"]["working"], json!(["worker"]));
+}
+
+#[test]
+fn a_fleets_first_rows_of_what_a_card_must_have_are_laid_once_and_are_no_reason_to_leave_its_gate_out() {
+    let asks = behaviours::tables::first_requires();
+    let rows = |of: &Value| {
+        let rows = of.as_array().unwrap().iter();
+        rows.map(|row| row["title"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>()
+    };
+    // What the fleet is handed, whether it was up before, how many rows `segments` has and which, and the rows laid.
+    let gate = json!({ "id": "shop-segments-1", "title": "Lint", "stage": "work" });
+    let cases = [
+        (json!({ "segments": asks }), false, 0, json!([]), vec!["Details"]),
+        (json!({ "segments": asks, "tests": "cargo test" }), false, 0, json!([]), vec!["Details", "Tests"]),
+        // Applied again, what was taken away is not laid again, and what is there stands.
+        (json!({ "segments": asks }), true, 0, json!([]), vec![]),
+        (json!({ "segments": asks }), false, 1, json!([gate]), vec![]),
+        // Naming its tests later, the gate is laid beside a row of no stage, and never over a stage's own.
+        (json!({ "segments": asks, "tests": "cargo test" }), true, 1, asks.clone(), vec!["Tests"]),
+        (json!({ "segments": asks, "tests": "cargo test" }), true, 1, json!([gate]), vec![]),
+    ];
+    for (over, seeded, records, there, laid) in cases {
+        let gives = [
+            ("check", json!({ "ok": true })),
+            ("segments", json!({ "records": records })),
+            ("laid", json!({ "rows": there })),
+        ];
+        let mut asked = asked("std/fleet", "", Value::Null).kept(json!({ "seeded": seeded }));
+        asked.over = over.clone();
+        let (played, _) = asked.played(&gives);
+        let given: Vec<String> = played
+            .iter()
+            .filter(|(key, with)| key.ends_with("rows.start") && with["collection"] == "segments")
+            .flat_map(|(_, with)| rows(&with["rows"]))
+            .collect();
+        assert_eq!(given, laid, "{over} over {there}");
+    }
+    // A project set up as the usual hands its fleet that row.
+    let usual = behaviours::project::rows();
+    let fleet = usual.as_array().unwrap().iter().find(|row| row["name"] == "fleet").unwrap();
+    assert_eq!(fleet["with"]["segments"], asks);
 }
 
 #[test]

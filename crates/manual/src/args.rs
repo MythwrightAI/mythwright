@@ -23,6 +23,13 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // The factory's settings of its counts: the folders a build makes, how long a count is fresh, the floor between
+    // two (`storage counting --built target,dist --fresh 60 --floor 60`).
+    "built",
+    "fresh",
+    "floor",
+    // A clock of twelve hours or of twenty-four (`clock --hours 24h`).
+    "hours",
     // The id a project is to have (`project rename --id`).
     "id",
     // How long a grant lasts and how many uses it holds (`grant give`), and the grant a post is made under (`post --grant`).
@@ -53,8 +60,10 @@ const TAKES_VALUE: &[&str] = &[
     // A table's history held to a span and a row (`table activity --until … --record …`).
     "until",
     "record",
-    // How many of a service's last lines are read (`services log --tail`).
+    // How many of a service's last lines are read (`services log --tail`), and where a window of a file of this
+    // machine ends (`folders read --upto`).
     "tail",
+    "upto",
     // What a project's telemetry is held to, and the signal of its captures (`telemetry set`, `telemetry captured`).
     "level",
     "written",
@@ -71,6 +80,12 @@ const TAKES_VALUE: &[&str] = &[
     "colours",
     "light",
     "looks",
+    // What a saved request of the API says (`api save … --method … --check … --sent-as …`); not `--as`, which every
+    // command takes.
+    "method",
+    "check",
+    "notes",
+    "sent-as",
     // The relation whose rows name a row (`record named <record> --table … --field …`).
     "table",
     "duplicate-of",
@@ -103,8 +118,10 @@ const TAKES_VALUE: &[&str] = &[
     "changes",
     // A visual being made, stopped with its agent's turn (`page visualise --stop`).
     "stop",
-    // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
+    // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`), and the node a
+    // comment is pinned on (`design pin --node`).
     "select",
+    "node",
     // The turn whose answer a designer's card is taken up from, and how many more it may be asked (`design recover`).
     "turn",
     "retries",

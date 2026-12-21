@@ -7,7 +7,16 @@
 //! here what 4 did and that besides. And 6 raced against 5: 6 is 5 that
 //! answers an agent's long list of choices under no heading (card 1480,
 //! played by `msglong.rs`), and is to do here, where no agent asks, what 5
-//! did.
+//! did. And 7 raced against 6: 7 is 6 that keeps a word it could not say
+//! in its channel as owed (`owedwords.rs` plays that), and is to do here,
+//! where every word can be said, what 6 did. And 8 raced against 7: 8 is 7
+//! that takes up what it owes a page at a time (`owedpages.rs` plays that),
+//! and is to do here, where it owes less than a page, what 7 did. And 9
+//! raced against 8: 9 is 8 whose factory's conductor gives a project whose
+//! conductor failed one again at once (`conductoragain.rs` plays that), and
+//! is to do here, where no conductor fails, what 8 did. And 10 raced against
+//! 9: 10 is 9 that has a project's gates checked (`std/ready`, played by
+//! `gated.rs`), and is to do here, where no row guards a column, what 9 did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -156,9 +165,48 @@ async fn version_five_does_what_version_four_did_and_keeps_its_places_runs_besid
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_eight_does_what_version_seven_did_where_it_owes_less_than_a_page() {
+    let seven = played("api-conducted-7", Some(behaviours::conducts::SEVENTH)).await;
+    let eight = played("api-conducted-8", Some(behaviours::conducts::EIGHTH)).await;
+    assert_eq!(seven["versions"], json!(["7", "7"]), "{seven}");
+    assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
+    let (mut seven, mut eight) = (seven, eight);
+    for each in [&mut seven, &mut eight] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(seven, eight, "7 came to {seven}, 8 to {eight}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_nine_does_what_version_eight_did_where_no_conductor_fails() {
+    let eight = played("api-conducted-8", Some(behaviours::conducts::EIGHTH)).await;
+    let nine = played("api-conducted-9", Some(behaviours::conducts::NINTH)).await;
+    assert_eq!(eight["versions"], json!(["8", "8"]), "{eight}");
+    assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
+    let (mut eight, mut nine) = (eight, nine);
+    for each in [&mut eight, &mut nine] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(eight, nine, "8 came to {eight}, 9 to {nine}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_seven_does_what_version_six_did_where_every_word_can_be_said() {
+    let six = played("api-conducted-6", Some(behaviours::conducts::SIXTH)).await;
+    let seven = played("api-conducted-7", Some(behaviours::conducts::SEVENTH)).await;
+    assert_eq!(six["versions"], json!(["6", "6"]), "{six}");
+    assert_eq!(seven["versions"], json!(["7", "7"]), "{seven}");
+    let (mut six, mut seven) = (six, seven);
+    for each in [&mut six, &mut seven] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(six, seven, "6 came to {six}, 7 to {seven}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_six_does_what_version_five_did_where_no_agent_asks() {
     let five = played("api-conducted-5", Some(behaviours::conducts::FIFTH)).await;
-    let six = played("api-conducted-6", None).await;
+    let six = played("api-conducted-6", Some(behaviours::conducts::SIXTH)).await;
     assert_eq!(five["versions"], json!(["5", "5"]), "{five}");
     assert_eq!(six["versions"], json!(["6", "6"]), "{six}");
     let (mut five, mut six) = (five, six);
@@ -166,4 +214,17 @@ async fn version_six_does_what_version_five_did_where_no_agent_asks() {
         each.as_object_mut().unwrap().remove("versions");
     }
     assert_eq!(five, six, "5 came to {five}, 6 to {six}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_ten_does_what_version_nine_did_where_no_row_guards_a_column() {
+    let nine = played("api-conducted-9", Some(behaviours::conducts::NINTH)).await;
+    let ten = played("api-conducted-10", None).await;
+    assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
+    assert_eq!(ten["versions"], json!(["10", "10"]), "{ten}");
+    let (mut nine, mut ten) = (nine, ten);
+    for each in [&mut nine, &mut ten] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(nine, ten, "9 came to {nine}, 10 to {ten}");
 }

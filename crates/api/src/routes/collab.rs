@@ -501,7 +501,7 @@ async fn item_add(
 /// What a change to a card says by name beside a card's own fields
 /// (`studio::models::CARD`): how it is moved, and the fields its board
 /// declared beyond a card's own, given together.
-const MOVING: &[&str] = &["before", "note", "fields", "within", "give"];
+const MOVING: &[&str] = &["before", "note", "fields", "within", "give", "sent_back"];
 
 /// What a card cost, by round: each time it was worked and looked over,
 /// the agents' turns of it, what they say they took, and what was
@@ -583,9 +583,11 @@ async fn item_change(
             .ok_or_else(|| {
                 Error::invalid("`give` is how many more rounds the card is given: a count, such as 1")
             })?;
-            app.studio.board.may_move(&id, status, &who).await?;
             // Why it is closed goes with the move to the last column, in its write (`typed::closing`).
-            Some((status, give, typed::closing::Closing::taken(&mut changes.more)))
+            let closing = typed::closing::Closing::taken(&mut changes.more);
+            let with = (Some(&closing), &changes, give);
+            app.studio.board.may_move(&id, status, &who, Some(&actor), with).await?;
+            Some((status, give, closing))
         }
         None => None,
     };
@@ -593,7 +595,9 @@ async fn item_change(
     if let Some((status, give, closing)) = moving {
         // What is said as it is moved goes with the move (`note`); moved with a key, it is the key that moved it.
         let (before, note, closing) = (text(&body, "before"), text(&body, "note"), Some(&closing));
-        let moving = studio::board::Moving { before, note, give, closing };
+        // Sent back with the client's Send back (`sent_back`), it is said so and not as a move.
+        let did = (body.get("sent_back") == Some(&json!(true))).then_some(kernel::worded::SENT_BACK);
+        let moving = studio::board::Moving { before, note, give, did, closing };
         item = app.studio.board.move_said(&id, status, moving, &who, &actor).await?;
     }
     Ok(Json(json!(app.studio.board.seen_one(item, &who).await?)))

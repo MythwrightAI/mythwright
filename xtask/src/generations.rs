@@ -1,7 +1,7 @@
 //! Which builds of the client an installed copy keeps.
 //!
-//! The same rule the client's build keeps `ui/dist` by
-//! (`ui/scripts/generations.ts`, whose figures a test holds these to): a
+//! The same rule the client's build keeps the classic client's `dist` by
+//! (the classic client's `scripts/generations.ts`, whose figures a test holds these to): a
 //! page left open on an installed client fetches parts of it days later,
 //! and the copy is installed again several times a day. So an install puts
 //! the new build beside the ones the copy served before, and takes away

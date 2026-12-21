@@ -10,7 +10,7 @@
 //! comes back to itself, and every value fits its type. The order things
 //! are looked at is fixed (names in the order of their letters), so the
 //! sentence is the same each time, and the same as the client's
-//! (`ui/src/designtokens.ts`), case for case (`ui/src/designcases.json`).
+//! (the classic client's `src/designtokens.ts`), case for case (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::{BTreeMap, BTreeSet};
 

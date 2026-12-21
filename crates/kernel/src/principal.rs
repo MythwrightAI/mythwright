@@ -64,6 +64,21 @@ pub const SCOPES: &[(&str, &str)] = &[
          Trash, from where it is given back as one. Held by this name alone: holding `projects` does not hold it",
     ),
     (
+        "projects:stop",
+        "stop the work of a project, or of every project, cutting what is at work or letting it finish, and change \
+         nothing else of it. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
+        "projects:start",
+        "start the work of a project, or of every project, again from where it was stopped, and change nothing else of \
+         it. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
+        "projects:quiet",
+        "turn a project's work down while an application is in use, and back on: fewer things at once, at a low \
+         priority, and no heavy work begun. Held by this name alone: holding `projects` does not hold it",
+    ),
+    (
         "files:write",
         "write, make, move and remove a project's files and folders, and nothing else of it: never its settings \
          files, its own blueprints, nor the application project's files, which take `projects:write`",
@@ -471,6 +486,15 @@ pub fn covers(held: &[String], scope: &str) -> bool {
 /// archived. Held by its name alone ([`BY_NAME_ONLY`]).
 pub const PROJECTS_REMOVE: &str = "projects:remove";
 
+/// Stopping a project's work (decision 0048).
+pub const PROJECTS_STOP: &str = "projects:stop";
+
+/// Starting a project's work again once it was stopped (decision 0048).
+pub const PROJECTS_START: &str = "projects:start";
+
+/// Turning a project's work down, and back on (decision 0048).
+pub const PROJECTS_QUIET: &str = "projects:quiet";
+
 /// Having fewer people asked: a project's mode away from Guided or to the agent deciding, a step's gate off, what it
 /// asks before cleared (decision 0047).
 pub const GATES_WRITE: &str = "gates:write";
@@ -478,7 +502,7 @@ pub const GATES_WRITE: &str = "gates:write";
 /// The scopes held only by their own name (or everything, `*`), never by holding their area: what an agent, which
 /// holds the area of projects unless its slot says otherwise ([`AGENT_SCOPES`]), is not to hold without being given
 /// it by name.
-pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE];
+pub const BY_NAME_ONLY: &[&str] = &[PROJECTS_REMOVE, PROJECTS_STOP, PROJECTS_START, PROJECTS_QUIET];
 
 /// What whoever reads what is published holds ([`Principal::public`]): nothing kept private.
 pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:read"];
@@ -486,6 +510,12 @@ pub const PUBLIC_SCOPES: &[&str] = &["projects:read", "records:read", "board:rea
 /// answer it under its message (card 1480), never to write in one but through its own action (`conductor.reply`).
 pub const CONDUCTOR_SCOPES: &[&str] =
     &["blueprints:run", "blueprints:read", "projects:read", "channels:read"];
+
+/// What the process a project's conductor runs to check a card that went past a gate holds beside a conductor's own
+/// ([`Principal::conductor_checking`]): reading the project's board and tables, and moving and commenting on a card,
+/// and saying a card is left for a person, never a command, a secret or a write of a table. Safety: it is the least
+/// the fallback needs to put a card back.
+pub const CHECKING_SCOPES: &[&str] = &["board:read", "board:write", "records:read", "emit:card.left"];
 
 impl Principal {
     pub fn system() -> Self {
@@ -520,6 +550,14 @@ impl Principal {
             // A project's opens its own project; the factory's, every one.
             opens: project.map_or(Opens::Every, Opens::project),
         }
+    }
+
+    /// A project's conductor as it checks a card that went past a gate of the project (`std/ready`, applied by the
+    /// conductor): the conductor, holding beside its own [`CHECKING_SCOPES`] and opening its project alone.
+    pub fn conductor_checking(project: &str) -> Self {
+        let mut it = Self::conductor(Some(project));
+        it.scopes.extend(CHECKING_SCOPES.iter().map(|scope| scope.to_string()));
+        it
     }
 
     /// Nobody in particular: whoever reads what is published (card 911), which only the publisher may read never reaches.

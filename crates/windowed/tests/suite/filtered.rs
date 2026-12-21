@@ -1,5 +1,5 @@
 //! A view's filter (`windowed::window::filter`), case for case with the
-//! client (`ui/src/filtercases.json`): what each condition shows, as a row
+//! client (`crates/windowed/tests/cases/filtercases.json`): what each condition shows, as a row
 //! in hand is checked and as the database checks it, the days a word comes
 //! to, and the day it is where the reader is.
 
@@ -8,7 +8,7 @@ use windowed::window::Column;
 use windowed::window::filter::{self, Condition, Reader};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/filtercases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/filtercases.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

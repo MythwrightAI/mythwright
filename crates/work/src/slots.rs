@@ -319,4 +319,11 @@ pub const SCHEMA: &[&str] = &[
     -- connected.
     ALTER TABLE slots ADD COLUMN grace INTEGER;
 ",
+    "
+    -- Whether a person themself asked for a turn, by what they said to its
+    -- agent, on a card or on a page (decision 0048): such a one
+    -- goes on while its project's work is stopped, and one that work asked
+    -- for waits. One from before says neither, and waits.
+    ALTER TABLE turns ADD COLUMN person INTEGER NOT NULL DEFAULT 0;
+",
 ];

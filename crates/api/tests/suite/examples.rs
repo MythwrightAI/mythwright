@@ -310,13 +310,12 @@ async fn two_ways_of_asking_are_compared_with_each_question_going_one_of_them() 
 #[test]
 fn every_example_that_ships_is_run_by_a_test_or_a_check() {
     let repo = repo();
-    // Whatever runs something here: each crate's tests, the client's
-    // checks, and the tests of an example that is a program.
+    // Whatever runs something here: each crate's tests and the tests of
+    // an example that is a program.
     let mut runs = String::new();
     for entry in std::fs::read_dir(repo.join("crates")).unwrap().flatten() {
         read_all(&entry.path().join("tests"), &mut runs);
     }
-    read_all(&repo.join("ui/scripts"), &mut runs);
     for entry in std::fs::read_dir(repo.join("examples")).unwrap().flatten() {
         read_all(&entry.path().join("tests"), &mut runs);
     }

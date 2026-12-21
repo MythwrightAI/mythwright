@@ -29,7 +29,7 @@ pub const NAME: &str = "std/lane-round";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "One round of a card where it is worked: each thing its stage does with it, one after another.";
-pub const VERSION: &str = "17";
+pub const VERSION: &str = "18";
 
 pub fn behaviour() -> Stands {
     let (text, int, flag) = (
@@ -122,7 +122,16 @@ pub fn behaviour() -> Stands {
         ("of", "table", Some(json!({})), "Which of those rows are this round's list."),
         ("at", "list", list(), "Where in the list the card was when its agent asked."),
     ]);
-    let does = ["board.get", "board.move", "board.update", "work.held", "segments.next", "channel.post"];
+    let does = [
+        "board.get",
+        "board.move",
+        "board.update",
+        "work.held",
+        "segments.next",
+        "channel.post",
+        "place.changed",
+        "place.head",
+    ];
     let mut meta = meta(
         NAME,
         VERSION,
@@ -138,12 +147,16 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// The same under the version before whatever asks for a round could say
-/// what its agent ends with itself (16): asked for under it, it is as now.
-pub fn was() -> Stands {
-    let mut was = behaviour();
-    was.meta.version = "16".into();
-    was
+/// The same under the versions before whatever asks for a round could say
+/// what its agent ends with itself (16), and before it said, as it hands its
+/// card on, the stage whose list it went through (17, which its stage's
+/// guards let by): asked for under either, it is as now.
+pub fn was() -> [Stands; 2] {
+    ["16", "17"].map(|version| {
+        let mut was = behaviour();
+        was.meta.version = version.into();
+        was
+    })
 }
 
 /// What is next for `view`.
@@ -249,7 +262,19 @@ fn round(steps: &mut Steps) -> Option<Value> {
         if now.ok {
             let mine = steps.must("mine", "work.held", held(&now))?;
             if mine.at("/came").as_str() == Some("mine") {
-                steps.must("review", "board.move", json!({ "id": item, "to": steps.text("to") }))?;
+                // It went through its stage's list to its end: said, so that the stage's guards let it by, with the
+                // commit its work is at where a row of its stage guards a column, for what checks that what
+                // passed is what went on (`std/ready`).
+                let listed = steps.about("of").get("stage").cloned().unwrap_or(Value::Null);
+                let mut moved = json!({ "id": item, "to": steps.text("to"), "listed": listed });
+                if guarded(&steps.about("segments"), &listed) {
+                    let place =
+                        steps.step("where-on", "place.changed", json!({ "item": item, "stat": false }))?;
+                    let dir = place.text_or("/dir", "");
+                    let head = steps.step("commit-on", "place.head", json!({ "item": item, "dir": dir }))?;
+                    moved["commit"] = json!(head.text_or("/commit", ""));
+                }
+                steps.must("review", "board.move", moved)?;
             }
         }
     }
@@ -266,6 +291,13 @@ fn round(steps: &mut Steps) -> Option<Value> {
     let mut gave = said(&last);
     gave["posts"] = json!(if posted { "turn".to_string() } else { posts });
     Some(gave)
+}
+
+/// Whether a row of the stage `stage` guards a column (its `guards` says one).
+fn guarded(rows: &Value, stage: &Value) -> bool {
+    rows.as_array().into_iter().flatten().any(|row| {
+        &row["stage"] == stage && row["guards"].as_str().is_some_and(|column| !column.trim().is_empty())
+    })
 }
 
 /// Calls the thing `answer` says is next for the card, under the name the

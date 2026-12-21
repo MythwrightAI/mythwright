@@ -221,7 +221,7 @@ pub fn segments(project: &Value) -> Value {
             "title": { "type": "text", "required": true },
             "stage": { "type": "text" },
             "order": { "type": "number" },
-            "does": { "type": "text", "suggests": ["std/run"] },
+            "does": { "type": "text", "suggests": ["std/run", "std/tests"] },
             "role": { "type": "text" },
             "picks": { "type": "choice", "of": PICKS },
             "seats": { "type": "number" },
@@ -234,6 +234,10 @@ pub fn segments(project: &Value) -> Value {
             "with": { "type": "list", "takes": ["shell", "secrets:use"], "stands": true },
             "record_to": { "type": "text", "takes": "shell", "stands": true, "suggests": ["test-runs"] },
             "warn_after": { "type": "text", "suggests": ["20m"] },
+            // How long the command may run before it is stopped, and how many cards run it at once (a pool's
+            // places), for a gate that runs the project's tests (`std/tests`).
+            "stop_after": { "type": "text", "suggests": ["1h"] },
+            "at_once": { "type": "number", "least": 0 },
             // How many characters of the end of what a failing command
             // printed its card goes back with, and how many times at most
             // its turn is given again for being nearly done.
@@ -242,6 +246,25 @@ pub fn segments(project: &Value) -> Value {
             "item": { "type": "text" },
             "labelled": { "type": "text" },
             "part_of": { "type": "text" },
+            // A row that is a gate guards a column (`typed::guards`): a card is taken from before it to it or past
+            // it only by its stage's list gone through to its end, by whoever `who` names, or closed for a reason
+            // `closes` names; `because` is said with it, and `refused` is what a move it holds is told. Each is the
+            // row's to say: nothing names a column.
+            "guards": { "type": "text" },
+            "who": { "type": "list" },
+            "closes": { "type": "list" },
+            "because": { "type": "text" },
+            "refused": { "type": "text" },
+            // What a card must have written on it to come into that column, whoever moves it: its fields, each by its
+            // name, with the least number of characters after a colon where there is one. A row that says this, and no
+            // stage and nobody in `who`, refuses nothing else.
+            "requires": { "type": "list" },
+            // Turned on, what a card is refused for is told to whoever moved it and kept from its comments.
+            "unsaid": { "type": "flag" },
+            // What the project's conductor runs to check a card that went past it, as itself, and where such a
+            // card is put back (`std/ready`): naming a blueprint to run takes applying any.
+            "ready": { "type": "text", "takes": "blueprints:run", "suggests": ["std/ready"] },
+            "back_to": { "type": "text" },
         },
         "views": { "segments": { "kind": "table" } },
         "history": history(true),
@@ -300,6 +323,46 @@ pub fn first_stages() -> Value {
             "fail": "doing", "rounds": 2, "merge": true, "in_flight": "finish",
         },
     ])
+}
+
+/// The gate a fleet lays in where its project names a test command (`tests` of `std/fleet`): the project's tests
+/// run where cards are worked once the work is kept (`std/tests` at 25, between keeping at 20 and sending at 30), and
+/// nothing goes on to `review` unless they passed, kept in `test-runs`. A failing card goes back to whoever worked it
+/// (the owner's default, 2026-12-15: "tests must be passing", with the output), twice at most, then is left for a
+/// person; closing it as not planned or a duplicate passes. Every cell a setting: the fleet's `gate` stands in for
+/// all of it.
+pub fn first_gate() -> Value {
+    json!([
+        {
+            "title": "Tests", "stage": "work", "order": 25, "does": "std/tests", "guards": "review",
+            "closes": ["not-planned", "duplicate"], "record_to": "test-runs", "rounds": 2, "stop_after": "1h",
+            "at_once": 1,
+        },
+    ])
+}
+
+/// What a card must have before it is ready to be worked, in a project set up as the usual: its details. Nobody is
+/// told what a card with none asks for, so one was worked, and sent to be looked over, with nothing to look it over
+/// by. Closing one as not planned or a duplicate asks for none. Every cell a setting, as any row's.
+pub fn first_requires() -> Value {
+    json!([
+        {
+            "title": "Details", "guards": "ready", "requires": ["body"], "closes": ["not-planned", "duplicate"],
+            "because": "whoever works it goes by what it says",
+        },
+    ])
+}
+
+/// `rows` of a gate, each that says no command given `command`: the project's test command, said once.
+pub fn gated(rows: &Value, command: &str) -> Value {
+    let mut rows = rows.as_array().cloned().unwrap_or_default();
+    for row in &mut rows {
+        let said = row.get("command").and_then(Value::as_str).is_some_and(|said| !said.trim().is_empty());
+        if let (false, Some(cells)) = (said, row.as_object_mut()) {
+            cells.insert("command".into(), json!(command.trim()));
+        }
+    }
+    Value::Array(rows)
 }
 
 /// A table a behaviour that ships declares, as [`declared`] lists it.

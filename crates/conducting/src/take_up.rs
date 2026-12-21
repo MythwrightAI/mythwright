@@ -64,7 +64,7 @@ pub async fn take_up(
     }
     // And what keeps each place's runs, applied again as what it is applied with changes.
     let runs_kept = crate::kept::follow(conducting.clone(), engine.clone(), journal.clone(), after.clone());
-    let answered = crate::answer::follow(conducting.clone(), journal.clone(), after);
+    let answered = crate::answer::follow(conducting.clone(), engine.clone(), journal.clone(), after);
     let kept = tokio::spawn(async move {
         tokio::join!(answered, runs_kept);
     });

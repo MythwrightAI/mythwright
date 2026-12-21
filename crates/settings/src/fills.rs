@@ -22,6 +22,7 @@ use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 
+pub mod incomplete;
 mod rounds;
 mod shown;
 pub mod telemetried;
@@ -261,7 +262,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         .idempotent()
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
-    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not); a retention pipeline's, when it keeps its table (`retained`, empty where it is paused)");
+    .output("contracts", "each: its row's id, its name, whether it runs or is paused (`paused`: what hears its event is kept, paused), the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not); a retention pipeline's, when it keeps its table (`retained`, empty where it is paused)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
@@ -290,7 +291,9 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 });
                 let says = if retained.is_some() { String::new() } else { says };
                 let runs = on(&row) && says.is_empty() && !once && retained.is_none();
-                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says });
+                // Paused, what hears its event is kept paused where it is, so that turned on it fills what it missed.
+                let paused = !on(&row) && says.is_empty() && !once && retained.is_none() && synced.is_none();
+                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "paused": paused, "topic": topic, "says": says });
                 if let Some(synced) = synced {
                     one["synced"] = json!(synced);
                 }
@@ -328,13 +331,32 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
                     .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
             let data = args.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
-            let mut shaped = contract::shape(&contract, &data);
+            let recorded = match contract.fields.iter().any(|field| !field.event.is_empty()) {
+                true => recorded(&cx).await?,
+                false => Map::new(),
+            };
+            let mut shaped = contract::shape_recorded(&contract, &data, &recorded);
             if let Some(project) = project {
                 kept_by_table(&studio, &project, &contract, &mut shaped, &by).await?;
             }
             Ok(json!(shaped))
         })
     });
+}
+
+/// What the daemon recorded of the event the round's run began with, by the parts a field may read of it
+/// (`contract::EVENT_PARTS`): read from the run, never from what the round was handed, so what an event carries cannot
+/// say who said it. Nothing where the step is asked outside a round.
+async fn recorded(cx: &runner::ActionCx) -> std::result::Result<Map<String, Value>, ActionError> {
+    let mut recorded = Map::new();
+    if cx.run().is_empty() {
+        return Ok(recorded);
+    }
+    let run = cx.engine().run(cx.run()).await?;
+    if let Some(actor) = run.event.pointer("/source/actor").filter(|actor| actor.is_string()) {
+        recorded.insert("actor".into(), actor.clone());
+    }
+    Ok(recorded)
 }
 
 /// The door to a project's pipelines that fill a table.
@@ -513,18 +535,70 @@ impl Fills {
     }
 
     /// Switches a pipeline on, or pauses it: nothing is filled by it while
-    /// it is paused, and what is said meanwhile is not filled after.
+    /// it is paused, and what is said meanwhile is filled once it is on
+    /// again, in order, so far as the journal still keeps it (card 1637).
     pub async fn switch(&self, project: &str, name: &str, now: bool, by: &Principal) -> Result<Record> {
+        Ok(self.switched(project, name, now, by).await?.0)
+    }
+
+    /// [`Fills::switch`], and where it is turned on after a pause longer than the journal keeps what was said, the
+    /// sentence that says its rows of that time are possibly incomplete ([`incomplete`]).
+    pub async fn switched(
+        &self,
+        project: &str,
+        name: &str,
+        now: bool,
+        by: &Principal,
+    ) -> Result<(Record, Option<String>)> {
         by.require("blueprints:run")?;
         let row = self.row(project, name, by).await?;
+        if now && !on(&row) {
+            self.may_fill_again(project, &row, by).await?;
+        }
+        // Worked out before it is on, as its place moves once it is; kept on its row in the write that turns it
+        // on, so it is said with the switch or not at all.
+        let told = match now && !on(&row) {
+            true => {
+                let of_events =
+                    contract_of(&row).is_ok_and(|one| one.source.kind == "event" && one.retain.is_none());
+                incomplete::missed(&self.engine, project, (&row.id, name), of_events).await
+            }
+            false => None,
+        };
+        by.require("records:write")?;
         let before = self.mark(project);
-        let written = self
-            .studio
-            .records
-            .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
-            .await?;
+        let fields = Map::from_iter([(ON.to_string(), json!(now))]);
+        let records = &self.studio.records;
+        let turn = self.studio.collections.changing(&row.id).await;
+        let written = match records.checked(&row.id, fields, by).await? {
+            studio::Checking::Same(record) => record,
+            studio::Checking::Change(checked) => {
+                let more = told.as_ref().map_or(Value::Null, |said| json!({ incomplete::SAID: said }));
+                records.write_also(*checked, by, None, (more, None)).await?
+            }
+        };
+        drop(turn);
         self.taken(project, before).await;
-        Ok(written)
+        Ok((written, told))
+    }
+
+    /// Refuses to turn on the pipeline of `row` while the table it fills was removed and is in the Trash: it could
+    /// not be made again under that name, and each round would fail and its event be filled by nothing. So it
+    /// stays paused, keeping its place, until the table is given back (it fills that one) or deleted for good (it
+    /// makes it again), and then fills what was said meanwhile.
+    async fn may_fill_again(&self, project: &str, row: &Record, by: &Principal) -> Result<()> {
+        let Ok(contract) = contract_of(row) else { return Ok(()) };
+        let table = kernel::text::slug(&contract.fills);
+        if self.studio.collections.find(project, &table).await?.is_some() {
+            return Ok(());
+        }
+        let journal = self.studio.collections.journal_of(project);
+        projects::trashed::not_trashed(&journal, project, &table, by).await.map_err(|why| {
+            Error::conflict(format!(
+                "\"{}\" stays paused, keeping its place, until the table it fills can be made again: {why}",
+                contract.name
+            ))
+        })
     }
 
     /// Takes a pipeline away, into the Trash: its table and rows stay.
@@ -776,9 +850,15 @@ impl Fills {
             true => rounds.first().map(|(run, _)| run.started),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
+        // An off switch can precede the end of the round holding the table.
+        let at_rest = match engine {
+            Some(one) if !on(row) && !file && retained.is_none() => self.engine.is_paused(&one.id).await,
+            _ => false,
+        };
         Ok(json!({
             "id": row.id,
             "name": title,
+            "at_rest": at_rest,
             "on": on(row),
             "runs": engine.is_some_and(|one| one.status.is_live()) && on(row),
             "instance": engine.map(|one| one.id.clone()),
@@ -798,6 +878,8 @@ impl Fills {
             "failed": failed,
             "rounds": latest,
             "next": next,
+            // The last time it came on after a pause longer than the journal keeps what was said.
+            "incomplete": incomplete::shown(&self.studio, &row.id).await,
         }))
     }
 

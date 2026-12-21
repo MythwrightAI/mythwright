@@ -507,7 +507,7 @@ mw record comment shop-docs:guides:install --on "the second step" --before "Then
 ```
 
 The page finds the words again by searching the text as it is now, in
-this order (`ui/src/anchors.ts`, with its cases):
+this order (the classic client's `src/anchors.ts`, with its cases):
 
 1. the words with their neighbours, under the same headings;
 2. the words alone, under the same headings;

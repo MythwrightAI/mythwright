@@ -210,7 +210,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     // the others is a row in ready that says it waits and what for, and a
     // name in the pool's list, in the order they became ready.
     let mut with_the_round = before.clone();
-    with_the_round.push(("std/lane-round@17".to_string(), format!("round-{first}")));
+    with_the_round.push(("std/lane-round@18".to_string(), format!("round-{first}")));
     with_the_round.push(("std/work@13".to_string(), format!("segment-{first}-1")));
     with_the_round.push(("std/turn@11".to_string(), format!("turn-{first}")));
     with_the_round.sort();
@@ -345,7 +345,7 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
     rig.send(&format!("/api/processes/{}/stop", of("std/cards@9")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/processes/{}/apply", of("std/board@26")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@28")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
@@ -720,7 +720,7 @@ async fn a_card_said_to_be_due_a_review_twice_has_one_review_and_its_reviewer_is
         due && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
-    let standing = crate::lanes::reviews_standing(&rig, &id, before).await;
+    let standing = crate::lanes::reviews_once_standing(&rig, &id, before).await;
     assert_eq!(standing.len(), 1, "one review of the card: {standing:?}");
 
     // Let go, its reviewer approves it, and was asked once.

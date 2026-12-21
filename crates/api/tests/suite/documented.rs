@@ -268,7 +268,7 @@ fn files_under(dir: &Path, endings: &[&str]) -> Vec<PathBuf> {
 /// One language (cards 900 and 940; the owner, 2026-12-04, by DDD): a project is a project wherever it is read. No
 /// page the program writes out of itself (its help, guides and every action's and event's page) calls one by the
 /// word people were once to read for it, and nor does any sentence of its own: every crate's source, the blueprints
-/// that ship and their words, and the packages. The client is held to the same by `ui/src/oneword.test.ts`.
+/// that ship and their words, and the packages. The client is held to the same by the classic client's `src/oneword.test.ts`.
 #[tokio::test]
 async fn nothing_the_program_writes_or_says_calls_a_project_by_another_word() {
     let rig = Rig::fresh().await;

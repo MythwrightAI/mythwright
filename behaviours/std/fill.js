@@ -29,10 +29,21 @@
 // Version 5 says how many of an event's items its contract's `[source]
 // where` passed over (`filtered`, card 1206): `fill.items` makes no row of
 // them. Where the contract says no `where`, a round is 4's.
+//
+// Version 6 is paused by its setting `paused` (card 1637): its keeper applies
+// it again with that setting as its pipeline is paused, rather than stopping
+// it, and while it is paused it takes nothing and keeps its place among the
+// events. Turned on again, it fills what was said meanwhile, in order, once
+// each, and goes on. Stopped and started again, 5 began where it was started.
+// It is carried over as it is applied again (`carried`): a round under way as
+// it is paused, or its topic changes, ends on what it began with, and its
+// handler goes over only then, from where it got to; the latest asking is the
+// one that stands. Had its steps run again, a round under way was cancelled
+// and its event filled by nobody (the analysts' A4).
 
 var meta = {
   name: "std/fill",
-  version: "5",
+  version: "6",
   labels: ["pipeline"],
   // Called by its pipeline's name (Build times), not by what runs it (card 901).
   process_name: "${params.pipeline}",
@@ -41,8 +52,9 @@ var meta = {
     { name: "project", kind: "text", sentence: "The project whose table it fills." },
     { name: "pipeline", kind: "text", sentence: "The pipeline, by its name: the row of the project's `fills` that holds its contract." },
     { name: "topic", kind: "text", sentence: "What it hears: the topic its contract's source names." },
+    { name: "paused", kind: "flag", default: false, sentence: "Whether its pipeline is paused: it fills nothing, and keeps its place among the events until it is not." },
   ],
-  hears: [{ name: "heard", on: "${params.topic}", outside: true }],
+  hears: [{ name: "heard", on: "${params.topic}", outside: true, paused: "params.paused" }],
   // Each event heard, step by step, as its process's page lays it out (card 904). Its own steps, which make the
   // table, are its housekeeping.
   steps: {
@@ -57,6 +69,8 @@ var meta = {
   },
   // One event at a time: two said at once for one key are one row.
   one_at_a_time: true,
+  // Applied again (paused, turned on, its topic changed), what it was doing ends first.
+  carried: true,
   does: ["fill.contract", "fill.shape", "fill.items", "collection.ensure", "rows.keyed", "record.add", "record.update"],
   holds: ["records", "projects", "board", "blueprints"],
   ends: ["filled"],

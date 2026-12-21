@@ -90,27 +90,8 @@ fn a_setting_the_behaviour_does_not_take_or_of_another_kind_is_said() {
 }
 
 #[test]
-fn the_themes_that_ship_are_said_as_the_client_says_them() {
-    let client =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/themes.ts")).unwrap();
+fn each_theme_that_ships_reads_as_its_own_colours() {
     for theme in shaped::themes::SHIPPED {
-        assert!(
-            client.contains(&format!(
-                "{{ id: '{}', name: '{}', says: '{}' }}",
-                theme.id, theme.name, theme.says
-            )),
-            "{}",
-            theme.id
-        );
-        for (at, list) in [("STARTS", theme.colours), ("LIGHTS", theme.light)] {
-            let colours: Vec<String> = shaped::themes::COLOURS
-                .iter()
-                .zip(list)
-                .map(|(name, colour)| format!("{name}: '{colour}'"))
-                .collect();
-            let said = format!("'{}': {{ {} }}", theme.id, colours.join(", "));
-            assert!(client.contains(&said), "{at} {said}");
-        }
         let read = shaped::themes::read(theme.id, &theme.text()).unwrap();
         assert_eq!(read["colours"], theme.colours(), "{}", theme.id);
         assert_eq!(read["stands_for"], theme.id);

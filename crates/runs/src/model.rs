@@ -42,6 +42,9 @@ pub struct Shape {
     /// Done after either, when the steps have ended.
     pub on_finish: Vec<Hook>,
     pub on_stop: Vec<Hook>,
+    /// Done as the work of its project is held, and as that goes on.
+    pub on_held: Vec<Hook>,
+    pub on_goes_on: Vec<Hook>,
     /// What a running instance does when it takes this text, in place of
     /// running the steps again. `None` for a text that does not say: its
     /// steps are run again. Written with nothing under it, there is
@@ -107,6 +110,8 @@ pub struct Step {
     /// (`again: true`), as the step's own word for what its action does
     /// not say of itself: that it is the same done twice.
     pub again: bool,
+    /// Let finish where its project's work is held meanwhile.
+    pub finish: bool,
     pub watch: Vec<Watch>,
     pub on_start: Vec<Hook>,
     /// Done when the step went well.
@@ -283,6 +288,10 @@ pub struct Trigger {
     /// others beside them. None where the handler handles one event at a
     /// time, whatever it is of.
     pub turn: Option<String>,
+    /// A condition of its instance's settings under which it takes nothing
+    /// and its place stays where it is (`params.paused`), asked as it begins
+    /// to listen: so it goes on from there once applied with it not holding.
+    pub paused: Option<String>,
     pub flow: Flow,
 }
 

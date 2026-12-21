@@ -1,5 +1,0 @@
-/* Under a message waiting for an agent: who has it and what it waits behind (`views/receipt.tsx`). Quiet, as what the factory says of it is. */
-.receipts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; }
-.receipt { display: inline-flex; align-items: center; gap: 6px; height: auto; padding: 0; font-size: calc(12px * var(--size)); color: var(--faint); text-decoration: none; }
-.receipt:hover { color: var(--dim); text-decoration: underline; }
-.receipt-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; flex: none; }

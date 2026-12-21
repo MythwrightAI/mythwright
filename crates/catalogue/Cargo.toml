@@ -1,0 +1,21 @@
+[package]
+name = "catalogue"
+description = "The command line's commands defined once for every door that says them: each form's words, the request it makes, how its answer is read, and whether a channel may say it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+# Its cases are in the talk suite, which says its forms in a channel, and the command line's, which says them in a
+# terminal: one more test binary for a few pure functions was not worth its build.
+test = false
+doctest = false
+
+[dependencies]
+brand = { workspace = true }
+serde_json = { workspace = true }

@@ -2,7 +2,7 @@
 //! which paragraph of a body is a sub-page's block, a block put in, moved
 //! or taken out, and what a save and another write that each changed the
 //! blocks come to together. The same table of cases is read by the client
-//! (`ui/src/heldcases.json`, `ui/src/pageblocks.ts`).
+//! (`crates/kernel/tests/cases/heldcases.json`, the classic client's `src/pageblocks.ts`).
 //!
 //! **A block** is a paragraph at the top level of the body that is nothing
 //! but a link to a page (`[words](topic:<id>)`) whose page is a sub-page of

@@ -755,7 +755,9 @@ fn decided(steps: &mut Steps) -> Option<()> {
             Value::Null => row(steps, "pass"),
             to => to.clone(),
         };
-        steps.must("onward", "board.move", json!({ "id": id, "to": to, "note": says }))?;
+        // It went through its list, before the review and after it: said, so that the stage's guards let it by.
+        let listed = row(steps, "title");
+        steps.must("onward", "board.move", json!({ "id": id, "to": to, "note": says, "listed": listed }))?;
         if comes.holds("/sent") {
             steps.must("forgotten", "drop", json!({ "from": "back", "by": "card", "is": id }))?;
         }

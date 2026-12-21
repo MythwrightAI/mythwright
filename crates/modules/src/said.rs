@@ -38,6 +38,8 @@ const FIELDS: &[&str] = &[
     "requires",
     "one_at_a_time",
     "stops",
+    "held",
+    "goes_on",
     "keeps_nothing",
     "env",
     "on_fail",
@@ -290,9 +292,25 @@ fn hears(value: &Value) -> Result<Value, String> {
         None | Some(Value::Null) => None,
         Some(poll) => Some(polled(&on, poll)?),
     };
+    // A condition of its settings under which it is paused, keeping its place (`params.paused`), read as it would be.
+    let paused = match value.get("paused") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(paused)) if !paused.trim().is_empty() => {
+            runs::holes::Cond::parse(paused).map_err(|unread| {
+                format!("what it hears of `{on}` is paused by `{paused}`, which cannot be read: {unread}")
+            })?;
+            Some(paused.clone())
+        }
+        Some(other) => {
+            return Err(format!(
+                "what it hears of `{on}` is paused by {other}, where that is a condition of its settings, as \
+                 `params.paused`"
+            ));
+        }
+    };
     Ok(json!({
         "on": on, "at": at, "where": held, "turn": turn, "scope": scope, "outside": outside, "name": name,
-        "poll": poll,
+        "poll": poll, "paused": paused,
     }))
 }
 
@@ -432,7 +450,7 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, requires, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description, \
+             cases, holds, requires, one_at_a_time, stops, held, goes_on, keeps_nothing, env, on_fail, takes_more, uses, description, \
              carried and labels"
         ));
     }
@@ -462,7 +480,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         .enumerate()
         .map(|(nth, one)| case(nth, one))
         .collect::<Result<Vec<_>, _>>()?;
-    let stops = list("stops", value.get("stops"))?.iter().map(stop).collect::<Result<Vec<_>, _>>()?;
+    let around = |field: &str| list(field, value.get(field))?.iter().map(stop).collect::<Result<Vec<_>, _>>();
+    let (stops, held, goes_on) = (around("stops")?, around("held")?, around("goes_on")?);
     let (does, optional) = actions(value.get("does"))?;
     let failing = list("on_fail", value.get("on_fail"))?
         .iter()
@@ -482,6 +501,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "requires": required(value.get("requires"))?,
         "one_at_a_time": value.get("one_at_a_time").and_then(Value::as_bool).unwrap_or(false),
         "stops": stops,
+        "held": held,
+        "goes_on": goes_on,
         "keeps_nothing": value.get("keeps_nothing").and_then(Value::as_bool).unwrap_or(false),
         "env": environment(value.get("env"))?,
         "on_fail": failing,

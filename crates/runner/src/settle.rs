@@ -429,7 +429,10 @@ impl Engine {
         let Some(info) = self.inner.store.process(&id).await? else {
             // Another conductor's: it is that one's to stop.
             return match self.elsewhere(&id).await {
-                Some(other) => other.stop_for_another(&id, why).await,
+                Some(other) => {
+                    let what = format!("stopping `{id}`");
+                    self.begins(other, &what).await?.stop_for_another(&id, why).await
+                }
                 None => Err(Error::not_found(format!("there is no instance `{id}`"))),
             };
         };
@@ -606,7 +609,11 @@ impl Engine {
         loop {
             // Stopped alone, this conductor ends no run: it is waited
             // for where the one started in its place has taken it up.
-            let now = self.up(self.clone()).await;
+            // So is one whose project's work is held.
+            let now = match self.stands() == crate::set::standing::HELD {
+                true => self.when_up().await,
+                false => self.up(self.clone()).await,
+            };
             if !Arc::ptr_eq(&now.inner, &self.inner) {
                 return Box::pin(now.wait_run(id)).await;
             }

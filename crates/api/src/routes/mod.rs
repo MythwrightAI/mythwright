@@ -83,6 +83,8 @@ mod setups;
 mod signins;
 pub(crate) mod spaced;
 mod spent;
+mod stopping;
+mod storage;
 mod talked;
 mod themes;
 mod together;
@@ -169,6 +171,7 @@ pub fn router(app: App) -> Router {
         .merge(forms::routes())
         .merge(across::routes())
         .merge(memory::routes())
+        .merge(stopping::routes())
         .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
@@ -180,6 +183,7 @@ pub fn router(app: App) -> Router {
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(spent::routes())
+        .merge(storage::routes())
         .merge(grouped::routes())
         .merge(members::routes())
         .merge(fleetheld::routes())
@@ -263,7 +267,11 @@ pub fn router(app: App) -> Router {
     // An old id of a project's that still answers is its id before any route is matched (`aliased`): a layer of the
     // router itself runs once a route is matched, too late to change what is asked.
     let aliased = middleware::from_fn_with_state(app, crate::aliased::layer);
-    Router::new().fallback_service(tower::Layer::layer(&aliased, routed))
+    // Outside all of it, since anything here may wait: what may change anything is done whole, whether or not whoever
+    // asked stays for the answer (`finished`).
+    Router::new()
+        .fallback_service(tower::Layer::layer(&aliased, routed))
+        .layer(middleware::from_fn(served::finished::layer))
 }
 
 /// An API route this daemon does not have.
@@ -398,6 +406,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // Which build of the client is being served; it changes without the
         // daemon restarting.
         "client_build": app.client.build(&app.journal).await,
+        // Whether it serves a client at all: the product ships none, and serves one put beside it (`served::client`).
+        "serves_client": app.client.dir().is_some(),
         "device": app.journal.device(),
         // What this factory's profile is called, for a client to say
         // where it is at all times; nothing for a factory with none.

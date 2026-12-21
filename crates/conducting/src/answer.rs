@@ -62,6 +62,14 @@ impl runner::Supervisors for Answer {
                  `{keeping}`: nobody else applies it. How long a project's runs are kept is its `runs` settings"
             ));
         }
+        // What checks a project's gates is its conductor's alone, under a key of its own (`ready`).
+        if top && key.starts_with(crate::ready::KEY) && !its_own {
+            return Some(format!(
+                "`{behaviour}` was not applied: keys beginning `{}` are kept for what each project's conductor checks \
+                 its gates with, which a gate's row names (`ready`). Apply it under another key",
+                crate::ready::KEY
+            ));
+        }
         match there {
             Some(there) if behaviour == kept && there != kept => {
                 return Some(format!(
@@ -173,7 +181,12 @@ async fn conductors(engine: &Engine, narrowed: ProcessFilter) -> Result<Vec<Proc
 /// each project is called, which its conductor is named after; and hands
 /// a project's conductor the factory's bot's place in its channels as it
 /// starts.
-pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, after: journal::Places) {
+pub async fn follow(
+    conducting: crate::Conducting,
+    engine: Engine,
+    journal: journal::Journal,
+    after: journal::Places,
+) {
     let (answer, speaker) = (&conducting.answer, &conducting.channels.speaker);
     let topics = "instance.started,instance.finished,instance.stopped,project.created,project.renamed,project.removed,\
                   memory.ended";
@@ -206,12 +219,15 @@ pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, af
                 }
             }
             ("instance.finished" | "instance.stopped", Some(id)) => {
-                // The factory's conductor failing while the daemon runs tells its owner's inbox, once.
+                // The factory's conductor failing while the daemon runs tells its owner's inbox, once, and whoever
+                // else its setting `told_also` names.
                 if event.topic == "instance.finished"
                     && event.data["status"] == "failed"
                     && answer.said(None).as_deref() == Some(id.as_str())
                 {
-                    let _ = rung(&conducting, &id).await;
+                    let also =
+                        engine.process(&id).await.ok().map(|row| told_also(&row.params)).unwrap_or_default();
+                    let _ = rung(&conducting, &id, also).await;
                 }
                 answer.ended(&id);
             }
@@ -241,13 +257,39 @@ async fn short_of_memory(conducting: &crate::Conducting, event: &kernel::Event) 
     conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }
 
+/// Who beside the factory's owner the factory's conductor, applied with `params`, says is told where it fails: its
+/// setting `told_also`, each `user:<id>` or `agent:<name>`; anything else is no one to tell.
+pub fn told_also(params: &kernel::Fields) -> Vec<String> {
+    let listed = params.get(behaviours::conducts::again::TOLD_ALSO).and_then(serde_json::Value::as_array);
+    let mut also: Vec<String> = listed
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|one| one.starts_with("user:") || one.starts_with("agent:"))
+        .map(str::to_string)
+        .collect();
+    also.sort();
+    also.dedup();
+    also
+}
+
 /// Tells the factory's owner's inbox, as a notice, of the factory's conductor `id`
-/// failing: once, whatever hears it again. The next factory's conductor
-/// tells it in their inbox as a told line.
-async fn rung(conducting: &crate::Conducting, id: &str) -> kernel::Result<()> {
-    let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
+/// failing, and each of `also`: once, whatever hears it again. The next factory's
+/// conductor tells it in their inbox as a told line.
+async fn rung(conducting: &crate::Conducting, id: &str, also: Vec<String>) -> kernel::Result<()> {
+    let owner = conducting.identity.owner().await?;
+    let mut to: Vec<String> = owner.into_iter().collect();
+    for one in also {
+        if !to.contains(&one) {
+            to.push(one);
+        }
+    }
+    if to.is_empty() {
+        return Ok(());
+    }
     let telling = talk::telling::Telling {
-        to: vec![owner],
+        to,
         says:
             "The factory's conductor failed: nothing looks after what is nobody's, nor gives a project its \
                conductor, until the daemon is started again."

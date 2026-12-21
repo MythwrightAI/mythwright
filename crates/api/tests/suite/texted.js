@@ -239,6 +239,7 @@ function next(view) {
       if (step.environment !== undefined) decision.with.environment = render(step.environment, scope);
     }
     if (step.timeout !== undefined) decision.timeout = render(step.timeout, scope);
+    if (step.retry !== undefined) decision.retry = step.retry;
     if (step.env !== undefined) decision.env = render(step.env, scope);
     if (step.device !== undefined) decision.device = render(step.device, scope);
     if (step.labels !== undefined) decision.labels = render(step.labels, scope);

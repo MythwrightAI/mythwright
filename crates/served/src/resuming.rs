@@ -22,7 +22,10 @@
 //! - `system.started` is emitted once it is done, before anything that
 //!   waited is let through.
 //!
-//! A start that fails part way answers what waited with why, and stops.
+//! A start that fails part way answers what waited with why, and stops:
+//! however it ends short of done, by an error at any step or by being
+//! dropped, what it holds is let go of as failed ([`Settling`]), and no
+//! write waits for ever on a start that is over.
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! what holds a request is handed what is being taken up, and `api`
@@ -62,6 +65,8 @@ pub struct Resuming {
     /// Once it is over: what it came to, an error where it failed.
     over: Mutex<Option<Result<(), String>>>,
     ended: AtomicBool,
+    /// Whether it came out well: only then is a write let through at once.
+    up: AtomicBool,
     told: tokio::sync::Notify,
     /// Where a test holds the start, told of each request held.
     held: OnceLock<Arc<Held>>,
@@ -101,14 +106,28 @@ impl Resuming {
 
     /// Says it is over, as it came out, and lets through what waited.
     pub fn ends(&self, came: Result<(), String>) {
+        let up = came.is_ok();
         *self.over.lock().expect("resuming lock") = Some(came);
+        self.up.store(up, Ordering::SeqCst);
         self.ended.store(true, Ordering::SeqCst);
         self.told.notify_waiters();
+    }
+
+    /// What settles everything held however the start ends ([`Settling`]):
+    /// made as the start begins to answer, and told it is up at its end.
+    pub fn settling(&self) -> Settling<'_> {
+        Settling { resuming: self, armed: true }
     }
 
     /// Whether it is over.
     pub fn is_over(&self) -> bool {
         self.ended.load(Ordering::SeqCst)
+    }
+
+    /// Whether it is over and came out well: what a write is let through at once by. One over and failed is not
+    /// up, and a write that comes to the door after it is refused as one held was.
+    pub fn is_up(&self) -> bool {
+        self.up.load(Ordering::SeqCst)
     }
 
     /// Waits until it is over, and says how it came out.
@@ -160,6 +179,33 @@ impl Resuming {
     }
 }
 
+/// Settles what a start holds however the start ends. Told it is up
+/// ([`Settling::up`]), it lets everything through; dropped before that,
+/// by an error at any step or by the start itself being dropped, it ends
+/// the start as failed, so that every write held at the door is answered
+/// so and does nothing, rather than waiting for a start that is over.
+pub struct Settling<'a> {
+    resuming: &'a Resuming,
+    armed: bool,
+}
+
+impl Settling<'_> {
+    /// The start is up: what waited is let through.
+    pub fn up(mut self) {
+        self.armed = false;
+        self.resuming.ends(Ok(()));
+    }
+}
+
+impl Drop for Settling<'_> {
+    fn drop(&mut self) {
+        // One that failed and said why has already said so.
+        if self.armed && !self.resuming.is_over() {
+            self.resuming.ends(Err("its start ended before it had taken up what it was doing".to_string()));
+        }
+    }
+}
+
 /// Whether a request may change something: anything but a read, and a
 /// read that would become something else.
 fn changes(request: &Request) -> bool {
@@ -170,13 +216,17 @@ fn changes(request: &Request) -> bool {
 /// Holds what may change anything until the daemon has taken up what it
 /// was doing (`resuming`); lets everything else through at once.
 pub async fn holds(resuming: &Resuming, request: Request, next: Next) -> Response {
-    if resuming.is_over() || !changes(&request) {
+    if resuming.is_up() || !changes(&request) {
         return next.run(request).await;
     }
     if let Some(held) = resuming.held.get() {
         held.waiting.add_permits(1);
     }
-    match resuming.over().await {
+    let over = resuming.over().await;
+    if let Some(held) = resuming.held.get() {
+        held.let_go.add_permits(1);
+    }
+    match over {
         Ok(()) => next.run(request).await,
         Err(why) => {
             let message = format!(
@@ -199,6 +249,10 @@ pub struct Held {
     go: tokio::sync::Notify,
     /// A permit for each request held until the start is over.
     waiting: tokio::sync::Semaphore,
+    /// A permit for each request held that the start's end let go of.
+    let_go: tokio::sync::Semaphore,
+    /// Why the start is to fail once it has taken up, where a test says it is to.
+    late: Mutex<Option<String>>,
 }
 
 impl Default for Held {
@@ -208,6 +262,8 @@ impl Default for Held {
             reached: tokio::sync::Notify::new(),
             go: tokio::sync::Notify::new(),
             waiting: tokio::sync::Semaphore::new(0),
+            let_go: tokio::sync::Semaphore::new(0),
+            late: Mutex::default(),
         }
     }
 }
@@ -216,6 +272,22 @@ impl Held {
     /// Waits until another request is held until the start is over.
     pub async fn holds_one(&self) {
         self.waiting.acquire().await.expect("never closed").forget();
+    }
+
+    /// Waits until a request held is let go of, as the start ends however it ends.
+    pub async fn lets_one_go(&self) {
+        self.let_go.acquire().await.expect("never closed").forget();
+    }
+
+    /// Has the start fail once it has taken up what it was doing, as one
+    /// whose last steps fail would, saying `why`.
+    pub fn fails_late(&self, why: &str) {
+        *self.late.lock().expect("held lock") = Some(why.to_string());
+    }
+
+    /// For the start: why it is to fail once it has taken up, if it is.
+    pub fn late(&self) -> Option<String> {
+        self.late.lock().expect("held lock").clone()
     }
 
     /// Waits until a start has reached the place and answers there: the

@@ -298,16 +298,22 @@ impl Agents {
     async fn next(&self, slot: &str) -> Option<TurnInfo> {
         let (lookup, draining) = (slot.to_string(), self.draining());
         let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
+        // Nor one that work asked for of a project whose work is held (`crate::projectheld`).
+        let held_projects = self.held_projects();
+        // Nor one queued of a project turned down that runs as many at once as it lets (`crate::projectheld`).
+        let full = self.quiet_full().await;
         // While the daemon drains, one somebody said to it in a channel waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
                 &format!(
                     "SELECT {TURN} FROM turns WHERE slot = ?1 AND status IN ('answered', 'running', 'queued')
                      AND NOT (?2 AND status = 'queued' AND kind = 'message') AND NOT (?3 AND status = 'queued')
+                     AND NOT (status <> 'answered' AND NOT person AND project IN (SELECT value FROM json_each(?4)))
+                     AND NOT (status = 'queued' AND NOT person AND project IN (SELECT value FROM json_each(?5)))
                      ORDER BY status = 'queued', {}rowid LIMIT 1",
                     ranked(order)
                 ),
-                rusqlite::params![lookup, draining, stopped],
+                rusqlite::params![lookup, draining, stopped, held_projects, full],
                 read_turn,
             ))
         };
@@ -485,9 +491,18 @@ impl Agents {
                     }
                 };
                 self.inner.running.lock().expect("agents lock").remove(&turn.id);
+                self.inner.put_back.notify_waiters();
                 outcome
             }
         };
+        // Ended as its project's work was held, and by nobody calling it off: it waits, and is begun again as that goes
+        // on (`crate::projectheld`).
+        if outcome.is_err()
+            && self.held_with_its_project(&turn)
+            && self.turn(&turn.id).await.is_ok_and(|now| now.error.is_none())
+        {
+            return self.put_back(&turn).await;
+        }
         let outcome = self.as_called_off(&turn.id, called_off, outcome).await;
 
         let finished = journal.now_ms();
@@ -503,6 +518,10 @@ impl Agents {
         }
         let answer = Answer { reply, error, chosen, finished };
         self.conclude(&turn, answer, started, called_off, false).await;
+        // One of a project turned down has ended, and is written so: the next of its turns may begin.
+        if self.of_a_quiet_project(&turn) {
+            self.turns_wake(turn.project.as_deref().unwrap_or_default()).await;
+        }
     }
 
     async fn attempt(
@@ -613,7 +632,12 @@ impl Agents {
             let holds_keys = keys.variables();
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
-            let brief = self.preamble(&slot, turn.cwd.as_deref(), git, &holds_keys, &docs);
+            // Where it works as git has it, for one shown its repository: what it would otherwise ask git.
+            let head = match git {
+                Some(git) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
+                _ => None,
+            };
+            let brief = self.preamble(&slot, turn.cwd.as_deref(), git, head.as_ref(), &holds_keys, &docs);
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
                 home: &home_of_its_own,

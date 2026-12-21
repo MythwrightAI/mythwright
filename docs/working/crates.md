@@ -10,25 +10,17 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
+  `brand`, `link`, `work`, `received`, `paged` → `kernel`, `catalogue` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
   `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
   `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+  `slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `storage` →
   `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
-- `desktop` is a workspace member but not a default one; plain
-  `cargo build` and the gates skip it (`cargo build -p desktop`;
-  `cargo clippy -p desktop --all-targets` and `cargo test -p desktop`
-  for its lints and suite). `main.rs` is the window and nothing that
-  can be decided without one: what is decided is in the library, as
-  functions of plain values with their cases in `tests/suite`, such as
-  where the window opens and what is kept of where it was left
-  (`desktop::placed`, kept in `window.json` in the user's settings
-  folder, `brand::config_dir`).
+- The desktop window is no member: it is the classic client's, in its own repository (decision 0050).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but
@@ -44,7 +36,8 @@ ceilings, one test binary per crate) are at the end.
   installation's secret, its keys, the Noise handshake, sealed frames),
   and the check of an Ed25519 signature somebody outside made (`signed`).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
-  re-export it.
+  re-export it. Its suite pins its formats as bytes (`tests/suite/pinned/`)
+  and shakes hands against a second writing of them by hand with `snow`.
 - **`work`**: how a factory's work is given out and taken up, as plain
   values and functions of them, each with a table of cases in its suite:
   what a card keeps (`cards`), what a column asks before a thing is taken
@@ -87,6 +80,12 @@ ceilings, one test binary per crate) are at the end.
   `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
+- **`catalogue`**: the command line's commands defined once, for `mw` and the factory's bot alike (card 1636,
+  decision 0051): each form's words, the request it makes of the daemon's routes, how its answer is read, and its
+  mark for a channel (`Channel`: the most it reaches, its request held to the channel, what it says back for every
+  reader). `mw` sends a request through its client (`Client::request`), the bot through the daemon's own routes
+  (`talk::catalogued`); neither runs the other's code. A form is a terminal's until it is marked. Stands on `brand`
+  alone; its cases are in the talk suite (`catalogued.rs`). `trash restore <id>` is the first form.
 - **`journal`**: events and the databases: one thread per database,
   writes with the events they emit (`Journal::write`, `together`), the
   giver of event numbers, places across journals (`every`) and a place
@@ -127,7 +126,7 @@ ceilings, one test binary per crate) are at the end.
     it), phrases, `-words`, and `kind:`, `project:`, `by:`, `label:`,
     `before:`, `after:` and any `field:value` (a `*` at its end for a
     beginning). The client's chips read the same pieces
-    (`ui/src/queried.ts`).
+    (the classic client's `src/queried.ts`).
   - *Finding* (`finding.rs`): `finding::find`, the index asked a page at a
     time, each page ranked (`ranked.rs`: the index's score times the
     kind's weight, the project looked at, how lately it changed) and held
@@ -177,7 +176,7 @@ ceilings, one test binary per crate) are at the end.
 - **`emojis`**: the factory's own emoji (card 1253, decision 0030): a row each of
   `emoji` in the factory's own database with its picture in it, what a picture is
   told by its bytes (`kind_of`), the built-in names none may take (`shipped`, read
-  from `ui/src/emoji.ts`), adding, removing into the Trash and giving back, each one
+  from `crates/emojis/shipped/emoji.ts`), adding, removing into the Trash and giving back, each one
   write with its event, and what a reaction asks of one in the write that puts it
   (`refused_in`). Knows no channel, project or account but by their names as text.
 - **`people`**: accounts and sessions, invitations to register,
@@ -283,11 +282,11 @@ ceilings, one test binary per crate) are at the end.
   `forms`, `bound`, drawn by `render` and written out by `publish`), a
   component (`component`), what a value of each type may be (`values`),
   each read and checked as plain values and refused in a sentence held
-  to the client's by one table of cases (`ui/src/designcases.json`);
+  to the client's by one table of cases (`crates/design/tests/cases/designcases.json`);
   whether a file written may be (`design::checked`, which the file routes
   ask), the library that ships (`starter`) and the action that writes it
   (`design.init`, `actions`). Something new of a design file's form goes
-  here; drawing one is the client's (`ui/src/designrender.ts`). A topic as
+  here; drawing one is the client's (the classic client's `src/designrender.ts`). A topic as
   a page of a site (`topical`) is drawn by the client's renderer of a topic,
   kept beside the crate as one script (`drawn/topic.js`, written by the
   client's build) and run by `modules::drawn`.
@@ -617,6 +616,14 @@ ceilings, one test binary per crate) are at the end.
   denies `unsafe_code` where every other crate forbids it, and is kept to
   the build script, which never says the word, and one short file, which
   says it on one line (the `unsafe` gate): nothing else goes here.
+- **`storage`**: what a factory takes on disk (card 1629, decision 0053),
+  counted when somebody asks and never on a timer: every project's folder,
+  the factory's place for it and the data folder walked once, each file
+  counted once and sorted by `kernel::storage` into one of five
+  parts. The last whole count is a `kv` value of the factory's journal,
+  written with `storage.counted`; a run that ends marks its project changed
+  since. It stands beside `folders` to use what it reads through, and
+  frees nothing.
 - **`requests`**: a project's saved requests of the API, in folders, and
   each answer they were given: rows of `requests` and `responses` (models
   `request` and `response`), declared by `std/requests`, applied as the
@@ -670,8 +677,14 @@ ceilings, one test binary per crate) are at the end.
   conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
   `conductor.say` (its project's channel, never why) and `conductor.tell`
   (the applier's inbox, with why), the policy being
-  `behaviours::conducts::policy`; `answer::follow` tells the owner a notice
-  once as the factory's conductor fails. The routes
+  `behaviours::conducts::policy`. `unsaid`: where a conductor says what
+  failed, and the failures whose word it kept as owed (`unsaid`, from
+  `std/conductor` 7), said once it is a member there, and
+  `conductor.more`, which asks for the next page of what is owed
+  (`process.owing`, from `std/conductor` 8); `answer::follow` tells the owner a notice
+  once as the factory's conductor fails, and whoever its `told_also` names
+  (from 9). `conductor.ensure` takes `again_most` and `again_within`, and
+  makes none, saying why (`held`), past so many failures of the project's. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
   (C8): the factory's conductor's own channel, `#conductor`, made by
   `take_up` as the owner, and what it says there once ever
@@ -723,7 +736,7 @@ ceilings, one test binary per crate) are at the end.
   says `workspace.arranged` (`events`), read as the reader may follow
   each node, its links to what is gone for good told to whoever arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
-  table with the client's (`ui/src/treecases.json`).
+  table with the client's (`crates/resources/tests/cases/treecases.json`).
   A project's ready-made insights (cards 949, 950; `insights`,
   `measuring`): its Builds, Test runs and Deploys switched on and off,
   each a pipeline set through `settings::Fills` from the contract the
@@ -790,8 +803,9 @@ ceilings, one test binary per crate) are at the end.
   `automated`), a service's log and the search index (`watched`), a
   project's telemetry (`telemetried`), a page's past, links and words
   and a workspace's graph (`revised`), a process and a pipeline in
-  detail (`stepped`), one's themes and appearance (`themed`) and
-  elevating; with the client every command asks the daemon through
+  detail (`stepped`), one's themes and appearance (`themed`), a request
+  of the API saved (`requestkept`), setups and starts (`setupkept`), a
+  card among boards (`crossed`), what is said in channels and by the factory's bot (`spoken`), the factory's own settings and one's clock (`factoried`), what is seldom wanted (`seldom`) and elevating; with the client every command asks the daemon through
   (`client`, `joined`, `profiled`) and what every command prints and asks
   with (`shown`, offered by `cli` as `work::show`, …). Split out of `cli`
   when that was at its ceiling (card 1134); `cli` offers each module under
@@ -801,6 +815,11 @@ ceilings, one test binary per crate) are at the end.
   credential helper.
 
 ## Where something new goes
+
+**Naming a crate.** A crate is named for what it holds, in the word people
+read for it (`channels`, `environments`). Where that word is already a
+crate's, the new one says how it differs (`channel-routes`). Crates named
+before this rule (`channelled`, `deployed`, `slotted`) keep their names.
 
 - A function of plain values with no engine in it: `kernel`, even when
   the runner or the studio is what calls it (as `kernel::why`,

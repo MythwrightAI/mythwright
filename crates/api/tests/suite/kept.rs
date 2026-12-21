@@ -831,7 +831,8 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE turns DROP COLUMN helpers;
              ALTER TABLE slots DROP COLUMN program;
              ALTER TABLE slots DROP COLUMN grace;
-             UPDATE schema_versions SET version = version - 14 WHERE namespace = 'agents';",
+             ALTER TABLE turns DROP COLUMN person;
+             UPDATE schema_versions SET version = version - 15 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);
@@ -859,7 +860,7 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
 
 #[test]
 fn where_the_daemon_reads_a_channel_for_itself_is_listed_with_why_nothing_kept_leaves_by_it() {
-    let lines = lines_of(&["crates", "xtask", "desktop", "examples"]);
+    let lines = lines_of(&["crates", "xtask", "examples"]);
     let wrong = held_to(&lines, &["daemon("], |_| false, READS_AS_THE_DAEMON);
     assert!(
         wrong.is_empty(),

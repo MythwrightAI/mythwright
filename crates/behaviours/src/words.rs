@@ -194,6 +194,14 @@ pub const WORDS: &[(&str, &str)] = &[
     // What a person said while a step was worked, handed to its agent to judge before its gate (card 1487).
     shipped!("guided/heard.md"),
     shipped!("guided/reasons.md"),
+    // What the conductor says on a card that went past a gate without passing it (`std/ready`).
+    shipped!("ready/back.md"),
+    shipped!("ready/left.md"),
+    shipped!("ready/let.md"),
+    // What a project's tests as a gate say of a card that did not pass, or that the machine cut off (`std/tests`).
+    shipped!("tests/cut.md"),
+    shipped!("tests/failed.md"),
+    shipped!("tests/stopped.md"),
     // What the steps of a simulation ask its agent (`std/simulate`).
     shipped!("simulate/brief.md"),
     shipped!("simulate/model.md"),
@@ -258,7 +266,9 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("brief/allowed/web.md"),
     shipped!("brief/git/commit.md"),
     shipped!("brief/git/off.md"),
+    shipped!("brief/git/on.md"),
     shipped!("brief/git/read.md"),
+    shipped!("brief/git/unbranched.md"),
     shipped!("brief/git/write.md"),
     shipped!("brief/handed.md"),
     shipped!("brief/keys.md"),
@@ -329,6 +339,8 @@ pub const WORDS: &[(&str, &str)] = &[
     shipped!("judge/way.md"),
     shipped!("merge/behind-more.md"),
     shipped!("merge/behind.md"),
+    shipped!("merge/behind-unmarked.md"),
+    shipped!("merge/unmarked.md"),
     shipped!("merge/conflict.md"),
     shipped!("merge/fix-body.md"),
     shipped!("merge/fix-title.md"),

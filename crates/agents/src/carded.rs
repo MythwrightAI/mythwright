@@ -316,6 +316,7 @@ impl Agents {
                 asking: None,
                 asked_by: None,
                 place: Some(card.project.clone()),
+                person: crate::projectheld::a_persons(&asker.actor()),
             };
             if let Err(refused) = self.enqueue_named(request, &saying).await {
                 let note = format!("{name} was not asked: {}", refused.message);

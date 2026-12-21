@@ -98,8 +98,10 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let project = named(2, "the project")?;
             let started = step("build.start", json!({ "project": project })).await?;
             show(client, &started, || {
+                let refused: String =
+                    list(&started["refused"]).iter().map(|one| format!("\n{}", text(one, "why"))).collect();
                 format!(
-                    "{} moved to be worked, {} waiting on others",
+                    "{} moved to be worked, {} waiting on others{refused}",
                     list(&started["moved"]).len(),
                     list(&started["waiting"]).len()
                 )

@@ -330,6 +330,7 @@ fn once(decision: &Decision) -> Step {
         recoveries: decision.recoveries.map(|most| most.min(u64::from(u32::MAX)) as u32),
         allow_failure: decision.does != "fail" && !decision.must,
         again: decision.again,
+        finish: decision.finish,
         watch: decision.watch.iter().filter_map(watched).collect(),
         on_start: hooks(&decision.on_start),
         on_success: hooks(&decision.on_success),
@@ -428,6 +429,8 @@ pub fn shape_of(meta: &Meta, permissions: Vec<String>) -> Shape {
         on_fail: hooks(&meta.on_fail),
         on_finish: hooks(&meta.on_finish),
         on_stop: meta.stops.iter().map(stop_hook).collect(),
+        on_held: meta.held.iter().map(stop_hook).collect(),
+        on_goes_on: meta.goes_on.iter().map(stop_hook).collect(),
         on_update: (meta.carried || !meta.on_update.is_empty()).then(|| hooks(&meta.on_update)),
         in_place: meta.in_place,
         asked_on_update: meta.asked_as_carried,
@@ -495,6 +498,7 @@ fn trigger(hears: &Hears, at: usize, flow: Flow) -> Trigger {
         debounce_ms: hears.debounce.as_ref().and_then(millis),
         outside: hears.outside,
         turn: hears.turn.clone(),
+        paused: hears.paused.clone().filter(|paused| !paused.trim().is_empty()),
         flow,
     }
 }

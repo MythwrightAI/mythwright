@@ -10,7 +10,7 @@ use kernel::{BoxFut, Fields};
 use runner::{ActionResult, Registry};
 
 use super::{
-    Place, Places, changed, checkout, clear, follows, forwarded, gathered, head, keep, make, merged,
+    Place, Places, changed, checkout, clear, follows, forwarded, gathered, head, kept::keep, make, merged,
     reverted, send, taken,
 };
 
@@ -85,6 +85,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.send",
             "Send an item's branch to a remote, as the key the step is handed if it is handed one.",
         )
+        .finishing()
         .arg("dir", T::String, "the item's place, from the top of the project")
         .arg("remote", T::String, "the remote it is sent to (default origin)")
         .output("branch", "the branch that was sent")
@@ -96,6 +97,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         registry,
         places,
         of_a_place("place.merge", "Merge an item's branch into the branch the project's folder has checked out.")
+            .finishing()
             .arg("message", T::String, "what the merge's commit says (default: the branch); a last line that says which item is put after it, `Item: <item>`")
             .arg("as", T::String, "how it goes in: `merge` (a merge commit, the default), `squash` (one commit saying `message`) or `rebase` (its commits replayed onto the project's branch in its place, its last ending in which item and onto what, and the project's branch moved on to them); one that does not go in any way is a conflict")
             .arg("bring", T::Bool, "where it no longer merges, the project's branch is merged into the item's, in its place: made at once where nothing conflicts that way, and the item's merged again; otherwise left under way with each file that conflicts marked, for whoever works the item to put right, which the commit that keeps their work ends (`place.keep`)")
@@ -104,6 +106,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             .output("why", "what is in the way, when it is `stuck`; and with `bring`, why the project's branch was not merged into the item's, when it is `conflict` and that is not under way")
             .output("files", "with `bring`, where it is `conflict`: the files that conflict, under way in the item's place")
             .output("begun", "with `bring`, where it is `conflict`: whether the merge of the project's branch is under way in the item's place")
+            .output("unmarked", "of those files, the ones git could not mark (a file it does not merge line by line, or one a side took away), each as it is named to whoever works the item; left out where there is none")
             .output("was", "where it is `merged`: the commit the project's branch was at before the item's work went in, which `place.follows` is handed as `since`"),
         |it, args| async move { merged::merge(&it, &args).await },
     );
@@ -113,7 +116,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
         of_a_place("place.clear", "Remove an item's worktree, and its branch when its work is somewhere else.")
             .arg("remote", T::String, "the remote the branch may have been sent to (default origin)")
             .arg("discard", T::Bool, "throw its work away: the worktree goes with what was never committed in it, and the branch whether or not its work is anywhere else")
-            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
+            .output("came", "`cleared`; `nothing`, there being none; `place_kept`, the worktree holding what was never committed, or not having the item's own branch checked out at its tip, which a person then looks at; `branch_kept`, its work being neither merged nor on the remote; or `untidied`")
             .output("why", "what git said, when something was kept or could not be tidied"),
         |it, args| async move { clear(&it, &args).await },
     );
@@ -162,7 +165,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.take",
             "Give an item the place of another piece of work on it: that worktree and branch become the item's own.",
         )
-        .required("from", T::String, "the piece of work whose place the item takes, by what it is known by: its worktree `.lanes/<from>` is moved to the item's and its branch renamed after the item. Refused where the item's own place holds what was never committed, or its branch has work the other's has not")
+        .required("from", T::String, "the piece of work whose place the item takes, by what it is known by: its worktree `.lanes/<from>` is moved to the item's and its branch renamed after the item. Refused where the item's own place holds what was never committed or has not the item's own branch checked out at its tip, or its branch has work the other's has not")
         .output("came", "`taken`, or `there` where it was taken already")
         .output("dir", "the item's place now, from the top of the project")
         .output("branch", "the item's branch")
@@ -191,6 +194,7 @@ pub fn register(registry: &mut Registry, places: &Places) {
             "place.gather",
             "Gather other items' branches, and any branch named, into an item's place, each merged in turn, taking all of them or none.",
         )
+        .finishing()
         .making("a place on a branch of its own, for the item, holding what is gathered", "item")
         .arg("items", T::List, "other items whose branches are gathered, by what each is known by, in the order they are merged; one with no branch of its own has nothing to gather")
         .arg("branches", T::List, "branches of the repository gathered after them, named as the repository knows them, such as `feature` or `origin/feature`")

@@ -6,7 +6,7 @@ use kernel::pinned::{LONGEST, Pinned, checked};
 use serde_json::{Value, json};
 
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/pinnedcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/pinnedcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of tabs is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a list of cases")
 }

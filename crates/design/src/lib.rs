@@ -6,7 +6,7 @@
 //! component is drawn from ([`tree`]) is the one a screen is drawn from; an
 //! instance of a component in either, with its variant, overrides and
 //! slots, and what it comes to, is [`instance`]. Drawing any of it
-//! as HTML and CSS is the client's (`ui/src/designrender.ts`); what is
+//! as HTML and CSS is the client's (the classic client's `src/designrender.ts`); what is
 //! here is what holds a file to its form as it is written
 //! ([`checked`]), the library a project starts with ([`starter`]) and
 //! the action that writes it ([`actions`], `design.init`). What a node does
@@ -19,7 +19,7 @@
 //! the client's renderer of a topic ([`topical`]).
 //!
 //! The rules are the client's too, sentence for sentence, held to one
-//! table of cases (`ui/src/designcases.json`, and `designsitecases.json`
+//! table of cases (`crates/design/tests/cases/designcases.json`, and `designsitecases.json`
 //! for the site) read by both suites.
 
 pub mod actions;

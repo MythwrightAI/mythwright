@@ -1,31 +1,30 @@
-//! The `headless` gate: what the client does, the command line does by a named command.
+//! The `headless` gate: what the API serves, the command line does by a named command.
 //!
-//! Every route the web client calls (read from `ui/src` by `sent`) is held to be sent by a command of the
-//! command line (read from `crates/cli` and `crates/commanded` the same way), or to be listed in [`FILE`] under
-//! the heading that says why not: the client's own plumbing, served to a browser only, reached another way by
-//! a command it names, or still to close. What is still to close only shrinks: its rows are held to a room
-//! that is lowered as each is closed, so a new route the client calls is given its command, or listed for a
-//! reason that is no gap. A row of a route a command now sends, or the client no longer calls, is taken out.
-//!
-//! What the client keeps in the browser alone (`localStorage`, `sessionStorage`) is no route, and no command
-//! can read it: each file of the client that keeps something there is listed too, with what it keeps and why
-//! it is kept there.
+//! The product ships no client: the command line is its door, and every route the API serves (as
+//! `docs/api/routes.md` writes them down, which a test of the API's holds to the router) is held to be sent by a
+//! command of the command line (read from `crates/cli`, `crates/commanded` and the requests of `crates/catalogue` by
+//! `sent`), or to be listed in
+//! [`FILE`] under the heading that says why not: a client's own plumbing, served to a browser only, reached another
+//! way by a command it names, or still to close. What is still to close only shrinks: its rows are held to a room
+//! that is lowered as each is closed, so a new route is given its command, or listed for a reason that is no gap.
+//! A row of a route a command now sends, or the API no longer serves, is taken out.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::lexed::{Language, lexed};
-use crate::sent::{Bindings, METHODS, Routes, Side, imports, sent};
+use crate::sent::{Bindings, METHODS, Routes, Side, sent};
 
-/// The list of what the client reaches that no command sends.
+/// The list of what the API serves that no command sends.
 pub const FILE: &str = "docs/api/headless.md";
 
-/// Why a route the client calls is sent by no command.
+/// Why a route the API serves is sent by no command.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd, Ord)]
 pub enum Why {
-    /// The client's own working: typing, presence, live editing, batched reads, a first run's defaults.
+    /// A client's own working: typing, presence, live editing, batched reads, a first run's defaults.
     Plumbing,
     /// Served to a browser only: a picture, a page in a frame, a stream a command cannot follow.
     Browser,
+    /// Sent by another program, never by a person: a device or a hub, a sender of telemetry, a caller of the factory.
+    Program,
     /// A named command reaches the same end by another route or on this machine; the row names it.
     Elsewhere,
     /// Still to close: something a person does on purpose, with no command yet.
@@ -33,16 +32,13 @@ pub enum Why {
 }
 
 /// The headings of [`FILE`], each with what it lists.
-pub const HEADINGS: &[(&str, Option<Why>)] = &[
-    ("The client's own plumbing", Some(Why::Plumbing)),
-    ("Served to a browser only", Some(Why::Browser)),
-    ("Reached another way", Some(Why::Elsewhere)),
-    ("Still to close", Some(Why::Gap)),
-    ("Kept in the browser alone", None),
+pub const HEADINGS: &[(&str, Why)] = &[
+    ("A client's own plumbing", Why::Plumbing),
+    ("Served to a browser only", Why::Browser),
+    ("Sent by other programs", Why::Program),
+    ("Reached another way", Why::Elsewhere),
+    ("Still to close", Why::Gap),
 ];
-
-/// What a file of the client keeps in the browser alone is, as a row of [`FILE`] says.
-pub const KEPT: &[&str] = &["layout", "copy", "page", "gap"];
 
 /// A route listed, by its line.
 #[derive(Debug, Clone)]
@@ -55,20 +51,11 @@ pub struct Listed {
     pub said: String,
 }
 
-/// A file of the client listed as keeping something in the browser alone.
-#[derive(Debug, Clone)]
-pub struct Stored {
-    pub line: usize,
-    pub file: String,
-    pub kind: String,
-}
-
 /// What [`FILE`] lists, with what cannot be read of it.
-pub fn listed(text: &str) -> (Vec<Listed>, Vec<Stored>, Vec<String>) {
+pub fn listed(text: &str) -> (Vec<Listed>, Vec<String>) {
     let mut routes = Vec::new();
-    let mut stored = Vec::new();
     let mut problems = Vec::new();
-    let mut under: Option<Option<Why>> = None;
+    let mut under: Option<Why> = None;
     for (index, line) in text.lines().enumerate() {
         let number = index + 1;
         if let Some(heading) = line.strip_prefix("## ") {
@@ -92,7 +79,7 @@ pub fn listed(text: &str) -> (Vec<Listed>, Vec<Stored>, Vec<String>) {
         }
         let first = first.trim_matches('`');
         match under {
-            Some(Some(why)) => {
+            Some(why) => {
                 let Some((method, route)) =
                     first.split_once(' ').filter(|(method, _)| METHODS.contains(method))
                 else {
@@ -104,115 +91,59 @@ pub fn listed(text: &str) -> (Vec<Listed>, Vec<Stored>, Vec<String>) {
                 let said = cells[1..].join(" | ");
                 routes.push(Listed { line: number, method: method.into(), route: route.into(), why, said });
             }
-            Some(None) => {
-                let kind = cells.get(1).copied().unwrap_or("").trim_matches('`').to_string();
-                if !KEPT.contains(&kind.as_str()) {
-                    problems.push(format!(
-                        "{FILE}:{number}: what `{first}` keeps is one of {}: `{kind}` is none",
-                        KEPT.join(", ")
-                    ));
-                }
-                stored.push(Stored { line: number, file: first.to_string(), kind });
-            }
             None => problems.push(format!("{FILE}:{number}: a row under no heading of the list")),
         }
     }
-    (routes, stored, problems)
+    (routes, problems)
 }
 
-/// Where the client calls a route, and how many places do.
+/// Where a route is written down as served.
 #[derive(Debug, Clone)]
 pub struct Called {
     pub at: String,
-    pub places: usize,
 }
 
-/// What the sources say: every route the client calls, every one a command sends, and what could not be read.
+/// What the sources say: every route the API serves, every one a command sends, and what could not be read.
 #[derive(Debug, Default)]
 pub struct Reached {
-    pub client: BTreeMap<(String, String), Called>,
+    pub served: BTreeMap<(String, String), Called>,
     pub commanded: BTreeSet<(String, String)>,
     pub unread: Vec<String>,
 }
 
-/// Read from the guides that write the routes down, the client's files and the command line's.
-pub fn reached(guides: &[&str], client: &[(String, String)], commands: &[(String, String)]) -> Reached {
+/// Read from the list of every route the API serves (`docs/api/routes.md`, as `served` is its text), the guides
+/// that write routes down beside it (which a command's path is matched against), and the command line's files.
+pub fn reached(served: &str, guides: &[&str], commands: &[(String, String)]) -> Reached {
     let routes = Routes::read(guides);
     let mut reached = Reached::default();
-    // What each of the client's files binds to a name, for the files that import it.
-    let none = Bindings::new();
-    let bound: BTreeMap<String, Bindings> = client
-        .iter()
-        .map(|(path, text)| (unextended(path).to_string(), sent(text, Side::Client, &routes, &none).bound))
-        .collect();
-    for (path, text) in client {
-        let mut imported = Bindings::new();
-        for (local, exported, from) in imports(text) {
-            let Some(file) = resolved(path, &from) else { continue };
-            if let Some(bounds) = bound.get(&file).and_then(|names| names.get(&exported)) {
-                imported.insert(local, bounds.clone());
-            }
+    for (route, methods) in Routes::read(&[served]).methods {
+        for method in methods {
+            reached.served.insert((method, route.clone()), Called { at: ROUTES.to_string() });
         }
-        let read = sent(text, Side::Client, &routes, &imported);
+    }
+    let none = Bindings::new();
+    for (path, text) in commands {
+        let read = sent(text, Side::Command, &routes, &none);
         for sending in read.sent {
-            let called = reached
-                .client
-                .entry((sending.method, sending.route))
-                .or_insert(Called { at: format!("{path}:{}", sending.line), places: 0 });
-            called.places += 1;
+            reached.commanded.insert((sending.method, sending.route));
         }
         for (line, fitting) in read.unread {
             reached.unread.push(format!(
-                "{path}:{line}: sends {} and the method it is sent with cannot be read: write it in the call, \
-                 as `call('GET', …)`, or in what the name there is bound to",
+                "{path}:{line}: sends {} and the method it is sent with cannot be read: write it in the call",
                 fitting.join(" or ")
             ));
-        }
-    }
-    for (_, text) in commands {
-        for sending in sent(text, Side::Command, &routes, &none).sent {
-            reached.commanded.insert((sending.method, sending.route));
         }
     }
     reached
 }
 
-/// A file's path with no ending: what an `import` names it by.
-fn unextended(path: &str) -> &str {
-    [".tsx", ".ts", ".js", ".mjs"].iter().find_map(|ending| path.strip_suffix(ending)).unwrap_or(path)
-}
-
-/// The file an `import` in `importer` names by `from`, with no ending; none where it is a package's.
-fn resolved(importer: &str, from: &str) -> Option<String> {
-    if !from.starts_with('.') {
-        return None;
-    }
-    let mut parts: Vec<&str> = importer.split('/').collect();
-    parts.pop();
-    for part in from.split('/') {
-        match part {
-            "." => {}
-            ".." => {
-                parts.pop();
-            }
-            other => parts.push(other),
-        }
-    }
-    Some(unextended(&parts.join("/")).to_string())
-}
-
-/// Whether a client's file keeps something in the browser alone, in its code (not a comment).
-pub fn keeps_in_the_browser(text: &str) -> bool {
-    let code = String::from_utf8_lossy(&lexed(text, Language::TypeScript).code).to_string();
-    code.contains("localStorage") || code.contains("sessionStorage")
-}
+/// Where every route the API serves is written down.
+pub const ROUTES: &str = "docs/api/routes.md";
 
 /// What the gate is given.
 pub struct Judged<'a> {
     pub reached: &'a Reached,
     pub list: &'a str,
-    /// The client's files that keep something in the browser alone.
-    pub keeping: &'a BTreeSet<String>,
     /// The words the command line answers to (`help`, `board`, …), and what it is called.
     pub commands: &'a BTreeSet<String>,
     pub cli: &'a str,
@@ -222,7 +153,7 @@ pub struct Judged<'a> {
 
 pub fn judged(given: &Judged) -> Result<String, Vec<String>> {
     let reached = given.reached;
-    let (listed, stored, mut problems) = listed(given.list);
+    let (listed, mut problems) = listed(given.list);
     problems.extend(reached.unread.iter().cloned());
     let mut seen = BTreeMap::new();
     for row in &listed {
@@ -234,9 +165,9 @@ pub fn judged(given: &Judged) -> Result<String, Vec<String>> {
             ));
             continue;
         }
-        if !reached.client.contains_key(&key) {
+        if !reached.served.contains_key(&key) {
             problems.push(format!(
-                "{FILE}:{}: the client no longer calls `{} {}`: take its row out",
+                "{FILE}:{}: the API no longer serves `{} {}`: take its row out",
                 row.line, key.0, key.1
             ));
         } else if reached.commanded.contains(&key) {
@@ -265,15 +196,15 @@ pub fn judged(given: &Judged) -> Result<String, Vec<String>> {
             }
         }
     }
-    for ((method, route), called) in &reached.client {
+    for ((method, route), called) in &reached.served {
         let key = (method.clone(), route.clone());
         if reached.commanded.contains(&key) || seen.contains_key(&key) {
             continue;
         }
         problems.push(format!(
-            "{}: the client calls `{method} {route}` and no command sends it: give it a named command (a door to \
-             the route that adds no rule of its own), or list it in {FILE} under the heading that says why no \
-             command is wanted (the client's own plumbing, served to a browser only, or reached another way)",
+            "{}: the API serves `{method} {route}` and no command sends it: give it a named command (a door to the \
+             route that adds no rule of its own), or list it in {FILE} under the heading that says why no command is \
+             wanted (a client's own plumbing, served to a browser only, sent by other programs, or reached another way)",
             called.at
         ));
     }
@@ -281,7 +212,7 @@ pub fn judged(given: &Judged) -> Result<String, Vec<String>> {
     if gaps > given.room {
         problems.push(format!(
             "{FILE}: {gaps} routes are listed as still to close, and the room for them is {}: the list only \
-             shrinks, so a route the client calls is given its command, never listed as a gap",
+             shrinks, so a route the API serves is given its command, never listed as a gap",
             given.room
         ));
     } else if gaps < given.room {
@@ -291,37 +222,18 @@ pub fn judged(given: &Judged) -> Result<String, Vec<String>> {
             given.room
         ));
     }
-    let mut listed_files = BTreeSet::new();
-    for row in &stored {
-        if !listed_files.insert(row.file.clone()) {
-            problems.push(format!("{FILE}:{}: `{}` is listed already", row.line, row.file));
-        } else if !given.keeping.contains(&row.file) {
-            problems.push(format!(
-                "{FILE}:{}: `{}` keeps nothing in the browser now: take its row out",
-                row.line, row.file
-            ));
-        }
-    }
-    for file in given.keeping.difference(&listed_files) {
-        problems.push(format!(
-            "{file}: keeps something in the browser alone, where no command can read or set it: keep it with the \
-             account through a route, or list the file in {FILE} under `Kept in the browser alone` with what it \
-             keeps and why ({})",
-            KEPT.join(", ")
-        ));
-    }
     if !problems.is_empty() {
         return Err(problems);
     }
     let count = |why: Why| listed.iter().filter(|row| row.why == why).count();
     Ok(format!(
-        "{} routes the client calls: {} by a named command, {} the client's own plumbing, {} served to a browser \
-         only, {} reached another way, {gaps} still to close; {} files keep something in the browser alone",
-        reached.client.len(),
-        reached.client.keys().filter(|key| reached.commanded.contains(*key)).count(),
+        "{} routes the API serves: {} by a named command, {} a client's own plumbing, {} served to a browser only, \
+         {} sent by other programs, {} reached another way, {gaps} still to close",
+        reached.served.len(),
+        reached.served.keys().filter(|key| reached.commanded.contains(*key)).count(),
         count(Why::Plumbing),
         count(Why::Browser),
+        count(Why::Program),
         count(Why::Elsewhere),
-        stored.len(),
     ))
 }

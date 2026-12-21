@@ -13,7 +13,7 @@ use crate::Rig;
 /// The table the client reads too: the contexts, and keymaps with the
 /// sentence each comes to, or nothing and what is kept of it.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/keymapcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/keymapcases.json");
     let kept = std::fs::read_to_string(path).expect("the table of keymaps is in the client's sources");
     serde_json::from_str(&kept).expect("the table is its contexts and a list of cases")
 }

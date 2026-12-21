@@ -2,6 +2,7 @@
 
 mod channels;
 mod trashed;
+mod writer;
 
 use std::path::PathBuf;
 use std::sync::Arc;

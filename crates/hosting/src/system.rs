@@ -64,6 +64,33 @@ pub fn resources(path: &std::path::Path) -> Result<Resources, String> {
     })
 }
 
+/// The disk a folder is on, as the system lists it: where it is mounted, how big it is and how much of it is left.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Room {
+    pub mount: String,
+    pub total: u64,
+    pub free: u64,
+}
+
+/// The disk each of `paths` is on, in the order asked, each disk once; a folder on none of the disks the system
+/// lists is left out, and so is every one where the system lists none.
+pub fn rooms(paths: &[std::path::PathBuf]) -> Vec<(std::path::PathBuf, Room)> {
+    let Ok(disks) = Disks::new_with_refreshed_list() else { return Vec::new() };
+    let mounts: Vec<String> =
+        disks.iter().map(|disk| disk.mount_point().to_string_lossy().into_owned()).collect();
+    paths
+        .iter()
+        .filter_map(|path| {
+            let whole = kernel::whole::whole(path).unwrap_or_else(|_| path.clone());
+            let held = volume(&whole.to_string_lossy(), &mounts, cfg!(windows))?;
+            let disk = disks.get(held)?;
+            let room =
+                Room { mount: mounts[held].clone(), total: disk.total_space(), free: disk.available_space() };
+            Some((path.clone(), room))
+        })
+        .collect()
+}
+
 /// Which of `mounts` is the volume that holds `path`: the one mounted
 /// deepest of those the path is under, name by name, or none where it is
 /// under none of them (a path that does not say where it starts, a share

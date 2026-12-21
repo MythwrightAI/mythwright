@@ -10,8 +10,9 @@ use crate::history;
 
 /// A record's history as `kernel::parts` goes by it.
 pub fn lines(history: &[history::Line]) -> Vec<Line> {
-    let each = history.iter().map(|line| {
-        Line::of(&line.topic, line.actor.as_deref().unwrap_or_default(), &line.who, line.ts, &line.data)
+    let each = history.iter().map(|line| Line {
+        seq: line.seq,
+        ..Line::of(&line.topic, line.actor.as_deref().unwrap_or_default(), &line.who, line.ts, &line.data)
     });
     each.collect()
 }

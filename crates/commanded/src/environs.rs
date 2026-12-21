@@ -63,7 +63,7 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     };
     // Said of the project's environments as a whole, which no environment is called.
     if name == "members" {
-        return members(client, args, &base, 4, &format!("the environments of `{project}`")).await;
+        return members(client, args, (project, None), 4, &format!("the environments of `{project}`")).await;
     }
     let at = format!("{base}/{}", encode(name));
     let names = |from: usize| -> Result<Vec<String>, String> {
@@ -73,6 +73,13 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let answered = match args.word(4) {
         None => client.get(&at).await?,
         Some("add") => client.post(&base, json!({ "name": name })).await?,
+        // What removing it would stop, said with nothing removed.
+        Some("remove") if args.has("look") => {
+            let path = format!("/api/projects/{}/environments/{}/remove", encode(project), encode(name));
+            let would = client.get(&path).await?;
+            show(client, &would, || text(&would, "said").to_string());
+            return Ok(());
+        }
         Some("remove") => {
             let removed = client.call(Method::DELETE, &at, None).await?;
             println!("{}", text(&removed, "said"));
@@ -155,12 +162,21 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             });
             return Ok(());
         }
-        Some("members") => return members(client, args, &at, 5, &format!("`{name}`")).await,
+        Some("members") => {
+            return members(client, args, (project, Some(name)), 5, &format!("`{name}`")).await;
+        }
+        // Its secrets, each with what is handed it: processes, services and agents.
+        Some("secrets") => {
+            let path = format!("/api/projects/{}/environments/{}/secrets", encode(project), encode(name));
+            let read = client.get(&path).await?;
+            show(client, &read, || secrets_said(name, &read));
+            return Ok(());
+        }
         Some("builder") => return builder(client, args, project, name, &at).await,
         Some(other) => {
             return Err(format!(
                 "`{other}` is not something done to an environment: add, remove, set, unset, agents, deploy, \
-                 builder, approve, branches, members or run (`{} help environments`)",
+                 builder, approve, branches, members, secrets or run (`{} help environments`)",
                 brand::CLI
             ));
         }
@@ -169,9 +185,21 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// `members [add|remove <who>…|--none]` of the page (`at` its environments)
-/// or of one environment: who it is kept to, each by name; `--none` opens it.
-async fn members(client: &Client, args: &Args, at: &str, from: usize, what: &str) -> Result<(), String> {
+/// `members [add|remove <who>…|--none]` of the page (`of` its project and no environment) or of one environment:
+/// who it is kept to, each by name; `--none` opens it.
+async fn members(
+    client: &Client,
+    args: &Args,
+    of: (&str, Option<&str>),
+    from: usize,
+    what: &str,
+) -> Result<(), String> {
+    let (project, environment) = of;
+    let at = match environment {
+        None => format!("/api/projects/{}/environments", encode(project)),
+        Some(name) => format!("/api/projects/{}/environments/{}", encode(project), encode(name)),
+    };
+    let at = at.as_str();
     let body = match (args.word(from), args.has("none")) {
         (None, false) => {
             let read = client.get(at).await?;
@@ -195,7 +223,12 @@ async fn members(client: &Client, args: &Args, at: &str, from: usize, what: &str
         }
         _ => return Err("say `add <who>…`, `remove <who>…`, or `--none` to open it to everybody".to_string()),
     };
-    let said = client.call(Method::PUT, &format!("{at}/members"), Some(body)).await?;
+    // Each path written where it is sent, so that what sends it is plain to read.
+    let path = match environment {
+        None => format!("/api/projects/{}/environments/members", encode(project)),
+        Some(name) => format!("/api/projects/{}/environments/{}/members", encode(project), encode(name)),
+    };
+    let said = client.call(Method::PUT, &path, Some(body)).await?;
     let now = if said["members"].is_array() { &said["members"] } else { &said["environment"]["members"] };
     let listed: Vec<&str> = now.as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     show(client, &said, || match listed.is_empty() {
@@ -346,4 +379,33 @@ pub async fn branches(client: &Client, args: &Args) -> Result<(), String> {
         }
     });
     Ok(())
+}
+
+/// An environment's secrets, each with whether it is set and what it is handed to.
+fn secrets_said(name: &str, read: &Value) -> String {
+    let secrets = read["secrets"].as_array().cloned().unwrap_or_default();
+    if secrets.is_empty() {
+        return format!("`{name}` keeps no secrets");
+    }
+    let names = |list: &Value| -> String {
+        let named: Vec<String> = list
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|one| one["key"].as_str().or_else(|| one["name"].as_str()).unwrap_or_default().to_string())
+            .collect();
+        if named.is_empty() { "-".to_string() } else { named.join(", ") }
+    };
+    let mut rows = vec![["secret", "set", "processes", "services", "agents"].map(str::to_string).to_vec()];
+    rows.extend(secrets.iter().map(|one| {
+        let named = &one["named"];
+        vec![
+            text(one, "name").to_string(),
+            if one["kept"] == true { "set" } else { "not set" }.to_string(),
+            names(&named["instances"]),
+            names(&named["services"]),
+            names(&named["agents"]),
+        ]
+    }));
+    table(&rows)
 }

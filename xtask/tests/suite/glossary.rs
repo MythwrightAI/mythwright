@@ -1,5 +1,5 @@
-//! The `glossary` gate: each word people read in `docs/glossary.md` is in the
-//! client or in what `mw` says of itself, each code word in backticks is in
+//! The `glossary` gate: each word people read in `docs/glossary.md` is in a
+//! guide or in what `mw` says of itself, each code word in backticks is in
 //! the sources (a route by what follows `/api`), each place is there, and a
 //! row is split `on purpose` or not at all.
 
@@ -18,23 +18,22 @@ fn glossary(rows: &[&str]) -> String {
     text
 }
 
-/// A client that says process and card, help that says channel, and code that says what the code says.
-const CLIENT: (&str, &str) =
-    ("ui/src/views/processes.tsx", "export const heading = 'Processes of a card';\n");
+/// A guide that says process and card, help that says channel, and code that says what the code says.
+const GUIDE: (&str, &str) = ("docs/processes.md", "# Processes of a card\n");
 const HELP: (&str, &str) = ("crates/manual/src/help.rs", "pub const SAID: &str = \"a channel, read\";\n");
 const CODE: (&str, &str) =
     ("crates/runs/src/store.rs", "pub struct InstanceInfo;\npub fn routes() { route(\"/processes\"); }\n");
 
 /// What the gate says of the sources above and this glossary.
 fn gate(text: &str) -> (bool, String) {
-    gate_said("glossary", &[CLIENT, HELP, CODE, (GLOSSARY, text)])
+    gate_said("glossary", &[GUIDE, HELP, CODE, (GLOSSARY, text)])
 }
 
 const PROCESS: &str = "| process | `InstanceInfo`, `/api/processes` (route) | `crates/runs/src/store.rs` | What runs a blueprint. | on purpose |";
 
 #[test]
 fn a_glossary_whose_words_are_read_and_written_passes_and_counts_its_split_pairs() {
-    let channel = "| channel | same | `ui/src/views` | Where people talk. | |";
+    let channel = "| channel | same | `crates/manual/src` | Where people talk. | |";
     let (passed, told) = gate(&glossary(&[PROCESS, channel]));
     assert!(passed, "{told}");
     assert!(told.contains("2 words people read, 1 split from the code's on purpose"), "{told}");
@@ -44,7 +43,9 @@ fn a_glossary_whose_words_are_read_and_written_passes_and_counts_its_split_pairs
 fn a_word_people_no_longer_read_is_refused_naming_its_row() {
     let (passed, told) = gate(&glossary(&[&PROCESS.replace("| process |", "| job |")]));
     assert!(
-        !passed && told.contains("docs/glossary.md:7: job") && told.contains("neither the client"),
+        !passed
+            && told.contains("docs/glossary.md:7: job")
+            && told.contains("neither `mw`'s help nor a guide"),
         "{told}"
     );
 }
@@ -66,6 +67,6 @@ fn a_place_that_is_not_there_and_a_split_said_otherwise_are_refused() {
 
 #[test]
 fn no_glossary_is_refused() {
-    let (passed, told) = gate_said("glossary", &[CLIENT, HELP, CODE]);
+    let (passed, told) = gate_said("glossary", &[GUIDE, HELP, CODE]);
     assert!(!passed && told.contains("docs/glossary.md is not there"), "{told}");
 }

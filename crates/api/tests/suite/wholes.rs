@@ -100,7 +100,7 @@ fn nothing_outside_the_journal_begins_a_transaction_of_its_own_on_the_journals_c
     let top = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut wrong = Vec::new();
     let (mut looked, mut let_through) = (0, 0);
-    let mut folders = vec![top.join("crates"), top.join("xtask"), top.join("desktop")];
+    let mut folders = vec![top.join("crates"), top.join("xtask")];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(&folder).unwrap().flatten() {
             let path = entry.path();

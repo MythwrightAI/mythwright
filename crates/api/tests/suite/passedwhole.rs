@@ -148,7 +148,7 @@ async fn a_card_changed_by_somebody_else_as_it_is_passed_from_a_told_line_is_app
         let refused = refused.unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Conflict, "{refused}");
         assert!(
-            refused.message.contains("was moved since it was passed: it is in `staging` now"),
+            refused.message.contains("was moved since it was looked at: it is in `staging` now"),
             "{refused}"
         );
     }

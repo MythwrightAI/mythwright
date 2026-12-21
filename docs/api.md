@@ -47,6 +47,16 @@ opens are beside it.
   A service sends neither.
 - While the daemon starts again and takes up what it was doing, what reads
   is answered at once and what changes anything waits until it is done.
+- A complete, valid request that changes something, received by a running
+  daemon, goes on through its usual handling when its caller closes the
+  connection cleanly before the answer. What it did is read back as events,
+  runs or rows; an apply sent again under the same key finds it there.
+- That is all that is promised. A write that succeeded on the caller's side
+  does not prove the daemon received it. A reset connection, a body cut
+  short, a refused request, a daemon that fails or stops, and an unkeyed
+  request sent twice are each their own case, and none is covered by it.
+- A request held while the daemon takes up is answered as failed, and does
+  nothing, when the start fails.
 
 Bodies are JSON, sent with `Content-Type: application/json`, except where
 a route takes a file's bytes (`PUT /api/projects/{id}/raw`, an attachment),
@@ -522,11 +532,11 @@ Follow the board's events from there, then add the card and move it:
 ```
 $ curl -sN -H "Authorization: Bearer $KEY" "$URL/api/events?since=at-0~factory~13~project:shop~1329&topics=board.**" > stream.txt &
 
-$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"title": "Write a README for the shop"}' $URL/api/board/shop/items
-{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":[],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"backlog","title":"Write a README for the shop","updated":1795787823686}
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"title": "Write a README for the shop", "body": "What it sells, and how to run it."}' $URL/api/board/shop/items
+{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":[],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"backlog","title":"Write a README for the shop","updated":1795787823686}
 
 $ curl -s -X PATCH -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"status": "ready"}' $URL/api/board/items/shop-1
-{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":["backlog","key","","1"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"ready","title":"Write a README for the shop","updated":1795787823698}
+{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"moved":["backlog","key","","1"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"ready","title":"Write a README for the shop","updated":1795787823698}
 ```
 
 What the stream said, until `"to":"review"`: the card added and moved by
@@ -556,7 +566,7 @@ And the board as it is now:
 
 ```
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/board/shop
-{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","blueprint","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
+{"columns":["backlog","ready","doing","review","done"],"items":[{"assignee":null,"body":"What it sells, and how to run it.","created":1795787823686,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-1","labels":[],"more":{"again":["heard","1"],"taken":"ready"},"moved":["doing","blueprint","","3"],"number":1,"position":1.0,"pressed":[],"project":"shop","sent":"","status":"review","title":"Write a README for the shop","updated":1795787823816}],"project":"shop"}
 ```
 
 A service that waits for a card follows `board.item.moved` and goes by
@@ -651,7 +661,7 @@ by `blueprint` (its name, `std/board` for one that ships), with
 or `run:<name>` for that blueprint alone (a key made with `--scope
 run:orders` starts `orders` and nothing else), and what the blueprint's
 meta `requires`; each step it decides needs what that step takes. Here `orders.js` is the blueprint
-of the README's *An event of your own*, which puts a card on the board
+of *An event of your own* in [blueprints-by-example.md](blueprints-by-example.md), which puts a card on the board
 for each `shop.paid`:
 
 ```
@@ -693,6 +703,30 @@ not there.
 of the project's `agents` table, and are changed there
 (`PATCH /api/records/{id}`, which takes `agents:write` and each scope it
 gives). An agent is never given more than whoever changes it holds.
+
+### The Trash, and what the bot is said in a channel
+
+`POST /api/trash/{id}/restore` gives back what `GET /api/trash` lists.
+`only` holds it as a restore said to the bot in a workspace's channel is
+held: a project of that workspace, and only one that took no channels or
+blueprints with it. Such a one is refused before anything is written,
+with why in `error.reason`, and is still in the Trash.
+
+```
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"only": {"kind": "project", "channel": "ch_1ma3bjapcvr252xy", "workspace": "ada-s-workspace"}}' $URL/api/trash/trash_1ma3bjaqcvr252y1/restore
+{"at":"yard","restored":{"at":1797556611820,"by":"user:acct_1ma3bjanxvr252xv","called":"Yard","goes":null,"id":"trash_1ma3bjaqcvr252y1","kind":"project","may":false,"project":"yard","thing":"yard","who":""}}
+
+$ curl -s -X POST -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"only": {"kind": "project", "channel": "ch_1ma3bjapcvr252xy", "workspace": "ada-s-workspace"}}' $URL/api/trash/trash_1ma3bjascvr252y6/restore
+{"error":{"kind":"conflict","message":"`trash_1ma3bjascvr252y6` took channels of its own or blueprints with it, which are not given back from a channel: `mw trash restore trash_1ma3bjascvr252y6` gives it back whole, and it is still in the Trash","reason":"whole"}}
+```
+
+A workspace may switch a command the bot is said in a channel off for its
+channels, which takes `admin` and only ever takes away (`mw bots off`):
+
+```
+$ curl -s -X PUT -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d '{"workspace": "ada-s-workspace", "command": "trash restore", "on": false}' $URL/api/system/speaker/commands
+{"name":"conductor","off":["trash restore"],"workspace":"ada-s-workspace"}
+```
 
 ## Every route
 

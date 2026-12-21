@@ -34,7 +34,7 @@
 //! reader's.
 //!
 //! **The daemon stores it and acts on none of it.** What each word comes
-//! to on the page is the client's (`ui/src/appearance.ts`).
+//! to on the page is the client's (the classic client's `src/appearance.ts`).
 //!
 //! **Whose it is.** Nothing here takes an owner from whoever asks: the
 //! setting of a request is always the asker's own, a person's

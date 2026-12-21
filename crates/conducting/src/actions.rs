@@ -12,11 +12,15 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::NAME;
 use kernel::{BoxFut, Fields, Principal};
-use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessInfo, Registry};
+use runner::{ActionCx, ActionError, ActionResult, Engine, ProcessFilter, ProcessInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
 use crate::answer::live;
+
+/// The most failures a page of `process.owed` hands: a run decides three things of each (say, tell, decide), and a
+/// few beside, under its ceiling of decisions (`behaviour::MOST_DECIDED`).
+pub const MOST_PAGE: usize = (behaviour::MOST_DECIDED - 16) / 3;
 
 pub fn register(registry: &mut Registry, conducting: &Conducting) {
     let it = conducting.clone();
@@ -28,19 +32,30 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
              conductor that nothing live looks after, every project, those with no conductor, and the projects that \
              are gone whose conductor or what keeps their runs is live. Writes nothing.",
         )
+        .arg(
+            "page",
+            T::Number,
+            "at most so many failures handed at once, of those to decide and those whose word is owed together, the \
+             oldest first; the rest are kept, undecided, for the next page (`more`). At most 80, so that a run that \
+             decides three things of each stays under its ceiling of decisions. All of them where none is said",
+        )
         .output("adopt", "the processes to take up, by id")
         .output("projects", "every project, by id (the factory's only)")
         .output("unconducted", "the projects with no live conductor (the factory's only)")
         .output("gone", "the projects that are gone whose conductor, or what keeps their runs, is live (the factory's only)")
         .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
+        .output("unsaid", "the failures whose word in the channel was kept as owed, now that it may be said there, each with its `instance`, `name` and the `run` that failed")
+        .output("more", "whether more is owed than the page handed: what is to be asked for next")
         .output("greet", "what the factory's owes saying once ever in its own channel: `greeting` on a new factory, `note` on one from before, nothing once either is said (the factory's only)")
         .idempotent()
         .deciding(),
-        move |cx, _| -> BoxFut<'static, ActionResult> {
+        move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
-                let owed = it.owed(&cx, &me).await.map_err(failed)?;
+                let page = args.get("page").and_then(Value::as_u64).filter(|page| *page > 0);
+                let page = page.map(|page| (page as usize).min(MOST_PAGE));
+                let owed = it.owed(&cx, &me, page).await.map_err(failed)?;
                 let held = if cx.project().is_none() { it.held.lock().expect("held lock").take() } else { None };
                 if let Some((reached, go)) = held {
                     reached.cancel();
@@ -78,8 +93,17 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
              conductor alone asks it. Found where it is there already.",
         )
         .required("project", T::String, "the project, by its id")
-        .output("instance", "its conductor")
+        .arg(
+            "again_most",
+            T::Int,
+            "where the project's conductors failed so many times within `again_within`, none is made now, and \
+             why is said (`held`): one that fails as it begins is not made again and again. None held, if 0 or \
+             not said",
+        )
+        .arg("again_within", T::String, "how far back failures are counted, as `10m`; ten minutes, if not said")
+        .output("instance", "its conductor; nothing where it was held")
         .output("created", "whether it was made now")
+        .output("held", "why none was made, where it was held; nothing otherwise")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
@@ -87,8 +111,25 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 let me = it.installed(&cx).await?;
                 factorys(&cx, "conductor.ensure")?;
                 let project = text(&args, "project");
+                let most = args.get("again_most").and_then(Value::as_u64).unwrap_or(0);
+                if most > 0 {
+                    let within = text(&args, "again_within");
+                    let within = if within.trim().is_empty() { "10m".to_string() } else { within };
+                    let within = kernel::duration::parse(&within).map_err(ActionError::new)?;
+                    let since = cx.engine().journal().now_ms().saturating_sub(within as i64);
+                    let failed = failed_lately(cx.engine(), &project, since).await.map_err(failed)?;
+                    if failed >= most as usize {
+                        let why = format!(
+                            "the conductor of `{project}` failed {failed} times within {}: none is made again until \
+                             a person looks (`{cli} conductor {project}`), or the daemon starts again",
+                            kernel::duration::format(within),
+                            cli = brand::CLI
+                        );
+                        return Ok(json!({ "instance": null, "created": false, "held": why }));
+                    }
+                }
                 let applied = ensure(cx.engine(), &it, &project, &me.id).await.map_err(failed)?;
-                Ok(json!({ "instance": applied.instance, "created": applied.created }))
+                Ok(json!({ "instance": applied.instance, "created": applied.created, "held": null }))
             })
         },
     );
@@ -173,7 +214,7 @@ impl Conducting {
     }
 
     /// What `me` owes ([`process.owed`]).
-    async fn owed(&self, cx: &ActionCx, me: &ProcessInfo) -> kernel::Result<Value> {
+    async fn owed(&self, cx: &ActionCx, me: &ProcessInfo, page: Option<usize>) -> kernel::Result<Value> {
         let project = cx.project();
         // A project gone, or in the Trash, has its conductor stopped by the factory's, which may come after it
         // hears what failed there (the daemon stopped between the two, train 91): until then it owes nothing,
@@ -181,7 +222,7 @@ impl Conducting {
         if let Some(project) = project
             && !self.projects.list().await?.iter().any(|one| one.id == project)
         {
-            return Ok(json!({ "adopt": [], "owed": [] }));
+            return Ok(json!({ "adopt": [], "owed": [], "unsaid": [] }));
         }
         let mut adopt: Vec<String> = Vec::new();
         for one in cx.engine().to_adopt(project).await? {
@@ -189,9 +230,13 @@ impl Conducting {
                 adopt.push(one.id);
             }
         }
-        let owed = self.failures(cx.engine(), project, me).await?;
+        // A page of what failed at a time, where the conductor asks for one: what it owes beyond that, the runner keeps.
+        let (owed, more) = self.failures(cx.engine(), project, me, page).await?;
+        let (unsaid, beyond) =
+            self.unsaid(cx.engine(), me, page.map(|page| page.saturating_sub(owed.len()))).await?;
+        let more = more || beyond;
         if project.is_some() {
-            return Ok(json!({ "adopt": adopt, "owed": owed }));
+            return Ok(json!({ "adopt": adopt, "owed": owed, "unsaid": unsaid, "more": more }));
         }
         let conductors: Vec<ProcessInfo> =
             live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
@@ -216,7 +261,7 @@ impl Conducting {
         }
         let greet = self.greet_owed().await?;
         Ok(json!({
-            "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone,
+            "adopt": adopt, "owed": owed, "unsaid": unsaid, "more": more, "projects": projects, "unconducted": unconducted, "gone": gone,
             "greet": greet,
         }))
     }
@@ -252,6 +297,27 @@ impl Conducting {
         let adopted = cx.engine().supervise(&row.id, &me.id, says).await.map_err(failed)?;
         Ok(json!({ "adopted": adopted }))
     }
+}
+
+/// How many conductors of `project` failed at `since` or after: the latest
+/// thousand are read, far past any `again_most` that means anything.
+async fn failed_lately(engine: &Engine, project: &str, since: i64) -> kernel::Result<usize> {
+    let filter = ProcessFilter {
+        project: Some(project.to_string()),
+        roots_only: true,
+        behaviour: Some(NAME.to_string()),
+        limit: 1_000,
+        ..ProcessFilter::default()
+    };
+    let all = engine.processes(filter).await?;
+    Ok(all
+        .iter()
+        .filter(|one| {
+            one.key == behaviours::conducts::KEY
+                && one.status == runner::InstanceStatus::Failed
+                && one.updated >= since
+        })
+        .count())
 }
 
 /// The conductor of `project`, applied as that conductor and looked after

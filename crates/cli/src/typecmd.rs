@@ -151,7 +151,7 @@ fn listed(found: &Value) -> String {
 }
 
 /// What a plan says of what changing, reading and steering a table's records take, a sentence for each that changes
-/// (card 907, K1), as the client says it (`ui/src/typesof.ts`, `permissionWords`).
+/// (card 907, K1), as the client says it (the classic client's `src/typesof.ts`, `permissionWords`).
 fn permissions(said: &Value) -> Vec<String> {
     let mut lines = Vec::new();
     let mut scoped = |doing: &str, about: &Value, closed: &str| {

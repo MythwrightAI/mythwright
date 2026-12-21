@@ -212,9 +212,11 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .arg("decided", T::String, "the agent whose decision the move is (`agent:<name>`), said with it and in the card's history; it gives nobody anything")
             .arg("had", T::Int, "how many times the card had been moved when whoever moves it looked (`moved` of the card, its count): where it has been moved since, it is left where it is and nothing is said")
             .arg("uncounted", T::Bool, "it is sent back for something other than a verdict on its work, such as to be brought up to date: said with the move, and not counted among the times it was sent back")
-            .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and the card is told what it was last sent back with")
+            .arg("give", T::Int, "how many more times than its stage allows the card may be sent back, given it with this move, which is not counted as one: kept on the card, said in its history, and with no `note` the card is told what it was last sent back with")
             .arg("closed_as", T::String, "moved to the board's last column, why it is closed: `completed` (said of none), `not planned` or `duplicate`; refused of a move anywhere else, where a card is open")
             .arg("duplicate_of", T::String, "closed as a duplicate, the card of the board it duplicates")
+            .arg("commit", T::String, "the commit the card's work is at as it is handed on, said with the move where `listed` is taken, for whatever checks that what passed is what went on")
+            .arg("listed", T::String, "the stage whose list this step went through to its end before it hands the card on: it passes that stage's guards, and is taken only of a blueprint that goes through a stage's list as the program's own round does")
             .capability("board:write")
             .output("status", "the column it is now in")
             .idempotent(),
@@ -223,7 +225,10 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             let decided = text(&args, "decided").filter(|by| by.strip_prefix("agent:").is_some_and(|name| !name.is_empty()));
             let had = args.get("had").and_then(Value::as_u64);
             let uncounted = args.get("uncounted").and_then(Value::as_bool).unwrap_or(false);
-            let (note, through) = (text(&args, "note"), studio::board::Through { decided, had, uncounted, ..through(&cx) });
+            let listed = text(&args, "listed").filter(|stage| !stage.is_empty());
+            let commit = text(&args, "commit").filter(|commit| !commit.is_empty());
+            let through = studio::board::Through { decided, had, uncounted, listed, commit, ..through(&cx) };
+            let note = text(&args, "note");
             let give = args.get("give").and_then(Value::as_u64).unwrap_or(0);
             let closing = typed::closing::Closing::taken(&mut args.clone());
             let moving = studio::board::Moving { note: note.as_deref(), give, closing: Some(&closing), ..Default::default() };
@@ -312,7 +317,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                  one that names no card of the project is left out",
             )
             .capability("board:read")
-            .output("items", "the cards, each with its `id`, `title`, `status` and the rest of what its row says (`more`), in the order of the board")
+            .output("items", "the cards, each with its `id`, `title`, `status`, whom it is given to (`assignee`, `user:<id>` or `agent:<slot>`, or nothing) and the rest of what its row says (`more`), in the order of the board")
             .output("ids", "their ids, in the same order")
             .output("count", "how many there are")
             .output("columns", "the board's columns, left to right, whatever was asked for")
@@ -359,7 +364,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 .iter()
                 .filter(|item| only.as_deref().is_none_or(|column| item.status == column))
                 .filter(|item| except.as_deref().is_none_or(|column| item.status != column))
-                .map(|item| json!({ "id": item.id, "title": item.title, "status": item.status, "more": item.more }))
+                .map(|item| {
+                    json!({ "id": item.id, "title": item.title, "status": item.status, "assignee": item.assignee, "more": item.more })
+                })
                 .collect();
             let ids: Vec<&Value> = items.iter().map(|item| &item["id"]).collect();
             let (columns, choices) = studio.board.columns_and_choices(&project).await?;
@@ -385,6 +392,7 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .output("assignee", "who it is given to, as `user:<id>` or `agent:<slot>`, if anyone")
             .output("labels", "its labels")
             .output("due", "the day it is wanted by, if one was said")
+            .output("moves", "how many moves the card has made between columns, zero before its first")
             .output(
                 "moved",
                 "how it came to be where it is, as its row says: the column it was moved from, the kind of actor \
@@ -414,7 +422,9 @@ fn kept(registry: &mut Registry, studio: &Studio) {
                 };
                 ranked.insert(field.name.clone(), rank);
             }
-            let mut card = item_value(&studio::board::item(record));
+            let item = studio::board::item(record);
+            let mut card = item_value(&item);
+            card["moves"] = json!(typed::models::Moved::read(&item.moved).map_or(0, |moved| moved.count));
             card["ranked"] = Value::Object(ranked);
             Ok(card)
         },
@@ -684,6 +694,7 @@ fn outside(registry: &mut Registry, studio: &Studio) {
             "library.export",
             "Write a library out as web pages that anything can serve: a page a document, with what the pages use beside them.",
         )
+        .finishing()
         .making("the web pages of the library", "collection")
         .required("collection", T::String, "the library's name")
         .arg("project", T::String, "which project (default: this instance's)")

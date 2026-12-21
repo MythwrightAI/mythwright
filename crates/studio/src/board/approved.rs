@@ -14,7 +14,7 @@ use super::{Board, Item};
 use crate::collections::{Record, Say};
 use crate::models::Card;
 
-/// What an approval says, and the card as whoever approved it saw it.
+/// What an approval says, or a fail that moves the card nowhere, and the card as whoever decided it saw it.
 #[derive(Clone, Copy, Debug)]
 pub struct Approval<'a> {
     /// What was said with it; nothing where nothing was.
@@ -27,13 +27,16 @@ impl Approval<'_> {
     /// Refused where the card is no longer where it was seen: in another
     /// column, or moved since, even back to the same one.
     pub(crate) fn still(&self, record: &Record) -> Result<()> {
-        let now = Card::read(record.data.clone());
+        self.still_here(&Card::read(record.data.clone()), &record.id)
+    }
+
+    fn still_here(&self, now: &Card, id: &str) -> Result<()> {
         if now.status == self.seen.status && now.moved == self.seen.moved {
             return Ok(());
         }
         Err(Error::conflict(format!(
-            "{} was moved since it was passed: it is in `{}` now. Look at it again, and pass it from there",
-            record.id, now.status
+            "{} was moved since it was looked at: it is in `{}` now. Look at it again, and decide it from there",
+            id, now.status
         )))
     }
 
@@ -53,6 +56,13 @@ impl Approval<'_> {
 }
 
 impl Board {
+    /// Whether to offer a decision to this reader. Check the current membership
+    /// again under the card's turn when they decide.
+    pub fn may_decide(item: &Item, by: &Principal) -> Result<()> {
+        by.require("board:write")?;
+        super::may_act(&item.card, by, None, &item.id)
+    }
+
     /// Approves a card with nothing to follow: said in its turn, once it
     /// is where it was seen.
     pub async fn approve(
@@ -65,8 +75,32 @@ impl Board {
         by.require("board:write")?;
         let _turn = self.collections.changing(id).await;
         let (_, record) = self.card(id).await?;
-        approval.still(&record)?;
-        let (source, data) = approval.told(&record, by, said);
+        let card = Card::read(record.data.clone());
+        super::may_act(&card, by, None, id)?;
+        approval.still_here(&card, id)?;
+        let (source, mut data) = approval.told(&record, by, said);
+        // With nothing to follow, its history says where that leaves it.
+        data[kernel::worded::STAYS] = json!(approval.seen.status);
         self.journal.emit("card.approved", source, data).await.map(drop)
+    }
+
+    /// Fails a card where it stands, moving it nowhere: kept as what it was decided, with the words said, once it is
+    /// where it was seen. Whoever has it next is told them (`kernel::parts::discussed`).
+    pub async fn fail(
+        &self,
+        id: &str,
+        by: &Principal,
+        said: Option<&str>,
+        approval: &Approval<'_>,
+    ) -> Result<()> {
+        by.require("board:write")?;
+        let _turn = self.collections.changing(id).await;
+        let (_, record) = self.card(id).await?;
+        let card = Card::read(record.data.clone());
+        super::may_act(&card, by, None, id)?;
+        approval.still_here(&card, id)?;
+        let (source, mut data) = approval.told(&record, by, said);
+        data[kernel::worded::STAYS] = json!(approval.seen.status);
+        self.journal.emit(kernel::parts::FAILED, source, data).await.map(drop)
     }
 }

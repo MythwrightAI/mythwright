@@ -14,8 +14,10 @@ use crate::taken::Said;
 /// The most lines one answer lists; the command line has the rest.
 pub const LINES: usize = 30;
 
-/// What the bot's commands reach, by the scopes their routes ask: what it
-/// may ask where nobody narrowed it.
+/// What the bot's commands wired here reach, by the scopes their routes ask:
+/// what it may ask for them where nobody narrowed it. A form of the
+/// command line's catalogue says its own (`catalogue::Channel::reaches`),
+/// and is held to it whoever asks ([`reaches`] is both).
 pub const REACHES: &[&str] = &[
     "agents:read",
     "agents:write",
@@ -61,15 +63,38 @@ pub fn beyond(name: &str, who: &Principal, asking: &Principal, holds: &[String],
     }
 }
 
-/// What the bot takes: how each is written, in the command line's own
-/// words to the letter (the command line's suite holds each to its help),
-/// and what it does. The one list of them: what is said to the bot is
-/// read by these lines and nothing else (`taken`), and what the bot says
-/// of itself (`help`) and what is shown of it where it is written to
-/// (`/api/system/speaker`) are both this, so a command is a line here
-/// before it is anything else. Kept together by the command they begin
-/// with, which is how `help` groups them.
-pub const TAKES: &[(&str, &str)] = &[
+/// Everything the bot's commands may reach: [`REACHES`], and what each form
+/// of the catalogue a channel may say reaches at most.
+pub fn reaches() -> Vec<&'static str> {
+    let forms = catalogue::sayable().filter_map(|form| form.channel.as_ref());
+    let mut all: Vec<&'static str> =
+        REACHES.iter().copied().chain(forms.flat_map(|channel| channel.reaches.iter().copied())).collect();
+    all.sort();
+    all.dedup();
+    all
+}
+
+/// What the bot takes: the commands wired here ([`WIRED`]) and the forms of
+/// the command line's catalogue marked as a channel's to say, each as it is
+/// written in the command line's own words to the letter (the command
+/// line's suite holds each to its help), and what it does. The one list of
+/// them: what is said to the bot is read by these lines and nothing else
+/// (`taken`), and what the bot says of itself (`help`) and what is shown
+/// of it where it is written to (`/api/system/speaker`) are both this. The
+/// forms come before `help`, which is last.
+pub fn takes() -> Vec<(&'static str, &'static str)> {
+    let mut all = WIRED.to_vec();
+    let at = all.iter().position(|(written, _)| *written == "help").unwrap_or(all.len());
+    let forms = catalogue::sayable().map(|form| (form.written, form.does));
+    all.splice(at..at, forms);
+    all
+}
+
+/// The commands the bot takes that are wired here, each to its route by
+/// hand (`bidden`, `asking`), from before the command line's catalogue
+/// (card 1636): each moves there one at a time. Kept together by the
+/// command they begin with, which is how `help` groups them.
+pub const WIRED: &[(&str, &str)] = &[
     ("status", "what is running here"),
     ("processes", "what is alive"),
     ("process <id>", "one process: what it runs and how it stands"),
@@ -146,11 +171,11 @@ pub fn help(name: &str, within: Option<&str>) -> String {
     let cli = brand::CLI;
     // Those that begin with the same word together, set apart by a blank line, so that a board's are read as one.
     let mut takes = String::new();
+    let all = self::takes();
     let first = |written: &str| written.split(' ').next().unwrap_or_default().to_string();
-    let grouped =
-        |written: &str| TAKES.iter().filter(|(other, _)| first(other) == first(written)).count() > 1;
-    for (at, (written, does)) in TAKES.iter().enumerate() {
-        let before = at.checked_sub(1).map(|at| TAKES[at].0);
+    let grouped = |written: &str| all.iter().filter(|(other, _)| first(other) == first(written)).count() > 1;
+    for (at, (written, does)) in all.iter().enumerate() {
+        let before = at.checked_sub(1).map(|at| all[at].0);
         if before
             .is_some_and(|before| first(before) != first(written) && (grouped(before) || grouped(written)))
         {
@@ -382,9 +407,9 @@ pub(crate) enum Reading {
 pub(crate) fn reading(words: &[&str], project: Option<&str>) -> Reading {
     // Of those it begins with, the one with the most fixed words first, and of
     // two with as many the one with more parts: the first that reads it is it.
-    let mut those: Vec<(usize, &'static str)> = TAKES
-        .iter()
-        .filter_map(|(written, _)| crate::taken::begins(written, words).map(|fixed| (fixed, *written)))
+    let mut those: Vec<(usize, &'static str)> = takes()
+        .into_iter()
+        .filter_map(|(written, _)| crate::taken::begins(written, words).map(|fixed| (fixed, written)))
         .collect();
     those.sort_by_key(|(fixed, written)| std::cmp::Reverse((*fixed, crate::taken::parts(written))));
     // Only those that begin with the most of it: `board move` said alone is `board move` wanting its card,
@@ -455,6 +480,12 @@ pub enum Command {
         topic: String,
         data: Map<String, Value>,
     },
+    /// A form of the command line's catalogue a channel may say: its request made where the command line's is,
+    /// sent through the daemon's routes (`catalogued`).
+    Catalogued {
+        command: &'static catalogue::Command,
+        said: crate::taken::Said,
+    },
     /// One of the rest, done by `asking` with what was said.
     Other {
         key: String,
@@ -505,7 +536,11 @@ impl Command {
                 None => Ok(named.to_string()),
             }
         };
-        Ok(match crate::taken::key(written).as_str() {
+        let key = crate::taken::key(written);
+        if let Some(form) = catalogue::command(&key).filter(|form| form.channel.is_some()) {
+            return Ok(Command::Catalogued { command: form, said });
+        }
+        Ok(match key.as_str() {
             "help" => Command::Help,
             "status" => Command::Status,
             "processes" => Command::Processes,

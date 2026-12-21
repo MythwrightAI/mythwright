@@ -1,12 +1,12 @@
 //! A page's blocks' keys of style (card 1221, spec 1246 q5 and q10) as plain text, held to the cases the client reads
-//! too (`ui/src/blockstylecases.json`): each key read as written and against a library, and the sheet a site lays them
+//! too (`crates/kernel/tests/cases/blockstylecases.json`): each key read as written and against a library, and the sheet a site lays them
 //! out by at each width.
 
 use kernel::topics::styled::{self, Library};
 use serde_json::Value;
 
 fn cases() -> Value {
-    let path = format!("{}/../../ui/src/blockstylecases.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/tests/cases/blockstylecases.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 

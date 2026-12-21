@@ -1,0 +1,1 @@
+${card} went to ${column} without passing ${title}: ${why}. It goes back to ${to}. Tests must be passing on what the card keeps before it goes on: make them pass and keep the work, and it goes on by itself once ${title} passes.

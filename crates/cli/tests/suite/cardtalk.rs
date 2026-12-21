@@ -35,7 +35,7 @@ async fn an_agent_named_on_a_card_moves_it_as_itself_and_one_that_may_not_says_s
     )
     .await
     .ok();
-    rig.run(&["board", "add", "shop", "Sell", "mugs"]).await.ok();
+    rig.run(&["board", "add", "shop", "Sell", "mugs", "--body", "What it is for."]).await.ok();
 
     let before = now(&rig);
     rig.run(&["record", "comment", "shop-1", "@looker", "move", "it", "on"]).await.ok();
@@ -66,7 +66,7 @@ async fn an_agent_a_cards_members_set_only_to_read_is_refused_moving_it_and_the_
     let rig = rig_running("cardmembers", mover()).await;
     rig.run(&["project", "create", "shop"]).await.ok();
     rig.run(&["agent", "add", "triager", "--adapter", "poster", "--template", "helper", "--yes"]).await.ok();
-    rig.run(&["board", "add", "shop", "Sell", "mugs"]).await.ok();
+    rig.run(&["board", "add", "shop", "Sell", "mugs", "--body", "What it is for."]).await.ok();
     let set = rig
         .run(&["board", "members", "shop-1", "add", "triager", "--may", "read", "--turns", "5"])
         .await

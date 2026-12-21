@@ -25,6 +25,7 @@ pub mod emptied;
 pub mod events;
 pub mod kept;
 mod tabled;
+pub use tabled::writer_holds;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};
@@ -33,6 +34,38 @@ use serde_json::json;
 use studio::board::BOARD;
 use studio::trash::{self, Kind, Trashed};
 use studio::{Channels, Collections, Projects, Records, Studio, Workspaces};
+
+/// Where what did not come back with a project is kept, in its journal's `kv`, by the Trash entry it came from.
+pub const LEFT: &str = "trash-left";
+
+/// What a restore is held to beside who asks it: a kind of thing, and for a project the workspace it was in. Said
+/// for a restore asked in a channel, which gives back only a project of the channel's workspace.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Only {
+    pub kind: Option<Kind>,
+    /// The workspace a project was in as it went into the Trash.
+    pub workspace: Option<String>,
+}
+
+impl Only {
+    /// Whether `entry` is what it allows: of its kind, and a project of its workspace. One that kept no workspace
+    /// is of none, and so not of this one.
+    pub fn holds(&self, entry: &Trashed) -> bool {
+        let kind = self.kind.is_none_or(|kind| kind == entry.kind);
+        let workspace = self.workspace.as_deref().is_none_or(|workspace| {
+            entry.kind == Kind::Project && entry.kept["workspace"].as_str() == Some(workspace)
+        });
+        kind && workspace
+    }
+
+    /// What is said of what it does not allow, and of what is not there: the same, so that which it was is not.
+    pub fn missing(&self, id: &str) -> Error {
+        let projects = self.workspace.is_some() || self.kind == Some(Kind::Project);
+        let what = if projects { " that is a project you may give back" } else { "" };
+        let place = if self.workspace.is_some() { "the Trash of this workspace" } else { "the Trash" };
+        Error::not_found(format!("there is nothing in {place} called `{id}`{what}"))
+    }
+}
 
 /// Takes a folder of the Trash away; what cannot be is left for the next
 /// start, which takes away what is marked as going.
@@ -346,6 +379,61 @@ impl Trash {
         Err(Error::not_found(format!("there is nothing in the Trash called `{id}`")))
     }
 
+    /// What `id` is in the Trash, for `by` to give back, held to `only` where it says, with the journal that keeps
+    /// it; nothing written. What `only` does not allow answers as what is not there; what `by` could not have
+    /// deleted is refused by what it takes. What a restore is first asked, so that whoever holds it to more than
+    /// this (what a channel may give back) refuses before anything is written.
+    pub async fn found_for(
+        &self,
+        id: &str,
+        only: Option<&Only>,
+        by: &Principal,
+    ) -> Result<(Journal, Trashed)> {
+        let (journal, entry) = match (self.find(id, by).await, only) {
+            (Err(missing), Some(only)) if missing.kind == kernel::ErrorKind::NotFound => {
+                return Err(only.missing(id));
+            }
+            (found, _) => found?,
+        };
+        if let Some(only) = only.filter(|only| !only.holds(&entry)) {
+            return Err(only.missing(id));
+        }
+        self.could_delete(&entry, by).await?;
+        Ok((journal, entry))
+    }
+
+    /// Keeps with `project` what of it did not come back with it from the Trash entry `entry` (a sentence each),
+    /// and says so in the same write, to whoever may read the project: kept, so that it is known after the entry
+    /// is gone, and never tried again by itself.
+    pub async fn left_behind(
+        &self,
+        project: &str,
+        entry: &str,
+        left: &[String],
+        by: &Principal,
+    ) -> Result<()> {
+        let journal = self.factory.of(Some(project));
+        let kept = json!({ "left": left, "by": by.actor(), "at": journal.now_ms() });
+        let (project, entry, left, actor) =
+            (project.to_string(), entry.to_string(), left.to_vec(), by.actor());
+        journal
+            .write(move |writing| {
+                writing.transaction().execute(
+                    "INSERT INTO kv (namespace, key, value) VALUES (?1, ?2, ?3)
+                     ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value",
+                    [LEFT, entry.as_str(), &kept.to_string()],
+                )?;
+                writing.say(
+                    "trash.left",
+                    kernel::Source::actor(&actor),
+                    json!({ "project": project, "trash": entry, "left": left }),
+                )?;
+                Ok(())
+            })
+            .await?;
+        Ok(())
+    }
+
     /// Gives something back where it was. A file whose place has
     /// something else in it by now is given back beside it only where
     /// `beside` says so. Gives back what it was, where it is now, and
@@ -357,8 +445,19 @@ impl Trash {
         beside: bool,
         by: &Principal,
     ) -> Result<(Trashed, String, Option<String>)> {
-        let (journal, entry) = self.find(id, by).await?;
-        self.could_delete(&entry, by).await?;
+        self.restore_only(id, beside, None, by).await
+    }
+
+    /// The same, held to `only` where it says: what is not what it allows answers as one that is not there, and
+    /// nothing of it is given back. Asked of the entry found, before anything is written, in the same restore.
+    pub async fn restore_only(
+        &self,
+        id: &str,
+        beside: bool,
+        only: Option<&Only>,
+        by: &Principal,
+    ) -> Result<(Trashed, String, Option<String>)> {
+        let (journal, entry) = self.found_for(id, only, by).await?;
         let mut said = None;
         let at = match entry.kind {
             Kind::Record => {

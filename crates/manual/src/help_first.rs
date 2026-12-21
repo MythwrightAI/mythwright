@@ -66,6 +66,9 @@ once in the environment, as `{cli} help` says in its last line."
         "open" => format!(
             "\
 {cli} open [--link] [--data DIR]
+{cli} open mockup <id> [--link] [--holds <way>]
+{cli} open page <project> <path> [--link] [--holds <way>]
+{cli} open site <project> [--link]
 
 Opens the client in your browser, signed in: the daemon is asked for a link
 that signs you in once, within a minute, and the browser is opened at it.
@@ -76,7 +79,13 @@ owner, by proving this machine can read the factory's data folder (its
 usual one, or `--data DIR`). `--link` prints the link and opens nothing.
 On a device with no screen, or where no browser comes up, the address it said is
 what to open. The address alone shows a page saying to run this, and a
-sign-in for an account that has a password (`{cli} help register`)."
+sign-in for an account that has a password (`{cli} help register`).
+
+`open mockup`, `open page` and `open site` open a mockup, an HTML page of a
+project's files or its site drawn live, each through a way in: an address
+that reads that and nothing else for an hour, with no session, and runs
+what it holds as a stranger to the factory. `--link` prints the address,
+which a script may read too; `--holds` keeps on the way in it names."
         ),
         "status" => format!(
             "\
@@ -390,6 +399,10 @@ words for each. `{cli} project tree <project>` lists what there is."
 {cli} design versions <project>
 {cli} design name <project> <name>
 {cli} design restore <project> <name>
+{cli} design versions <project> <name> [--out <folder>]
+{cli} design pin <project> <frame> <words...> --at <x>,<y> [--node <path>]
+{cli} design resolve <project> <pin>
+{cli} design reopen <project> <pin>
 
 Gives a project a design library: tokens with light and dark; a button,
 an input, a card and a nav bar drawn with them; a sign-in screen made of
@@ -450,14 +463,20 @@ action `design.publish`.
 `history` lists every change of the design saved through the factory, the
 newest first: which file, who made it and when, and where it came from a
 designer's card accepted, that card and its agent. A person's saves of one
-file close together are one change. `version` names the design as it is
-now a version (\"Before checkout redesign\"), every file of it kept whole;
+file close together are one change. `name` names the design as it is now
+a version (\"Before checkout redesign\"), every file of it kept whole;
 `versions` lists them. `restore` puts the design back as a version has it:
 what it is now is named a version first, the files are written back and
 checked as any write is, what the version had not is put in the Trash, and
-what that comes to is named a version too, so that nothing is lost. The
-canvas's Versions panel opens a version to look at, compares it with now
-and restores it."
+what that comes to is named a version too, so that nothing is lost.
+`versions` with a version's name lists its files, or with `--out` writes
+them into a folder here. The canvas's Versions panel opens a version to look
+at, compares it with now and restores it.
+
+`pin` pins a comment to a spot of a frame, `--at` pixels on its node (or
+the frame), as the canvas's comment tool does: a record of the project's
+`design-comments`, what is said on it its comments. `resolve` and `reopen`
+close it and open it again."
         ),
         _ => return crate::help_desktop::topic(name),
     })

@@ -1,0 +1,190 @@
+# Installing it
+
+The README has the one route from source to a first card. This page has
+the rest: release packages, each system, a client, and which build to take.
+
+**The package.** Each release has one for each system: a folder to
+unpack and run, with nothing to build. Its own `README.md` says how to
+start it, what it needs, where the data is kept and how to remove it all.
+`FIRST-RUN.md` beside it is the longer walkthrough ([first-run.md](first-run.md)).
+
+The releases up to 0.5.3 carry the classic client and the window, and
+what follows about a window and a browser is true of them. A package made
+from main (`cargo xtask package`) carries them only where the classic
+client is built beside the repository ([A client](#a-client)).
+
+The packages for Windows and macOS are made on those systems by the same
+workflow, and have been tried little or not at all. If a release has no
+package for your system, `cargo xtask package` there builds the same
+folder from source.
+
+For Linux, the system it is tested on, download
+`mythwright-<version>-linux-x86_64.tar.gz`, then:
+
+```sh
+tar -xzf mythwright-*-linux-x86_64.tar.gz
+cd mythwright-*-linux-x86_64
+./mythwright                    # the window; or `./mw up &` and `./mw open` for a browser
+```
+
+The window needs WebKitGTK 4.1 from the system. In a package made with no
+client there is no window and nothing for a browser to open: `./mw up &`
+starts the daemon, and `./mw` does everything.
+
+## Windows
+
+Download `mythwright-<version>-windows-x86_64.zip`, about 215 MB, in a
+browser or with `curl.exe -L -o <file> <address>`. (Windows PowerShell
+5.1's `Invoke-WebRequest` is very slow on a file this size.) It unpacks to
+one folder. Once, in PowerShell, in the folder it unpacked to:
+
+```powershell
+cd mythwright-<version>-windows-x86_64
+.\mw.exe install
+```
+
+That copies the folder to `%LOCALAPPDATA%\Programs\mythwright` and puts
+`mw` on your own Path. Then, in any new PowerShell, `mw desktop` opens the
+window, and `mw up` and `mw open` start a factory and open it in a browser.
+
+- **Not signed**: Windows asks before it starts a program (**More info**,
+  then **Run anyway**).
+- **A fleet needs Git for Windows.**
+- **No wall is held**: an agent's program works only with `--walls off` or
+  `--no-wall`, and then sees the machine as you do. A command a blueprint
+  runs for anybody but you needs `--walls off`.
+
+## The window on Windows, onto a factory in WSL
+
+The window is the classic client's, and `mw desktop` starts it where it
+is installed. A Windows browser draws the client faster than the window
+does from inside WSL, which goes through WSLg's remoting. The window built
+for Windows draws it as the browser does. With the factory running in WSL, in
+any PowerShell:
+
+```powershell
+mw desktop
+```
+
+Where WSL is there and no factory is set up on Windows, that opens onto
+the factory in WSL. `mw desktop --wsl` does so whatever is set up, and
+`mw desktop --here` opens the factory on Windows.
+
+It starts no daemon on Windows and opens `http://127.0.0.1:7700`, which
+WSL passes through (`--url` says another). It signs in by a link it asks
+WSL's own `mw` for, so no password or session is kept on Windows.
+
+Or run `mw open --link` in WSL and give the window what it prints, within
+a minute: `mw desktop --link <the link>` (`mw help desktop`). The window
+shows its loading screen until the link comes, which can take seconds
+while `wsl.exe` starts. Set `$env:MW_WINDOW_TIMES=1` to have it say where
+the wait went.
+
+What the window needs on Windows:
+
+- **The WebView2 runtime** (Evergreen), which draws the client. Windows 11
+  has it; on Windows 10, Microsoft's *Evergreen Bootstrapper* or
+  *Standalone Installer* of the WebView2 Runtime puts it there.
+- **`WebView2Loader.dll`** beside the window's program, to find that
+  runtime. A package with the window carries it; a window built from
+  source, in the classic client's repository, finds it in its build folder
+  (`build/webview2-com-sys-*/out/x64/`).
+
+## macOS
+
+For a Mac with Apple silicon, download
+`mythwright-<version>-macos-aarch64.tar.gz`, unpack it and start it from
+Terminal (`./mw up &`, `./mw open`). None of the product has been run on
+macOS. Its programs are not signed or notarised (its `README.md` says how
+to let them run), the window is a plain program, and no wall is held.
+
+## From source
+
+On any system (only Linux has been run), you need:
+
+- Rust: the toolchain is pinned in `rust-toolchain.toml` and fetched by `rustup`.
+- A C compiler (`cc`), which the database and the TLS library it is built
+  from are compiled with.
+- Git, for a fleet to work cards. On Linux, bubblewrap (`bwrap`) for the
+  wall an agent's program works behind (`mw help wall`).
+- For a client, the client's repository beside this one
+  (`../mythwright-client`), with Node and `npm ci` done there once, and
+  what its README asks beside it. Without it, `mw` does everything and
+  the install says no client was installed.
+- For the window, which is the client's too, the system's web view:
+  WebKitGTK 4.1 on Linux, WebView2 on Windows, nothing extra on macOS.
+
+```sh
+cargo xtask install             # builds as a release does; puts a copy in ~/.local/lib/mythwright and `mw` in ~/.local/bin, with the client where it is built beside
+mw up &                         # start the daemon and keep it running; it does not return, so here it is put in the background
+mw status                       # what is running, and whether it serves a client
+mw open                         # with a client: it, in your browser, signed in
+```
+
+`cargo xtask install --desktop` builds the window too and puts
+`mythwright` beside `mw`. It needs the client's repository, and stops
+saying so where that is not beside this one.
+
+An install builds the `release` profile, as a package is built. Its
+whole-program link takes about five minutes after any change.
+
+`--fast` builds the `fast` profile instead, for a machine that installs
+all day. It has no whole-program link, so its program is larger and slower
+to start. `cargo xtask install --help` says each.
+
+The installed program is a copy. Nothing you build or edit in the
+checkout reaches it until you install again and restart it (`mw down`,
+`mw up`). `cargo xtask package` makes the package for the system it runs on.
+
+## A client
+
+Mythwright ships no client ([decision 0050](decisions/0050-mythwright-ships-no-client.md)).
+A client is a program of its own that speaks to the API and follows its
+events. The daemon serves one put beside it, looked for in this order:
+
+1. The folder `mw up --ui DIR` names.
+2. A folder called `ui` beside its program, where an install puts one.
+3. For a program run from its checkout, the client built beside that
+   checkout (`../mythwright-client`).
+
+With none, the daemon's address answers a page that says so, and `mw
+status` says it too (`mw help client`).
+
+The client is a repository of its own, kept in a folder called
+`mythwright-client` beside this one, and the desktop window is part of
+it. `cargo xtask install` and `cargo xtask package` build it there, where
+its `npm ci` has been done, and take it with them; `--client DIR` names
+another folder.
+
+The classic client is the one every release up to 0.5.3 carried, in a
+folder called `mythwright-classic-client`. While it is still used, it is
+installed by naming it: `cargo xtask install --client
+../mythwright-classic-client`.
+
+Every route the API serves is sent by a named `mw` command, or listed
+in [api/headless.md](api/headless.md) with why not. The few
+still to be given a command are listed there too, and `mw api <METHOD>
+<path>` reaches each of them meanwhile.
+
+## Which build
+
+There are two release lines, and you choose one. The program never looks
+for a newer build or fetches one.
+
+- **Pinned**: a tagged release (`v0.1.0`, `v0.1.1`, …). It changes only
+  when you take another. A line's fixes are its patch versions, made on
+  its own branch (`stable/0.1`) while main moves on.
+- **Nightly**: the release called `nightly`, built from main each night
+  if main changed and the gate passed. Its files keep the same names; its
+  version says which night and commit you have (`mw version`, `mw status`,
+  or System's Version: `0.1.0-nightly.20261124+abc1234`). It has the
+  newest work, and is the least tried.
+
+**Before you move to another build, stop the daemon (`mw down`) and copy
+its data folder.** A newer program's first start changes how the journal
+is kept, and an earlier program then refuses to open it. That copy is your
+only way back.
+
+[upgrading.md](upgrading.md) says how to move forward and back,
+how to try a nightly beside the factory you use, and what becomes of what
+an earlier program left.

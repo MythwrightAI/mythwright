@@ -412,6 +412,7 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     plays::left::stand_ins(&mut registry, shared);
     plays::listened::stand_ins(&mut registry, shared);
     plays::alone::stand_ins(&mut registry, shared);
+    plays::held::stand_ins(&mut registry, shared);
     plays::supervised::stand_ins(&mut registry, shared);
     registry.also(Arc::new(lent::Lent(shared.clone())));
     registry

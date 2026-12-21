@@ -25,6 +25,7 @@ pub mod council;
 pub mod days;
 pub mod environed;
 pub mod flagged;
+pub mod operation;
 pub mod parts;
 pub mod pool;
 pub mod profile;
@@ -38,6 +39,7 @@ pub fn register(registry: &mut Registry) {
     profile::register(registry);
     profile::register_change(registry);
     days::register(registry);
+    operation::register(registry);
     environed::register(registry);
     flagged::register(registry);
     pool::register(registry);

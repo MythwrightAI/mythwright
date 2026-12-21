@@ -15,7 +15,7 @@
 //!
 //! A breakpoint added wider than every other, or narrower, changes nothing
 //! drawn: what was said at each stays where it was. Held to the client's
-//! (`ui/src/designbreakpoints.ts`) by the cases of `designsitecases.json`.
+//! (the classic client's `src/designbreakpoints.ts`) by the cases of `designsitecases.json`.
 
 use serde_json::{Map, Value};
 

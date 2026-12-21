@@ -107,7 +107,7 @@ pub(crate) fn params(more: Value) -> Value {
     // A test that wants other rows says the whole table.
     json!({
         "project": "shop", "agents": said("agents", agents), "stages": said("stages", stages),
-        "push": said("push", json!(false)), "key": said("key", json!("")),
+        "push": said("push", json!(false)), "key": said("key", json!("")), "tests": said("tests", json!("")),
     })
 }
 
@@ -192,6 +192,12 @@ pub(crate) async fn shop_with(rig: &Rig, columns: &[&str], more: Value) -> PathB
 
 pub(crate) async fn add(rig: &Rig, title: &str, after: &[&str]) -> String {
     let card = json!({ "title": title, "fields": { "after": after } });
+    rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
+}
+
+/// The same with its details written, which a project set up as the usual asks of a card before it is ready.
+pub(crate) async fn detailed(rig: &Rig, title: &str) -> String {
+    let card = json!({ "title": title, "body": "What it is for, and how it is known to be right." });
     rig.send("/api/board/shop/items", card).await["id"].as_str().unwrap().to_string()
 }
 

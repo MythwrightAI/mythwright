@@ -12,8 +12,9 @@ two parts:
 
 # Part 1: installing and using it
 
-Before anything else, read *Before you start* and *Known limitations* in
-[README.md](README.md). Linux is the one system it is tested on: if the
+Before anything else, read *Status* and *What it needs* in
+[README.md](README.md), and *Known limitations* in
+[docs/status.md](docs/status.md). Linux is the one system it is tested on: if the
 person is on Windows or macOS, tell them what those say of their system
 (no wall around an agent's program on either, and macOS never run)
 before you install anything.
@@ -21,12 +22,15 @@ before you install anything.
 ## What it is
 
 Mythwright is a runtime for software factories, which a person runs on
-their own machine: a daemon that keeps their projects, boards, channels and agents, a web
-client (and a desktop window) to use it, and one command, `mw`, that does
-everything the client does. It sends nothing anywhere by itself. The
-agents it runs are command-line agents the person already has, run as
-them and signed in as them. [README.md](README.md) says the rest;
-[docs/first-run.md](docs/first-run.md) is the first hour in the client.
+their own machine: a daemon that keeps their projects, boards, channels and agents, its
+API, and one command, `mw`, that does everything the API does. It ships
+no client: a client is a program of its own put beside it (`mw help
+client`), such as Mythwright client, a repository of its own kept
+beside this one. It sends nothing anywhere by itself. The agents it runs
+are command-line agents the person already has, run as them and signed
+in as them. [README.md](README.md) says what it is and what it needs;
+[docs/install.md](docs/install.md) says how it is installed from a
+package, and [docs/first-run.md](docs/first-run.md) is the first hour.
 
 Ask the person before you install anything on their system (Rust, Node,
 an agent's program), before you start an agent's program, and before you
@@ -35,33 +39,42 @@ remove or forget anything in a factory.
 ## Build and install it
 
 Only Linux has been built and run from source. The same steps are written
-for macOS and Windows, which have not been run from source (the README's
-*Status* says what has been tried where). You need Rust, which `rustup`
-fetches at the version `rust-toolchain.toml` pins, and Node 22.18 or newer
-as nodejs.org builds it.
+for macOS and Windows, which have not been run from source
+([docs/status.md](docs/status.md), *Known limitations*, says what has
+been tried where). You need Rust, which
+`rustup` fetches at the version `rust-toolchain.toml` pins, and a C
+compiler (`cc`), which two of the libraries it is built from are compiled
+with. A fleet needs `git` to work cards. A client beside it needs what
+that client needs (Mythwright client, Node and its `npm ci` done).
 
 On Linux and macOS, from the top of the repository:
 
 ```sh
-(cd ui && npm install)
 cargo xtask install
 ```
 
-That builds everything and puts a copy of the program in
-`~/.local/lib/mythwright` and the command `mw` in `~/.local/bin`; it says
-so if that folder is not on the `PATH`. `cargo xtask install --desktop`
-also builds the window (on Linux it needs WebKitGTK 4.1 from the system).
+That builds everything as a release does and puts a copy of the program
+in `~/.local/lib/mythwright` and the command `mw` in `~/.local/bin`; it
+says so if that folder is not on the `PATH`. Its link takes about five
+minutes after any change; `--fast` builds a program larger and slower to
+start, for a machine that installs all day (`cargo xtask install --help`).
+Where the client's repository is beside this one (`../mythwright-client`,
+with its `npm ci` done), it is built and installed with it; `--client DIR`
+names another (the classic client, `../mythwright-classic-client`, while
+it is still used), and with none the install says so and leaves whatever
+client was installed before. `cargo xtask install --desktop` also builds
+the window from the client's repository (on Linux it needs WebKitGTK 4.1
+from the system).
 
 On Windows, in PowerShell, from the top of the repository:
 
 ```powershell
-cd ui; npm install; cd ..
 cargo xtask install
 ```
 
-The copy goes to `%LOCALAPPDATA%\Programs\mythwright` and `mw.exe` to
-`%USERPROFILE%\.local\bin`, which is to be put on the `PATH`. A fleet
-there needs Git for Windows.
+The copy goes to `%LOCALAPPDATA%\Programs\mythwright`, and `mw.cmd`, a
+command file that runs it, to `%USERPROFILE%\.local\bin`, which is to be
+put on the `PATH`. A fleet there needs Git for Windows.
 
 What is installed is a copy: a change made in the checkout reaches it
 only once it is installed again and the daemon is started again. Both
@@ -94,9 +107,12 @@ mw open
 mw open --link
 ```
 
-`mw open` opens the client in a browser, signed in. On a machine with no
-browser, `mw open --link` prints a link that signs a browser in once,
-within a minute: give it to the person, and treat it as a password.
+`mw status` says what is running and whether it serves a client: with
+none installed it says so, and everything is done with `mw`. `mw open`
+opens the client in a browser, signed in, where one is installed. On a
+machine with no browser, `mw open --link` prints a link that signs a
+browser in once, within a minute: give it to the person, and treat it as
+a password.
 
 **If 7700 is taken**, or `mw status` shows a factory already running
 there that the person uses, do not start another on their data. Start it
@@ -149,7 +165,7 @@ as the person does; say so to them before you choose it (`mw help wall`).
 
 ```sh
 mw project create shop
-mw board add shop "Write a README for the shop"
+mw board add shop "Write a README for the shop" --body "What it sells, and how to run it."
 mw board move shop-1 ready
 mw board shop
 mw read shop
@@ -159,9 +175,11 @@ A project is made with a board, a fleet (a channel named after the
 project, an architect to talk to there, and a worker) and a library of
 its documents. A card moved to `ready` is taken by the fleet's worker
 when its turn comes, worked on a branch of its own, and put in `review`
-for the person. `mw read shop` shows what the worker said in the
-project's channel. On the built-in assistant the worker says it cannot
-do the work, and what would.
+for the person. A card with no details is not let into `ready`: a row
+of the project's `segments` asks for them, and can be changed.
+`mw read shop` shows what the worker said in the project's channel. On
+the built-in assistant the worker says it cannot do the work, and what
+would.
 
 ## Use mw before writing a script
 
@@ -240,12 +258,10 @@ factory's behaviour is flexible, a change holding near instantly). [CONTRIBUTING
 
 ## What it is made of
 
-A Rust workspace (`crates/`), a web client in TypeScript and Preact
-(`ui/`), the behaviours that ship as JavaScript (`behaviours/std/`; those
+A Rust workspace (`crates/`), the behaviours that ship as JavaScript (`behaviours/std/`; those
 in Rust are the `behaviours` crate) and the words they ask agents in
 (`behaviours/std/prompts/`), packages for agent programs
-(`extensions/`), examples (`examples/`), the desktop window (`desktop/`)
-and the build tooling (`xtask/`, standard library only).
+(`extensions/`), examples (`examples/`) and the build tooling (`xtask/`, standard library only).
 
 The daemon keeps everything in a journal of events and tables (SQLite,
 one thread per database). How work goes is **settings** and
@@ -274,12 +290,12 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link`, `work`, `received`, `paged` → `kernel` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
+`brand`, `link`, `work`, `received`, `paged` → `kernel`, `catalogue` → `journal`, `behaviour`, `sifted` → `runs`, `people`, `emojis`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` → `stored` →
 `comparisons`, `hosting`, `studio` → `acting`, `forms`, `deciding`, `trash`, `places`,
 `told`, `requested`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
-`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
+`slotted` → `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled`, `storage` →
 `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 
 One line each (more in [docs/working/crates.md](docs/working/crates.md)):
@@ -290,6 +306,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `received`: what the factory makes of OpenTelemetry it receives: spans, metric points and log records, in protobuf or JSON, decoded by hand against the pinned `.proto` files kept under its `proto/`, made into items with what was left out counted.
 - `paged`: a page as plain values: what it says of itself, its tree, cover, settings, links and tables; `kernel` offers it as `kernel::topics`.
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing here but `work` and `paged`, whose modules it offers under their old names.
+- `catalogue`: the command line's commands defined once for both doors that say them: each form's words, the request it makes, how its answer is read, and whether a channel may say it, with the most it reaches there.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
 - `sifted`: search's engine, with nothing of the factory: the index's interface and SQLite's FTS5 as functions of a connection, the query, ranking, settings, passages, words typed wrong, finding a page at a time, what is found by its name; driven alone with seeded entries in milliseconds.
@@ -331,9 +348,10 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `gateway`: devices and hubs.
 - `folders`: a factory's data folder worked on as files: copies, moves, repack, the lock.
 - `precompiled`: the JavaScript engine as the build compiled it, and the workspace's one `unsafe`, which loads it.
+- `storage`: what a factory takes on disk, counted when somebody asks: every project's folder and its data folder walked once, each byte in one of five parts; the last count kept with its age.
 - `setup`: what a new project or agent is set up with.
 - `settings`: a project's team, board, pipelines, pages, commands' wall, automations, how long its runs are kept and hosting, as rows and TOML files.
-- `served`: what the daemon serves beside the API (the client, attachments, a library's pages, mockups, a project's site served live), and what every request is checked against first.
+- `served`: what the daemon serves beside the API (a client put beside it, attachments, a library's pages, mockups, a project's site served live), and what every request is checked against first.
 - `requests`: a project's saved requests of the API, sent through the daemon's own routes, and each answer kept.
 - `automations`: a table's automations: what each may do, checked as it is made and as it acts, and each acting done once by the factory's bot.
 - `conducting`: the conductors (`std/conductor`), one for each project and the factory's: what the runner asks looks after what it makes, the actions only an installed conductor may call, and what a start takes up for them.
@@ -354,6 +372,10 @@ From the top of the repository:
 
 - `cargo xtask check`: every gate. It must pass before work is called done.
 - `cargo xtask check --changed`: only what local changes affect.
+- `cargo xtask check --changed-since <rev>`: only what changed since where
+  this checkout left `<rev>`, committed or not, as a committed candidate
+  is measured. Nothing changed is said and passes; a base that cannot be
+  found is an error.
 - `cargo xtask check --fast`: the static gates, in under a second.
 - `cargo xtask check --only <gate>`: one gate alone, as `offline`; never in
   place of the whole check.
@@ -382,19 +404,15 @@ From the top of the repository:
 - `cargo xtask notices`: rewrite `THIRD-PARTY-NOTICES.md` after any
   dependency (Rust or client) is added, updated or removed; commit it.
 - `cargo xtask install`, `cargo xtask package`: install a copy, make a release package.
-- `cd ui && npm run check`: type-check, test and build the client.
-- `cd ui && npm run walkthrough`: the first-run story in a headless
-  browser. Every other client check is
-  `DAEMON=../target/debug/factory node scripts/<name>.mjs ../target/shots`;
-  each is listed in [docs/working/client-checks.md](docs/working/client-checks.md).
-- `cargo xtask walks [--changed-since REV] [--only a,b]`: build what the client
-  checks need and walk them in groups, the verdict last (every check is about an hour).
+- The classic client is checked in its own repository (`./check` there),
+  against a daemon built here; its browser checks are walked from there.
 
 Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
 
 A program run from where cargo built it (`target/debug/factory`) reads
-this checkout's packages and client. An installed copy uses
+this checkout's packages, and the client built beside the checkout
+(`../mythwright-client`) where there is one. An installed copy uses
 what is built into it. To try a change, run a second factory from the
 checkout with its own profile and data (`target/debug/factory up
 --profile dev1`), and never against somebody's factory in use.
@@ -512,25 +530,23 @@ When a gate fails it says why it exists.
   or deleted.
 - **What people read and what the code says are written down side by
   side** (`glossary`). `docs/glossary.md` is one table, a row a word people
-  read (in the client, in `mw` and the guides), with the code's word where
+  read (in `mw` and the guides), with the code's word where
   it differs, where each lives, what it means, and `on purpose` for a pair
   kept apart by a decision (a process is an `instance`, a blueprint a
   `Behaviour`, a page a `topic`, a pipeline that fills a table a `fill`).
   Every conversation about such a pair goes through that translation, so
-  the gate holds each row to what is so: the word people read is in the
-  client or `mw`'s help, each code word is in the sources, each place is
+  the gate holds each row to what is so: the word people read is in
+  `mw`'s help or a guide, each code word is in the sources, each place is
   there. A rename on either side that misses the glossary fails, naming the
   row: change the row with the rename.
-- **What the client does, `mw` does by a named command** (`headless`).
-  Every route the client calls is sent by a command of `crates/cli` or
-  `crates/commanded`, or listed in `docs/api/headless.md` under why not:
-  the client's own plumbing, served to a browser only, reached another
-  way, or still to close. What is still to close only shrinks (its room,
-  `HEADLESS_ROOM` in `xtask/src/gates.rs`, only goes down), so a new
-  route the client calls is given its command. A file of the client that
-  keeps something in the browser alone is listed there with what it keeps.
-
-The `ui` gate type-checks, tests and builds the client.
+- **What the API serves, `mw` does by a named command** (`headless`).
+  The product ships no client ([decision 0050](docs/decisions/0050-mythwright-ships-no-client.md)).
+  Every route `docs/api/routes.md` writes down is sent by a command of
+  `crates/cli` or `crates/commanded`, or listed in `docs/api/headless.md`
+  under why not: a client's own plumbing, served to a browser only, sent
+  by other programs, reached another way, or still to close. What is still
+  to close only shrinks (its room, `HEADLESS_ROOM` in
+  `xtask/src/gates.rs`, only goes down), so a new route is given its command.
 
 ## How the code is written
 
@@ -554,7 +570,7 @@ The `ui` gate type-checks, tests and builds the client.
   comparison before it is the default ([behaviours.md](docs/working/behaviours.md)).
 - A record field the daemon reads is a model field in
   `crates/typed/src/models.rs`; nothing else reads a record's field by name.
-- The client never polls: it reads once and follows `/api/events`. The
+- A client never polls: it reads once and follows `/api/events`. The
   daemon does not poll for what the system can tell it; every remaining
   timer has a row in `docs/architecture.md`, *Being told, not looking*.
 - Everything that happens is an event; anything slow or fallible is also
@@ -598,9 +614,6 @@ Read the one for the area you change.
 - [agents.md](docs/working/agents.md): agents, turns, walls, programs, git, external agents.
 - [channels.md](docs/working/channels.md): workspaces, channels, private channels, the bot, attachments.
 - [inbox.md](docs/working/inbox.md): pages (the code's topics), the inbox, conversations, mentions, told lines.
-- [client.md](docs/working/client.md): general client rules: tabs, drawer, events, themes, looks.
-- [client-panels.md](docs/working/client-panels.md): the side panel and page heads.
-- [client-tables.md](docs/working/client-tables.md): tables, views, columns and comments in the client.
-- [client-checks.md](docs/working/client-checks.md): every headless-browser check, one line each.
 - [visuals.md](docs/working/visuals.md): how a page's visuals and simulations are played by keys, and the protocol a page in a frame follows for it.
 - [design.md](docs/working/design.md): a project's design library: tokens, components, the tree of nodes, the renderer, the Design page.
+- [storage.md](docs/working/storage.md): what a factory takes on disk, counted when somebody asks, each byte once in one of five parts; freeing space, held.

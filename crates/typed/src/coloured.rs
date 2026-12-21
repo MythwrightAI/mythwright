@@ -5,7 +5,7 @@
 //! own set, and the column whose cell it colours, where it colours one
 //! cell and not the row. The first rule a row meets colours it; of those
 //! that colour a cell, the first it meets colours that cell. The client
-//! draws them (`ui/src/tinting.ts`); the daemon keeps them, and says what
+//! draws them (the classic client's `src/tinting.ts`); the daemon keeps them, and says what
 //! is wrong with them as they are declared or saved.
 //!
 //! What they name is checked as the view is declared or saved (`fits`),
@@ -20,7 +20,7 @@ use serde_json::Value;
 use windowed::window::filter::Condition;
 
 /// The colours a rule may colour with: the theme's quiet tints, each read
-/// in light and dark, by name (`ui/src/tinting.ts` draws each). The
+/// in light and dark, by name (the classic client's `src/tinting.ts` draws each). The
 /// accent is none of them: it says what the page asks of the reader.
 pub const TINTS: &[&str] = &["grey", "amber", "green", "blue", "red", "purple", "rose", "olive"];
 

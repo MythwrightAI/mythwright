@@ -662,6 +662,19 @@ impl Client {
         answered.json::<Value>().await.is_ok_and(|meta| meta["needs_setup"] == true)
     }
 
+    /// Sends a request a form of the command line's catalogue made (`catalogue`), as the bot sends the same
+    /// through the daemon's own routes: what it answered, or what refused it.
+    pub async fn request(&self, request: &catalogue::Request) -> Result<Value, String> {
+        let method = match request.verb {
+            catalogue::Verb::Get => Method::GET,
+            catalogue::Verb::Post => Method::POST,
+            catalogue::Verb::Put => Method::PUT,
+            catalogue::Verb::Patch => Method::PATCH,
+            catalogue::Verb::Delete => Method::DELETE,
+        };
+        self.call(method, &request.path, request.body.clone()).await
+    }
+
     pub async fn get(&self, path: &str) -> Result<Value, String> {
         self.call(Method::GET, path, None).await
     }
@@ -675,6 +688,17 @@ impl Client {
     pub async fn post_granted(&self, path: &str, body: Value, grant: &str) -> Result<Value, String> {
         let request = self.http.post(format!("{}{path}", self.url)).header(GRANT, grant);
         self.answer(request.json(&body)).await
+    }
+
+    /// A POST whose successful answer may arrive one line at a time.
+    pub(crate) async fn post_stream(&self, form: &catalogue::Request) -> Result<reqwest::Response, String> {
+        let request = self.http.post(format!("{}{}", self.url, form.path)).json(&form.body);
+        let response = self.sent(request).await?;
+        let status = response.status();
+        if status.is_success() {
+            return Ok(response);
+        }
+        Err(self.refused(status, response.json().await.unwrap_or(Value::Null)).await)
     }
 
     /// Opens a long-lived response, such as the event stream.

@@ -13,6 +13,7 @@ pub fn routes() -> Router<App> {
     Router::new()
         .route("/system/speaker/history", get(history))
         .route("/system/speaker/holds", put(hold))
+        .route("/system/speaker/commands", put(switch))
         .route("/bots", get(bots))
 }
 
@@ -93,4 +94,23 @@ async fn hold(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) 
     };
     let holds = app.studio.channels.hold_speaker(holds, &who).await?;
     Ok(Json(json!({ "name": app.studio.channels.speaker.name(), "holds": holds })))
+}
+
+/// `{ "workspace": W, "command": "trash restore", "on": false }` switches a command the bot may be said in a channel
+/// off in the channels of the workspace W (by its id or name), or on again with `true`: by whoever manages the
+/// factory. It only takes away from what the command's mark lets a channel say. Answered with what is off there now.
+async fn switch(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    who.require("admin")?;
+    let said = |key: &str| body[key].as_str().filter(|said| !said.trim().is_empty());
+    let (Some(workspace), Some(form), Some(on)) = (said("workspace"), said("command"), body["on"].as_bool())
+    else {
+        return Err(kernel::Error::invalid(
+            "say `workspace` (its id or name), `command` (a command a channel may say, as `trash restore`) and `on` \
+             (true or false)",
+        )
+        .into());
+    };
+    let workspace = app.studio.workspaces.asked(workspace, &who).await?.id;
+    let off = app.studio.channels.speaker.switch(&workspace, form, on, &who).await?;
+    Ok(Json(json!({ "name": app.studio.channels.speaker.name(), "workspace": workspace, "off": off })))
 }

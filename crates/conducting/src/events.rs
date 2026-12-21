@@ -7,6 +7,10 @@ use behaviour::ValueType::*;
 pub const ADOPTED: &str = "process.adopted";
 /// Said in the write that decides a failure told.
 pub const TOLD: &str = "process.told";
+/// Said in the write that keeps a failure's word as owed: it is to be told, and could not be said in its channel.
+pub const UNSAID: &str = "process.unsaid";
+/// Said by a conductor that has done a page of what it owes while more is owed: it hears it, and takes the next page.
+pub const OWING: &str = "process.owing";
 /// Said in the write that decides a failure is let be: it never stood, or a newer one stands in its place.
 pub const LET_BE: &str = "process.let_be";
 /// Said in the write in which a conductor takes over a failure nothing live looked after.
@@ -26,6 +30,14 @@ pub fn events() -> Vec<EventSpec> {
             .field("process", String, "the process, by its instance's id")
             .field("conductor", String, "the conductor that decided it")
             .maybe("project", String, "the process's project; none for what is nobody's"),
+        EventSpec::new(UNSAID, "A conductor could not say in its project's channel that a process it looks after, which had stood, failed: the word is kept as owed, and said once it can be, and the failure is not told until then.")
+            .field("process", String, "the process, by its instance's id")
+            .field("conductor", String, "the conductor that keeps it owed")
+            .field("why", String, "why it could not be said, and what would let it be")
+            .maybe("project", String, "the process's project; none for what is nobody's"),
+        EventSpec::new(OWING, "A conductor did a page of the failures it owes, and more are owed: it takes the next page up in a run of its own, so that no run of it goes past its ceiling of decisions.")
+            .field("conductor", String, "the conductor, by its instance's id")
+            .maybe("project", String, "its project; none for the factory's"),
         EventSpec::new(LET_BE, "A conductor decided that a process it looks after that failed is let be: it never stood, or a newer one stands in its place.")
             .field("process", String, "the process, by its instance's id")
             .field("conductor", String, "the conductor that decided it")

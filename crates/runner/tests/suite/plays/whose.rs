@@ -9,7 +9,7 @@
 use behaviour::{Hears, Shipped, View};
 use serde_json::{Value, json};
 
-use super::alone::{several, stopped_alone};
+use super::alone::{How, several, stopped_alone};
 use crate::anywhere::{Does, Place, Scenario, anywhere, once, then};
 use crate::behaved::{add, gave, meta, staged};
 
@@ -190,7 +190,7 @@ async fn an_event_said_of_another_project_is_said_once_where_the_conductor_that_
     // journal: for each of a list, and by a decision.
     let scenario = far(Does::ApplyFor("near", "behaviour:test/says-far@1", json!({})));
     let at = |place: &Place| ["far.each", "far.told"].contains(&place.topic.as_str());
-    let (usual, places) = stopped_alone(&scenario, "near", at).await;
+    let (usual, places) = stopped_alone(&scenario, "near", at, How::Alone).await;
     assert_eq!((said(&usual, "far.each"), said(&usual, "far.told")), (2, 1), "{usual}");
     assert_eq!((usual["asked"]["heard:test.mark"].as_u64(), places), (Some(3), 3), "{usual}");
 }
@@ -223,7 +223,7 @@ async fn what_a_rule_says_of_another_project_is_said_once_where_the_conductor_th
     // done again and its rule fires again, and says nothing twice.
     let scenario = watching(Does::ApplyFor("near", "behaviour:test/watches-far@1", json!({})));
     let at = |place: &Place| place.topic == "far.late";
-    let (usual, places) = stopped_alone(&scenario, "near", at).await;
+    let (usual, places) = stopped_alone(&scenario, "near", at, How::Alone).await;
     assert_eq!((said(&usual, "far.late"), places), (1, 1), "{usual}");
 }
 

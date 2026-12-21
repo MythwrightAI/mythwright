@@ -3,8 +3,9 @@
 # The first run
 
 The first hour with a new installation, in the client, with what each
-thing is as it appears. The [README](../README.md) has the same path as ten
-commands. The client goes through the same HTTP API as the command line,
+thing is as it appears. The [README](../README.md) has the shortest path
+to a first card, and [the first ten minutes](first-ten-minutes.md) has
+this one as commands. The client goes through the same HTTP API as the command line,
 and agents use that command line too (`mw help`).
 
 Start with the daemon running: the window (`mythwright`) starts it, or
@@ -207,8 +208,9 @@ reply in a thread, and what you say on a card or a row, work the same way.
 
 ## 7. A card, taken by an agent
 
-Add a card to the project's **Board** and drag it to *ready*. The fleet
-opens a lane for it and hands it to a worker.
+Add a card to the project's **Board**, say in its details what is to be
+done, and drag it to *ready*. A card with no details is not let in there.
+The fleet opens a lane for it and hands it to a worker.
 
 ### Who does it
 
@@ -427,8 +429,8 @@ mw compare start workers --project shop --of std/lane-round --per item \
     --way careful --with careful.role=careful
 
 # 3. Cards, as you would add them anyway.
-mw board add shop "Sweep the floor" --status ready
-mw board add shop "Count the till" --status ready
+mw board add shop "Sweep the floor" --status ready --body "Before the shop opens."
+mw board add shop "Count the till" --status ready --body "After the shop closes."
 
 # 4. Side by side: how many cards each way was given, where each went and
 #    how long after, and what its agents' turns came to.
@@ -476,8 +478,8 @@ last waiting on the other two:
 
 ```sh
 mw board add shop "Open the shop" --field kind=Feature
-mw board add shop "The till" --field part_of=shop-1
-mw board add shop "The shelves" --field part_of=shop-1
+mw board add shop "The till" --body "Takes cash and cards." --field part_of=shop-1
+mw board add shop "The shelves" --body "Along the back wall." --field part_of=shop-1
 mw board add shop "The opening day" --field part_of=shop-1 --field after=shop-2,shop-3
 mw board parts shop-1                           # its parts, and how many are done
 mw board kinds shop                             # the board's kinds

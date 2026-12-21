@@ -7,7 +7,7 @@
 //! is kept with the comment, in the line of the record's history that it
 //! is (`record.commented` carries it), and is found again by whoever
 //! shows the document, by looking for the words in the text as it is
-//! then (`ui/src/anchors.ts`). Words that are no longer there make the
+//! then (the classic client's `src/anchors.ts`). Words that are no longer there make the
 //! comment one on the whole document that says what it was about: it is
 //! never dropped.
 //!

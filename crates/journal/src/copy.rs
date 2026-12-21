@@ -52,7 +52,8 @@ pub const KNOWS: &[(&str, usize)] = &[("journal", crate::SCHEMA.len())];
 /// The tables this crate keeps, each of which it has said goes into a copy
 /// or is emptied in one. A table that no crate lists is emptied
 /// ([`keep_tables`]): one added later does not travel by being forgotten.
-pub const TABLES: &[&str] = &["schema_versions", "events", "kv", "metrics", "journals", "taken_once"];
+pub const TABLES: &[&str] =
+    &["schema_versions", "events", "kv", "metrics", "journals", "taken_once", "replies"];
 
 fn text(path: &Path) -> Result<&str> {
     path.to_str().ok_or_else(|| {

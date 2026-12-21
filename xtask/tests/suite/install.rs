@@ -17,7 +17,8 @@ struct Tree {
 
 impl Drop for Tree {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
+        // The folder the repository is in, the client beside it too.
+        let _ = fs::remove_dir_all(self.root.parent().unwrap_or(&self.root));
     }
 }
 
@@ -30,7 +31,8 @@ impl Tree {
     fn new(name: &str) -> Tree {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let unique = format!("xtask-{name}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst));
-        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique);
+        // The repository in a folder of its own, so that the client is beside it as it is beside the product's.
+        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(unique).join("sample");
         let tree = Tree { root };
         write(&tree.root.join("brand.toml"), "display = \"Sample\"\nid = \"sample\"\ncli = \"sm\"\n");
         write(&tree.root.join("Cargo.toml"), "");
@@ -40,16 +42,35 @@ impl Tree {
         tree
     }
 
-    /// What a build leaves: the two programs, saying `text`.
+    /// What a build leaves in the profile an install builds when nothing is said: the two programs, saying `text`.
     fn built(&self, text: &str) {
-        write(&self.root.join("target/fast/factory"), text);
-        write(&self.root.join("target/fast/desktop"), &format!("{text}, in a window"));
+        self.built_in("release", text);
+    }
+
+    /// What a build in `profile` leaves: the two programs, saying `text`.
+    fn built_in(&self, profile: &str, text: &str) {
+        write(&self.root.join("target").join(profile).join("factory"), text);
+        // The window is the client's, built in its repository beside this one.
+        write(
+            &self.client_repo().join("target").join(profile).join("desktop"),
+            &format!("{text}, in a window"),
+        );
+    }
+
+    /// The client's repository, beside this one as `<id>-client`.
+    fn client_repo(&self) -> PathBuf {
+        self.root.parent().unwrap().join("sample-client")
+    }
+
+    /// Where the client's build is.
+    fn dist(&self) -> PathBuf {
+        self.client_repo().join("dist")
     }
 
     /// What a build of the client leaves: an entry page naming the build,
     /// and that build's files and no others.
     fn client(&self, build: &str, files: &[&str]) {
-        let dist = self.root.join("ui/dist");
+        let dist = self.dist();
         let _ = fs::remove_dir_all(&dist);
         write(&dist.join("index.html"), &format!("<meta name=\"build\" content=\"{build}\">"));
         for file in files {
@@ -236,7 +257,7 @@ fn a_linked_install_copies_nothing_and_follows_the_checkout() {
     assert!(!tree.root.join("home").exists(), "nothing is put anywhere but where the commands go");
     assert_eq!(
         fs::canonicalize(tree.bin().join("sm")).unwrap(),
-        fs::canonicalize(tree.root.join("target/fast/factory")).unwrap()
+        fs::canonicalize(tree.root.join("target/release/factory")).unwrap()
     );
     tree.built("program two");
     assert_eq!(text(&tree.bin().join("sm")), "program two", "what is built is what the command runs");
@@ -248,22 +269,17 @@ fn a_linked_install_copies_nothing_and_follows_the_checkout() {
 }
 
 #[test]
-fn a_folder_cargo_builds_into_and_a_client_that_was_never_built_are_refused() {
+fn a_folder_cargo_builds_into_and_a_program_that_was_never_built_are_refused() {
     let tree = Tree::new("refused");
     // Cargo marks the folders it builds into; a program in one of those
     // reads the checkout, which is what a copy is for not doing.
-    let builds = tree.root.join("target/fast");
+    let builds = tree.root.join("target/release");
     fs::create_dir_all(builds.join(".fingerprint")).unwrap();
     let (ok, said) = tree.install(&["--to", builds.to_str().unwrap()]);
     assert!(!ok && said.contains("is a folder cargo builds into"), "{said}");
 
-    fs::remove_dir_all(tree.root.join("ui/dist")).unwrap();
     let to = tree.to();
-    let (ok, said) = tree.install(&["--to", to.to_str().unwrap()]);
-    assert!(!ok && said.contains("the client has not been built"), "{said}");
-    assert!(!to.exists(), "and nothing was put anywhere");
-
-    fs::remove_file(tree.root.join("target/fast/factory")).unwrap();
+    fs::remove_file(tree.root.join("target/release/factory")).unwrap();
     let (ok, said) = tree.install(&["--to", to.to_str().unwrap()]);
     assert!(!ok && said.contains("has not been built: run this without `--no-build`"), "{said}");
 }
@@ -273,7 +289,7 @@ fn a_folder_cargo_builds_into_and_a_client_that_was_never_built_are_refused() {
 fn an_install_with_the_window_puts_its_menu_entry_and_icon_under_the_folder_it_was_given_and_in_nobodys_home()
 {
     let tree = Tree::new("menu");
-    let icon = tree.root.join("desktop/icon");
+    let icon = tree.client_repo().join("desktop/icon");
     write(&icon.join("icon.svg"), "a drawing");
     write(&icon.join("icon-48.png"), "small");
     write(&icon.join("README.md"), "what an icon has to be");
@@ -344,7 +360,7 @@ fn an_install_keeps_the_builds_it_served_in_the_last_week_twenty_at_most_and_car
 #[test]
 fn an_install_takes_the_one_build_its_entry_page_is_of_and_none_of_what_the_checkout_keeps_besides() {
     let tree = Tree::new("one-build");
-    let dist = tree.root.join("ui/dist");
+    let dist = tree.dist();
     write(&dist.join("index.html"), "<meta name=\"build\" content=\"new\">");
     write(&dist.join("assets/app-NEW.js"), "part of new");
     write(&dist.join("assets/app-OLD.js"), "part of old");
@@ -372,4 +388,115 @@ fn files_in(dir: &Path) -> Vec<String> {
     walk(dir, "", &mut found);
     found.sort();
     found
+}
+
+#[test]
+fn an_install_with_no_client_beside_it_says_so_and_leaves_the_client_installed_before_as_it_is() {
+    let tree = Tree::new("no-client");
+    tree.copy(&[]);
+    fs::remove_dir_all(tree.dist()).unwrap();
+    let said = tree.copy(&[]);
+    assert!(said.contains("no client was installed: the product ships none"), "{said}");
+    assert!(said.contains("is left as it is"), "{said}");
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"one\">");
+}
+
+#[test]
+fn an_install_takes_the_client_from_the_folder_it_is_told() {
+    let tree = Tree::new("told-client");
+    let elsewhere = tree.root.join("elsewhere");
+    write(&elsewhere.join("index.html"), "<meta name=\"build\" content=\"there\">");
+    tree.copy(&["--client", elsewhere.to_str().unwrap()]);
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"there\">");
+}
+
+#[test]
+fn an_install_takes_the_client_beside_the_repository_and_the_classic_client_only_when_it_is_named() {
+    let tree = Tree::new("client-beside");
+    // The classic client beside it too, built, as it is beside the product's while the owner still uses it.
+    let classic = tree.root.parent().unwrap().join("sample-classic-client");
+    write(&classic.join("dist/index.html"), "<meta name=\"build\" content=\"classic\">");
+    write(&classic.join("target/release/desktop"), "the classic window");
+
+    tree.copy(&["--desktop"]);
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"one\">");
+    assert_eq!(text(&tree.to().join("desktop")), "program one, in a window", "the window is the client's");
+
+    tree.copy(&["--desktop", "--client", classic.to_str().unwrap()]);
+    assert_eq!(text(&tree.to().join("ui/index.html")), "<meta name=\"build\" content=\"classic\">");
+    assert_eq!(text(&tree.to().join("desktop")), "the classic window");
+}
+
+#[test]
+fn an_install_builds_the_release_profile_unless_it_is_told_fast() {
+    let tree = Tree::new("profiles");
+    tree.built_in("fast", "program built fast");
+
+    tree.copy(&["--desktop"]);
+    assert_eq!(text(&tree.to().join("factory")), "program one", "what ships is what is installed");
+    assert_eq!(text(&tree.to().join("desktop")), "program one, in a window");
+
+    tree.copy(&["--desktop", "--fast"]);
+    assert_eq!(text(&tree.to().join("factory")), "program built fast");
+    assert_eq!(text(&tree.to().join("desktop")), "program built fast, in a window");
+
+    // Another profile is still named so; two names for one install are refused, whichever they are.
+    tree.built_in("debug", "program built for tests");
+    tree.copy(&["--profile", "dev"]);
+    assert_eq!(text(&tree.to().join("factory")), "program built for tests");
+    let (ok, said) = tree.install(&["--fast", "--profile", "release", "--to", tree.to().to_str().unwrap()]);
+    assert!(!ok && said.contains("`--fast` is `--profile fast`"), "{said}");
+}
+
+#[test]
+fn the_install_says_what_each_profile_costs() {
+    let tree = Tree::new("help");
+    let (ok, said) = tree.install(&["--help"]);
+    assert!(ok, "{said}");
+    assert!(!tree.to().exists() && !tree.bin().exists(), "asked how, it installs nothing");
+    assert!(said.contains("--fast"), "{said}");
+    assert!(said.contains("about 5 minutes"), "release is a whole-program link after any change: {said}");
+    assert!(said.contains("larger and slower to start"), "{said}");
+    assert!(said.contains("sample-client"), "where the client comes from: {said}");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_clients_build_reads_the_names_an_icon_may_not_spell_from_the_checkout_being_installed() {
+    let tree = Tree::new("extensions");
+    // The client says its id, which its build names what it reads after; its packages are installed.
+    write(&tree.client_repo().join("brand.toml"), "id = \"sample-client\"\n");
+    fs::create_dir_all(tree.client_repo().join("node_modules")).unwrap();
+    // Stand-ins for what the install runs: the client's build says where it was told the extensions are, and
+    // cargo has built what is there already.
+    let first = tree.root.join("first");
+    crate::program(
+        &first.join("npm"),
+        &format!(
+            "#!/bin/sh\nprintf '%s' \"$SAMPLE_CLIENT_EXTENSIONS\" > {}\n",
+            tree.root.join("told").display()
+        ),
+    );
+    crate::program(&first.join("cargo"), "#!/bin/sh\nexit 0\n");
+    let rest = std::env::var_os("PATH").unwrap_or_default();
+    let path = std::env::join_paths(std::iter::once(first).chain(std::env::split_paths(&rest))).unwrap();
+    let output = Command::new(XTASK)
+        .args(["install", "--bin"])
+        .arg(tree.bin())
+        .arg("--to")
+        .arg(tree.to())
+        .current_dir(&tree.root)
+        .env("HOME", tree.root.join("home"))
+        .env("PATH", path)
+        .env_remove("SAMPLE_CLIENT_EXTENSIONS")
+        .output()
+        .unwrap();
+    let said =
+        format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(output.status.success(), "{said}");
+    assert_eq!(
+        fs::canonicalize(text(&tree.root.join("told"))).unwrap(),
+        fs::canonicalize(tree.root.join("extensions")).unwrap(),
+        "an install from a worktree builds the client against its own packages, with nothing set: {said}"
+    );
 }

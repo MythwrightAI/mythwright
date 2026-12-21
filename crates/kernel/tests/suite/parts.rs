@@ -183,6 +183,14 @@ fn a_press_comes_to_a_move_with_why_or_to_the_card_approved_and_then_what_the_pa
     let unreasoned = Cards { reason: false, ..staging() };
     let elsewhere = Pressing { status: "ready".into(), ..pressing(Verdict::Pass, "") };
     let by = |by: &str, verdict| Pressing { by: by.into(), ..pressing(verdict, "Too slow") };
+    let trying = || Cards { column: String::new(), label: "try".into(), ..staging() };
+    let at = |status: &str| Pressing {
+        status: status.into(),
+        labels: vec!["try".into()],
+        columns: ["backlog", "ready", "staging", "done"].map(String::from).to_vec(),
+        ..pressing(Verdict::Fail, "Too slow")
+    };
+    let sent_to_ready = || Ok(Done::Moved { to: "ready".into(), said: "Too slow".into() });
     let assigned = Pressing { assignee: Some("agent:scout".into()), ..by("agent:scout", Verdict::Pass) };
     // The part, the press, and what it comes to.
     let cases: Vec<(Cards, Pressing, Result<Done, &str>)> = vec![
@@ -203,6 +211,22 @@ fn a_press_comes_to_a_move_with_why_or_to_the_card_approved_and_then_what_the_pa
         (done.clone(), pressing(Verdict::Pass, ""), passed(Then::Move("done".into()))),
         (done.clone(), pressing(Verdict::Pass, "Good."), passed(Then::Move("done".into()))),
         (pressed.clone(), pressing(Verdict::Pass, ""), passed(Then::Press("signed".into()))),
+        // Of a label's, one that is where failed ones go already, or before that on its board, is failed where it stands;
+        // one past it, or of a board whose columns are not known, is moved there.
+        (
+            Cards { column: String::new(), label: "try".into(), ..staging() },
+            Pressing {
+                status: "ready".into(),
+                labels: vec!["try".into()],
+                ..pressing(Verdict::Fail, "The total is wrong.")
+            },
+            Ok(Done::Failed { said: "The total is wrong.".into() }),
+        ),
+        (trying(), at("backlog"), Ok(Done::Failed { said: "Too slow".into() })),
+        (trying(), at("done"), sent_to_ready()),
+        (trying(), Pressing { columns: Vec::new(), ..at("backlog") }, sent_to_ready()),
+        // A part of a column says where its own go, whichever way that is.
+        (Cards { column: "backlog".into(), ..staging() }, at("backlog"), sent_to_ready()),
         (staging(), elsewhere, Err("is not one of the cards in staging any more: it is in ready")),
         (
             staging(),
@@ -288,6 +312,17 @@ fn what_its_agent_is_told_is_what_others_said_since_its_last_turn_and_not_what_i
     ];
     let told = discussed(&lines, &turns, " Too slow ");
     assert_eq!(said_as_text(&told), "- mira: The total\n  is wrong.\n- critic: So is the date.");
+    // Failed where it stands, with no move to tell its agent why, it is told that too.
+    let failed = [
+        line("card.worked", "user:ada", json!({ "agent": "shop-worker-1" })),
+        line(
+            "card.failed",
+            "user:ada",
+            json!({ "by": "ada", "words": "The date is wrong.", "stays": "doing" }),
+        ),
+        line("card.failed", "user:ada", json!({ "by": "ada", "words": "", "stays": "doing" })),
+    ];
+    assert_eq!(said_as_text(&discussed(&failed, &turns, "")), "- ada: The date is wrong.");
     // Before any turn, everything said; with none since, nothing.
     assert_eq!(discussed(&lines[..1], &turns, "").len(), 1);
     assert!(discussed(&lines[..2], &turns, "").is_empty());

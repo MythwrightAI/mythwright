@@ -3,7 +3,7 @@
 //! or in hand (`agents::holding`), and, for whoever may also read
 //! behaviours, the work done for a card that is no agent's turn (its
 //! command, its merge, its train). A card's face and form say it
-//! (`ui/src/holding.ts`), and follow it from `agent.turn.*` and
+//! (the classic client's `src/holding.ts`), and follow it from `agent.turn.*` and
 //! `instance.*`.
 //!
 //! The work that is no agent's is read from the instances under way that

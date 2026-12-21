@@ -147,6 +147,21 @@ pub fn methods_named(text: &str) -> BTreeSet<String> {
     found
 }
 
+/// The methods of the command line's catalogue's `Verb::…` (`Verb::Post`) in `text`, as HTTP writes them.
+pub fn verbs_named(text: &str) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut from = 0;
+    while let Some(at) = text[from..].find("Verb::") {
+        let start = from + at + "Verb::".len();
+        let word: String = text[start..].chars().take_while(char::is_ascii_alphabetic).collect();
+        if METHODS.contains(&word.to_uppercase().as_str()) {
+            found.insert(word.to_uppercase());
+        }
+        from = start;
+    }
+    found
+}
+
 /// Whether the `=` at `at` assigns: no `==`, `=>`, `<=`, `!=` or `+=`.
 pub fn assigns(code: &[u8], at: usize) -> bool {
     let next = code.get(at + 1).copied().unwrap_or(b' ');

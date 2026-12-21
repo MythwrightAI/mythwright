@@ -24,6 +24,7 @@ channelled = { workspace = true }
 paging = { workspace = true }
 deployed = { workspace = true }
 brand = { workspace = true }
+catalogue = { workspace = true }
 kernel = { workspace = true }
 windowed = { workspace = true }
 journal = { workspace = true }
@@ -59,6 +60,7 @@ behaviour = { workspace = true }
 behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
+storage = { workspace = true }
 forms = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }

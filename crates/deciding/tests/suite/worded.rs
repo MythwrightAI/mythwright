@@ -88,6 +88,36 @@ fn what_whoever_works_an_item_is_told_where_its_branch_no_longer_merged_is_what_
     };
     as_kept("behind-approved", &behind(false, 2, "CONFLICT in src/file1.rs"));
     as_kept("behind-passed-many", &behind(true, 23, ""));
+    // A file git could not mark is said as such: alone, and beside files it marked.
+    let unmarked = |files: &[&str], unmarked: &[&str]| {
+        let asked = Verdict {
+            verdict: "passed".into(),
+            item: "shop-1".into(),
+            status: "review".into(),
+            here: "review".into(),
+            pass: "done".into(),
+            fail: "doing".into(),
+            merge: true,
+            merged: "conflict".into(),
+            begun: true,
+            files: files.iter().map(|one| one.to_string()).collect(),
+            unmarked: unmarked.iter().map(|one| one.to_string()).collect(),
+            conflict: "CONFLICT (add/add): Merge conflict in logo.png".into(),
+            by: "shop-reviewer-1".into(),
+            approved: 1,
+            seats: 1,
+            ..Verdict::default()
+        };
+        match verdict(&asked).unwrap().0 {
+            VerdictCame::Back(says) => says,
+            other => panic!("it was not sent back: {other:?}"),
+        }
+    };
+    as_kept("behind-unmarked", &unmarked(&["logo.png"], &["logo.png"]));
+    as_kept(
+        "behind-unmarked-beside",
+        &unmarked(&["logo.png", "old.txt", "src/cart.rs"], &["logo.png", "old.txt (one side took it away)"]),
+    );
 }
 
 #[test]

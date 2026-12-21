@@ -14,12 +14,12 @@
 //! What is read: `blueprint`, `params` (each a mapping of `type`,
 //! `default`, `required`, or a default alone), `state`, `env`, `durable`,
 //! `one_at_a_time`, `steps` (each `do` with `with`, or `call`/`spawn` with
-//! `as` and `with`; `when`, `allow_failure`, `timeout`, `env`, `device`,
+//! `as` and `with`; `when`, `allow_failure`, `timeout`, `retry`, `env`, `device`,
 //! `environment`, `labels`, and `for_each`, decided as `each`),
 //! `on` (each handler's `event`, `for`, `when`, `turn`, `scope`,
 //! `outside`, `at`, and its `steps` or one step written in its place) and
 //! `outputs`, `permissions` (what it holds) and `uses`. Steps are done in the order they are written, one at a
-//! time. Anything else a text could say (hooks, retries, a handler that fires every so often) is refused, so that a
+//! time. Anything else a text could say (hooks, a handler that fires every so often) is refused, so that a
 //! test that rested on it says so and is put right by hand.
 
 use extensions::reading::syntax::{self, Node, Value as Read};
@@ -36,6 +36,7 @@ const STEP: &[&str] = &[
     "when",
     "allow_failure",
     "timeout",
+    "retry",
     "env",
     "environment",
     "labels",

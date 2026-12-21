@@ -16,7 +16,7 @@
 //! What is drawn ([`drawn`]) is the tree's nodes that are there now (an implied node that still is, a link, every
 //! folder), with what is implied and not yet in it at the end of the top: a group moved to another workspace, or in
 //! the Trash, is not drawn here and is kept where it was, and back in its place as it comes back. The cases are one
-//! table with the client's (`ui/src/treecases.json`, `ui/src/tree.ts`).
+//! table with the client's (`crates/resources/tests/cases/treecases.json`, the classic client's `src/tree.ts`).
 
 use serde_json::{Map, Value, json};
 

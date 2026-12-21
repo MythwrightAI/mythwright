@@ -1,12 +1,12 @@
-//! The `headless` gate: every route the client calls is sent by a named command, or listed in
-//! `docs/api/headless.md` with why; what is still to close only shrinks; and what the client keeps in the
-//! browser alone is listed. The reading of the sources (`sent`) is held to canaries each way: what is a
-//! request and what is only a path written down, and the ways a path is made.
+//! The `headless` gate: every route the API serves is sent by a named command, or listed in
+//! `docs/api/headless.md` with why; and what is still to close only shrinks. The reading of the sources
+//! (`sent`) is held to canaries each way: what is a request and what is only a path written down, and the
+//! ways a path is made, a client's TypeScript among them, which a client of its own may be read by.
 
 use std::collections::BTreeSet;
 
 use crate::general::gate_said;
-use xtask::headless::{Judged, judged, keeps_in_the_browser, reached};
+use xtask::headless::{Judged, judged, reached};
 use xtask::sent::{Bindings, Routes, Side, sent};
 
 /// The routes the guide writes down for these tests.
@@ -90,6 +90,17 @@ pub async fn things(client: &Client) -> Result<(), String> {
 }
 "#;
     assert_eq!(command(text), ["GET /api/things", "PUT /api/things/{id}"]);
+}
+
+#[test]
+fn a_request_of_the_command_lines_catalogue_is_sent_by_its_verb_and_path() {
+    let text = r#"
+/// What `Request::asking(Verb::Delete, "/api/things/{id}", None)` would be, in words alone.
+pub fn put(id: &str, body: Value) -> Request {
+    Request::asking(Verb::Put, format!("/api/things/{}", crate::segment(id)), Some(body))
+}
+"#;
+    assert_eq!(command(text), ["PUT /api/things/{id}"]);
 }
 
 #[test]
@@ -207,30 +218,23 @@ export const read = (project: string) => call('GET', at(project));
     assert_eq!(client(text), ["GET /api/telemetry/{project}", "GET /api/telemetry/{project}/captured"]);
 }
 
-/// The client's files, a command's, and what the gate says of them with this list and room.
-fn judge(
-    client: &[(&str, &str)],
-    commands: &[(&str, &str)],
-    list: &str,
-    room: usize,
-) -> Result<String, Vec<String>> {
-    let owned = |files: &[(&str, &str)]| -> Vec<(String, String)> {
-        files.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect()
-    };
-    let reached = reached(&[GUIDE], &owned(client), &owned(commands));
-    let keeping: BTreeSet<String> = client
-        .iter()
-        .filter(|(_, text)| keeps_in_the_browser(text))
-        .map(|(path, _)| path.to_string())
-        .collect();
+/// Every route the API serves, for these tests, as `docs/api/routes.md` writes them.
+const SERVED: &str = "\
+| Route | Scope | Does |
+|---|---|---|
+| `GET /api/things` | signed in | Lists. |
+| `GET /api/things/{id}/log` | signed in | A log. |
+";
+
+/// A command's files, and what the gate says of them with this list and room.
+fn judge(commands: &[(&str, &str)], list: &str, room: usize) -> Result<String, Vec<String>> {
+    let owned: Vec<(String, String)> =
+        commands.iter().map(|(path, text)| (path.to_string(), text.to_string())).collect();
+    let reached = reached(SERVED, &[GUIDE], &owned);
     let commands: BTreeSet<String> = ["things", "record"].iter().map(|word| word.to_string()).collect();
-    judged(&Judged { reached: &reached, list, keeping: &keeping, commands: &commands, cli: "sm", room })
+    judged(&Judged { reached: &reached, list, commands: &commands, cli: "sm", room })
 }
 
-const THINGS: (&str, &str) = (
-    "ui/src/things.ts",
-    "export const things = () => call('GET', '/things');\nexport const log = (id: string) => call('GET', `/things/${id}/log`);\n",
-);
 const LISTS: (&str, &str) = ("crates/cli/src/things.rs", "let found = client.get(\"/api/things\").await?;\n");
 
 /// A list with these rows under `Still to close`.
@@ -244,15 +248,15 @@ fn list(gaps: &[&str]) -> String {
 }
 
 #[test]
-fn a_route_the_client_calls_that_no_command_sends_and_no_row_lists_fails_naming_where_it_is_called() {
-    let refused = judge(&[THINGS], &[LISTS], &list(&[]), 0).unwrap_err();
+fn a_route_the_api_serves_that_no_command_sends_and_no_row_lists_fails_naming_where_it_is_written() {
+    let refused = judge(&[LISTS], &list(&[]), 0).unwrap_err();
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert!(
-        refused[0].starts_with("ui/src/things.ts:2: the client calls `GET /api/things/{id}/log`"),
+        refused[0].starts_with("docs/api/routes.md: the API serves `GET /api/things/{id}/log`"),
         "{refused:?}"
     );
-    let passed = judge(&[THINGS], &[LISTS], &list(&["GET /api/things/{id}/log"]), 1).unwrap();
-    assert!(passed.contains("2 routes the client calls: 1 by a named command"), "{passed}");
+    let passed = judge(&[LISTS], &list(&["GET /api/things/{id}/log"]), 1).unwrap();
+    assert!(passed.contains("2 routes the API serves: 1 by a named command"), "{passed}");
     assert!(passed.contains("1 still to close"), "{passed}");
 }
 
@@ -262,23 +266,22 @@ fn a_gap_a_command_now_sends_is_taken_out_and_its_room_lowered() {
         "crates/cli/src/logs.rs",
         "let log = client.get(&format!(\"/api/things/{}/log\", encode(id))).await?;\n",
     );
-    let refused = judge(&[THINGS], &[LISTS, logs], &list(&["GET /api/things/{id}/log"]), 1).unwrap_err();
+    let refused = judge(&[LISTS, logs], &list(&["GET /api/things/{id}/log"]), 1).unwrap_err();
     assert!(
         refused.iter().any(|one| one.contains(
             "a command sends `GET /api/things/{id}/log` now: take its row out, and lower the room"
         )),
         "{refused:?}"
     );
-    let refused = judge(&[THINGS], &[LISTS, logs], &list(&[]), 1).unwrap_err();
+    let refused = judge(&[LISTS, logs], &list(&[]), 1).unwrap_err();
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert!(refused[0].contains("lower the room for them from 1 to 0"), "{refused:?}");
-    assert!(judge(&[THINGS], &[LISTS, logs], &list(&[]), 0).is_ok());
+    assert!(judge(&[LISTS, logs], &list(&[]), 0).is_ok());
 }
 
 #[test]
 fn the_list_of_gaps_only_shrinks_and_a_new_route_is_never_listed_as_one() {
-    let refused =
-        judge(&[THINGS], &[], &list(&["GET /api/things", "GET /api/things/{id}/log"]), 1).unwrap_err();
+    let refused = judge(&[], &list(&["GET /api/things", "GET /api/things/{id}/log"]), 1).unwrap_err();
     assert!(
         refused
             .iter()
@@ -288,15 +291,15 @@ fn the_list_of_gaps_only_shrinks_and_a_new_route_is_never_listed_as_one() {
 }
 
 #[test]
-fn a_row_of_a_route_the_client_no_longer_calls_or_twice_or_under_no_heading_fails() {
+fn a_row_of_a_route_the_api_no_longer_serves_or_twice_or_under_no_heading_fails() {
     let text = format!(
         "{}| `GET /api/things/{{id}}/log` | Again. |\n| `PUT /api/things/{{id}}` | Gone. |\n\n## Elsewhere\n",
         list(&["GET /api/things/{id}/log"])
     );
-    let refused = judge(&[THINGS], &[LISTS], &text, 2).unwrap_err();
+    let refused = judge(&[LISTS], &text, 2).unwrap_err();
     let all = refused.join("\n");
     assert!(all.contains("is listed on line"), "{all}");
-    assert!(all.contains("the client no longer calls `PUT /api/things/{id}`: take its row out"), "{all}");
+    assert!(all.contains("the API no longer serves `PUT /api/things/{id}`: take its row out"), "{all}");
     assert!(all.contains("`## Elsewhere` is no heading of the list"), "{all}");
 }
 
@@ -307,59 +310,14 @@ fn a_route_reached_another_way_names_a_command_the_command_line_answers_to() {
             "# List\n\n## Reached another way\n\n| Route | Command | How |\n|---|---|---|\n| `GET /api/things/{{id}}/log` | `{command}` | The same. |\n"
         )
     };
-    assert!(judge(&[THINGS], &[LISTS], &another("sm things log"), 0).is_ok());
-    let refused = judge(&[THINGS], &[LISTS], &another("sm nothing"), 0).unwrap_err();
+    assert!(judge(&[LISTS], &another("sm things log"), 0).is_ok());
+    let refused = judge(&[LISTS], &another("sm nothing"), 0).unwrap_err();
     assert!(refused[0].contains("names the command that reaches it"), "{refused:?}");
 }
 
 #[test]
-fn a_file_that_keeps_something_in_the_browser_alone_is_listed_with_what_it_keeps() {
-    let kept = (
-        "ui/src/wide.ts",
-        "// localStorage is named here in a comment only.\nexport const wide = () => localStorage.getItem('wide');\n",
-    );
-    let said = ("ui/src/said.ts", "// Nothing is kept in localStorage here.\nexport const said = 1;\n");
-    let rows = |rows: &str| {
-        format!(
-            "{}\n## Kept in the browser alone\n\n| File | Kind | What |\n|---|---|---|\n{rows}",
-            list(&["GET /api/things/{id}/log"])
-        )
-    };
-    let refused = judge(&[THINGS, kept, said], &[LISTS], &rows(""), 1).unwrap_err();
-    assert!(refused[0].starts_with("ui/src/wide.ts: keeps something in the browser alone"), "{refused:?}");
-    let refused =
-        judge(&[THINGS, kept, said], &[LISTS], &rows("| `ui/src/wide.ts` | `wide` | How wide. |\n"), 1)
-            .unwrap_err();
-    assert!(refused[0].contains("`ui/src/wide.ts` keeps is one of layout, copy, page, gap"), "{refused:?}");
-    let passed =
-        judge(&[THINGS, kept, said], &[LISTS], &rows("| `ui/src/wide.ts` | `layout` | How wide. |\n"), 1)
-            .unwrap();
-    assert!(passed.contains("1 files keep something"), "{passed}");
-    let refused = judge(&[THINGS, said], &[LISTS], &rows("| `ui/src/wide.ts` | `layout` | How wide. |\n"), 1)
-        .unwrap_err();
-    assert!(refused[0].contains("keeps nothing in the browser now: take its row out"), "{refused:?}");
-}
-
-#[test]
-fn a_name_one_file_of_the_client_binds_to_a_path_is_followed_into_the_file_that_imports_it() {
-    let at = (
-        "ui/src/thingsat.ts",
-        "export const thingAt = (id: string) => `/things/${encodeURIComponent(id)}`;\n",
-    );
-    let uses = (
-        "ui/src/views/thing.tsx",
-        "import { thingAt as at } from '../thingsat.ts';\nexport const gone = (id: string) => call('DELETE', at(id));\n",
-    );
-    let refused = judge(&[at, uses], &[], &list(&[]), 0).unwrap_err();
-    assert!(
-        refused[0].starts_with("ui/src/views/thing.tsx:2: the client calls `DELETE /api/things/{id}`"),
-        "{refused:?}"
-    );
-}
-
-#[test]
 fn the_gate_fails_where_the_list_is_not_there() {
-    let (passed, told) = gate_said("headless", &[THINGS]);
+    let (passed, told) = gate_said("headless", &[("docs/api/routes.md", SERVED)]);
     assert!(!passed, "{told}");
     assert!(told.contains("docs/api/headless.md is not there"), "{told}");
 }

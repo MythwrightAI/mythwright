@@ -16,24 +16,11 @@ fn the_start_screen_that_ships_reads_and_has_a_setup_guide_that_can_be_taken_out
 }
 
 #[test]
-fn every_command_the_start_screen_that_ships_runs_is_one_of_the_clients() {
-    let client =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/commandspecs.ts"))
-            .unwrap();
-    let read = started::read(SHIPPED).unwrap();
-    let buttons = read["sections"][0]["buttons"].as_array().unwrap();
-    assert!(buttons.len() >= 4, "{read}");
-    for button in buttons {
-        let id = button["command"].as_str().unwrap();
-        assert!(client.contains(&format!("{{ id: '{id}',")), "{id} is no command of the client's");
-    }
-}
-
-#[test]
 fn a_start_screen_is_read_as_it_is_written() {
     let text = "[header]\nmark = false\ntitle = \"Bench\"\nwords = \"  Pick   one. \"\n\n\
                 [[section]]\nkind = \"buttons\"\nbuttons = [{ command = \"tab.new\", label = \"A tab\" }, { command = \"graph.open\" }]\n\n\
-                [[section]]\nkind = \"recent\"\n\n[[section]]\nkind = \"pinned\"\ntitle = \"Kept\"\ncount = 2\n";
+                [[section]]\nkind = \"recent\"\n\n[[section]]\nkind = \"pinned\"\ntitle = \"Kept\"\ncount = 2\n\n\
+                [[section]]\nkind = \"setup\"\n\n[[section]]\nkind = \"setup\"\nshows = 0\n";
     assert_eq!(
         started::read(text).unwrap(),
         json!({
@@ -45,6 +32,8 @@ fn a_start_screen_is_read_as_it_is_written() {
                 ] },
                 { "kind": "recent", "title": null, "count": 6 },
                 { "kind": "pinned", "title": "Kept", "count": 2 },
+                { "kind": "setup", "title": null, "shows": null },
+                { "kind": "setup", "title": null, "shows": 0 },
             ],
         })
     );
@@ -85,6 +74,10 @@ fn a_start_screen_that_cannot_be_read_says_why_in_a_sentence() {
             "section 1's `count` is to be a whole number from 1 to 20",
         ),
         ("[[section]]\nkind = \"setup\"\ncount = 3", "section 1 (setup) says `count`"),
+        (
+            "[[section]]\nkind = \"setup\"\nshows = -1",
+            "section 1's `shows` is to be a whole number from 0 to 1000000",
+        ),
     ];
     for (text, said) in cases {
         let why = started::read(text).unwrap_err();

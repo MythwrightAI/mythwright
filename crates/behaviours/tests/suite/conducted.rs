@@ -91,8 +91,8 @@ fn a_conductor_looks_again_at_what_it_owes_as_it_begins_to_listen() {
 
 #[test]
 fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_each_message_in_its_own_turn() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, "6");
+    let conductor = conducts::grouped::behaviour();
+    assert_eq!(conductor.meta().version, conducts::SIXTH);
     conductor.meta().check_cases(&conductor).unwrap();
     let asked = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("asked")).unwrap();
     assert_eq!((asked.on.as_str(), asked.turn.as_deref()), ("channel.message", Some("${event.data.id}")));
@@ -100,4 +100,65 @@ fn a_conductor_of_version_six_answers_its_own_cases_and_hears_what_agents_say_ea
     assert_eq!(fifth.meta().version, conducts::FIFTH);
     fifth.meta().check_cases(&fifth).unwrap();
     assert!(!fifth.meta().hears.iter().any(|one| one.name.as_deref() == Some("asked")));
+}
+
+#[test]
+fn a_conductor_of_version_seven_keeps_a_word_it_could_not_say_as_owed_and_hears_itself_added_to_a_channel() {
+    let conductor = conducts::owing::behaviour();
+    assert_eq!(conductor.meta().version, conducts::SEVENTH);
+    conductor.meta().check_cases(&conductor).unwrap();
+    let joined = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("joined")).unwrap();
+    assert_eq!(joined.on, "channel.joined");
+    let keeps = conductor.meta().takes.iter().find(|one| one.name == conducts::owing::KEEPS_UNSAID).unwrap();
+    assert_eq!(keeps.default, Some(serde_json::json!(true)));
+    // Version 6 takes no such setting, so a failure whose word it could not say is decided told there.
+    let sixth = conducts::grouped::behaviour();
+    assert!(!sixth.meta().takes.iter().any(|one| one.name == conducts::owing::KEEPS_UNSAID));
+    assert!(!sixth.meta().hears.iter().any(|one| one.name.as_deref() == Some("joined")));
+}
+
+#[test]
+fn a_conductor_of_version_eight_takes_up_what_it_owes_a_page_at_a_time_and_hears_that_more_is_owed() {
+    let conductor = conducts::paged::behaviour();
+    assert_eq!(conductor.meta().version, conducts::EIGHTH);
+    conductor.meta().check_cases(&conductor).unwrap();
+    let owing = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("owing")).unwrap();
+    assert_eq!((owing.on.as_str(), owing.scope.as_deref()), ("process.owing", Some("own")));
+    assert!(conductor.meta().does.iter().any(|one| one == conducts::paged::MORE));
+    let page = conductor.meta().takes.iter().find(|one| one.name == conducts::paged::PAGE).unwrap();
+    assert_eq!(page.default, Some(serde_json::json!(50)));
+    // A page of the most a page may be, three decisions each and the reads beside, stays under a run's ceiling.
+    const { assert!(80 * 3 + 16 <= behaviour::MOST_DECIDED) };
+    // Version 7 takes no page, so it reads everything it owes at once.
+    let seventh = conducts::owing::behaviour();
+    assert!(!seventh.meta().takes.iter().any(|one| one.name == conducts::paged::PAGE));
+}
+
+#[test]
+fn a_conductor_of_version_nine_gives_a_project_whose_conductor_failed_one_again_held_past_its_settings() {
+    let conductor = conducts::again::behaviour();
+    assert_eq!(conductor.meta().version, conducts::NINTH);
+    conductor.meta().check_cases(&conductor).unwrap();
+    let setting =
+        |name: &str| conductor.meta().takes.iter().find(|one| one.name == name).unwrap().default.clone();
+    assert_eq!(setting(conducts::again::AGAIN_MOST), Some(serde_json::json!(3)));
+    assert_eq!(setting(conducts::again::AGAIN_WITHIN), Some(serde_json::json!("10m")));
+    assert_eq!(setting(conducts::again::TOLD_ALSO), Some(serde_json::json!([])));
+    // Version 8 takes none of them, so a project whose conductor failed is given one only at the next start there.
+    let eighth = conducts::paged::behaviour();
+    assert!(!eighth.meta().takes.iter().any(|one| one.name == conducts::again::AGAIN_MOST));
+}
+
+#[test]
+fn a_conductor_of_version_ten_answers_its_own_cases_and_hears_its_projects_fleet_arranged() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, conducts::VERSION);
+    assert_eq!(conducts::VERSION, "10");
+    conductor.meta().check_cases(&conductor).unwrap();
+    let gates = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("gates")).unwrap();
+    assert_eq!(gates.on.as_str(), "fleet.arranged");
+    assert!(conductor.meta().does.iter().any(|one| one == "ready.keep"));
+    // Version 9 checks no gates.
+    let ninth = conducts::again::behaviour();
+    assert!(!ninth.meta().does.iter().any(|one| one == "ready.keep"));
 }

@@ -1,5 +1,5 @@
 //! Two people editing one design at once (D8), held to the client's by
-//! one table of cases (`ui/src/designtogethercases.json`): saves merged by
+//! one table of cases (`crates/design/tests/cases/designtogethercases.json`): saves merged by
 //! node id, property by property, the later save's where both changed one;
 //! one person's undo over what others did since; and where a pinned
 //! comment stands as its node moves or is taken away.
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 /// The table the client reads too.
 fn table() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/designtogethercases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/designtogethercases.json");
     let kept = std::fs::read_to_string(path).expect("the table of cases is in the client's sources");
     serde_json::from_str(&kept).expect("the table is a mapping of cases")
 }

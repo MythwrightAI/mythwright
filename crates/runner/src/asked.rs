@@ -226,11 +226,16 @@ impl Engine {
             }
         }
         let own = |does: &String| behaviour::OWN.contains(&does.as_str()) || meta.does.contains(does);
-        if let Some(stop) = meta.stops.iter().find(|stop| !own(&stop.does)) {
-            let does = &stop.does;
-            return Err(format!(
-                "`{name}` is to `{does}` as it stops, which is not among what it may decide"
-            ));
+        let around = [
+            (&meta.stops, "as it stops"),
+            (&meta.held, "as its project's work is stopped"),
+            (&meta.goes_on, "as that goes on"),
+        ];
+        for (list, when) in around {
+            if let Some(stop) = list.iter().find(|stop| !own(&stop.does)) {
+                let does = &stop.does;
+                return Err(format!("`{name}` is to `{does}` {when}, which is not among what it may decide"));
+            }
         }
         // What its processes are called is filled as each is read: a hole that cannot be read is said now.
         if let Err(unread) = runs::holes::holes(&meta.process_name) {
@@ -482,6 +487,10 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
     loop {
         if asking && halt.is_none() && !cx.cancel.is_cancelled() {
             asking = false;
+            // Its project's work is being stopped: the run is asked by the conductor started as that goes on.
+            if cx.engine.is_held() {
+                return std::future::pending().await;
+            }
             let view = view(cx, behaviour.meta(), &rows).await;
             match ask(cx, behaviour.as_ref(), &view) {
                 Err(why) => {

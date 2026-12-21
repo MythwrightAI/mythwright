@@ -97,7 +97,7 @@ impl Designs {
                 said["gone"] = json!(false);
             }
             None => {
-                rooms.gone(&room, client);
+                rooms.gone(&room, client, self.journal.now_ms());
                 said["gone"] = json!(true);
             }
         }

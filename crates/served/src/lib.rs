@@ -30,7 +30,8 @@
 //! ([`ran`]); and
 //! messages somebody saved, or a channel pins, as they are handed out
 //! ([`marked`]); and every answer gzipped where it is worth it and
-//! whoever asked takes it ([`squeezed`]).
+//! whoever asked takes it ([`squeezed`]); and what may change anything
+//! done whole whether or not its caller stays for the answer ([`finished`]).
 //!
 //! It came out of the daemon (`api`) when that crate was at its ceiling:
 //! none of it asked anything of the routes, and what it needs of the node
@@ -54,6 +55,7 @@ pub mod drain;
 pub mod events;
 pub mod exported;
 pub mod filed;
+pub mod finished;
 pub mod guard;
 mod holding;
 pub mod indexed;

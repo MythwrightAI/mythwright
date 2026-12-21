@@ -1,7 +1,7 @@
 //! A page's tabs block (card 1275), as the daemon reads a page's Markdown:
 //! a block written as a block of code in the language `tabs`, four marks
 //! round it where it holds blocks of code, whose each second-level heading
-//! is a tab the client draws in a row (`ui/src/tabsblock.ts`):
+//! is a tab the client draws in a row (the classic client's `src/tabsblock.ts`):
 //!
 //! `````text
 //! ````tabs

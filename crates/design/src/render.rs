@@ -1,5 +1,5 @@
 //! The daemon's renderer: a tree of nodes and the tokens as HTML and CSS,
-//! as the client's (`ui/src/designrender.ts`) draws them, mark for mark,
+//! as the client's (the classic client's `src/designrender.ts`) draws them, mark for mark,
 //! held to it by the cases of `designsitecases.json` (`drawn`). The
 //! canvas draws with the client's; a site published, and its live
 //! preview, with this one, so that what is published is what was designed.

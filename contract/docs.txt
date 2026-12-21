@@ -67,6 +67,7 @@ page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
 page actions/conductor.ensure.md
+page actions/conductor.more.md
 page actions/conductor.reply.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
@@ -133,6 +134,7 @@ page actions/log.md
 page actions/measure.md
 page actions/message.react.md
 page actions/noop.md
+page actions/operation.begin.md
 page actions/outline.put.md
 page actions/page.make.md
 page actions/place.changed.md
@@ -159,8 +161,12 @@ page actions/profile.set.md
 page actions/project.begin.md
 page actions/project.brief.md
 page actions/project.create.md
+page actions/project.hold.md
+page actions/project.quiet.md
+page actions/project.release.md
 page actions/project.scan.md
 page actions/project.set_up.md
+page actions/ready.keep.md
 page actions/record.add.md
 page actions/record.ask.md
 page actions/record.attach.md
@@ -264,6 +270,7 @@ page actions/work.started.md
 page actions/work.turn.md
 page actions/work.worked.md
 page actions/workspace.set_up.md
+page commands/about.md
 page commands/actions.md
 page commands/agent.md
 page commands/apart.md
@@ -281,6 +288,7 @@ page commands/board.md
 page commands/bots.md
 page commands/caller.md
 page commands/channel.md
+page commands/clock.md
 page commands/code.md
 page commands/compare.md
 page commands/conductor.md
@@ -299,6 +307,7 @@ page commands/emit.md
 page commands/emoji.md
 page commands/events.md
 page commands/example.md
+page commands/factory.md
 page commands/file.md
 page commands/flag.md
 page commands/fleet.md
@@ -358,10 +367,12 @@ page commands/secret.md
 page commands/serve.md
 page commands/services.md
 page commands/settings.md
+page commands/setup.md
 page commands/signin.md
 page commands/site.md
 page commands/status.md
 page commands/stop.md
+page commands/storage.md
 page commands/store.md
 page commands/study.md
 page commands/table.md
@@ -378,12 +389,14 @@ page commands/unsave.md
 page commands/up.md
 page commands/version.md
 page commands/whoami.md
+page commands/work.md
 page commands/workspace.md
 page events/after.again.md
 page events/agent.active_for.set.md
 page events/agent.named.md
 page events/agent.output.md
 page events/agent.planned.md
+page events/agent.refused.md
 page events/agent.requests.expired.md
 page events/agent.signin.added.md
 page events/agent.signin.held.md
@@ -409,6 +422,7 @@ page events/agent.turn.again.md
 page events/agent.turn.called_off.md
 page events/agent.turn.finished.md
 page events/agent.turn.handed.md
+page events/agent.turn.held.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
@@ -444,6 +458,10 @@ page events/caller.removed.md
 page events/caller.set.md
 page events/card.approved.md
 page events/card.asked.md
+page events/card.branched.md
+page events/card.committed.md
+page events/card.failed.md
+page events/card.landed.md
 page events/card.left.md
 page events/card.routed.md
 page events/cards.measured.md
@@ -477,6 +495,7 @@ page events/channel.registering.md
 page events/channel.removed.md
 page events/channel.renamed.md
 page events/channel.speaker_held.md
+page events/channel.speaker_switched.md
 page events/channel.typing.md
 page events/channel.unarchived.md
 page events/client.updated.md
@@ -536,6 +555,7 @@ page events/grant.used.md
 page events/grant.withdrawn.md
 page events/handler.failed.md
 page events/handler.held.md
+page events/handler.paused.md
 page events/handler.runaway.md
 page events/hook.failed.md
 page events/identity.elevation.began.md
@@ -617,8 +637,10 @@ page events/pipeline.due.md
 page events/poll.failed.md
 page events/process.adopted.md
 page events/process.let_be.md
+page events/process.owing.md
 page events/process.taken_over.md
 page events/process.told.md
+page events/process.unsaid.md
 page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
@@ -651,11 +673,16 @@ page events/project.flag.changed.md
 page events/project.flag.unchanged.md
 page events/project.folder.made.md
 page events/project.git.changed.md
+page events/project.going_on.md
+page events/project.held.md
+page events/project.holding.md
 page events/project.id.changed.md
 page events/project.id.changing.md
 page events/project.moved.md
 page events/project.moving.md
 page events/project.placed.md
+page events/project.quiet.md
+page events/project.quiet_over.md
 page events/project.removed.md
 page events/project.renamed.md
 page events/project.rescanned.md
@@ -722,6 +749,9 @@ page events/step.retrying.md
 page events/step.skipped.md
 page events/step.started.md
 page events/step.waiting.md
+page events/storage.counted.md
+page events/storage.failed.md
+page events/storage.set.md
 page events/system.across.md
 page events/system.comparison.added.md
 page events/system.comparison.ended.md
@@ -781,6 +811,7 @@ page events/topic.visual.md
 page events/train.cancel.md
 page events/train.landed.md
 page events/trash.gone.md
+page events/trash.left.md
 page events/trash.put.md
 page events/trash.restored.md
 page events/type.refused.md
@@ -813,6 +844,8 @@ page guides/recording.md
 page guides/settings.md
 page guides/stores.md
 page guides/views.md
+page help/about.md
+page help/across.md
 page help/actions.md
 page help/activates.md
 page help/agent.md
@@ -826,6 +859,8 @@ page help/blueprint.md
 page help/bots.md
 page help/caller.md
 page help/channel.md
+page help/client.md
+page help/clock.md
 page help/closed.md
 page help/code.md
 page help/columns.md
@@ -847,6 +882,7 @@ page help/environment.md
 page help/events.md
 page help/example.md
 page help/extension.md
+page help/factory.md
 page help/file.md
 page help/flag.md
 page help/folders.md
@@ -903,6 +939,7 @@ page help/signin.md
 page help/site.md
 page help/status.md
 page help/steps.md
+page help/storage.md
 page help/stores.md
 page help/table.md
 page help/template.md
@@ -915,6 +952,7 @@ page help/up.md
 page help/views.md
 page help/wall.md
 page help/web.md
+page help/work.md
 page help/workers.md
 page help/workspace.md
 page index.md

@@ -24,7 +24,6 @@ use behaviour::Labels;
 
 use journal::{Journal, LogLine, Logs};
 use kernel::{BoxFut, Cancel, Error, Fields, Principal, Result, Source};
-use runs::holes;
 use runs::{Definition, InstanceStatus, ProcessFilter, ProcessInfo, RunInfo, Store, to_say};
 use serde_json::{Value, json};
 use tokio::sync::oneshot;
@@ -34,6 +33,8 @@ use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, Remo
 use crate::delivery::Deliveries;
 use crate::trigger;
 use crate::update::Asker;
+
+pub(crate) use crate::profile::initial_state;
 pub use runs::applying::{Applied, Apply};
 use runs::sink::{self, Sink};
 
@@ -130,6 +131,10 @@ pub(crate) struct Inner {
     pub set: Arc<crate::set::Conductors>,
     /// How far this one has come ([`crate::set::standing`]).
     pub standing: std::sync::atomic::AtomicU8,
+    /// What ends, beside the conductor's own work, what a project has in hand as its work is held.
+    pub hold_hooks: Arc<Mutex<Vec<Arc<dyn crate::holding::AroundHold>>>>,
+    /// Whether its project's work is held ([`crate::holding`]).
+    pub holding: crate::holding::Holding,
 }
 
 /// An instance that is loaded and being driven.
@@ -176,6 +181,8 @@ pub(crate) struct Live {
     pub owed: crate::owed::Hearing,
     /// When it was last given something to run (`Live::given`).
     pub given: AtomicU64,
+    /// Its handlers that are paused by its settings and at rest, by name ([`Engine::is_paused`]).
+    pub paused: Mutex<std::collections::BTreeSet<String>>,
 }
 
 #[derive(Clone)]
@@ -284,6 +291,7 @@ impl Engine {
                 owed: Arc::new(crate::owed::Owed::new(&crate::owed::OWN)),
                 waiters: Mutex::default(),
                 stop_hooks: Arc::default(),
+                hold_hooks: Arc::default(),
                 remote: Arc::default(),
                 workdirs: Arc::default(),
                 workdir_uses: Arc::default(),
@@ -302,6 +310,7 @@ impl Engine {
                 supervisors: Default::default(),
                 set: Arc::default(),
                 standing: Default::default(),
+                holding: Default::default(),
             }),
         };
         front.with_each().await
@@ -314,7 +323,7 @@ impl Engine {
         let inner = &self.inner;
         let store = Store::open(&own).await?;
         own.made_for_project()?;
-        Ok(Engine {
+        let made = Engine {
             inner: Arc::new(Inner {
                 store,
                 own,
@@ -329,6 +338,7 @@ impl Engine {
                 owed: inner.owed.clone(),
                 waiters: Mutex::default(),
                 stop_hooks: inner.stop_hooks.clone(),
+                hold_hooks: inner.hold_hooks.clone(),
                 remote: inner.remote.clone(),
                 workdirs: inner.workdirs.clone(),
                 workdir_uses: inner.workdir_uses.clone(),
@@ -349,8 +359,12 @@ impl Engine {
                 supervisors: inner.supervisors.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),
+                holding: Default::default(),
             }),
-        })
+        };
+        // Held before the daemon was last stopped, it is held still.
+        made.read_hold().await?;
+        Ok(made)
     }
 
     /// The factory's own journal, whichever conductor is asked: what
@@ -534,6 +548,7 @@ impl Engine {
             generation: AtomicU64::new(0),
             previous: Mutex::new(info.previous.clone()),
             listening: Mutex::default(),
+            paused: Mutex::default(),
             look_below: AtomicU64::new(0),
             looks: Default::default(),
             carrying: Mutex::default(),
@@ -606,6 +621,7 @@ impl Engine {
             self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
             let conductor = self.of(request.project.as_deref()).await?;
+            let conductor = self.begins(conductor, &format!("`{}`", request.behaviour)).await?;
             let applied = conductor.apply_from(request, None, None, again).await?;
             conductor.keeps(&applied.instance);
             if let Some(run) = &applied.run {
@@ -960,35 +976,4 @@ impl Engine {
         }
         false
     }
-}
-
-/// The state an instance starts with: declared initial values, overridden by
-/// whatever it already had.
-pub(crate) fn initial_state(
-    engine: &Engine,
-    shape: &Shape,
-    (params, environment): (&Fields, Value),
-    existing: &Fields,
-) -> Result<Fields> {
-    let scope = kernel::fields(json!({
-        "params": params,
-        "profile": crate::profile::view(engine),
-        "environment": environment,
-    }));
-    // A behaviour declares nothing it keeps (`set`, `keep` and `drop`
-    // need no declaring), so what it keeps is kept whole across an apply
-    // over it, as what a text declares is.
-    let mut state = match shape.flow.asked.is_some() {
-        true => existing.clone(),
-        false => Fields::new(),
-    };
-    for (key, initial) in &shape.state {
-        let value = match existing.get(key) {
-            Some(kept) => kept.clone(),
-            None => holes::render(initial, &scope)
-                .map_err(|err| Error::invalid(format!("state `{key}`: {err}")))?,
-        };
-        state.insert(key.clone(), value);
-    }
-    Ok(state)
 }

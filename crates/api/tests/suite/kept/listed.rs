@@ -75,6 +75,23 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          tell it, and hands nothing of the channel to whoever asked but the id of what it said",
     ),
     (
+        "crates/conducting/src/unsaid.rs",
+        "talk::Channels::daemon(\"a conductor finds the channel it says what failed in\");",
+        1,
+        "a conductor finding where it says what failed: the channel named after its project, and whether it is a \
+         member there, so that a word it cannot say is kept as owed; it reads the channels' names, projects and \
+         members, and hands nothing of any channel to whoever asked but why a word was not said, which names the \
+         channel",
+    ),
+    (
+        "crates/agents/src/unheard.rs",
+        "let own = studio::Channels::daemon(",
+        1,
+        "the factory saying under a message that a council it names does not run: it reads the channel the \
+         message was said in, which the message's event names, to find the council among its members, and says \
+         its note there, under that message; nothing of the channel is handed to anybody",
+    ),
+    (
         "crates/conducting/src/greeted.rs",
         "talk::Channels::daemon(\"the factory's conductor says once what it offers, in its own channel\");",
         1,

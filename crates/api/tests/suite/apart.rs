@@ -214,14 +214,20 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
 
     // Once nothing of it is alive there as the daemon starts, what is
     // applied for it is run by its own; what ran before is still read. Its
-    // conductor is alive there too, and what keeps its runs, and are stopped with it.
+    // conductor is alive there too, and what keeps its runs, and are stopped with it: the conductor first,
+    // then what keeps its runs as it is found after, as a project's are let go of (`conducting::actions::let_go`).
+    // The other way round, a run of the conductor under way applied what keeps the runs again between the two
+    // stops, alive in the factory's rows, and the project stayed with the factory's conductor (1 in 80 crowded).
     rig.send(&format!("/api/processes/{shop}/stop"), json!({})).await;
     let conducted = rig.read("/api/conductors/shop").await;
-    let kept =
-        conducted["looks_after"].as_array().unwrap().iter().find(|one| one["key"] == "runs-kept").cloned();
-    rig.send(&format!("/api/processes/{}/stop", kept.unwrap()["id"].as_str().unwrap()), json!({})).await;
     let conductor = conducted["process"]["id"].as_str().unwrap().to_string();
     rig.send(&format!("/api/processes/{conductor}/stop"), json!({})).await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
+    for one in live["instances"].as_array().unwrap() {
+        rig.send(&format!("/api/processes/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
+    }
+    let left = rig.read("/api/processes?project=shop&live=true").await;
+    assert_eq!(left["instances"], json!([]), "nothing of the project is alive as the daemon stops");
     rig.restart().await;
     let now = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();
     assert_ne!(now, shop);

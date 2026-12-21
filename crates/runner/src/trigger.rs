@@ -46,6 +46,7 @@ mod at;
 mod before;
 mod heard;
 mod held;
+mod paused;
 mod places;
 mod polled;
 mod started;
@@ -317,7 +318,7 @@ struct Handler {
 impl Handler {
     async fn run(mut self, unfinished: Vec<RunInfo>) {
         let _ends = Ends { written: self.written.clone(), nth: self.nth };
-        if self.took_over().await && self.take_up(unfinished).await {
+        if self.took_over().await && self.take_up(unfinished).await && !self.paused().await {
             match self.trigger.source.clone() {
                 TriggerSource::Event(pattern) => match self.heard(&pattern) {
                     Ok(pattern) => self.follow(&pattern).await,
@@ -912,8 +913,9 @@ impl Handler {
         // The daemon is draining to stop: nothing new is begun, and this
         // handler takes nothing more. The event has no run, and neither its
         // place nor what a clock's handler keeps has moved, so the next
-        // daemon hands it over again.
-        if self.engine.holds_new_work() {
+        // daemon hands it over again. And so where its project's work is
+        // held, for the conductor started as that goes on.
+        if self.engine.begins_nothing() {
             return self.held("run").await;
         }
         let journal = self.engine.own();

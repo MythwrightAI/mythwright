@@ -30,12 +30,6 @@ jobs:
       - name: The pinned toolchain
         run: rustup show
 
-      - name: The client
-        working-directory: ui
-        run: |
-          npm ci
-          npm run check
-
       - name: Someone for git to commit as
         run: |
           git config --global user.name "gate"

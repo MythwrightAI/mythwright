@@ -2,8 +2,8 @@
 //! each an id, a name and its frames, and each frame a screen, or a main
 //! component, at a place on the page's board. What a frame looks like is
 //! its screen's or its component's; the canvas says only where it is. [`checked`] refuses one in a sentence,
-//! as the client does (`ui/src/designscreen.ts`), case for case
-//! (`ui/src/designcases.json`).
+//! as the client does (the classic client's `src/designscreen.ts`), case for case
+//! (`crates/design/tests/cases/designcases.json`).
 
 use std::collections::BTreeSet;
 

@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 #[test]
 fn each_page_setting_holds_what_it_may_as_the_client_reads_it() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/pagesettingcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/pagesettingcases.json");
     let cases: Vec<(String, String, Option<String>)> =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     assert!(!cases.is_empty());

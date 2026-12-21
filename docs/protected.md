@@ -62,6 +62,11 @@ Read this before running it anywhere that matters.
   agent working in the project that was not given it is not shown them,
   from the factory or from behind its wall.
   [docs/library.md](library.md), *Kept private*.
+- **A channel can be kept private too**, read only by its members
+  (`mw help channel`).
+- **What cannot be undone, or hands power on, asks the owner to confirm**
+  it is them, and is held only a few minutes. A key or an agent never
+  holds it (`mw help elevate`).
 - **A channel that is removed goes into the Trash, and once it is deleted
   from there it is gone from the factory, and from nowhere else.** Only the
   owner removes one. Its messages go with it, what was attached to them,

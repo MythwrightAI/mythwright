@@ -27,18 +27,17 @@
 ```sh
 cargo xtask check            # every gate; it must pass before a change is done
 cargo xtask check --changed  # only what local changes affect (a change outside every crate affects everything)
+cargo xtask check --changed-since release  # the same, for what this branch changed since it left release
 cargo xtask check --fast     # the static gates only, under a second
 cargo xtask timings          # how long each gate has been taking, and the slowest tests of the last run
 cargo xtask crowd <crate> <test>  # one test many times, several at once on a few processors: for one that fails now and then
 cargo xtask left             # what is running here that a test or a check started and nobody waits for; it ends nothing
 cargo xtask ways [one] [own] [gathered] [ungathered]  # the suites played another way than the gates play them; all four where none is named
-cargo xtask walks [--changed-since REV]  # the client's checks in a headless browser, built for and walked in groups; the last line names each that failed
 cargo xtask changes          # how many commits needed a rebuild, week by week
 cargo xtask notices          # after a dependency changed: the notices a package carries, made again
-
-cd ui && npm run check       # the client: types, tests, build
-cd ui && npm run walkthrough # drive the first-run story in a headless browser, saving pictures
 ```
+
+The classic client is checked in its own repository (`./check` there), against a daemon built here.
 
 Each rule of the repository is a gate, and a gate that fails says why it
 exists. The rules, and the things that are easy to get wrong, are in
@@ -57,7 +56,7 @@ and are as true for a person. In short:
   is put away, and a stand-in that waits ends by itself as well. The
   gates that run the tests look at what is running before and after and
   fail for what was left, naming it; a check of the client says of its
-  daemon that it ends with the check (`ui/scripts/ends.mjs`).
+  daemon that it ends with the check (the classic client's `scripts/ends.mjs`).
 - Every event is described where it is emitted. What the program
   promises is written down in `contract/` and held to: the steps its
   databases are made by, the pages it writes of itself, and each version
@@ -85,8 +84,8 @@ and are as true for a person. In short:
   reaches its ceiling is split, and the crate it left offers what moved
   under the names it had ([docs/working/crates.md](docs/working/crates.md)).
 - `docs/status.md` names the test that holds each claim, and says what
-  is not held yet; the README says it in short. Change them with what
-  they describe.
+  is not held yet; the README says the shortest of it. Change them with
+  what they describe.
 - Nothing leaves the machine unasked, and a gate runs the whole product
   with the network cut off to hold it to that.
 - Guides and working docs say what is true now. History (what changed,
@@ -104,12 +103,14 @@ what each holds and where something new goes. Beside them:
 
 | Where | What it is |
 |---|---|
-| `desktop/` | A window onto the client. Built only on request (`-p desktop`). |
 | `xtask/` | The repository's own tooling: the gates, installing, packaging. Standard library only. |
-| `ui/` | The client: TypeScript, Preact, CodeMirror. |
 | `behaviours/std/` | The blueprints that ship as JavaScript, and the words they ask agents in (`prompts/`). |
 | `extensions/` | Packages for what the application does not know by name. |
 | `examples/` | Examples to read and load, among them the blueprints `mw example add` brings. |
+
+The product ships no client ([decision 0050](docs/decisions/0050-mythwright-ships-no-client.md)): the
+client, and the desktop window onto it, are a repository of their own kept beside this one
+(`mythwright-client`), as the classic client is while it is still used.
 
 [docs/architecture.md](docs/architecture.md) has the decisions behind this,
 and [docs/roadmap.md](docs/roadmap.md) what is intended and not built. Read
@@ -149,6 +150,10 @@ cargo xtask notices          # makes THIRD-PARTY-NOTICES.md again; commit it wit
 cargo xtask notices --check  # says whether the one there is what would be made, and writes nothing
 ```
 
+The client's half is read from the client beside this repository
+(`../mythwright-client`, its `node build.mjs --notices`); `--client DIR`
+names another, as `cargo xtask install` takes it.
+
 The programs' half is read by a tool, [cargo-about](https://crates.io/crates/cargo-about),
 at the one version the file is made with. Its program is built only with
 the feature named here:
@@ -174,8 +179,8 @@ built into a program), where `about.toml` or `about.hbs` changed, or
 where a library it names is not the version that is locked
 (`xtask/tests/suite/notices.rs`). A crate only the tests use, and a tool
 that only builds or tests the client, are in no package and move
-nothing. And the client's check fails where a package is in what was
-just built and not in the file (`cd ui && npm run check`).
+nothing. A package the client brings another way than npm (moonglass,
+a pinned copy of its repository) says no place and is held to no lock.
 
 Which licences a library may be under is one list, `accepted` in
 [about.toml](about.toml), for crates and for the client's packages alike.
@@ -270,8 +275,8 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
 ## Releases: a pinned line and the nightly
 
 There are two lines of what is released, and nothing in the program
-moves anybody from one to the other: the README says how a person does,
-under *Which build*.
+moves anybody from one to the other: [docs/install.md](docs/install.md)
+says how a person does, under *Which build*.
 
 - **Pinned.** A tag `v<version>` is a release, built by
   `.github/workflows/package.yml` for the three systems, whichever branch

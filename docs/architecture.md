@@ -735,7 +735,7 @@ services, whether or not any of them does anything.
   to none at rest.
 
 A factory of four projects with nothing asked of it wakes about 38 times a
-minute (`ui/scripts/restrate.mjs`, held to `[rest]` of `build-budget.toml`).
+minute (the classic client's `scripts/restrate.mjs`, held to `[rest]` of `build-budget.toml`).
 Those are the rows below that run at rest.
 
 What still runs on a timer, in full:
@@ -744,6 +744,7 @@ What still runs on a timer, in full:
 |---|---|---|
 | A run's write the journal refused, asked again (`runs::again::Patience`; on the journal's clock) | 50 ms, then longer each time, a minute at most | writes refused and not yet kept |
 | A service's health check | what its blueprint says (default 2 s) | services that have one |
+| A project's work turned down, back on at its time (`runner::quieted`; on the journal's clock, kept across a restart) | once, when its time comes; moved on as it is asked for again | projects turned down |
 | `every:` and `poll:` triggers, waits, timeouts, retries | what the blueprint says | blueprints that ask |
 | `at:` triggers at a time of day in a zone (`trigger/at.rs`; a time missed while away fires once on return), and each `at` row of a project's `triggers` (`std/pipeline-at`) | once a day, or on the days it says | handlers and `triggers` rows that say `at` |
 | A command of a `segments` row with `warn_after` (`std/run`: a `watch` rule's `after:`, not kept across a restart) | what the row says, once | such commands at work |
@@ -800,15 +801,15 @@ the next measurement worth a write, at a stop, or after an hour.
 
 TypeScript, Preact and signals, with about 65 kB of script to start. The
 code editor (CodeMirror) and the document writer are chunks fetched on
-first use. [working/client.md](working/client.md) has its rules.
+first use. the classic client's `docs/client.md` has its rules.
 
 The client is a workbench. A rail at the far left chooses what the side
 panel shows, and everything opened is a tab. Tabs are in groups, side by
 side or one above the other, dragged to split or join.
 
-The arrangement is a tree (`ui/src/panes.ts`), and every change is a
+The arrangement is a tree (the classic client's `src/panes.ts`), and every change is a
 function from one tree to the next, tested without a screen. It is drawn
-flat (`ui/src/workbench.tsx`), so moving a tab moves its view without
+flat (the classic client's `src/workbench.tsx`), so moving a tab moves its view without
 making it again.
 
 **The client has no editor of blueprints of its own.** A blueprint is
@@ -824,7 +825,7 @@ service** is a database a blueprint made and hosts ([stores.md](stores.md)).
 
 - **A build takes nothing away.** File names carry a hash of their
   content, and the entry page is replaced last. Builds from the last week
-  stay, twenty at most (`ui/scripts/generations.ts`).
+  stay, twenty at most (the classic client's `scripts/generations.ts`).
 - **The daemon is told, and says so.** It records `client.updated` when
   the entry page changes.
 - **A page offers; it does not reload under you.** It shows that a new

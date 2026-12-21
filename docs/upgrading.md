@@ -1,7 +1,7 @@
 # Moving between builds
 
 What to do when you take another build, and what an earlier program left
-behind becomes. [The README](../README.md#which-build) says which builds
+behind becomes. [install.md](install.md#which-build) says which builds
 there are.
 
 **Moving to another build**, by hand: stop the daemon (`mw down`), copy

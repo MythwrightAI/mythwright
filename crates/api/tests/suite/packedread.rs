@@ -134,6 +134,9 @@ async fn a_process_that_had_stood_and_whose_runs_were_packed_is_told_when_it_fai
     let (mut rig, data) = rig("api-packed-told").await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
+    // The project's bot speaks in its channel, so its conductor may say there what failed: else the word is kept
+    // as owed and nothing is told (`owedwords.rs`).
+    crate::projectbots::said_by_a_step(&rig, "shop", Some("shop"), "The shop is open.").await;
     let applied = rig.send("/api/apply", json!({ "source": COUNTER, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let (counter, run) =

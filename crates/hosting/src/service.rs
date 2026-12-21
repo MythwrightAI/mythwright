@@ -598,7 +598,7 @@ impl Hosting {
         self.inner.tasks.lock().expect("hosting lock").push(task.abort_handle());
     }
 
-    async fn announce(&self, service: &Service, topic: &str, data: Value) {
+    pub(crate) async fn announce(&self, service: &Service, topic: &str, data: Value) {
         let mut data = data;
         data["service"] = json!(service.name);
         let _ = self.said_of(&service.project).emit(topic, Source::process(&service.process), data).await;

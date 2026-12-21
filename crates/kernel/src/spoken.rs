@@ -2,7 +2,7 @@
 //! only show: a block of code, a span of code and a quotation are shown,
 //! so a name in one of them (`@conductor`, written for somebody to copy)
 //! speaks to nobody. The one rule of it, read as the client draws a
-//! message (`ui/src/prose.ts`, `ui/src/codeblocks.ts`):
+//! message (the classic client's `src/prose.ts`, the classic client's `src/codeblocks.ts`):
 //!
 //! - **A block of code**: from three backticks or more to as many again,
 //!   anywhere on a line, or to the end where they are never closed; or,
@@ -41,7 +41,7 @@ pub fn spoken(body: &str) -> String {
 
 /// Which lines are of a block of code by being written four further in than
 /// the words of the list item they are in, or than the margin, after an
-/// empty line: `indented` in `ui/src/codeblocks.ts`, line for line.
+/// empty line: `indented` in the classic client's `src/codeblocks.ts`, line for line.
 fn indented(lines: &[&[u8]]) -> Vec<bool> {
     let empty = |line: &[u8]| line.iter().all(u8::is_ascii_whitespace);
     let mut code = vec![false; lines.len()];

@@ -168,7 +168,7 @@ fn field<'a>(key: &str, table: &Table<'a>) -> Option<&'a Field> {
     })
 }
 
-/// The family of conditions a kind of column has, as `ui/src/filtering.json` says; days and moments alike.
+/// The family of conditions a kind of column has, as `crates/windowed/shipped/filtering.json` says; days and moments alike.
 fn family(kind: &str) -> &'static str {
     match kind {
         "choice" | "list" | "record" | "records" | "actor" => "things",

@@ -120,12 +120,6 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ("crates/commanded/src/shown.rs", 2, For::Person, "the terminal's echo, off and on again"),
     ("crates/commanded/src/signins.rs", 1, For::Person, "the terminal, as a sign-in is pasted"),
     ("crates/mcp/src/lib.rs", 1, For::Person, "this program's command line, for an app with no terminal"),
-    (
-        "desktop/src/lib.rs",
-        5,
-        For::Person,
-        "the window: the person's daemon and command line, and the system",
-    ),
 ];
 
 /// What starting a program is written as.
@@ -157,12 +151,12 @@ fn starts(text: &str) -> usize {
 fn every_place_that_starts_a_program_is_listed_with_whom_it_is_for() {
     let top = top();
     let mut files = Vec::new();
-    // What ships: each crate's own code and the window's. A suite's
-    // program and the stand-in are no part of it.
+    // What ships: each crate's own code (the window is the classic
+    // client's, decision 0050). A suite's program and the stand-in are
+    // no part of it.
     for crate_ in std::fs::read_dir(top.join("crates")).unwrap().flatten() {
         rust(&crate_.path().join("src"), &mut files);
     }
-    rust(&top.join("desktop/src"), &mut files);
     let mut wrong = Vec::new();
     for file in &files {
         let named = file.strip_prefix(&top).unwrap().to_string_lossy().replace('\\', "/");

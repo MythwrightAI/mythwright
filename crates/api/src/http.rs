@@ -1,5 +1,6 @@
 //! Errors as HTTP, and the measurement taken of every request.
 
+use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 use axum::Json;
@@ -7,7 +8,7 @@ use axum::extract::{MatchedPath, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use kernel::{Error, ErrorKind};
+use kernel::{Error, ErrorKind, Principal, PrincipalKind};
 use serde_json::json;
 
 use crate::state::App;
@@ -51,19 +52,42 @@ fn caller(request: &Request) -> &'static str {
     }
 }
 
+/// The agent a request is from, where it is one: put on the request before it is let in, and said by whatever lets
+/// it in (`state::who`), so that what the daemon then refuses it is counted (`agents::refusals`).
+#[derive(Clone, Default)]
+pub struct Asker(Arc<OnceLock<String>>);
+
+impl Asker {
+    /// `who` is asking: kept where it is an agent, by its name.
+    pub(crate) fn heard(&self, who: &Principal) {
+        if who.kind == PrincipalKind::Agent {
+            let _ = self.0.set(who.id.clone());
+        }
+    }
+}
+
 /// Measures every request: which route, who by, how long, how it ended.
 ///
 /// This is how "the daemon is busy, who is doing it?" gets answered from
 /// data instead of from guesswork. On the previous system the answer, when
 /// it was finally measured, was a forgotten browser tab.
-pub async fn measure(State(app): State<App>, request: Request, next: Next) -> Response {
+pub async fn measure(State(app): State<App>, mut request: Request, next: Next) -> Response {
     let started = Instant::now();
     let route =
         request.extensions().get::<MatchedPath>().map_or("(unmatched)", MatchedPath::as_str).to_string();
     let method = request.method().as_str().to_string();
     let who = caller(&request);
+    let asker = Asker::default();
+    request.extensions_mut().insert(asker.clone());
     let response = next.run(request).await;
     let status = response.status();
+    // What the daemon refused an agent is counted by where it came from, by the route alone: nothing it asked with.
+    if status == StatusCode::FORBIDDEN
+        && let Some(agent) = asker.0.get()
+    {
+        let kind = format!("{method} {route}");
+        app.agents.refused(agent, agents::refusals::SCOPES, &kind, 1, None).await;
+    }
     let class = match status.as_u16() {
         200..=299 => "2xx",
         300..=399 => "3xx",

@@ -8,7 +8,9 @@
 //! table is about and its Analytics (`rowed`, `analysed`), its automations (`automated`), a service's log and the
 //! search index (`watched`), a project's telemetry (`telemetried`), a page's past, links and words and a workspace's graph (`revised`), a process and a
 //! pipeline in detail (`stepped`), one's themes and
-//! appearance (`themed`), and elevating
+//! appearance (`themed`), a request of the API saved (`requestkept`), setups
+//! and starts (`setupkept`), a card among boards (`crossed`), what is said in channels and by the factory's bot
+//! (`spoken`), the factory's own settings set once and one's clock (`factoried`), what is seldom wanted (`seldom`), and elevating
 //! (`elevated`); with the client every command asks the daemon
 //! through (`client`, `joined`, `profiled`) and what every command prints
 //! and asks with (`shown`).
@@ -31,6 +33,7 @@ pub mod branched;
 pub mod channels;
 pub mod client;
 pub mod compare;
+pub mod crossed;
 pub mod designed;
 pub mod devices;
 pub mod elevated;
@@ -38,10 +41,12 @@ pub mod emojied;
 pub mod environs;
 pub mod extensions;
 pub mod external;
+pub mod factoried;
 pub mod flagged;
 pub mod followed;
 pub mod follows;
 pub mod granted;
+pub mod held;
 pub mod inbox;
 pub mod invited;
 pub mod joined;
@@ -52,11 +57,16 @@ pub mod pinned;
 pub mod profiled;
 pub mod ran;
 pub mod reacted;
+pub mod requestkept;
 pub mod revised;
 pub mod rowed;
+pub mod seldom;
+pub mod setupkept;
 pub mod shown;
 pub mod signins;
+pub mod spoken;
 pub mod stepped;
+pub mod storage;
 pub mod telemetried;
 pub mod themed;
 pub mod topics;

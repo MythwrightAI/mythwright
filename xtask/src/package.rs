@@ -507,6 +507,7 @@ fn linux(about: &About) -> String {
     let About { display, cli, id, version, processor, built_on, address, .. } = about;
     let revision = revision_said(about);
     let aside = aside(about);
+    let with_or_without = with_or_without(&format!("./{cli}"));
     format!(
         r#"# {display} {version} for Linux ({processor})
 
@@ -519,7 +520,8 @@ installed, and nothing is fetched: it sends nothing anywhere by itself.
 
 ## Start it
 
-In a window of its own:
+In a window of its own, if this package includes the window (`./{id}` is
+in this folder):
 
 ```sh
 ./{id}
@@ -531,14 +533,13 @@ browser:
 
 ```sh
 ./{cli} up &      # start the daemon and keep it running
-./{cli} open      # the client, in your browser: {address}
+./{cli} status    # what is running, and whether it serves a client
+./{cli} open      # if this package includes a client: it, in your browser, at {address}
 ./{cli} down      # stop it; what it runs keeps running
 ```
 
-Nobody is registered at first, so the client opens on **Register**. The
-first account owns the installation, and is made on this machine.
-`./{cli} help` lists everything the command does; the client's **Setup
-Guide** walks through the rest.
+Nobody registers: the first start makes you the factory's owner and signs
+this terminal in. {with_or_without}
 
 `{notes}`, in this folder, is the longer walk: the first hour, a card taken
 by an agent, two ways of doing something counted side by side, and a second
@@ -599,7 +600,7 @@ rm -f ~/.local/bin/{cli}                      # the link, if you made one
 ```
 
 and delete this folder. What the daemon was hosting keeps running when it
-stops, by design: stop those first (`./{cli} instances`, `./{cli} stop <id>`).
+stops, by design: stop those first (`./{cli} processes`, `./{cli} stop <id>`).
 
 ## What this is
 
@@ -613,6 +614,17 @@ client are built from other people's libraries as well:
 `THIRD-PARTY-NOTICES.md` names each, with the licence it is handed on under
 and that licence's text.
 "#
+    )
+}
+
+/// What a package says of the client it may or may not carry (the product ships none, decision 0050): what
+/// opens one where it is there, and the commands that do the same first things where it is not.
+fn with_or_without(command: &str) -> String {
+    format!(
+        "If this package includes a client (a folder `ui` here), `{command} open` opens it signed in, and \
+         its **Setup Guide** walks through the rest. If it does not, `{command} status` says so, and the \
+         command does everything: `{command} project create shop`, `{command} board add shop \"A first \
+         card\"`, `{command} board shop`. `{command} help` lists every command."
     )
 }
 
@@ -647,6 +659,7 @@ fn macos(about: &About) -> String {
     let revision = revision_said(about);
     let aside = aside(about);
     let no_wall = no_wall(System::Macos, &format!("./{cli}"));
+    let with_or_without = with_or_without(&format!("./{cli}"));
     let the_window = if *window {
         format!(
             r#"
@@ -702,14 +715,13 @@ In Terminal, in this folder:
 
 ```sh
 ./{cli} up &      # start the daemon and keep it running
-./{cli} open      # the client, in your browser: {address}
+./{cli} status    # what is running, and whether it serves a client
+./{cli} open      # if this package includes a client: it, in your browser, at {address}
 ./{cli} down      # stop it; what it runs keeps running
 ```
 
-Nobody is registered at first, so the client opens on **Register**. The
-first account owns the installation, and is made on this machine.
-`./{cli} help` lists everything the command does; the client's **Setup
-Guide** walks through the rest.
+Nobody registers: the first start makes you the factory's owner and signs
+this terminal in. {with_or_without}
 
 `{notes}`, in this folder, is the longer walk: the first hour, a card taken
 by an agent, two ways of doing something counted side by side, and a second
@@ -755,7 +767,7 @@ rm -f ~/.local/bin/{cli}                      # the link, if you made one
 ```
 
 and delete this folder. What the daemon was hosting keeps running when it
-stops, by design: stop those first (`./{cli} instances`, `./{cli} stop <id>`).
+stops, by design: stop those first (`./{cli} processes`, `./{cli} stop <id>`).
 
 ## What this is
 
@@ -782,6 +794,7 @@ fn windows(about: &About) -> String {
     let command = format!(".\\{}", System::Windows.program(cli));
     let program = System::Windows.program(id);
     let no_wall = no_wall(System::Windows, &command);
+    let with_or_without = with_or_without(&command);
     let the_window = if *window {
         format!(
             r#"
@@ -873,12 +886,10 @@ leave it open. In a second terminal, in this folder:
 {command} open
 ```
 
-opens the client in your browser, at {address}. Nobody is registered at
-first, so the client opens on **Register**. The first account owns the
-installation, and is made on this machine. `{command} help` lists
-everything the command does; the client's **Setup Guide** walks through the
-rest. `{command} down`, from any terminal, stops the daemon; what it hosts
-keeps running.
+opens the client in your browser, at {address}, where the package has
+one. Nobody registers: the first start made you the factory's owner and
+signed the first terminal in. {with_or_without} `{command} down`, from any
+terminal, stops the daemon; what it hosts keeps running.
 
 `{notes}`, in this folder, is the longer walk: the first hour, a card taken
 by an agent, two ways of doing something counted side by side, and a second
@@ -924,7 +935,7 @@ The second line takes away what it kept, all of it; the third, the copy
 `install` made and its command. Then delete this folder, and take
 `%USERPROFILE%\.local\bin` out of your `Path` if nothing else is in it. What the daemon was
 hosting keeps running when it stops, by design: stop those first
-(`{command} instances`, `{command} stop <id>`).
+(`{command} processes`, `{command} stop <id>`).
 
 ## What this is
 

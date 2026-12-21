@@ -22,6 +22,14 @@
 //! it had typed). A whole text saved by any other
 //! door (an agent's) is put together with the page's by that save.
 //!
+//! **Rewritten by another door** while the room stands: the room remembers the text the page was kept as when it last
+//! knew (`kept`), and one that joins a room whose page is kept as another is handed the room only where somebody is in
+//! it to put the two together (card 1687). Nobody heard from lately, the room is made afresh from what is kept. Somebody
+//! counted in it has a moment to bring the rewrite ([`BROUGHT_WITHIN_MS`]). Steps sent before the rewrite say
+//! nothing about whether that page is still open. A room made afresh has another name:
+//! a page still in the one before is told to
+//! join afresh as it next sends, and saves what it shows first.
+//!
 //! **Who is here** (`topic.live.here`) is never kept: each page says where its
 //! cursor and its selection are, by the positions of the document at its
 //! version, and that it goes; one not heard from for `GONE_AFTER_MS` is
@@ -44,9 +52,14 @@ use std::sync::{Arc, Mutex};
 static NAMES: AtomicU64 = AtomicU64::new(1);
 
 use serde_json::{Value, json};
+use tokio::sync::Notify;
 
 /// How long a page may go unheard from before it is counted gone.
 pub const GONE_AFTER_MS: i64 = 60_000;
+/// How long whoever joins a page rewritten by another door (an agent's whole text) waits for a page counted in it to
+/// put what was written into the room (card 1687): an open one does at once, as it hears of the change, and one that
+/// went without saying so never does.
+pub const BROUGHT_WITHIN_MS: i64 = 2_000;
 /// The most steps a room holds unsaved: a page that sends more is asked to save first.
 pub const MOST_STEPS: usize = 20_000;
 /// How many steps a room keeps from before its base, for a page still behind a save (card 1005): one that sent its
@@ -108,6 +121,10 @@ struct Room {
     version: u64,
     based: u64,
     base: String,
+    /// The text the page was kept as when the room last knew: another kept now was written by another door.
+    kept: String,
+    /// A rewrite already on disk when an editor sent steps, even before another page joined.
+    rewrite: Option<String>,
     /// The document `base` is, where the page that saved it said it was not what its text is read as: what a page that
     /// joins goes from.
     doc: Option<Value>,
@@ -149,6 +166,8 @@ pub struct Rooms {
     /// What a sitting last saved of a document, as it is kept (`Topics::save`), by the topic and the field: the
     /// sitting's own, which a later save of the same sitting is newer than (card 847).
     own: Arc<Mutex<HashMap<(String, String), Own>>>,
+    /// Told as a room is sent steps or is saved: what one that waits to join it wakes for.
+    stirred: Arc<Notify>,
 }
 
 /// The sitting that saved a document last, and what the document read as once it had.
@@ -159,26 +178,55 @@ fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl Rooms {
-    /// Joins `field` of `topic`, whose text as saved is `saved`: the room is made from that where there is none.
-    pub fn join(&self, topic: &str, field: &str, saved: &str) -> Joined {
+    /// Joins `field` of `topic`, whose text as saved is `saved`, as the page `client`: the room is made from that where
+    /// there is none, or where the one there is of a text written over since and nobody is left in it to put the two
+    /// together. Nothing while somebody counted in it is waited for, who may yet; `waited`: no longer.
+    pub fn join(
+        &self,
+        (topic, field): (&str, &str),
+        saved: &str,
+        client: &str,
+        now_ms: i64,
+        waited: bool,
+    ) -> Option<Joined> {
+        let others = locked(&self.here).get(topic).is_some_and(|all| {
+            all.values().any(|one| one.client != client && now_ms - one.at <= GONE_AFTER_MS)
+        });
         let mut rooms = locked(&self.rooms);
-        let room = rooms.entry((topic.to_string(), field.to_string())).or_insert_with(|| Room {
+        let at = (topic.to_string(), field.to_string());
+        let text = saved.trim_end();
+        if rooms.get(&at).is_some_and(|room| {
+            room.kept.trim_end() != text && (!others || room.rewrite.as_deref() != Some(text))
+        }) {
+            if others && !waited {
+                return None;
+            }
+            rooms.remove(&at);
+        }
+        let room = rooms.entry(at).or_insert_with(|| Room {
             name: format!(
                 "r-{}-{}",
                 NAMES.fetch_add(1, Ordering::Relaxed),
                 kernel::id::random_below(1 << 40)
             ),
             base: saved.to_string(),
+            kept: saved.to_string(),
             ..Room::default()
         });
-        Joined {
+        Some(Joined {
             room: room.name.clone(),
             base: room.base.clone(),
             based: room.based,
             doc: room.doc.clone(),
             steps: room.steps.iter().filter(|one| one.version > room.based).cloned().collect(),
             version: room.version,
-        }
+        })
+    }
+
+    /// What tells one that waits to join a room that some room was sent steps or saved: asked for before looking, since
+    /// it hears whatever is told from when it was asked for.
+    pub fn stirred(&self) -> tokio::sync::futures::OwnedNotified {
+        Arc::clone(&self.stirred).notified_owned()
     }
 
     /// Takes `steps` sent by `client` at `version` of the room `name`: the version they come to, or why not. Steps
@@ -187,6 +235,7 @@ impl Rooms {
         &self,
         topic: &str,
         field: &str,
+        saved: &str,
         (name, client): (&str, &str),
         version: u64,
         steps: Vec<Value>,
@@ -214,21 +263,27 @@ impl Rooms {
             .enumerate()
             .map(|(at, step)| Stepped { version: version + at as u64 + 1, step, client: client.to_string() })
             .collect();
+        // An empty catch-up request says nothing about whether the editor has brought the rewrite.
+        if !taken.is_empty() {
+            let text = saved.trim_end();
+            room.rewrite = (room.kept.trim_end() != text).then(|| text.to_string());
+        }
         room.version += taken.len() as u64;
         room.steps.extend(taken.iter().cloned());
+        self.stirred.notify_waiters();
         Ok((room.version, taken))
     }
 
     /// The document was saved as `text` at `version` of the room `name`: that is the room's base now, which a page that
     /// joins goes from; the steps up to it are kept for a page still behind it, at most [`KEPT_BEHIND`] of them.
     /// A save at a version the room has gone past, or does not know, changes nothing of it. `doc`: the document the
-    /// text is, where the page said its text is read as another.
+    /// text is, where the page said its text is read as another; `kept`: what the page is kept as with it.
     pub fn saved(
         &self,
-        topic: &str,
-        field: &str,
+        (topic, field): (&str, &str),
         (name, version): (&str, u64),
         (text, doc): (&str, Option<&Value>),
+        kept: &str,
     ) {
         let mut rooms = locked(&self.rooms);
         let Some(room) = rooms.get_mut(&(topic.to_string(), field.to_string())) else { return };
@@ -237,12 +292,15 @@ impl Rooms {
             return;
         }
         room.base = text.to_string();
+        room.kept = kept.to_string();
+        room.rewrite = None;
         room.doc = doc.cloned();
         room.based = version;
         // Those before it are kept a while for a page behind, which is handed them as any page behind is.
         room.from = room.from.max(version.saturating_sub(KEPT_BEHIND));
         let from = room.from;
         room.steps.retain(|one| one.version > from);
+        self.stirred.notify_waiters();
     }
 
     /// `sitting` saved `field` of `topic` as it then reads `kept`, nothing else put into it; or, with no sitting, the
@@ -276,10 +334,11 @@ impl Rooms {
     }
 
     /// A page of the topic went: the rooms nobody is in are let go of, unsaved steps and all (the page saves as it goes).
-    pub fn gone(&self, topic: &str, client: &str) {
+    /// One not heard from for [`GONE_AFTER_MS`] is in none.
+    pub fn gone(&self, topic: &str, client: &str, now_ms: i64) {
         let mut here = locked(&self.here);
         let empty = here.get_mut(topic).is_some_and(|all| {
-            all.remove(client);
+            all.retain(|name, one| name != client && now_ms - one.at <= GONE_AFTER_MS);
             all.is_empty()
         });
         if empty {
@@ -376,15 +435,13 @@ impl Rooms {
     ) {
         for field in documents {
             let kept = record.data.get(*field).and_then(Value::as_str);
-            match (&at.text, kept) {
-                (Some(text), _) => {
-                    self.saved(&record.id, field, (&at.room, at.version), (text, at.doc.as_ref()))
-                }
-                (None, Some(kept)) if sent.get(*field).and_then(Value::as_str) == Some(kept) => {
-                    self.saved(&record.id, field, (&at.room, at.version), (kept, at.doc.as_ref()));
-                }
-                _ => {}
-            }
+            let text = match (&at.text, kept) {
+                (Some(text), _) => text,
+                (None, Some(kept)) if sent.get(*field).and_then(Value::as_str) == Some(kept) => kept,
+                _ => continue,
+            };
+            let room = (at.room.as_str(), at.version);
+            self.saved((&record.id, field), room, (text, at.doc.as_ref()), kept.unwrap_or_default());
         }
     }
 }

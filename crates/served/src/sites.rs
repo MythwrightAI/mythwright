@@ -523,6 +523,7 @@ pub fn register(registry: &mut Registry, studio: Studio, drawer: Drawer, client:
          its style sheet from the tokens, its pictures, a sitemap and robots.txt; what is gone from it into the Trash.",
     )
     .arg("project", T::String, "which project (default: this instance's)")
+    .finishing()
     .arg("to", T::String, "the folder of the project it is written into (default: `site`)")
     .capability("projects:write")
     .output("folder", "the folder it was written into")

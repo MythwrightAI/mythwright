@@ -1,5 +1,5 @@
 //! A project's parts as pages (card 905, B3), case for case with the
-//! client's table (`ui/src/partcases.json`): which tables are parts, the
+//! client's table (`crates/studio/tests/cases/partcases.json`): which tables are parts, the
 //! fixed kinds, the word each kind's row is called by, and that a part's
 //! row is called by that word alone.
 
@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use typed::parts::{FIXED, Part, Table, fits, part_word, parts_of};
 
 fn cases() -> Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src/partcases.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases/partcases.json");
     serde_json::from_str(
         &std::fs::read_to_string(path).expect("the table of parts is in the client's sources"),
     )

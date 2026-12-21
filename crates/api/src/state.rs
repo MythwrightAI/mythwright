@@ -90,6 +90,8 @@ pub struct Inner {
     pub conducting: conducting::Conducting,
     /// The daemon stopped and started again by what keeps it running (`folders::restarting`).
     pub restarting: Arc<folders::restarting::Restarting>,
+    /// What the factory takes on disk, counted when asked (`storage`).
+    pub storage: storage::Storage,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -159,6 +161,7 @@ impl App {
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
+        let storage = storage::Storage::new(journal.clone(), studio.projects.clone(), place.data.clone());
         let inner = Inner {
             journal,
             engine,
@@ -187,6 +190,7 @@ impl App {
             ran,
             conducting,
             restarting,
+            storage,
         };
         App { inner: Arc::new(inner) }
     }
@@ -260,6 +264,9 @@ impl Bearing {
 pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
     let who = who_as_is(parts, app).await?;
     app.agents.worked(&who);
+    if let Some(asker) = parts.extensions.get::<crate::http::Asker>() {
+        asker.heard(&who);
+    }
     Ok(who)
 }
 

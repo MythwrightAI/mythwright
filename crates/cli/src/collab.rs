@@ -28,6 +28,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("cost") => return crate::spent::cost(client, args).await,
         Some("activity") => return crate::analysed::board(client, args).await,
+        Some("across" | "elsewhere" | "column" | "file") => {
+            return commanded::crossed::board(client, args).await;
+        }
         Some("path") => return crate::pathed::path(client, args).await,
         Some("remove") => return crate::unboarded::remove(client, args).await,
         Some("kinds") => return crate::kinded::kinds(client, args).await,
@@ -40,9 +43,16 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             let id = args.need(2, "the card")?;
             let kept = client.get(&format!("/api/records/{id}/history")).await?;
             show(client, &kept, || {
-                let lines: Vec<String> = list(&kept["history"])
+                let all = list(&kept["history"]);
+                let each: Vec<(&str, &Value)> = all
                     .iter()
-                    .map(|line| {
+                    .map(|line| (line["topic"].as_str().unwrap_or_default(), &line["data"]))
+                    .collect();
+                let lines: Vec<String> = all
+                    .iter()
+                    .enumerate()
+                    .filter(|(at, _)| !kernel::worded::said_beside(&each, *at))
+                    .map(|(_, line)| {
                         // What a behaviour's step did is the factory's bot's doing, and the behaviour is said after
                         // it, as detail; something said is numbered, as `record comment --reply-to` takes it, and
                         // so is a change that kept a field's earlier text, as `record earlier` takes it.
@@ -583,9 +593,17 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
             serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.into())),
         );
     }
-    let from = args.value("from").map(|from| format!("?from={}", encode(from))).unwrap_or_default();
-    let said = client.post(&format!("/api/emit/{}{from}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || format!("said {} ({})", text(&said, "topic"), said["seq"]));
+    let mut asked: Vec<String> =
+        args.value("from").map(|from| format!("from={}", encode(from))).into_iter().collect();
+    if args.has("operation") {
+        asked.push("operation=new".into());
+    }
+    let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
+    let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
+    show(client, &said, || match said["operation"].as_str() {
+        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
+        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    });
     Ok(())
 }
 
@@ -882,6 +900,9 @@ pub async fn admin(client: &Client, args: &Args) -> Result<(), String> {
                     text(&rolled, "name")
                 )
             });
+        }
+        Some("key") if args.word(1) == Some("revoke") && args.has("look") => {
+            return commanded::seldom::withdrawing(client, args).await;
         }
         Some("key") if args.word(1) == Some("revoke") => {
             let id = args.need(2, "the key's id, as `keys` lists it")?;

@@ -254,11 +254,12 @@ async fn a_reader_sees_only_the_asks_of_where_they_may_read_and_of_agents_they_m
         rig.send(&format!("/api/records/{card}/comments"), json!({ "body": words })).await;
     }
     let all: Vec<Value> = loop {
+        // A row created during the read can miss its snapshot and be the last event we get.
+        let mark = rig.mark();
         let rows = rows_as(&rig, &rig.token).await;
         if rows.len() >= 3 && rows.iter().all(|row| row["status"] != "waiting") {
             break rows;
         }
-        let mark = rig.mark();
         rig.event("record.created,record.updated", |event| event.seq > mark).await;
     };
     let words = |rows: &[Value]| {

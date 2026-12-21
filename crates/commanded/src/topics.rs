@@ -23,7 +23,7 @@ fn usage() -> String {
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
          visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] [--environment E] | visualise <page> --again <visual> [--changes W] [--environment E] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] [--environment E] | visuals <project> [on|off] [--most N] | \
-         unvisualise <page> <visual>",
+         unvisualise <page> <visual> | bookmark [<page>] <url> | article <page> <url>",
         brand::CLI
     )
 }
@@ -389,6 +389,8 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
         Some("revisions") => return crate::revised::revisions(client, args).await,
         Some("linked") => return crate::revised::linked(client, args).await,
         Some("write") => return crate::revised::write(client, args).await,
+        Some("bookmark") => return crate::seldom::bookmark(client, args).await,
+        Some("article") => return crate::seldom::article(client, args).await,
         Some(_) => return Err(usage()),
     }
     Ok(())

@@ -72,6 +72,9 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
                      commit it or take it away first"
                 )));
             }
+            if let Some(why) = it.unbranched(&place).await? {
+                return Err(ActionError::new(format!("{theirs} is not taken in its place: {why}")));
+            }
             let removed = it.listed(&["worktree", "remove", &place]).await?;
             if !removed.ok() {
                 return Err(ActionError::new(format!(

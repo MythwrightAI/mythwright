@@ -15,8 +15,8 @@ use manual::args;
 // names they had.
 use commanded::{
     analysed, answered, automated, behaved, channels, client, compare, designed, devices, elevated, emojied,
-    environs, extensions, external, flagged, follows, granted, inbox, memory, noted, profiled, ran, reacted,
-    signins, topics, workspaces,
+    environs, extensions, external, flagged, follows, granted, held, inbox, memory, noted, profiled, ran,
+    reacted, signins, topics, workspaces,
 };
 mod asked;
 mod attached;
@@ -285,6 +285,9 @@ async fn act(args: &Args) -> ExitCode {
         }
     };
     let outcome = match command {
+        "open" if matches!(args.word(1), Some("mockup" | "page" | "site")) => {
+            opened::way(&client, args).await
+        }
         "open" => opened::open(&client, args).await,
         "status" => work::status(&client).await,
         "down" => work::down(&client, args).await,
@@ -295,6 +298,7 @@ async fn act(args: &Args) -> ExitCode {
         "elevate" => elevated::elevate(&client, args).await,
         "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
+        "setup" | "setups" => commanded::setupkept::setup(&client, args).await,
         "profile" => profiles::change(&client, args).await,
         "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,
@@ -304,6 +308,7 @@ async fn act(args: &Args) -> ExitCode {
         "processes" => work::processes(&client, args).await,
         "process" => work::process(&client, args).await,
         "stop" => work::stop(&client, args).await,
+        "work" => held::work(&client, args).await,
         "runs" => ran::runs(&client, args).await,
         "run" => ran::run(&client, args).await,
         "logs" => ran::logs(&client, args).await,
@@ -311,6 +316,11 @@ async fn act(args: &Args) -> ExitCode {
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
+        "factory" => commanded::factoried::factory(&client, args).await,
+        "clock" => commanded::factoried::clock(&client, args).await,
+        "bots" if matches!(args.word(1), Some("history" | "holds" | "off" | "on")) => {
+            commanded::spoken::bots(&client, args).await
+        }
         "bots" => bots::bots(&client).await,
         "conductor" | "conductors" => conducted::conductor(&client, args).await,
         "offer" | "offers" => conducted::offer(&client, args).await,
@@ -337,7 +347,11 @@ async fn act(args: &Args) -> ExitCode {
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,
         "automation" | "automations" => automated::automation(&client, args).await,
+        "page" | "pages" if args.word(1) == Some("preview") => {
+            commanded::seldom::preview(&client, args).await
+        }
         "page" | "pages" => topics::page(&client, args).await,
+        "about" => commanded::seldom::about(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,
@@ -386,6 +400,7 @@ async fn act(args: &Args) -> ExitCode {
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
         "resource" | "resources" => resourced::resource(&client, args).await,
+        "storage" => commanded::storage::storage(&client, args).await,
         "tree" => treed::tree(&client, args).await,
         "type" | "types" => typecmd::types(&client, args).await,
         "mcp" => match args.heed().check() {

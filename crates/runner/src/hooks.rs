@@ -180,6 +180,7 @@ async fn enter(
         list,
         rule,
         around: true,
+        finish: false,
         limit: None,
     };
     match dispatch(call, &hook.action, args).await {

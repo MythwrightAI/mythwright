@@ -37,6 +37,9 @@ pub const CUT_TOLD: Prompt = prompt!("finish/cut-told.md", takes: ["checklist"],
 // Where its branch no longer merges (`reviews`).
 pub const BEHIND: Prompt = prompt!("merge/behind.md", takes: ["did", "item", "files", "said"], needs: []);
 pub const BEHIND_MORE: Prompt = prompt!("merge/behind-more.md", takes: ["files", "more"], needs: []);
+pub const BEHIND_UNMARKED: Prompt =
+    prompt!("merge/behind-unmarked.md", takes: ["did", "item", "unmarked", "said"], needs: []);
+pub const UNMARKED: Prompt = prompt!("merge/unmarked.md", takes: ["files"], needs: []);
 pub const GIT_SAID: Prompt = prompt!("merge/git-said.md", takes: ["conflict"], needs: []);
 pub const CONFLICT: Prompt = prompt!("merge/conflict.md", takes: ["did", "item", "conflict"], needs: []);
 
@@ -60,6 +63,8 @@ pub const PROMPTS: &[Prompt] = &[
     CUT_TOLD,
     BEHIND,
     BEHIND_MORE,
+    BEHIND_UNMARKED,
+    UNMARKED,
     GIT_SAID,
     CONFLICT,
     ENTRY,

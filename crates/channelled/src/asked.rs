@@ -68,6 +68,10 @@ async fn ask(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -
         Came::Nothing(record) => json!({ "came": "nothing", "record": record }),
         Came::Made(record) => json!({ "came": "made", "record": record }),
         Came::Asked(ask) => {
+            // An agent that needs a person for a change is counted as refused by where that came from.
+            if who.kind == PrincipalKind::Agent {
+                app.agents.refused(&who.id, agents::refusals::PERSON, "record", 1, None).await;
+            }
             json!({ "came": "asked", "ask": asks(&app).shown(&who, &ask.id).await?, "to": ask.named })
         }
     }))
