@@ -53,10 +53,6 @@ ci` is done) and copies its `dist` into the installed copy's `ui`;
 folder. Where there is none, the install says so and leaves whatever
 client was installed before as it is.
 
-The classic client, the one {product} served until it shipped none, is
-installed only by naming it, while it is still used: `cargo xtask install
---client ../{id}-classic-client`.
-
 The daemon serves, in this order: the folder `{cli} up --ui DIR` names, the
 `ui` folder beside its program, and, for a program run from its checkout,
 the client built beside that checkout. With none, the address answers a

@@ -34,11 +34,11 @@ This is a preview, and these limits are the most likely to matter first.
 - **macOS** is supported in the code but has never been run. A check from
   Linux shows it compiles, which says nothing of how it behaves.
 - **It ships no client.** What is built from this repository alone is
-  used through `mw` and the API. A browser or a window needs the classic
+  used through `mw` and the API. A browser or a window needs Mythwright
   client put beside it ([A client](install.md#a-client)). With none, a page that
   draws with the 3D library the client carries is told it is not there.
-- **The desktop window** is the classic client's. It has been looked at
-  by a person on Linux, and run once on Windows onto a factory in WSL.
+- **The desktop window** is Mythwright client's, built from its
+  `desktop/` folder. It has not yet been tried on a real screen.
 - **There is no installer and nothing is signed.** A package is a folder
   to unpack, and Windows and macOS each ask before they start a program
   from it.
@@ -111,7 +111,7 @@ given. Test files are named by crate, under `crates/<crate>/tests/suite/`.
 | Environments, flags, pipelines and approvals | Tested | `api`: `environs.rs`, `flags.rs`, `pipelines.rs`, `approving.rs` |
 | The inbox, conversations, discussions and the Trash | Tested | `api`: `inbox.rs`, `conversed.rs`, `discussed.rs`, `trashed.rs` |
 | Logs kept for so many days, and where the owner says | Tested | `journal`: `letgo.rs`; `api`: `letgo.rs`; `cli`: `kept_logs.rs` |
-| What a client looks like | In the classic client's own repository | Its headless checks (its `docs/client-checks.md`); the product ships no client |
+| What a client looks like | In Mythwright client's own repository | Its `./check` and browser checks; the product ships no client |
 | The project's own work, worked through a factory every day | In daily use | An outside agent works cards on its board; a person reviews |
 | Claude Code, Codex and Kimi behind a wall | By hand | Each answered which models it offers (`mw agent try`); none has worked behind one |
 | Codex and Kimi on cards | By hand | Each has answered in channels; neither has taken a card end to end |

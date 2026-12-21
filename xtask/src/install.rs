@@ -15,8 +15,8 @@
 //! - the client's files go in first and its entry page last, in one step,
 //!   which is the moment the new client exists; the files of the builds
 //!   installed before stay, for pages still on one of them, by the rule the
-//!   client's own build kept its folder by (the classic client's `build.mjs`,
-//!   `xtask::generations`): those replaced within a week, twenty at most.
+//!   client's own build kept its folder by (`xtask::generations`): those
+//!   replaced within a week, twenty at most.
 //!   What is installed is the one build the entry page is of, as a package
 //!   takes it; the earlier builds are the copy's own, of what it served;
 //! - the packages are copied whole into a folder beside and swapped in;
@@ -43,8 +43,7 @@
 //! `<id>-client`, whose `./build` writes its `dist` (`npm run build` runs
 //! it), and the window is built in that repository too (`--desktop`), so
 //! that the two always come from one folder.
-//! `--client DIR` names another, the classic client among them, while it
-//! is still used. The client's build is told this checkout's `extensions/`
+//! `--client DIR` names another folder. The client's build is told this checkout's `extensions/`
 //! (`client_told`), so an install from a worktree needs nothing set.
 
 use std::fs;
@@ -171,8 +170,8 @@ pub(crate) fn client_beside(id: &str) -> String {
     format!("{id}-client")
 }
 
-/// Where the client installed with the product is: the folder `--client` names (the classic client, while it is
-/// still used, is installed so), else the client's repository beside this one (`<id>-client`).
+/// Where the client installed with the product is: the folder `--client` names, else the client's repository beside
+/// this one (`<id>-client`).
 pub(crate) fn client_folder(repo: &Repo, told: Option<PathBuf>, id: &str) -> PathBuf {
     told.unwrap_or_else(|| {
         let above = repo.root.parent().map_or_else(|| repo.root.clone(), Path::to_path_buf);
@@ -216,8 +215,8 @@ cargo xtask install [--fast | --profile NAME] [--desktop] [--client DIR] [--to D
 
 Builds the program, puts a copy in a folder of its own and `{cli}` where your commands are. The client in
 ../{client} beside this repository is built there (`npm run build`, where its `npm ci` is done) and installed with
-it; `--client DIR` names another, such as the classic client while it is still used. With none, the install says
-so and leaves the client installed before as it is.
+it; `--client DIR` names another folder. With none, the install says so and leaves the client installed before as
+it is.
 
   (nothing)        the `release` profile, as a package ships it: a whole-program link of about 5 minutes after
                    any change, for the smallest program and the quickest start

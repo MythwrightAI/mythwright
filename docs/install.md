@@ -8,10 +8,10 @@ unpack and run, with nothing to build. Its own `README.md` says how to
 start it, what it needs, where the data is kept and how to remove it all.
 `FIRST-RUN.md` beside it is the longer walkthrough ([first-run.md](first-run.md)).
 
-The releases up to 0.5.3 carry the classic client and the window, and
-what follows about a window and a browser is true of them. A package made
-from main (`cargo xtask package`) carries them only where the classic
-client is built beside the repository ([A client](#a-client)).
+A package made from main (`cargo xtask package`) carries the client and
+the window only where Mythwright client is built beside the repository
+([A client](#a-client)). The releases up to 0.5.3 carried the client the
+product served before it shipped none; it is no longer kept.
 
 The packages for Windows and macOS are made on those systems by the same
 workflow, and have been tried little or not at all. If a release has no
@@ -56,7 +56,7 @@ window, and `mw up` and `mw open` start a factory and open it in a browser.
 
 ## The window on Windows, onto a factory in WSL
 
-The window is the classic client's, and `mw desktop` starts it where it
+The window is Mythwright client's, and `mw desktop` starts it where it
 is installed. A Windows browser draws the client faster than the window
 does from inside WSL, which goes through WSLg's remoting. The window built
 for Windows draws it as the browser does. With the factory running in WSL, in
@@ -87,8 +87,8 @@ What the window needs on Windows:
   *Standalone Installer* of the WebView2 Runtime puts it there.
 - **`WebView2Loader.dll`** beside the window's program, to find that
   runtime. A package with the window carries it; a window built from
-  source, in the classic client's repository, finds it in its build folder
-  (`build/webview2-com-sys-*/out/x64/`).
+  source, in the client's repository, leaves it under its `target/` folder
+  (its `AGENTS.md` says where).
 
 ## macOS
 
@@ -156,10 +156,8 @@ it. `cargo xtask install` and `cargo xtask package` build it there, where
 its `npm ci` has been done, and take it with them; `--client DIR` names
 another folder.
 
-The classic client is the one every release up to 0.5.3 carried, in a
-folder called `mythwright-classic-client`. While it is still used, it is
-installed by naming it: `cargo xtask install --client
-../mythwright-classic-client`.
+Mythwright client is the one client. The window, `mw desktop`, is built
+from its `desktop/` folder by `cargo xtask install --desktop`.
 
 Every route the API serves is sent by a named `mw` command, or listed
 in [api/headless.md](api/headless.md) with why not. The few

@@ -20,7 +20,7 @@ ceilings, one test binary per crate) are at the end.
   `resources` → `channelled`, `deployed` → `paging` → `api`, `mcp` → `commanded` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
-- The desktop window is no member: it is the classic client's, in its own repository (decision 0050).
+- The desktop window is no member: it is Mythwright client's, in its own repository (decision 0050).
 - When code moves down into a new crate, the crate it left usually keeps
   offering it under its old path (`studio::Projects` is
   `projects::Projects`, `agents::adapter` is in `extensions`). Old paths still compile; new code may use either, but

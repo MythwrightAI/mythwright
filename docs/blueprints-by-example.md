@@ -1,8 +1,8 @@
 # Blueprints, by example
 
-Where this page says *the client*, it means the classic client put
-beside the factory, and its pictures are of that client
-([install.md](install.md#a-client)). Everything here is done with `mw`.
+Where this page says *the client*, it means Mythwright client put
+beside the factory ([install.md](install.md#a-client)). Its pictures were
+taken in the client the releases up to 0.5.3 carried. Everything here is done with `mw`.
 
 Two things say how work goes:
 

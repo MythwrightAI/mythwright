@@ -41,7 +41,7 @@ pub const USAGE: &str = "cargo xtask left [--none] [--after PID] [--but NUMBERS]
 /// a gate gives.
 ///
 /// The rest is for a check of the client, which looks as it begins and
-/// as it exits (the classic client's `scripts/ends.mjs`): `--numbers` says only which
+/// as it exits: `--numbers` says only which
 /// processes are left, each as its number and when it began; `--but`
 /// leaves out those it is handed, said so; and `--after PID` counts what
 /// came from that process as nobody's, since it is about to end.

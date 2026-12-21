@@ -1,11 +1,11 @@
 # The first ten minutes, as commands
 
-Where this page says *the client*, it means the classic client put
+Where this page says *the client*, it means Mythwright client put
 beside the factory
 ([install.md](install.md#a-client)). Everything here is done with `mw`.
 
 This is the shortest way to get an agent working on something, as
-commands, with the daemon running. The classic client does the same with
+commands, with the daemon running. The client does the same with
 buttons, and its **Setup Guide** walks you through.
 
 ```sh

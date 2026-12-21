@@ -60,8 +60,7 @@ minutes after any change; `--fast` builds a program larger and slower to
 start, for a machine that installs all day (`cargo xtask install --help`).
 Where the client's repository is beside this one (`../mythwright-client`,
 with its `npm ci` done), it is built and installed with it; `--client DIR`
-names another (the classic client, `../mythwright-classic-client`, while
-it is still used), and with none the install says so and leaves whatever
+names another folder, and with none the install says so and leaves whatever
 client was installed before. `cargo xtask install --desktop` also builds
 the window from the client's repository (on Linux it needs WebKitGTK 4.1
 from the system).
@@ -404,8 +403,8 @@ From the top of the repository:
 - `cargo xtask notices`: rewrite `THIRD-PARTY-NOTICES.md` after any
   dependency (Rust or client) is added, updated or removed; commit it.
 - `cargo xtask install`, `cargo xtask package`: install a copy, make a release package.
-- The classic client is checked in its own repository (`./check` there),
-  against a daemon built here; its browser checks are walked from there.
+- The client is checked in its own repository (`./check` there),
+  against a daemon built here; its browser checks are run from there.
 
 Before pushing, run the gate on four processors, which is what the hosted
 machines have: `CARGO_BUILD_JOBS=4 taskset -c 0-3 cargo xtask check`.
