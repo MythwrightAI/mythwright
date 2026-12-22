@@ -30,6 +30,7 @@ mod bot;
 mod broughtin;
 mod byhand;
 mod calledoff;
+mod carddecided;
 mod clocked;
 mod coded;
 mod collab;
@@ -141,6 +142,7 @@ pub fn router(app: App) -> Router {
         // Several reads in one request, each answered by its own route as whoever asked them all (card 1296).
         .merge(together::routes())
         .merge(byhand::routes())
+        .merge(carddecided::routes())
         .merge(routed::routes())
         .merge(talked::routes())
         .merge(holding::routes())

@@ -473,6 +473,7 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     // A new project's workspace set up from a file of it (card 1422), beside the workspaces that group projects.
     ("project", "workspace"),
     ("board", "history"),
+    ("board", "decide"),
     // What the factory's bot did lately (`bots history`), beside everything's history (`history`).
     ("bots", "history"),
     // How long the Trash keeps things, read among the factory's settings (`factory trash`), beside the Trash itself.

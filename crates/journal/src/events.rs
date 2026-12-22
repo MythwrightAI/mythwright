@@ -147,6 +147,8 @@ impl Held {
 /// cannot part: an event said here whose topic is not on it is refused
 /// where the program is built to be tested.
 pub const HERE: &[&str] = &[
+    // Answers to card questions are kept with the author's inbox line in the factory journal.
+    "board.item.decided",
     "channel.",
     "project.placed",
     // A project's making and going are written with its row, which is the factory's (`projects`).

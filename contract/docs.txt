@@ -449,6 +449,7 @@ page events/blueprint.taken.md
 page events/board.columns.md
 page events/board.item.blocked.md
 page events/board.item.created.md
+page events/board.item.decided.md
 page events/board.item.held.md
 page events/board.item.moved.md
 page events/board.item.pressed.md

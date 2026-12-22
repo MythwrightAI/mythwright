@@ -623,6 +623,9 @@ impl Trash {
         match entry.kind {
             Kind::Record => {
                 for record in &records {
+                    if entry.table.as_deref() == Some(BOARD) {
+                        self.collections.forget_card_answers(record).await?;
+                    }
                     self.collections.forget_attached(&entry.project, record).await?;
                 }
             }

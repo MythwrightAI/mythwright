@@ -97,6 +97,7 @@ emoji for taking it instead, where there is one."
             "{cli} decide <message>
 {cli} decide <message> <block> <choice> [--comment WORDS]
 {cli} decide <message> <block> --comment WORDS
+{cli} board decide <card> [<block> [<choice>...] [--comment TEXT]]
 {cli} decide --settings
 {cli} decide --set NAME=VALUE...
 
@@ -114,6 +115,11 @@ answers it; `--comment` says words of your own,
 with a choice or alone. Whoever may write in the channel answers, held to
 `who:`: an agent never answers a block for people, only one that says
 `who: anyone` or `who: agents`, and words with no choice answer nothing.
+
+A card can ask the same questions in its details. Use `{cli} board decide
+<card>` to list them, then give the block and choice or comment as above.
+Answering requires permission to read and change the card. The author
+gets an inbox line when someone else answers.
 
 An answer changed keeps the ones before it. The message's author, whoever
 the block asks and whoever answered it before are told in their inbox, as

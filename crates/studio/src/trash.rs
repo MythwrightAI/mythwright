@@ -115,6 +115,9 @@ impl Collections {
             let Some(keeper) = keeper else {
                 self.remove_saying(collection, record, say).await?;
                 // What was attached to it goes with it, as it would from the Trash.
+                if collection.name == crate::board::BOARD {
+                    self.forget_card_answers(&record.id).await?;
+                }
                 self.forget_attached(&collection.project, &record.id).await?;
                 return Ok(Gone::default());
             };

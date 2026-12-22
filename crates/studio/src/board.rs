@@ -27,6 +27,7 @@ use crate::collections::{Collection, Collections, Field, Record, Spec, Store};
 mod adding;
 mod approved;
 mod changing;
+mod decided;
 mod finishing;
 mod freed;
 mod guarded;
@@ -45,6 +46,8 @@ pub use changing::{Changes, Doing};
 pub use freed::FREED_BY;
 pub(crate) use freed::{DONE as FREED_DONE, TRASHED as FREED_TRASHED};
 pub use legacy::LEGACY;
+/// Tables kept beside the board in the factory journal.
+pub const SCHEMA: &[&str] = &[LEGACY[0], decided::STEP];
 pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use moving::Moving;
@@ -97,7 +100,7 @@ pub type Gives = std::sync::Arc<
 
 impl Board {
     pub async fn open(journal: Journal, collections: Collections) -> Result<Board> {
-        journal.db().migrate("board", LEGACY).await?;
+        journal.db().migrate("board", SCHEMA).await?;
         let (settled, gives, holders, lists) = Default::default();
         let board = Board { journal, collections, settled, gives, holders, lists };
         board.adopt_legacy().await?;

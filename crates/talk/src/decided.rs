@@ -65,7 +65,7 @@ pub(crate) const STEP: &str = "
 ";
 
 /// One answer as it is kept.
-struct Answer {
+pub struct Answer {
     block: String,
     nth: i64,
     choice: Option<String>,
@@ -86,7 +86,12 @@ fn read(connection: &rusqlite::Connection, message: &str) -> rusqlite::Result<Ve
         "SELECT block, nth, choice, comment, by, name, at FROM message_decided WHERE message = ?1
          ORDER BY block, nth",
     )?;
-    let rows = statement.query_map([message], |row| {
+    answers(&mut statement, message)
+}
+
+/// Reads the common columns of answers kept beside a message or a card.
+pub fn answers(statement: &mut rusqlite::Statement<'_>, id: &str) -> rusqlite::Result<Vec<Answer>> {
+    let rows = statement.query_map([id], |row| {
         Ok(Answer {
             block: row.get(0)?,
             nth: row.get(1)?,
@@ -100,10 +105,10 @@ fn read(connection: &rusqlite::Connection, message: &str) -> rusqlite::Result<Ve
     rows.collect()
 }
 
-/// Each block of a message as it is handed out, in the order it stands, with its answer and history, in the shape a
+/// Each block of a message or card as it is handed out, in the order it stands, with its answer and history, in the shape a
 /// page's are (`topics::decided`): `{ "block", "question", "choices", "who", "asks", "many", "wrong", "answer",
 /// "history" }`, an answer `{ "choice", "chosen", "by", "who", "at" }` or null, the history oldest first.
-fn handed(blocks: &[Decide], kept: &[Answer]) -> Vec<Value> {
+pub fn handed(blocks: &[Decide], kept: &[Answer]) -> Vec<Value> {
     blocks
         .iter()
         .map(|block| {

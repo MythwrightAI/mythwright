@@ -52,6 +52,7 @@ impl Collections {
             // Each table is said once, in the write of the journal it was read from.
             let gone = if at == 0 { tables.clone() } else { Vec::new() };
             let project = project.to_string();
+            let factory = journal.name() == self.factory().name();
             let written = journal.write(move |writing| {
                 let within = writing.transaction();
                 // The indexes kept for its columns, by their names: a project
@@ -68,6 +69,9 @@ impl Collections {
                         "DROP INDEX IF EXISTS \"{}\";",
                         index.replace('"', "\"\"")
                     ))?;
+                }
+                if factory {
+                    within.execute("DELETE FROM card_decided WHERE project = ?1", [&project])?;
                 }
                 for table in TAKEN {
                     let Some(whose) = told(crate::apart::TABLES, table).filter(|told| *told != Told::Factory)

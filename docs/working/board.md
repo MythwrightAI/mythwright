@@ -38,6 +38,22 @@ reviews, segments and its tables) is in `fleet.md`.
 - A test that waits for a card to reach `doing` to know work began is
   waiting for its round (see `fleet.md`).
 
+## Questions in a card's details
+
+A fenced `decide` block asks the question above it, with the same choices
+and answer rules as a message. A choice can include a Markdown picture,
+such as `A ![Cover](a.png)`. Use `name: cover` to keep the block's id
+when editing the question.
+
+`mw board decide shop-1` lists the questions, answers and history.
+`mw board decide shop-1 cover 2` chooses the second option.
+An agent may comment with `mw board decide shop-1 cover --comment "Try B"`
+even when only people may choose.
+
+The factory journal keeps each answer in `card_decided` with its
+`board.item.decided` event and the author's inbox line. Choosing leaves
+the details, column and review unchanged.
+
 ## A column's colour
 
 - A board's column is drawn in the colour of its `status` option, as any

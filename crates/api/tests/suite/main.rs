@@ -122,6 +122,7 @@ mod bykind;
 mod calledagain;
 mod calledoff;
 mod captained;
+mod carddecided;
 mod carded;
 mod cardreleases;
 mod cardsclosed;

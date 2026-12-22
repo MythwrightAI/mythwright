@@ -107,6 +107,14 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new("board.columns", "A board's columns were set.")
             .field("project", String, "the project")
             .field("columns", List, "the columns, left to right"),
+        card("board.item.decided", "Somebody chose or commented on a question in a card's details.")
+            .field("block", String, "the question's id")
+            .field("question", String, "what the card asked")
+            .field("nth", Int, "which answer to this question, from 1")
+            .maybe("choice", String, "the choices in order, separated by ` | `")
+            .maybe("comment", String, "the answerer's words")
+            .field("by", String, "who answered, as an actor")
+            .field("by_name", String, "who answered, by name"),
         card("board.item.created", "A card was added to a board.")
             .field("title", String, "its title")
             .field("status", String, "the column it was put in")

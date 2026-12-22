@@ -170,6 +170,7 @@ pub enum Kind {
     Given,
     /// A page's question was answered (`topics::decided`): about `<page>#<block>`, opening the page, in words of its own;
     /// or, `why` `message`, a question of a message (`crate::decided`): about `<message>#<block>`, opening the channel.
+    /// A card uses its id as the place and `card` as the reason.
     Decided,
     /// Its owner was added to a channel (`why` `added`, about the channel) or invited to one that asks first (`why`
     /// `invited`, about the invitation, which they accept or decline), or an invitation they made was declined or
@@ -387,7 +388,7 @@ pub(crate) fn tells(of: &str, actor: &str, held: &[String]) -> Option<bool> {
 }
 
 /// Whether an actor can own a box: a person or an agent.
-pub(crate) fn owns(actor: &str) -> bool {
+pub fn owns(actor: &str) -> bool {
     matches!(kind_of(actor), "user" | "agent") && actor.contains(':')
 }
 

@@ -26,6 +26,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                 format!("added {} to {}: {}", text(&card, "id"), text(&card, "status"), text(&card, "title"))
             });
         }
+        Some("decide") => return commanded::answered::board_decide(client, args).await,
         Some("cost") => return crate::spent::cost(client, args).await,
         Some("activity") => return crate::analysed::board(client, args).await,
         Some("across" | "elsewhere" | "column" | "file") => {

@@ -45,6 +45,7 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",
         "attachments" => "kept.name",
+        "card_decided" => "kept.card",
         "record_history" | "record_earlier" => "kept.record",
         "sessions" => "kept.token",
         "invites" => "kept.code",

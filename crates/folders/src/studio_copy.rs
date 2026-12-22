@@ -65,7 +65,7 @@ pub const KNOWS: &[(&str, usize)] = &[
     talk::KNOWS[2],
     talk::KNOWS[3],
     ("collections", ::windowed::tables::COLLECTIONS.len()),
-    ("board", studio::board::LEGACY.len()),
+    ("board", studio::board::SCHEMA.len()),
     ("workspaces", studio::workspaces::SCHEMA.len()),
     emojis::KNOWS,
 ];
@@ -112,6 +112,7 @@ pub const TABLES: &[&str] = &[
     "channel_invites",
     "saved_messages",
     "message_reactions",
+    "card_decided",
     "message_decided",
     "discussing",
     "discussions",

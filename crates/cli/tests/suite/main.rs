@@ -23,6 +23,7 @@ mod botsaid;
 mod called;
 mod calledoff;
 mod captured;
+mod carddecided;
 mod cardtalk;
 mod circled;
 mod closedas;
