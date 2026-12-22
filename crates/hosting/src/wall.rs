@@ -390,7 +390,7 @@ impl Walls {
             let settings = real(&folder);
             let mut hidden = Vec::new();
             all.retain(|given| {
-                if matches!(given.access, Access::Hidden | Access::Private) {
+                if matches!(given.access, Access::Hidden) {
                     return true;
                 }
                 let from = real(given.from.as_ref().unwrap_or(&given.at));
