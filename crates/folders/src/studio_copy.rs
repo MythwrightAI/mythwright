@@ -157,6 +157,10 @@ pub const TABLES: &[&str] = &[
 /// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
 /// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
+    // Loaded blueprint texts and the versions chosen by the factory and each project (modules::kept).
+    "behaviours",
+    "behaviours.current",
+    "behaviours.own",
     // A project's parts as pages, and the numbers of records taken away for good (card 905, B3).
     kernel::topics::PARTS,
     // What a change of a page's sub-pages left for their keeper, and that every page was given its blocks (card 905, B1).

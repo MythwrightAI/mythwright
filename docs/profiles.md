@@ -345,6 +345,7 @@ was running are not in it.
 | In a copied project | No working directories of lanes (`.lanes`), no list of a repository's other working directories (`.git/worktrees`), no `.git` file that says the repository is elsewhere, no link that leads by its whole path into the factory copied, and nothing that is not a file, a folder or a link. Branches stay. A link is copied as a link and never followed. `snapshot.json` lists what was left. |
 | Events | As they were: the journal is the history, and the sequence the rest refers to. |
 | Agents | Each slot as it was set up, and what each has done. Not its credential: each is given one of the new factory's by itself, when it next works. Not the folder of its slot, so what an agent with no project wrote there is left behind (`snapshot.json` says which agents). |
+| Loaded blueprints | The copy keeps every version, the factory's current version and each project's choice of version. |
 | Processes, runs and steps | As history. A process that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
 | Services and routers | None. A daemon finds its processes again from those rows, and the processes are the other factory's. |
 | Agents' turns | As history. One that was waiting or under way is `failed`, saying so: the new factory's agents do not take up the other's work. |
