@@ -133,6 +133,12 @@ fn copy_words(extension: &Value) -> String {
 }
 
 pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
+    let whole = matches!(args.word(0), Some("extension" | "extensions"));
+    if whole
+        && matches!(args.word(1), None | Some("list" | "show" | "try" | "changes" | "set" | "on" | "off"))
+    {
+        return manage(client, args).await;
+    }
     match args.word(1) {
         None | Some("list") => {
             let found = client.get("/api/packages").await?;
@@ -235,7 +241,12 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         Some("create") => return crate::seldom::create(client, args).await,
         Some("check") => {
             let given = args.need(2, "the package's folder, or its archive")?;
-            println!("{}", agents::brought::checked(Path::new(given))?)
+            let checked = agents::brought::checked(Path::new(given))?;
+            if whole {
+                show(client, &json!({"checked":checked}), || checked);
+            } else {
+                println!("{checked}");
+            }
         }
         Some("add") => {
             let wanted = args.words_from(2);
@@ -278,6 +289,24 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("update") => {
             let named = args.words_from(2);
+            if whole {
+                let all = args.has("all");
+                if !args.has("accept-changes") {
+                    let found = client.get("/api/packages?whole=true").await?;
+                    for row in list(&found["packages"]) {
+                        let name = text(row, "name");
+                        if (all || named.iter().any(|n| n == name))
+                            && !list(&row["changes"]["reach"]).is_empty()
+                        {
+                            return Err(format!(
+                                "{}\nReview `{} extension changes {name}` and repeat the update with --accept-changes.",
+                                preview(row),
+                                brand::CLI
+                            ));
+                        }
+                    }
+                }
+            }
             if !args.has("all") && named.len() == 1 {
                 let name = &named[0];
                 let taken = client.post(&format!("/api/packages/{name}/update"), json!({})).await?;
@@ -311,6 +340,10 @@ pub async fn extension(client: &Client, args: &Args) -> Result<(), String> {
         Some("remove") => {
             let name = args.need(2, "the package's name")?;
             client.call(reqwest::Method::DELETE, &format!("/api/packages/{name}"), None).await?;
+            if whole && client.json {
+                println!("{}", json!({"removed":name}));
+                return Ok(());
+            }
             println!(
                 "`{name}` is removed; agents that ran on it will say so when next asked to work, and what was applied from it runs on as it was"
             );
@@ -474,4 +507,242 @@ fn added_words(added: &Value, hashed: bool) -> String {
         }
     }
     said
+}
+
+fn state(value: &Value) -> &'static str {
+    if value == true { "on" } else { "off" }
+}
+
+fn joined(value: &Value) -> String {
+    let words = list(value).iter().filter_map(Value::as_str).collect::<Vec<_>>();
+    if words.is_empty() { "none".into() } else { words.join(", ") }
+}
+
+fn settings(row: &Value) -> String {
+    row["settings"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, v)| format!("{k}={}", state(v)))
+        .collect::<Vec<_>>()
+        .join("  ")
+}
+
+fn listing(found: &Value, details: bool) -> String {
+    let mut rows = vec![vec![
+        "Extension".into(),
+        "Version".into(),
+        "State".into(),
+        "Program".into(),
+        "Attention".into(),
+        "Title".into(),
+    ]];
+    let mut done = Vec::new();
+    for row in list(&found["packages"]) {
+        rows.push(vec![
+            text(row, "name").into(),
+            text(row, "version").into(),
+            state(&row["enabled"]).into(),
+            text(row, "program").into(),
+            joined(&row["attention"]),
+            text(row, "title").into(),
+        ]);
+        if details {
+            done.extend(actions(row).map(action_row));
+        }
+    }
+    let mut lines = vec![if rows.len() == 1 { "No extensions are installed.".into() } else { table(&rows) }];
+    if !done.is_empty() {
+        lines.push(table(&done));
+    }
+    let offered = list(&found["offered"]).iter().map(|e| text(e, "name")).collect::<Vec<_>>();
+    if !offered.is_empty() {
+        lines.push(format!("Available with the program: {}", offered.join(", ")));
+    }
+    lines.join("\n")
+}
+
+fn checks(row: &Value) -> String {
+    list(&row["needs"])
+        .iter()
+        .map(|need| {
+            let status = match need["ok"].as_bool() {
+                Some(true) => "OK",
+                Some(false) => "Missing",
+                None => "Unknown",
+            };
+            format!("{status}  {}", text(need, "sentence"))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn describe(row: &Value) -> String {
+    let reach = &row["reach"];
+    let uses = &row["uses"];
+    let mut lines = vec![
+        format!("{}  {}  {}", text(row, "name"), text(row, "title"), state(&row["enabled"])),
+        text(row, "description").into(),
+        format!("Version and origin: {}", from_words(row)),
+        format!(
+            "Program: {}  Agent: {}",
+            text(row, "program"),
+            if row["agent"] == true { "yes" } else { "no" }
+        ),
+        format!("Blueprints: {}", joined(&row["blueprints"])),
+        format!(
+            "Views: {}",
+            joined(&json!(list(&row["views"]).iter().map(|v| text(v, "name")).collect::<Vec<_>>()))
+        ),
+        format!("Actions: {}", joined(&reach["actions"])),
+    ];
+    lines.extend(actions(row).map(|a| action_row(a).join("  ")));
+    for (name, access) in reach["blueprints"].as_object().into_iter().flatten() {
+        if let Some(error) = access["error"].as_str() {
+            lines.push(format!("  {name}: {error}"));
+            continue;
+        }
+        lines.push(format!(
+            "  {name}  holds {}  requires {}  actions {}",
+            joined(&access["holds"]),
+            joined(&access["requires"]),
+            joined(&access["actions"])
+        ));
+    }
+    if !row["runners"].is_null() {
+        lines.push(format!("Code runners: {}", row["runners"]));
+    }
+    if row["agent"] == true {
+        lines.push(format!("Permissions: {}", joined(&reach["permissions"])));
+        for mode in list(&reach["modes"]) {
+            lines.push(format!("  {}  {}", text(mode, "name"), text(mode, "says")));
+        }
+        let wall = &reach["wall"];
+        lines.push(format!("Wall access beside the program: {}", joined(&wall["beside"])));
+        lines.push(format!("Files in the user’s home: {}", joined(&wall["keeps"])));
+        if let Some(file) = wall["instructions"].as_str() {
+            lines.push(format!("Instructions: {file}"));
+        }
+        if !reach["signin"].is_null() {
+            lines.push(format!("Sign-in variables: {}", joined(&reach["signin"])));
+        }
+        lines.push(format!("Commands: {}", text(&reach["commands"], "says")));
+    }
+    if !list(&row["actions"]).is_empty() {
+        lines.push(format!(
+            "Actions run as the daemon user with extensions:{} and no wall.",
+            text(row, "name")
+        ));
+    }
+    lines.push(format!("Environment: {}", joined(&row["variables"])));
+    lines.push(format!("Needs:\n{}", checks(row)));
+    if row["available"] == false {
+        lines.push(text(row, "install").into());
+    }
+    lines.push(format!("Settings: {}", settings(row)));
+    lines.push(format!("Projects: {}", joined(&uses["projects"])));
+    lines.push("Agents:".into());
+    for slot in list(&uses["agents"]) {
+        lines.push(format!(
+            "  {}  {}  {}  {}  {}",
+            text(slot, "name"),
+            text(slot, "project"),
+            state(&slot["enabled"]),
+            text(slot, "permission"),
+            joined(&slot["scopes"])
+        ));
+    }
+    lines.push("Triggers:".into());
+    for trigger in list(&uses["triggers"]) {
+        lines.push(format!(
+            "  {}  {}  {}",
+            text(trigger, "project"),
+            text(trigger, "id"),
+            text(trigger, "blueprint")
+        ));
+    }
+    if row["behind"] == true {
+        lines.push(format!(
+            "An update differs. See `{} extension changes {}`.",
+            brand::CLI,
+            text(row, "name")
+        ));
+    }
+    lines.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
+}
+
+fn preview(row: &Value) -> String {
+    let name = text(row, "name");
+    if row["behind"] != true {
+        return format!("There is no different bundled copy of `{name}`.");
+    }
+    let mut lines = Vec::new();
+    for change in list(&row["changes"]["reach"]) {
+        lines.push(format!("{}: {} → {}", text(change, "field"), change["before"], change["after"]));
+    }
+    if lines.is_empty() {
+        lines.push("No change to declared permissions.".into());
+    }
+    lines.push(format!(
+        "`{name}` would take the bundled copy ({} → {}). {}",
+        row["version"],
+        row["changes"]["version"],
+        text(&row["differs"], "words")
+    ));
+    if !list(&row["changes"]["files"]).is_empty() {
+        lines.push(format!("Files: {}", joined(&row["changes"]["files"])));
+    }
+    lines.join("\n")
+}
+
+async fn manage(client: &Client, args: &Args) -> Result<(), String> {
+    use crate::client::{encode, encode_segment};
+    let command = args.word(1).unwrap_or("list");
+    let project = args.value("project");
+    let mut path = "/api/packages?whole=true".to_string();
+    if let Some(p) = project {
+        path.push_str(&format!("&project={}", encode(p)));
+    }
+    if command == "try" {
+        path.push_str("&check=true");
+    }
+    if command == "list" {
+        let details = args.has("actions");
+        let found = client.get(&path).await?;
+        show(client, &found, || listing(&found, details));
+        return Ok(());
+    }
+    let name = args.need(2, "the extension's name")?;
+    if matches!(command, "on" | "off" | "set") {
+        let (key, value) = if command == "set" {
+            args.need(3, "setting=value")?.split_once('=').ok_or("Give the setting as setting=value.")?
+        } else {
+            ("enabled", command)
+        };
+        let body = json!({"setting":key,"value":value,"project":project,"workspace":args.value("workspace")});
+        let name = encode_segment(name);
+        let row = client.post(&format!("/api/packages/{name}/settings"), body).await?;
+        show(client, &row, || {
+            if row["projects"].is_array() {
+                return list(&row["projects"])
+                    .iter()
+                    .map(|one| format!("{}  {}", text(one, "project"), settings(one)))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+            }
+            format!("{}  {}", text(&row, "name"), settings(&row))
+        });
+    } else {
+        let row = client.get(&format!("{path}&name={}", encode(name))).await?;
+        match command {
+            "try" => show(client, &row["needs"], || checks(&row)),
+            "changes" => show(
+                client,
+                &json!({"name":name,"behind":row["behind"],"changes":row["changes"],"differs":row["differs"]}),
+                || preview(&row),
+            ),
+            _ => show(client, &row, || describe(&row)),
+        }
+    }
+    Ok(())
 }

@@ -53,6 +53,7 @@ working together
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent turns <name> | agent turn stop <turn> | agent remove <name> [--look] | agent move <name> <project>|--none | agent wider | agent invite <name> [--template T] [--program P] | agent join --url U [--program P] | agent hears <name> [<kinds>|every] | agent role <name> [<role>|none] | agent program <name> [<program>|none] | agent connect [--waiting|--wait S] | agent grace <name> [<duration>] | agent active-for [<duration>] | agent seats | agent answer <turn> [<choice>] [<words>...] | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); turns: what it was asked, each by its id; turn stop: call off that one, the agent kept (help queue); remove: take it away for good (help agent); invite, join, connect, grace, active-for: an agent this factory does not start, asked as with --as <name>, and what waits for it as it is told (help invite); hears: which kinds of line of its inbox such an agent is delivered (help hears); role, seats, answer: the role a seat of a review or a council is given it by, the seats waiting for it, and its answer to one (help seat); program: the program it works with, which keeps it off that program's work where a review says so (help seat); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
   agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission MODE] [--scope S]... [--no-scopes] [--group G]... [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--command C]... [--no-commands] [--on-stop W] [--order W] [--works own|asked] [--activates B]... | agent set <name> ... | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes, put in groups or made from a template, where it starts; set: the same, of one that is there; --activates: the blueprints it activates, `usual` or `none` (help agent, templates, wall, outlives, web, steps, commands, queue, activates)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
+  extension list [--actions] | extension show|try|changes|on|off <name> | extension set <name> <setting>=<value> | extension update <name>...|--all [--accept-changes]   inspect and manage installed extensions (help extension)
   package list | check|add <folder> | update <name>|--all | remove <name> | create <name> --agent A | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own] | code tests <page> [<name>]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
   package models <name> [--fresh] | package modes <name> | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start | part tools     the models it offers | its program's own approval modes | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open | the tabs every channel's Tools panel comes with (help part)
 
@@ -72,7 +73,6 @@ more than one device
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own
-  help packages | help extension      how agents other than the built-in one, and other products, are added | making one, step by step
   help <command> | help --json | version | docs export <folder>     this, for one command | every command, its flags and topics | this program | all of this written out as pages (help docs)
 
 Add --json to any command for exactly what the daemon answered.
@@ -91,7 +91,7 @@ pub fn topic(name: &str) -> Option<String> {
         "views" | "view" => body(guide("views")).to_string(),
         "stores" | "store" => body(guide("stores")).to_string(),
         // Making a package of one's own, step by step: the guide a channel to make one in links to (card 1123).
-        "extension" | "extensions" => body(guide("extensions")).to_string(),
+        "extension" | "extensions" => format!("{}\n\n{}",crate::help_packages::extension(),body(guide("extensions"))),
         // The program a static site's builder hosts, which asks no daemon.
         "site" => format!(
             "{cli} site serve <folder> [--listen ADDRESS]
@@ -149,7 +149,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "resource" | "resources" => crate::help_resource::resource(),
         "tree" => crate::help_resource::tree(),
         "type" | "types" => crate::help_resource::types(),
-        "packages" | "package" => crate::help_packages::packages(),
+        "packages" | "package" => format!("See `{cli} help extension` for the full guide.\n\n{}",crate::help_packages::packages()),
         "record" | "records" => format!(
             "{cli} record list <project> <collection> [--follow [--view <view>]]
 {cli} record add <project> <collection> <field=value>... [--override]

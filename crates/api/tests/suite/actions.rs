@@ -157,6 +157,12 @@ async fn a_packages_actions_are_listed_checked_against_and_done_while_it_is_inst
     let done = apply_as("trusted").await;
     assert_eq!((&done["status"], &done["output"]["state"]), (&json!("ok"), &json!("up")), "{done}");
 
+    let whole = rig.read("/api/packages?whole=true&name=example").await;
+    assert_eq!(whole["reach"]["blueprints"]["example/up"]["holds"], json!(["extensions:example"]));
+    rig.send("/api/packages/example/settings", json!({"setting":"actions","value":"off"})).await;
+    let blocked = rig.send("/api/apply", json!({"source":ASKING,"key":"off","wait":true})).await;
+    assert!(blocked["finished"]["steps"][0]["error"].as_str().unwrap().contains("is off"), "{blocked}");
+
     // Removed, they are gone from every list, and a behaviour that does
     // one is told again what to install.
     let (status, _) = rig.call(Method::DELETE, "/api/packages/example", Some(&rig.token), None).await;

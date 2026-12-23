@@ -28,7 +28,12 @@ pub async fn found_by(
     let brought = brought(journal, loads, agents).await?;
     // What ships no more is found only by a name and version an instance from before names (`behaviours::retired`).
     let retired: Arc<dyn behaviour::Behaviours> = Arc::new(behaviours::retired::Retired);
-    let ships = Arc::new(behaviour::Among(vec![shipped, scripts, retired, brought.clone()]));
+    let ships = Arc::new(behaviour::Among(vec![
+        shipped,
+        scripts,
+        retired,
+        Arc::new(Enabled(agents.clone(), brought.clone())),
+    ]));
     kept.ships(ships.clone());
     engine.set_behaviours(Arc::new(behaviour::Among(vec![kept.clone(), ships])));
     Ok(brought)
@@ -107,4 +112,32 @@ pub async fn kept(
 ) -> Result<Arc<Extension>> {
     brought.keep(&behaviours_of(&extension), &words_of(&extension), Some(by)).await?;
     Ok(extension)
+}
+
+/// Keep pinned versions available to running instances. New applications
+/// resolve the installed package in the project where they begin.
+struct Enabled(Agents, Arc<modules::Brought>);
+
+impl behaviour::Behaviours for Enabled {
+    fn find(
+        &self,
+        name: &str,
+        version: Option<&str>,
+    ) -> std::result::Result<Arc<dyn behaviour::Behaviour>, String> {
+        if version.is_some() {
+            return self.1.find(name, version);
+        }
+        self.find_for(None, name, version)
+    }
+    fn find_for(
+        &self,
+        project: Option<&str>,
+        name: &str,
+        version: Option<&str>,
+    ) -> std::result::Result<Arc<dyn behaviour::Behaviour>, String> {
+        if let Some((package, _)) = name.split_once('/') {
+            self.0.check_extension(package, "blueprints", project).map_err(|err| err.message)?;
+        }
+        self.1.find(name, version)
+    }
 }

@@ -507,8 +507,9 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `PUT /api/agent/templates/{name}` | `admin`, `agents:write`, and each scope it gives | Saves the factory's own template as a file of the application project, from its `text`, or `from` an agent's settings as they are (with `title`), and vouches for it. |
 | `POST /api/agent/templates/{name}/vouch` | `admin`, `agents:write`, and each scope it gives | Vouches for a template of the factory's own as its file says it now. |
 | `DELETE /api/agent/templates/{name}` | `agents:write` | Takes the factory's own template away, into the Trash. |
-| `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). |
+| `GET /api/packages` | `agents:read` | Packages installed, and those that come with the program (`offered`). With `?whole=true`, includes settings, needs and update changes. Add `name` for one with its users, or `project` for effective settings. |
 | `POST /api/packages` | `admin` | Installs a package: one that comes with the program by `name`, or a `source`. With `packages`, a list of those, installs them as one step: their needs are checked against each other as if all were in place, and all are installed or none. |
+| `POST /api/packages/{name}/settings` | `admin` | Sets `setting` to `value` (on or off), optionally in one `project` or all current projects of a `workspace`. |
 | `DELETE /api/packages/{name}` | `admin` | Removes a package. |
 | `POST /api/packages/{name}/update` | `admin` | Replaces an installed package with the copy that comes with the program. |
 | `POST /api/packages/update` | `admin` | Replaces the installed packages of `names` (or every one not the copy that comes with the program) with those copies as one step, all or none; `together` names those replaced. |

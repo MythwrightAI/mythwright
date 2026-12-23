@@ -44,7 +44,7 @@ use studio::Studio;
 use tokio::sync::{OnceCell, Semaphore};
 
 pub use kept::{Outcome, Row};
-pub use running::{Asked, stopped};
+pub use running::{Asked, ready, stopped};
 
 /// The runners of the installed package that says them, and its name.
 #[derive(Clone, Debug)]
@@ -55,7 +55,7 @@ pub struct Runs {
 
 /// What finds the runners of the package installed now, asked each time:
 /// packages come and go while the daemon runs.
-pub type Finder = Arc<dyn Fn() -> Option<Runs> + Send + Sync>;
+pub type Finder = Arc<dyn Fn(Option<&str>) -> Result<Option<Runs>> + Send + Sync>;
 
 /// The name the tables kept here are migrated under, with how many steps
 /// this build knows of it: what a copy of a factory is held to.
@@ -130,7 +130,11 @@ impl Ran {
     /// The runners of the package that says them, while one is installed;
     /// a sentence saying how running blocks is turned on while none is.
     pub fn on(&self) -> Result<Runs> {
-        (self.inner.finder)().ok_or_else(|| {
+        self.on_for(None)
+    }
+
+    fn on_for(&self, project: Option<&str>) -> Result<Runs> {
+        (self.inner.finder)(project)?.ok_or_else(|| {
             Error::not_found(format!(
                 "Running blocks of code is off in this factory. Whoever manages it turns it on in Settings, or \
                  with `{} code on`.",

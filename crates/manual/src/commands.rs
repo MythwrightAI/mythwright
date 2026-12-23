@@ -117,6 +117,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("type", &["types"]),
     ("signin", &["signins"]),
     ("package", &["packages"]),
+    ("extension", &["extensions"]),
     ("code", &[]),
     ("part", &[]),
     ("search", &[]),

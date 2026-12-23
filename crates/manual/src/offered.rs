@@ -67,6 +67,8 @@ const OFFERED: &[&str] = &[
     "trash",
     "agent",
     "agents",
+    "extension",
+    "extensions",
     "package",
     "packages",
     "code",
@@ -171,7 +173,7 @@ pub fn refused(words: &[String]) -> Option<String> {
         }
         // A package's folder is read here; one that came with the program
         // is named, and the daemon has it.
-        ("package" | "packages", Some("add"))
+        ("extension" | "extensions" | "package" | "packages", Some("add"))
             if args.word(2).is_some_and(|wanted| wanted.contains(['/', '\\', '.'])) =>
         {
             Some("`package add` with a folder reads that folder of this machine".to_string())

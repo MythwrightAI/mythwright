@@ -560,6 +560,7 @@ impl Agents {
         if !slot.active {
             return Err("the agent has been stopped".to_string());
         }
+        self.check_extension(&slot.adapter, "agent", slot.project.as_deref()).map_err(|err| err.message)?;
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
         let adapter =
             adapter.ok_or_else(|| format!("this device has no adapter called `{}`", slot.adapter))?;
@@ -739,6 +740,8 @@ impl Agents {
                     progress_journal.emit_ephemeral("agent.output", source, data);
                 }),
             };
+            self.check_extension(&slot.adapter, "agent", slot.project.as_deref())
+                .map_err(|err| err.message)?;
             // On pipes, it ends with the daemon: a drain says so of it.
             if request.kept.is_none() {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());

@@ -93,3 +93,43 @@ Writing one, step by step, is `{cli} help extension`; the client's Create
 extension opens a channel to write one in with an agent of the factory."
     )
 }
+
+pub fn extension() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} extension list [--actions] [--project P]
+{cli} extension show <name> [--project P]
+{cli} extension try <name> [--project P]
+{cli} extension set <name> <setting>=<value> [--project P | --workspace W]
+{cli} extension on <name> [--project P | --workspace W]
+{cli} extension off <name> [--project P | --workspace W]
+{cli} extension changes <name>
+{cli} extension update <name>... [--accept-changes]
+{cli} extension update --all [--accept-changes]
+
+List puts extensions needing attention first. Add --actions for the actions
+they bring. Show includes settings, permissions and visible agents, projects
+and triggers. Try checks local requirements without starting a program.
+A sign-in file can be present even when its credentials have expired.
+
+An administrator can set enabled, agent, actions, views, blueprints or
+runners to on or off where the extension provides them. On and off change
+enabled. A project can restrict what the factory allows. Turning it on
+there leaves factory restrictions in force. Use --workspace to change all
+its current projects together. Work already started can finish.
+No installed files or agents are removed.
+
+Changes compares the installed copy with the local bundled copy. Read it
+before updating. When declared access changes, repeat the update with
+--accept-changes to take it. Nothing is fetched.
+
+Use --json for structured results. Apps can read the same list with
+GET /api/packages?whole=true and add &name=NAME for one extension.
+An app manages its own extensions, such as moon glass's listed by ArgoFab.
+
+The older `{cli} package` commands still work. The same forms follow here.
+
+{}",
+        packages().replace(&format!("{cli} package "), &format!("{cli} extension "))
+    )
+}

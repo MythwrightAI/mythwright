@@ -70,6 +70,13 @@ impl Engine {
     }
 
     fn behaviour(&self, name: &str, version: Option<&str>) -> Result<Arc<dyn Behaviour>, String> {
+        // A kept source has already begun. Resolve its version even when
+        // the provider has stopped accepting new applications.
+        if version.is_some()
+            && let Some(behaviours) = self.inner.behaviours.get()
+        {
+            return behaviours.find(name, version);
+        }
         self.behaviour_found(None, name, version)
     }
 

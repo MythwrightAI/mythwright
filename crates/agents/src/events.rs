@@ -257,6 +257,11 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("package", String, "the package's name")
         .field("retired", List, "what is passed over: each text by its name, and each file they linked"),
+        EventSpec::new("package.changed","An extension setting changed.")
+            .field("package",String,"the extension")
+            .field("setting",String,"what changed")
+            .field("on",Bool,"whether it was switched on")
+            .maybe("project",String,"where it changed"),
         EventSpec::new("package.removed", "A package was taken away.").field(
             "package",
             String,

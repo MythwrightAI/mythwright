@@ -137,3 +137,23 @@ async fn a_packages_blueprint_reads_the_words_files_beside_it_held_to_its_versio
     let said = refused["error"]["message"].as_str().unwrap_or_default();
     assert!(said.contains("was brought at version 1 with another text, or other words"), "{refused}");
 }
+
+#[tokio::test]
+async fn switching_off_survives_restart_and_blocks_new_applications_without_removing_the_blueprint() {
+    let mut rig = Rig::new().await;
+    rig.send("/api/packages", greets(Some("Hello again."))).await;
+    let setting = "/api/packages/reach/settings";
+    rig.send(setting, json!({"setting":"enabled","value":"off"})).await;
+    rig.restart().await;
+    let row = rig.read("/api/packages?whole=true&name=reach").await;
+    assert_eq!(row["enabled"], false, "{row}");
+    assert_eq!(row["blueprints"], json!(["reach/greet"]));
+    let apply = json!({"blueprint":"reach/greet","wait":true});
+    let (status, refused) = rig.post("/api/apply", apply.clone()).await;
+    assert!(status.is_client_error() && refused.to_string().contains("is off"), "{status} {refused}");
+    let (status, refused) = rig.post("/api/apply", json!({"blueprint":"reach/greet@1","wait":true})).await;
+    assert!(status.is_client_error() && refused.to_string().contains("is off"), "{status} {refused}");
+    rig.send(setting, json!({"setting":"enabled","value":"on"})).await;
+    let ran = rig.send("/api/apply", apply).await;
+    assert!(ran.to_string().contains("Hello again."), "{ran}");
+}

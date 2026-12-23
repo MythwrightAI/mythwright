@@ -345,6 +345,12 @@ impl Args {
             };
             let value = match inline {
                 Some(value) => Some(value),
+                // Storage takes a duration. A provider model query takes a switch.
+                None if name == "fresh"
+                    && matches!(args.word(0), Some("package" | "packages" | "extension" | "extensions")) =>
+                {
+                    None
+                }
                 None if TAKES_VALUE.contains(&name) => {
                     Some(raw.next().ok_or_else(|| format!("`--{name}` needs a value"))?)
                 }

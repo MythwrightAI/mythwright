@@ -84,6 +84,7 @@ impl Agents {
                 slot.adapter
             )));
         };
+        self.check_extension(&slot.adapter, "agent", slot.project.as_deref())?;
         if !package.answers_unprompted() {
             return Err(Error::invalid(format!(
                 "the package `{}` does not say how its program is asked anything but a prompt (`models.ask`), so `{name}` can only be tried by giving it work",

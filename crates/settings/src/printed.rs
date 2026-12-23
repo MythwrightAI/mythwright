@@ -350,3 +350,8 @@ pub fn set(answer: &Value) -> String {
     let said = answer["said"].as_array().into_iter().flatten().filter_map(Value::as_str);
     said.fold(format!("{} is set.", text(&answer["pipeline"]["data"], "title")), |all, one| all + "\n" + one)
 }
+
+/// The blueprint a trigger names, as in the pipeline listing.
+pub fn pipeline_of(row: &Value) -> Option<&str> {
+    row["pipeline"].as_str()
+}

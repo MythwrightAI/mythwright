@@ -30,6 +30,7 @@ pub fn routes() -> Router<App> {
                 .layer(axum::extract::DefaultBodyLimit::max(super::packaged::MOST_BODY)),
         )
         .route("/packages/{name}", delete(extension_remove))
+        .route("/packages/{name}/settings", post(super::packaged::change))
         .route("/packages/{name}/update", post(extension_update))
         .route("/packages/update", post(extensions_update))
 }
@@ -167,8 +168,15 @@ async fn provider_models_again(
     Ok(Json(json!({ "models": app.agents.models(&name, true).await? })))
 }
 
-async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+async fn extensions(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Query(query): Query<super::packaged::Inspect>,
+) -> ApiResult<Json<Value>> {
     who.require("agents:read")?;
+    if query.whole {
+        return super::packaged::inspect(&app, &who, query).await;
+    }
     // Which of them are not the ones of their names that came with this
     // installation: installed as a copy, each says what it said then.
     // Where each differs is said with it; which of the two is the earlier

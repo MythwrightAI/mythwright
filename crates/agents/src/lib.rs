@@ -24,6 +24,7 @@ pub mod activefor;
 mod again;
 pub mod allowed;
 mod answer;
+mod switches;
 pub use slotted::apart;
 mod asked;
 mod askedby;
@@ -224,6 +225,7 @@ struct Inner {
     choosing: tokio::sync::Mutex<()>,
     /// Held while packages are checked and put in place, so that what a step
     /// checks is what is there when it puts its copies in place.
+    switches: Mutex<BTreeMap<String, switches::Switches>>,
     installing: tokio::sync::Mutex<()>,
     /// Cards a board's rule gave an agent that has no turn on them yet,
     /// each with whom and when (`assign`).
@@ -341,6 +343,14 @@ impl Agents {
         }
         let active_for = activefor::kept(&journal).await;
         let presence = Arc::new(connected::Presence::new(journal.clone(), active_for));
+        let mut switches = BTreeMap::new();
+        for (name, value) in journal.kv_list(switches::SWITCHES).await? {
+            switches.insert(
+                name,
+                serde_json::from_value(value)
+                    .map_err(|e| Error::internal(format!("Cannot read extension settings: {e}")))?,
+            );
+        }
         let agents = Agents {
             inner: Arc::new(Inner {
                 journal,
@@ -372,6 +382,7 @@ impl Agents {
                 given: Mutex::new(given),
                 filed,
                 choosing: tokio::sync::Mutex::default(),
+                switches: Mutex::new(switches),
                 installing: tokio::sync::Mutex::default(),
                 promised: Mutex::default(),
                 places: places::Places::new(hosting.clone()),
@@ -472,7 +483,11 @@ impl Agents {
             return configured.clone();
         }
         let extensions = self.inner.extensions.lock().expect("agents lock");
-        let usable = extensions.values().find(|extension| extension.agent && extension.available());
+        let usable = extensions.values().find(|extension| {
+            extension.agent
+                && extension.available()
+                && self.check_extension(&extension.name, "agent", None).is_ok()
+        });
         usable.map_or_else(|| "builtin".to_string(), |extension| extension.name.clone())
     }
 
@@ -487,7 +502,7 @@ impl Agents {
                     title: if extension.title.is_empty() { name.clone() } else { extension.title.clone() },
                     description: extension.description.clone(),
                     kind: "extension",
-                    available: extension.available(),
+                    available: extension.available() && self.check_extension(&name,"agent",None).is_ok(),
                     models: extension.models_kind(),
                     permissions: extension.permissions(),
                     modes: extension.modes(),
@@ -563,6 +578,7 @@ impl Agents {
                 Err(Error::not_found(format!("nothing called `{provider}` runs agents here")))
             };
         };
+        self.check_extension(provider, "agent", None)?;
         if !fresh && let Some(known) = self.inner.models.lock().expect("agents lock").get(provider) {
             return Ok(known.clone());
         }
