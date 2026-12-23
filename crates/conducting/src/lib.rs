@@ -27,6 +27,7 @@ pub mod actions;
 pub mod answer;
 pub mod deleting;
 pub mod events;
+mod fleets;
 pub mod greeted;
 pub mod kept;
 pub mod offered;
@@ -173,6 +174,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
     quieting::register(registry);
     kept::register(registry, conducting);
     ready::register(registry, conducting);
+    fleets::register(registry, conducting);
     deleting::register(registry, conducting);
     deleting::register_expire(registry, conducting);
     told::register(registry, conducting);

@@ -102,6 +102,18 @@ the simulation, stopped at each point and restarted.
   nothing: it is for people to read. A blueprint that is to read a column
   declares it (`crates/api/tests/suite/steering.rs`).
 
+## When a fleet loses a stage or pool
+
+The project's conductor checks each fleet it supervises at startup, when
+the fleet is arranged and when a part is stopped on its own. It looks
+under that fleet's arrangement for a pool and a stage for each row the
+arrangement last took (`conductor.restore`, `std/conductor` 11).
+
+It reports a loss once in the project's channel and to the applier's
+inbox, then runs the same fleet's steps again. With several fleets over
+the board, the owner gets one recommendation about which to keep.
+An agent held by both stays up when either fleet stops.
+
 ## Where a fleet reports, and fleets that share a channel
 
 - **Where a fleet reports is its own setting, its instance's `channel`**,

@@ -72,6 +72,7 @@ page actions/compare.went.md
 page actions/conductor.ensure.md
 page actions/conductor.more.md
 page actions/conductor.reply.md
+page actions/conductor.restore.md
 page actions/conductor.say.md
 page actions/conductor.stop.md
 page actions/conductor.tell.md

@@ -75,6 +75,12 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          tell it, and hands nothing of the channel to whoever asked but the id of what it said",
     ),
     (
+        "crates/conducting/src/fleets.rs",
+        "let own = talk::Channels::daemon(\"a conductor reports a missing part in its project's channel\");",
+        1,
+        "the installed conductor posts only in its own project's channel where it is a member and returns no channel data",
+    ),
+    (
         "crates/conducting/src/unsaid.rs",
         "talk::Channels::daemon(\"a conductor finds the channel it says what failed in\");",
         1,

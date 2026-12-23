@@ -30,9 +30,9 @@ async fn shops_conductors(rig: &Rig) -> Vec<(String, String)> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_projects_conductor_that_fails_while_the_daemon_runs_is_given_again_at_once_and_held_past_its_failures()
  {
-    // Three decisions a run at most: a project's conductor taking up more than one process as it first runs fails
-    // there, as it begins, every time; the factory's own runs here take three at most.
-    let rig = Rig::with("api-conductor-again", |config, _| config.most_decided = Some(3)).await;
+    // Four decisions cover reading what is owed, keeping runs, checking gates and checking fleets.
+    // Taking up the counters as well must still fail each time.
+    let rig = Rig::with("api-conductor-again", |config, _| config.most_decided = Some(4)).await;
     let rig = Rig::owned(rig).await;
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let first = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();

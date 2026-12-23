@@ -648,3 +648,42 @@ impl Engine {
         })
     }
 }
+
+impl Engine {
+    /// Repeat the steps of a supervised instance or direct child exactly as it stands.
+    /// Never look up a replacement by key: a concurrent stop must win,
+    /// even when another instance has already taken its place.
+    pub async fn restore_steps(&self, expected: &ProcessInfo, by: &str) -> Result<Option<String>> {
+        self.not_while_held(&expected.behaviour)?;
+        let engine = self.keeper(&expected.id).await;
+        let Some(live) = engine.live(&expected.id) else { return Ok(None) };
+        let applying = Some(live.apply_lock.clone().lock_owned().await);
+        let Some(row) = engine.inner.store.process(&expected.id).await? else { return Ok(None) };
+        if row.status != InstanceStatus::Active
+            || live.cancel.is_cancelled()
+            || row.parent.as_deref().or(row.supervisor.as_deref()) != Some(by)
+            || row.revision != expected.revision
+            || row.params != expected.params
+            || row.updated != expected.updated
+        {
+            return Ok(None);
+        }
+        let definition = Definition {
+            revision: row.revision.clone(),
+            source: row.source.clone(),
+            params: row.params.clone(),
+            principal: Some(row.principal.clone()),
+            heard: row.heard.clone(),
+            state: None,
+            before: None,
+        };
+        if crate::carry::carried_elsewhere(&live, &definition) {
+            return Ok(None);
+        }
+        let shape = live.shape();
+        let labels = row.labels.clone();
+        let mut turn = Turn { live, loaded: false, applying };
+        let how = How { force: true, asker: Asker::Person, step: None, held: false };
+        Ok(engine.reapply(&mut turn, row, shape, definition, labels, how).await?.run)
+    }
+}

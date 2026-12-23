@@ -151,9 +151,8 @@ fn a_conductor_of_version_nine_gives_a_project_whose_conductor_failed_one_again_
 
 #[test]
 fn a_conductor_of_version_ten_answers_its_own_cases_and_hears_its_projects_fleet_arranged() {
-    let conductor = conducts::behaviour();
-    assert_eq!(conductor.meta().version, conducts::VERSION);
-    assert_eq!(conducts::VERSION, "10");
+    let conductor = conducts::gated::behaviour();
+    assert_eq!(conductor.meta().version, "10");
     conductor.meta().check_cases(&conductor).unwrap();
     let gates = conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("gates")).unwrap();
     assert_eq!(gates.on.as_str(), "fleet.arranged");

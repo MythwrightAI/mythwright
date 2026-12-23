@@ -25,16 +25,19 @@ use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
 pub mod again;
+pub mod fleets;
 pub mod gated;
 pub mod grouped;
 pub mod owing;
 pub mod paged;
 pub mod policy;
 
-pub use gated::behaviour;
+pub use fleets::behaviour;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = gated::VERSION;
+pub const VERSION: &str = fleets::VERSION;
+/// Version 10, which checked gates but did not replace missing stages.
+pub const TENTH: &str = gated::VERSION;
 /// Version 9, which checked no project's gates.
 pub const NINTH: &str = again::VERSION;
 /// Version 8, which gave a project whose conductor failed while the daemon ran a conductor again only at the next start.

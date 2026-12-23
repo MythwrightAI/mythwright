@@ -26,6 +26,12 @@ const READS_A_RUN: &[&str] = &[
 /// the daemon unasked.
 const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/conducting/src/fleets.rs",
+        "if engine.wait_run(&run).await?.status == runner::RunStatus::Ok",
+        1,
+        "the conductor checks only whether applying the fleet succeeded before checking its parts again. No run data leaves the daemon",
+    ),
+    (
         "crates/conducting/src/told.rs",
         "let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());",
         1,

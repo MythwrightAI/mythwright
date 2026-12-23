@@ -9,9 +9,15 @@
 
 use serde_json::json;
 
-use crate::fleets::{add, given, rig, shop};
+use crate::fleets::{add, given, rig_told, shop};
 use crate::lanes::{move_card, moved};
 use crate::{Rig, soon};
+
+// Keep the gap under test open until the test supplies the pool.
+// Version 11 would put it back itself (played in fleetparts).
+async fn without_repair() -> Rig {
+    rig_told(|config| config.conductor_at = Some(behaviours::conducts::TENTH.into())).await.0
+}
 
 /// Takes away the pool that answers to `name`, as it is while a fleet is
 /// coming up and its stage is there first: nothing hears what asks it.
@@ -90,7 +96,7 @@ async fn a_pool(rig: &Rig, name: &'static str, other: &str, cells: serde_json::V
 
 #[tokio::test]
 async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worked_when_the_pool_says_it_is() {
-    let (rig, _) = rig().await;
+    let rig = without_repair().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     no_pool(&rig, "shop/ready").await;
     come_up(&rig, "ready").await;
@@ -113,7 +119,7 @@ async fn a_card_whose_place_was_asked_for_before_its_pool_was_listening_is_worke
 #[tokio::test]
 async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun_again_when_the_pool_says_it_is()
  {
-    let (rig, _) = rig().await;
+    let rig = without_repair().await;
     shop(&rig, json!({})).await;
     no_pool(&rig, "shop/review").await;
 

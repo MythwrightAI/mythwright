@@ -765,11 +765,11 @@ impl Agents {
                 if !info.holds.iter().any(|hold| hold.starts_with("agent:")) {
                     return;
                 }
-                let filter = ProcessFilter { live_only: true, limit: 100_000, ..ProcessFilter::default() };
-                let live = match &engine {
-                    Some(engine) => engine.processes(filter).await.unwrap_or_default(),
-                    None => Vec::new(),
-                };
+                // A partial list cannot establish that this was the last holder.
+                let Some(engine) = engine else { return };
+                let filter =
+                    ProcessFilter { live_only: true, limit: i64::MAX as usize, ..Default::default() };
+                let Ok(live) = engine.processes(filter).await else { return };
                 for hold in &info.holds {
                     // An agent goes with the last thing that holds it: its
                     // text moved to another project holds it before the

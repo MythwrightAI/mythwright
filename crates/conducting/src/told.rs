@@ -141,7 +141,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
 }
 
 /// Which step of which run says what a conductor says.
-fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
+pub(crate) fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
     talk::SaidBy {
         behaviour: cx.behaviour().to_string(),
         instance: cx.process().to_string(),

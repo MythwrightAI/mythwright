@@ -219,7 +219,7 @@ async fn version_six_does_what_version_five_did_where_no_agent_asks() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_ten_does_what_version_nine_did_where_no_row_guards_a_column() {
     let nine = played("api-conducted-9", Some(behaviours::conducts::NINTH)).await;
-    let ten = played("api-conducted-10", None).await;
+    let ten = played("api-conducted-10", Some(behaviours::conducts::TENTH)).await;
     assert_eq!(nine["versions"], json!(["9", "9"]), "{nine}");
     assert_eq!(ten["versions"], json!(["10", "10"]), "{ten}");
     let (mut nine, mut ten) = (nine, ten);
@@ -227,4 +227,16 @@ async fn version_ten_does_what_version_nine_did_where_no_row_guards_a_column() {
         each.as_object_mut().unwrap().remove("versions");
     }
     assert_eq!(nine, ten, "9 came to {nine}, 10 to {ten}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_eleven_does_what_version_ten_did_where_no_fleet_needs_repair() {
+    let mut ten = played("api-conducted-10", Some(behaviours::conducts::TENTH)).await;
+    let mut eleven = played("api-conducted-11", None).await;
+    assert_eq!(ten["versions"], json!(["10", "10"]), "{ten}");
+    assert_eq!(eleven["versions"], json!(["11", "11"]), "{eleven}");
+    for each in [&mut ten, &mut eleven] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(ten, eleven, "10 came to {ten}, 11 to {eleven}");
 }

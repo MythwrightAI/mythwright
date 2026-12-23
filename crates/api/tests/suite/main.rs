@@ -236,6 +236,7 @@ mod filledrounds;
 mod filtered;
 mod finishing;
 mod flags;
+mod fleetparts;
 mod fleets;
 mod folders;
 mod followed;
