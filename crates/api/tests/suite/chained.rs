@@ -45,7 +45,7 @@ async fn rung(rig: &Rig, fields: Value) {
     let before = rig.mark();
     rig.send("/api/collections/shop/chain/records", json!({ "fields": fields })).await;
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/chain@4" && event.data["flow"] == "on.changed"
+        event.seq > before && event.data["blueprint"] == "std/chain@5" && event.data["flow"] == "on.changed"
     })
     .await;
 }
@@ -54,7 +54,7 @@ async fn rung(rig: &Rig, fields: Value) {
 /// handler `flow`, is over.
 async fn heard(rig: &Rig, flow: &'static str, said: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > said && event.data["blueprint"] == "std/chain@4" && event.data["flow"] == flow
+        event.seq > said && event.data["blueprint"] == "std/chain@5" && event.data["flow"] == flow
     })
     .await;
 }
@@ -84,7 +84,7 @@ async fn a_card_that_waits_is_told_to_each_rung_of_the_chain_in_turn_while_it_wa
     let waits = rig.event("card.waits", move |event| event.data["card"] == its.as_str()).await;
     crate::tells::heard(&rig, "on.waited", waits.seq).await;
     let chained =
-        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain@4";
+        |event: &kernel::Event| event.topic == "run.started" && event.data["blueprint"] == "std/chain@5";
     let all = journal::EventQuery { topics: "run.started".into(), limit: 10_000, ..Default::default() };
     let ran: Vec<_> = rig.said(all).await.into_iter().filter(|event| chained(event)).collect();
     assert!(ran.iter().all(|event| event.data["flow"] == "main"), "{ran:?}");
@@ -460,4 +460,88 @@ async fn a_review_visit_can_wait_before_the_first_rung_acts() {
     assert!(lines(&rig, &grace.token, "review").await.is_empty());
     elapse(&rig, &clock, 3).await;
     assert_eq!(lines(&rig, &grace.token, "review").await.len(), 1);
+}
+
+/// Leave the running timer and its deadline in place, with the parameters
+/// version 3 stored before a timer carried its visit.
+async fn legacy_timers(rig: &mut Rig, expected: usize) {
+    let db = if rig.node().app.journal.rows_of("shop").is_some() {
+        rig.config.data_dir.join("journals/shop.db")
+    } else {
+        rig.config.data_dir.join("journal.db")
+    };
+    rig.stop().await;
+    {
+        let connection = rusqlite::Connection::open(db).unwrap();
+        let timers = connection
+            .execute(
+                "UPDATE instances SET params = json_remove(params, '$.says.visit')
+                 WHERE key LIKE 'later-shop-%' AND json_type(params, '$.says.visit') IS NOT NULL",
+                [],
+            )
+            .unwrap();
+        assert_eq!(timers, expected);
+        connection
+            .execute(
+                "UPDATE instance_versions SET params = json_remove(params, '$.says.visit')
+                 WHERE instance IN (SELECT id FROM instances WHERE key LIKE 'later-shop-%')",
+                [],
+            )
+            .unwrap();
+        assert_eq!(
+            connection
+                .execute(
+                    "UPDATE instances SET behaviour = 'std/chain@3', source = 'behaviour:std/chain@3'
+                     WHERE behaviour LIKE 'std/chain@%' AND project = 'shop'",
+                    [],
+                )
+                .unwrap(),
+            1
+        );
+        connection
+            .execute(
+                "UPDATE instance_versions SET source = 'behaviour:std/chain@3'
+                 WHERE instance IN (SELECT id FROM instances WHERE behaviour = 'std/chain@3')",
+                [],
+            )
+            .unwrap();
+    }
+    rig.start().await;
+}
+
+#[tokio::test]
+async fn legacy_chain_timers_keep_their_original_review_visit_across_an_upgrade() {
+    for returned in [false, true] {
+        let (mut rig, clock) = ticking().await;
+        let grace = person(&rig, "Grace").await;
+        shop(&rig, json!({ "reviewers": 0 })).await;
+        rung(&rig, json!({"title":"lead","waits":["review"],"step":1,"who":"applier","after":"4h"})).await;
+        rung(&rig, json!({"title":"next","waits":["review"],"step":2,"who":"@grace"})).await;
+        let id = add(&rig, "Check totals", &[]).await;
+        visit(&rig, &id).await;
+        clock.advance(Duration::from_secs(3600));
+        if returned {
+            visit(&rig, &id).await;
+        }
+        legacy_timers(&mut rig, if returned { 2 } else { 1 }).await;
+        for hours in [3, 1].into_iter().take(if returned { 2 } else { 1 }) {
+            let before = rig.mark();
+            clock.advance(Duration::from_secs(hours * 3600));
+            let due = rig.event("later.over", move |e| e.seq > before).await;
+            assert!(due.data["says"].get("visit").is_none(), "{}", due.data);
+            let over = rig
+                .event("run.finished", move |e| {
+                    e.seq > due.seq && e.data["blueprint"] == "std/chain@3" && e.data["flow"] == "on.due"
+                })
+                .await;
+            assert_eq!(over.data["status"], "ok", "{}", over.data);
+            let told = lines(&rig, &grace.token, "review").await;
+            if returned && hours == 3 {
+                assert!(told.is_empty(), "previous visit escalated: {told:?}");
+            } else {
+                assert_eq!(told.len(), 1, "lost escalation after upgrade: {told:?}");
+                assert_eq!(told[0].1, 1);
+            }
+        }
+    }
 }

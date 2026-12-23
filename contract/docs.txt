@@ -51,6 +51,7 @@ page actions/build.start.md
 page actions/chain.decided.md
 page actions/chain.next.md
 page actions/chain.read.md
+page actions/chain.visit.md
 page actions/channel.answer.md
 page actions/channel.bring.md
 page actions/channel.ensure.md

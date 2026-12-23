@@ -44,6 +44,54 @@ fn kept_of(card: &Item) -> Kept {
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
+    // Before std/chain@4 the timer carried no move count. Its key still
+    // names the event that began the wait, even after run logs expire.
+    add(
+        registry,
+        studio,
+        ActionSpec::new(
+            "chain.visit",
+            "Recover the visit a chain timer was started for from the card's history.",
+        )
+        .deciding()
+        .required("id", T::String, "the card")
+        .required("later", T::String, "the child timer that said its time was over")
+        .capability("board:read")
+        .output("visit", "the move count at the event that started the timer, absent for an unknown timer")
+        .idempotent(),
+        |studio, cx, args| async move {
+            let id = text(&args, "id").unwrap_or_default();
+            let timer = text(&args, "later").unwrap_or_default();
+            let child = match cx.engine().process(&timer).await {
+                Ok(child) if child.parent.as_deref() == Some(cx.process()) => child,
+                Ok(_) => return Ok(json!({})),
+                Err(e) if e.kind == ErrorKind::NotFound => return Ok(json!({})),
+                Err(e) => return Err(e.into()),
+            };
+            let prefix = format!("later-{id}-");
+            let Some(seq) = child.key.strip_prefix(&prefix).and_then(|seq| seq.parse::<u64>().ok()) else {
+                return Ok(json!({}));
+            };
+            let card = match studio.board.get(&id).await {
+                Ok(card) => card,
+                Err(e) if e.kind == ErrorKind::NotFound => return Ok(json!({})),
+                Err(e) => return Err(e.into()),
+            };
+            if child.project.as_deref() != Some(card.project.as_str()) {
+                return Ok(json!({}));
+            }
+            // Include the move itself for a wait begun by board.item.moved.
+            let history = studio.record_history(&id).await?;
+            let visit = history
+                .iter()
+                .rev()
+                .filter(|line| line.seq <= seq && line.topic == "board.item.moved")
+                .find_map(|line| line.data["moves"].as_u64())
+                .unwrap_or(0);
+            Ok(json!({ "visit": visit }))
+        },
+    );
+
     add(
         registry,
         studio,
