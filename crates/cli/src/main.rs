@@ -350,6 +350,7 @@ async fn act(args: &Args) -> ExitCode {
         "asked" => asked::asked(&client, args).await,
         "approve" => asked::decide(&client, args, true).await,
         "decline" => asked::decide(&client, args, false).await,
+        "working" => pathed::working(&client, args).await,
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "table" | "tables" => tabled::table(&client, args).await,

@@ -7,6 +7,32 @@
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
+        "working" => format!(
+            r#"{cli} working set "Read the spec" "Choose the stack" "Write the plan"
+{cli} working set <lines...> [--turn ID | --card ID]
+{cli} working doing 2
+{cli} working done 2
+{cli} working clear
+{cli} working <agent>
+{cli} working after [duration|usual]
+
+For several steps or work lasting past the time set with `working after`
+(usually 5m), give your list and mark each line as you go. Skip short
+answers. Give 1 to 20 lines of at most 160 characters each. A new list
+starts with every line waiting. Your program can supply the same list.
+The latest change wins. Clearing it sends an empty list.
+
+Only an agent can change its list. When working outside, use your joined
+identity. Add --turn ID to each change if several seats wait for you.
+With no turn, set uses your one card in Doing in your project. Add --card ID
+to choose a card assigned to you in Doing. With neither, clear your list
+when you finish.
+
+Read a live list by agent name. It shows how long the current line has
+stood and marks it unchanged after the same interval. Whoever manages
+agents can set the interval. A card's path keeps the last list after
+the work ends. A list sends no message."#
+        ),
         "steps" => format!(
             "{cli} agent add <name> --steps | --no-steps
 

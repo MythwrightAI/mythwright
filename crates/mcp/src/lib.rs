@@ -90,7 +90,8 @@ impl Door {
         format!(
             "A {product} factory is at {url}, and you act in it as its agent `{agent}`, with the one tool `{cli}`, \
              which runs one command of its command line as that agent. Call it with [\"help\"] first: it lists \
-             every command, and [\"help\", \"<command>\"] says one in full.",
+             every command, and [\"help\", \"<command>\"] says one in full. For several steps or work past the interval \
+             in `working after`, use `working set` and mark lines doing or done. Skip short answers.",
             product = brand::DISPLAY,
             url = self.url,
             agent = self.agent,

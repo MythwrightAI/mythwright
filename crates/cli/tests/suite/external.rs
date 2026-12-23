@@ -141,6 +141,11 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
         format!("{card} is given to agent:walls")
     );
     as_walls(&["board", "move", &card, "doing"]).await.ok();
+    as_walls(&["working", "set", "Read the spec", "Choosing the stack", "Write the plan"]).await.ok();
+    as_walls(&["working", "doing", "2"]).await.ok();
+    for read in [rig.run(&["working", "walls"]).await.ok(), rig.run(&["board", "path", &card]).await.ok()] {
+        assert!(read.contains("Choosing the stack, 2 of 3") && read.contains("since "), "{read}");
+    }
     as_walls(&["record", "comment", &card, "The", "hinges", "are", "on."]).await.ok();
     let history = rig.run(&["board", "history", &card]).await.ok();
     for line in ["walls moved it from backlog to doing", "walls said: The hinges are on."] {

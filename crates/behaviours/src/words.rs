@@ -251,6 +251,7 @@ pub const WORDS: &[(&str, &str)] = &[
     // What the daemon tells agents in words of its own, beside its behaviours' (`agents::prompts`,
     // `deciding::prompts`), and what the fleet's behaviours in Rust put a card's words in (`text.put`).
     shipped!("brief.md"),
+    shipped!("working.md"),
     shipped!("brief/allowed.md"),
     shipped!("brief/allowed/drawn.md"),
     shipped!("brief/allowed/groups.md"),

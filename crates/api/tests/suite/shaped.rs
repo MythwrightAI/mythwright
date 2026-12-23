@@ -536,7 +536,7 @@ async fn the_words_an_agent_asked_to_list_its_steps_is_told_are_a_part_and_chang
     rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
     let (application, folder) = application(&rig).await;
     let shipped = std::fs::read_to_string(folder.join("prompts/steps.md")).unwrap();
-    assert!(shipped.starts_with("Before you start on what you are asked"), "{shipped}");
+    assert!(shipped.starts_with("For work that needs a list"), "{shipped}");
     rig.send("/api/channels", json!({ "name": "general" })).await;
     let agent = json!({ "name": "lister", "adapter": "echo", "channel": "general", "steps": true });
     rig.send("/api/agents", agent).await;

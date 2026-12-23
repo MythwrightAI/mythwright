@@ -242,3 +242,57 @@ async fn agent_active_for_is_said_by_whoever_may_change_agents_never_an_external
     assert_eq!(stands["working"], Value::Null, "{stands}");
     assert_eq!(every(&rig, "agent.slot.working", "walls").await.len(), 1);
 }
+
+#[tokio::test]
+async fn working_lists_age_from_the_line_change_and_end_with_the_outside_workers_assignment() {
+    let (rig, clock, _) = clocked("api-working-list").await;
+    rig.board("shop").await;
+    let token = crate::outsideworkers::joined(&rig, "walls").await;
+    let card = rig.send("/api/board/shop/items", json!({"title":"Build"})).await;
+    let path = format!("/api/board/items/{}", card["id"].as_str().unwrap());
+    let patch = json!({"status":"doing","assignee":"agent:walls"});
+    let (status, changed) = rig.call(Method::PATCH, &path, Some(&rig.token), Some(patch)).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    rig.event("inbox.told", |e| e.data["owner"] == "agent:walls").await;
+    let mark = rig.mark();
+    let say = |body| rig.call(Method::POST, "/api/agent/working", Some(&token), Some(body));
+    let mut events = rig.follow("agent.planned");
+    let (status, answer) = say(json!({"action":"set","lines":["Read","Choosing","Write"]})).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let event = soon("the list", events.next()).await.unwrap();
+    assert_eq!(event.data["card"], card["id"]);
+    let doing = json!({"action":"doing","line":2});
+    let (_, begun) = say(doing.clone()).await;
+    let event = soon("the second line", events.next()).await.unwrap();
+    assert_eq!(event.data["tasks"][1]["state"], "doing");
+    on(&clock, 38 * 60_000);
+    say(doing).await;
+    say(json!({"action":"done","line":1})).await;
+    let plan = rig.read("/api/agents/walls/working").await["working"][0].clone();
+    assert_eq!(plan["line"], "Choosing, 2 of 3");
+    assert_eq!(plan["since"], begun["plan"]["since"]);
+    assert_eq!(plan["stale"], true);
+    assert!(plan["age"].as_str().unwrap().contains("38 minutes"));
+    let route = format!("{path}/path");
+    assert_eq!(rig.read(&route).await["plans"][0], plan);
+    for bad in [
+        json!({"action":"set","lines":vec!["a";21]}),
+        json!({"action":"set","lines":["x".repeat(161)]}),
+        json!({"action":"done","line":4}),
+    ] {
+        assert_eq!(say(bad).await.0, StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(say(json!({"action":"clear","slot":"another"})).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(say(json!({"action":"clear","turn":"another"})).await.0, StatusCode::FORBIDDEN);
+    for topic in ["inbox.told", "agent.turn.queued", "channel.message"] {
+        let query = journal::EventQuery { topics: topic.into(), limit: 1000, ..Default::default() };
+        assert!(rig.said(query).await.iter().all(|e| e.seq <= mark), "{topic}");
+    }
+    let (status, answer) =
+        rig.call(Method::PATCH, &path, Some(&rig.token), Some(json!({"status":"review"}))).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(rig.read("/api/agents/walls/working").await["working"], json!([]));
+    let ended = rig.read(&route).await["plans"][0].clone();
+    assert_eq!(ended["live"], false);
+    assert_eq!(ended["tasks"], plan["tasks"]);
+}

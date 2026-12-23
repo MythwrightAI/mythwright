@@ -99,6 +99,21 @@ async fn a_workers_plan_is_said_whole_each_time_its_program_changes_it_and_its_r
     assert!(said.data["turn"].as_str().is_some_and(|turn| !turn.is_empty()), "{said:?}");
     assert_eq!(said.data["project"], "shop", "said of its project, as all said of its agent is");
 
+    assert_eq!(said.data["source"], "package");
+    let token = std::fs::read_to_string(rig.dir.join("data/slots/shop-worker-1/token")).unwrap();
+    let (status, manual) = rig
+        .call(
+            Method::POST,
+            "/api/agent/working",
+            Some(token.trim()),
+            Some(json!({"action":"doing","line":3})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{manual}");
+    assert_eq!(manual["plan"]["line"], "Run the tests, 3 of 3");
+    let changed = crate::soon("the agent changing its package list", seen.next()).await.unwrap();
+    assert_eq!(changed.data["source"], "agent");
+    assert_eq!(changed.data["turn"], said.data["turn"]);
     let_go("the worker at its first task", &first).await;
     let again = crate::soon("the worker's plan changed", seen.next()).await.unwrap();
     assert_eq!(
@@ -106,6 +121,7 @@ async fn a_workers_plan_is_said_whole_each_time_its_program_changes_it_and_its_r
         ["Read the card done", "Change the file doing", "Run the tests pending"],
         "the same plan said twice is said once, and a change is said whole"
     );
+    assert_eq!(again.data["source"], "package");
     assert_eq!(again.data["turn"], said.data["turn"]);
 }
 

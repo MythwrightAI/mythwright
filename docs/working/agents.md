@@ -381,12 +381,22 @@ the stand-in program (`crates/hosting/standin`).
   (`agent.output`, kept as the turn's log, `crate::doing`), and `plan` and
   `task` are its list of tasks (`extensions::planned`): the whole list as the
   program says it, or one task at a time by its id. Each change of the list
-  is said whole, as it comes and kept nowhere (`agent.planned`, emitted by
-  `crate::plans::telling`; its words go through what takes a handed key out,
-  as what it prints does). A list said again the same is not said twice. The
-  client keeps the latest with the turn it follows (`working` in
-  the classic client's `src/store.ts`) and draws it as a bar of segments.
-- Nothing asks a program for a list. A slot may ask for one: `steps` (a
+  is said whole as `agent.planned`. Package words are scrubbed of handed keys.
+- `mw working set`, `doing`, `done` and `clear` act as the authenticated agent.
+  The MCP tool accepts these commands too. The package and the agent update the same
+  `turns.plan` in the turn’s journal. The last change wins. Its event carries
+  `source` (package or agent), `tasks`, `since` and the turn’s context and audience.
+- `GET /api/agents/{name}/working` gives live lists. Read `plan` on the agent’s turns
+  or `plans` on the card’s path for history. Kept channels retain their audience.
+  A line’s `since` comes from the journal clock and survives changes to other lines.
+  The response adds `line`, `live` and, during work, `age`, `elapsed_ms` and `stale`.
+- An outside agent’s waiting seat counts as its turn. Without a turn the factory keeps
+  its list under `agent.plans` in the factory journal, also keyed by card for assignments
+  in Doing. A move or reassignment ends that stay. Unattached work ends with `clear`.
+- The brief asks for a list for several steps or after `working_after` in `agent.settings`
+  (default 5m). `mw working after` reads or sets this interval for prompts and stale lines.
+  Each turn reads it anew. These changes send no inbox line and start no turn.
+- A slot can also request the program’s own list with `steps` (a
   column of `slots`; `std/agent`'s and `std/role`'s setting, the fleet's
   `agents` row's cell, `--steps` of `mw agent add`, the agent's setup in the
   client). On, the words of `std/prompts/steps.md` (one sentence as it
@@ -637,7 +647,7 @@ A fleet already under one environment cannot name another.
 
 | File | Told | Blanks |
 |---|---|---|
-| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `memory` `docs` `allowed` `steps` `standing` |
+| `brief.md` | the brief, every turn (`told.rs`) | `name` `product` `cli` `place` `wall` `keys` `memory` `docs` `allowed` `steps` `standing` `working_after` |
 | `brief/place.md`, `brief/place-project.md` | where it works | `cwd` `project`; `project` |
 | `brief/keys.md` | the keys it is handed, by variable | `keys` |
 | `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
@@ -646,6 +656,7 @@ A fleet already under one environment cannot name another.
 | `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
+| `working.md` | the list requested of an outside seat | `cli` `after` `turn` |
 | `steps.md` | asking it to list its steps (`Slot::steps`) | none |
 | `brief/allowed.md` | what its slot lets it do (`allowed.rs`) | `held` `nothing` `groups` `device` `mode` `web` `signin` `cli` |
 | `brief/allowed/{nothing,groups,unwalled,walled,shown,mode,web,no-web,signin,drawn,subscription,key,named}.md` | each part of that | `areas`; `scopes`; none; none; `reads` `changes`; `mode` `means`; none; none; none; `draws`; none; none; `signin` |

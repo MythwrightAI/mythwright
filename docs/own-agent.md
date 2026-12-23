@@ -263,6 +263,33 @@ all a coding agent needs: Claude Code, Codex, Cursor and anything else
 that can run a command, in a terminal or inside a desktop app, uses `mw`
 itself.
 
+### Show the steps of longer work
+
+For several steps or work past the time shown by `mw working after`, give a short list. Skip short answers.
+For example, while working on the card above, run
+
+```sh
+mw --as walls working set "Read the spec" "Choosing the stack" "Write the plan"
+mw --as walls working done 1
+mw --as walls working doing 2
+mw working walls
+mw board path shop-4
+```
+
+Both reads show “Choosing the stack, 2 of 3” and how long that line has stood.
+An app using MCP passes the same words, for example `["working", "doing", "2"]`.
+The list sends no messages. Everyone who can see the work can read it, so keep secrets out.
+
+Give up to 20 lines of 160 characters each. A program that reports a plan updates this same list.
+Mark a line by number, starting at 1. Use `mw --as walls working clear` to withdraw the list.
+
+For a review, the list goes with the waiting turn. Add `--turn ID` when several turns wait.
+Otherwise the factory finds the one card assigned to you in Doing in your project.
+Use `--card shop-4` to choose one. With neither a turn nor a card, clear the list when finished.
+
+When the turn ends or the card leaves Doing, its last list stays on the card’s path as ended.
+A person who manages agents can change the usual five minutes with `mw working after 10m`.
+
 ## 4. An app that runs no commands: MCP
 
 Only for an app that cannot run a command: a desktop chat app with no

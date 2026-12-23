@@ -125,6 +125,7 @@ const TAKES_VALUE: &[&str] = &[
     "node",
     // The turn whose answer a designer's card is taken up from, and how many more it may be asked (`design recover`).
     "turn",
+    "card",
     "retries",
     "workers",
     // How long a way in to a page lasts, in seconds (`serve`, `up`).

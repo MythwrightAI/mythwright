@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 /// Every command, by the word it is typed as, with the other words that
 /// are the same command (`projects` for `project`).
 pub const COMMANDS: &[(&str, &[&str])] = &[
+    ("working", &[]),
     ("up", &[]),
     ("serve", &[]),
     ("down", &[]),
@@ -191,6 +192,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["template", "templates"],
     &["wall", "walls"],
     &["web"],
+    &["working"],
     &["steps"],
     &["commands", "command"],
     &["outlives", "restart", "restarts"],

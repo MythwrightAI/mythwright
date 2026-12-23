@@ -666,9 +666,8 @@ Write the program's own words into these with an expression:
 
 The plan read so far is the turn's. Each change is said to whoever follows
 the agents (`agent.planned`, the whole list), and the client draws it as a
-bar of the agent's steps wherever it is shown at work. Nothing asks a
-program for such a list: where it says none, the agent is shown with what
-it last did.
+bar of the agent's steps wherever it is shown at work. An agent can also update that list with `mw working`. The latest change
+wins and the last list stays with the turn.
 
 A slot may ask its agent for a list (`steps`). That adds the words of the
 prompt `prompts/steps.md` to what it is told, and sets `turn.steps`. The

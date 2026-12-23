@@ -218,11 +218,15 @@ async fn an_agent_is_briefed_in_its_own_home_on_every_turn_and_is_handed_only_wh
     assert_eq!(std::fs::metadata(&file).unwrap().ino(), was, "written only where it differs");
 
     // Told otherwise, the next turn's file says so.
+    assert!(brief.contains("more than 5m"));
+    briefed.rig.agents.set_working_after(&ada(), "7m").await.unwrap();
     briefed.instructed("Write in long sentences.").await;
     let turn = briefed.asks("lane:shop-1", "Once more.").await;
     let written = std::fs::read_to_string(&file).unwrap();
     assert!(
-        written.contains("Write in long sentences.") && !written.contains("short sentences"),
+        written.contains("more than 7m")
+            && written.contains("Write in long sentences.")
+            && !written.contains("short sentences"),
         "{written}"
     );
     assert_eq!(turn.reply, written.trim_end());

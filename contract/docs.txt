@@ -397,6 +397,7 @@ page commands/up.md
 page commands/version.md
 page commands/whoami.md
 page commands/work.md
+page commands/working.md
 page commands/workspace.md
 page events/after.again.md
 page events/agent.active_for.set.md
@@ -432,6 +433,7 @@ page events/agent.turn.handed.md
 page events/agent.turn.held.md
 page events/agent.turn.queued.md
 page events/agent.turn.started.md
+page events/agent.working_after.set.md
 page events/appearance.kept.md
 page events/arranged.kept.md
 page events/article.kept.md
@@ -971,6 +973,7 @@ page help/wall.md
 page help/web.md
 page help/work.md
 page help/workers.md
+page help/working.md
 page help/workspace.md
 page index.md
 page releases.md

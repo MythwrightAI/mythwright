@@ -326,4 +326,8 @@ pub const SCHEMA: &[&str] = &[
     -- for waits. One from before says neither, and waits.
     ALTER TABLE turns ADD COLUMN person INTEGER NOT NULL DEFAULT 0;
 ",
+    "
+    -- The latest list of work, whether supplied by the program or its agent.
+    ALTER TABLE turns ADD COLUMN plan TEXT;
+",
 ];

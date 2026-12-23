@@ -582,7 +582,17 @@ async fn agent_turns(
     }
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
-    Ok(Json(json!({ "turns": app.agents.turns_for(&name, 50, &who).await? })))
+    let after = app.agents.working_after().await?;
+    let mut turns = Vec::new();
+    for turn in app.agents.turns_for(&name, 50, &who).await? {
+        let plan = app.agents.turn_plan(&turn, after);
+        let mut row = json!(turn);
+        if !plan.is_null() {
+            row["plan"] = plan;
+        }
+        turns.push(row);
+    }
+    Ok(Json(json!({"turns":turns})))
 }
 
 /// An agent as it is answered, with what its program sees of this device as walls are held now.

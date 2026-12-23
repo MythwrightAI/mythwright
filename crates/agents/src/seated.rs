@@ -155,7 +155,7 @@ impl Agents {
     }
 
     /// The turns of `slot` whose status `which` says, of every file that may hold one, after it was last made.
-    async fn of_status(&self, slot: &str, which: &str) -> Vec<TurnInfo> {
+    pub(crate) async fn of_status(&self, slot: &str, which: &str) -> Vec<TurnInfo> {
         let (lookup, which) = (slot.to_string(), which.to_string());
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut statement =

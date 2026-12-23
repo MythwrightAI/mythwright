@@ -662,7 +662,8 @@ impl Agents {
                 Some(git) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
                 _ => None,
             };
-            let brief = self.preamble(&slot, turn.cwd.as_deref(), git, head.as_ref(), &holds_keys, &docs);
+            let brief =
+                self.preamble(&slot, turn.cwd.as_deref(), git, head.as_ref(), &holds_keys, &docs).await;
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
                 home: &home_of_its_own,
@@ -715,7 +716,7 @@ impl Agents {
                 web: slot.web,
                 steps: slot.steps,
                 commands: slot.commands.clone(),
-                planned: crate::plans::telling(&journal, &slot, turn, unsaid.clone()),
+                planned: crate::plans::telling(&self.keeps(turn), &slot, turn, unsaid.clone()),
                 cancel: cancel.clone(),
                 // Only the first try takes up what an earlier daemon started: one begun again on another sign-in is
                 // begun.

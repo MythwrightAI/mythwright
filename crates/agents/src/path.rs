@@ -75,11 +75,12 @@ impl Agents {
         };
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let now = self.now_on(id, &turns, &lines, &assignee).await?;
+        let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
+        let plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
         // The turns agents took answering what was said on it, each with the stay it was asked in.
-        let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
         answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({
             "card": id,
@@ -87,6 +88,7 @@ impl Agents {
             "columns": columns,
             "status": card.card.status,
             "past": past,
+            "plans":plans,
             "expected": ahead(&asked),
             "tried": over,
             "now": now,

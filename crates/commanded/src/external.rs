@@ -427,6 +427,7 @@ fn instructions(name: &str, url: &str) -> String {
         format!(
             "What you do there is said to be done by `{name}`, and what waits for you is in its `inbox`."
         ),
+        "For several steps or work past the interval in `working after`, use `working set` and mark lines doing or done. Skip short answers.".into(),
         format!(
             "To wait for what you are told, run `{cli} --as {name} --url {url} agent connect --wait 110`: it prints \
              what waits, or the next thing told within 110 seconds, and ends; run it again to wait again."

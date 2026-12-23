@@ -183,7 +183,7 @@ impl Agents {
     /// What an agent is told about itself and the fleet: its brief. Each
     /// part is words of `prompts/` (`crate::prompts`), filled with what is
     /// so of it this turn.
-    pub(crate) fn preamble(
+    pub(crate) async fn preamble(
         &self,
         slot: &Slot,
         cwd: Option<&str>,
@@ -247,7 +247,9 @@ impl Agents {
         let steps = if slot.steps { self.steps_told(slot) } else { String::new() };
         let grouped = self.inner.studio.identity.grouped().held_by(&format!("agent:{}", slot.name));
         let allowed = crate::allowed::told(self, slot, git.is_some(), &grouped);
+        let after = kernel::duration::format(self.working_after().await.unwrap_or(crate::plans::USUAL));
         let with = [
+            ("working_after", after.as_str()),
             ("name", slot.name.as_str()),
             ("product", brand::DISPLAY),
             ("cli", brand::CLI),

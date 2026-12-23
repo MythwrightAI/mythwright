@@ -10,7 +10,7 @@ use blocks::told::Prompt;
 
 // Its brief (`told`), and what it may do (`allowed`).
 pub const BRIEF: Prompt = prompt!("brief.md",
-    takes: ["name", "product", "cli", "place", "wall", "keys", "memory", "docs", "allowed", "steps", "standing"],
+    takes: ["name", "product", "cli", "place", "wall", "keys", "memory", "docs", "allowed", "steps", "standing", "working_after"],
     needs: []);
 pub const PLACE: Prompt = prompt!("brief/place.md", takes: ["cwd", "project"], needs: []);
 pub const PLACE_PROJECT: Prompt = prompt!("brief/place-project.md", takes: ["project"], needs: []);

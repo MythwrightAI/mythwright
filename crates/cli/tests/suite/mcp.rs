@@ -367,3 +367,40 @@ async fn following_through_the_door_is_refused_with_what_to_ask_instead() {
     assert!(ended.success(), "{ended}");
     let _ = std::fs::remove_dir_all(&home);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn working_is_the_same_list_through_the_command_and_the_tool() {
+    let (rig, home) = walls_joined("working").await;
+    let mut door = Door::begun(&home, &rig.url, "walls").await;
+    assert!(rig.run(&["help", "working"]).await.ok().contains("20 lines"));
+    assert!(rig.run(&["working", "after", "3m"]).await.ok().contains("3m"));
+    assert!(rig.run(&["working", "after"]).await.ok().contains("3m"));
+    for (args, part) in [
+        (vec!["working", "set", "Read", "Choose", "Write"], "1 of 3"),
+        (vec!["working", "doing", "2"], "Choose, 2 of 3"),
+        (vec!["working", "walls"], "since"),
+        (vec!["working", "done", "2"], "1 of 3"),
+        (vec!["working", "clear"], "cleared"),
+        (vec!["working", "walls"], "no live list"),
+    ] {
+        let cmd = [&["--as", "walls"][..], &args].concat();
+        let result = run_in(&home, &rig.url, &[], &cmd).await.ok();
+        assert!(result.contains(part), "{args:?} {result}");
+        let (said, failed) = door.call(&args).await;
+        assert!(!failed && said.contains(part), "{args:?} {said}");
+    }
+    for args in [
+        vec!["working", "doing", "0"],
+        vec!["working", "done", "2"],
+        vec!["working", "set"],
+        vec!["working", "set", "other", "--turn", "other"],
+    ] {
+        let cmd = [&["--as", "walls"][..], &args].concat();
+        assert_ne!(run_in(&home, &rig.url, &[], &cmd).await.code, 0);
+        assert!(door.call(&args).await.1);
+    }
+    assert_ne!(rig.run(&["working", "clear"]).await.code, 0);
+    drop(door.input.take());
+    assert!(soon("the door to end", door.child.wait()).await.unwrap().success());
+    let _ = std::fs::remove_dir_all(&home);
+}
