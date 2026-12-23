@@ -199,10 +199,11 @@ pub async fn begin(
         _ => {
             let mut command = adapter::command(program, turn)?;
             let input = more(&mut command);
+            let prepared = turn.hosting.as_ref().map(|hosting| hosting.memory().prepare()).transpose()?;
             let mut child = adapter::start(command, program, &input).await?;
             if let Some(pid) = child.id() {
-                if let Some(hosting) = &turn.hosting {
-                    hosting.memory().place(pid);
+                if let Some(prepared) = prepared {
+                    prepared.place(pid);
                 }
                 owned(turn, pid);
             }

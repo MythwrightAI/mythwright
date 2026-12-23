@@ -8,6 +8,7 @@ mod apart;
 mod cleared;
 mod group;
 mod kept;
+mod memory;
 mod named;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;

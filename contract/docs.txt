@@ -626,6 +626,7 @@ page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
 page events/memory.ended.md
+page events/memory.unheld.md
 page events/message.offer.taken.md
 page events/note.kept.md
 page events/otlp.captured.read.md

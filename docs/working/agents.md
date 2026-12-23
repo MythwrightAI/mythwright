@@ -782,8 +782,8 @@ A fleet already under one environment cannot name another.
 program started is placed in a group of its own before it starts anything:
 a kept one by its wrapper before it is told to go (`KeptProgram::started`),
 any other as it is started, with what it started in that moment. New code
-that starts a program calls `Memory::place` with its number and says whose it
-is (`Hosting::owns`). `Memory::ended` says why one was ended, for whoever says
+that starts a program calls `Memory::prepare` before launch, then
+`Prepared::place` with its number and says whose it is (`Hosting::owns`). `Memory::ended` says why one was ended, for whoever says
 how it ended. A service's health check and the factory's own git are not
 placed. A turn's brief says its limit (`brief/memory.md`).
 

@@ -74,7 +74,11 @@ pub fn events() -> Vec<EventSpec> {
              `usual` or `none`, for everything together and for each thing it starts.",
         )
         .field("all", String, "for everything the factory starts")
-        .field("each", String, "for each thing it starts, with what that starts"),
+        .field("each", String, "for each thing it starts, with what that starts")
+        .field("on_failure", String, "whether to refuse new work or warn"),
+        EventSpec::new("memory.unheld", "A memory limit could not be verified.")
+            .field("reason", String, "what failed and why")
+            .field("on_failure", String, "whether to refuse new work or warn"),
         EventSpec::new(
             "memory.ended",
             "A program the factory started was ended for lack of memory: what it was started for went past its \
@@ -118,6 +122,7 @@ pub fn events() -> Vec<EventSpec> {
             // Whose program it was, of any project.
             ("system.memory", "admin"),
             ("memory.ended", "admin"),
+            ("memory.unheld", "admin"),
             ("device.sample", "fleet:read"),
             // That there is one, by name, is known to whoever may use them.
             ("secret", "secrets:use"),

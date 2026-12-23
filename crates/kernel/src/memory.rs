@@ -90,23 +90,57 @@ pub fn size(bytes: u64) -> String {
 pub struct Said {
     pub all: Limit,
     pub each: Limit,
+    pub on_failure: OnFailure,
+}
+
+/// What to do when a control group does not take a limit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OnFailure {
+    #[default]
+    Refuse,
+    Warn,
+}
+
+impl OnFailure {
+    pub fn said(self) -> &'static str {
+        match self {
+            Self::Refuse => "refuse",
+            Self::Warn => "warn",
+        }
+    }
+
+    fn read(value: &Value) -> Result<Self, String> {
+        match value.as_str() {
+            Some("refuse") => Ok(Self::Refuse),
+            Some("warn") => Ok(Self::Warn),
+            _ => Err("say `refuse` or `warn` for `on_failure`".into()),
+        }
+    }
 }
 
 impl Said {
     pub fn kept(self) -> Value {
-        json!({ "all": self.all.said(), "each": self.each.said() })
+        json!({ "all": self.all.said(), "each": self.each.said(), "on_failure": self.on_failure.said() })
     }
 
     /// What was kept; the usual for what was not, or cannot be read.
     pub fn read(kept: &Value) -> Said {
         let of = |name: &str| kept[name].as_str().and_then(|said| Limit::read(said).ok()).unwrap_or_default();
-        Said { all: of("all"), each: of("each") }
+        Said {
+            all: of("all"),
+            each: of("each"),
+            on_failure: OnFailure::read(&kept["on_failure"]).unwrap_or_default(),
+        }
     }
 
     /// This with what `asked` says in its place; refused in a sentence where it cannot be.
     pub fn changed(self, asked: &Value) -> Result<Said, String> {
         let mut now = self;
         for (name, value) in asked.as_object().ok_or("say `all`, `each` or both")? {
+            if name == "on_failure" {
+                now.on_failure = OnFailure::read(value)?;
+                continue;
+            }
             let limit = match value {
                 Value::Null => Limit::Usual,
                 Value::String(said) => Limit::read(said)?,
@@ -115,7 +149,11 @@ impl Said {
             match name.as_str() {
                 "all" => now.all = limit,
                 "each" => now.each = limit,
-                other => return Err(format!("memory has `all` and `each`, and nothing called `{other}`")),
+                other => {
+                    return Err(format!(
+                        "memory has `all`, `each` and `on_failure`, and nothing called `{other}`"
+                    ));
+                }
             }
         }
         if let (Limit::Bytes(all), Limit::Bytes(each)) = (now.all, now.each)

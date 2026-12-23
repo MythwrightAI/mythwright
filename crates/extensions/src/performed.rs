@@ -92,12 +92,13 @@ pub async fn once(
         .dress_handed(&mut command, at.env, at.secrets)
         .map_err(|err| ActionError::new(err.message))?;
     // Its memory is held to the limits, as a step's.
+    let prepared = hosting.memory().prepare().map_err(ActionError::new)?;
     let placed = |pid| {
-        hosting.memory().place(pid);
+        prepared.place(pid);
         hosting.owns(pid, kernel::spent::Owner::new(kernel::spent::Part::Step, package.as_str(), None));
     };
     let said = |stream, line: &str| (at.log)(stream, &unsaid.from(line));
-    let ran = program::run(command, at.cancel, &said, &placed).await;
+    let ran = program::run(command, at.cancel, &said, placed).await;
     let ran = ran.map_err(|trouble| match trouble {
         // Looked for along a path, a program that is nowhere on it is not
         // always reported as not found: a folder on the path that may not

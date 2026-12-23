@@ -371,6 +371,7 @@ impl Launch {
         let not_started = |err: std::io::Error| {
             Error::from(err).context(format!("could not start a process in {}", self.cwd.display()))
         };
+        let prepared = self.memory.prepare().map_err(Error::unavailable)?;
         let (pid, started, held) = match self.wraps {
             Wraps::Program => {
                 command.stdout(open(&out)?).stderr(open(&err)?);
@@ -389,7 +390,7 @@ impl Launch {
                 (started.pid, started.started, Held::Here(started.how))
             }
         };
-        self.memory.place(pid);
+        prepared.place(pid);
         self.memory.owns(pid, &self.owner);
         Ok(Proc { pid, started, out, err, exit, held, changes: None, stopping: false })
     }

@@ -74,6 +74,9 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
     let run = async |args: &[&str]| run_in(&dir, &url, &[], args).await.ok();
 
     let said = run(&["memory"]).await;
+    assert!(said.contains("refuse new work"), "{said}");
+    assert!(run(&["memory", "on-failure", "warn"]).await.contains("warn and run"));
+    assert!(run(&["memory", "on-failure", "refuse"]).await.contains("refuse new work"));
     if said.contains("No limit on memory is held") {
         assert!(said.contains("may use all of the machine's memory"), "{said}");
         eprintln!("skipped: {said}");

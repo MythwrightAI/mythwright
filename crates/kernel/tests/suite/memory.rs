@@ -47,7 +47,7 @@ fn the_usual_is_half_the_machine_with_four_gb_left_to_the_system_and_half_of_tha
 
 #[test]
 fn what_is_held_is_what_was_said_and_never_more_than_whoever_started_the_daemon_allows_it() {
-    let said = |all, each| Said { all, each };
+    let said = |all, each| Said { all, each, ..Said::default() };
     let (none, usual) = (Limit::None, Limit::Usual);
     let of = |gb: u64| Limit::Bytes(gb * GB);
     let cases = [
@@ -70,10 +70,10 @@ fn what_is_held_is_what_was_said_and_never_more_than_whoever_started_the_daemon_
 #[test]
 fn a_change_says_one_or_both_and_what_cannot_be_is_refused_in_a_sentence() {
     let now = Said::default().changed(&json!({ "all": "12 GB" })).unwrap();
-    assert_eq!(now, Said { all: Limit::Bytes(12 * GB), each: Limit::Usual });
+    assert_eq!(now, Said { all: Limit::Bytes(12 * GB), each: Limit::Usual, ..Said::default() });
     assert_eq!(Said::read(&now.kept()), now, "read back as it is kept");
     let now = now.changed(&json!({ "each": "none", "all": null })).unwrap();
-    assert_eq!(now, Said { all: Limit::Usual, each: Limit::None });
+    assert_eq!(now, Said { all: Limit::Usual, each: Limit::None, ..Said::default() });
     assert_eq!(Said::read(&json!(null)), Said::default(), "nothing kept is the usual");
     for (asked, words) in [
         (json!({ "all": 12 }), "`all` is an amount as text"),
@@ -98,4 +98,13 @@ fn why_a_program_was_ended_says_which_limit_and_what_to_do() {
     );
     let all = sentence("the step build", Past::All, Some(20 * GB));
     assert!(all.contains("together (20 GB), and this used the most"), "{all}");
+}
+
+#[test]
+fn a_missing_policy_refuses_and_a_warning_must_be_asked_for() {
+    let old = Said::read(&json!({"all":"usual"}));
+    assert_eq!(old.on_failure.said(), "refuse");
+    assert!(old.changed(&json!({"on_failure":"ignore"})).is_err());
+    let warn = old.changed(&json!({"on_failure":"warn"})).unwrap();
+    assert_eq!(Said::read(&warn.kept()).on_failure.said(), "warn");
 }

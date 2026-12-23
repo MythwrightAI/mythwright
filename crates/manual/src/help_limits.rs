@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} memory
 {cli} memory all <amount | usual | none>
 {cli} memory each <amount | usual | none>
+{cli} memory on-failure <refuse | warn>
 
 How much of this machine's memory what the factory starts may use, so that
 one agent's work cannot take all of it and the machine down with it. `all`
@@ -23,6 +24,10 @@ factory, holds at once for what runs already, and is kept over a restart.
   {cli} memory all 12GB       at most 12 GB for everything together
   {cli} memory each 800MB     at most 800 MB for each thing started
   {cli} memory all usual      what is worked out from the machine again
+
+The factory reads back each limit it writes. If a limit fails, new work
+is refused by default. Choose `warn` to let it run without a verified
+limit. `{cli} memory` says why and the event is `memory.unheld`.
 
 The usual for everything is half of the machine's memory, less where that
 would leave the system under 4 GB; for each thing it is half of that.

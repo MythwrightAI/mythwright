@@ -125,11 +125,12 @@ pub async fn step(
     let mut command = tokio::process::Command::from(command);
     command.kill_on_drop(true);
     let began = Instant::now();
+    let prepared = memory.prepare()?;
     let mut child = command.spawn().map_err(|err| format!("`{}` could not be started: {err}", argv[0]))?;
     let leader = child.id();
     // With everything it starts, shared memory too, which the limits it is given above count for each process alone.
     if let Some(leader) = leader {
-        memory.place(leader);
+        prepared.place(leader);
         let block = kernel::spent::Owner::new(kernel::spent::Part::Program, "a page's block of code", None);
         memory.owns(leader, &block);
     }
