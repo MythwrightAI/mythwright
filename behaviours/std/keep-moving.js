@@ -1,7 +1,7 @@
 // The grant bounds each effect. The rows decide which visits and names
 // matter, how long to wait, and which agent owes the next step.
 var meta = {
-  name: "std/keep-moving", version: "1",
+  name: "std/keep-moving", version: "2",
   description: "Asks agents about unattended work and returns or reports what still waits.",
   one_at_a_time: true,
   hears: [{ name: "due", on: "later.over", scope: "own" }],
@@ -116,7 +116,8 @@ function plan(data, old) {
         moved: action === "returned" ? data.now : 0
       };
       if (action !== "returned") next.lastRow = fields;
-      jobs.push({ key: key, effect: effect, next: next, fields: fields });
+      jobs.push({ key: key, effect: effect, next: next, fields: fields,
+        outsideDoing: ask && slot.outside && item.status === "doing" });
     });
   });
   // Record the first observation of progress, even after the owner was told.
@@ -151,7 +152,7 @@ function next(view) {
   var result = plan(done.read.output, old);
   result.state.armed = round + 1;
   steps.push(timer(result.interval, round + 1));
-  // Leave excess work open for the next round. A failed delivery cannot
+  // Leave excess work open for the next round. A failed action cannot
   // consume an attempt or prevent the next timer from being started.
   var waiting = !done.timer || done.timer.status !== "ended";
   result.jobs.slice(0, 100).forEach(function (job, i) {
@@ -159,8 +160,13 @@ function next(view) {
     steps.push(step(key, job.effect[0], job.effect[1], true));
     var act = done[key];
     if (!act || act.status === "in hand") { waiting = true; return; }
-    if (act.status !== "ended" || (act.output && act.output.status && act.output.status !== "ready") ||
-        (act.output && act.output.passed && act.output.passed.length)) return;
+    if (act.status !== "ended" || (act.output && act.output.status && act.output.status !== "ready")) return;
+    if (act.output && act.output.passed && act.output.passed.length) {
+      // An outside assignee can hold board access without an inbox. Record
+      // each skipped ask so the pool can reclaim the card after the limit.
+      if (!job.outsideDoing) return;
+      job.fields.action = "undelivered";
+    }
     steps.push(step("log-" + i, "activity.append", { fields: job.fields }));
     if (!done["log-" + i] || done["log-" + i].status !== "ended") waiting = true;
     result.state.open[job.key] = job.next;

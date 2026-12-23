@@ -4250,5 +4250,7 @@ The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (t
 round returns a stalled Doing card or tells `tell` once.
 
 The default recipient is the project's creator where that was a person, otherwise the factory owner.
-An outside agent receives its request in its inbox. Read `stalls` by agent and place for each attempt
-and its outcome. Decision 0056 describes the grant and its limits.
+An outside agent receives its request in its inbox. If the assignee of a Doing card has no inbox
+access, the watcher records the attempt as `undelivered`. It counts toward the limit for returning
+the card to Ready. Read `stalls` by agent and place for each attempt and its outcome.
+Decision 0056 describes the grant and its limits.

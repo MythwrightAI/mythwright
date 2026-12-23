@@ -38,7 +38,7 @@ async fn factory() -> (Rig, ManualClock, String) {
 
 async fn finished(rig: &Rig, after: u64) {
     let run =
-        rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@1").await;
+        rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@2").await;
     assert_eq!(
         run.data["status"],
         "ok",
@@ -111,6 +111,58 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
     let log = rows(&rig, &app, "stalls").await;
     assert_eq!(log.len(), 3);
     assert!(log.iter().any(|r| r["data"]["action"] == "returned" && r["data"]["moved"] != 0));
+}
+
+#[tokio::test]
+async fn an_outside_agent_is_asked_once_before_its_stalled_card_returns_to_ready() {
+    outside_doing(true).await;
+}
+
+#[tokio::test]
+async fn an_outside_agent_without_an_inbox_cannot_strand_a_card_in_doing() {
+    outside_doing(false).await;
+}
+
+async fn outside_doing(inbox: bool) {
+    let (rig, clock, app) = factory().await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    let worker = crate::outsideworkers::joined(&rig, "outside").await;
+    if !inbox {
+        patch(&rig, "/api/agents/outside", json!({"scopes":["board"]})).await;
+    }
+    let card = fleets::detailed(&rig, "A shelf").await;
+    patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:outside"})).await;
+    lanes::move_card(&rig, &card, "doing", None).await;
+    let rules = rows(&rig, &app, "reminders").await;
+    let rule = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    patch(
+        &rig,
+        &format!("/api/records/{}", rule["id"].as_str().unwrap()),
+        json!({"fields":{"minutes":0,"every":1,"asks":1}}),
+    )
+    .await;
+    tick(&rig, &clock).await;
+    let log = rows(&rig, &app, "stalls").await;
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert_eq!(log[0]["data"]["action"], if inbox { "asked" } else { "undelivered" });
+    assert_eq!(log[0]["data"]["recipient"], "agent:outside");
+    assert_eq!(log[0]["data"]["attempt"], 1);
+    if inbox {
+        let lines = crate::tells::lines(&rig, &worker, "reminder").await;
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].0.contains(&card));
+    }
+    let mark = rig.mark();
+    clock.advance(Duration::from_secs(60));
+    finished(&rig, mark).await;
+    let log = rows(&rig, &app, "stalls").await;
+    assert_eq!(log.len(), 2, "{log:?}");
+    assert!(log.iter().all(|r| r["data"]["place"] == card && r["data"]["agent"] == "agent:outside"));
+    assert!(log.iter().any(|r| r["data"]["action"] == "returned" && r["data"]["moved"] != 0));
+    let item = fleets::card(&rig, &card).await;
+    assert_eq!(item["status"], "ready");
+    assert!(item["assignee"].is_null());
 }
 
 #[tokio::test]
