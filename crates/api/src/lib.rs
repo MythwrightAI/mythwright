@@ -937,7 +937,7 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.mark("agents added by hand");
     // A slot that has come to say otherwise of what its program may do
     // than what brings it up is set again by that ([`setup::followed`]).
-    setup::followed::take_up(&app.engine, &app.agents, &app.journal).await;
+    setup::followed::take_up(&app.engine, &app.agents, &app.journal, &app.studio).await;
     app.resuming.mark("agents set again");
     // An agent from before agents activated blueprints is given those its slot activates (decision 0026).
     app.agents.activate_owed(&app.engine).await;

@@ -26,9 +26,16 @@ fn packages(at: &Path) -> [String; 2] {
         "extension: holder\ntitle: Holder\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
          commands: 'Holder runs each command named unasked.'\n  args:\n    - [\"swallow\", \"append\", {started}, \
          \"as ${{ turn.permission }}\"]\n    - each: ${{ turn.commands }}\n      args: [\"append\", {started}, \
-         \"may run ${{ item }}\"]\n    - [\"append\", \"CHANGES.md\", \"changed\", \"say\", {done}]\n  \
+         \"may run ${{ item }}\"]\n    - when: ${{ turn.commands[0] == \"make\" }}\n      \
+         args: [\"tell\", {began}, \"started\", \"held\", {hold}, \"worker\"]\n    \
+         - when: ${{ turn.commands[0] == \"git config\" }}\n      \
+         args: [\"run\", \"(\", \"git\", \"config\", \"--file\", {ran}, \"test.ran\", \"yes\", \")\"]\n    \
+         - [\"append\", \"CHANGES.md\", \"changed\", \"say\", {done}]\n  \
          input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",
         program = json!(crate::STANDIN),
+        ran = json!(at.join("ran")),
+        began = json!(at.join("began")),
+        hold = json!(at.join("hold")),
     );
     let loose = format!(
         "extension: loose\ntitle: Loose\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
@@ -178,4 +185,152 @@ async fn naming_a_command_an_agent_may_run_unasked_takes_shell_and_taking_one_aw
 /// What a change of an agent came to, as its answer says.
 fn said_of(answer: &Value) -> String {
     answer["said"].as_str().unwrap_or_default().to_string()
+}
+
+async fn both(rig: &Rig, field: &str, expected: &Value) {
+    let all = rig.read("/api/agents").await;
+    for name in ["shop-worker-1", "shop-worker-2"] {
+        let slot = all["agents"].as_array().unwrap().iter().find(|a| a["name"] == name).unwrap();
+        assert_eq!(&slot[field], expected, "{name} {field}: {slot}");
+    }
+}
+
+#[tokio::test]
+async fn both_workers_follow_each_program_cell_from_their_next_turn() {
+    let rig = factory(json!({"count": 2})).await;
+    both(&rig, "commands", &json!([])).await;
+    let commands = json!(["node --test", "node scripts/courses.mjs"]);
+    let id = crate::fleets::row(&rig, "agents", "worker").await;
+    let (status, answer) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{id}"),
+            Some(&rig.token),
+            Some(json!({"fields":{"commands":commands}})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(answer.get("untaken").is_none(), "{answer}");
+    both(&rig, "commands", &commands).await;
+    assert_eq!(
+        worked(&rig, "Run the course tests").await,
+        ["as edit", "may run node --test", "may run node scripts/courses.mjs"]
+    );
+    change(&rig, "agents", "worker", json!({"commands":["git config"]})).await;
+    assert_eq!(worked(&rig, "Run an allowed command").await, ["as edit", "may run git config"]);
+    assert!(std::fs::read_to_string(rig.dir.join("ran")).unwrap().contains("ran = yes"));
+    let folder = json!([rig.dir.canonicalize().unwrap()]);
+    for (cell, value, field, expected) in [
+        ("permission", json!("read"), "permission_mode", json!("read")),
+        ("model", json!("smaller"), "model", json!("smaller")),
+        ("steps", json!("on"), "steps", json!(true)),
+        ("web", json!("on"), "web", json!(true)),
+        ("outlives", json!("on"), "outlives", json!(true)),
+        ("git", json!("commit"), "git", json!("commit")),
+        ("reads", folder.clone(), "reads", folder.clone()),
+        ("changes", folder.clone(), "changes", folder),
+        ("wall", json!("off"), "wall", json!(false)),
+        ("commands", json!([]), "commands", json!([])),
+        ("adapter", json!("loose"), "adapter", json!("loose")),
+    ] {
+        change(&rig, "agents", "worker", json!({(cell):value})).await;
+        both(&rig, field, &expected).await;
+        println!("both took {cell}");
+    }
+}
+
+#[tokio::test]
+async fn counting_the_row_again_repairs_the_workers_set_by_hand() {
+    let rig = factory(json!({"count": 2, "commands":["node --test"]})).await;
+    rig.send("/api/agents", json!({"name":"shop-worker-1","commands":[]})).await;
+    assert_eq!(worker(&rig).await["commands"], json!([]));
+    let before = rig.mark();
+    change(&rig, "agents", "worker", json!({"count":3})).await;
+    both(&rig, "commands", &json!(["node --test"])).await;
+    let set = rig
+        .said(journal::EventQuery {
+            topics: "agent.slot.set_again".into(),
+            after: before,
+            ..Default::default()
+        })
+        .await;
+    assert_eq!(set.len(), 1, "{set:?}");
+    assert_eq!(set[0].data["differed"], json!(["commands"]));
+    assert_eq!(set[0].data["row"], crate::fleets::row(&rig, "agents", "worker").await);
+    rig.send("/api/agents", json!({"name":"shop-worker-1","commands":[]})).await;
+    let before = rig.mark();
+    change(&rig, "agents", "worker", json!({"model":"new"})).await;
+    both(&rig, "commands", &json!(["node --test"])).await;
+    let changed =
+        rig.event("agent.slot.updated", |e| e.seq > before && e.data["slot"] == "shop-worker-1").await;
+    assert_eq!(changed.data["changed"], json!(["model", "commands"]));
+    assert_eq!(changed.data["instance"], set[0].data["instance"]);
+}
+
+#[tokio::test]
+async fn a_start_repairs_program_settings_once_even_if_the_adapter_changed() {
+    let mut rig = factory(json!({"count":2,"steps":"on","model":"small","commands":["node --test"]})).await;
+    for name in ["shop-worker-1", "shop-worker-2"] {
+        rig.send(
+            "/api/agents",
+            json!({"name":name,"adapter":"loose","commands":[],"model":"other","steps":false}),
+        )
+        .await;
+    }
+    for count in [2, 0] {
+        let before = rig.mark();
+        rig.restart().await;
+        both(&rig, "adapter", &json!("holder")).await;
+        both(&rig, "commands", &json!(["node --test"])).await;
+        both(&rig, "steps", &json!(true)).await;
+        both(&rig, "model", &json!("small")).await;
+        let set = rig
+            .said(journal::EventQuery {
+                topics: "agent.slot.set_again".into(),
+                after: before,
+                ..Default::default()
+            })
+            .await;
+        assert_eq!(set.len(), count, "{set:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_row_whose_package_cannot_take_commands_says_so_in_the_answer() {
+    let rig = factory(json!({"count":2,"adapter":"loose"})).await;
+    let id = crate::fleets::row(&rig, "agents", "worker").await;
+    let (status, answer) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{id}"),
+            Some(&rig.token),
+            Some(json!({"fields":{"commands":["node --test"]}})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(
+        answer["untaken"].as_str().is_some_and(|why| why.contains("commands") && why.contains("adapter")),
+        "{answer}"
+    );
+}
+
+#[tokio::test]
+async fn a_program_edit_leaves_the_turn_in_hand_alone() {
+    let rig = factory(json!({"count":2,"commands":["make"]})).await;
+    let mut began = crate::Listening::at(&rig.dir.join("began"));
+    let hold = crate::fleets::hold(&rig.dir);
+    let id = add(&rig, "In hand", &[]).await;
+    let before = rig.mark();
+    move_card(&rig, &id, "ready", None).await;
+    crate::soon("worker to start", async {
+        assert_eq!(began.next_line().await.unwrap().as_deref(), Some("started"));
+    })
+    .await;
+    change(&rig, "agents", "worker", json!({"commands":["node --test"]})).await;
+    both(&rig, "commands", &json!(["node --test"])).await;
+    crate::let_go("worker to be waiting", &hold).await;
+    moved(&rig, &id, "review", before).await;
+    let started = std::fs::read_to_string(rig.dir.join("started")).unwrap();
+    assert_eq!(started.lines().collect::<Vec<_>>(), ["as edit", "may run make"]);
+    assert_eq!(worked(&rig, "After the change").await, ["as edit", "may run node --test"]);
 }

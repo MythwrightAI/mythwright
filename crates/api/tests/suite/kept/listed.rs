@@ -258,6 +258,13 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          wait runs out, the id of the row still waited for and who had not taken it",
     ),
     (
+        "crates/api/src/taken.rs",
+        "let arranged = journal.read(query).await.is_ok_and(|events| {",
+        1,
+        "After a row of `agents` changes, the node compares the project and row change number in `fleet.arranged` \
+         to decide whether to check the slots or warn the writer. No event or field from it is handed on.",
+    ),
+    (
         "crates/talk/src/followers.rs",
         "let mut heard = journal.follow_every(from, HEARD);",
         1,

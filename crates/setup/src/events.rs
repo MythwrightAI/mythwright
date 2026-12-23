@@ -39,11 +39,12 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who asked, as an actor: the step is theirs"),
         EventSpec::new(
             "agent.slot.set_again",
-            "As the daemon started, an agent's slot said otherwise of what its program may do than the instance that brings it up was applied with, and that instance was applied again as it is, so that its turns are started as it says.",
+            "At startup or after a fleet row changed, the factory reapplied the agent’s settings because its slot differed.",
         )
         .field("slot", String, "the agent's name")
         .field("instance", String, "the instance that brings it up, applied again")
-        .field("differed", List, "what the slot said otherwise: `permission`, `wall`, `reads`, `changes`, `git`, `outlives`, `web`")
+        .field("differed", List, "the program settings that differed, by name")
+        .maybe("row", String, "the fleet row whose change set the agent back to its settings")
         .maybe("project", String, "the project its agent is in, where it is in one")
         .maybe("run", String, "how the run that set it again ended")
         .maybe("error", String, "why it could not be applied again, where it could not; the slot is as it was"),

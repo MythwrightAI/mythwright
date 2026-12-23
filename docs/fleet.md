@@ -81,6 +81,14 @@ A row of **`agents`** is so many agents of one role:
 | `on_stop` | what stopping one does to what waits for it: `fail`, `keep` or `hand_on` |
 | `activates` | the blueprints each activates beyond the usual, by name; `usual` for those that ship for every agent, `none` for nothing |
 
+Changing a program setting applies it to every agent of the row from
+its next turn. A turn already running keeps its settings. Editing the
+row also resets program settings changed by hand on individual agents.
+
+If the fleet cannot apply the change, `mw record set` says so.
+Check the project channel for the reason and correct the row.
+For example, only a package that accepts a command list can use `commands`.
+
 What some of those cells mean in full:
 
 - **`permission`.** `full` means running commands as whoever runs the

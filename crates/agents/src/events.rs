@@ -22,6 +22,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")
             .maybe("wall", Bool, "whether its program works behind a wall")
+            .maybe("changed", List, "which program settings changed, by name")
+            .maybe("instance", String, "the instance that set the slot, where a blueprint did")
             .maybe("model", String, "the model its program says it runs on")
             .maybe("hears", List, "of an external agent, the kinds of line of its inbox it is now delivered; none is every kind")
             .maybe("program", String, "of an external agent, the program it works with, as a word the person gave or it said as it joined; empty for none known")

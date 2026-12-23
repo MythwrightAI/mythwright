@@ -68,7 +68,11 @@ async fn taken(app: &App, project: &str, before: u64) -> Option<String> {
                 continue;
             }
             tokio::select! {
-                () = app.engine.handled(&journal, &event) => {}
+                warning = handled(app, &journal, &event) => {
+                    if warning.is_some() {
+                        return warning;
+                    }
+                }
                 () = &mut over => return Some(untaken(app, &journal, &event)),
             }
         }
@@ -103,4 +107,33 @@ fn untaken(app: &App, journal: &Journal, event: &Event) -> String {
         WITHIN.as_secs(),
         brand::CLI,
     )
+}
+
+/// A handler can finish by reporting a refusal in the project channel.
+/// The writer needs that distinction too, before sending the next turn.
+async fn handled(app: &App, journal: &Journal, event: &Event) -> Option<String> {
+    app.engine.handled(journal, event).await;
+    if event.topic != "record.updated" || event.data["collection"] != "agents" {
+        return None;
+    }
+    let project = event.data["project"].as_str()?;
+    let id = event.data["id"].as_str()?;
+    let query =
+        EventQuery { after: event.seq, topics: "fleet.arranged".into(), limit: 100, ..Default::default() };
+    let arranged = journal.read(query).await.is_ok_and(|events| {
+        events.iter().any(|one| {
+            one.data["project"] == project
+                && one.data["asked"]
+                    .as_str()
+                    .and_then(|asked| asked.strip_prefix("row "))
+                    .and_then(|seq| seq.parse::<u64>().ok())
+                    .is_some_and(|seq| seq >= event.seq)
+        })
+    });
+    if arranged && setup::followed::written(&app.engine, &app.agents, &app.journal, project, id).await {
+        return None;
+    }
+    Some(format!(
+        "{id} was written, but the fleet could not confirm the change for all its agents. Check the fleet channel for the reason, correct the row and save it again. For commands, choose an adapter that accepts a command list."
+    ))
 }

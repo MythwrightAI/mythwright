@@ -41,7 +41,7 @@ impl Agents {
     /// Creates a slot, or brings an existing one in line with `spec`, and
     /// issues it a fresh credential.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {
-        self.brought(spec, by, false, None).await
+        self.brought(spec, by, false, None, None).await
     }
 
     /// Changes what an agent that is there holds, and nothing else of it:
@@ -53,7 +53,7 @@ impl Agents {
     /// it has in hand as in its next.
     pub async fn give(&self, name: &str, scopes: Vec<String>, by: &Principal) -> Result<Slot> {
         let spec = SlotSpec { name: name.to_string(), scopes: Some(scopes), ..SlotSpec::default() };
-        self.brought(spec, by, true, None).await
+        self.brought(spec, by, true, None, None).await
     }
 
     /// Whether `spec` could be brought about by `by` as things stand,
@@ -104,6 +104,7 @@ impl Agents {
         by: &Principal,
         standing: bool,
         entering: Option<environments::rules::Entering<'_>>,
+        instance: Option<&str>,
     ) -> Result<Slot> {
         let Said { slot, existing, into, channel, turn } = match self.said(spec, by, standing, true).await? {
             Ready::Slot(said) => *said,
@@ -144,6 +145,12 @@ impl Agents {
             json!({ "slot": name, "adapter": slot.adapter, "project": slot.project, "wall": slot.wall });
         if !slot.role.is_empty() {
             data["role"] = json!(slot.role);
+        }
+        if let Some(old) = existing {
+            data["changed"] = json!(Self::program_changes(&old, &slot));
+            if let Some(instance) = instance {
+                data["instance"] = json!(instance);
+            }
         }
         let _ = self.inner.journal.emit(topic, Source::actor(by.actor()), data).await;
         Ok(slot)
@@ -495,5 +502,27 @@ impl Agents {
         // And what a stop does to its program from now: a turn in hand too.
         self.inner.outliving.is(&name, outlives);
         Ok(())
+    }
+}
+
+impl Agents {
+    /// The program settings changed by an update. History names the fields without disclosing their values.
+    pub fn program_changes(slot: &Slot, would: &Slot) -> Vec<&'static str> {
+        [
+            ("adapter", slot.adapter != would.adapter),
+            ("model", slot.model != would.model),
+            ("steps", slot.steps != would.steps),
+            ("permission", slot.permission_mode != would.permission_mode),
+            ("wall", slot.wall != would.wall),
+            ("reads", slot.reads != would.reads),
+            ("changes", slot.changes != would.changes),
+            ("git", slot.git != would.git),
+            ("outlives", slot.outlives != would.outlives),
+            ("web", slot.web != would.web),
+            ("commands", slot.commands != would.commands),
+        ]
+        .into_iter()
+        .filter_map(|(name, differs)| differs.then_some(name))
+        .collect()
     }
 }

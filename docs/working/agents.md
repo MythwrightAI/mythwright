@@ -48,7 +48,10 @@ the stand-in program (`crates/hosting/standin`).
   make of the slot (`Agents::would_be`) with the slot, and applies the
   instance again where they differ (`setup::followed`,
   `agent.slot.set_again`). An agent two such instances hold is left as it
-  is. Test: the API suite's `permitted.rs`.
+  is. After an edit to a fleet row, the API checks the agents of that
+  row the same way, even if their individual settings were unchanged.
+  The write reports `untaken` if the fleet could not apply the edit.
+  Tests are in the API suite's `permitted.rs`, `unasked.rs` and `upgraded.rs`.
 - An agent's name is unique in the whole factory (`slots.name`), so the fleet
   names each after its project and row (`shop-worker-1`), and work asked of a
   role never goes to another project's agent (`Agents::available_apart`).

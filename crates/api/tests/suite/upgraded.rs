@@ -89,9 +89,14 @@ async fn census(rig: &Rig) -> BTreeMap<String, usize> {
 /// A node started on the factory the program from before left, its
 /// agents on stand-ins that finish at once, signed in as its owner.
 async fn upgraded() -> Rig {
+    from_before(|_| {}).await
+}
+
+async fn from_before(change: impl FnOnce(&Path)) -> Rig {
     let finishes = |says: &[&str]| crate::standin::argv(says);
     let mut rig = Rig::with("api-upgraded", |config, dir| {
         laid(&config.data_dir, dir);
+        change(&config.data_dir);
         // The agents of the fleet were on these two stand-ins, which now
         // finish what they are asked at once.
         let work =
@@ -894,4 +899,70 @@ async fn a_council_left_on_the_version_before_blind_seats_asks_in_its_room_where
     .await;
     let said = asked("@review look at shop-12 again").await;
     assert!(said.iter().any(|one| one.ends_with("Each answers in a channel of its own.")), "{said:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_upgrade_restores_both_workers_program_settings_once() {
+    let mut rig = from_before(|data| {
+        let factory = rusqlite::Connection::open(data.join("journal.db")).unwrap();
+        let changed = factory
+            .execute(
+                "UPDATE slots SET model = 'overridden' WHERE name IN ('shop-worker-1', 'shop-worker-2')",
+                [],
+            )
+            .unwrap();
+        assert_eq!(changed, 2);
+    })
+    .await;
+    all_done(&rig).await;
+    for round in 0..2 {
+        let events = rig
+            .said(journal::EventQuery { topics: "agent.slot.set_again".into(), ..Default::default() })
+            .await;
+        for name in ["shop-worker-1", "shop-worker-2"] {
+            let slot = rig.node().app.agents.slot(name).await.unwrap();
+            assert_ne!(slot.model.as_deref(), Some("overridden"));
+            assert_eq!(
+                events.iter().filter(|event| event.data["slot"] == name && event.data["run"] == "ok").count(),
+                1,
+                "{events:?}"
+            );
+        }
+        if round == 0 {
+            rig.restart().await;
+        }
+    }
+}
+
+/// The older daemon kept the row, but neither the role nor its slots
+/// received the edit. Replaying only the saved agents would miss it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_upgrade_takes_a_program_edit_which_never_reached_the_role() {
+    let mut rig =
+        from_before(|data| {
+            let shop = rusqlite::Connection::open(data.join("journals/shop.db")).unwrap();
+            let changed = shop.execute(
+            "UPDATE records SET data = json_set(data, '$.model', 'from-row') WHERE id = 'shop-agents-2'",
+            [],
+        ).unwrap();
+            assert_eq!(changed, 1);
+        })
+        .await;
+    all_done(&rig).await;
+    for round in 0..2 {
+        if round == 1 {
+            rig.restart().await;
+        }
+        let updates =
+            rig.said(journal::EventQuery { topics: "agent.slot.updated".into(), ..Default::default() }).await;
+        for name in ["shop-worker-1", "shop-worker-2"] {
+            let slot = rig.node().app.agents.slot(name).await.unwrap();
+            assert_eq!(slot.model.as_deref(), Some("from-row"));
+            let changed = updates.iter().filter(|e| {
+                e.data["slot"] == name
+                    && e.data["changed"].as_array().is_some_and(|fields| fields.contains(&json!("model")))
+            });
+            assert_eq!(changed.count(), 1, "{updates:?}");
+        }
+    }
 }
