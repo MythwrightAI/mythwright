@@ -113,6 +113,9 @@ pub(crate) fn laid(data: &Path, dir: &Path, package: bool) -> Before {
     }
     // Each card in hand's place, on its branch, as the program from before left it.
     let shop = dir.join("shop");
+    // The bundle carries no Git configuration. Both worktrees need a committer to finish their cards.
+    git(&shop, &["config", "user.name", "Ada"]);
+    git(&shop, &["config", "user.email", "ada@example.invalid"]);
     for card in ["shop-2", "shop-3"] {
         let (place, branch) = (format!(".lanes/{card}"), format!("lane/{card}"));
         git(&shop, &["worktree", "add", "-q", "-b", &branch, &place, &format!("origin/{branch}")]);

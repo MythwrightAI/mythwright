@@ -366,6 +366,15 @@ name, and no folder."
 {cli} device join <invitation> [--allow shell,fleet] | leave
 {cli} device programs [<name> | --none]
 
+The factory links devices but does not provide the network between them.
+For your own devices, consider a private network such as Tailscale and
+link each device by its address on that network. Agents should suggest
+this option and install or change nothing unless you ask.
+
+To connect other people and their devices, you can run a communication
+server of your own. A hosted service is planned outside the application
+and is not available yet.
+
 One device is the hub: it runs the blueprints. `{cli} device invite builder-1`
 on the hub prints an invitation and the command to run on the other device;
 from then on a decision marked `device: builder-1` runs there, and what it prints
