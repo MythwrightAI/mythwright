@@ -230,3 +230,11 @@ pub fn sentence(whose: &str, past: Past, limit: Option<u64>) -> String {
         ),
     }
 }
+
+/// Linux accounts for a numeric control in whole pages. Only `max` means unlimited.
+pub fn verified_limit(wanted: Option<u64>, read: &str, page: u64) -> bool {
+    match wanted {
+        None => read.trim() == "max",
+        Some(bytes) => page != 0 && read.trim().parse::<u64>().is_ok_and(|got| got / page == bytes / page),
+    }
+}

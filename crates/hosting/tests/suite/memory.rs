@@ -151,3 +151,51 @@ async fn a_change_reaches_a_group_while_its_program_is_starting() {
     assert_eq!(fs::read_to_string(group.join("memory.max")).unwrap(), "268435456");
     drop(prepared);
 }
+
+#[tokio::test]
+async fn warnings_repeat_only_after_a_change_of_reason_or_recovery() {
+    let rig = Rig::new().await;
+    let memory = limits(&rig, controls).await;
+    memory.change(&json!({"on_failure":"warn"}), Source::actor("owner")).await.unwrap();
+    let control = rig.path("work/memory.max");
+    fs::remove_file(&control).unwrap();
+    launch(&rig, &memory).await.unwrap();
+    let first = rig.event("memory.unheld", |_| true).await;
+    launch(&rig, &memory).await.unwrap();
+    assert!(memory.standing().why.unwrap().contains("may run"));
+    fs::create_dir(&control).unwrap();
+    launch(&rig, &memory).await.unwrap();
+    let changed = rig.event("memory.unheld", |event| event.data["reason"] != first.data["reason"]).await;
+    assert_eq!(rig.events("memory.unheld").await.len(), 2);
+
+    fs::remove_dir(&control).unwrap();
+    fs::write(&control, "max").unwrap();
+    launch(&rig, &memory).await.unwrap();
+    assert_eq!(memory.standing().why, None);
+    assert_eq!(memory.standing().held.all, Some(1024 * 1024 * 1024));
+
+    fs::remove_file(&control).unwrap();
+    fs::create_dir(&control).unwrap();
+    launch(&rig, &memory).await.unwrap();
+    rig.event("memory.unheld", |event| event.seq > changed.seq).await;
+    assert_eq!(rig.events("memory.unheld").await.len(), 3);
+}
+
+#[tokio::test]
+async fn a_later_start_clears_a_failed_program_limit_only_when_the_program_limit_takes() {
+    let rig = Rig::new().await;
+    let memory = limits(&rig, |at| {
+        if at.parent().unwrap().join("ready").exists() { controls(at) } else { fs::create_dir(at) }
+    })
+    .await;
+    assert!(launch(&rig, &memory).await.is_err());
+    assert!(launch(&rig, &memory).await.is_err());
+    assert!(!rig.path("started").exists());
+    assert!(memory.standing().why.unwrap().contains("memory.max"));
+    fs::write(rig.path("work/ready"), "").unwrap();
+    launch(&rig, &memory).await.unwrap();
+    assert_eq!(memory.standing().why, None);
+    assert_eq!(memory.standing().held.each, Some(512 * 1024 * 1024));
+    rig.event("memory.unheld", |_| true).await;
+    assert_eq!(rig.events("memory.unheld").await.len(), 1);
+}

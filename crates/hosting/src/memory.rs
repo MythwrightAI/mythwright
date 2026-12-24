@@ -26,7 +26,7 @@
 //! ([`holds`]) for as long as the daemon lives, and whatever outlives the
 //! daemon, which the next one finds there and holds to the same limits.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
@@ -136,7 +136,7 @@ struct State {
     said: Said,
     /// Why nothing is held.
     why: Option<String>,
-    failure: Option<String>,
+    failures: BTreeSet<String>,
     unit: Option<Unit>,
     preparing: HashSet<PathBuf>,
     placed: HashMap<u32, Placed>,
@@ -227,11 +227,11 @@ impl Memory {
             all: state.said.all.said(),
             each: state.said.each.said(),
             on_failure: state.said.on_failure.said(),
-            held: if state.failure.is_some() { Held::default() } else { state.held() }.into(),
+            held: if state.failures.is_empty() { state.held() } else { Held::default() }.into(),
             usual: held(Said::default(), machine, outer).into(),
             machine,
             used: state.unit.as_ref().and_then(|unit| number(&unit.at.join("work/memory.current"))),
-            why: state.failure.clone().or_else(|| state.why.clone()),
+            why: state.failure().or_else(|| state.why.clone()),
             ended: state.ended.iter().rev().cloned().collect(),
         }
     }
@@ -310,7 +310,7 @@ impl Memory {
     /// where no limit is held.
     pub fn most(&self) -> Option<String> {
         let state = self.inner.lock().expect("memory lock");
-        if state.on.is_none() || state.why.is_some() || state.failure.is_some() {
+        if state.on.is_none() || state.why.is_some() || !state.failures.is_empty() {
             return None;
         }
         let held = state.held();
@@ -460,13 +460,18 @@ impl State {
     /// ending it gives nothing back: what is left then is in files kept in memory by what has ended, and the limit is
     /// what is used until they are gone.
     fn hold(&mut self) {
+        let mut failures = BTreeSet::new();
+        self.apply_limits(&mut failures);
+        self.report(failures);
+    }
+
+    fn apply_limits(&mut self, failures: &mut BTreeSet<String>) {
         let held = self.held();
         let Some(unit) = &self.unit else { return };
         let work = unit.at.join("work");
-        let mut failures = Vec::new();
         let mut apply = |at: &Path, bytes| {
             if let Err(why) = limit(at, bytes) {
-                failures.push(why);
+                failures.insert(why);
             }
         };
         let used = |at: &Path| number(&at.join("memory.current")).unwrap_or(0);
@@ -493,26 +498,31 @@ impl State {
         for at in &self.preparing {
             apply(at, held.each);
         }
-        self.failure = None;
-        for why in failures {
-            self.failed(why);
-        }
     }
 
-    fn failed(&mut self, reason: String) {
-        let Some(on) = &self.on else { return };
-        let journal = on.journal.clone();
-        let policy = self.said.on_failure;
-        let effect = match policy {
+    fn failure(&self) -> Option<String> {
+        let reason = self.failures.first()?;
+        let effect = match self.said.on_failure {
             OnFailure::Refuse => "New work is refused",
             OnFailure::Warn => "Work may run without a verified limit",
         };
-        self.failure = Some(format!("The memory limit could not be verified because {reason}. {effect}."));
-        journal.measure("memory.unheld", &[("on_failure", policy.said())], 1.0, false);
-        tokio::spawn(async move {
-            let data = json!({"reason": reason, "on_failure": policy.said()});
-            let _ = journal.emit("memory.unheld", Source::actor("system"), data).await;
-        });
+        Some(format!("The memory limit could not be verified because {reason}. {effect}."))
+    }
+
+    // Compare complete attempts. A successful retry of the shared limit
+    // alone says nothing about whether the new program's limit recovered.
+    fn report(&mut self, failures: BTreeSet<String>) {
+        let Some(on) = &self.on else { return };
+        let policy = self.said.on_failure.said();
+        for reason in failures.difference(&self.failures) {
+            let journal = on.journal.clone();
+            journal.measure("memory.unheld", &[("on_failure", policy)], 1.0, false);
+            let data = json!({"reason": reason, "on_failure": policy});
+            tokio::spawn(async move {
+                let _ = journal.emit("memory.unheld", Source::actor("system"), data).await;
+            });
+        }
+        self.failures = failures;
     }
 
     fn prepare(&mut self, wrapper: Option<u32>) -> std::result::Result<Option<Group>, String> {
@@ -522,40 +532,46 @@ impl State {
         let (root, make) = (unit.at.clone(), unit.make);
         let work = root.join("work");
         let held = self.held();
-        if first || self.failure.is_some() {
-            self.hold();
+        let mut failures = BTreeSet::new();
+        if first || !self.failures.is_empty() {
+            self.apply_limits(&mut failures);
         } else if let Some(all) = held.all {
             // Reapply the requested ceiling as memory is released.
             let now = number(&work.join("memory.current")).unwrap_or(0);
             if let Err(why) = limit(&work, Some(all.max(now))) {
-                self.failed(why);
+                failures.insert(why);
             }
         }
-        self.allowed()?;
+        if !failures.is_empty() && self.said.on_failure == OnFailure::Refuse {
+            self.report(failures);
+            return Err(self.failure().expect("failed shared limit"));
+        }
         let name = match wrapper {
             Some(pid) => format!("p{pid}-{}", crate::proc::identity(pid).unwrap_or(0)),
             None => kernel::id::new("start", on.journal.now_ms()),
         };
         let at = work.join(&name);
         if let Err(err) = make(&at) {
-            self.failed(format!("the program's group could not be made ({err})"));
+            failures.insert(format!("the program's group could not be made ({err})"));
+            self.report(failures);
             self.allowed()?;
             return Ok(None);
         }
         let group = Group { root, name, at };
         if let Err(why) = limit(&group.at, held.each) {
-            self.failed(why);
-            if let Err(why) = self.allowed() {
-                let _ = fs::remove_dir(&group.at);
-                return Err(why);
-            }
+            failures.insert(why);
+        }
+        self.report(failures);
+        if let Err(why) = self.allowed() {
+            let _ = fs::remove_dir(&group.at);
+            return Err(why);
         }
         Ok(Some(group))
     }
 
     fn allowed(&self) -> std::result::Result<(), String> {
-        match (&self.failure, self.said.on_failure) {
-            (Some(why), OnFailure::Refuse) => Err(why.clone()),
+        match (self.failure(), self.said.on_failure) {
+            (Some(why), OnFailure::Refuse) => Err(why),
             _ => Ok(()),
         }
     }
@@ -795,7 +811,12 @@ impl Prepared {
 
 fn limit(at: &Path, bytes: Option<u64>) -> std::result::Result<(), String> {
     use std::io::Write;
-    let apply = |file: &str, wanted: &str| {
+    #[cfg(target_os = "linux")]
+    let page = rustix::param::page_size() as u64;
+    #[cfg(not(target_os = "linux"))]
+    let page = 1;
+    let apply = |file: &str, amount: Option<u64>| {
+        let wanted = amount.map_or_else(|| "max".into(), |n| n.to_string());
         let path = at.join(file);
         // Never create a missing controller. Only swap may be absent.
         let mut control = match fs::OpenOptions::new().write(true).truncate(true).open(&path) {
@@ -809,14 +830,14 @@ fn limit(at: &Path, bytes: Option<u64>) -> std::result::Result<(), String> {
             .map_err(|err| format!("{file} could not be set to {wanted} ({err})"))?;
         let read =
             fs::read_to_string(path).map_err(|err| format!("{file} could not be read back ({err})"))?;
-        if read.trim() != wanted {
+        if !kernel::memory::verified_limit(amount, &read, page) {
             return Err(format!("{file} read back as `{}` after writing `{wanted}`", read.trim()));
         }
         Ok(())
     };
     // Apply the memory ceiling even when swap failed.
-    let swap = apply("memory.swap.max", if bytes.is_some() { "0" } else { "max" });
-    let memory = apply("memory.max", &bytes.map_or_else(|| "max".into(), |n| n.to_string()));
+    let swap = apply("memory.swap.max", bytes.map(|_| 0));
+    let memory = apply("memory.max", bytes);
     match (swap, memory) {
         (Err(a), Err(b)) => Err(format!("{a} and {b}")),
         (a, b) => a.and(b),

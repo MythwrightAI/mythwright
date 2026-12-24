@@ -5,7 +5,7 @@
 //! which finds what outlived the daemon where it was held.
 //!
 //! Linux's alone, where limits are held. Where the service manager of whoever runs the tests hands no memory over, the
-//! factory says so, which is all that is asked of it there.
+//! factory says so before and after one ordinary turn. Only a verified group is asked to exhaust its memory.
 #![cfg(target_os = "linux")]
 
 use std::io::Write;
@@ -77,16 +77,16 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
     assert!(said.contains("refuse new work"), "{said}");
     assert!(run(&["memory", "on-failure", "warn"]).await.contains("warn and run"));
     assert!(run(&["memory", "on-failure", "refuse"]).await.contains("refuse new work"));
-    if said.contains("No limit on memory is held") {
+    let supported = !said.contains("No limit on memory is held");
+    if supported {
+        assert!(said.contains("the usual on this machine"), "{said}");
+        run(&["memory", "each", "256MB"]).await;
+        let said = run(&["memory", "all", "1", "GB"]).await;
+        assert!(said.contains("Everything the factory starts: 1 GB."), "{said}");
+        assert!(said.contains("256 MB"), "{said}");
+    } else {
         assert!(said.contains("may use all of the machine's memory"), "{said}");
-        eprintln!("skipped: {said}");
-        return;
     }
-    assert!(said.contains("the usual on this machine"), "{said}");
-    run(&["memory", "each", "256MB"]).await;
-    let said = run(&["memory", "all", "1", "GB"]).await;
-    assert!(said.contains("Everything the factory starts: 1 GB."), "{said}");
-    assert!(said.contains("256 MB"), "{said}");
 
     run(&["project", "create", "--bare", "Shop"]).await;
     for agent in ["greedy", "middling", "steady"] {
@@ -120,8 +120,32 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
         })
         .await
     };
+    eprintln!("memory before the turn\n{}", run(&["memory"]).await);
     run(&["post", "steady", "steady: begin"]).await;
     let steady = number("steady").await;
+    let started = run(&["events", "--topics", "agent.turn.started", "--limit", "1"]).await;
+    eprintln!("turn started\n{started}");
+    assert!(started.contains("steady"), "{started}");
+    let after = run(&["memory"]).await;
+    eprintln!("memory after the turn started\n{after}");
+    if !supported {
+        assert!(after.contains("No limit on memory is held"), "{after}");
+        go.write_all(b"go\n").unwrap();
+        until("the steady one's answer", &daemon, &["read", "steady"], |said| {
+            said.contains("steady is done")
+        })
+        .await;
+        daemon.stop().await;
+        eprintln!("skipped enforcement checks because this host has no delegated memory controller");
+        return;
+    }
+    assert!(after.contains("In use now") && after.contains("256 MB"), "{after}");
+    let membership = std::fs::read_to_string(format!("/proc/{steady}/cgroup")).unwrap();
+    let group = membership.lines().find_map(|line| line.strip_prefix("0::/")).unwrap();
+    let file = Path::new("/sys/fs/cgroup").join(group).join("memory.max");
+    let ceiling = std::fs::read_to_string(&file).unwrap();
+    eprintln!("{} = {}", file.display(), ceiling.trim());
+    assert_eq!(ceiling.trim(), "268435456");
 
     // One that takes memory without end is ended at what each thing may use, and it says why where it was asked.
     run(&["post", "greedy", "greedy: take it all"]).await;

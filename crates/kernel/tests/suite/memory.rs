@@ -108,3 +108,18 @@ fn a_missing_policy_refuses_and_a_warning_must_be_asked_for() {
     let warn = old.changed(&json!({"on_failure":"warn"})).unwrap();
     assert_eq!(Said::read(&warn.kept()).on_failure.said(), "warn");
 }
+
+#[test]
+fn numeric_limits_compare_whole_pages_and_only_max_is_unlimited() {
+    use kernel::memory::verified_limit;
+    for page in [4096, 65536] {
+        let bytes = 2 * page - 1;
+        assert!(verified_limit(Some(bytes), &format!("{page}\n"), page));
+        assert!(!verified_limit(Some(bytes), &(2 * page).to_string(), page));
+        assert!(!verified_limit(Some(bytes), "0", page));
+        assert!(!verified_limit(Some(bytes), "max", page));
+        assert!(!verified_limit(Some(0), "", page));
+        assert!(!verified_limit(None, "0", page));
+        assert!(verified_limit(None, "max\n", page));
+    }
+}
