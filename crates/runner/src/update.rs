@@ -683,7 +683,7 @@ impl Engine {
         let shape = live.shape();
         let labels = row.labels.clone();
         let mut turn = Turn { live, loaded: false, applying };
-        let how = How { force: true, asker: Asker::Person, step: None, held: false };
+        let how = How { force: true, asker: Asker::Person, handover: true, step: None, held: false };
         Ok(engine.reapply(&mut turn, row, shape, definition, labels, how).await?.run)
     }
 }
