@@ -1415,7 +1415,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   of memory, and no switch turned them off). What the daemon tells somebody by itself, with no
   blueprint behind it, names its kind of notice (`talk::telling::Telling::kind`): one with no event
   (`notices::OWN`: `memory.ended`, `conductor.failed`, `process.failed`, `runs.deleting`,
-  `runs.deleted`, `runs.packed`, `workspace.offered`, `blueprint.refused`, `agents.waiting`), or
+  `runs.deleted`, `runs.packed`, `workspace.offered`, `blueprint.refused`, `agents.waiting`, `fleet.mended`), or
   `parts.waiting` and `parts.refused` for the line the owner is told beside those notices.
 - In the write that tells (`Channels::tell`), nobody who chose to be told none of that kind is told
   it, and nobody while the kind is off but whoever turned it on (`notices::chosen`). A telling that

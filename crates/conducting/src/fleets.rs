@@ -179,9 +179,7 @@ impl Conducting {
             parts: Vec::new(),
             agent: String::new(),
             notice: None,
-            // Told as the card was written, before the daemon's own lines named their kind; giving it one of its own is
-            // left to a card of its own, since a new kind is a choice people make whether to be told.
-            kind: String::new(),
+            kind: "fleet.mended".into(),
         };
         self.channels.tell(&Principal::system(), telling).await?;
         Ok(())

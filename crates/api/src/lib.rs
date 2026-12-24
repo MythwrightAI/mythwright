@@ -27,6 +27,7 @@ mod moving;
 pub mod opened;
 mod removed;
 mod routes;
+mod runners;
 mod state;
 mod taken;
 mod through;
@@ -381,20 +382,7 @@ impl Node {
         sources::register(&mut registry, &studio, (&hosting, journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());
         // A page's blocks of code, run while a package that says runners is installed.
-        let installed = agents.clone();
-        let finder: ran::Finder = Arc::new(move |project| {
-            let mut off = None;
-            for ext in installed.extensions() {
-                let Some(runners) = &ext.runs else { continue };
-                match installed.check_extension(&ext.name, "runners", project) {
-                    Ok(()) => {
-                        return Ok(Some(ran::Runs { package: ext.name.clone(), runners: runners.clone() }));
-                    }
-                    Err(err) => off = Some(Error::not_found(err.message)),
-                }
-            }
-            off.map_or(Ok(None), Err)
-        });
+        let finder = runners::finder(agents.clone());
         let scratch = data.join("run").join("code");
         let ran =
             ran::Ran::open(journal.clone(), studio.clone(), hosting.clone(), finder, scratch, data.clone())

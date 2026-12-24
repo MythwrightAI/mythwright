@@ -104,6 +104,7 @@ What the factory tells by itself, on unless you say otherwise:
   workspace.offered the factory's own workspace is offered    to the owner, once
   blueprint.refused a project's own blueprint did not load    to whoever its files are loaded as
   agents.waiting    agents answering each other wait          to the person last talking there
+  fleet.mended      a fleet that lost a part was set up again to whoever applied it, else the owner
 
 Each of those is told to somebody else in their place with `inbox kind
 <kind> --whom agent:<name>` (or `user:<id>`, several with commas): the

@@ -45,6 +45,7 @@ const TELLS: &[(&str, usize, Switch)] = &[
     ("crates/shaped/src/offered.rs", 1, Kinds(&["workspace.offered"])),
     ("crates/served/src/filed.rs", 1, Kinds(&["blueprint.refused"])),
     ("crates/agents/src/discussing.rs", 1, Kinds(&["agents.waiting"])),
+    ("crates/conducting/src/fleets.rs", 1, Kinds(&["fleet.mended"])),
     (
         "crates/talk/src/telling.rs",
         1,
@@ -127,6 +128,11 @@ const TELLS: &[(&str, usize, Switch)] = &[
         "crates/talk/src/decided.rs",
         1,
         Theirs("somebody answered a question of a message its owner asked, was asked or spoke on"),
+    ),
+    (
+        "crates/studio/src/board/decided.rs",
+        1,
+        Theirs("somebody answered a question of a card its owner made (the kind `decided`)"),
     ),
     (
         "crates/topics/src/decided.rs",
