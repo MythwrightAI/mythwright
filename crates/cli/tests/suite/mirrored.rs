@@ -79,3 +79,24 @@ async fn every_settings_file_is_shown_exported_applied_and_listed_in_help() {
         settings::file::KINDS.iter().map(|kind| settings::file::path_of(kind, "<project>")).collect();
     assert_eq!(paths, expected);
 }
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn one_command_enables_the_watcher_and_the_same_row_switches_it_off() {
+    let daemon = crate::daemon::Daemon::start_told("serve", None, None, &["--workspace", "on"]).await;
+    let app = kernel::text::slug(brand::DISPLAY);
+    let list = ["record", "list", &app, "reminders", "--json"];
+    let before = daemon.run(&list).await.ok();
+    assert!(!before.contains("watcher"), "{before}");
+    daemon.run(&["record", "add", &app, "reminders", "title=Watcher", "find=watcher", "on=true"]).await.ok();
+    let after: serde_json::Value = serde_json::from_str(&daemon.run(&list).await.ok()).unwrap();
+    let switch =
+        after["records"].as_array().unwrap().iter().find(|row| row["data"]["find"] == "watcher").unwrap();
+    assert_eq!(switch["data"]["on"], true);
+    let id = switch["id"].as_str().unwrap();
+    daemon.run(&["record", "set", id, "on=false"]).await.ok();
+    let off: serde_json::Value = serde_json::from_str(&daemon.run(&list).await.ok()).unwrap();
+    assert!(
+        off["records"].as_array().unwrap().iter().any(|row| row["id"] == id && row["data"]["on"] == false)
+    );
+}

@@ -513,6 +513,8 @@ rows and nothing else. Use the folder name for <kind>, except for
 
   {folder}/keep-moving/<project>.toml reminders, read by the factory from
                                       its application project
+                                      Off by default. To allow paid turns, run
+                                      {cli} record add <application> reminders title=Watcher find=watcher on=true
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
                                       reports where not its own
   {folder}/boards/<project>.toml      the board's columns and their colours

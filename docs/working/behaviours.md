@@ -4240,11 +4240,26 @@ Each may be answered otherwise later:
 
 ## Keeping work moving (`std/keep-moving`)
 
-The factory applies the watcher under its conductor when the application project is present.
+The watcher is off by default. Enabling it can spend paid agent usage.
+Replace `<application>` with the application project ID and run this once:
+
+```sh
+mw record add <application> reminders title=Watcher find=watcher on=true
+```
+
+Keep the returned record ID. Use `mw record set <id> on=false` to stop wakes and
+`mw record set <id> on=true` to resume. The watcher needs exactly one `find=watcher`
+row with its switch on. Missing or duplicate switches leave it off.
+
+The factory conductor keeps the timer running even while off, checking every 15 minutes.
+The next round takes up the switch. While off, the watcher skips mentions, sends no
+requests or notices and returns no cards. Existing cards retain their age.
+Each queued turn or delivered outside request sends the factory owner a `wake` inbox
+line naming the agent and the work. Escalations remain separate.
 Its `reminders` table is mirrored by the `keep-moving` settings file. Change a row there or in
 the table and the next round reads it. The words live in `prompts/keep-moving.md`.
 
-Each enabled row (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
+Each enabled work rule (`on`) names a column or `mention` in `find`. Set `ask` to `assignee`, `named`,
 a project role or an explicit `agent:name`. The prompt uses `work` for what is asked.
 The first ask waits `minutes` (60), the next waits `every` (15). After `asks` (two), the next
 round returns a stalled Doing card or tells `tell` once.
@@ -4253,4 +4268,4 @@ The default recipient is the project's creator where that was a person, otherwis
 An outside agent receives its request in its inbox. If the assignee of a Doing card has no inbox
 access, the watcher records the attempt as `undelivered`. It counts toward the limit for returning
 the card to Ready. Read `stalls` by agent and place for each attempt and its outcome.
-Decision 0056 describes the grant and its limits.
+Decision 0058 describes the grant and its limits.

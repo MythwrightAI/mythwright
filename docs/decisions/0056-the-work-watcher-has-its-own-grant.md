@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+superseded by [0058](0058-the-work-watcher-has-its-own-grant.md)
 
 ## Date
 

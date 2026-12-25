@@ -193,6 +193,7 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/told", "6"),
     ("std/told", "7"),
     ("std/keep-moving", "1"),
+    ("std/keep-moving", "2"),
     ("std/docs", "2"),
     ("std/proposal", "6"),
     ("std/proposal-round", "8"),

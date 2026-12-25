@@ -1,7 +1,7 @@
 // The grant bounds each effect. The rows decide which visits and names
 // matter, how long to wait, and which agent owes the next step.
 var meta = {
-  name: "std/keep-moving", version: "2",
+  name: "std/keep-moving", version: "4",
   description: "Asks agents about unattended work and returns or reports what still waits.",
   one_at_a_time: true,
   hears: [{ name: "due", on: "later.over", scope: "own" }],
@@ -73,11 +73,18 @@ function choose(rule, item, slots, previous) {
 }
 
 function plan(data, old) {
+  // Existing factories have enabled rules, but have never opted into paid turns.
+  var switches = data.rules.filter(function (r) { return r.find === "watcher"; });
+  if (switches.length !== 1 || switches[0].on !== true) {
+    return { jobs: [], interval: 15, state: {
+      pending: [], names: {}, activity: {}, open: {}, cursor: data.cursor
+    } };
+  }
   var seen = observe(old, data), open = {}, jobs = [], activity = {};
   var items = data.cards.concat(Object.keys(seen.names).map(function (k) { return seen.names[k]; }));
   var interval = 0;
   data.rules.forEach(function (r) {
-    if (!r.on) return;
+    if (!r.on || r.find === "watcher") return;
     var every = Math.max(1, Math.floor(r.every || 15));
     interval = interval ? Math.min(interval, every) : every;
     items.forEach(function (item) {
@@ -116,7 +123,7 @@ function plan(data, old) {
         moved: action === "returned" ? data.now : 0
       };
       if (action !== "returned") next.lastRow = fields;
-      jobs.push({ key: key, effect: effect, next: next, fields: fields,
+      jobs.push({ key: key, effect: effect, next: next, fields: fields, once: once,
         outsideDoing: ask && slot.outside && item.status === "doing" });
     });
   });
@@ -167,6 +174,15 @@ function next(view) {
       if (!job.outsideDoing) return;
       job.fields.action = "undelivered";
     }
+    if (job.fields.action === "asked" && done.read.output.owner) {
+      var wake = "wake-" + i;
+      steps.push(step(wake, "inbox.tell", {
+        to: [done.read.output.owner], why: "wake", about: job.fields.place,
+        once: "wake " + job.once + "/" + job.fields.at,
+        says: "Keep-moving asked " + job.fields.agent + " about " + job.fields.place + "."
+      }, true));
+      if (!done[wake] || done[wake].status === "in hand") waiting = true;
+    }
     steps.push(step("log-" + i, "activity.append", { fields: job.fields }));
     if (!done["log-" + i] || done["log-" + i].status !== "ended") waiting = true;
     result.state.open[job.key] = job.next;
@@ -199,7 +215,7 @@ function examples() {
     var id = kind === "mention" ? "channel:shop m1" : card.id;
     var key = JSON.stringify([kind, id, kind === "mention" ? 0 : 1, "agent:ann"]);
     var events = [{ topic: "agent.named", slot: "ann", place: "channel:shop", at: "m1", project: "shop", ts: 0 }];
-    ["first ask", "second ask", "return or tell", "already handled", "busy", "off", "too soon"].forEach(function (what, i) {
+    ["first ask", "second ask", "return or tell", "already handled", "busy", "off", "too soon", "no opt-in", "watcher off"].forEach(function (what, i) {
       var prior = {}, answer = [read, timer(15, 1)];
       if (i === 1 || i === 2 || i === 3 || i === 6) prior[key] = {
         since: 0, count: i === 1 || i === 6 ? 1 : 2, last: i === 1 || i === 6 ? 3600000 : 4500000, ended: i === 3
@@ -208,8 +224,10 @@ function examples() {
         now: i === 6 ? 4499999 : 3600000 + i * 900000, prompt: "{where}", owner: "user:a", owners: {}, cursor: {},
         slots: [{ name: "ann", role: role, project: "shop", busy: i === 4 }],
         cards: kind === "mention" ? [] : [card], events: kind === "mention" ? events : [],
-        rules: [{ title: kind, find: kind, ask: ask, on: i !== 5 }]
+        rules: [{ find: "watcher", on: true }, { title: kind, find: kind, ask: ask, on: i !== 5 }]
       };
+      if (i === 7) data.rules.shift();
+      if (i === 8) data.rules[0].on = false;
       if (i < 2) answer.push(step("act-0", "turn.queue", { agent: "ann", thread: id, prompt: id }, true));
       else if (i === 2 && kind === "doing") {
         answer.push(step("act-0", "board.return", { id: id, moves: 1, agent: "ann" }, true));
@@ -226,7 +244,8 @@ function examples() {
   var answered = { topic: "agent.turn.finished", turn: "t1", ok: true };
   cases.push({ name: "an answered mention is cleared before asking", view: { done: [
     { key: "read", do: "activity.read", status: "ended", output: { now: 3600000, cards: [],
-      events: [named, answered], slots: [{ name: "ann" }], rules: [{ find: "mention", ask: "named", on: true }] } }
+      events: [named, answered], slots: [{ name: "ann" }], rules: [{ find: "watcher", on: true },
+        { find: "mention", ask: "named", on: true }] } }
   ] }, answer: { do: [read, timer(15, 1)] } });
   return cases;
 }

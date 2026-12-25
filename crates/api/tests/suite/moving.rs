@@ -38,7 +38,7 @@ async fn factory() -> (Rig, ManualClock, String) {
 
 async fn finished(rig: &Rig, after: u64) {
     let run =
-        rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@2").await;
+        rig.event("run.finished", move |e| e.seq > after && e.data["blueprint"] == "std/keep-moving@4").await;
     assert_eq!(
         run.data["status"],
         "ok",
@@ -56,6 +56,14 @@ async fn tick(rig: &Rig, clock: &ManualClock) {
 
 async fn rows(rig: &Rig, app: &str, table: &str) -> Vec<Value> {
     rig.read(&format!("/api/collections/{app}/{table}/records")).await["records"].as_array().unwrap().clone()
+}
+
+async fn enable(rig: &Rig, app: &str) {
+    rig.send(
+        &format!("/api/collections/{app}/reminders/records"),
+        json!({"fields":{"title":"Watcher","find":"watcher","on":true}}),
+    )
+    .await;
 }
 
 async fn patch(rig: &Rig, path: &str, body: Value) {
@@ -90,10 +98,17 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
     let card = fleets::detailed(&rig, "A shelf").await;
     patch(&rig, &format!("/api/board/items/{card}"), json!({"assignee":"agent:stalled"})).await;
     lanes::move_card(&rig, &card, "doing", None).await;
-    tick(&rig, &clock).await;
+    for _ in 0..4 {
+        tick(&rig, &clock).await;
+    }
     assert!(rows(&rig, &app, "stalls").await.is_empty());
     let rules = rows(&rig, &app, "reminders").await;
     let rule = rules.iter().find(|r| r["data"]["find"] == "doing").unwrap();
+    patch(&rig, &format!("/api/records/{}", rule["id"].as_str().unwrap()), json!({"fields":{"minutes":90}}))
+        .await;
+    enable(&rig, &app).await;
+    tick(&rig, &clock).await;
+    assert!(rows(&rig, &app, "stalls").await.is_empty());
     patch(&rig, &format!("/api/records/{}", rule["id"].as_str().unwrap()), json!({"fields":{"minutes":30}}))
         .await;
     for count in 1..=2 {
@@ -103,6 +118,9 @@ async fn the_next_round_reads_the_limit_and_returns_a_stalled_visit_to_the_pool(
         assert_eq!(log.len(), count, "{log:?}");
         rig.event("agent.turn.finished", move |e| e.seq > mark && e.data["slot"] == "stalled").await;
         assert!(log.iter().all(|r| r["data"]["action"] == "asked" && r["data"]["place"] == card));
+        let wakes = crate::tells::lines(&rig, &rig.token, "wake").await;
+        assert_eq!(wakes.iter().map(|(_, n)| *n).sum::<u64>(), count as u64);
+        assert!(wakes.iter().all(|(s, _)| s.contains("stalled") && s.contains(&card)));
     }
     let mark = rig.mark();
     tick(&rig, &clock).await;
@@ -127,6 +145,7 @@ async fn outside_doing(inbox: bool) {
     let (rig, clock, app) = factory().await;
     rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
     rig.board("shop").await;
+    enable(&rig, &app).await;
     let worker = crate::outsideworkers::joined(&rig, "outside").await;
     if !inbox {
         patch(&rig, "/api/agents/outside", json!({"scopes":["board"]})).await;
@@ -148,6 +167,8 @@ async fn outside_doing(inbox: bool) {
     assert_eq!(log[0]["data"]["action"], if inbox { "asked" } else { "undelivered" });
     assert_eq!(log[0]["data"]["recipient"], "agent:outside");
     assert_eq!(log[0]["data"]["attempt"], 1);
+    let wakes = crate::tells::lines(&rig, &rig.token, "wake").await;
+    assert_eq!(wakes.len(), usize::from(inbox));
     if inbox {
         let lines = crate::tells::lines(&rig, &worker, "reminder").await;
         assert_eq!(lines.len(), 1);
@@ -198,6 +219,7 @@ async fn the_grant_has_no_general_writes_and_a_second_instance_cannot_use_it() {
 async fn an_outside_lead_is_asked_twice_then_the_owner_hears_once_across_a_restart() {
     let (mut rig, clock, app) = factory().await;
     rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    enable(&rig, &app).await;
     let lead = crate::outsideworkers::joined(&rig, "lead").await;
     let channel = rig.send("/api/channels", json!({"name":"lobby"})).await;
     let place = format!("/api/channels/{}", channel["id"].as_str().unwrap());
