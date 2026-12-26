@@ -62,7 +62,7 @@ impl Agents {
             process = cx.engine().process(parent).await?;
         }
         Err(Error::denied(format!(
-            "`{actor}`, who started this process, does not currently hold `agents:write`, so ask someone who does to run `{} apply --process {} --force`.",
+            "`{actor}`, who started this process, does not currently hold `agents:write` in this factory. Somebody who does can read its blueprint and its parameters, and then run `{} apply --process {} --force`, which runs all of it again in their name.",
             brand::CLI,
             process.id
         )))

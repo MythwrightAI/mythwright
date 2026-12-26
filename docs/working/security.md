@@ -402,7 +402,12 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   the original key or account, or through the agent's current credential.
   System and conductor steps keep their usual checks. Work on existing
   agents can finish. To give a standing process a new starter, someone
-  with the required scopes runs `mw apply --process <id> --force`.
+  with the required scopes runs `mw apply --process <id> --force`. That
+  runs all of it again with what they hold, so they read its blueprint
+  and its parameters first.
+  What a hub sends to a linked device comes as a person of the hub's, whom
+  the device's factory does not know. Nobody there can say what they hold
+  now, so `agent.ensure` refuses it.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)
