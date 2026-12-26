@@ -1,21 +1,4 @@
-//! `install`: the package for Windows put where a copy `cargo xtask
-//! install` makes would be, and its command on the person's `PATH`, so that
-//! any PowerShell afterwards runs `mw desktop` and the rest by name.
-//!
-//! The folder this program was unpacked in is copied whole (the programs,
-//! the window's `WebView2Loader.dll`, the client, the packages) to
-//! `%LOCALAPPDATA%\Programs\<id>` (`kernel::installed`, the place the
-//! tooling uses too), and a command file that runs the copy is put in
-//! `%USERPROFILE%\.local\bin`, as the tooling puts one: a copy of the program
-//! itself there would find no client and no window beside it. That folder
-//! is added to the user's own `Path` (never the machine's) through `reg.exe`,
-//! which keeps the value's kind, so that what is written as `%USERPROFILE%`
-//! in it still means it. Nothing new is depended on; everything is the
-//! system's own.
-//!
-//! Elsewhere a copy is made from source (`cargo xtask install`), or the
-//! package is run where it was unpacked, and this says so.
-
+//! Check with the installed program, then let the verified program install itself.
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -26,30 +9,38 @@ use crate::args::Args;
 /// Where the user's own environment is kept.
 const ENVIRONMENT: &str = r"HKCU\Environment";
 
-/// Every file under `dir`, relative to it.
-fn files_under(dir: &Path) -> Vec<PathBuf> {
-    fn walk(dir: &Path, prefix: &Path, found: &mut Vec<PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
-        for entry in entries.flatten() {
-            let path = prefix.join(entry.file_name());
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                walk(&entry.path(), &path, found);
-            } else {
-                found.push(path);
-            }
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<usize> {
+    std::fs::create_dir(to)?;
+    let mut count = 0;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            count += copy_tree(&entry.path(), &target)?
+        } else if kind.is_file() {
+            std::fs::copy(entry.path(), target)?;
+            count += 1
+        } else {
+            return Err(std::io::Error::other("Only plain files and folders can be installed."));
         }
     }
-    let mut found = Vec::new();
-    walk(dir, Path::new(""), &mut found);
-    found
+    Ok(count)
 }
 
 /// A program of the copy that something is running: on Windows a program
 /// that is running cannot be opened to be written.
-fn running_in(copy: &Path) -> Option<PathBuf> {
+fn running_in(copy: &Path, updating: bool) -> Option<PathBuf> {
     let programs = std::fs::read_dir(copy).ok()?.flatten().map(|entry| entry.path());
     programs.filter(|path| path.extension().is_some_and(|ending| ending.eq_ignore_ascii_case("exe"))).find(
         |program| {
+            if updating
+                && program.file_name().is_some_and(|n| {
+                    n.eq_ignore_ascii_case(std::ffi::OsStr::new(&format!("{}.exe", brand::CLI)))
+                })
+            {
+                return false;
+            }
             std::fs::OpenOptions::new()
                 .write(true)
                 .open(program)
@@ -64,19 +55,12 @@ fn could_not(what: &str, path: &Path, err: &std::io::Error) -> String {
 
 /// `from` copied whole to `to`: made beside it first and swapped in, so that
 /// a copy cut short is never what is there.
-fn copy_whole(from: &Path, to: &Path) -> Result<usize, String> {
-    let name = to.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let (new, old) = (to.with_file_name(format!(".{name}.new")), to.with_file_name(format!(".{name}.old")));
-    let _ = std::fs::remove_dir_all(&new);
-    let files = files_under(from);
-    for file in &files {
-        let target = new.join(file);
-        if let Some(dir) = target.parent() {
-            std::fs::create_dir_all(dir).map_err(|err| could_not("make", dir, &err))?;
-        }
-        std::fs::copy(from.join(file), &target).map_err(|err| could_not("write", &target, &err))?;
-    }
-    let _ = std::fs::remove_dir_all(&old);
+fn copy_whole(from: &Path, to: &Path, publish: impl FnOnce() -> Result<(), String>) -> Result<usize, String> {
+    let token = kernel::id::secret();
+    let new = to.with_file_name(format!(".new-{token}"));
+    let old = to.with_file_name(format!(".old-{token}"));
+    let _staged = Scratch(new.clone());
+    let files = copy_tree(from, &new).map_err(|e| could_not("copy", &new, &e))?;
     if to.exists() {
         std::fs::rename(to, &old).map_err(|err| could_not("move aside", to, &err))?;
     }
@@ -84,8 +68,15 @@ fn copy_whole(from: &Path, to: &Path) -> Result<usize, String> {
         let _ = std::fs::rename(&old, to);
         return Err(could_not("put in place", to, &err));
     }
+    if let Err(error) = publish() {
+        std::fs::rename(to, &new).map_err(|e| could_not("move aside", to, &e))?;
+        if old.exists() {
+            std::fs::rename(&old, to).map_err(|e| could_not("restore", to, &e))?
+        }
+        return Err(error);
+    }
     let _ = std::fs::remove_dir_all(&old);
-    Ok(files.len())
+    Ok(files)
 }
 
 /// The user's own `Path` as it is kept: its kind and its text, unexpanded.
@@ -133,55 +124,145 @@ fn onto_path(bin: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-/// `install`: on Windows, the unpacked package as an installed copy with its
-/// command on the user's `PATH`; elsewhere, the sentence that says how.
-pub fn install(args: &Args) -> Result<(), String> {
-    args.heed().check()?;
-    let cli = brand::CLI;
-    if !cfg!(windows) {
-        return Err(format!(
-            "`{cli} install` puts the package for Windows in place; on this system a copy is installed from source with `cargo xtask install`, or the package is run where it was unpacked."
-        ));
+fn destination() -> Result<PathBuf, String> {
+    kernel::installed::copy_folder(
+        cfg!(windows),
+        std::env::var_os("LOCALAPPDATA"),
+        std::env::var_os("HOME"),
+        brand::ID,
+    )
+    .ok_or_else(|| "No folder of your programs to install into.".into())
+}
+
+struct Scratch(PathBuf);
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+pub fn install(args: &Args) -> Result<(), String> {
+    run(args).map_err(|e| format!("{e} Nothing was installed."))
+}
+
+fn run(args: &Args) -> Result<(), String> {
+    let check = args.has("check");
+    let older = args.has("older");
+    let typed = args.value("sha256");
+    if args.value("older").is_some() || args.value("check").is_some() || args.values("sha256").len() > 1 {
+        return Err("Give each option once, and give no value to `--older` or `--check`.".into());
+    }
+    args.heed().check()?;
+    let Some(file) = args.word(1) else {
+        if check || older || typed.is_some() {
+            return Err("Give the archive to check.".into());
+        }
+        return place();
+    };
+    if args.word(2).is_some() {
+        return Err("Give one archive.".into());
+    }
+    let file = Path::new(file);
+    let expected =
+        crate::checked::expected(file, include_bytes!("../../../release-keys/current"), typed, older)?;
+    let to = destination()?;
+    let parent = to.parent().ok_or("No installation folder.")?;
+    std::fs::create_dir_all(parent).map_err(|e| could_not("make", parent, &e))?;
+    let dir = parent.join(format!(".install-{}", kernel::id::secret()));
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&dir).map_err(|e| could_not("make", &dir, &e))?;
+    let scratch = Scratch(dir);
+    let (copy, said) = expected.copy(file, &scratch.0)?;
+    println!("{said}");
+    if check {
+        return Ok(());
+    }
+    let program = crate::unpack::program(copy, &scratch.0, cfg!(windows))
+        .map_err(|e| format!("Could not unpack the archive ({e})."))?;
+    let status = Command::new(program)
+        .arg("install")
+        .env(brand::env_var("UPDATING"), env!("CARGO_PKG_VERSION"))
+        .status()
+        .map_err(|e| format!("Could not start the new program ({e})."))?;
+    if !status.success() {
+        return Err("The new program could not install itself.".into());
+    }
+    Ok(())
+}
+
+fn place() -> Result<(), String> {
+    let cli = brand::CLI;
+    let previous = std::env::var(brand::env_var("UPDATING")).ok();
     let program =
         std::env::current_exe().map_err(|err| format!("This program could not say where it is ({err})."))?;
     let from = api::place::program_dir().ok_or("This program could not say which folder it is in.")?;
-    if from.join(".fingerprint").is_dir() {
+    if from.join(".fingerprint").is_dir() || !from.join("README.md").is_file() {
         return Err(format!(
-            "{} is a folder cargo builds into: install from source with `cargo xtask install`, or run `{cli} install` from the unpacked package.",
+            "{} is a folder cargo builds into: install from source with `cargo xtask install`, or the package can be run where it was unpacked.",
             from.display()
         ));
     }
-    let to = kernel::installed::copy_folder(true, std::env::var_os("LOCALAPPDATA"), None, brand::ID)
-        .ok_or("LOCALAPPDATA is not set, so there is no folder of your programs to install into.")?;
+    let to = destination()?;
+    let parent = to.parent().ok_or("No installation folder.")?;
+    std::fs::create_dir_all(parent).map_err(|e| could_not("make", parent, &e))?;
     let bin = kernel::installed::bin_folder(kernel::installed::home(|name| std::env::var_os(name)))
         .ok_or("Neither HOME nor USERPROFILE is set, so there is no folder of your own for the command.")?;
     let name = program.file_name().ok_or("This program could not say its own name.")?;
     let same = kernel::whole::whole(&to).is_ok_and(|to| kernel::whole::same(&to, &from));
     if same {
         println!("{} is the installed copy already.", from.display());
+        publish(&bin, &to, name)?;
     } else {
-        if let Some(running) = running_in(&to) {
+        if cfg!(windows)
+            && let Some(running) = running_in(&to, previous.is_some())
+        {
             return Err(format!(
                 "{} is running (a factory or its window, started from the copy there), and is not written over: stop it (`{cli} down`, and close the window), then run `{cli} install` again.",
                 running.display()
             ));
         }
-        let files = copy_whole(&from, &to)?;
-        println!("Installed {} in {} ({files} files).", brand::DISPLAY, to.display());
+        let files = copy_whole(&from, &to, || publish(&bin, &to, name))?;
+        let replaced = previous.map(|v| format!(", in place of {v}")).unwrap_or_default();
+        println!("Installed {} in {}{replaced} ({files} files).", api::place::version(), to.display());
     }
-    std::fs::create_dir_all(&bin).map_err(|err| could_not("make", &bin, &err))?;
+    Ok(())
+}
+
+fn publish(bin: &Path, to: &Path, name: &std::ffi::OsStr) -> Result<(), String> {
+    let cli = brand::CLI;
+    std::fs::create_dir_all(bin).map_err(|err| could_not("make", bin, &err))?;
+    #[cfg(unix)]
+    {
+        let command = bin.join(cli);
+        let tmp = bin.join(format!(".command-{}", kernel::id::secret()));
+        std::os::unix::fs::symlink(to.join(name), &tmp)
+            .and_then(|()| std::fs::rename(&tmp, &command))
+            .map_err(|e| could_not("link", &command, &e))?;
+    }
+    if !cfg!(windows) {
+        return Ok(());
+    }
     let command = bin.join(format!("{cli}.cmd"));
     let runs = to.join(name);
-    std::fs::write(&command, format!("@\"{}\" %*\r\n", runs.display()))
+    let tmp = bin.join(format!(".command-{}", kernel::id::secret()));
+    std::fs::write(&tmp, format!("@\"{}\" %*\r\n", runs.display()))
+        .and_then(|()| std::fs::rename(&tmp, &command))
         .map_err(|err| could_not("write", &command, &err))?;
     println!("  {} runs {}", command.display(), runs.display());
-    match onto_path(&bin)? {
-        true => println!(
+    match onto_path(bin) {
+        Err(why) => eprintln!("{why}"),
+        Ok(true) => println!(
             "  {} is added to your Path. A PowerShell opened from now on finds `{cli}`: `{cli} desktop` opens the window.",
             bin.display()
         ),
-        false => println!("  {} is on your Path already: `{cli} desktop` opens the window.", bin.display()),
+        Ok(false) => {
+            println!("  {} is on your Path already: `{cli} desktop` opens the window.", bin.display())
+        }
     }
     Ok(())
 }

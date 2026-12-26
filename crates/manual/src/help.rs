@@ -16,7 +16,7 @@ running it
   up [--data DIR] [--listen ADDR]     start the daemon and keep it running (help workers for --workers N)
      [--note TEXT] [--profile NAME]   why, kept with its start; and which profile's factory it is (--env before 0.1.0)
      [--from FOLDER]                  with --profile: a new factory, started from a snapshot of another (help profile)
-  serve | open | desktop | install    the daemon itself, in the foreground | open the client in a browser, signed in | the window (help desktop) | on Windows, the package put in place and on your Path (help install)
+  serve | open | desktop | install    the daemon itself, in the foreground | open the client in a browser, signed in | the window (help desktop) | check and install a release (help install)
   down [--drain [--within T]] | work [show|stop|start|quiet] <project>|--all [--terminate|--safe] [--for T] [--no-wait]   stop the daemon, at once or once what is in hand is done (help down) | a project's background work, or every project's: how it stands, stopped with what is at work cut or let finish, started again, or turned down while an application is in use (help work)
   repack [--look] | apart [<project>] [--look] | storage [<project>] | storage count|counting ...     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own | what each project takes on disk, and when it was counted (help repack, help apart, help storage)
   status | names [add|remove <name>] | memory [all|each <amount>|usual|none]   what is running here | the names this daemon answers to besides its address | how much of this machine's memory what it starts may use

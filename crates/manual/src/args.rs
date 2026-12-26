@@ -354,6 +354,7 @@ impl Args {
                 {
                     None
                 }
+                None if name == "check" && args.word(0) == Some("install") => None,
                 None if TAKES_VALUE.contains(&name) => {
                     Some(raw.next().ok_or_else(|| format!("`--{name}` needs a value"))?)
                 }

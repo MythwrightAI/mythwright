@@ -22,6 +22,7 @@ repository of its own put beside this one; its own documents are there.
 | [protected.md](protected.md) | What is protected, and what is not. Read it before running it anywhere that matters. |
 | [root-agent.md](root-agent.md) | One agent given root-like access: the scopes that do it, what stays a person's alone, and taking it back. |
 | [upgrading.md](upgrading.md) | Moving to another build and back, and what an earlier program left behind becomes. |
+| [checking-a-release.md](checking-a-release.md) | Check a first signed release before unpacking it. |
 | [../AGENTS.md](../AGENTS.md) | For an agent asked to install it, or to change its code. |
 
 ## User guides

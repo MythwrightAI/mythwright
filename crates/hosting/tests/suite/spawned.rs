@@ -118,10 +118,10 @@ const STARTED: &[(&str, usize, For, &str)] = &[
     ),
     (
         "crates/cli/src/installed.rs",
-        3,
+        4,
         For::Person,
-        "`install` on Windows, at the person's terminal: `reg.exe` reading and writing their own `Path`, and \
-         PowerShell telling the programs that are open that it changed",
+        "`install` starts the checked program to install itself for the person at the terminal. On Windows, \
+         `reg.exe` reads and writes their own `Path` and PowerShell tells open programs that it changed",
     ),
     ("crates/commanded/src/shown.rs", 2, For::Person, "the terminal's echo, off and on again"),
     ("crates/commanded/src/signins.rs", 1, For::Person, "the terminal, as a sign-in is pasted"),

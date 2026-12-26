@@ -8,3 +8,9 @@
 # Pictures are never text, whatever their bytes look like.
 *.png binary
 *.rgba binary
+
+# Detached signatures and raw public keys must survive checkout byte for byte.
+*.sig binary
+*.pub binary
+release-keys/*.ed25519 binary
+release-keys/*.ml-dsa-65 binary

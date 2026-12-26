@@ -3,6 +3,9 @@
 The README has the one route from source to a first card. This page has
 the rest: release packages, each system, a client, and which build to take.
 
+For a signed release, [check the first install](checking-a-release.md) before
+unpacking. Use [mw install](upgrading.md) for every subsequent update.
+
 **The package.** Each release has one for each system: a folder to
 unpack and run, with nothing to build. Its own `README.md` says how to
 start it, what it needs, where the data is kept and how to remove it all.

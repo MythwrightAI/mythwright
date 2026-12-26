@@ -23,6 +23,7 @@ mod attached;
 mod begunsteps;
 mod bots;
 mod callers;
+mod checked;
 mod coded;
 mod collab;
 mod committed;
@@ -77,6 +78,7 @@ mod trash;
 mod treed;
 mod typecmd;
 mod unboarded;
+mod unpack;
 mod withdrawn;
 mod work;
 
@@ -105,6 +107,9 @@ fn main() -> ExitCode {
     hosting::wrapped::answers();
     let args = match Args::parse(std::env::args().skip(1)) {
         Ok(args) => args,
+        Err(_) if std::env::args().nth(1).as_deref() == Some("install") => {
+            return usage("An option needs a value. Nothing was installed.");
+        }
         Err(message) => return usage(&message),
     };
     if let Some(folder) = args.value("config") {
@@ -221,7 +226,7 @@ async fn act(args: &Args) -> ExitCode {
         }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
-        // The window, started on its own, and the package for Windows put in place: done here, of no daemon.
+        // The window, started on its own, and a release checked and put in place: done here, of no daemon.
         "desktop" if !args.has("help") => return ended(args, launched::desktop(args)),
         "install" if !args.has("help") => return ended(args, installed::install(args)),
         // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.

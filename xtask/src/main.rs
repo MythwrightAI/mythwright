@@ -114,6 +114,7 @@ mod rating;
 mod rating_repo;
 #[cfg(target_os = "linux")]
 mod reinstalling;
+mod release_keys;
 mod rename;
 mod repo;
 mod searchcosts;

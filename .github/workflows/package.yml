@@ -8,14 +8,8 @@
 # against (WebKitGTK 4.1): what is made here starts there and on anything
 # newer.
 #
-# Pushing a tag such as `v0.1.0` makes a release of that name, marked as a
-# preview, holding what `cargo xtask package` makes of each folder: the
-# one file of it, and that file's SHA-256. The release is made with the
-# release is made first, with its text and no file; the three packages are
-# then made side by side, each on its own system, and each attached when it
-# is made: a failure of one leaves the release without that one. (Until
-# 0.3.1 Windows and macOS waited for Linux, which made the release: 43
-# minutes in all where the slowest alone is 30.)
+# Each job uploads to a draft and passes its own size and hash directly
+# to the last job. The owner signs that list offline before publishing.
 #
 # What a build made is kept between runs (`actions/cache`), by system and
 # by toolchain and lock file. A cache a tag's run saves is that tag's
@@ -26,8 +20,6 @@
 # tag's version are attached: a cache saved before that folder was left
 # out of it held the nightly's packages, and v0.5.0 was released with them
 # (card 1306).
-# Neither is signed, and what has been run on each is said in the
-# release's text and in the README.md inside each package.
 #
 # These are the pinned releases, one of the two lines (the other is the
 # nightly, `nightly.yml`). A tag is a release wherever it was made: a fix
@@ -72,13 +64,13 @@ jobs:
         run: |
           mkdir -p target/package
           cat > target/package/release.md <<'SAID'
-          A preview, and a pinned release: it changes only when you replace it, and the fixes made to its line are released as its patch versions. The other line is the nightly, built from main; the README of the repository, under *Which build*, says how to move between them. Each file here is the whole product for one system: unpack it and read the `README.md` inside, which says how to start it there and what it needs.
+          A preview, and a pinned release: it changes only when you replace it, and the fixes made to its line are released as its patch versions. The other line is the nightly, built from main; the README of the repository, under *Which build*, says how to move between them. Check the archive before unpacking it. Read the `README.md` inside, which says how to start it there and what it needs.
 
           - The file that ends `-linux-x86_64.tar.gz` is for Linux, which is the system the product is tested on.
           - The file that ends `-windows-x86_64.zip` is for Windows. It is earlier still: on Windows the product has been started by hand, once, on one machine, and its tests have been run there by hand and by no gate; no window of it has been seen there. Its programs are not signed, and Windows asks before it starts one (**More info**, then **Run anyway**).
           - The file that ends `-macos-aarch64.tar.gz` is for a Mac with Apple silicon. Nothing of the product has been run on macOS. Its programs are not signed and not notarised, and its `README.md` says how macOS is told to let them run.
 
-          Each `.sha256` file is the SHA-256 of the file it is named for. The three packages are made side by side and each attached when it is made: one that is not here was not made.
+          Download the archive, the release list, both signatures and any numbered key lists with their signatures. Follow docs/checking-a-release.md for a first install or docs/upgrading.md for an update.
           SAID
 
       - name: A release for the tag
@@ -88,12 +80,14 @@ jobs:
         run: |
           gh release create "$TAG" \
             --title "$TAG" \
-            --prerelease \
+            --draft --prerelease \
             --notes-file target/package/release.md
 
   linux:
     name: the package, for Linux
     needs: release
+    outputs:
+      entry: ${{ steps.archive.outputs.entry }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
@@ -147,6 +141,8 @@ jobs:
         run: cargo xtask package
 
       - name: Attached to the release for the tag
+        id: archive
+        shell: bash
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
@@ -158,8 +154,12 @@ jobs:
             echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
             exit 1
           fi
-          gh release upload "$TAG" \
-            target/package/*-"$version"-*.tar.gz target/package/*-"$version"-*.tar.gz.sha256
+          set -- target/package/*-"$version"-*.tar.gz
+          test "$#" = 1 && test -f "$1" || exit 1
+          digest=$(cut -c1-64 < "$1.sha256")
+          size=$(wc -c < "$1" | tr -d ' ')
+          echo "entry=$size $digest ${1##*/}" >> "$GITHUB_OUTPUT"
+          gh release upload "$TAG" "$1"
 
   # Built on Windows by that system's own compiler. A package for Windows
   # is a zip, which the tooling writes itself, so nothing is asked of any
@@ -167,6 +167,8 @@ jobs:
   windows:
     name: the package, for Windows
     needs: release
+    outputs:
+      entry: ${{ steps.archive.outputs.entry }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -213,6 +215,7 @@ jobs:
         run: cargo xtask package
 
       - name: Attached to the release for the tag
+        id: archive
         shell: bash
         env:
           TAG: ${{ github.ref_name }}
@@ -225,8 +228,12 @@ jobs:
             echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
             exit 1
           fi
-          gh release upload "$TAG" \
-            target/package/*-"$version"-*.zip target/package/*-"$version"-*.zip.sha256
+          set -- target/package/*-"$version"-*.zip
+          test "$#" = 1 && test -f "$1" || exit 1
+          digest=$(cut -c1-64 < "$1.sha256")
+          size=$(wc -c < "$1" | tr -d ' ')
+          echo "entry=$size $digest ${1##*/}" >> "$GITHUB_OUTPUT"
+          gh release upload "$TAG" "$1"
 
   # Built on macOS, on the kind of processor these machines have there
   # (Apple silicon). The one file of it is made by that system's own
@@ -235,6 +242,8 @@ jobs:
   macos:
     name: the package, for macOS
     needs: release
+    outputs:
+      entry: ${{ steps.archive.outputs.entry }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -281,6 +290,8 @@ jobs:
         run: cargo xtask package
 
       - name: Attached to the release for the tag
+        id: archive
+        shell: bash
         env:
           TAG: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
@@ -292,5 +303,58 @@ jobs:
             echo "target/package holds what is not named for $version, and a release attaches only its own version's packages: $other" >&2
             exit 1
           fi
-          gh release upload "$TAG" \
-            target/package/*-"$version"-*.tar.gz target/package/*-"$version"-*.tar.gz.sha256
+          set -- target/package/*-"$version"-*.tar.gz
+          test "$#" = 1 && test -f "$1" || exit 1
+          digest=$(cut -c1-64 < "$1.sha256")
+          size=$(wc -c < "$1" | tr -d ' ')
+          echo "entry=$size $digest ${1##*/}" >> "$GITHUB_OUTPUT"
+          gh release upload "$TAG" "$1"
+
+  list:
+    name: the list to sign
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Make the list from the three builds and compare this line on the signing computer
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          LINUX: ${{ needs.linux.outputs.entry }}
+          WINDOWS: ${{ needs.windows.outputs.entry }}
+          MACOS: ${{ needs.macos.outputs.entry }}
+        run: |
+          id=$(sed -n 's/^id *= *"\(.*\)"/\1/p' brand.toml)
+          version=${TAG#v}
+          test -n "$id"
+          test -s release-keys/current || { echo 'No public release keys yet.' >&2; exit 1; }
+          fingerprint() {
+            sed -n "s/^# $1 //p" release-keys/current | xxd -r -p | sha256sum | cut -c1-20 | fold -w4 | paste -sd- -
+          }
+          list="$id-$version.list"
+          {
+            echo '# a signed list of files, format 1'
+            echo "# release $id $version"
+            echo "# commit $(git rev-parse HEAD)"
+            echo "# made $(date -u +%FT%TZ)"
+            echo "# believes release $(fingerprint release) change $(fingerprint change)"
+            for entry in "$LINUX" "$WINDOWS" "$MACOS"; do
+              [[ $entry =~ ^([1-9][0-9]*)\ ([0-9a-f]{64})\ ([a-zA-Z0-9._-]+)$ ]] || exit 1
+              echo "# size ${BASH_REMATCH[1]}  ${BASH_REMATCH[3]}"
+              echo "${BASH_REMATCH[2]}  ${BASH_REMATCH[3]}"
+            done
+          } > "$list"
+          cat "$list"
+          sha256sum "$list" | cut -c1-64 | fold -w4 | paste -sd' ' -
+          gh release upload "$TAG" "$list"
+          shopt -s nullglob
+          for sig in release-keys/*.list.ed25519; do
+            source=${sig%.ed25519}
+            name="$id-keys-${source##*/}"
+            for suffix in '' .ed25519 .ml-dsa-65; do
+              cp "$source$suffix" "$name$suffix"
+              gh release upload "$TAG" "$name$suffix"
+            done
+          done

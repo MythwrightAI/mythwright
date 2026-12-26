@@ -39,9 +39,8 @@ This is a preview, and these limits are the most likely to matter first.
   draws with the 3D library the client carries is told it is not there.
 - **The desktop window** is Mythwright client's, built from its
   `desktop/` folder. It has not yet been tried on a real screen.
-- **There is no installer and nothing is signed.** A package is a folder
-  to unpack, and Windows and macOS each ask before they start a program
-  from it.
+- **Release keys are pending.** The installer can check signed lists once
+  the owner supplies public keys. Windows and macOS still warn about the programs.
 - **Real agents at volume are still being tested.** The suites play the
   whole loop end to end on every change, with stand-ins for the agents'
   programs and the daemon stopped and started at every step.
@@ -127,8 +126,7 @@ given. Test files are named by crate, under `crates/<crate>/tests/suite/`.
 
 Some things are not built at all:
 
-- An installer for any system, or anything signed. A package is a folder
-  to unpack, and Windows and macOS ask before they start a program from one.
+- Operating system signatures for Windows and macOS.
 - An application bundle for macOS, and the icon in the Windows programs.
 - Asking a program to stop on Windows, before it is ended.
 - A wall on macOS or Windows. There an agent runs only with `--no-wall` or

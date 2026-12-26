@@ -4,17 +4,28 @@ What to do when you take another build, and what an earlier program left
 behind becomes. [install.md](install.md#which-build) says which builds
 there are.
 
-**Moving to another build**, by hand: stop the daemon (`mw down`), copy
-its data folder somewhere while it is stopped (the package's `README.md`
-says where it is: `~/.local/share/mythwright` on Linux, and the same with
-`-<profile>` after it for a factory with a profile), unpack the other
-package anywhere and start it (`./mw up`). The package's folder holds no
-data, so the new program takes up the factory where it was, as an
-install does (`cargo xtask install` from source is the same move). Then
-`mw package list` says whether the packages you had installed differ
-from the ones that came with it. To try a nightly without touching the
-factory you use, give it a profile of its own (`./mw up --profile
-nightly`): its data is apart, and the two run side by side.
+**Taking a signed release.** For the first one, [check it by hand](checking-a-release.md).
+After that, use the installed `mw` on Linux, Windows or macOS. Download the
+archive, the matching `.list`, every numbered keys list and both signatures
+(`.ed25519` and `.ml-dsa-65`) for each list into one folder.
+
+Stop the daemon with `mw down`, close the window and back up the data folder
+while stopped. On Linux the default is `~/.local/share/mythwright`.
+Replace the example filename with your archive's name.
+
+```sh
+mw install --check mythwright-0.7.0-linux-x86_64.tar.gz
+mw install mythwright-0.7.0-linux-x86_64.tar.gz
+mw up
+```
+
+The first command names the signing key and checks the file without unpacking.
+The second checks again and lets the new program install itself. Neither fetches
+anything. An older version needs `--older`. That option cannot restore old data.
+
+**Nightlies** are unsigned. For a nightly or a build with no public keys,
+`mw install <file> --sha256 <hex>` checks a digest you supply independently.
+This says nothing about who made the file. Never use it to resolve a signature failure.
 
 **Moving back** is not the same move the other way. The first start of a
 newer program on a factory changes how its journal is kept, and an

@@ -303,6 +303,56 @@ says how a person does, under *Which build*.
   downloads the tool and the advisories. An exception goes in
   `deny.toml` with its reason.
 
+### Signing a pinned release
+
+The owner alone makes and uses keys on an offline computer where no agent
+runs. Use OpenSSL 3.5 to generate encrypted Ed25519 and ML-DSA-65 private
+keys for each role, release and change. Keep their backups separately.
+Only public keys, lists and signatures travel between computers.
+
+Keep each public set in `release-keys/N.list` and copy the latest byte for
+byte to `release-keys/current`. Start at 1. Use LF including the last line.
+Each public half is raw bytes in lowercase hex (32 and 1952 bytes).
+
+```text
+# a signed list of files, format 1
+# keys mythwright 1
+# release <ed25519> <ml-dsa-65>
+# change <ed25519> <ml-dsa-65>
+```
+
+Record the first list's SHA-256, a space and the reason in
+`contract/release-keys.txt`. Append a reason for any later set whose
+previous change key is lost. Ship that set with the existing release key
+before rotating it. Otherwise sign each next list with **both** previous
+change keys and keep `N.list.ed25519` and `N.list.ml-dsa-65` beside it.
+
+1. Push the tag. Wait for all three builds and the list in the draft.
+   Nightlies stay unsigned and take a typed SHA-256.
+2. Carry the list to the signing computer. On a phone, open the package run
+   for the tag. Compare **every group** of the digest there with the output
+   below. Check the commit and both key names against your own record.
+   Each name is the first ten bytes of SHA-256 over the two raw public
+   halves concatenated in the order above, in groups of four hex digits.
+
+```sh
+L=mythwright-0.7.0.list
+sha256sum "$L" | cut -c1-64 | fold -w4 | paste -sd' ' -
+```
+
+3. Stop on any difference. Sign the unchanged list with both release keys.
+
+```sh
+openssl pkeyutl -sign -rawin -inkey release.ed25519.key -in "$L" -out "$L.ed25519"
+openssl pkeyutl -sign -rawin -inkey release.ml-dsa-65.key -in "$L" -out "$L.ml-dsa-65"
+```
+
+4. Carry both signatures back. Check every archive with a trusted
+   `mw install --check <file>` or do the [first check](docs/checking-a-release.md).
+   Attach both signatures to the draft before publishing it.
+
+### Fixes to a pinned line
+
 A fix that a pinned line is to have is made on main first, as any change
 is, and then carried to the line's branch, `stable/<minor>`, which is
 made from the tag the first time:
@@ -315,7 +365,7 @@ git cherry-pick -x <commit>            # each commit of the fix, oldest first
 cargo xtask check                      # the whole gate, on the branch, as anywhere
 git commit -am "0.1.1"
 git tag v0.1.1
-git push origin stable/0.1 v0.1.1      # the tag makes the release
+git push origin stable/0.1 v0.1.1      # the tag makes a draft
 ```
 
 What cannot be carried as it is (main has moved under it) is written

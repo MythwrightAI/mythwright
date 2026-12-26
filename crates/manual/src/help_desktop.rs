@@ -60,25 +60,23 @@ page that says so, and `{cli} status` says it too."
         ),
         "install" => format!(
             "\
-{cli} install
+{cli} install <file> [--check] [--older] [--sha256 <hex>]
 
-On Windows, run once from the unpacked package (in PowerShell, in the
-folder the zip unpacks to, as `cd {id}-<version>-windows-x86_64; .\\{cli}.exe
-install`): the folder this `{cli}.exe` is in, with the window, its
-`WebView2Loader.dll`, the client and the packages, is copied to
-`%LOCALAPPDATA%\\Programs\\{id}`, where a copy `cargo xtask install` makes
-goes; `{cli}.cmd`, which runs that copy, is put in
-`%USERPROFILE%\\.local\\bin`; and that folder is added to your own Path (not
-the machine's) where it is not there already. A PowerShell opened from then
-on runs `{cli}` by name, and `{cli} desktop` opens the window.
+Use your installed program on Linux, macOS or Windows. Put the archive,
+its .list, any numbered keys lists and both signatures for each list
+(.ed25519 and .ml-dsa-65) together. Nothing is downloaded. Stop the daemon
+and back up its data before installing. Close the window too.
 
-Run again from a newer package, it puts that one in place. Where the copy
-there is running (a factory or its window started from it), it says so and
-changes nothing: stop it (`{cli} down`, and close the window) first. The
-data is kept elsewhere (`%LOCALAPPDATA%\\{id}`), and stays as it is.
+--check names the signing key and checks the file without unpacking it.
+--older permits an older release, which may need an older backup.
+--sha256 checks only a digest you provide for an unsigned nightly or a
+build that knows no key. It says nothing about who made the file.
 
-On Linux and macOS it says that a copy is installed from source with `cargo
-xtask install`, or the package is run where it was unpacked."
+For the first signed release, check it by hand before unpacking or running
+anything (docs/checking-a-release.md). Run `{cli} install` without a file
+from that verified folder. The command goes in .local/bin under your home.
+On Windows the copy goes in %LOCALAPPDATA%/Programs/{id} and the command
+folder is added to your Path. Elsewhere the copy goes in ~/.local/lib/{id}."
         ),
         _ => return None,
     })

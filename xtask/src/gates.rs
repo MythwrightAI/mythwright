@@ -33,6 +33,12 @@ pub const HELD_FOR_VERSION: &[&str] = &["size", "budget"];
 
 pub const ALL: &[Gate] = &[
     Gate {
+        name: "release-keys",
+        slow: false,
+        why: "a change to the keys built into every installer needs a signed change of keys or a written reason",
+        run: |repo, _| crate::release_keys::gate(repo),
+    },
+    Gate {
         name: "brand",
         slow: false,
         why: "the product name lives only in brand.toml (and Markdown), so that renaming it is one command",
@@ -321,7 +327,12 @@ fn brand(repo: &Repo, _: &Scope) -> GateResult {
     let mut problems = Vec::new();
     let mut scanned = 0;
     for file in repo.files() {
-        if file == "brand.toml" || file == "Cargo.lock" || file.ends_with(".md") || issue_links(&file) {
+        if file.starts_with("release-keys/")
+            || file == "brand.toml"
+            || file == "Cargo.lock"
+            || file.ends_with(".md")
+            || issue_links(&file)
+        {
             continue;
         }
         let Some(text) = repo.read(&file) else { continue };

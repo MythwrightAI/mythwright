@@ -123,3 +123,4 @@ index lists every entry with its status and date.
 | [0054](0054-storage-figures-by-project-from-a-try-that-was-not-whole.md) | Storage's figures by project, from a try that could not read everything | proposed | 2026-12-18 |
 | [0055](0055-one-terminal-stream-per-page.md) | The daemon runs login shells and sends one terminal stream per page | proposed | 2026-12-19 |
 | [0056](0056-the-work-watcher-has-its-own-grant.md) | The work watcher has its own grant | proposed | 2026-12-21 |
+| [0059](0059-signed-releases.md) | A release is one list signed offline with two algorithms | proposed | 2026-12-16 |

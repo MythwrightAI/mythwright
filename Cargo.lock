@@ -501,6 +501,7 @@ dependencies = [
  "commanded",
  "comparisons",
  "extensions",
+ "flate2",
  "hmac",
  "hosting",
  "journal",

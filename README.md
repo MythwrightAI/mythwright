@@ -31,7 +31,7 @@ lists every known limit.
 - **Tested on every change, on Linux x86_64:** a card taken by a fleet,
   worked on its own branch, reviewed and merged, with stand-in agents.
 - **Tried by hand:** Windows, on one machine. **Never run:** macOS.
-- **Not yet:** an installer, signed programs, a wall around an agent's
+- **Not yet:** operating system signatures, a wall around an agent's
   program off Linux, or data promised to carry over between versions.
 - **No client.** Releases up to 0.5.3 carried one; what this commit
   builds is used through `mw` and the API.

@@ -589,3 +589,4 @@ pub fn client() -> reqwest::Client {
 pub fn client_builder() -> reqwest::ClientBuilder {
     link::tls::builder()
 }
+mod installing;

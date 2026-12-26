@@ -889,8 +889,8 @@ Stated plainly, so nobody finds out by trying. [status.md](status.md)'s
   top bar has been seen only in a headless browser. Its macOS part has
   never been built.
 - **Packages for each system** exist (`cargo xtask package`), but only the
-  Linux one is of a tested system. There are no installers and no updates,
-  and nothing is signed.
+  Linux one is of a tested system. The installer checks local downloads,
+  and operating system signing is still pending.
 - **Sign-ins the factory holds have never met a real program.** They are
   tested against stand-ins, and how much of each was used is not counted.
 - **A key for a remote is a token given over https.** A remote reached
