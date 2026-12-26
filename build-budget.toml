@@ -642,6 +642,19 @@ api_test_peak_mb = 6656
 # fewer, the council card to 50541 where it comes to 50865 with it. No event,
 # run or write of a card's own moved; the other three stayed under their own.
 # Five in a hundred over, rounded up: `council_decided` 53410.
+# 2026-12-26 (card 1685): the same sentence is more bytes in the pages of
+# what a card writes, which the frames count. The test failed on
+# `council_frames` alone, 1400 over 1394, and then in 4 of 24 runs crowded
+# (four at once on two processors). The council card came to 1363 to 1400
+# frames (mean 1380.0) in those 24; to 1356 to 1391 (1373.8), none over, in
+# 24 beside them of the branch before these cards were joined; and to 1357 to
+# 1398 (1373.2), two over, in 24 of the same cards with the sentence taken
+# out, run after them on a quieter machine. So the sentence is some seven
+# frames of a council card, as of each other kind, and nothing else joined
+# with it moves them; 1394, as it was since 2026-11-23, sat inside the
+# spread with or without it. The writes of a card's own were 311 in every
+# run. Five in a hundred over the most seen: `council_frames` 1470; the
+# other kinds hold what was seen.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -696,7 +709,7 @@ council_runs = 34
 council_done = 1000
 council_writes = 318
 council_commits = 318
-council_frames = 1394
+council_frames = 1470
 council_decided = 53410
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
