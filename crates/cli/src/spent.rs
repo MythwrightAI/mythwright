@@ -90,6 +90,7 @@ pub(crate) fn row(turn: &Value) -> Vec<String> {
         format!("  {}", text(turn, "agent")),
         text(turn, "does").to_string(),
         text(turn, "status").to_string(),
+        text(turn, "model").to_string(),
     ];
     [who.to_vec(), vec![chose], figures, vec![at_work]].concat()
 }

@@ -31,6 +31,8 @@ async fn joined(rig: &Rig) -> String {
     let (status, invited) = invite(rig, &rig.token, asked).await;
     assert_eq!(status, StatusCode::OK, "{invited}");
     let (status, joined) = join(rig, invited["invitation"].as_str().unwrap()).await;
+    assert_eq!(joined["needs_model"], true);
+    assert!(joined["ask"].as_str().unwrap().contains("model"));
     assert_eq!(status, StatusCode::OK, "{joined}");
     joined["token"].as_str().unwrap().to_string()
 }
@@ -470,4 +472,20 @@ async fn a_copy_of_a_factory_keeps_an_external_agent_and_neither_its_token_nor_i
     let theirs = joined(&dev).await;
     assert_ne!(theirs, token);
     assert_eq!(prod.call(Method::GET, "/api/me", Some(&theirs), None).await.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn an_outside_agent_names_its_model_when_joining() {
+    let rig = Rig::new().await;
+    let (_, invited) = invite(&rig, &rig.token, json!({"name":"visitor"})).await;
+    let (_, joined) = rig
+        .call(
+            Method::POST,
+            "/api/agent/join",
+            None,
+            Some(json!({"invitation":invited["invitation"],"model":"quill"})),
+        )
+        .await;
+    assert_eq!(joined["needs_model"], false, "{joined}");
+    assert_eq!(listed(&rig, "visitor").await["model"], "quill");
 }

@@ -240,6 +240,7 @@ async fn placed_in_a_project_its_program_is_walled_to_that_project_with_what_its
         let spec = SlotSpec {
             name: name.into(),
             adapter: Some("standin".into()),
+            model: Some("quick".into()),
             works: Some(works.into()),
             ..SlotSpec::default()
         };

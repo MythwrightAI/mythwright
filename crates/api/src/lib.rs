@@ -319,6 +319,7 @@ impl Node {
             agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));
         }
 
+        agents.name_old_models().await?;
         let gateway = Gateway::new(journal.clone(), studio.identity.clone(), hosting.clone(), data.clone())?;
         phases.mark("hosting and agents");
 

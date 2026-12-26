@@ -947,6 +947,21 @@ pub fn paged(collection: &crate::Collection) -> bool {
     collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
 }
 
+/// Complete a team row on creation or when the program or model changes.
+pub fn fleet_program<'a>(
+    collection: &crate::Collection,
+    data: &'a Map<String, Value>,
+    was: Option<&Map<String, Value>>,
+) -> Option<(&'a str, bool)> {
+    let (adapter, _) = fleet_mode(collection, data, None)?;
+    if was.is_some_and(|cells| !cells.contains_key("adapter") && !cells.contains_key("model")) {
+        return None;
+    }
+    let needs = data.get("model").and_then(Value::as_str).is_none_or(|s| matches!(s.trim(), "" | "default"))
+        || was.is_some_and(|cells| cells.contains_key("adapter") && !cells.contains_key("model"));
+    Some((adapter, needs))
+}
+
 /// The program and approval mode newly paired on a fleet row. An older
 /// pair may predate the package now installed, so leave it alone when
 /// the writer changes only other cells. `was` holds only changed cells.

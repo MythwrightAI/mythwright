@@ -33,6 +33,7 @@ pub const TAKEN: &[&str] = &[
     "handler",
     "kind",
     "method",
+    "model",
     "name",
     "near",
     "op",

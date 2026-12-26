@@ -140,7 +140,7 @@ async fn an_agents_message_says_which_model_wrote_it_as_far_as_that_is_known() {
     // Nothing was asked for and the program does not say: it is not known.
     rig.say("one").await;
     rig.turns_finished(1).await;
-    assert_eq!(newest().await.model, None);
+    assert_eq!(newest().await.model.as_deref(), Some("fake"));
 
     // What the slot asks for is the best there is, until the program says.
     let asks = SlotSpec { name: "builder".into(), model: Some("fast".into()), ..SlotSpec::default() };
@@ -163,13 +163,13 @@ async fn an_agents_message_says_which_model_wrote_it_as_far_as_that_is_known() {
     // last said it was using, and still is after a restart.
     rig.agent("usual", "fake").await;
     let usual = rig.agents.slot("usual").await.unwrap();
-    assert_eq!(rig.agents.model_name(&usual), None, "until it has said");
+    assert_eq!(rig.agents.model_name(&usual).as_deref(), Some("fake"));
     rig.say("@usual four").await;
     rig.turns_finished(4).await;
-    assert_eq!(rig.agents.model_name(&usual).as_deref(), Some("fast-2026-01"));
+    assert_eq!(rig.agents.model_reported("usual").as_deref(), Some("fast-2026-01"));
     let mut rig = rig;
     rig.restart().await;
-    assert_eq!(rig.agents.model_name(&usual).as_deref(), Some("fast-2026-01"));
+    assert_eq!(rig.agents.model_reported("usual").as_deref(), Some("fast-2026-01"));
 }
 
 #[tokio::test]

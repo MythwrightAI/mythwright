@@ -152,6 +152,10 @@ impl Rig {
         std::fs::create_dir_all(&dir).unwrap();
         let mut config = config(&dir);
         change(&mut config, &dir);
+        Self::configured(config, dir).await
+    }
+
+    async fn configured(config: Config, dir: PathBuf) -> Rig {
         let node = in_time("a node to start", Node::start(config.clone())).await.unwrap();
         Rig { url: node.url(), node: Some(node), dir, token: String::new(), config, client: crate::client() }
     }
@@ -396,7 +400,12 @@ impl Rig {
     /// and the factory's own the other. So are those of everything the
     /// rig hands over. The number an event has in its journal, which is
     /// what the node itself answers with, is [`Rig::number`] of that.
-    pub async fn event(&self, topic: &str, wanted: impl Fn(&Event) -> bool) -> Arc<Event> {
+    pub async fn event(&self, topic: &str, wanted: impl Fn(&Event) -> bool + Sync) -> Arc<Event> {
+        self.wait_for_event(topic, &wanted).await
+    }
+
+    // Share the wait and its diagnostics across the many different predicates in this suite.
+    async fn wait_for_event(&self, topic: &str, wanted: &(dyn Fn(&Event) -> bool + Sync)) -> Arc<Event> {
         let mut follow = self.follow(topic);
         let waited = tokio::time::timeout(PATIENCE, async {
             loop {

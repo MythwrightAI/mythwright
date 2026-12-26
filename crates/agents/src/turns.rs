@@ -431,6 +431,16 @@ impl Agents {
         // How freely its program is started: what its slot says now.
         if let Ok(Some(slot)) = self.find(&turn.slot).await {
             about["permission"] = json!(slot.permission_mode);
+            if !goes_on || !turn.labels.contains_key("model") {
+                let id = self
+                    .model_on(&slot.name, &turn.thread)
+                    .await
+                    .or(slot.model)
+                    .filter(|id| crate::models::named(id))
+                    .unwrap_or_else(|| "needs a model".into());
+                turn.labels.insert("model".into(), id);
+            }
+            about["model"] = json!(turn.labels.get("model"));
         }
         if cut_off {
             about["again"] = json!(turn.restarts);
@@ -605,7 +615,17 @@ impl Agents {
         // And what is attached to the card it is about, by name and size, with what reads each.
         docs.push_str(&self.attached_told(&turn.thread, &self.principal_of(&slot), of).await);
         // On a card whose Members say a model for it, its turns there run on that.
-        let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
+        let model = turn.labels.get("model").filter(|id| *id != "needs a model").cloned();
+        if outliving.as_ref().is_none_or(|kept| !kept.taken_up)
+            && let Some(id) = &model
+            && self.extension(&slot.adapter).is_some_and(|package| package.models_kind() != "none")
+            && matches!(self.offers_model(&slot.adapter, id).await, Ok(false))
+        {
+            return Err(format!(
+                "{} no longer offers model `{id}`. Choose another model for {}.",
+                slot.adapter, slot.name
+            ));
+        }
         let (mut again, mut retried) = (0, false);
         loop {
             // And under the sign-in it was held under: what a program keeps of a conversation is the account's it was

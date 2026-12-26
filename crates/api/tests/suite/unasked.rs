@@ -23,7 +23,7 @@ fn packages(at: &Path) -> [String; 2] {
     let started = json!(at.join("started").to_string_lossy());
     let done = json!(json!({ "text": "I changed a file." }).to_string());
     let held = format!(
-        "extension: holder\ntitle: Holder\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: holder\ntitle: Holder\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          commands: 'Holder runs each command named unasked.'\n  args:\n    - [\"swallow\", \"append\", {started}, \
          \"as ${{ turn.permission }}\"]\n    - each: ${{ turn.commands }}\n      args: [\"append\", {started}, \
          \"may run ${{ item }}\"]\n    - when: ${{ turn.commands[0] == \"make\" }}\n      \
@@ -38,7 +38,7 @@ fn packages(at: &Path) -> [String; 2] {
         hold = json!(at.join("hold")),
     );
     let loose = format!(
-        "extension: loose\ntitle: Loose\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: loose\ntitle: Loose\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          commands: 'Loose runs any command unasked, so it cannot be held to a list of commands'\n  args:\n    \
          - [\"swallow\", \"say\", {done}]\n  input: ${{ turn.prompt }}\n  output:\n    \
          - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",

@@ -103,7 +103,7 @@ impl Agents {
         let slot = Slot {
             name: name.clone(),
             adapter: EXTERNAL.to_string(),
-            model: None,
+            model: existing.as_ref().and_then(|slot| slot.model.clone()),
             project: asked.project.or_else(|| existing.as_ref().and_then(|slot| slot.project.clone())),
             instructions: String::new(),
             scopes,
@@ -217,14 +217,24 @@ impl Agents {
     /// none, and otherwise the word whoever invited it gave stands, since it is theirs to say what keeps a seat off a
     /// program (`another_program`); what is kept is answered either way.
     pub async fn join_saying(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
+        self.join_with_model(invitation, program, None).await
+    }
+
+    pub async fn join_with_model(
+        &self,
+        invitation: &str,
+        program: Option<&str>,
+        model: Option<&str>,
+    ) -> Result<Joined> {
         let started = std::time::Instant::now();
-        let joined = self.let_in(invitation, program.map(str::trim).filter(|said| !said.is_empty())).await;
+        let joined =
+            self.let_in(invitation, model, program.map(str::trim).filter(|said| !said.is_empty())).await;
         let took = started.elapsed().as_secs_f64() * 1000.0;
         self.inner.journal.measure("agent.join", &[], took, joined.is_ok());
         joined
     }
 
-    async fn let_in(&self, invitation: &str, program: Option<&str>) -> Result<Joined> {
+    async fn let_in(&self, invitation: &str, model: Option<&str>, program: Option<&str>) -> Result<Joined> {
         let refused = || {
             Error::denied(format!(
                 "that invitation lets no agent in: it is not one this factory made, it was used or withdrawn, \
@@ -243,15 +253,28 @@ impl Agents {
         let scopes = Some(slot.scopes.clone());
         let token = identity.issue_with(CredentialKind::Agent, &slot.name, &slot.name, scopes, with).await?;
         identity.enrolled(invitation).await?;
-        let slot = match program {
+        let mut slot = match program {
             Some(program) if slot.program.is_empty() => self.works_with_said(slot, program, None).await?,
             _ => slot,
         };
+        if slot.model.is_none()
+            && let Some(id) = model.map(str::trim).filter(|id| crate::models::named(id))
+        {
+            self.name_missing(&slot, id).await?;
+            slot.model = Some(id.to_string());
+        }
         let said = self.of_slot(&slot.name, json!({ "slot": slot.name })).await;
         let _ =
             self.inner.journal.emit("agent.slot.joined", Source::actor(slot.principal().actor()), said).await;
         let program = Some(slot.program.clone()).filter(|program| !program.is_empty());
-        Ok(Joined { agent: slot.name, token, scopes: slot.scopes, project: slot.project, program })
+        Ok(Joined {
+            agent: slot.name,
+            token,
+            scopes: slot.scopes,
+            project: slot.project,
+            program,
+            model: slot.model,
+        })
     }
 
     /// Says the program the external agent `name` works with (card 1346), a word of the person's (a package's name,
@@ -396,7 +419,6 @@ impl Agents {
         let words = |word: &Option<String>| word.as_ref().is_some_and(|word| !word.is_empty());
         let of_a_program = [
             ("adapter", spec.adapter.as_deref().is_some_and(|adapter| adapter != EXTERNAL)),
-            ("model", words(&spec.model)),
             ("instructions", words(&spec.instructions)),
             (
                 "permission_mode",
@@ -426,6 +448,7 @@ impl Agents {
             self.inner.studio.projects.get(project).await?;
         }
         let slot = Slot {
+            model: spec.model.filter(|id| crate::models::named(id)).or(was.model.clone()),
             scopes,
             project: spec.project.or(was.project.clone()),
             // Brought in again, one that was stopped is in: it has no

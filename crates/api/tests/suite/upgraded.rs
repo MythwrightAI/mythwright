@@ -136,6 +136,18 @@ async fn all_done(rig: &Rig) -> Value {
 async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_it_had_alive_to_behaviours_and_every_card_is_merged()
  {
     let rig = upgraded().await;
+    let agents = rig.read("/api/agents").await;
+    let old = agents["agents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|a| a["adapter"] == "worker" || a["adapter"] == "reviewer")
+        .collect::<Vec<_>>();
+    assert!(!old.is_empty());
+    for slot in old {
+        assert_eq!(slot["needs_model"], false, "{slot}");
+        assert!(slot["model"].as_str().is_some_and(|id| !id.is_empty()));
+    }
     // What this start carried, which the program from before never said,
     // and what it says from then, and not what the program from before said.
     let all_carried = rig.event("instance.updated", |event| event.data["upgraded"] == true).await;

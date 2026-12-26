@@ -15,7 +15,7 @@ use crate::Rig;
 
 /// A package whose program says which model it is using as it starts, and answers nothing; with no list of models,
 /// so that nothing names its default but what it says.
-fn package(rig: &Rig) -> String {
+pub(crate) fn package(rig: &Rig) -> String {
     let program = rig.dir.join("quiet");
     let script = r#"#!/bin/sh
 cat > /dev/null
@@ -48,12 +48,19 @@ async fn an_agent_left_on_its_programs_default_runs_on_the_model_its_program_rep
     let rig = Rig::new().await;
     rig.send("/api/packages", json!({ "source": package(&rig) })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/channels/general/agents", json!({ "name": "hush", "adapter": "quiet" })).await;
+    let (status, why) = rig.post("/api/agents", json!({"name":"hush","adapter":"quiet"})).await;
+    assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{why}");
+    assert!(why.to_string().contains("--model"));
+    rig.send(
+        "/api/channels/general/agents",
+        json!({ "name": "hush", "adapter": "quiet","model":"maker-quill-7" }),
+    )
+    .await;
     let model_of = async || {
         let agents = rig.read("/api/agents").await;
         let agent =
             agents["agents"].as_array().unwrap().iter().find(|a| a["name"] == "hush").unwrap().clone();
-        agent["model_name"].clone()
+        agent["model_reported"].clone()
     };
     // Nothing names its model yet: its program has taken no turn, and its package lists none.
     assert_eq!(model_of().await, Value::Null);

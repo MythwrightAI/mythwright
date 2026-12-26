@@ -455,7 +455,7 @@ fn package(dir: &Path, wall: &str) -> String {
         program(&file, does);
     }
     format!(
-        "extension: standin\ntitle: Stand-in\ndescription: Not a real agent.\nagent:\n  program: {}\n  input: \
+        "extension: standin\ntitle: Stand-in\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {}\n  input: \
          ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n  \
          wall:\n{wall}",
         file.display()

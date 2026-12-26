@@ -62,6 +62,7 @@ mod grace;
 mod heard;
 pub mod holding;
 mod installed;
+mod models;
 pub use installed::Over;
 mod kept;
 pub mod keys;
@@ -394,6 +395,16 @@ impl Agents {
         };
         // The studio is itself kept by Agents. Look up the package on
         // each write so installing or replacing it takes effect at once.
+        let weak = Arc::downgrade(&agents.inner);
+        studio.collections.resolve_models_with(move |adapter| {
+            let inner = weak.upgrade();
+            Box::pin(async move {
+                let agents =
+                    Agents { inner: inner.ok_or_else(|| Error::unavailable("agents are stopping"))? };
+                let program = if adapter.is_empty() { agents.default_adapter() } else { adapter };
+                agents.default_model(&program).await
+            })
+        });
         let weak = Arc::downgrade(&agents.inner);
         studio.collections.check_modes_with(move |adapter, asked| {
             let Some(inner) = weak.upgrade() else { return Ok(()) };

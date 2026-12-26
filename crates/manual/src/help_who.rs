@@ -10,12 +10,19 @@ pub fn topic(name: &str) -> Option<String> {
         "agent" | "agents" => format!(
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
-{cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave | connect     one this factory does not start
+{cli} agent invite <name> [...] | join [<invitation>] [--model ID] --url ADDRESS | leave | connect     one this factory does not start
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can
 run. An agent acts on the factory with this same command, signed in as its
 slot, and can do only what its slot allows.
+
+`{cli} agent add helper --adapter NAME --model ID --permission edit` names both
+choices. Without `--model` the factory saves the model the package marks as
+default. If the package names none, choose one with `{cli} package models NAME`.
+Permission comes from the template or fleet row, otherwise `edit`. An outside
+agent joins with `--model ID`. Check `{cli} agent list` and fill any missing
+name with `{cli} agent set NAME --model ID`.
 
 An agent of no project is the factory's, and works where `--works` says.
 `asked`, what a new one does, works in the project of what it is asked

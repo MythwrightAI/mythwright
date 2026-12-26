@@ -518,6 +518,7 @@ impl Rig {
         let spec = SlotSpec {
             name: name.into(),
             adapter: Some(adapter.into()),
+            model: (adapter == "standin").then(|| "quick".into()),
             project: Some("shop".into()),
             channel: Some("shop".into()),
             ..SlotSpec::default()

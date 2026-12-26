@@ -37,6 +37,7 @@ fn turn(agent: &str, does: Does, nth: i64, begun: Option<u64>, tokens: (u64, u64
         sent: tokens.0,
         wrote: tokens.1,
         cost_usd: cost,
+        model: Some("quill".into()),
         cost_said: true,
         asked: NOW,
         nth,

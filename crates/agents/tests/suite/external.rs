@@ -444,7 +444,6 @@ async fn nothing_of_a_program_is_said_of_an_external_agent_and_it_is_one_or_the_
     };
     let cases: Vec<(&str, SlotSpec)> = vec![
         ("adapter", SlotSpec { adapter: Some("fake".into()), ..SlotSpec::default() }),
-        ("model", SlotSpec { model: Some("big".into()), ..SlotSpec::default() }),
         ("instructions", SlotSpec { instructions: Some("Be brief.".into()), ..SlotSpec::default() }),
         ("permission_mode", SlotSpec { permission_mode: Some("full".into()), ..SlotSpec::default() }),
         ("signins", SlotSpec { signins: Some(vec!["key".into()]), ..SlotSpec::default() }),

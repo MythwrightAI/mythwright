@@ -84,6 +84,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     let mut hands = app.agents.at_hand_of_each(&shown.iter().collect::<Vec<_>>(), &who).await?;
     for slot in shown {
         let mut described = json!(slot);
+        described["needs_model"] =
+            json!(slot.model.as_deref().is_none_or(|id| matches!(id.trim(), "" | "default")));
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
         described["model_reported"] = json!(app.agents.model_reported(&slot.name));

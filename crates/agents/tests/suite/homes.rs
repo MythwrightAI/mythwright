@@ -440,7 +440,12 @@ async fn behind_a_real_wall_an_agent_that_works_in_no_project_finds_nothing_it_k
     walled.package_says(TELLS_ITS_SIGN_IN).await;
     let rig = &walled.rig;
     // One that is no project's works in the folder that is its own.
-    let loner = SlotSpec { name: "loner".into(), adapter: Some("standin".into()), ..SlotSpec::default() };
+    let loner = SlotSpec {
+        name: "loner".into(),
+        adapter: Some("standin".into()),
+        model: Some("quick".into()),
+        ..SlotSpec::default()
+    };
     rig.agents.ensure(loner, &ada()).await.unwrap();
     let made = rig.studio.channels.create_kept("Pay review", None, "", &mira()).await.unwrap();
     let into = SlotSpec { name: "loner".into(), channel: Some(made.id.clone()), ..SlotSpec::default() };

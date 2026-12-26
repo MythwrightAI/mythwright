@@ -85,7 +85,14 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 /// kept where its invitation said none.
 async fn join(State(app): State<App>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let invitation = required(&body, "invitation")?;
-    Ok(Json(json!(app.agents.join_saying(invitation, text(&body, "program")).await?)))
+    let joined = app.agents.join_with_model(invitation, text(&body, "program"), text(&body, "model")).await?;
+    let mut answer = json!(joined);
+    answer["needs_model"] = json!(joined.model.is_none());
+    if joined.model.is_none() {
+        answer["ask"] =
+            json!("Which model do you use? Ask whoever invited you to set it with agent set --model.");
+    }
+    Ok(Json(answer))
 }
 
 /// An external agent gives up the credential it asks with.

@@ -134,6 +134,11 @@ impl From<&str> for Failure {
 pub trait Adapter: Send + Sync + 'static {
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, Failure>>;
 
+    /// An adapter with one fixed implementation can be identified by its registered name.
+    fn fixed_model(&self) -> bool {
+        true
+    }
+
     /// Whether a turn starts a program on this machine: every adapter's but
     /// one that answers inside the daemon, as the built-in assistant does. A
     /// factory that runs no programs itself starts none of the others.
@@ -391,6 +396,10 @@ pub struct Command {
 }
 
 impl Adapter for Command {
+    fn fixed_model(&self) -> bool {
+        !self.argv.iter().any(|arg| arg.contains("{model}"))
+    }
+
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, Failure>> {
         let argv = self.argv.clone();
         Box::pin(async move {

@@ -91,6 +91,11 @@ as that tool lists them ([extensions.md](extensions.md);
 [own-agent.md](own-agent.md) for a program with no package here). The tool
 must be installed on the machine and signed in.
 
+Use `mw package models NAME` to see the choices, then
+`mw agent add helper --adapter NAME --model ID --permission edit`.
+Without a model the factory saves the named default or asks you to choose.
+Check both settings with `mw agent list`.
+
 It signs in to its provider as you, unless the factory is given sign-ins
 of its own to share among its agents (`mw help signin`). An agent's program
 runs as you on your machine: [protected.md](protected.md) says what that means.

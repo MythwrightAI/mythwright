@@ -217,6 +217,7 @@ async fn an_agent_under_an_environment_is_handed_what_is_marked_for_agents_and_i
     let spec = |secrets: &[&str], environment: Option<&str>| SlotSpec {
         name: "deployer".into(),
         adapter: Some("standin".into()),
+        model: Some("quick".into()),
         project: Some("shop".into()),
         secrets: Some(secrets.iter().map(|pair| pair.to_string()).collect()),
         environment: environment.map(str::to_string),

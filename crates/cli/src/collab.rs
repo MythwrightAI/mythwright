@@ -345,6 +345,12 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                             },
                             // The blueprints it activates beyond the hard rules (card 1204).
                             crate::activated::said(agent),
+                            if agent["needs_model"] == true {
+                                "needs a model".into()
+                            } else {
+                                text(agent, "model").into()
+                            },
+                            text(agent, "permission_mode").into(),
                         ]
                     })
                     .collect();

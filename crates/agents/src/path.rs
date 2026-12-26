@@ -114,6 +114,7 @@ impl Agents {
                     (turn.nth(), spent::begun_by(turn.asking.as_deref(), turn.asked_by.as_deref()));
                 Some(Turn {
                     id: turn.id,
+                    model: turn.labels.get("model").cloned(),
                     agent: turn.slot,
                     does,
                     status: turn.status,

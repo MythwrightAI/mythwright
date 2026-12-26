@@ -37,7 +37,7 @@ put in, in place of scopes or beside them: each is asked of whoever adds an
 agent from it as putting it in that group is (`{cli} help group`). It never says what lets a program past its
 wall, at a secret or beyond the factory (`wall`, `reads`, `changes`,
 `outlives`, `web`, `secrets`, `signins`, `permission = \"full\"`), which the
-door says, nor its name, program, model or channel; and `holds` never names
+door says, nor its name, program or channel; and `holds` never names
 `shell`, `secrets:use`, `environments:secrets` or `admin`.
 
 A template is used only as somebody vouched for it: what ships, by shipping;

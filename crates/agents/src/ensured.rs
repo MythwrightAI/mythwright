@@ -63,6 +63,16 @@ impl Agents {
         self.said(spec, by, standing, false).await.map(drop)
     }
 
+    /// Resolve once before applying the blueprint so it keeps the same choices as the slot.
+    pub async fn resolved(&self, spec: &mut SlotSpec, by: &Principal) -> Result<()> {
+        if let Ready::Slot(said) = self.said(spec.clone(), by, false, false).await? {
+            spec.model = said.slot.model;
+            spec.permission_mode = Some(said.slot.permission_mode);
+            spec.adapter = Some(said.slot.adapter);
+        }
+        Ok(())
+    }
+
     /// What `spec` would make of the slot that is there, held to what `by`
     /// holds as `ensure` holds it, with nothing written; nothing, of one
     /// this factory does not start.
@@ -224,7 +234,7 @@ impl Agents {
         }
         // A mode is said in its program's own words (`plan`, `acceptEdits`), or as the factory's word it stands for
         // (`read`, `edit`, `full`), which every row written before says; it is kept as that word (card 918).
-        let mut said_mode = spec.permission_mode.clone();
+        let mut said_mode = spec.permission_mode.clone().filter(|mode| !mode.trim().is_empty());
         if let Some(asked) = said_mode.clone() {
             let (title, modes) = match self.inner.extensions.lock().expect("agents lock").get(&adapter) {
                 Some(package) => (
@@ -331,10 +341,18 @@ impl Agents {
         let keep = |new: Option<String>, old: fn(&Slot) -> Option<String>| {
             new.or_else(|| existing.as_ref().and_then(old))
         };
+        let prior = existing.as_ref().filter(|_| !moved);
+        let model = match spec.model.as_deref().map(str::trim) {
+            Some(id) if crate::models::named(id) => Some(id.to_owned()),
+            _ if prior.is_some() => {
+                prior.and_then(|slot| slot.model.clone()).filter(|id| crate::models::named(id))
+            }
+            _ => Some(self.default_model(&adapter).await?),
+        };
         let slot = Slot {
             name: name.clone(),
             adapter,
-            model: keep(spec.model, |slot| slot.model.clone()).filter(|model| !model.is_empty()),
+            model,
             project: project.clone(),
             instructions: keep(spec.instructions, |slot| Some(slot.instructions.clone())).unwrap_or_default(),
             scopes: wanted,

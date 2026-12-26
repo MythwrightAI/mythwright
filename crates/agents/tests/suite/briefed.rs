@@ -75,6 +75,9 @@ title: Stand-in
 description: Not a real agent.
 agent:
   program: PROGRAM
+  models:
+    list:
+      - { id: quick, default: true }
   args:
     - ["--about", "${ turn.system }"]
     - when: ${ turn.session != null }

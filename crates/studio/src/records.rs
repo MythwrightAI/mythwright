@@ -391,7 +391,7 @@ impl Records {
             was.insert(cell.name.clone(), cell.before.clone());
             record.data.insert(cell.name.clone(), cell.after.clone());
         }
-        let changed: Vec<String> = cells.into_iter().map(|cell| cell.name).collect();
+        let mut changed: Vec<String> = cells.into_iter().map(|cell| cell.name).collect();
         crate::models::values_refused(&collection, changed.iter(), &record.data)?;
         if changed.iter().any(|name| name == kernel::topics::COVER) {
             self.attached_own(&collection, Some(id), &record.data).await?;
@@ -401,7 +401,12 @@ impl Records {
             .iter()
             .map(|name| (name.as_str(), record.data.get(name).unwrap_or(&Value::Null), was.get(name)));
         crate::fields::may_set(&collection, &record.data, given, by)?;
-        self.collections.check_row(&collection, &record.data, Some(&was), by).await?;
+        let before = record.data.get("model").cloned();
+        self.collections.check_row(&collection, &mut record.data, Some(&was), by).await?;
+        if before.as_ref() != record.data.get("model") && !was.contains_key("model") {
+            changed.push("model".into());
+            was.insert("model".into(), before.unwrap_or(Value::Null));
+        }
         Ok(Checking::Change(Box::new(Checked { collection, record, changed, was })))
     }
 

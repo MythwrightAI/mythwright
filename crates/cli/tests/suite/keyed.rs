@@ -54,7 +54,7 @@ steps:
       fetch: ${params.fetch}
       key: "${params.key}"
       agents:
-        - { title: worker, role: worker, count: 1, adapter: writer }
+        - { title: worker, role: worker, count: 1, adapter: writer, model: quick }
 
       stages:
         - { title: work, column: ready, does: work, role: worker, pass: review }

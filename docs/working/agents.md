@@ -28,6 +28,19 @@ the stand-in program (`crates/hosting/standin`).
   `byhand`, so that a project's fork of `std/agent` sets it up. A setting new
   to a slot is a param of `std/agent` (with its `description`), a line of
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
+- `Agents::default_model` asks the package for its current list when no model is given.
+  A bare `default` names no model. Where the list has no named default the refusal lists
+  the choices. A fixed adapter such as the built-in assistant uses its registered name.
+- A fleet row records that choice on write. Templates saved through the API can name a
+  model and otherwise use the factory's default adapter. A shipped template leaves it
+  to the program selected when adding the agent. The permission falls back to `edit`.
+- A daemon starting with unnamed slots asks each local package. If it cannot name a model,
+  the agent keeps working. An outside agent can give `model` at join and receives an
+  `ask` if it leaves the name out. Its permission is `read`.
+- Read `model` for the id, `model_name` for display, `needs_model` for missing names
+  and `permission_mode` from `GET /api/agents`. Before a turn the daemon checks the remembered list.
+  If the model is missing, it asks the program once before refusing the turn.
+  The turn keeps the choice in `labels.model` and a reported model takes precedence for cost and measurements.
 - An agent's `permission_mode` is its program's own approval mode (card 918), kept as the factory's
   word it stands for (`read`, `edit`, `full`), which a package's `args` start a turn by. It is said in the
   program's words where the package says its `modes` (`extensions::modes`, `docs/extensions.md`), or by
@@ -95,7 +108,7 @@ the stand-in program (`crates/hosting/standin`).
   `project` `ask`|`none`, `offered`, `first`, `works`, `groups`: groups its
   agents are put in, by name, asked of whoever adds one as joining is) and the settings of
   `std/agent` it may give many agents; never what the door asks each time
-  (name, adapter, model, channel) nor what lets a program past its wall, at a
+  (name, adapter, channel) nor what lets a program past its wall, at a
   secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
   `secrets`, `signins`, `permission = "full"`), and `holds` only within
   `settings::allowed()` and never what is held only while elevated. An unfit
@@ -209,10 +222,10 @@ the stand-in program (`crates/hosting/standin`).
   `(x ?? '') != ''`; `??` alone lets an emptied cell through.
 - Where a row says nothing of a cell and `fill` names no default, the value
   handed on is empty, and empty is what the agent gets: a row of `agents`
-  whose `model` is emptied puts its agents on their provider's usual model,
+  whose `model` is emptied asks the package for a named default,
   and one whose `told` is emptied tells them nothing of its own beside what
   the fleet adds (`std/arrangement` hands `told` with `also`, never as `""`).
-  `agent.ensure` takes a model or instructions given as `""` as none. There
+  `agent.ensure` keeps an existing model when given no name for the same program. There
   are no standard role instructions to fall back on, only those the fleet's
   first rows are written with (`first_agents` of `std/fleet`). A value to
   keep when a cell is emptied is a line of `fill`
@@ -1399,13 +1412,8 @@ external agent is in a kept channel as a person is.
   (`closedOf`). Checked by the classic client's `scripts/agentedit.mjs`.
 - **The model picker** (`ModelPicker` in `views/addagent.tsx`, over
   `choices` in the classic client's `src/models.ts`), in the add dialog and an agent's setup:
-  the program's list as it lists it, its usual one first. A line that shows
-  a model's name saves that model's id, the usual one listed by a word of
-  its own ("Default (recommended)") and naming a model of the list included,
-  which is one line called by that model's name: naming none runs whatever
-  the program is set to use in the agent's home, which need not be it. The
-  line that names none says only "Default", last where the first names a
-  model, and is what an agent given no model shows. Where nothing is chosen
+  saves the program's model id. A default must name a model to be
+  saved. Where nothing is chosen
   yet (`fresh`: adding, or another program), the first line is chosen as the
   list is read. A list of more than five shows the first five as the program
   lists them (`shortened`), the one chosen kept in sight beside them where it

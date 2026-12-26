@@ -80,6 +80,7 @@ agent:
       answer: ${ line.models != null }
       list: ${ line.models }
       id: ${ model.key }
+      default: ${ model.key == "quick" }
   signin:
     key: STANDIN_KEY
     folder: STANDIN_FOLDER

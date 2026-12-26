@@ -25,7 +25,7 @@ fn turn(text: &str, cost: f64) -> String {
 fn package(name: &str, words: &[&str]) -> String {
     let args: Vec<String> = words.iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.text != null }}\n      \
          reply: ${{ event.text }}\n      cost_usd: ${{ event.cost }}\n      input_tokens: ${{ event.in }}\n      \
          output_tokens: ${{ event.out }}\n",

@@ -72,7 +72,7 @@ async fn a_file_asked_for_says_the_rows_and_is_written_again_whenever_a_row_chan
     assert_eq!(text, shown["text"].as_str().unwrap());
     assert!(text.contains("kind = \"team\"\nname = \"shop\"\nversion = 1\n"), "{text}");
     assert!(
-        text.contains("[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\n"),
+        text.contains("[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nmodel = \"writer\"\nrole = \"worker\"\n"),
         "{text}"
     );
     // Changed as in the client, the file says so, at the next version.
@@ -156,7 +156,7 @@ async fn a_file_that_says_what_cannot_be_is_refused_naming_each_line_and_nothing
     let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
     let wrong = edited(
         &text,
-        "count = 1\npermission = \"read\"\n",
+        "count = 1\nmodel = \"critic\"\npermission = \"read\"\n",
         "count = \"two\"\nmodle = \"m\"\npermission = \"read\"\n",
     );
     let wrong = edited(&wrong, "role = \"worker\"\n", "role = \"builder\"\n");
@@ -203,7 +203,11 @@ async fn a_row_that_its_writer_may_not_write_refuses_the_whole_file_naming_the_r
         "adapter = \"writer\"\ncount = 1\n",
         "adapter = \"writer\"\ncount = 2\npermission = \"full\"\n",
     );
-    let wanted = edited(&wanted, "count = 1\npermission = \"read\"\n", "count = 4\npermission = \"read\"\n");
+    let wanted = edited(
+        &wanted,
+        "count = 1\nmodel = \"critic\"\npermission = \"read\"\n",
+        "count = 4\nmodel = \"critic\"\npermission = \"read\"\n",
+    );
     let (status, refused) = apply(&rig, token, "team", &wanted, false).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     let why = why(&refused);
@@ -230,7 +234,7 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
     rig.event("settings.written", |event| event.seq > before).await;
-    let older = edited(&first, "permission = \"read\"\n", "permission = \"read\"\nmodel = \"sharp-1\"\n");
+    let older = edited(&first, "model = \"critic\"", "model = \"sharp-1\"");
     let (status, refused) = apply(&rig, &rig.token, "team", &older, false).await;
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     let why = why(&refused);
@@ -239,7 +243,7 @@ async fn a_file_written_from_an_earlier_version_is_not_applied_over_what_changed
         why.contains("Since version 1: version 2 changed `count` of `worker` in `agents` (user:"),
         "{why}"
     );
-    assert_eq!(cell(&rig, "agents", "reviewer", "model").await, Value::Null);
+    assert_eq!(cell(&rig, "agents", "reviewer", "model").await, "critic");
     // Asked to, it is applied over the change, which it undoes.
     let (status, answer) = apply(&rig, &rig.token, "team", &older, true).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
@@ -253,7 +257,7 @@ async fn a_file_changed_by_hand_and_not_applied_is_not_written_over_by_a_row_cha
     let (rig, _) = rig().await;
     let dir = shop(&rig, json!({})).await;
     let text = export(&rig, "team").await["text"].as_str().unwrap().to_string();
-    let theirs = edited(&text, "permission = \"read\"\n", "permission = \"read\"\nmodel = \"sharp-1\"\n");
+    let theirs = edited(&text, "model = \"critic\"", "model = \"sharp-1\"");
     std::fs::write(file_at(&dir, "team"), &theirs).unwrap();
     let before = rig.mark();
     change(&rig, "agents", "worker", json!({ "count": 3 })).await;
@@ -495,7 +499,7 @@ mod fleet_permissions {
     }
 
     fn planner() -> Value {
-        json!({"fields":{"title":"planner","count":0,"adapter":"standin","permission":"full"}})
+        json!({"fields":{"title":"planner","count":0,"adapter":"standin","model":"quick","permission":"full"}})
     }
 
     async fn patch(rig: &Rig, fields: Value) -> (StatusCode, Value) {

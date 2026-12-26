@@ -45,11 +45,12 @@ impl Agents {
     pub(crate) async fn queue(
         &self,
         id: &str,
-        request: TurnRequest,
+        mut request: TurnRequest,
         slot: &Slot,
         (kept, named): (Option<String>, Option<crate::named::Named>),
     ) -> Result<i64> {
         let (id, now, outlives) = (id.to_string(), self.inner.journal.now_ms(), slot.outlives);
+        request.labels.insert("model".into(), slot.model.clone().unwrap_or_else(|| "needs a model".into()));
         let asked = slot.clone();
         let journal = self.turns_of(slot.project.as_deref());
         // A project's own journal holds no list of agents to read whose the turn is from: it is that project's, which
@@ -141,12 +142,13 @@ impl Agents {
         // is of one, by the time anybody hears that it began. That is said in the write, and heard as soon as the
         // write is kept, which may be before whoever made it goes on. Its program is not started until this is done,
         // and nothing else holds its key.
+        let labels = serde_json::to_string(&turn.labels).unwrap_or_default();
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let wrote = self.keeps(turn).write(move |writing| {
             let begun = writing.transaction().execute(
-                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3
+                "UPDATE turns SET status = 'running', started = ?2, restarts = ?3, labels = ?4
                  WHERE id = ?1 AND status IN ('queued', 'running')",
-                params![id, started, restarts],
+                params![id, started, restarts, labels],
             )?;
             if begun == 1 {
                 say(writing, (&id, &slot, kept.as_deref()), "agent.turn.started", about)?;
@@ -185,6 +187,11 @@ impl Agents {
     /// finished, with `data`: one write, and nothing where the turn is
     /// no longer in hand. Whether the write was kept.
     pub(crate) async fn end(&self, turn: &TurnInfo, answer: &Answer, mut data: Value) -> bool {
+        let labels = answer.reply.model.as_ref().filter(|id| crate::models::named(id)).map(|id| {
+            let mut labels = turn.labels.clone();
+            labels.insert("model".into(), id.clone());
+            serde_json::to_string(&labels).unwrap_or_default()
+        });
         let (id, slot, answer, kept) = (turn.id.clone(), turn.slot.clone(), answer.kept(), turn.kept.clone());
         // The card it was a turn on, where it was one, so that what it cost is the card's (card 915).
         if let Some(card) = deciding::spent::card_in(&turn.thread) {
@@ -198,6 +205,11 @@ impl Agents {
         self.inner.hand.gives_back(&turn.id);
         let wrote = self.keeps(turn).write(move |writing| {
             if answer.keep(writing.transaction(), &id, answer.status())? == 1 {
+                if let Some(labels) = labels {
+                    writing
+                        .transaction()
+                        .execute("UPDATE turns SET labels=?2 WHERE id=?1", params![id, labels])?;
+                }
                 say(writing, (&id, &slot, kept.as_deref()), "agent.turn.finished", data)?;
             }
             Ok(())
@@ -453,7 +465,11 @@ impl Agents {
             // and for less. A turn somebody called off is counted, and not among those that failed: a reviewer still
             // looking when enough of the others had approved was counted as having failed at its card.
             let took = (answer.finished - started) as f64;
-            journal.measure("agent.turn", &beside(&own, &turn.labels), took, ok || called_off);
+            let mut labels = turn.labels.clone();
+            if let Some(id) = reply.model.as_ref().filter(|id| crate::models::named(id)) {
+                labels.insert("model".into(), id.clone());
+            }
+            journal.measure("agent.turn", &beside(&own, &labels), took, ok || called_off);
             // What it cost and what it read and wrote, where its program says: each is what its name ends in, and is
             // added up by whoever asks.
             let spent = [
@@ -465,7 +481,7 @@ impl Agents {
             ];
             for (name, value) in spent {
                 if value > 0.0 {
-                    journal.measure(name, &beside(&own[..3], &turn.labels), value, true);
+                    journal.measure(name, &beside(&own[..3], &labels), value, true);
                 }
             }
         }
@@ -475,6 +491,7 @@ impl Agents {
             "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens, "decision": answer.chosen,
         });
         // What it cost only where its program said: left out, it was not reported, and never nought.
+        data["model"] = json!(reply.model.as_ref().or(turn.labels.get("model")));
         if let Some(cost) = reply.cost_usd {
             data["cost_usd"] = json!(cost);
         }

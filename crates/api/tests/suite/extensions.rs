@@ -18,12 +18,13 @@ fn package_in(dir: &std::path::Path) -> String {
     let script = r#"#!/bin/sh
 if [ "$1" = "models" ]; then
   read asked
+  echo asked >> "$0.asks"
   printf '{"models":[{"key":"quick","name":"Quick","usual":true},{"key":"deep","name":"Deep"}]}\n'
   sleep 300
   exit 0
 fi
 cat > /dev/null
-printf '{"kind":"end","text":"Done by the stand-in, on %s."}\n' "${2:-its usual model}"
+printf '{"kind":"end","text":"Done by the stand-in, on %s."}\n' "${2:-unnamed}"
 "#;
     std::fs::write(&program, script).unwrap();
     std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -81,8 +82,7 @@ async fn a_package_is_installed_and_agents_run_on_it_with_a_model_from_its_own_l
     assert_eq!(names(&agents, "providers"), ["standin", "worker", "builtin"]);
     assert_eq!(agents["providers"][0]["title"], "Stand-in");
 
-    // An agent left on its provider's usual model: which one that is, is
-    // not known until the program has been asked, and nothing asks unasked.
+    // Adding it asks for and saves the default before the first list request.
     rig.send("/api/channels", json!({ "name": "general" })).await;
     rig.send("/api/channels/general/agents", json!({ "name": "usual", "adapter": "standin" })).await;
     let model_of = async |name: &str| {
@@ -90,7 +90,8 @@ async fn a_package_is_installed_and_agents_run_on_it_with_a_model_from_its_own_l
         let agent = agents["agents"].as_array().unwrap().iter().find(|a| a["name"] == name).unwrap().clone();
         agent["model_name"].clone()
     };
-    assert_eq!(model_of("usual").await, Value::Null);
+    assert_eq!(model_of("usual").await, "Quick");
+    assert_eq!(rig.node().app.agents.slot("usual").await.unwrap().model.as_deref(), Some("quick"));
 
     // Its models, as its own program lists them.
     let models = rig.read("/api/providers/standin/models").await;
@@ -128,6 +129,7 @@ async fn a_package_is_installed_and_agents_run_on_it_with_a_model_from_its_own_l
     rig.send("/api/channels/general/messages", json!({ "body": "@usual and you?" })).await;
     let reply = rig.event("channel.message", |event| event.data["author"] == "agent:usual").await;
     assert_eq!(reply.data["model"], "Quick");
+    assert_eq!(std::fs::read_to_string(rig.dir.join("standin.asks")).unwrap(), "asked\n");
 
     // The package survives a restart, with what its program said it
     // offers, and goes when it is removed.
@@ -317,4 +319,74 @@ async fn a_package_that_came_with_the_product_is_offered_and_installed_by_name()
     let (status, _) = rig.call(Method::DELETE, "/api/packages/standin", Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(names(&rig.read("/api/packages").await, "offered"), ["standin"]);
+}
+
+#[tokio::test]
+async fn a_list_without_a_default_requires_a_choice_and_a_retired_choice_stops_before_launch() {
+    let rig = Rig::owned(
+        Rig::with("model-removed", |config, _| {
+            config.clock = Some(std::sync::Arc::new(kernel::ManualClock::new()));
+        })
+        .await,
+    )
+    .await;
+    let source = package(&rig);
+    let path = rig.dir.join("standin");
+    let script = std::fs::read_to_string(&path).unwrap().replace("\"usual\":true", "\"usual\":false");
+    std::fs::write(&path, &script).unwrap();
+    rig.send("/api/packages", json!({"source":source})).await;
+    let (status, error) = rig.post("/api/agents", json!({"name":"helper","adapter":"standin"})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+    assert!(error.to_string().contains("quick, deep"), "{error}");
+    assert!(rig.node().app.agents.find("helper").await.unwrap().is_none());
+    rig.send("/api/channels", json!({"name":"general"})).await;
+    rig.send("/api/channels/general/agents", json!({"name":"helper","adapter":"standin","model":"deep"}))
+        .await;
+    std::fs::write(path, script.replace("deep", "other")).unwrap();
+    rig.send("/api/providers/standin/models", json!({})).await;
+    rig.send("/api/channels/general/messages", json!({"body":"@helper hello"})).await;
+    let ended = rig.event("agent.turn.finished", |e| e.data["slot"] == "helper").await;
+    assert_eq!(ended.data["model"], "deep");
+    assert!(ended.data["error"].as_str().unwrap().contains("no longer offers"), "{}", ended.data);
+    assert_eq!(std::fs::read_to_string(rig.dir.join("standin.asks")).unwrap().lines().count(), 3);
+}
+
+#[tokio::test]
+async fn old_slots_are_named_where_possible_and_both_still_answer() {
+    let mut rig = Rig::new().await;
+    rig.send("/api/packages", json!({"source":package(&rig)})).await;
+    rig.send("/api/packages", json!({"source":crate::modelreported::package(&rig)})).await;
+    rig.send("/api/channels", json!({"name":"general"})).await;
+    for (name, adapter) in [("one", "standin"), ("two", "quiet")] {
+        rig.node()
+            .app
+            .agents
+            .ensure(
+                agents::SlotSpec {
+                    name: name.into(),
+                    adapter: Some(adapter.into()),
+                    model: Some("quick".into()),
+                    channel: Some("general".into()),
+                    ..Default::default()
+                },
+                &kernel::Principal::system(),
+            )
+            .await
+            .unwrap();
+    }
+    rig.stop().await;
+    rusqlite::Connection::open(rig.config.data_dir.join("journal.db"))
+        .unwrap()
+        .execute("UPDATE slots SET model=NULL WHERE name IN ('one','two')", [])
+        .unwrap();
+    rig.start().await;
+    let agents = rig.read("/api/agents").await;
+    for (name, model) in [("one", json!("quick")), ("two", Value::Null)] {
+        let slot = agents["agents"].as_array().unwrap().iter().find(|a| a["name"] == name).unwrap();
+        assert_eq!(slot["model"], model, "{slot}");
+        assert_eq!(slot["needs_model"], model.is_null());
+        rig.send("/api/channels/general/messages", json!({"body":format!("@{name} hello")})).await;
+        let ended = rig.event("agent.turn.finished", |e| e.data["slot"] == name).await;
+        assert_eq!(ended.data["ok"], true, "{}", ended.data);
+    }
 }

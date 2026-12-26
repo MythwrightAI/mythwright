@@ -145,6 +145,7 @@ pub fn events() -> Vec<EventSpec> {
         )
         .maybe("project", String, "the project its agent is in, where it is in one"),
         turn("agent.turn.started", "An agent began a turn.")
+            .maybe("model", String, "the model selected for this turn")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .field("kind", String, "what kind of turn: a message, a task, a consultation")
             .maybe("channel", String, "the channel it answers in")
@@ -156,6 +157,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("taken_up", Bool, "of one found in hand: whether its program had gone on without the daemon and was taken up where it was, and not begun again")
             .maybe("external", Bool, "of a seat an external agent answered through the command line: nothing was started for it"),
         turn("agent.turn.finished", "An agent's turn ended.")
+            .maybe("model", String, "the model reported or selected for this turn")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("card", String, "the card it was a turn on, where its conversation is one of a card's, so that what it cost is that card's")
             .field("kind", String, "what kind of turn it was")

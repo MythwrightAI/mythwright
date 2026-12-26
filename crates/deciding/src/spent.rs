@@ -154,6 +154,7 @@ pub fn way(thread: &str, card: &str) -> Option<String> {
 /// One turn of the card's, as plain values.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Turn {
+    pub model: Option<String>,
     /// The turn's own id.
     pub id: String,
     /// The agent that took it.
@@ -445,7 +446,7 @@ fn spent_json(spent: &Spent) -> Value {
 /// One turn as the card's cost lays it out, and its path's stays.
 pub fn turn_json(turn: &Turn) -> Value {
     let mut one = json!({
-        "id": turn.id, "agent": turn.agent, "does": turn.does.word(), "status": turn.status,
+        "id": turn.id, "agent": turn.agent, "model":turn.model, "does": turn.does.word(), "status": turn.status,
         "chose": turn.chose, "sent": turn.sent, "wrote": turn.wrote,
         "cost_usd": turn.cost_usd, "cost_said": turn.cost_said, "asked": turn.asked, "took_ms": turn.took_ms,
         "says": turn.says(), "helpers": turn.helpers, "helper_tokens": turn.helper_tokens,

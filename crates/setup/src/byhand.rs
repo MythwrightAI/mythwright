@@ -65,7 +65,7 @@ pub async fn add(
         }
         return agents.ensure(spec, who).await;
     }
-    agents.may_ensure(spec.clone(), who, false).await?;
+    agents.resolved(&mut spec, who).await?;
     // Asked once everything else it takes is, so that whoever could not
     // do it elevated either is told why first.
     if past_its_wall(&spec, existing.as_ref()) {

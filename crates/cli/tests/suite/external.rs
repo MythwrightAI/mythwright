@@ -160,7 +160,7 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
     assert_eq!(words[..5], ["walls", "external", "shop", "active", "joined,"], "{listed}");
     assert!(
         // Never connected, but working: it asked all of the above (card 1490).
-        line.ends_with("joined, working; holds what an agent usually does, and its own inbox"),
+        line.contains("joined, working; holds what an agent usually does, and its own inbox"),
         "{listed}"
     );
 

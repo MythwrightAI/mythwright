@@ -571,6 +571,7 @@ fn turn(nth: i64, agent: &str, does: Does, begun: u64) -> Turn {
         sent: 0,
         wrote: 0,
         cost_usd: 0.0,
+        model: Some("quill".into()),
         cost_said: false,
         asked: 0,
         nth,

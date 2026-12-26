@@ -28,9 +28,9 @@ pub const FOLDER: &str = "agents";
 /// What a template says of its own, and of `std/agent`, in that order.
 const OWN: &[&str] = &["title", "says", "project", "offered", "first", "works", "groups"];
 const SETTINGS: &[&str] =
-    &["role", "rank", "told", "permission", "holds", "git", "steps", "on_stop", "order"];
+    &["role", "rank", "model", "told", "permission", "holds", "git", "steps", "on_stop", "order"];
 /// What the door asks each time, since a template is used for many agents.
-const DOOR: &[&str] = &["name", "adapter", "model", "channel", "joins", "reports", "environment"];
+const DOOR: &[&str] = &["name", "adapter", "channel", "joins", "reports", "environment"];
 /// What lets a program past its wall, at a secret or beyond the factory.
 const DEVICE: &[&str] = &["wall", "reads", "changes", "outlives", "web", "commands", "secrets", "signins"];
 
@@ -62,6 +62,7 @@ pub struct Template {
     pub rank: Option<i64>,
     pub told: Option<String>,
     pub permission: Option<String>,
+    pub model: Option<String>,
     /// What its agents hold; nothing, where it names nothing.
     pub holds: Vec<String>,
     /// The groups its agents are put in, by name (card 1065).
@@ -157,6 +158,9 @@ pub fn read(name: &str, text: &str) -> Result<Template, String> {
             said => Ok(said),
         }
     };
+    if text_of("model")?.is_some_and(|id| matches!(id.trim(), "" | "default")) {
+        return Err("give a model id or omit model to use the named default".into());
+    }
     let title = text_of("title")?.filter(|title| !title.trim().is_empty());
     let title = title.ok_or("it says no `title`, which is what it is offered as")?;
     if word("permission", &["read", "edit", "full"])?.as_deref() == Some("full") {
@@ -227,6 +231,7 @@ pub fn read(name: &str, text: &str) -> Result<Template, String> {
         role,
         rank,
         told: text_of("told")?,
+        model: text_of("model")?,
         permission: word("permission", &["read", "edit"])?,
         holds,
         groups,
@@ -254,6 +259,7 @@ impl Template {
             role: said.role.or_else(|| self.role.clone()),
             rank: said.rank.or(self.rank),
             instructions: said.instructions.or_else(|| self.told.clone()),
+            model: said.model.or_else(|| self.model.clone()),
             permission_mode: said.permission_mode.or_else(|| self.permission.clone()),
             scopes: said.scopes.or_else(|| Some(self.holds.clone())),
             git: said.git.or_else(|| self.git.clone()),
@@ -289,6 +295,7 @@ impl Template {
         }
         for (what, said) in [
             ("role", &self.role),
+            ("model", &self.model),
             ("permission", &self.permission),
             ("git", &self.git),
             ("steps", &self.steps),
@@ -318,7 +325,7 @@ impl Template {
 
 /// A template's text made of what an agent's slot says as it stands
 /// (Save as template…): what a template may say of it, and nothing of its
-/// program, model, channel or name, nor what lets its program past its
+/// program, channel or name, nor what lets its program past its
 /// wall. One of a project says `project = "ask"`.
 pub fn of_slot(title: &str, slot: &agents::Slot) -> String {
     let mut lines: Vec<(&str, Value)> = vec![
@@ -330,6 +337,9 @@ pub fn of_slot(title: &str, slot: &agents::Slot) -> String {
     }
     if slot.rank != 0 {
         lines.push(("rank", json!(slot.rank)));
+    }
+    if let Some(id) = &slot.model {
+        lines.push(("model", json!(id)));
     }
     lines.push(("holds", json!(slot.scopes)));
     if slot.permission_mode != "full" {

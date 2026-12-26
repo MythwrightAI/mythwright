@@ -14,6 +14,9 @@ fn holder(rig: &Rig) -> String {
 extension: holder
 title: Holder
 agent:
+  models:
+    list:
+      - { id: quick, default: true }
   program: holder-is-not-here
   commands: 'Holder runs each command named unasked.'
   args:

@@ -21,7 +21,7 @@ use crate::{Rig, hold, let_go};
 fn package(words: &[&str]) -> String {
     let args: Vec<String> = words.iter().map(|word| json!(word).to_string()).collect();
     format!(
-        "extension: planner\ntitle: planner\ndescription: Not a real agent.\nagent:\n  program: {program}\n  \
+        "extension: planner\ntitle: planner\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.plan != null }}\n      \
          plan:\n        tasks: ${{ event.plan }}\n        words: ${{ task.what }}\n        state: ${{ task.state }}\n    \
          - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",

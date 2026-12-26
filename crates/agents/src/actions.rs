@@ -648,7 +648,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 }),
                 name: text(&args, "name").unwrap_or_default(),
                 adapter: text(&args, "adapter"),
-                // Said and empty, a model or what it is told is none: what it is set up as is what is said.
+                // The slot resolves a missing model before it is written.
                 model: args.get("model").and_then(Value::as_str).map(str::to_string),
                 // Always said: the instance's, where nothing else is, and where that is none an
                 // agent it brings up works in none (empty), as the text was applied for.
@@ -802,7 +802,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("helpers", "the helpers the agent's program said it started, each with what it was given to do (`words`) and what it took (`tokens`, `cost_usd`) where it said; none where it said nothing")
             .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
             .output("program", "the program its agent runs on, as its slot says")
-            .output("model", "the model its agent's slot names, empty where it names none and its program chooses")
+            .output("model", "the model its agent's slot names, empty only for an agent still needing a model")
             .output("again", "how many times the daemon was stopped in the middle of it and started again; 0 where it never was")
             .output("cut", "with `within`: its time ran out and its program was stopped, saying nothing")
             .output("duration_ms", "how long the turn took")

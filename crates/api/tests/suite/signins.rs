@@ -39,6 +39,9 @@ extension: standin
 title: Stand-in
 description: Not a real agent.
 agent:
+  models:
+    list:
+      - { id: quick, default: true }
   program: PROGRAM
   input: ${ turn.prompt }
   output:

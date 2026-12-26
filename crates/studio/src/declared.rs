@@ -19,14 +19,23 @@ use std::sync::{Arc, OnceLock};
 #[derive(Clone, Default)]
 pub(crate) struct Checks {
     mode: Arc<OnceLock<CheckMode>>,
+    model: Arc<OnceLock<ResolveModel>>,
     contest: Arc<OnceLock<CheckContest>>,
 }
 
 type CheckContest =
     Box<dyn Fn(crate::Collections, String, Contest, Principal) -> BoxFut<'static, Result<()>> + Send + Sync>;
+type ResolveModel = Box<dyn Fn(String) -> BoxFut<'static, Result<String>> + Send + Sync>;
 type CheckMode = Box<dyn Fn(&str, &str) -> Result<()> + Send + Sync>;
 
 impl crate::Collections {
+    pub fn resolve_models_with(
+        &self,
+        resolve: impl Fn(String) -> BoxFut<'static, Result<String>> + Send + Sync + 'static,
+    ) {
+        let _ = self.checks.model.set(Box::new(resolve));
+    }
+
     /// Ask the keeper of installed packages which modes a program accepts.
     pub fn check_modes_with(&self, check: impl Fn(&str, &str) -> Result<()> + Send + Sync + 'static) {
         let _ = self.checks.mode.set(Box::new(check));
@@ -48,7 +57,7 @@ impl crate::Collections {
     pub(crate) async fn check_row(
         &self,
         collection: &Collection,
-        data: &Map<String, Value>,
+        data: &mut Map<String, Value>,
         was: Option<&Map<String, Value>>,
         by: &Principal,
     ) -> Result<()> {
@@ -58,6 +67,12 @@ impl crate::Collections {
             && let Some(check) = self.checks.mode.get()
         {
             check(adapter, mode)?;
+        }
+        if let Some((adapter, true)) = crate::models::fleet_program(collection, data, was)
+            && let Some(resolve) = self.checks.model.get()
+        {
+            let id = resolve(adapter.to_owned()).await?;
+            data.insert("model".into(), json!(id));
         }
         if let Some(test) = Contest::changed(collection, data, was)
             && let Some(check) = self.checks.contest.get()
@@ -73,7 +88,8 @@ impl crate::Records {
     /// fleet are not yet in place. Later edits use the ordinary checks.
     pub fn as_shipped(&self) -> crate::Records {
         let mut records = self.clone();
-        records.collections.checks = Default::default();
+        records.collections.checks =
+            Checks { model: self.collections.checks.model.clone(), ..Default::default() };
         records
     }
 }
