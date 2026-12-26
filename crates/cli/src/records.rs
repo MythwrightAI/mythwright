@@ -66,21 +66,67 @@ pub(crate) async fn fields_of(
         .unwrap_or_default())
 }
 
+fn standard_input() -> Result<String, String> {
+    std::io::read_to_string(std::io::stdin())
+        .map_err(|why| format!("could not read standard input as text: {why}"))
+}
+
+fn file_text(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|why| {
+        format!("could not read `{path}` as text: {why}. To give the value directly, omit `--file`.")
+    })
+}
+
+pub(crate) fn board_body(args: &Args) -> Result<Option<String>, String> {
+    let literal = args.has("literal");
+    match (args.value("body"), args.values("file").as_slice()) {
+        (Some("-"), []) if !literal => standard_input().map(Some),
+        (body, []) => Ok(body.map(str::to_owned)),
+        (None, [file]) => {
+            let path = file
+                .strip_prefix("body=")
+                .filter(|path| !path.is_empty())
+                .ok_or("`board add` takes `--file body=PATH`")?;
+            file_text(path).map(Some)
+        }
+        _ => Err("give the card's details once with `--body TEXT` or `--file body=PATH`".into()),
+    }
+}
+
+pub(crate) fn assignments(args: &Args, from: usize) -> Result<Vec<String>, String> {
+    let mut pairs = args.words_from(from);
+    if !args.has("literal") {
+        let mut readers = pairs.iter_mut().filter(|pair| matches!(pair.split_once('='), Some((_, "-"))));
+        if let Some(pair) = readers.next() {
+            if readers.next().is_some() {
+                return Err("only one field can read from standard input with `-`".into());
+            }
+            pair.pop();
+            pair.push_str(&standard_input()?);
+        }
+    }
+    // Only explicit file arguments name paths. Handles and page ids begin with @.
+    for file in args.values("file") {
+        let (name, path) = file
+            .split_once('=')
+            .filter(|(name, path)| !name.is_empty() && !path.is_empty())
+            .ok_or("`--file` needs `field=path`, as in `--file body=details.md`")?;
+        pairs.push(format!("{name}={}", file_text(path)?));
+    }
+    Ok(pairs)
+}
+
 /// What the words `name=value` say a record holds, each value made what
 /// its field keeps: a number for a number, a list for a list. A field
 /// that is not one of the collection's is sent as it was written, and
 /// the daemon says which fields there are. `was` is what the record
 /// holds now, where it is there already, which `name+=value` adds to.
 pub(crate) fn written(
-    args: &Args,
-    from: usize,
+    words: &[String],
     fields: &[Value],
     was: Option<&Value>,
 ) -> Result<Map<String, Value>, String> {
-    let mut pairs = Vec::new();
-    while let Some(pair) = args.word(from + pairs.len()) {
-        pairs.push(pair);
-    }
+    let pairs: Vec<_> = words.iter().map(String::as_str).collect();
     if pairs.is_empty() {
         return Err("missing what it holds: one or more of `field=value`, as in `title=November`".into());
     }
@@ -284,7 +330,8 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         Some("add") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
             let over = over(args);
-            let fields = written(args, 4, &fields_of(client, project, collection).await?, None)?;
+            let words = assignments(args, 4)?;
+            let fields = written(&words, &fields_of(client, project, collection).await?, None)?;
             let path = format!("/api/collections/{}/{}/records{over}", encode(project), encode(collection));
             let added = client.post(&path, json!({ "fields": fields })).await?;
             show(client, &added, || {
@@ -304,10 +351,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("set") => {
             let (id, over) = (args.need(2, "the record")?, over(args));
+            let words = assignments(args, 3)?;
             let path = format!("/api/records/{}", encode(id));
             let was = client.get(&path).await?;
             let declared = fields_of(client, text(&was, "project"), text(&was, "collection")).await?;
-            let fields = written(args, 3, &declared, Some(&was["data"]))?;
+            let fields = written(&words, &declared, Some(&was["data"]))?;
             let now = client
                 .call(Method::PATCH, &format!("{path}{over}"), Some(json!({ "fields": fields })))
                 .await?;

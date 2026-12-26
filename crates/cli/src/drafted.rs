@@ -93,7 +93,7 @@ pub async fn batch(client: &Client, args: &Args) -> Result<(), String> {
             ));
         }
         (false, _) => {
-            let fields = written(args, 5, &fields_of(client, project, collection).await?, None)?;
+            let fields = written(&said, &fields_of(client, project, collection).await?, None)?;
             json!({ "ids": ids, "fields": fields })
         }
     };

@@ -152,9 +152,9 @@ A pipeline runs a folder of them with the step `requests.run`.
         "packages" | "package" => format!("See `{cli} help extension` for the full guide.\n\n{}",crate::help_packages::packages()),
         "record" | "records" => format!(
             "{cli} record list <project> <collection> [--follow [--view <view>]]
-{cli} record add <project> <collection> <field=value>... [--override]
+{cli} record add <project> <collection> <field=value>... [--file field=PATH]... [--override] [--literal]
 {cli} record show <record>
-{cli} record set <record> <field=value>... [--override]
+{cli} record set <record> <field=value>... [--file field=PATH]... [--override] [--literal]
 {cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--article <url>] [--resolve | --reopen]] <words...>
 {cli} record comment edit <record> <number> <words...>
 {cli} record comment redact <record> <number> [--note <why>] <words...>
@@ -182,6 +182,13 @@ holds is set with `{cli} board set <card> <field=value>...`, in the words
 `set` takes here; where it is and whose it is are `board move` and
 `board give`, which takes an agent by its name, a person by their handle
 or email, or `nobody`.
+
+With `record add`, `record set` and `board set`, use `--file field=PATH`
+to read a text file or `field=-` to read standard input for one field.
+For example, `{cli} board set shop-1 --file body=details.md` keeps every line break.
+`board add` takes `--file body=PATH` or `--body -` the same way.
+Use `--literal` to keep a single dash as written. Values beginning with
+`@`, such as `whom=@grace`, need no flag.
 
 `record batch` puts several rows of one table in the Trash together, given
 back by one restore, or gives them the same values together, as the

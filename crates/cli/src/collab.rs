@@ -15,7 +15,8 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             if title.is_empty() {
                 return Err("missing the card's title".into());
             }
-            let mut body = json!({ "title": title, "body": args.value("body"), "status": args.value("status"), "labels": args.values("label") });
+            let details = crate::records::board_body(args)?;
+            let mut body = json!({ "title": title, "body": details, "status": args.value("status"), "labels": args.values("label") });
             // What else its board keeps of a card, as `record set` takes it.
             body["fields"] = json!(match args.values("field") {
                 given if given.is_empty() => serde_json::Map::new(),
@@ -98,10 +99,8 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         // called and says, and whatever else its board keeps of a card.
         Some("set") => {
             let id = args.need(2, "the card")?;
-            let mut pairs = Vec::new();
-            while let Some(pair) = args.word(3 + pairs.len()) {
-                pairs.push(pair);
-            }
+            let words = crate::records::assignments(args, 3)?;
+            let pairs: Vec<_> = words.iter().map(String::as_str).collect();
             if pairs.is_empty() {
                 return Err(
                     "missing what it holds: one or more of `field=value`, as in `after=shop-1,shop-2`".into(),

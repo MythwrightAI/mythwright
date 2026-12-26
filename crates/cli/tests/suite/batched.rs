@@ -12,6 +12,7 @@ steps:
       name: notes
       fields:
         title: { type: text, required: true }
+        parent: { type: text }
         mood: { type: choice, of: [calm, busy] }
 ";
 
@@ -96,4 +97,34 @@ async fn a_view_is_changed_and_kept_to_oneself_then_saved_or_thrown_away_and_a_v
     let removed = rig.run(&["record", "views", "shop", "notes", "remove", "all"]).await.ok();
     assert!(removed.contains("`all` of `notes` is removed") && removed.contains("mine"), "{removed}");
     assert!(!rig.run(&["record", "views", "shop", "notes"]).await.ok().contains("all "));
+}
+
+#[tokio::test]
+async fn record_add_and_set_read_text_once_unless_given_literal_values() {
+    let rig = shop().await;
+    let path = rig.dir.join("title.txt");
+    let file = format!("title={}", path.display());
+    std::fs::write(&path, "@name").unwrap();
+    let said = rig.run(&["record", "add", "shop", "notes", "--file", &file]).await.ok();
+    let id = said.split_whitespace().nth(1).unwrap().to_owned();
+    let show = ["record", "show", &id];
+    assert!(rig.run(&show).await.ok().contains("title: @name"));
+    std::fs::write(&path, "Second").unwrap();
+    rig.run(&["record", "set", &id, "--file", &file, "parent=@-topics-1"]).await.ok();
+    let shown = rig.run(&show).await.ok();
+    assert!(shown.contains("title: Second") && shown.contains("parent: @-topics-1"), "{shown}");
+    rig.run(&["record", "set", &id, "title=-", "--literal"]).await.ok();
+    assert!(rig.run(&show).await.ok().contains("title: -"));
+}
+
+#[tokio::test]
+async fn a_handle_in_a_tells_row_is_kept_as_written() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop"]).await.ok();
+    let said =
+        rig.run(&["record", "add", "shop", "tells", "title=lead", "whom=@grace", "of=asked"]).await.ok();
+    let id = said.split_whitespace().nth(1).unwrap();
+    let shown = rig.run(&["record", "show", id, "--json"]).await.ok();
+    let record: serde_json::Value = serde_json::from_str(&shown).unwrap();
+    assert_eq!(record["data"]["whom"], "@grace");
 }
