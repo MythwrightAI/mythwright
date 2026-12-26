@@ -137,6 +137,7 @@ impl Checked {
 
 #[derive(Clone)]
 pub struct Records {
+    pub(crate) identity: crate::Identity,
     pub(crate) journal: Journal,
     pub(crate) collections: Collections,
     /// How what it writes stands to what keeps a table ([`Records::mending`]).
@@ -160,8 +161,8 @@ pub(crate) fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
 }
 
 impl Records {
-    pub(crate) fn new(journal: Journal, collections: Collections) -> Records {
-        Records { journal, collections, writing: Default::default() }
+    pub(crate) fn new(journal: Journal, collections: Collections, identity: crate::Identity) -> Records {
+        Records { journal, collections, identity, writing: Default::default() }
     }
 
     /// The same, whose writes are a deliberate mending (`on`) of a kept row (`typed::kept::Writing`).

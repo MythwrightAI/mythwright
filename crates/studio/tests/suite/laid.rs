@@ -167,3 +167,30 @@ async fn restoring_a_team_checks_the_restorers_right_to_give_every_cell() {
         assert_eq!(restored.data, row.data);
     }
 }
+
+#[tokio::test]
+async fn applying_beside_an_owners_unchanged_shell_cell_leaves_its_writer_alone() {
+    let rig = Rig::new().await;
+    let identity = &rig.studio.identity;
+    let owner = identity.principal_of(&identity.make_owner().await.unwrap().unwrap().account);
+    rig.studio.projects.create("Shop", None, &owner).await.unwrap();
+    let fields = spec(json!({"title":{"type":"text"},"commands":{"type":"list","takes":"shell"}}))
+        .taking(Some("agents:write"))
+        .unwrap();
+    rig.studio.collections.ensure("shop", "agents", fields, None, &owner).await.unwrap();
+    let records = &rig.studio.records;
+    let row = records
+        .add("shop", "agents", data(json!({"title":"worker","commands":["check"]})), &owner, None)
+        .await
+        .unwrap();
+    let mut by = owner.clone();
+    by.key = Some("narrow".into());
+    by.scopes = vec!["projects".into(), "records".into(), "agents:write".into()];
+    let wanted = vec![
+        Wanted::Change { id: row.id.clone(), cells: Map::new() },
+        Wanted::Add { table: "agents".into(), cells: data(json!({"title":"helper"})) },
+    ];
+    let laid = records.lay("shop", wanted, (&by, None), None).await.unwrap();
+    assert_eq!(records.get(&row.id, &owner).await.unwrap().written_by, Some(owner.actor()));
+    assert_eq!(records.get(&laid.added[0], &owner).await.unwrap().written_by.as_deref(), Some("key:narrow"));
+}

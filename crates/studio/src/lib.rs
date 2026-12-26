@@ -214,7 +214,7 @@ impl Studio {
                 Ok(board.column(&project, &column).await?.into_iter().map(|card| card.id).collect())
             })
         }));
-        let records = Records::new(journal.clone(), collections.clone());
+        let records = Records::new(journal.clone(), collections.clone(), identity.clone());
         let indexed = Arc::new(indexed::Indexed { projects: projects.clone(), board: board.clone() });
         let search = Search::open(search_db, journal.clone(), channels.clone(), indexed).await?;
         let workspaces =

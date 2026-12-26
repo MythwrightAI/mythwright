@@ -129,7 +129,11 @@ impl Records {
                             continue;
                         }
                         let writer = crate::whole::editor(&collection, by);
-                        if record.written_by.as_ref() == Some(&writer) {
+                        if record.written_by.as_ref() == Some(&writer)
+                            || self
+                                .writer_holds(record.written_by.as_deref().unwrap_or(""), "agents:write")
+                                .await?
+                        {
                             continue;
                         }
                         plain(&collection, "confirmed").map_err(refused)?;

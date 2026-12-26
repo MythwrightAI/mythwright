@@ -386,8 +386,9 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   and use `mw blueprint load` to select it explicitly.
   For a team row, `written_by` records the authority for its cells, including
   the key or the approver of an ask. A comment changes only the edit stamp.
-  An explicit team apply confirms even unchanged named rows. Restoring
-  a row checks its cells and records the restorer as its writer.
+  Applying an unchanged team row replaces its writer only when missing
+  or no longer authorized. Restoring a row checks its cells and records
+  the restorer as its writer.
   On upgrade, the latest creation or update supplies the approver, key
   or actor. Without that history, only an unchanged row can use its creator.
   Some older creates and writes through steps recorded only the key's
@@ -396,6 +397,12 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   and run `mw settings apply <project> team` to confirm its writers.
   Before fleets resume, the daemon removes borrowed agent write access
   from recorded holders who lack it, checking a key separately from its maker.
+  A child or interview may already be running under an older grant.
+  At `agent.ensure`, the starter must still hold `agents:write` through
+  the original key or account, or through the agent's current credential.
+  System and conductor steps keep their usual checks. Work on existing
+  agents can finish. To give a standing process a new starter, someone
+  with the required scopes runs `mw apply --process <id> --force`.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)

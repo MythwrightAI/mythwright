@@ -245,3 +245,100 @@ async fn the_builtin_assistant_refuses_work_it_cannot_do_rather_than_pretending(
         "it did not add a card called `Add a cart`"
     );
 }
+
+// Keep a real chain of calls on disk at the point before the slot is written.
+// A fleet stays up when its arrangement fails, as does a standing interview.
+async fn resumed_hire(interview: bool) {
+    let mut rig = Rig::new().await;
+    rig.agent("worker", "fake").await;
+    let item = rig
+        .studio
+        .board
+        .add("shop", "Add a cart", "Customers need one.", None, vec![], &ada())
+        .await
+        .unwrap();
+    let identity = &rig.studio.identity;
+    let token = identity
+        .issue(studio::CredentialKind::Key, "ada", "planner", Some(vec!["projects".into()]))
+        .await
+        .unwrap();
+    let mut old = identity.authenticate(&token).await.unwrap();
+    assert!(!old.can("agents:write"));
+    old.scopes.extend(
+        ["agents", "channels", "blueprints", "board", "records", "fleet", "search", "emit"]
+            .into_iter()
+            .map(str::to_owned),
+    );
+    let wait = step_of("pause", "wait", json!({"event":"test.go","say":{"topic":"test.ready"}}));
+    let name = if interview { "interviewer" } else { "worker" };
+    let hire = json!({"name":name,"adapter":"fake","instructions":"new instructions"});
+    let (root, mut steps) = if interview {
+        ("interview", vec![wait, tolerated("hire", "agent.ensure", hire)])
+    } else {
+        rig.planned.add(plan("agent", &[], vec![wait, step_of("hire", "agent.ensure", hire)], json!({})));
+        for (parent, child) in [("role", "agent"), ("arrangement", "role")] {
+            rig.planned.add(plan(
+                parent,
+                &[],
+                vec![step_of("child", "call", json!({"blueprint":format!("test/{child}")}))],
+                json!({}),
+            ));
+        }
+        ("fleet", vec![tolerated("hire", "call", json!({"blueprint":"test/arrangement"}))])
+    };
+    rig.planned.add(crate::plan::hearing("listener", &[], ("listen", "test.listen"), vec![]));
+    steps.insert(0, step_of("listen", "start", json!({"blueprint":"test/listener"})));
+    let plan = plan(root, &[], steps, json!({}));
+    let mut request = runner::Apply::new(plan.named(), old.clone());
+    request.project = Some("shop".into());
+    request.key = Some(root.into());
+    rig.planned.add(plan);
+    let applied = rig.engine.apply(request).await.unwrap();
+    rig.event("test.ready", |_| true).await;
+    let work = crate::plan::plan(
+        "round",
+        &[],
+        vec![
+            step_of("begin", "board.move", json!({"id":item.id,"to":"doing"})),
+            step_of("pause", "wait", json!({"event":"test.go","say":{"topic":"test.working"}})),
+            step_of("work", "agent.task", json!({"slot":"worker","prompt":"Finish shop-1."})),
+            step_of("finish", "board.move", json!({"id":item.id,"to":"done"})),
+        ],
+        json!({}),
+    );
+    let mut request = runner::Apply::new(work.named(), old);
+    request.project = Some("shop".into());
+    rig.planned.add(work);
+    let card = rig.engine.apply(request).await.unwrap();
+    rig.event("test.working", |_| true).await;
+    rig.stop();
+    rig.engine.halted().await;
+    rig.start().await;
+    rig.journal.emit("test.go", kernel::Source::actor("system"), json!({})).await.unwrap();
+    let run = soon("the hire", rig.engine.wait_run(applied.run.as_ref().unwrap())).await.unwrap();
+    let card = soon("the round", rig.engine.wait_run(card.run.as_ref().unwrap())).await.unwrap();
+    assert_eq!(card.status, RunStatus::Ok, "{card:?}");
+    assert_eq!(step(&card, "finish").output["status"], "done");
+    let why = step(&run, "hire").error.as_deref().unwrap_or_default();
+    let command = format!("{} apply --process {} --force", brand::CLI, applied.instance);
+    assert!(why.contains("agents:write") && why.contains(&command), "{run:?}");
+    assert!(rig.agents.find("interviewer").await.unwrap().is_none());
+    assert_ne!(rig.agents.slot("worker").await.unwrap().instructions, "new instructions");
+    let mut waiting = rig.from_now("test.ready");
+    let again = rig.engine.apply_again(&applied.instance, ada(), true, false).await.unwrap();
+    soon("owner's hire", waiting.next()).await.unwrap();
+    rig.journal.emit("test.go", kernel::Source::actor("system"), json!({})).await.unwrap();
+    let run = soon("the new hire", rig.engine.wait_run(again.run.as_ref().unwrap())).await.unwrap();
+    assert_eq!(step(&run, "hire").status, StepStatus::Ok, "{run:?}");
+    assert_eq!(rig.agents.slot(name).await.unwrap().instructions, "new instructions");
+}
+
+#[tokio::test]
+async fn a_resumed_fleet_cannot_change_a_slot_with_borrowed_rights() {
+    resumed_hire(false).await;
+}
+
+#[tokio::test]
+async fn a_resumed_interview_cannot_make_a_slot_with_borrowed_rights() {
+    resumed_hire(true).await;
+}

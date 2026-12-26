@@ -84,6 +84,11 @@ impl crate::Collections {
 }
 
 impl crate::Records {
+    /// An unchanged row needs a new writer exactly when the fleet would refuse its old one.
+    pub(crate) async fn writer_holds(&self, actor: &str, scope: &str) -> Result<bool> {
+        Ok(actor == "system" || self.identity.holder(actor).await?.is_some_and(|who| who.can(scope)))
+    }
+
     /// Keep every shipped row even when packages or the rest of the
     /// fleet are not yet in place. Later edits use the ordinary checks.
     pub fn as_shipped(&self) -> crate::Records {
@@ -192,10 +197,7 @@ impl crate::Studio {
         let mut checked = std::collections::BTreeSet::new();
         for row in records {
             let actor = row.written_by.as_deref().unwrap_or("");
-            if actor != "system"
-                && checked.insert(actor)
-                && !self.identity.holder(actor).await?.is_some_and(|who| who.can(scope))
-            {
+            if checked.insert(actor) && !self.records.writer_holds(actor, scope).await? {
                 let why = if actor.is_empty() {
                     format!("no writer is recorded for `{}`", row.id)
                 } else {
