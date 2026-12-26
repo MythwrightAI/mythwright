@@ -164,3 +164,44 @@ impl crate::Collections {
         )))
     }
 }
+
+/// Changing a declaration cannot vouch for rows written before the
+/// table required permission to change agents.
+pub fn guarded_rows(table: &Collection, scope: &str) -> Result<()> {
+    if table.takes.as_deref() != Some(scope) {
+        return Err(Error::denied(format!(
+            "writing rows of `{}` must take `{scope}` before they can be used, so ask the owner to review the rows and recreate the table with that guard",
+            table.name
+        )));
+    }
+    Ok(())
+}
+
+impl crate::Studio {
+    /// Check the rows about to be acted on, once per writer. Older rows
+    /// may have been written by a deputy with more than the writer held.
+    pub async fn check_writers(
+        &self,
+        table: &Collection,
+        records: &[crate::Record],
+        scope: &str,
+        by: &Principal,
+    ) -> Result<()> {
+        by.require(scope)?;
+        guarded_rows(table, scope)?;
+        let mut checked = std::collections::BTreeSet::new();
+        for row in records {
+            let actor = row.written_by.as_deref().unwrap_or("");
+            if actor != "system"
+                && checked.insert(actor)
+                && !self.identity.holder(actor).await?.is_some_and(|who| who.can(scope))
+            {
+                return Err(Error::denied(format!(
+                    "the writer of `{}` does not hold `{scope}`, so ask someone with that permission to review and edit the row before retrying",
+                    row.id
+                )));
+            }
+        }
+        Ok(())
+    }
+}

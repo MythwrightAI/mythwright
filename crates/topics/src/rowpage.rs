@@ -77,7 +77,7 @@ impl Topics {
         }
         let unmerged = fields.get(PAGE).is_some() && fields.get(PAGE) == sent.get(PAGE);
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
-            Checking::Same(record) => record,
+            Checking::Same(record) => *record,
             Checking::Change(checked) => self.studio.records.write(*checked, by, None).await?,
         };
         let kept = record.data.get(PAGE).and_then(Value::as_str).unwrap_or_default();

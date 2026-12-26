@@ -311,6 +311,31 @@ impl Collections {
     }
 }
 
+/// Fleet rows are checked again when acted on. Keep the key whose
+/// authority was used, even when a step made the change for its owner.
+pub(crate) fn editor(table: &Collection, by: &Principal) -> String {
+    match &by.key {
+        Some(key) if table.takes.as_deref() == Some("agents:write") => format!("key:{key}"),
+        _ => by.actor(),
+    }
+}
+
+/// Direct changes are attributed to the key. For a protected row the
+/// same applies to a step, which remains named in the event data.
+pub(crate) fn update_source(
+    table: &Collection,
+    by: &Principal,
+    direct: bool,
+    mut source: kernel::Source,
+) -> kernel::Source {
+    if let Some(key) = &by.key
+        && (direct || table.takes.as_deref() == Some("agents:write"))
+    {
+        source.actor = Some(format!("key:{key}"));
+    }
+    source
+}
+
 /// Says `record` was edited as it is written, where what is said of the
 /// write is news of it (`typed::changed::not_news`): a change of what it
 /// holds that its history tells, a move, a press; by whoever the first
@@ -320,17 +345,32 @@ impl Collections {
 pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
     if let Some(news) = said.iter().find(|one| !typed::changed::not_news(collection, &one.data)) {
         record.edited = record.updated;
+        if collection.takes.as_deref() == Some("agents:write") {
+            record.written_by =
+                news.data["approved_by"].as_str().map(str::to_owned).or_else(|| news.source.actor.clone());
+        }
         // The factory's, where it was its own doing (`typed::through`).
-        record.edited_by = kernel::worded::credited(&news.data).or_else(|| news.source.actor.clone());
+        record.edited_by = if collection.takes.as_deref() == Some("agents:write")
+            && news.source.actor.as_deref().is_some_and(|actor| actor.starts_with("key:"))
+        {
+            news.source.actor.clone()
+        } else {
+            kernel::worded::credited(&news.data).or_else(|| news.source.actor.clone())
+        };
     }
 }
 
 /// Says `record` was made, and last edited, by the factory, where what is
 /// said of its making says it was the factory's own doing for something
 /// (`typed::through`); by whoever made it otherwise, as it was given.
-pub(crate) fn made(record: &mut Record, said: &[Say]) {
+pub(crate) fn made(collection: &Collection, record: &mut Record, said: &[Say]) {
+    if collection.takes.as_deref() == Some("agents:write") {
+        record.written_by = record.edited_by.clone();
+    }
     if let Some(credited) = said.first().and_then(|one| kernel::worded::credited(&one.data)) {
-        record.edited_by = Some(credited.clone());
+        if !record.edited_by.as_deref().is_some_and(|actor| actor.starts_with("key:")) {
+            record.edited_by = Some(credited.clone());
+        }
         record.created_by = credited;
     }
 }

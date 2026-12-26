@@ -112,7 +112,7 @@ const MAX_SAID: usize = 16 * 1024;
 /// asked of it ([`Records::checked`]).
 pub enum Checking {
     /// It asks for what is so already: the record, as it is.
-    Same(Record),
+    Same(Box<Record>),
     /// It changes something, and may be written ([`Records::write`]).
     Change(Box<Checked>),
 }
@@ -332,7 +332,7 @@ impl Records {
         by.require("records:write")?;
         let _turn = self.collections.changing(id).await;
         match self.checked(id, fields, by).await? {
-            Checking::Same(record) => Ok(record),
+            Checking::Same(record) => Ok(*record),
             Checking::Change(checked) => self.write(*checked, by, through).await,
         }
     }
@@ -356,7 +356,7 @@ impl Records {
         by.require("records:write")?;
         let _turn = self.collections.changing(id).await;
         match self.checked(id, fields, by).await? {
-            Checking::Same(record) => Ok(record),
+            Checking::Same(record) => Ok(*record),
             Checking::Change(checked) if worded.is_empty() => self.write(*checked, by, through).await,
             Checking::Change(checked) => {
                 let more = json!({ kernel::became::WORDED: worded });
@@ -382,7 +382,7 @@ impl Records {
         crate::models::own_refused(&collection, fields.keys())?;
         let cells = kernel::approvals::changed(&record.data, &fields);
         if cells.is_empty() {
-            return Ok(Checking::Same(record));
+            return Ok(Checking::Same(Box::new(record)));
         }
         // What each changed cell held before, for a guard that says what
         // was written there now and what was there already.
@@ -471,12 +471,8 @@ impl Records {
             // of, which may hold more: a behaviour that does something for
             // whoever changed a record (a feature's plan accepted by its
             // being moved on) asks what they hold (`actor.holds`), and is
-            // answered for the key. What a behaviour's step changes is said
-            // as it always was.
-            let source = match (through, &by.key) {
-                (None, Some(key)) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
-                _ => source,
-            };
+            // answered for the key. A fleet row keeps the key even through a step.
+            let source = crate::whole::update_source(&collection, by, through.is_none(), source);
             vec![Say::new("record.updated", (source, data))]
         };
         self.collections.put_also(&collection, record, updated, also).await

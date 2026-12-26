@@ -52,6 +52,7 @@ fn row(data: Value) -> Record {
         updated: 0,
         edited: 0,
         edited_by: Some("user:ada".into()),
+        written_by: None,
         withheld: Default::default(),
     }
 }

@@ -166,11 +166,12 @@ impl Records {
             created: now,
             updated: now,
             edited: now,
-            edited_by: Some(by.actor()),
+            edited_by: Some(crate::whole::editor(&collection, by)),
+            written_by: None,
             withheld: Default::default(),
         };
         let said = vec![Say::new("record.created", said_of(&collection, by, through, Self::about(&record)))];
-        crate::whole::made(&mut record, &said);
+        crate::whole::made(&collection, &mut record, &said);
         Ok(Ready::Put { collection, record, said, added: true })
     }
 
@@ -192,10 +193,7 @@ impl Records {
         typed::changed::carry(&collection, &changed, &was, &record.data, &mut data);
         data["changed"] = json!(changed);
         let (source, data) = said_of(&collection, by, through, data);
-        let source = match (&by.key, through) {
-            (Some(key), None) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
-            _ => source,
-        };
+        let source = crate::whole::update_source(&collection, by, through.is_none(), source);
         let said = vec![Say::new("record.updated", (source, data))];
         crate::whole::edited(&collection, &mut record, &said);
         Ok(Ready::Put { collection, record, said, added: false })

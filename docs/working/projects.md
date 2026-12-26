@@ -539,6 +539,10 @@ registered by `setup::started` and done by the runner as whoever asks.
 | `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
 | `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
 
+Applying a team also takes `agents:write` from whoever asked, before the
+step borrows anything or gives the project a fleet. An interview may
+name a blueprint, so it too never borrows permission to write agents.
+
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|
 workspace|build` and the bot's same lines ask `Engine::act`, which does the

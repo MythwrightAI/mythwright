@@ -554,11 +554,13 @@ changed it; a file refused as written from an earlier one says the same.
 
 `follow` has each file applied as it changes (an editor's save, a card's
 work merged into the project's folder), as you, with nobody running
-`apply`; never with what lets a program at this device, uses a secret or
-manages the factory (`shell`, `secrets:use`, `environments:secrets`,
+`apply`; never with what lets a program at this device, uses a secret, changes
+agents or manages the factory (`shell`, `secrets:use`, `environments:secrets`, `agents:write`,
 `admin`): a row that takes one of those is refused, said in the project's
 channel, and applied by hand. Whoever turns it on vouches for what lands
 in the folder within those bounds. Only a person does, as themselves.
+A team file edited by hand needs someone with `agents:write` to run
+`{cli} settings apply <project> team` even when following is on.
 
 What is changed is in effect when the command answers, for the next card:
 a card already under way keeps what it began with (help record). Without

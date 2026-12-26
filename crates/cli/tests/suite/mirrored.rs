@@ -25,6 +25,12 @@ async fn a_team_file_asked_for_changed_by_hand_and_applied_changes_the_rows_and_
         text.replacen("title = \"reviewer\"\ncount = 0\n", "title = \"reviewer\"\ncount = 1\n", 1),
     )
     .unwrap();
+    let journal = &rig.node.as_ref().unwrap().app.journal;
+    let mut refused = journal.follow_every(journal.now(), "settings.refused");
+    rig.run(&["settings", "follow", "shop"]).await.ok();
+    let event = crate::soon("the followed team file was refused", refused.next()).await.unwrap();
+    let why = event.data["why"].as_str().unwrap();
+    assert!(why.contains(&format!("{cli} settings apply shop team")), "{why}");
     let applied = rig.run(&["settings", "apply", "shop", "team"]).await.ok();
     assert!(
         applied.contains(&format!(
@@ -54,7 +60,7 @@ async fn a_team_file_asked_for_changed_by_hand_and_applied_changes_the_rows_and_
     assert!(refused.err.contains("line 6, in `agents`: `count` must be a number"), "{}", refused.err);
     assert!(rig.run(&["settings", "list", "shop"]).await.ok().contains("says the rows"));
     let help = rig.run(&["help", "settings"]).await.ok();
-    assert!(help.contains(&format!("{cli} settings apply <project>")), "{help}");
+    assert!(help.contains(&format!("{cli} settings apply <project> team")), "{help}");
 }
 
 #[tokio::test]

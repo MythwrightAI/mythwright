@@ -64,6 +64,7 @@ fn record(number: i64, data: Value) -> Record {
         updated: 0,
         edited: 0,
         edited_by: None,
+        written_by: None,
         withheld: Default::default(),
     }
 }

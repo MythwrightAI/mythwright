@@ -311,6 +311,15 @@ pub const COLLECTIONS: &[&str] = &[
     ALTER TABLE record_attachments ADD COLUMN log TEXT;
     ALTER TABLE record_history ADD COLUMN log_id TEXT;
 ",
+    "
+    ALTER TABLE records ADD COLUMN written_by TEXT;
+    UPDATE records SET written_by = (
+        SELECT coalesce(json_extract(data, '$.approved_by'), actor)
+        FROM record_history
+        WHERE record = records.id AND topic IN ('record.created', 'record.updated')
+        ORDER BY seq DESC LIMIT 1
+    ) WHERE collection = 'agents';
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

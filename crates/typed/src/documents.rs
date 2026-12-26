@@ -284,6 +284,7 @@ pub fn read_with(
         // Nor who last changed it: the file says when.
         edited: at.1,
         edited_by: None,
+        written_by: None,
         withheld: Default::default(),
     }
 }

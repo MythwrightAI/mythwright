@@ -611,3 +611,36 @@ async fn the_words_of_an_agents_brief_are_a_part_told_from_the_next_turn_and_one
     let why = said.data["why"].as_str().unwrap_or_default();
     assert!(why.contains("does not say `${step}`") && why.contains("read back"), "{why}");
 }
+
+#[tokio::test]
+async fn a_saved_plan_cannot_borrow_agents_write_even_if_loaded_before_the_upgrade() {
+    let mut rig = new_factory().await;
+    let (project, _) = application(&rig).await;
+    let token = crate::held::key(&rig, &["projects"]).await;
+    let path = "blueprints/std/plan.js";
+    let source = r#"var meta = {name:"std/plan", does:["agent.ensure"], ends:["done"]};
+function next(view) { return {step:"hire", do:"agent.ensure", with:{name:"planner"}}; }"#;
+    let body = json!({"path":path,"content":source});
+    let (status, answer) =
+        rig.call(Method::PUT, &format!("/api/projects/{project}/file"), Some(&token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let refusal = rig.event("part.refused", |event| event.data["path"] == path).await;
+    let why = refusal.data["why"].as_str().unwrap();
+    assert!(why.contains("agents:write") && why.contains("blueprint load"), "{why}");
+    assert!(rig.node().app.behaviours.source("std/plan", None).is_err());
+
+    // Reproduce the old follower's selection and its unchanged file hash.
+    let loaded = rig.send("/api/blueprints", json!({"source":source})).await;
+    let version = loaded["version"].as_str().unwrap().to_owned();
+    let app = &rig.node().app;
+    let mut state = app.shaped.state();
+    state.refused.remove(path);
+    state.loaded.insert("std/plan".into(), (modules::hash(source.as_bytes()), version));
+    app.journal.kv_set(shaped::NAMESPACE, "state", &json!(state)).await.unwrap();
+    rig.restart().await;
+    assert!(rig.node().app.behaviours.source("std/plan", None).is_err());
+    // A deliberate manual selection survives the next start.
+    rig.send("/api/blueprints", json!({"source":source})).await;
+    rig.restart().await;
+    assert_eq!(rig.node().app.behaviours.source("std/plan", None).unwrap(), source);
+}

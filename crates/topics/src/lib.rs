@@ -397,7 +397,7 @@ impl Topics {
     /// off refuses it (`Revised::quiet`, asked of every door).
     pub async fn reply(&self, named: &str, body: &str, parent: Option<u64>, by: &Principal) -> Result<u64> {
         let record = match self.shelved(named, by).await? {
-            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(shelf::Shelved::Document(_, record)) => *record,
             Some(other) => return Err(other.refused("replied to: what is said is said on its documents")),
             None => self.find(named, by).await?,
         };
@@ -517,7 +517,7 @@ impl Topics {
             }
         }
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
-            Checking::Same(record) => record,
+            Checking::Same(record) => *record,
             Checking::Change(checked) => self.studio.records.write(*checked, by, None).await?,
         };
         Ok(shown_of(&table, &record))
@@ -558,7 +558,7 @@ impl Topics {
             return self.save_row(rooms, &row, fields, base, sitting, by).await;
         }
         let found = match self.shelved(named, by).await? {
-            Some(shelf::Shelved::Document(_, record)) => record,
+            Some(shelf::Shelved::Document(_, record)) => *record,
             Some(other) => return Err(other.refused("written: what it says is its documents'")),
             None => self.find(named, by).await?,
         };
@@ -614,7 +614,7 @@ impl Topics {
             .collect();
         let says = fields.clone();
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
-            Checking::Same(record) => record,
+            Checking::Same(record) => *record,
             Checking::Change(checked) => {
                 let _asked = revised::asking(self.journal.factory(), &found.id, sitting.clone(), &says);
                 self.studio.records.write(*checked, by, None).await?

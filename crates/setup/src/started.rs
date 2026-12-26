@@ -35,9 +35,23 @@ pub const SCOPE: &str = kernel::principal::PROJECTS_BEGIN;
 /// the actions it is done by take, and nothing that runs a command.
 pub const HOLDS: &[(&str, &[&str])] = &[
     ("project.brief", &["projects:write", "blueprints:run", "board", "records", "channels:write"]),
-    ("interview.start", &["blueprints:run", "records", "channels", "agents", "inbox:write", "projects:read"]),
+    (
+        "interview.start",
+        &["blueprints:run", "records", "channels", "agents:read", "inbox:write", "projects:read"],
+    ),
     ("team.propose", &["projects:write", "records:read"]),
-    ("team.apply", &["projects:write", "blueprints:run", "records", "agents", "channels:write", "board"]),
+    (
+        "team.apply",
+        &[
+            "projects:write",
+            "blueprints:run",
+            "records",
+            "agents:read",
+            "fleet:read",
+            "channels:write",
+            "board",
+        ],
+    ),
     ("workspace.set_up", &["records"]),
     ("build.start", &["board"]),
 ];
@@ -151,9 +165,20 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     );
 }
 
+/// Asked at the HTTP door for a permission response, and by the action
+/// itself for every caller, before it borrows anything for the step.
+pub fn may_step(who: &Principal, name: &str) -> kernel::Result<()> {
+    who.require(SCOPE)?;
+    if name == "team.apply" {
+        who.require("agents:write")?;
+    }
+    Ok(())
+}
+
 /// Does the step `name` as whoever asked, and says it was done.
 async fn stepped(cx: &ActionCx, studio: &Studio, name: &str, args: &Fields) -> ActionResult {
     let who = cx.principal().clone();
+    may_step(&who, name)?;
     let project = said(args, "project");
     if let Some(project) = &project {
         studio.projects.get(project).await?;
@@ -322,6 +347,28 @@ async fn propose(_cx: &ActionCx, studio: &Studio, held: &Principal, args: &Field
     Ok(json!({ "draft": draft, "checked": checked, "agents": agents }))
 }
 
+/// Only a team without a table needs a new fleet. Check its requirements
+/// before setup can write anything, including when called from a blueprint.
+pub async fn needs_fleet(
+    engine: &runner::Engine,
+    studio: &Studio,
+    project: &str,
+    held: &Principal,
+) -> kernel::Result<bool> {
+    if studio.collections.find(project, "agents").await?.is_some() {
+        return Ok(false);
+    }
+    let missing = crate::given::fleet_lacks(engine, held);
+    if !missing.is_empty() {
+        return Err(Error::denied(format!(
+            "To start the fleet for `{project}`, {} also needs `{}`.",
+            held.name,
+            missing.join("`, `")
+        )));
+    }
+    Ok(true)
+}
+
 async fn apply(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) -> ActionResult {
     let project = said(args, "project").unwrap_or_default();
     let kind = team();
@@ -332,13 +379,12 @@ async fn apply(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) 
             brand::CLI
         ))
     })?;
-    let given = match studio.collections.find(&project, "agents").await? {
-        Some(_) => Value::Null,
-        None => {
-            let rows = usual::asked_later(cx.engine(), &json!({ "names": ["fleet"] })).await?;
-            let found = studio.projects.get(&project).await?;
-            usual::give_later(cx.engine(), &found, held, &rows).await?
-        }
+    let given = if needs_fleet(cx.engine(), studio, &project, held).await? {
+        let rows = usual::asked_later(cx.engine(), &json!({ "names": ["fleet"] })).await?;
+        let found = studio.projects.get(&project).await?;
+        usual::give_later(cx.engine(), &found, held, &rows).await?
+    } else {
+        Value::Null
     };
     let settings = settings::Settings::new(studio).naming(cx.engine());
     // Over whatever the rows were at: the draft is what was approved.

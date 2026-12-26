@@ -109,6 +109,16 @@ fn actor_of(by: &Principal) -> String {
     }
 }
 
+fn may_apply(project: &str, kind: &Kind, by: &Principal) -> Result<()> {
+    if kind.name == "team" && !by.can("agents:write") {
+        return Err(Error::denied(format!(
+            "To apply the team file, have someone with `agents:write` run `{} settings apply {project} team`.",
+            brand::CLI
+        )));
+    }
+    by.require("records:write")
+}
+
 impl Settings {
     pub fn new(studio: &Studio) -> Settings {
         Settings { studio: studio.clone(), engine: None, turns: Arc::default() }
@@ -415,7 +425,7 @@ impl Settings {
         by: &Principal,
         over: bool,
     ) -> Result<Applied> {
-        by.require("records:write")?;
+        may_apply(project, kind, by)?;
         self.studio.projects.get(project).await?;
         let _turn = self.turn(project).await;
         self.apply_held(project, kind, text, by, over).await
@@ -430,7 +440,7 @@ impl Settings {
         by: &Principal,
         over: bool,
     ) -> Result<Applied> {
-        by.require("records:write")?;
+        may_apply(project, kind, by)?;
         let path = file::path_of(kind, project);
         let text = match text {
             Some(text) => text.to_string(),

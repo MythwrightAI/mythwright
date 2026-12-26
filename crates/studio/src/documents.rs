@@ -124,6 +124,7 @@ impl Collections {
             updated: now,
             edited: now,
             edited_by: Some(by.actor()),
+            written_by: None,
             withheld: Default::default(),
         };
         let text = text_of(collection, &record, &path, None);

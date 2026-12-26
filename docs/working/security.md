@@ -377,6 +377,18 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Applying a team requires the caller's own `agents:write` before the
+  step borrows anything. The fleet and its arrangement require it too.
+  Following settings files and application blueprints never grants it,
+  since the writer is unknown. Before resuming, the daemon checks the
+  versions made current by the application folder. A version that fails
+  the check loses its current selection. An owner can review the file
+  and use `mw blueprint load` to select it explicitly.
+  For a team row, `written_by` records the authority for its cells, including
+  the key or the approver of an ask. A comment changes only the edit stamp.
+  On upgrade, the latest creation or update in the row's history supplies
+  the authority. A missing or withdrawn writer requires an authorized
+  review and edit before the fleet can take the row.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)
