@@ -919,7 +919,8 @@ async fn an_upgrade_restores_both_workers_program_settings_once() {
         let factory = rusqlite::Connection::open(data.join("journal.db")).unwrap();
         let changed = factory
             .execute(
-                "UPDATE slots SET model = 'overridden' WHERE name IN ('shop-worker-1', 'shop-worker-2')",
+                "UPDATE slots SET permission_mode = 'read', model = 'overridden'
+                 WHERE name IN ('shop-worker-1', 'shop-worker-2')",
                 [],
             )
             .unwrap();
@@ -933,7 +934,9 @@ async fn an_upgrade_restores_both_workers_program_settings_once() {
             .await;
         for name in ["shop-worker-1", "shop-worker-2"] {
             let slot = rig.node().app.agents.slot(name).await.unwrap();
-            assert_ne!(slot.model.as_deref(), Some("overridden"));
+            assert_eq!(slot.permission_mode, "edit");
+            // Their row names no model, and an agent keeps the one it has where none is said (card 1527).
+            assert_eq!(slot.model.as_deref(), Some("overridden"));
             assert_eq!(
                 events.iter().filter(|event| event.data["slot"] == name && event.data["run"] == "ok").count(),
                 1,

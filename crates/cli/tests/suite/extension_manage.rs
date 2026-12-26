@@ -54,7 +54,9 @@ actions:
     let copy = Started::from(&app.join(PROGRAM)).await;
     copy.register().await;
     copy.run(&["extension", "add", "sample"]).await;
-    copy.run(&["agent", "add", "helper", "--adapter", "sample", "--no-wall", "--permission", "edit"]).await;
+    // Its model is named: left out, the program is asked for its default, which is a start.
+    let helper = ["agent", "add", "helper", "--adapter", "sample", "--model", "basic", "--no-wall"];
+    copy.run(&[&helper[..], &["--permission", "edit"]].concat()).await;
     let shown = copy.run(&["extension", "show", "sample"]).await;
     for part in [
         "Sample",
