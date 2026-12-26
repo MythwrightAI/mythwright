@@ -314,7 +314,10 @@ impl Agents {
         // What its slot adds; and of that, nothing that is a credential
         // by what it is called, unless it was itself named.
         let added = |written: &Vec<String>| -> Vec<PathBuf> {
-            written.iter().filter_map(|written| place(written, home.as_deref())).collect()
+            written
+                .iter()
+                .filter_map(|written| kernel::whole::whole(&place(written, home.as_deref())?).ok())
+                .collect()
         };
         let (reads, changes) = (added(&slot.reads), added(&slot.changes));
 
@@ -356,6 +359,18 @@ impl Agents {
                 .collect(),
             false => Vec::new(),
         };
-        Some(Behind { walls, shown, beside: needs.beside, inherits, home, git, sets, instructions, own_home })
+        Some(Behind {
+            walls,
+            reads,
+            changes,
+            shown,
+            beside: needs.beside,
+            inherits,
+            home,
+            git,
+            sets,
+            instructions,
+            own_home,
+        })
     }
 }

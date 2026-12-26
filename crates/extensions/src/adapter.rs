@@ -73,6 +73,9 @@ pub struct Turn {
     /// prefix (`npm test`): what of its program's own allows them is its
     /// package's business (`turn.commands`, [`crate::commands`]).
     pub commands: Vec<String>,
+    /// Only the slot's own grants, resolved behind a wall. Empty in the open.
+    pub reads: Vec<String>,
+    pub changes: Vec<String>,
     pub cancel: Cancel,
     /// Called with text as the agent produces it, for whoever is watching.
     pub progress: Arc<dyn Fn(&str) + Send + Sync>,

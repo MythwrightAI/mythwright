@@ -169,6 +169,8 @@ impl Stub {
             web: false,
             steps: false,
             commands: Vec::new(),
+            reads: Vec::new(),
+            changes: Vec::new(),
             cancel: Cancel::new(),
             progress: Arc::new(move |text: &str| said.lock().unwrap().push(text.to_string())),
             planned: Arc::new(move |plan: &[agents::planned::Task]| {

@@ -59,11 +59,13 @@ agent:
     # joins several, so `npm test && rm -rf ~` is not let through by
     # `npm test`, as its documentation says (NOT tried against the
     # program). The rules are one argument, a list joined by commas, made
-    # of what holds of the three.
-    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0) }
+    # of what holds for this turn. A whole path starts with a slash,
+    # and the second slash anchors it at the root. Name the place itself
+    # and everything under it, without adding a working directory.
+    - when: ${ turn.permission != "full" && (turn.cli_path != null || turn.web == true || len(turn.commands) > 0 || len(turn.reads) > 0 || len(turn.changes) > 0) }
       args:
         - "--allowedTools"
-        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + (len(turn.commands) > 0 ? ["Bash(" + join(turn.commands, " *),Bash(") + " *)", "Bash(" + join(turn.commands, "),Bash(") + ")"] : []), ",") }'
+        - '${ join((turn.cli_path != null ? ["Bash(" + turn.cli + " *)", "Bash(" + turn.cli_path + " *)"] : []) + (turn.web == true ? ["WebSearch", "WebFetch"] : []) + format_each(turn.commands, "Bash({} *)") + format_each(turn.commands, "Bash({})") + format_each(turn.reads, "Read(/{}),Read(/{}/**)") + format_each(turn.changes, turn.permission == "edit" ? "Read(/{}),Read(/{}/**),Edit(/{}),Edit(/{}/**)" : "Read(/{}),Read(/{}/**)"), ",") }'
     - when: ${ turn.model != null }
       args: ["--model", "${ turn.model }"]
     - when: ${ turn.session != null }
@@ -235,6 +237,8 @@ agent:
   # as before. Written from the program's documentation (2026-11-22); it
   # has not been tried with the program.
   wall:
+    # Rule delimiters, glob syntax and the escape character.
+    rule_excludes: ',()[]{}*?\'
     keeps: [".claude", ".claude.json"]
     signin: [".claude/.credentials.json", ".claude/settings.json"]
     instructions: ".claude/CLAUDE.md"

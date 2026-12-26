@@ -716,7 +716,13 @@ impl Agents {
             // Whose the agent is goes with what it prints, as with everything said of it: nothing here names an
             // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
+            // A lossy spelling could grant access to a different file.
+            let paths = |places: &[PathBuf]| {
+                places.iter().filter_map(|path| path.to_str().map(str::to_owned)).collect()
+            };
             let request = Turn {
+                reads: behind.as_ref().map(|wall| paths(&wall.reads)).unwrap_or_default(),
+                changes: behind.as_ref().map(|wall| paths(&wall.changes)).unwrap_or_default(),
                 id: turn.id.clone(),
                 slot: slot.name.clone(),
                 principal: self.principal_of(&slot),

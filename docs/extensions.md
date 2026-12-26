@@ -550,6 +550,8 @@ agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
 | `turn.permission` | How much it may do without asking: `read`, `edit` or `full`. |
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
 | `turn.lane_git` | Folders the wall lets a lane change for `git=commit`. Empty for other turns. |
+| `turn.reads` | Files and folders the slot adds to read, as whole paths. Empty without a wall. |
+| `turn.changes` | Files and folders the slot adds to change, as whole paths. Empty without a wall. |
 | `turn.web` | `true` where the slot lets its program use the web unasked (`mw help web`), else `false`. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps first (`mw help steps`), else `false`. |
 | `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), on `edit` only. |
@@ -577,6 +579,17 @@ More on some of these:
 - **`turn.cli`, `turn.cli_path`**: the command is first on the program's
   `PATH`, and visible behind a wall. `turn.cli_path` is `null` where there
   is no factory around the turn.
+
+The wall follows links and leaves out missing places. Neither list includes
+anything shown solely for the program, its sign-in or the factory's command.
+For a program that takes rules in one argument,
+`join(format_each(turn.reads, "Read(/{})"), ",")` puts each path in a rule.
+Each `{}` in the pattern takes the same item.
+
+Where some characters have special meaning in those rules, name them in
+`agent.wall.rule_excludes`, for example `',()'`. Under `read` and `edit`,
+`args` skips paths containing those characters or control characters and
+the turn logs why. The wall still holds the same places.
 
 An entry of `args` is a list of arguments always passed, or a mapping with
 `when` and `args`. With `each`, its arguments are passed once for every
