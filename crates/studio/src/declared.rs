@@ -196,9 +196,15 @@ impl crate::Studio {
                 && checked.insert(actor)
                 && !self.identity.holder(actor).await?.is_some_and(|who| who.can(scope))
             {
+                let why = if actor.is_empty() {
+                    format!("no writer is recorded for `{}`", row.id)
+                } else {
+                    format!("`{actor}`, the writer of `{}`, no longer holds `{scope}`", row.id)
+                };
                 return Err(Error::denied(format!(
-                    "the writer of `{}` does not hold `{scope}`, so ask someone with that permission to review and edit the row before retrying",
-                    row.id
+                    "{why}, so ask someone with `{scope}` to review the team file and run `{} settings apply {} team`",
+                    brand::CLI,
+                    table.project
                 )));
             }
         }

@@ -313,11 +313,16 @@ pub const COLLECTIONS: &[&str] = &[
 ",
     "
     ALTER TABLE records ADD COLUMN written_by TEXT;
-    UPDATE records SET written_by = (
-        SELECT coalesce(json_extract(data, '$.approved_by'), actor)
-        FROM record_history
-        WHERE record = records.id AND topic IN ('record.created', 'record.updated')
-        ORDER BY seq DESC LIMIT 1
+    UPDATE records SET written_by = coalesce(
+        (SELECT CASE WHEN json_valid(data) THEN coalesce(
+            json_extract(data, '$.approved_by'),
+            CASE WHEN actor GLOB 'key:*' THEN actor
+                 WHEN json_extract(data, '$.by') GLOB 'key:*' THEN json_extract(data, '$.by') END,
+            actor) ELSE actor END
+         FROM record_history
+         WHERE record = records.id AND topic IN ('record.created', 'record.updated')
+         ORDER BY seq DESC LIMIT 1),
+        CASE WHEN updated = created THEN created_by END
     ) WHERE collection = 'agents';
 ",
 ];

@@ -83,12 +83,19 @@ fn upgrading_keeps_the_cell_authority_and_skips_comments() {
         INSERT INTO records (id,project,collection,number,data,position,created_by,created,updated)
         VALUES ('shop-agents-1','shop','agents',1,'{}',1,'user:owner',1,2),
                ('shop-agents-2','shop','agents',2,'{}',2,'user:owner',1,2),
-               ('shop-agents-3','shop','agents',3,'{}',3,'user:owner',1,2);
+               ('shop-agents-3','shop','agents',3,'{}',3,'user:owner',1,2),
+               ('shop-agents-4','shop','agents',4,'{}',4,'agent:worker',1,1),
+               ('shop-agents-5','shop','agents',5,'{}',5,'user:owner',1,2),
+               ('shop-agents-6','shop','agents',6,'{}',6,'user:owner',1,1),
+               ('shop-agents-7','shop','agents',7,'{}',7,'user:owner',1,1);
         INSERT INTO record_history (record,seq,ts,topic,actor,who,said,data)
-        VALUES ('shop-agents-1',1,1,'record.created','key:gone','','','{}'),
+        VALUES ('shop-agents-1',1,1,'record.updated','key:gone','','','{}'),
                ('shop-agents-1',2,2,'record.commented','user:owner','','','{}'),
                ('shop-agents-2',3,1,'record.updated','agent:worker','','','{"approved_by":"key:able"}'),
-               ('shop-agents-2',4,2,'record.commented','key:gone','','','{}');
+               ('shop-agents-2',4,2,'record.commented','key:gone','','','{}'),
+               ('shop-agents-5',5,2,'record.updated','key:old','','','bad json'),
+               ('shop-agents-6',6,1,'record.created','user:owner','','','{"by":"key:used"}'),
+               ('shop-agents-7',7,1,'record.created','user:owner','','','{}');
     "#,
     )
     .unwrap();
@@ -102,4 +109,8 @@ fn upgrading_keeps_the_cell_authority_and_skips_comments() {
     assert_eq!(writer("shop-agents-1").as_deref(), Some("key:gone"));
     assert_eq!(writer("shop-agents-2").as_deref(), Some("key:able"));
     assert_eq!(writer("shop-agents-3"), None);
+    assert_eq!(writer("shop-agents-4").as_deref(), Some("agent:worker"));
+    assert_eq!(writer("shop-agents-5").as_deref(), Some("key:old"));
+    assert_eq!(writer("shop-agents-6").as_deref(), Some("key:used"));
+    assert_eq!(writer("shop-agents-7").as_deref(), Some("user:owner"));
 }

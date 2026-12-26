@@ -600,3 +600,29 @@ async fn a_followed_board_file_never_gets_shell_and_names_the_line() {
     assert_eq!(rig.read("/api/collections/shop/stages/records").await["records"], json!([]));
     assert_eq!(read(dir, "board"), changed);
 }
+
+#[tokio::test]
+async fn a_followed_board_file_cannot_change_a_fleets_guarded_stages() {
+    let (rig, _) = rig().await;
+    let dir = shop(&rig, json!({})).await;
+    let board = export(&rig, "board").await;
+    let changed = edited(board["text"].as_str().unwrap(), "rounds = 2\n", "rounds = 5\n");
+    let before = rig.mark();
+    let (status, answer) = rig
+        .call(
+            Method::PUT,
+            "/api/projects/shop/settings/following",
+            Some(&rig.token),
+            Some(json!({"on":true})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    rig.event("settings.followed", |event| event.seq > before).await;
+    std::fs::write(file_at(&dir, "board"), &changed).unwrap();
+    let refused =
+        rig.event("settings.refused", |event| event.seq > before && event.data["kind"] == "board").await;
+    let why = refused.data["why"].as_str().unwrap();
+    assert!(why.contains("agents:write"), "{why}");
+    assert_eq!(cell(&rig, "stages", "review", "rounds").await, 2);
+    assert_eq!(read(&dir, "board"), changed);
+}

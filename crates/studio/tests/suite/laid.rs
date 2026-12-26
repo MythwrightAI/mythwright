@@ -95,3 +95,75 @@ async fn where_one_row_is_refused_none_is_written_and_the_refusal_says_which() {
     let rows = collections.records(&collections.get("shop", "agents").await.unwrap()).await.unwrap();
     assert!(rows.is_empty(), "{rows:?}");
 }
+
+#[tokio::test]
+async fn laying_the_same_team_replaces_a_missing_writer_without_changing_the_cells() {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let fields = spec(json!({"title":{"type":"text"}})).taking(Some("agents:write")).unwrap();
+    let table = rig.studio.collections.ensure("shop", "agents", fields, None, &ada()).await.unwrap();
+    let records = &rig.studio.records;
+    let mut key = ada();
+    key.key = Some("gone".into());
+    let row = records.add("shop", "agents", data(json!({"title":"worker"})), &key, None).await.unwrap();
+    for (writer, why) in [(Some("key:gone"), "key:gone"), (None, "no writer is recorded")] {
+        let mut old = row.clone();
+        old.written_by = writer.map(str::to_owned);
+        let refusal = rig.studio.check_writers(&table, &[old], "agents:write", &ada()).await.unwrap_err();
+        assert!(refusal.message.contains(why), "{}", refusal.message);
+        assert!(refusal.message.contains(&format!("{} settings apply shop team", brand::CLI)));
+    }
+    let wanted = vec![Wanted::Change { id: row.id.clone(), cells: Map::new() }];
+    let laid = records.lay("shop", wanted, (&ada(), None), None).await.unwrap();
+    assert!(laid.changed.is_empty());
+    let now = records.get(&row.id, &ada()).await.unwrap();
+    assert_eq!(now.data, row.data);
+    assert_eq!(now.written_by.as_deref(), Some("user:ada"));
+    assert_eq!(now.edited_by, row.edited_by);
+}
+
+#[tokio::test]
+async fn restoring_a_team_checks_the_restorers_right_to_give_every_cell() {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let fields = spec(json!({
+        "title":{"type":"text"},
+        "wall":{"type":"choice","of":["on","off"],"takes":{"off":"shell"}},
+        "commands":{"type":"list","takes":"shell"},
+        "reads":{"type":"list","takes":"shell"},
+        "holds":{"type":"list","takes":"each"}
+    }))
+    .taking(Some("agents:write"))
+    .unwrap();
+    let collections = &rig.studio.collections;
+    collections.ensure("shop", "agents", fields, None, &ada()).await.unwrap();
+    let journal = rig.journal.records_of(Some("shop"));
+    let records = &rig.studio.records;
+    for (name, value) in [
+        ("wall", json!("off")),
+        ("commands", json!(["check"])),
+        ("reads", json!(["docs"])),
+        ("holds", json!(["shell"])),
+    ] {
+        let row = records
+            .add("shop", "agents", data(json!({"title":name, (name):value})), &ada(), None)
+            .await
+            .unwrap();
+        let trash = records.remove(&row.id, &ada(), None).await.unwrap();
+        let entry = studio::trash::rows(&journal, trash).await.unwrap().pop().unwrap();
+        for (scopes, missing) in
+            [(vec!["records", "projects"], "agents:write"), (vec!["records", "projects", "agents"], "shell")]
+        {
+            let by = agent("narrow", &scopes);
+            let refused = collections.restore_record(&journal, &entry, &by).await.unwrap_err();
+            assert!(refused.message.contains(missing), "{name}: {}", refused.message);
+            assert!(records.get(&row.id, &ada()).await.is_err());
+        }
+        let mut by = ada();
+        by.key = Some("restorer".into());
+        collections.restore_record(&journal, &entry, &by).await.unwrap();
+        let restored = records.get(&row.id, &ada()).await.unwrap();
+        assert_eq!(restored.written_by.as_deref(), Some("key:restorer"));
+        assert_eq!(restored.data, row.data);
+    }
+}

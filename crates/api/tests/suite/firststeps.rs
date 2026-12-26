@@ -476,7 +476,12 @@ async fn a_factory_restarts_with_a_team_edited_by_a_key_since_withdrawn() {
     let (status, refused) = rig.post("/api/projects/shop/fleet", json!({})).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     let why = crate::held::said(&refused);
-    assert!(why.contains(&id) && why.contains("agents:write") && why.contains("review and edit"), "{why}");
+    let command = format!("{} settings apply shop team", brand::CLI);
+    let writer = row["edited_by"].as_str().unwrap();
+    assert!(
+        why.contains(&id) && why.contains("agents:write") && why.contains(writer) && why.contains(&command),
+        "{why}"
+    );
     assert_eq!(rig.read(&url).await, row);
     assert_eq!(slots_of(&rig).await, slots);
     assert_eq!(fleet_ids(&rig).await, fleet);
@@ -495,7 +500,7 @@ async fn a_factory_restarts_with_a_team_edited_by_a_key_since_withdrawn() {
         })
         .await;
     let body = said.data["body"].as_str().unwrap();
-    assert!(body.contains(&id) && body.contains("review and edit"), "{body}");
+    assert!(body.contains(&id) && body.contains(writer) && body.contains(&command), "{body}");
     assert_eq!(slots_of(&rig).await, slots);
     assert_eq!(fleet_ids(&rig).await, fleet);
     crate::fleets::change(&rig, "agents", "worker", json!({"rank":18})).await;
@@ -591,4 +596,75 @@ async fn comments_neither_vouch_for_a_team_row_nor_spoil_it() {
         assert_eq!(fleet_ids(&rig).await, fleet);
         assert_eq!(slots_of(&rig).await, slots);
     }
+}
+
+#[tokio::test]
+async fn applying_the_same_team_after_its_writers_key_is_withdrawn_arranges_it_again() {
+    let (rig, _) = rig().await;
+    let id = team_with_revoked_writer(&rig).await;
+    let row = rig.read(&format!("/api/records/{id}")).await;
+    let (status, refused) = rig.post("/api/projects/shop/fleet", json!({})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(crate::held::said(&refused).contains(row["edited_by"].as_str().unwrap()));
+    rig.send("/api/projects/shop/settings/team/export", json!({})).await;
+    let before = rig.mark();
+    let applied = rig.send("/api/projects/shop/settings/team/apply", json!({})).await;
+    assert_eq!(applied["changed"], json!([]), "{applied}");
+    crate::taken::by_fleet(&rig, before).await;
+    assert_eq!(rig.read(&format!("/api/records/{id}")).await["data"], row["data"]);
+    rig.send("/api/projects/shop/fleet", json!({})).await;
+}
+
+#[tokio::test]
+async fn restoring_a_team_row_arranges_the_fleet_on_the_restorers_authority() {
+    let (rig, _) = rig().await;
+    crate::fleets::shop(&rig, json!({})).await;
+    let id = crate::fleets::row(&rig, "agents", "worker").await;
+    let mut scopes = kernel::principal::AGENT_SCOPES.to_vec();
+    scopes.extend(["agents", "shell"]);
+    let key = rig.send("/api/credentials", json!({"name":"restorer","scopes":scopes})).await;
+    for token in [rig.token.as_str(), key["token"].as_str().unwrap()] {
+        crate::fleets::remove_row(&rig, "agents", "worker").await;
+        let trash = rig.read("/api/trash").await;
+        let entry = trash["trash"].as_array().unwrap().iter().find(|one| one["thing"] == id).unwrap();
+        let path = format!("/api/trash/{}/restore", entry["id"].as_str().unwrap());
+        let before = rig.mark();
+        let (status, answer) = rig.call(Method::POST, &path, Some(token), Some(json!({}))).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        crate::taken::by_fleet(&rig, before).await;
+        rig.send("/api/projects/shop/fleet", json!({})).await;
+    }
+    let key_id = key["id"].as_str().unwrap();
+    let (status, answer) =
+        rig.call(Method::DELETE, &format!("/api/credentials/{key_id}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, refused) = rig.post("/api/projects/shop/fleet", json!({})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(crate::held::said(&refused).contains(&format!("key:{key_id}")), "{refused}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn restarting_strips_the_agent_permission_lent_to_an_old_fleet() {
+    let (mut rig, _) = rig().await;
+    crate::fleets::shop(&rig, json!({})).await;
+    let fleet = fleet_ids(&rig).await;
+    let id = fleet[0].as_str().unwrap();
+    let process = rig.node().app.engine.process(id).await.unwrap();
+    let key = rig.send("/api/credentials", json!({"name":"planner","scopes":["projects"]})).await;
+    let mut old = process.principal;
+    old.key = Some(key["id"].as_str().unwrap().to_string());
+    old.scopes =
+        ["projects", "projects:write", "blueprints:run", "records", "agents", "channels:write", "board"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+    rig.stop().await;
+    let text = serde_json::to_string(&old).unwrap().replace('\'', "''");
+    assert_eq!(crate::upgraded::left_as(&rig, &process.key, &format!("principal = '{text}'")), 1);
+    rig.start().await;
+    let held = rig.node().app.engine.process(id).await.unwrap().principal;
+    assert_eq!(held.key, old.key);
+    assert!(held.can("projects") && held.can("agents:read"));
+    assert!(!held.can("agents:write"));
 }

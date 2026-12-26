@@ -386,9 +386,16 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   and use `mw blueprint load` to select it explicitly.
   For a team row, `written_by` records the authority for its cells, including
   the key or the approver of an ask. A comment changes only the edit stamp.
-  On upgrade, the latest creation or update in the row's history supplies
-  the authority. A missing or withdrawn writer requires an authorized
-  review and edit before the fleet can take the row.
+  An explicit team apply confirms even unchanged named rows. Restoring
+  a row checks its cells and records the restorer as its writer.
+  On upgrade, the latest creation or update supplies the approver, key
+  or actor. Without that history, only an unchanged row can use its creator.
+  Some older creates and writes through steps recorded only the key's
+  maker. Without a key in that history the maker remains the writer,
+  so withdrawing the key cannot invalidate those rows. Review the team
+  and run `mw settings apply <project> team` to confirm its writers.
+  Before fleets resume, the daemon removes borrowed agent write access
+  from recorded holders who lack it, checking a key separately from its maker.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)
