@@ -322,6 +322,7 @@ async fn resumed_hire(interview: bool) {
     let why = step(&run, "hire").error.as_deref().unwrap_or_default();
     let command = format!("{} apply --process {} --force", brand::CLI, applied.instance);
     assert!(why.contains("agents:write") && why.contains(&command), "{run:?}");
+    assert!(why.contains("read its blueprint") && why.contains("in their name"), "{run:?}");
     assert!(rig.agents.find("interviewer").await.unwrap().is_none());
     assert_ne!(rig.agents.slot("worker").await.unwrap().instructions, "new instructions");
     let mut waiting = rig.from_now("test.ready");
