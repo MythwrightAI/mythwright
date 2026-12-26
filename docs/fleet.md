@@ -84,6 +84,8 @@ A row of **`agents`** is so many agents of one role:
 Changing a program setting applies it to every agent of the row from
 its next turn. A turn already running keeps its settings. Editing the
 row also resets program settings changed by hand on individual agents.
+The exception is a model the row does not name: each agent keeps the
+one it has.
 
 If the fleet cannot apply the change, `mw record set` says so.
 Check the project channel for the reason and correct the row.
