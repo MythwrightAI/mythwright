@@ -634,6 +634,14 @@ api_test_peak_mb = 6656
 # bytes, where it was under 47890; the others stayed under their own, and no
 # event, run or write moved. Five in a hundred over, rounded up:
 # `council_decided` 50570.
+# 2026-12-26 (card 1685): the worker is told each round how to mark the lines
+# of a log that matter as it attaches it (`prompts/lane-round.md`, one
+# sentence), so that whoever reviews the card opens the log on them. It is 108
+# bytes as a step keeps it, kept three times a card: with the sentence taken
+# out and nothing else changed, each kind of card came to 324 decided bytes
+# fewer, the council card to 50541 where it comes to 50865 with it. No event,
+# run or write of a card's own moved; the other three stayed under their own.
+# Five in a hundred over, rounded up: `council_decided` 53410.
 [card]
 # Raised on 2026-12-09 (card 1245) for the factory's Agent requests: each turn a card's
 # round gives an agent is a row of the factory's table of every ask, made as it is
@@ -689,7 +697,7 @@ council_done = 1000
 council_writes = 318
 council_commits = 318
 council_frames = 1394
-council_decided = 50570
+council_decided = 53410
 # A card reviewed by the behaviour `std/review@12` (Rust) in
 # place of the text `std/review`, measured last in the test, after the
 # other three: a card that late writes more pages whatever reviews it, so
