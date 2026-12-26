@@ -3,6 +3,8 @@
 //! much it looks after; one conductor, what it looks after, and what of
 //! its project nothing live looks after. The routes are thin, and ask here.
 
+use std::collections::HashSet;
+
 use behaviours::conducts::NAME;
 use kernel::{Error, Result};
 use runner::{Engine, ProcessFilter, ProcessInfo};
@@ -63,15 +65,17 @@ pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &st
     let found =
         crate::answer::live_of(engine, place).await?.into_iter().find(|one| one.project.as_deref() == place);
     let id = found.as_ref().map(|one| one.id.clone());
+    // A process taken up between reads then appears in both lists instead
+    // of neither. Keep only the later row, which names its supervisor.
+    let mut unlooked = engine.to_adopt(place).await?;
+    unlooked.retain(|one| Some(&one.id) != id.as_ref() && crate::answer::named(&one.behaviour) != NAME);
     let looks_after = match &id {
-        Some(id) => looked_after(engine, id).await?.iter().map(shown).collect(),
+        Some(id) => looked_after(engine, id).await?,
         None => Vec::new(),
     };
-    let mut unlooked = Vec::new();
-    for one in engine.to_adopt(place).await? {
-        if Some(&one.id) != id.as_ref() && crate::answer::named(&one.behaviour) != NAME {
-            unlooked.push(shown(&one));
-        }
+    if !unlooked.is_empty() {
+        let supervised: HashSet<_> = looks_after.iter().map(|one| &one.id).collect();
+        unlooked.retain(|one| !supervised.contains(&one.id));
     }
     if found.is_none() && place.is_some() && unlooked.is_empty() && looks_after.is_empty() {
         return Err(Error::not_found(format!(
@@ -113,8 +117,8 @@ pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &st
         "failed_before": before,
         "process": found.as_ref().map(shown),
         "actor": found.as_ref().map(|one| one.principal.actor()),
-        "looks_after": looks_after,
-        "unlooked": unlooked,
+        "looks_after": looks_after.iter().map(shown).collect::<Vec<_>>(),
+        "unlooked": unlooked.iter().map(shown).collect::<Vec<_>>(),
     }))
 }
 
