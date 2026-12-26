@@ -75,6 +75,10 @@ pub const FUNCTIONS: &[(&str, &str)] = &[
     ("float", "float(x): x as a number that may have a fraction, from text or a number"),
     ("json", "json(x): x written as JSON text, for a program that reads it"),
     ("keys", "keys(mapping): its keys as a list"),
+    (
+        "format_each",
+        "format_each(list, pattern): one text per item, replacing each {} in the pattern with the item",
+    ),
     ("join", "join(list, separator): the elements of a list as one text, the separator between each two"),
     ("split", "split(text, separator): the text cut into a list wherever the separator is"),
     ("replace", "replace(text, from, to): the text with every `from` in it written as `to`"),
@@ -712,6 +716,16 @@ fn call(name: &str, args: &[Value]) -> Result<Value, String> {
                 Value::Null => Value::Array(Vec::new()),
                 other => return Err(format!("keys() of {}", describe(other))),
             }
+        }
+        "format_each" => {
+            arity(2)?;
+            let pattern = text(1)?;
+            Value::Array(
+                list_of(name, &args[0])?
+                    .iter()
+                    .map(|item| Value::String(pattern.replace("{}", &display(item))))
+                    .collect(),
+            )
         }
         "join" => {
             let items = args.first().and_then(Value::as_array).ok_or("join(): argument 1 must be a list")?;
