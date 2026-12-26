@@ -97,7 +97,7 @@ fn what_is_kept_sealed_is_its_mark_a_nonce_and_xchacha20_poly1305_under_the_at_r
     let cipher = chacha20poly1305::XChaCha20Poly1305::new((&key).into());
     let body = cipher
         .encrypt(
-            chacha20poly1305::XNonce::from_slice(&nonce[..24]),
+            <&chacha20poly1305::XNonce>::try_from(&nonce[..24]).unwrap(),
             Payload { msg: b"a value kept", aad: b"a name".as_slice() },
         )
         .unwrap();

@@ -118,7 +118,7 @@ hmac = "0.13.0"
 # Rust. The hybrid handshake's ML-KEM-768 is aws-lc-rs's, C and assembly,
 # which TLS builds already with the same features (ledger 0008, card 969);
 # zeroize clears the psk made of it.
-chacha20poly1305 = { version = "0.10.1", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
 snow = { version = "0.10.0", default-features = false, features = ["default-resolver", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
 aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 zeroize = { version = "1.9.1", default-features = false }
