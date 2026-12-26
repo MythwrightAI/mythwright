@@ -32,9 +32,6 @@ pub(crate) use ::windowed::tables::COLLECTIONS as SCHEMA;
 // it had here.
 pub use ::typed::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 
-// A record as it is read from its row came out of this crate with a
-// table read a window at a time (`windowed`), and is offered under the
-// names it had here.
 pub(crate) use ::windowed::{RECORD, read_record};
 pub use ::windowed::{Record, record_id};
 
@@ -258,6 +255,9 @@ impl Collections {
                 ),
                 Err(_) => format!("`{name}` cannot be made in `{project}`: call this one something else"),
             }));
+        }
+        if let Some(there) = guarded.as_ref().filter(|_| spec.takes.as_deref() == Some("agents:write")) {
+            crate::declared::guarded_rows(there, "agents:write")?;
         }
         // Nor out from under what its records steer: declared again so
         // that it steers nothing, or something else, anybody who may
@@ -918,17 +918,17 @@ impl Collections {
             created: now,
             updated: now,
             edited: now,
-            edited_by: Some(by.actor()),
+            edited_by: Some(crate::whole::editor(collection, by)),
+            written_by: None,
             withheld: Default::default(),
         };
         let said = say(&record);
-        crate::whole::made(&mut record, &said);
+        crate::whole::made(collection, &mut record, &said);
         let also = also.map(|also| also(&record.id));
         self.save_also(collection, &record, said, also).await?;
         Ok(record)
     }
 
-    /// The highest number a record of the collection has; 0 for none.
     pub async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
         if collection.store != Store::Local {
             return Ok(self

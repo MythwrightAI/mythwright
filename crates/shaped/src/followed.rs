@@ -8,12 +8,12 @@
 //! A blueprint is loaded as `blueprint load <name> <file>` with no project
 //! loads it: kept as a version and made the factory's current, as whom the
 //! parts were given to, holding no more than a file heard saved is ever
-//! applied with (`settings::followed::allowed`): a blueprint that may run a
+//! applied with (`settings::followed_scopes`): a blueprint that may run a
 //! command or use a secret is loaded by hand.
 
 use std::path::{Path, PathBuf};
 
-use behaviour::Kind as Loaded;
+use behaviour::{Behaviours, Kind as Loaded};
 use kernel::{Error, Principal};
 use serde_json::json;
 
@@ -83,6 +83,24 @@ impl Shaped {
         folders
     }
 
+    /// An older daemon could make a file current with permission to
+    /// change agents. Withdraw that selection before the runner resumes,
+    /// even if the file has since disappeared or its hash is unchanged.
+    pub(crate) async fn recheck_loaded(&self) -> kernel::Result<()> {
+        let by = Principal::system().within(&settings::followed_scopes());
+        let vouch = vouch_as(self.engine(), &by);
+        for (name, (_, version)) in self.state().loaded {
+            if let Ok(found) = self.kept().find(&name, None)
+                && found.meta().version == version
+                && vouch(found.meta()).is_err()
+            {
+                self.kept().remove(None, &name, &by).await?;
+                self.keep(move |state| drop(state.loaded.remove(&name)), None).await?;
+            }
+        }
+        Ok(())
+    }
+
     /// Looks at every part, and does what each as it is now asks.
     pub async fn look(&self) {
         self.restyled().await;
@@ -90,7 +108,7 @@ impl Shaped {
         self.retooled().await;
         let Some(top) = self.folder() else { return };
         let Some((_, owner)) = self.owner().await else { return };
-        let by = owner.within(&settings::allowed());
+        let by = owner.within(&settings::followed_scopes());
         for (name, path) in blueprints(&top.join(catalog::BLUEPRINTS)) {
             self.load(&name, &path, &by).await;
         }
@@ -286,7 +304,7 @@ pub fn vouch_as(
         let needs =
             engine.needs_of(meta).map_err(|why| Error::invalid(format!("it cannot run here: {why}")))?;
         let part = |need: &str| vouching.scopes.iter().any(|held| held.starts_with(&format!("{need}:")));
-        match needs.iter().find(|need| !vouching.can(need) && !part(need)) {
+        match needs.iter().find(|need| !vouching.can(need) && (need.as_str() == "agents" || !part(need))) {
             Some(need) => Err(Error::denied(format!(
                 "{} may not load it from a file heard saved: it may use `{need}`, which is never held for that, and \
                  it runs as whoever starts what it is used in; load it by hand with `{} blueprint load`",

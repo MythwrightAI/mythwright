@@ -99,6 +99,7 @@ async fn an_agent_asks_and_a_key_that_holds_enough_approves_it_as_the_key_and_on
         rig.event("record.updated", |event| event.seq > before && event.data["asked"] == json!(id)).await;
     assert_eq!(updated.source.actor.as_deref(), Some("agent:shop-worker-1"));
     assert_eq!(updated.data["approved_by"], json!(format!("key:{able_id}")));
+    crate::taken::arranged_for(&rig, before, &updated).await;
     // Pressed again it is as it was decided.
     let (status, again) = rig.call(Method::POST, &format!("{path}/approve"), Some(able), None).await;
     assert_eq!((status, &again["status"]), (StatusCode::OK, &json!("approved")));

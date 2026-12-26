@@ -38,6 +38,36 @@ struct Said<'a> {
 }
 
 impl Agents {
+    /// A step can resume long after its caller lost the right to set up
+    /// a slot. The runner already checks what the process held at apply.
+    pub(crate) async fn may_bring_now(&self, cx: &runner::ActionCx) -> Result<()> {
+        use kernel::PrincipalKind;
+        let by = cx.principal();
+        if by.kind == PrincipalKind::System
+            || (by.kind == PrincipalKind::Bot && by.id.starts_with("conductor:"))
+        {
+            return Ok(());
+        }
+        let actor = by.key.as_ref().map_or_else(|| by.actor(), |key| format!("key:{key}"));
+        if self.inner.studio.identity.holder(&actor).await?.is_some_and(|now| now.can("agents:write")) {
+            return Ok(());
+        }
+        // A failed child may be gone by the time the person reads the
+        // refusal. Reapply the process that set up the team or interview.
+        let mut process = cx.engine().process(cx.process()).await?;
+        while let Some(parent) = &process.parent {
+            if kernel::text::unversioned(&process.behaviour) == deciding::setups::FLEET_SHIPS {
+                break;
+            }
+            process = cx.engine().process(parent).await?;
+        }
+        Err(Error::denied(format!(
+            "`{actor}`, who started this process, does not currently hold `agents:write`, so ask someone who does to run `{} apply --process {} --force`.",
+            brand::CLI,
+            process.id
+        )))
+    }
+
     /// Creates a slot, or brings an existing one in line with `spec`, and
     /// issues it a fresh credential.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {

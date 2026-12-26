@@ -917,6 +917,7 @@ async fn take_up(app: &App) -> Result<usize> {
     app.resuming.mark("visuals");
     // A card given to an external agent is told in its box (`agents::given`), from before anything resumed gives one.
     app.agents.follow_given().await;
+    setup::borrowed::withdraw(&app.engine, &app.studio).await?;
     let resumed = app.engine.resume().await?;
     app.resuming.mark("instances");
     // A turn left in hand whose asker was over before the daemon stopped

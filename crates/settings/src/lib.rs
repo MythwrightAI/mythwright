@@ -49,7 +49,7 @@ pub mod runs_kept;
 pub mod versions;
 
 pub use fills::Fills;
-pub use followed::{Following, NEVER, allowed};
+pub use followed::{Following, NEVER, allowed, followed_scopes};
 pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 

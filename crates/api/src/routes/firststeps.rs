@@ -31,13 +31,19 @@ async fn step(
         ))
         .into());
     }
-    who.require(setup::started::SCOPE)?;
+    setup::started::may_step(&who, &step)?;
     let Value::Object(args) = body else {
         return Err(
             Error::invalid("what a step is handed is a JSON object, as `{ \"project\": \"shop\" }`").into()
         );
     };
     let project = args.get("project").and_then(Value::as_str).map(str::to_string);
+    if step == "team.apply"
+        && let Some(id) = project.as_deref().map(str::trim).filter(|id| !id.is_empty() && who.opens(id))
+    {
+        let held = setup::started::holding(&who, &step);
+        setup::started::needs_fleet(&app.engine, &app.studio, id, &held).await?;
+    }
     let args = args.into_iter().collect();
     let done =
         app.engine.act(&step, project, who, args).await.map_err(|failed| Error::invalid(failed.message))?;

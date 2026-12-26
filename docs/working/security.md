@@ -377,6 +377,32 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Applying a team requires the caller's own `agents:write` before the
+  step borrows anything. The fleet and its arrangement require it too.
+  Following settings files and application blueprints never grants it,
+  since the writer is unknown. Before resuming, the daemon checks the
+  versions made current by the application folder. A version that fails
+  the check loses its current selection. An owner can review the file
+  and use `mw blueprint load` to select it explicitly.
+  For a team row, `written_by` records the authority for its cells, including
+  the key or the approver of an ask. A comment changes only the edit stamp.
+  Applying an unchanged team row replaces its writer only when missing
+  or no longer authorized. Restoring a row checks its cells and records
+  the restorer as its writer.
+  On upgrade, the latest creation or update supplies the approver, key
+  or actor. Without that history, only an unchanged row can use its creator.
+  Some older creates and writes through steps recorded only the key's
+  maker. Without a key in that history the maker remains the writer,
+  so withdrawing the key cannot invalidate those rows. Review the team
+  and run `mw settings apply <project> team` to confirm its writers.
+  Before fleets resume, the daemon removes borrowed agent write access
+  from recorded holders who lack it, checking a key separately from its maker.
+  A child or interview may already be running under an older grant.
+  At `agent.ensure`, the starter must still hold `agents:write` through
+  the original key or account, or through the agent's current credential.
+  System and conductor steps keep their usual checks. Work on existing
+  agents can finish. To give a standing process a new starter, someone
+  with the required scopes runs `mw apply --process <id> --force`.
   Making an environment and applying a pipelines file run commands, and
   take what they take by hand. Tests: the API suite's `firststeps.rs`.
 - `projects:stop`, `projects:start` and `projects:quiet` (decision 0048)

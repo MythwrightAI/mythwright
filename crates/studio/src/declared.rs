@@ -84,6 +84,11 @@ impl crate::Collections {
 }
 
 impl crate::Records {
+    /// An unchanged row needs a new writer exactly when the fleet would refuse its old one.
+    pub(crate) async fn writer_holds(&self, actor: &str, scope: &str) -> Result<bool> {
+        Ok(actor == "system" || self.identity.holder(actor).await?.is_some_and(|who| who.can(scope)))
+    }
+
     /// Keep every shipped row even when packages or the rest of the
     /// fleet are not yet in place. Later edits use the ordinary checks.
     pub fn as_shipped(&self) -> crate::Records {
@@ -162,5 +167,49 @@ impl crate::Collections {
              Ask somebody who may change agents",
             by.id
         )))
+    }
+}
+
+/// Changing a declaration cannot vouch for rows written before the
+/// table required permission to change agents.
+pub fn guarded_rows(table: &Collection, scope: &str) -> Result<()> {
+    if table.takes.as_deref() != Some(scope) {
+        return Err(Error::denied(format!(
+            "writing rows of `{}` must take `{scope}` before they can be used, so ask the owner to review the rows and recreate the table with that guard",
+            table.name
+        )));
+    }
+    Ok(())
+}
+
+impl crate::Studio {
+    /// Check the rows about to be acted on, once per writer. Older rows
+    /// may have been written by a deputy with more than the writer held.
+    pub async fn check_writers(
+        &self,
+        table: &Collection,
+        records: &[crate::Record],
+        scope: &str,
+        by: &Principal,
+    ) -> Result<()> {
+        by.require(scope)?;
+        guarded_rows(table, scope)?;
+        let mut checked = std::collections::BTreeSet::new();
+        for row in records {
+            let actor = row.written_by.as_deref().unwrap_or("");
+            if checked.insert(actor) && !self.records.writer_holds(actor, scope).await? {
+                let why = if actor.is_empty() {
+                    format!("no writer is recorded for `{}`", row.id)
+                } else {
+                    format!("`{actor}`, the writer of `{}`, no longer holds `{scope}`", row.id)
+                };
+                return Err(Error::denied(format!(
+                    "{why}, so ask someone with `{scope}` to review the team file and run `{} settings apply {} team`",
+                    brand::CLI,
+                    table.project
+                )));
+            }
+        }
+        Ok(())
     }
 }
