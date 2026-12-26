@@ -717,8 +717,10 @@ page events/record.attached.md
 page events/record.commented.md
 page events/record.created.md
 page events/record.detached.md
+page events/record.marked.md
 page events/record.removed.md
 page events/record.reworded.md
+page events/record.unmarked.md
 page events/record.updated.md
 page events/request.answered.md
 page events/requests.ran.md

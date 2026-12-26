@@ -307,6 +307,10 @@ pub const COLLECTIONS: &[&str] = &[
     ALTER TABLE collections ADD COLUMN type_version INTEGER;
 ",
     crate::sent::STEP,
+    "
+    ALTER TABLE record_attachments ADD COLUMN log TEXT;
+    ALTER TABLE record_history ADD COLUMN log_id TEXT;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file

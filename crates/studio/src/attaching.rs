@@ -31,7 +31,12 @@ use crate::collections::{Collection, Collections, Record, Say, Store};
 use crate::records::Records;
 use crate::trash::{Kind, Trashed};
 
-pub use windowed::attached::{ATTACHED, Attached, DETACHED, MOST, PREFIX, attached_ids, is_of_a_record, put};
+mod logs;
+pub use logs::Notes;
+pub(crate) use logs::target;
+pub use windowed::attached::{
+    ATTACHED, Attached, DETACHED, Log, MOST, Mark, PREFIX, attached_ids, is_of_a_record, put,
+};
 use windowed::attached::{COLUMNS, read};
 
 /// Whose each file attached to a record is, all at once, in every journal that keeps records (`storage` asks it
@@ -240,6 +245,18 @@ impl Records {
         by: &Principal,
         through: Option<&Through>,
     ) -> Result<Attached> {
+        self.attach_log(id, (name, media), bytes, by, through, Notes::default()).await
+    }
+
+    pub async fn attach_log(
+        &self,
+        id: &str,
+        (name, media): (&str, Option<&str>),
+        bytes: Vec<u8>,
+        by: &Principal,
+        through: Option<&Through>,
+        notes: Notes,
+    ) -> Result<Attached> {
         let (collection, record) = self.found(id, by).await?;
         collection.may_change(by)?;
         ::typed::models::not_held(&collection, &record.id, &record.data)?;
@@ -278,6 +295,7 @@ impl Records {
             },
             who: by.name.clone(),
             at: journal.now_ms(),
+            log: notes.index(&bytes)?,
         };
         let file = collections.attached_in()?.join(&attached.id);
         std::fs::write(&file, bytes)?;
@@ -286,7 +304,11 @@ impl Records {
         let (row, project) = (attached.clone(), collection.project.clone());
         let written = collections.rows(&collection.project).write(move |writing| {
             put(writing, &project, &row)?;
-            writing.say("record.attached", say.source, say.data)
+            writing.say("record.attached", say.source.clone(), say.data.clone())?;
+            for mark in row.log.iter().flat_map(|log| &log.marks) {
+                logs::announce(writing, &say, mark, false)?;
+            }
+            Ok(())
         });
         if let Err(error) = written.await {
             let _ = std::fs::remove_file(&file);

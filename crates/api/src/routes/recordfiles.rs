@@ -21,12 +21,16 @@ pub(super) fn routes() -> Router<App> {
                 .get(list)
                 .layer(DefaultBodyLimit::max(studio::attachments::MAX_ATTACHMENT_BYTES + 4096)),
         )
+        .route("/attachments/{id}/marks", post(mark).get(view))
         .route("/records/{id}/attachments/{attachment}", delete(remove))
 }
 
 #[derive(Deserialize)]
 struct Named {
     name: String,
+    #[serde(default)]
+    says: String,
+    marks: Option<String>,
 }
 
 /// Attaches the body, the file as it is, to the record: what kind of
@@ -41,7 +45,10 @@ async fn add(
 ) -> ApiResult<Json<Value>> {
     let media = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok());
     let records = &app.studio.records;
-    Ok(Json(json!(records.attach(&id, (&named.name, media), bytes.to_vec(), &who, None).await?)))
+    let marks = serde_json::from_str(named.marks.as_deref().unwrap_or("[]"))
+        .map_err(|_| kernel::Error::invalid("Give marks as a JSON list of line=reason strings."))?;
+    let notes = studio::attaching::Notes { says: named.says, marks };
+    Ok(Json(json!(records.attach_log(&id, (&named.name, media), bytes.to_vec(), &who, None, notes).await?)))
 }
 
 async fn list(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
@@ -58,4 +65,41 @@ async fn remove(
     let mut answer = crate::trash::moved(&app, trash).await;
     answer["attachment"] = json!(gone);
     Ok(Json(answer))
+}
+
+#[derive(Deserialize)]
+struct View {
+    lines: Option<String>,
+}
+
+async fn view(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(query): Query<View>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(app.studio.records.log_view(&id, query.lines.as_deref(), &who).await?))
+}
+
+#[derive(Deserialize)]
+struct Change {
+    lines: String,
+    why: Option<String>,
+    #[serde(default)]
+    remove: bool,
+}
+
+async fn mark(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(change): Json<Change>,
+) -> ApiResult<Json<Value>> {
+    if change.remove == change.why.is_some() {
+        return Err(kernel::Error::invalid(
+            "Give a reason to mark the lines or set remove to true to unmark them.",
+        )
+        .into());
+    }
+    Ok(Json(json!(app.studio.records.mark(&id, &change.lines, change.why.as_deref(), &who).await?)))
 }

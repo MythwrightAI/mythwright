@@ -313,7 +313,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe(
                 "anchor",
                 Object,
-                "the words of a document it is about (`quote`, with `before`, `after` and `under`, the headings over them); left out, it is about the whole record",
+                "the line of an attachment (`part` is log:key:line) or words of a document it is about (`quote`, with `before`, `after` and `under`, the headings over them); left out, it is about the whole record",
             )
             .maybe(
                 "decided",
@@ -345,6 +345,24 @@ pub fn events() -> Vec<EventSpec> {
             .field("size", Int, "how big it is, in bytes")
             .field("by", String, "who attached it, as an actor: the key, where it was attached with a key somebody made")
             .maybe("restored", Bool, "that it was given back from the Trash, and not attached anew"),
+        record("record.marked", "A line or range of an attached log was marked.")
+            .field("attachment", String, "the attached file")
+            .field("by", String, "who attached the file")
+            .field("media", String, "the media type of the attachment")
+            .field("size", Int, "the size of the attachment in bytes")
+            .field("name", String, "the file name")
+            .field("action", String, "what changed")
+            .field("lines", String, "the line or inclusive range")
+            .field("why", String, "why these lines matter"),
+        record("record.unmarked", "A line or range of an attached log was unmarked.")
+            .field("attachment", String, "the attached file")
+            .field("by", String, "who attached the file")
+            .field("media", String, "the media type of the attachment")
+            .field("size", Int, "the size of the attachment in bytes")
+            .field("name", String, "the file name")
+            .field("action", String, "what changed")
+            .field("lines", String, "the line or inclusive range")
+            .field("why", String, "why these lines matter"),
         record("record.detached", "Something attached to a record was taken away, and its file with it.")
             .field("attachment", String, "what was attached, by its id")
             .field("name", String, "what it was called")

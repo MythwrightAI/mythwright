@@ -311,6 +311,7 @@ const READERS: &[(&str, usize, &str)] = &[
          agent asked of as a person is looked up, and a conductor is found holding nothing",
     ),
     ("crates/studio/src/assigned.rs", 1, NO_AGENT),
+    ("crates/studio/src/attaching/logs.rs", 2, NOT_AN_ACTOR),
     ("crates/studio/src/board/moving.rs", 1, KEPT_AS_SAID),
     ("crates/studio/src/documents.rs", 1, NOT_AN_ACTOR),
     (

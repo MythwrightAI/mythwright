@@ -799,3 +799,50 @@ async fn a_view_changed_from_the_terminal_keeps_its_width_and_total_when_shown_a
         view["figures"] = saved["figures"].clone();
     }
 }
+
+#[tokio::test]
+async fn marked_log_and_raw_bytes_at_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let plan = rig.dir.join("plan.bp");
+    std::fs::write(&plan, PLAN).unwrap();
+    rig.run(&["apply", plan.to_str().unwrap(), "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "sprints", "title=November"]).await.ok();
+    let file = rig.dir.join("check.log");
+    let log = "before\nA\nB\nafter\nend";
+    std::fs::write(&file, log).unwrap();
+    let kept = rig
+        .run(&[
+            "record",
+            "attach",
+            "shop-sprints-1",
+            file.to_str().unwrap(),
+            "--mark",
+            "2-3=both rows",
+            "--mark",
+            "5=last",
+            "--says",
+            "two passed",
+        ])
+        .await
+        .ok();
+    let id = kept.split_whitespace().last().unwrap();
+    let shown = rig.run(&["attachment", id, "--marked"]).await.ok();
+    assert!(
+        shown.starts_with("two passed")
+            && shown.contains("2  A  — both rows")
+            && shown.contains("5  end  — last")
+            && !shown.contains("before"),
+        "{shown}"
+    );
+    assert_eq!(rig.run(&["attachment", id, "--lines", "3-4"]).await.ok(), "3  B\n4  after\n");
+    assert_eq!(rig.run(&["attachment", id]).await.ok(), log);
+    rig.run(&["attachment", "mark", id, "1", "setup"]).await.ok();
+    rig.run(&["attachment", "unmark", id, "2-3"]).await.ok();
+    let shown = rig.run(&["attachment", id, "--marked"]).await.ok();
+    assert!(shown.contains("setup") && !shown.contains("both rows"), "{shown}");
+    let line = format!("{id}:4");
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "what came after?"]).await.ok();
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "--resolve"]).await.ok();
+    rig.run(&["record", "comment", "shop-sprints-1", "--line", &line, "--reopen"]).await.ok();
+}

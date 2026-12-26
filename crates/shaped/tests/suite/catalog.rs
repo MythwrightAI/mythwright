@@ -130,6 +130,22 @@ fn every_insight_that_ships_is_a_part_and_its_contract_reads_for_a_project() {
     );
 }
 
+#[test]
+fn the_worker_is_told_to_attach_evidence_mark_logs_and_ask_instead_of_guessing() {
+    let all = catalog::shipped(None);
+    let round = &all.iter().find(|part| part.path == "prompts/lane-round.md").unwrap().text;
+    for words in [
+        "would show that what you changed works, attach it to the card",
+        "record attach ${item} <file>",
+        "--says",
+        "--mark",
+        "do not guess: change nothing",
+        "choose `ask`",
+    ] {
+        assert!(round.contains(words), "{words}: {round}");
+    }
+}
+
 /// The owner, 2026-12-08 (card 1173): before writing a script to time, record, schedule or automate
 /// something, an agent sees whether the factory's own command does it. The fleet's worker is told so
 /// each round (`prompts/lane-round.md`), and its architect in what it is told as a new fleet makes it

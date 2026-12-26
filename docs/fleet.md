@@ -1996,6 +1996,21 @@ card's history. What it is told is the words that ship,
 - **A refusal is said.** The factory says on the card why an agent that
   was named was not asked.
 
+## Checking a worker’s log
+
+A worker handing back a check attaches the log with the result and marks the lines that explain it.
+
+```sh
+mw record attach shop-12 check.log --says '717 passed, none failed' --mark 446='A still adds a row'
+mw attachment <id> --marked
+mw attachment <id> --lines 440-450
+mw record comment shop-12 --line <id>:446 '@assistant Why does this row remain?'
+```
+
+Use the attachment id printed by the first command. Repeat `--mark` for other lines or ranges.
+A named agent sees the line and its neighbours and answers under the question.
+Use the same `--line` with `--resolve` or `--reopen`. Read the complete log with `mw attachment <id>`.
+
 ## Where a worker's questions and reports go
 
 What an agent working a card has for a person is said on the card first:

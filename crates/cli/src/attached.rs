@@ -33,12 +33,20 @@ pub async fn record(client: &Client, args: &Args, doing: &str) -> Result<(), Str
                     brand::CLI
                 ));
             }
+            let says = args.value("says");
+            let marks = args.values("mark");
             for file in &files {
                 let bytes =
                     std::fs::read(file).map_err(|err| format!("cannot read {file} to attach it: {err}"))?;
                 let name =
                     std::path::Path::new(file).file_name().map(|name| name.to_string_lossy().into_owned());
-                let path = format!("{at}?name={}", encode(&name.unwrap_or_else(|| file.to_string())));
+                let mut path = format!("{at}?name={}", encode(&name.unwrap_or_else(|| file.to_string())));
+                if let Some(head) = says {
+                    path.push_str(&format!("&says={}", encode(head)));
+                }
+                if !marks.is_empty() {
+                    path.push_str(&format!("&marks={}", encode(&serde_json::json!(marks).to_string())));
+                }
                 let kept = client.upload(&path, bytes).await?;
                 show(client, &kept, || {
                     let size = sized(kept["size"].as_u64().unwrap_or_default());
@@ -103,8 +111,35 @@ pub async fn attachment(client: &Client, args: &Args) -> Result<(), String> {
         show(client, &gone, || format!("took {id} off {message}{}", trash.unwrap_or_default()));
         return Ok(());
     }
+    if let Some(op @ ("mark" | "unmark")) = args.word(1) {
+        let id = args.need(2, "the attachment")?;
+        let lines = args.need(3, "the line or range")?;
+        let mut body = serde_json::json!({"lines":lines});
+        if op == "mark" {
+            body["why"] = Value::String(args.rest(4));
+        } else {
+            body["remove"] = Value::Bool(true);
+        }
+        let result = client.post(&format!("/api/attachments/{}/marks", encode(id)), body).await?;
+        show(client, &result, || format!("{op}ed {id} at {lines}"));
+        return Ok(());
+    }
     let out = args.value("out").map(str::to_string);
     let id = args.need(1, "what is attached, by its id")?;
+    let lines = args.value("lines");
+    let marked = args.has("marked");
+    if marked || lines.is_some() {
+        if out.is_some() || (marked && lines.is_some()) {
+            return Err("Choose one of --marked, --lines and --out.".into());
+        }
+        let mut at = format!("/api/attachments/{}/marks", encode(id));
+        if let Some(spec) = lines {
+            at.push_str(&format!("?lines={}", encode(spec)));
+        }
+        let view = client.get(&at).await?;
+        show(client, &view, || render(&view));
+        return Ok(());
+    }
     let bytes = client.bytes(&format!("/api/attachments/{}", encode(id))).await?;
     match out {
         Some(file) => {
@@ -119,4 +154,34 @@ pub async fn attachment(client: &Client, args: &Args) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn render(view: &Value) -> String {
+    let mut out = Vec::new();
+    if !text(view, "says").is_empty() {
+        out.push(text(view, "says").to_string());
+    }
+    let fold = |count| format!("… {count} {} folded", if count == 1 { "line" } else { "lines" });
+    let mut next = 1;
+    for line in view["lines"].as_array().into_iter().flatten() {
+        let n = line["number"].as_u64().unwrap_or_default();
+        if view.get("total").is_some() && n > next {
+            out.push(fold(n - next));
+        }
+        let mut words = format!("{n}  {}", text(line, "text"));
+        for m in view["marks"].as_array().into_iter().flatten() {
+            if m["first"].as_u64() <= Some(n) && m["last"].as_u64() >= Some(n) {
+                words.push_str(&format!("  — {}", text(m, "why")));
+            }
+        }
+        out.push(words);
+        next = n + 1;
+    }
+    if let Some(total) = view["total"].as_u64().filter(|total| *total >= next) {
+        out.push(fold(total + 1 - next));
+    }
+    for c in view["comments"].as_array().into_iter().flatten() {
+        out.push(format!("{}  #{} {}", c["number"], c["comment"]["seq"], text(&c["comment"], "said")));
+    }
+    out.join("\n")
 }

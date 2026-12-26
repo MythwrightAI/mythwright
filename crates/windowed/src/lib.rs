@@ -329,7 +329,8 @@ pub fn commented(
     // One that was deleted keeps its place there and is not counted.
     let mut asked = connection.prepare(
         "SELECT count(*) FROM record_history
-         WHERE record = ?1 AND topic = ?2 AND json_extract(data, '$.deleted') IS NULL",
+         WHERE record = ?1 AND topic = ?2 AND json_extract(data, '$.deleted') IS NULL
+               AND (log_id IS NULL OR EXISTS (SELECT 1 FROM record_attachments WHERE id = record_history.log_id))",
     )?;
     ids.iter()
         .map(|id| asked.query_row(rusqlite::params![id, topic], |row| row.get::<_, i64>(0)).map(|n| n as u64))
@@ -348,6 +349,7 @@ pub fn commented_between(
         .prepare(
             "SELECT record, COUNT(*) FROM record_history
              WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND json_extract(data, '$.deleted') IS NULL
+               AND (log_id IS NULL OR EXISTS (SELECT 1 FROM record_attachments WHERE id = record_history.log_id))
              GROUP BY record",
         )?
         .query_map([begins, end, topic], |row| Ok((row.get(0)?, row.get::<_, i64>(1)? as u64)))?
@@ -367,6 +369,7 @@ pub fn talked_between(
             "SELECT record, actor, who, MIN(seq) AS first FROM record_history
              WHERE record >= ?1 AND record < ?2 AND topic = ?3 AND actor IS NOT NULL
                AND json_extract(data, '$.deleted') IS NULL
+               AND (log_id IS NULL OR EXISTS (SELECT 1 FROM record_attachments WHERE id = record_history.log_id))
              GROUP BY record, actor ORDER BY record, first",
         )?
         .query_map([begins, end, topic], |row| {

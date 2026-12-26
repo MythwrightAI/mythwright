@@ -113,6 +113,8 @@ const TAKES_VALUE: &[&str] = &[
     "position",
     // The article a page links to whose words a comment quotes (`record comment --on <quote> --article <url>`).
     "article",
+    "line",
+    "lines",
     // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`page visualise`); not `asked`, which `compare` takes as a switch.
     "heading",
     "again",

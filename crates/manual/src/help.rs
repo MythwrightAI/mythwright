@@ -159,7 +159,11 @@ A pipeline runs a folder of them with the step `requests.run`.
 {cli} record comment edit <record> <number> <words...>
 {cli} record comment redact <record> <number> [--note <why>] <words...>
 {cli} record comment delete <record> <number> [--note <why>]
-{cli} record attach <record> <file>...
+{cli} record attach <record> <file>... [--says <head>] [--mark <line>=<why>]...
+{cli} attachment mark <id> <line> <why>
+{cli} attachment unmark <id> <line>
+{cli} attachment <id> --marked | --lines <first-last>
+{cli} record comment <record> --line <attachment>:<line> [--resolve | --reopen] <words...>
 {cli} record attachments <record>
 {cli} record detach <record> <id>
 {cli} attachment <id> [--out <file>]
@@ -419,6 +423,19 @@ table keeps one, `attachments` lists them, `detach` takes one away, and
 output), for whoever may read the record; the same reads what is attached
 to a message, for whoever may read the channel. An agent working a card
 is told what is attached to it, by name and size, with that command.
+
+On a UTF-8 log, give the result in one short line and mark the evidence.
+Count from 1. A range includes both ends. The uploader or anyone who may
+change the record can add or remove a mark by its exact line or range.
+
+  {cli} record attach shop-1 check.log --says '717 passed, none failed' --mark 446='A still adds a row'
+  {cli} attachment <id> --marked
+  {cli} attachment <id> --lines 440-450
+  {cli} record comment shop-1 --line <id>:446 '@worker Why did this change?'
+
+The marked view shows the head, numbered lines, reasons, folds and comments.
+A named agent sees the line and its neighbours and answers in that thread.
+Resolve or reopen it with the same line. With no flag the file comes whole.
 
   {cli} record add shop sprints title=November size=5
   {cli} record set shop-sprints-1 size=8 goals=ship,rest

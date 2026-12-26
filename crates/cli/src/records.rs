@@ -430,6 +430,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             if let Some(seq) = reply_to {
                 asked["parent"] = json!(seq);
             }
+            if let Some(line) = args.value("line") {
+                asked["line"] = json!(line);
+            }
             if let Some(quote) = args.value("on") {
                 let (before, after) = (args.value("before").unwrap_or(""), args.value("after").unwrap_or(""));
                 let under = args.values("under");

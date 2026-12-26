@@ -250,9 +250,11 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
             "UPDATE collections SET views = (
                  SELECT json_group_array(json_remove(json_remove(value, '$.visibility'), '$.owner')) FROM json_each(collections.views)
              ) WHERE name = 'board';
-             UPDATE schema_versions SET version = version - 5 WHERE namespace = 'collections';
+             UPDATE schema_versions SET version = 19 WHERE namespace = 'collections';
              -- The steps after it, which keep earlier text, what automations did, a table's type and each time a
-             -- form was sent, are to come too.
+             -- form was sent, and the marks on logs, are to come too.
+             ALTER TABLE record_attachments DROP COLUMN log;
+             ALTER TABLE record_history DROP COLUMN log_id;
              DROP TABLE record_earlier;
              DROP TABLE automation_acts;
              DROP TABLE form_sent;

@@ -583,6 +583,16 @@ impl Records {
             collection.may_change(by)?;
         }
         ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        let _turn = if let Some(on) = anchor.filter(|a| a.part.starts_with("log:")) {
+            let turn = self.collections.changing(&record.id).await;
+            let line = format!("ratt_{}", &on.part[4..]);
+            if self.line_anchor(&record.id, &line, by).await? != *on {
+                return Err(Error::invalid("Choose the line on the attached file."));
+            }
+            Some(turn)
+        } else {
+            None
+        };
         // Words of an article read beside the page are said on the page, of an article it links to (card 1272).
         if let Some(part) =
             anchor.map(|anchor| anchor.part.as_str()).filter(|part| part.starts_with(kernel::onarticle::PART))

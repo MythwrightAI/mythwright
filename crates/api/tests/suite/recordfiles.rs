@@ -510,3 +510,97 @@ async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or
     assert!(!file.exists() && !rig.config.data_dir.join("trash").join(&trash).exists());
     assert!(rig.read("/api/records/shop-1/attachments").await["attachments"].as_array().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn marked_log_opens_on_the_evidence_and_restores_its_threads() {
+    let rig = Rig::owned(
+        Rig::with("marked-log", |config, _| {
+            config.clock = Some(std::sync::Arc::new(kernel::ManualClock::new()));
+            config.adapters.push(("echo".into(), crate::standin::argv(&["cat"])));
+        })
+        .await,
+    )
+    .await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.board("shop").await;
+    rig.send("/api/agents", json!({"name":"assistant","adapter":"echo","template":"helper"})).await;
+    rig.send("/api/board/shop/items", json!({"title":"Check the till"})).await;
+    let log: String = (1..=720).map(|n| format!("checking the original row {n}\n")).collect();
+    let marks = json!(["2=start", "446=A still adds a row", "500=retry", "719=result"]);
+    let head = "717 passed, none failed";
+    let mut url = reqwest::Url::parse(&format!("{}/api/records/shop-1/attachments", rig.url)).unwrap();
+    url.query_pairs_mut()
+        .append_pair("name", "test.log")
+        .append_pair("says", head)
+        .append_pair("marks", &marks.to_string());
+    let answer = rig.client.post(url).bearer_auth(&rig.token).body(log.clone()).send().await.unwrap();
+    let row: Value = answer.json().await.unwrap();
+    let id = row["id"].as_str().expect("attached");
+    let path = format!("/api/attachments/{id}/marks");
+    let view = rig.read(&path).await;
+    assert_eq!(view["says"], head);
+    assert_eq!(view["total"], 720);
+    assert_eq!(view["lines"].as_array().unwrap().len(), 4);
+    for (i, (n, why)) in
+        [(2, "start"), (446, "A still adds a row"), (500, "retry"), (719, "result")].into_iter().enumerate()
+    {
+        assert_eq!(view["lines"][i], json!({"number":n,"text":format!("checking the original row {n}")}));
+        assert_eq!(view["marks"][i]["why"], why);
+    }
+    assert_eq!(
+        view["folds"],
+        json!([{"first":1,"count":1},{"first":3,"count":443},{"first":447,"count":53},{"first":501,"count":218},{"first":720,"count":1}])
+    );
+    let window = rig.read(&format!("{path}?lines=440-450")).await;
+    assert_eq!(window["lines"].as_array().unwrap().len(), 11);
+    assert_eq!(window["lines"][6], view["lines"][1]);
+    assert_eq!(fetched(&rig, &rig.token, id).await.3, log.as_bytes());
+    assert_eq!(rig.post(&path, json!({"lines":"721","why":"past"})).await.0, StatusCode::BAD_REQUEST);
+    let reader = key(&rig, &["board:read"]).await;
+    let mark = json!({"lines":"445-447","why":"nearby"});
+    assert_eq!(
+        rig.call(Method::POST, &path, Some(&reader), Some(mark.clone())).await.0,
+        StatusCode::FORBIDDEN
+    );
+    rig.send(&path, mark).await;
+    rig.send(&path, json!({"lines":"445-447","remove":true})).await;
+    rig.event("collection.history", |e| e.data["topic"] == "record.unmarked").await;
+    let line = format!("{id}:446");
+    rig.send("/api/records/shop-1/comments", json!({"line":line,"body":"@assistant What happened here?"}))
+        .await;
+    rig.event("agent.turn.finished", |e| e.data["slot"] == "assistant").await;
+    let mut threads = loop {
+        let before = rig.mark();
+        let v = rig.read(&path).await;
+        if v["comments"].as_array().unwrap().len() >= 2 {
+            break v["comments"].clone();
+        }
+        rig.event("collection.history", |e| e.seq > before).await;
+    };
+    let answer = &threads[1]["comment"]["data"];
+    assert_eq!(threads[1]["number"], 446);
+    assert_eq!(answer["by"], "agent:assistant");
+    assert_eq!(answer["parent"], threads[0]["comment"]["seq"]);
+    for n in 445..=447 {
+        assert!(
+            answer["body"].as_str().unwrap().contains(&format!("checking the original row {n}")),
+            "{answer}"
+        );
+    }
+    let (_, gone) = rig
+        .call(Method::DELETE, &format!("/api/records/shop-1/attachments/{id}"), Some(&rig.token), None)
+        .await;
+    assert_eq!(rig.get(&path).await.0, StatusCode::NOT_FOUND);
+    let history = rig.read("/api/records/shop-1/history").await;
+    assert!(!history["history"].as_array().unwrap().iter().any(|l| l["topic"] == "record.commented"));
+    let trash = gone["trash"].as_str().unwrap();
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    let mut restored = rig.read(&path).await;
+    // The agent may clear its working reaction after its answer reaches history.
+    // Compare the entire thread apart from reactions on the question.
+    for comments in [&mut threads, &mut restored["comments"]] {
+        comments[0]["comment"]["data"].as_object_mut().unwrap().remove("reactions");
+    }
+    assert_eq!(restored["comments"], threads);
+    assert_eq!(restored["marks"], view["marks"]);
+}

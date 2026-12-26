@@ -16,7 +16,23 @@ pub const PREFIX: &str = "ratt";
 /// The most one record carries.
 pub const MOST: usize = 100;
 
-pub const COLUMNS: &str = "id, record, name, media, size, actor, who, created";
+pub const COLUMNS: &str = "id, record, name, media, size, actor, who, created, log";
+
+/// A text file indexed at upload. Sparse checkpoints give a line and its byte offset.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Log {
+    pub says: String,
+    pub lines: usize,
+    pub marks: Vec<Mark>,
+    pub checkpoints: Vec<(usize, u64)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Mark {
+    pub first: usize,
+    pub last: usize,
+    pub why: String,
+}
 
 /// Something attached to a record, as it is handed out.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
@@ -32,6 +48,8 @@ pub struct Attached {
     pub by: String,
     pub who: String,
     pub at: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub log: Option<Log>,
 }
 
 pub fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Attached> {
@@ -44,6 +62,14 @@ pub fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Attached> {
         by: row.get(5)?,
         who: row.get(6)?,
         at: row.get(7)?,
+        log: row
+            .get::<_, Option<String>>(8)?
+            .map(|s| {
+                serde_json::from_str(&s).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(8, rusqlite::types::Type::Text, Box::new(e))
+                })
+            })
+            .transpose()?,
     })
 }
 
@@ -52,10 +78,20 @@ pub fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<Attached> {
 /// (`trash::attached`).
 pub fn put(writing: &mut journal::Writing<'_>, project: &str, row: &Attached) -> rusqlite::Result<()> {
     let sql = format!(
-        "INSERT INTO record_attachments (project, {COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+        "INSERT INTO record_attachments (project, {COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
     );
-    let values =
-        params![project, row.id, row.record, row.name, row.media, row.size as i64, row.by, row.who, row.at];
+    let values = params![
+        project,
+        row.id,
+        row.record,
+        row.name,
+        row.media,
+        row.size as i64,
+        row.by,
+        row.who,
+        row.at,
+        row.log.as_ref().map(|log| serde_json::json!(log).to_string())
+    ];
     writing.transaction().execute(&sql, values).map(|_| ())
 }
 

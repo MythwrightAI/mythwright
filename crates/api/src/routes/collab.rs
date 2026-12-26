@@ -173,7 +173,14 @@ async fn record_comment(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let said = topics::comments::Saying::read(&body)?;
+    let mut said = topics::comments::Saying::read(&body)?;
+    if let Some(line) = body.get("line") {
+        if said.anchor.is_some() || said.parent.is_some() {
+            return Err(kernel::Error::invalid("Choose a line, a quote or a reply.").into());
+        }
+        let line = line.as_str().ok_or_else(|| kernel::Error::invalid("Give a line as attachment:line."))?;
+        said.anchor = Some(app.studio.records.line_anchor(&id, line, &who).await?);
+    }
     let marked = (said.public, said.anchor.as_ref(), said.resolved);
     let said = app.studio.records.comment_under(&id, &said.body, marked, said.parent, &who, None);
     Ok(Json(json!(said.await?.0)))

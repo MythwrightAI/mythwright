@@ -607,6 +607,11 @@ the details, column and review unchanged.
   (`by_hand`, `std/pass-by-hand`; `fleet.md`, *Reviews and councils*).
   Nothing in the client or `mw` merges: the move is the pass, whichever
   door makes it.
+- **Handing back a log.** Give the result and mark the lines that show it when attaching a check to a card.
+  For example, `mw record attach shop-1 check.log --says "717 passed, none failed" --mark 446="A still adds a row"`.
+  Read it with `mw attachment <id> --marked`, open a fold with `--lines 440-450`, or omit both for the raw log.
+  Ask on any line with `mw record comment shop-1 --line <id>:446 "@worker Why did this change?"`.
+  The agent sees the neighbouring lines and answers under the question. Use the same line with `--resolve` or `--reopen`.
 - **A card in review reads as a pull request** (card 921; the owner, 2026-12-04). At the top of a card's Details
   (`views/cardwork.tsx`, cut up by the classic client's `src/worked.ts` with its cases): where it waits on a person (the review route's
   `person`: in the column its stage reviews, with nobody of the role or no seat; or left there for a person), *Waiting on

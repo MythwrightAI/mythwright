@@ -281,7 +281,7 @@ impl Agents {
                 self.say_not_asked(&saying, slot, &why).await;
                 continue;
             }
-            let shown = match &prompt {
+            let mut shown = match &prompt {
                 Some(shown) => shown.clone(),
                 None => {
                     let shown = self.shown_on(&card, &said, &newest, (&came, &followed)).await;
@@ -289,6 +289,9 @@ impl Agents {
                     shown
                 }
             };
+            if let Some(context) = self.inner.studio.records.log_context(&id, &event.data, &agent).await {
+                shown.insert("newest".into(), Value::String(format!("{}\n\n{context}", newest.body)));
+            }
             let only = !kernel::members::may_change(kernel::members::of(&on, &agent.actor()), true).0;
             let words = match self.words_for(&card.project, (&agent, only), &asker, &came, shown) {
                 Ok(words) => words,

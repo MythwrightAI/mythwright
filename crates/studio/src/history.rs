@@ -196,20 +196,25 @@ impl Collections {
             let kept: Vec<Line> = journal
                 .db()
                 .call(move |connection| {
-                connection
-                    .prepare_cached("SELECT seq, ts, topic, actor, who, said, data FROM record_history WHERE record = ?1 ORDER BY seq")?
-                    .query_map([&record], |row| {
-                        Ok(Line {
-                            seq: row.get::<_, i64>(0)? as u64,
-                            ts: row.get(1)?,
-                            topic: row.get(2)?,
-                            actor: row.get(3)?,
-                            who: row.get(4)?,
-                            said: row.get(5)?,
-                            data: serde_json::from_str(&row.get::<_, String>(6)?).unwrap_or(Value::Null),
-                        })
-                    })?
-                    .collect()
+                    connection
+                        .prepare_cached(
+                            "SELECT seq, ts, topic, actor, who, said, data FROM record_history
+                        WHERE record = ?1 AND (log_id IS NULL OR EXISTS
+                            (SELECT 1 FROM record_attachments WHERE id = record_history.log_id))
+                        ORDER BY seq",
+                        )?
+                        .query_map([&record], |row| {
+                            Ok(Line {
+                                seq: row.get::<_, i64>(0)? as u64,
+                                ts: row.get(1)?,
+                                topic: row.get(2)?,
+                                actor: row.get(3)?,
+                                who: row.get(4)?,
+                                said: row.get(5)?,
+                                data: serde_json::from_str(&row.get::<_, String>(6)?).unwrap_or(Value::Null),
+                            })
+                        })?
+                        .collect()
                 })
                 .await?;
             lines.extend(kept);
@@ -242,6 +247,15 @@ impl Collections {
         let by_hand;
         let rule = match rule_for(&collection.history, &event.topic) {
             Some(rule) => rule,
+            None if matches!(event.topic.as_str(), "record.marked" | "record.unmarked")
+                && rule_for(&collection.history, "record.attached").is_some() =>
+            {
+                by_hand = Rule {
+                    topic: event.topic.clone(),
+                    says: Some("{actor} {action} {name} at {lines}: {why}".into()),
+                };
+                &by_hand
+            }
             None if mended(event) => {
                 by_hand = Rule { topic: event.topic.clone(), says: None };
                 &by_hand
@@ -440,11 +454,17 @@ impl Collections {
             let written = journal.write(move |writing| {
                 let mut wrote = false;
                 for Noted { record, who, said, told, source, data, .. } in lines {
+                    // A thread follows its attachment into and out of the Trash. Inherit the
+                    // root's attachment even when a reply only names its parent.
+                    let (log, parent) = if topic == crate::records::COMMENTED {
+                        (crate::attaching::target(&data).map(|(id, _)| id), data["parent"].as_i64())
+                    } else { (None, None) };
                     let data = data.to_string();
                     let written = writing.transaction().execute(
-                        "INSERT OR IGNORE INTO record_history (record, seq, ts, topic, actor, who, said, data)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                        params![record, seq, ts, topic, actor, who, said, data],
+                        "INSERT OR IGNORE INTO record_history (record, seq, ts, topic, actor, who, said, data, log_id)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, CASE WHEN ?10 IS NULL THEN ?9 ELSE
+                            (SELECT log_id FROM record_history WHERE record=?1 AND seq=?10) END)",
+                        params![record, seq, ts, topic, actor, who, said, data, log, parent],
                     )?;
                     if written == 1 {
                         writing.say(TOPIC, source, told)?;
