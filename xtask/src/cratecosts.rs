@@ -34,9 +34,30 @@ const SCRATCH: &str = "target/crate-costs";
 const PROGRAM: (&str, &str) = ("cli", "factory");
 const DEFAULT_TOP: usize = 12;
 
+const API_LIMIT: &str = "XTASK_API_TEST_PEAK_MB";
+
+/// Measure the actual test compile on a lane, even between crate-costs runs.
+/// RUSTC_WRAPPER leaves cargo's artifact hashes alone. Respect an existing wrapper.
+pub fn watch_suite(repo: &Repo, cargo: &mut Command) -> Result<(), String> {
+    if ["RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"]
+        .iter()
+        .any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty()))
+    {
+        eprintln!("An existing compiler wrapper is set. The API test compiler peak will not be checked.");
+        return Ok(());
+    }
+    let budget = repo.read(BUDGET).unwrap_or_default();
+    let limit = brand_value(&budget, "api_test_peak_mb")
+        .and_then(|s| s.parse::<u64>().ok())
+        .ok_or_else(|| format!("{BUDGET} needs api_test_peak_mb in MiB"))?;
+    let me = std::env::current_exe().map_err(|err| format!("cannot find the compiler wrapper: {err}"))?;
+    cargo.env("RUSTC_WRAPPER", me).env(API_LIMIT, limit.to_string());
+    Ok(())
+}
+
 /// Whether this program was started by cargo as the compiler's wrapper.
 pub fn wrapping(args: &[String]) -> bool {
-    std::env::var_os(PEAKS).is_some()
+    (std::env::var_os(PEAKS).is_some() || std::env::var_os(API_LIMIT).is_some())
         && args
             .first()
             .and_then(|first| Path::new(first).file_stem())
@@ -50,8 +71,19 @@ pub fn wrapping(args: &[String]) -> bool {
 /// missed, which is when it lets memory go; the linker it starts is a
 /// process of its own and not counted.
 pub fn wrap(args: &[String]) -> ExitCode {
+    let limit = std::env::var(API_LIMIT).ok().and_then(|s| s.parse::<u64>().ok());
+    let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
+    let unit = Kind::of(&args[1..]);
+    let api = package == "api" && matches!(unit, Some((_, Kind::Test)));
     let started = Instant::now();
-    let mut child = match Command::new(&args[0]).args(&args[1..]).spawn() {
+    let group = (limit.is_some() && api).then(costs::MemoryGroup::current).flatten();
+    let mut compiler = Command::new(&args[0]);
+    // The pinned Linux compiler uses jemalloc. Return unused pages between
+    // phases instead of retaining them into code generation and the link.
+    if limit.is_some() && api && std::env::var_os("MALLOC_CONF").is_none() {
+        compiler.env("MALLOC_CONF", "dirty_decay_ms:0,muzzy_decay_ms:0,narenas:1");
+    }
+    let mut child = match compiler.args(&args[1..]).spawn() {
         Ok(child) => child,
         Err(err) => {
             eprintln!("error: the wrapper could not start {}: {err}", args[0]);
@@ -61,12 +93,14 @@ pub fn wrap(args: &[String]) -> ExitCode {
     let status_file = format!("/proc/{}/status", child.id());
     let mut most_kb = 0;
     let status = loop {
-        if let Some(kb) =
-            std::fs::read_to_string(&status_file).ok().and_then(|text| costs::high_water_kb(&text))
+        let measure = limit.is_none() || api;
+        if measure
+            && let Some(kb) =
+                std::fs::read_to_string(&status_file).ok().and_then(|text| costs::high_water_kb(&text))
         {
             most_kb = most_kb.max(kb);
         }
-        match child.try_wait() {
+        match if measure { child.try_wait() } else { child.wait().map(Some) } {
             Ok(Some(status)) => break status,
             Ok(None) => std::thread::sleep(std::time::Duration::from_millis(10)),
             Err(err) => {
@@ -75,9 +109,24 @@ pub fn wrap(args: &[String]) -> ExitCode {
             }
         }
     };
-    let package = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
+    if let Some(limit) = limit.filter(|_| api) {
+        let mb = most_kb.div_ceil(1024);
+        if !status.success() {
+            eprintln!(
+                "error: building the API test program ended with {status}. The compiler peaked at {mb} MiB."
+            );
+            if let Some(why) = group.and_then(|group| group.failure()) {
+                eprintln!("error: building the API test program: {why}");
+            }
+        } else if mb > limit {
+            eprintln!(
+                "error: compiling the API test program took {mb} MiB, over api_test_peak_mb ({limit} MiB) in {BUDGET}."
+            );
+            return ExitCode::FAILURE;
+        }
+    }
     if let (Some((krate, kind)), Some(to), false) =
-        (Kind::of(&args[1..]), std::env::var_os(PEAKS), package.is_empty() || most_kb == 0)
+        (unit, std::env::var_os(PEAKS), package.is_empty() || most_kb == 0)
     {
         let peak = Peak { package, krate, kind, kb: most_kb, millis: started.elapsed().as_millis() as u64 };
         use std::io::Write;

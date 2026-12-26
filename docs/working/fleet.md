@@ -1083,7 +1083,10 @@ channel says what its agents are held to (`docs/working/channels.md`,
   counted by the row's `rounds` apart from a card sent back, and is kept
   as `cut`. A run past `stop_after` is the `shell` action's to stop, as
   a limit on a process; that it was stopped is said in its output
-  (`stopped`), never read from the error's words. The fleet lays the row
+  (`stopped`), never read from the error's words. When the system reports
+  a memory kill, the step's `memory` gives the reason, limit and peak
+  where available. The gate keeps it on the card outside the output tail
+  and includes it in the run's record. The fleet lays the row
   in from its settings `tests` and `gate` (`tables::first_gate`, `gated`)
   where `segments` is empty.
 - Where its row names a table (`record_to`, a cell needing `shell` like

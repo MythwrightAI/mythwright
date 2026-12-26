@@ -28,7 +28,7 @@
 
 var meta = {
   name: "std/tests",
-  version: "2",
+  version: "3",
   description: "Runs a project's tests for one card where its work is: it goes on only where they pass, back with what they printed where they fail, and again where the machine cut them off.",
   takes: [
     { name: "project", label: "Project", kind: "text", sentence: "The project it works in." },
@@ -70,6 +70,20 @@ var meta = {
       view: { about: about({}), done: ran({ status: "failed", why: "exited with code 1: 3 of 85 failed", output: { code: 1, stdout: "3 of 85 failed", stderr: "", duration_ms: 9000 } })
         .concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Tests must be passing." } }]) },
       answer: { end: "back", said: { came: "back", says: "Tests must be passing.", result: "failed" } },
+    },
+    {
+      name: "a child ended for memory is reported on the card even after passing tests fill the tail",
+      view: { about: about({ tail: 4 }), done: ran({ status: "failed", output: {
+        code: 1, stdout: "85 passed", memory: "The build was ended for lack of memory at 8 GB of 8 GB."
+      } }).concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Tests failed." } }]) },
+      answer: { end: "back", said: { came: "back", says: "Tests failed.\nThe build was ended for lack of memory at 8 GB of 8 GB.", result: "failed" } },
+    },
+    {
+      name: "a cut run keeps the memory diagnosis when given again",
+      view: { about: about({}), done: ran({ status: "failed", output: {
+        code: 137, memory: "The build was ended for lack of memory at 8 GB of 8 GB."
+      } }).concat(released()).concat([{ key: "words", do: "text.put", status: "ended", output: { text: "Cut off." } }]) },
+      answer: { end: "again", said: { came: "again", why: "Cut off.\nThe build was ended for lack of memory at 8 GB of 8 GB.", result: "cut" } },
     },
     {
       name: "a run the machine killed is run again and does not count as a failure",
@@ -236,10 +250,12 @@ function tested(s, about) {
   if (came === "passed") return { came: "on", result: result };
   var holes = {
     card: item, command: command, code: String(or(output.code, "")), stop_after: or(about.stop_after, ""),
-    printed: tail(output, Number(or(about.tail, 1200))) || or(ran.why, ""),
+    printed: tail(output, Number(or(about.tail, 1200))) || (output.memory ? "" : or(ran.why, "")),
   };
   var file = came === "cut" ? "tests/cut.md" : came === "stopped" ? "tests/stopped.md" : "tests/failed.md";
   var words = s.need("words", "text.put", { parts: [{ from: file, with: holes }] }).text;
+  // The diagnosis belongs to the step, outside the limit on what the command printed.
+  if (output.memory) words += "\n" + output.memory;
   if (came === "cut") return { came: "again", why: words, result: result };
   var fails = or(about.fails, "back") === "left" ? "left" : "back";
   return { came: fails, says: words, result: result };
@@ -251,7 +267,7 @@ function kept(s, about, at, ran, result) {
   var head = s.may("head", "place.head", { item: about.item, dir: at.dir });
   var row = s.need("row", "segments.recorded", {
     item: about.item, command: about.command, ok: result === "passed", code: or(output.code, ""),
-    duration_ms: or(output.duration_ms, 0), printed: or(output.stdout, ""), also: or(output.stderr, ""),
+    duration_ms: or(output.duration_ms, 0), printed: or(output.stdout, ""), also: tail({ stdout: output.stderr, stderr: output.memory }, 0),
     why: ran.status === "ended" ? "" : or(ran.why, ""),
     commit: head.status === "ended" ? or((head.output || {}).commit, "") : "",
   });

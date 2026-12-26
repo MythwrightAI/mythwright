@@ -47,7 +47,7 @@ async fn until(what: &str, daemon: &Daemon, asked: &[&str], found: impl Fn(&str)
 async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_once_and_over_a_restart() {
     let scripts = crate::scratch("heldmemory");
     let at = scripts.display().to_string();
-    let shared: Vec<Shared> = ["greedy", "middling"]
+    let shared: Vec<Shared> = ["greedy", "middling", "build"]
         .iter()
         .map(|name| Shared(Path::new("/dev/shm").join(format!("heldmemory-{}-{name}", std::process::id()))))
         .collect();
@@ -165,6 +165,39 @@ async fn a_program_past_its_limit_is_ended_alone_and_a_limit_changed_holds_at_on
     // is taken away (card 1571): left, it and the middling one's held that group a few kilobytes under its limit, and
     // the steady one's last lines were let run only as fast as the system could find it room.
     let _ = std::fs::remove_file(&shared[0].0);
+
+    // A compiler killed under a still-running gate. Its parent exits with an ordinary
+    // failure after printing passing tests. Both the log and the card must say why.
+    run(&["apply", "std/board", "--project", "shop"]).await;
+    run(&["board", "add", "shop", "Build"]).await;
+    let command = format!("command={} ; echo '85 passed' ; exit 1", hoard(2, 600));
+    let applied = run(&[
+        "apply",
+        "std/tests",
+        "--project",
+        "shop",
+        "--param",
+        "project=shop",
+        "--param",
+        "item=shop-1",
+        "--param",
+        "in=project",
+        "--param",
+        "at_once=0",
+        "--param",
+        &command,
+        "--json",
+    ])
+    .await;
+    let gate: serde_json::Value = serde_json::from_str(&applied).unwrap();
+    let logs = run(&["logs", gate["run"].as_str().unwrap()]).await;
+    let card = gate["finished"]["outputs"]["says"].as_str().unwrap_or_else(|| panic!("{applied}"));
+    for said in [logs.as_str(), card] {
+        for words in ["85 passed", "step std/tests", "for lack of memory", "256 MB", "peak"] {
+            assert!(said.contains(words), "{words} missing in {said}");
+        }
+    }
+    let _ = std::fs::remove_file(&shared[2].0);
 
     // One that holds less than it may is let be, and ended as what everything may use is made less than that.
     run(&["memory", "each", "none"]).await;

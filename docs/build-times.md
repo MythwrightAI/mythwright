@@ -103,6 +103,7 @@ cited as a reason not to build something.
 | Section | What it holds | Measured by |
 |---|---|---|
 | top level | Rebuilds (30 s from the bottom, 10 s from the top), 300 s from nothing, every test (`test_run_s`), packages | `cargo xtask build-times` |
+| `api_test_peak_mb` | Peak resident memory of the compiler building the API test program, in MiB | The Linux gate when it builds the suite |
 | `crate_rebuild_s`, `crate_peak_mb` | The worst rebuild after a change to one crate, and the compiler's worst memory for one | `cargo xtask crate-costs` |
 | `[card]` | What one card costs the journal: events, instances, runs, writes, commits, log frames | `costed.rs` in the API suite, every gate |
 | `[rest]` | The daemon's and a page's processor time, wakes and frames a minute at rest | the classic client's `scripts/restrate.mjs`, `restrate-tabs.mjs` |
@@ -181,6 +182,30 @@ Set quiet rows beside quiet rows only. A factory keeps the rows as a table
 and charts them ([examples/insights](../examples/insights/README.md),
 *What each crate costs*). The `budget` gate fails where the ceiling in
 force is not the one the last run was measured under.
+
+On Linux the gate gives Cargo one job for the test build when that build
+includes the API suite. This slows other crates in the same build, but
+leaves test execution and the other gates at their usual parallelism.
+Even a compiler running alone can borrow spare jobs for code generation.
+
+The API package uses 128 codegen units in tests and keeps line tables.
+The gate measures its test compiler and asks its allocator to return
+unused pages immediately. It respects an existing `MALLOC_CONF` and
+reports when another compiler wrapper prevents measurement.
+
+On the larger suite of card 1657, 128 units reduced the compiler peak
+from 7,444 MiB to 7,151 MiB at four jobs. One job and immediate
+page release brought it down to 6,327 MiB across three builds.
+
+For a focused build with the same settings, append the test name to
+
+```sh
+MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0,narenas:1 CARGO_INCREMENTAL=0 cargo test -j 1 -p api --test suite
+```
+
+When Linux exposes the build group's memory counters, the gate reports
+new memory kills and the limit reached by the step or a shared group.
+A signal alone tells us only that the compiler was killed.
 
 **Lines say little of cost.** The first run (2026-12-10, busy machine)
 found `api`, with fewer lines than `deciding`, taking twelve times its

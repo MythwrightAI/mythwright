@@ -267,17 +267,14 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
     drop(yards);
 
     // The turns in hand go on: each card in hand is done.
-    let mut moves = rig.follow("board.item.moved");
-    let cards = crate::soon("the cards in hand to be done", async {
-        loop {
-            let board = crate::observed::cards(&rig, "shop").await;
-            if ["shop-2", "shop-3"].iter().all(|card| board[*card]["in"] == "done") {
-                return board;
-            }
-            moves.next().await.unwrap();
-        }
-    })
-    .await;
+    tokio::join!(
+        crate::lanes::moved(&rig, "shop-2", "done", 0),
+        crate::lanes::moved(&rig, "shop-3", "done", 0),
+    );
+    let cards = crate::observed::cards(&rig, "shop").await;
+    for card in ["shop-2", "shop-3"] {
+        assert_eq!(cards[card]["in"], "done", "{cards}");
+    }
     assert_eq!(cards["shop-4"]["in"], "backlog", "{cards}");
 
     // Nothing was said by a conductor of its own, in a channel, an inbox or on a bell: what the fleet says in its

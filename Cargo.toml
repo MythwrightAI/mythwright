@@ -179,6 +179,11 @@ debug = "line-tables-only"
 # in dev) and `codegen-units` (setting it at all split host and target
 # artifacts and compiled 64 crates twice).
 
+# Smaller units keep less of the API suite in code generation at once.
+# Limit the override to this package in tests, keeping line tables.
+[profile.test.package.api]
+codegen-units = 128
+
 # C and crypto code that tests exercise heavily is worth optimising once.
 [profile.dev.package.libsqlite3-sys]
 opt-level = 3

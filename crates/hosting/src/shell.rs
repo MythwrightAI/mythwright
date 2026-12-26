@@ -52,6 +52,7 @@ impl Shell {
             .output("stderr", "the last lines of standard error")
             .output("incomplete", "true if older output was left out or a file could not be read in full")
             .output("duration_ms", "how long it ran")
+            .output("memory", "where the system ended a program for lack of memory, why")
             .output("stopped", "where it ran past `stop_after` and was stopped: that time, as it was said");
         Self { spec, hosting }
     }
@@ -278,28 +279,31 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     if let Some(memory) = &memory {
         cx.log('s', memory);
     }
-    let memory = memory.map(|said| format!(". {said}")).unwrap_or_default();
 
-    let data = result(code, &kept, &tails);
+    let mut data = result(code, &kept, &tails);
+    if let Some(said) = &memory {
+        data["memory"] = json!(said);
+    }
     let ok_codes: Vec<i64> = args
         .get("ok_codes")
         .and_then(Value::as_array)
         .map(|codes| codes.iter().filter_map(Value::as_i64).collect())
         .unwrap_or_else(|| vec![0]);
-    match code {
-        Some(code) if ok_codes.contains(&i64::from(code)) => Ok(data),
+    let mut why = match code {
+        Some(code) if ok_codes.contains(&i64::from(code)) => return Ok(data),
         Some(code) => {
             let last = ["stderr", "stdout"]
                 .into_iter()
                 .find_map(|key| data[key].as_str()?.lines().last())
                 .unwrap_or_default();
             let detail = if last.is_empty() { String::new() } else { format!(": {last}") };
-            Err(ActionError::new(format!("exited with code {code}{detail}{memory}")).with_data(data))
+            format!("exited with code {code}{detail}")
         }
         // Killed by a signal, or its status was lost. That is not a zero.
-        None => Err(ActionError::new(format!(
-            "ended without an exit code (killed, or its status was lost){memory}"
-        ))
-        .with_data(data)),
+        None => "ended without an exit code (killed, or its status was lost)".into(),
+    };
+    if let Some(said) = memory {
+        why.push_str(&format!(". {said}"));
     }
+    Err(ActionError::new(why).with_data(data))
 }

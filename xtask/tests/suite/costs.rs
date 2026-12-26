@@ -472,3 +472,48 @@ fn rows_written_before_the_levels_are_given_those_of_the_commit_each_names_and_n
         Command::new(XTASK).args(["crate-costs", "--levels", "--emit"]).current_dir(&root).output().unwrap();
     assert!(String::from_utf8_lossy(&done.stderr).contains("give it alone"));
 }
+
+/// A tiny test crate with a budget even it cannot meet. Other compilers
+/// wrapped by the very same cargo invocation keep their own exit status.
+#[cfg(target_os = "linux")]
+#[test]
+fn only_the_api_test_compiler_is_held_to_its_peak() {
+    for (package, mode, passes) in
+        [("api", "--test", false), ("cli", "--test", true), ("api", "--crate-type=lib", true)]
+    {
+        let built = Command::new(XTASK)
+            .env("XTASK_API_TEST_PEAK_MB", "1")
+            .env("CARGO_PKG_NAME", package)
+            .args(["rustc", "--crate-name", "suite", mode, "--emit=metadata=-", "-"])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&built.stderr);
+        assert_eq!(built.status.success(), passes, "{said}");
+        assert_eq!(said.contains("over api_test_peak_mb (1 MiB)"), !passes, "{said}");
+    }
+}
+
+#[test]
+fn a_build_reports_a_new_memory_kill_and_the_group_that_hit_its_limit() {
+    let root = tree("memory", &[]);
+    let step = root.join("step");
+    fs::create_dir(&step).unwrap();
+    let counts = |at: &Path, oom, killed| {
+        fs::write(at.join("memory.events.local"), format!("oom {oom}\noom_kill {killed}\n")).unwrap();
+    };
+    counts(&root, 2, 0);
+    counts(&step, 0, 2);
+    let before = costs::MemoryGroup::read(&root, "step").unwrap();
+    assert_eq!(before.failure(), None);
+    counts(&root, 3, 0);
+    counts(&step, 0, 3);
+    fs::write(root.join("memory.max"), "8589934592\n").unwrap();
+    fs::write(root.join("memory.peak"), "8589934591\n").unwrap();
+    let why = before.failure().unwrap();
+    assert!(
+        why.contains("lack of memory")
+            && why.contains("shared group peaked at 8192 MiB with a limit of 8192 MiB"),
+        "{why}"
+    );
+    fs::remove_dir_all(root).unwrap();
+}

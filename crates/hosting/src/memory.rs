@@ -385,9 +385,12 @@ impl Memory {
             let (events, populated) = (at.join("memory.events"), at.join("cgroup.events"));
             let mut changes = on.watch.files(&[&events, &populated]).or_looking_slowly();
             loop {
+                // Read the kill count after observing an empty group. Otherwise
+                // the last process could die between the two reads, unseen.
+                let empty = counted(&populated, "populated") != Some(1);
                 let news = memory.inner.lock().expect("memory lock").look(pid);
                 say(Some(on.clone()), news);
-                if counted(&populated, "populated") != Some(1) {
+                if empty {
                     break;
                 }
                 changes.next().await;
@@ -631,7 +634,11 @@ impl State {
             "program" => name.clone(),
             part => format!("the {part} {name}"),
         };
-        let said = sentence(&whose, which, limit);
+        let mut said = sentence(&whose, which, limit);
+        // Read the peak while the group still exists, even if only a child died.
+        if let Some(peak) = number(&placed.at.join("memory.peak")) {
+            said.push_str(&format!(". The peak for {whose} was {}", size(peak)));
+        }
         placed.said = Some(said.clone());
         let ended = Ended { turn: placed.turn.clone(), at, part, name, project, said };
         self.ended.push_back(ended.clone());

@@ -448,6 +448,11 @@ crate_rebuild_s = 20
 # `channelled`). Its test program took 6,375 MB, which is not held here.
 crate_peak_mb = 4500
 
+# The Linux gate's one-job build with immediate page release peaked at
+# 6,327 MiB in three runs on card 1657. Allow 329 MiB of variation and
+# leave 1,536 MiB under an 8 GiB hold for cargo and the rest of the gate.
+api_test_peak_mb = 6656
+
 # What one card costs the factory, by the journal's own counts: the test
 # `what_a_card_costs_the_factory_is_held_to_its_budget` (the API suite's
 # `costed.rs`) works cards through the fleet that ships with stand-ins,
