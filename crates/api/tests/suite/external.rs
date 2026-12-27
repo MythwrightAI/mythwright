@@ -383,7 +383,7 @@ async fn a_fleet_in_its_project_gives_an_external_agent_no_work_and_a_card_it_ta
     assert_eq!(rig.call(Method::PATCH, &item, Some(&walls), to_doing).await.0, StatusCode::OK);
     let at_move = moved(&rig, &own, "doing", from).await;
     rig.event("run.finished", move |event| {
-        event.seq > at_move && event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.back"
+        event.seq > at_move && event.data["blueprint"] == "std/working@26" && event.data["flow"] == "on.back"
     })
     .await;
     assert_eq!(said_of(&rig, "pool.asked", "as", &own).await, 0, "a turn was asked for its card");
@@ -403,6 +403,8 @@ async fn a_fleet_in_its_project_gives_an_external_agent_no_work_and_a_card_it_ta
     let wanted = says.clone();
     rig.event("channel.message", move |event| event.data["body"] == wanted.as_str()).await;
     let is = card(&rig, &given_to).await;
+    let shown = rig.read(&format!("/api/board/items/{given_to}/path")).await;
+    assert_eq!(shown["now"]["holder"]["actor"], "agent:walls");
     assert_eq!((&is["status"], &is["assignee"]), (&json!("doing"), &json!("agent:walls")), "{is}");
     assert!(!at.join("asked").exists(), "the fleet's worker was asked a card given to somebody else");
 

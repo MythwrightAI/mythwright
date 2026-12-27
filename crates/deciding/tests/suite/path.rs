@@ -681,3 +681,14 @@ fn a_review_left_for_a_person_does_not_start_another_review() {
         assert!(steps.iter().all(|step| step.on != On::Fail.word()));
     }
 }
+
+#[test]
+fn doing_without_a_worker_waits_for_the_role() {
+    let mut asked = board();
+    asked.status = "doing".into();
+    asked.taken = "ready".into();
+    asked.roles.insert("worker".into(), 0);
+    let next = &ahead(&asked)[0];
+    assert_eq!(next.who, "");
+    assert_eq!(next.says, "waits: nobody is in the worker role");
+}

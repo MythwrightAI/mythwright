@@ -20,6 +20,8 @@
 
 #[path = "grant.rs"]
 mod grant;
+#[path = "released.rs"]
+mod released;
 
 use behaviour::View;
 use serde_json::{Value, json};
@@ -33,7 +35,7 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "25";
+pub const VERSION: &str = "26";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -101,6 +103,10 @@ pub fn behaviour() -> Stands {
     ]);
     let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
     meta.does.push("board.after".into());
+    meta.does.push("agent.released".into());
+    for (name, topic) in [("short", "agent.slot.stopped"), ("removed", "agent.slot.removed")] {
+        meta.hears.push(handler(name, topic, json!({"project":"${params.project}"})).hears());
+    }
     let mut departed = handler(
         "departed",
         "board.item.moved",
@@ -115,18 +121,20 @@ pub fn behaviour() -> Stands {
 
 /// Until 24 removal only prompted a look at what was waiting.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21", "22", "23", "24"]
+    ["18", "19", "20", "21", "22", "23", "24", "25"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
             was.meta.version = version.into();
+            was.meta.hears.retain(|h| !matches!(h.name.as_deref(), Some("short" | "removed")));
+            was.meta.does.retain(|action| action != "agent.released");
+            if version == "25" {
+                was.next = |view| decide(view, 25);
+                return was;
+            }
             was.meta.hears.retain(|h| h.name.as_deref() != Some("departed"));
             was.meta.does.retain(|action| action != "board.after");
-            was.next = if version == "24" {
-                |view| decide(view, true, false)
-            } else {
-                |view| decide(view, false, false)
-            };
+            was.next = if version == "24" { |view| decide(view, 24) } else { |view| decide(view, 23) };
             was
         })
         .collect()
@@ -134,14 +142,17 @@ pub fn was() -> Vec<Stands> {
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
-    decide(view, true, true)
+    decide(view, 26)
 }
 
-fn decide(view: &View, stop_removed: bool, recheck: bool) -> Value {
+fn decide(view: &View, version: u8) -> Value {
+    let stop_removed = version >= 24;
+    let recheck = version >= 25;
+    let recover = version >= 26;
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
-        "updated" => updated(&mut steps),
+        "updated" => updated(&mut steps, recover),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
@@ -159,9 +170,9 @@ fn decide(view: &View, stop_removed: bool, recheck: bool) -> Value {
         "unmerged" => unmerged(&mut steps),
         "unboarded" if stop_removed => stop_round(&mut steps).and_then(|_| tidying(&mut steps)),
         "tidying" | "unboarded" => tidying(&mut steps),
-        "go" => grant::go(&mut steps, recheck),
+        "go" => grant::go(&mut steps, recheck, recover),
         "once_more" => once_more(&mut steps, recheck),
-        "resumed" => resumed(&mut steps),
+        "resumed" => resumed(&mut steps, recover),
         "back" => back(&mut steps),
         "answered" => answered(&mut steps),
         "away" => away(&mut steps),
@@ -173,6 +184,11 @@ fn decide(view: &View, stop_removed: bool, recheck: bool) -> Value {
         "assigned" => ruling::assigned(&mut steps),
         "regiven" => ruling::regiven(&mut steps),
         _ => Some(()),
+    };
+    let came = if recover && matches!(view.by.as_str(), "short" | "removed" | "staffed" | "started") {
+        came.and_then(|_| released::look(&mut steps))
+    } else {
+        came
     };
     match came {
         Some(()) => ended(json!({})),
@@ -202,7 +218,7 @@ fn begins(steps: &mut Steps) -> Option<()> {
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column, what is pressed here or when the next card is taken
 /// changed, the column is looked at again (`first`).
-fn updated(steps: &mut Steps) -> Option<()> {
+fn updated(steps: &mut Steps, recover: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
@@ -211,6 +227,9 @@ fn updated(steps: &mut Steps) -> Option<()> {
     // row was taken in, where the text's `on_update` had taken it in first.
     if taken(steps)? {
         catch_up(steps)?;
+        if recover {
+            released::look(steps)?;
+        }
     }
     Some(())
 }
@@ -565,10 +584,13 @@ fn once_more(steps: &mut Steps, recheck: bool) -> Option<()> {
 /// own turn, where it is still left so and nobody has moved it since it
 /// was found: looked at as it was found, a card its own first round had
 /// taken meanwhile lost what it was told.
-fn resumed(steps: &mut Steps) -> Option<()> {
+fn resumed(steps: &mut Steps, recover: bool) -> Option<()> {
     let (id, pool) = (card_said(steps, "/data/card"), steps.text("pool"));
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if !card.ok {
+        return Some(());
+    }
+    if recover && released::recover(steps, &card, &id)? {
         return Some(());
     }
     let item = json!({

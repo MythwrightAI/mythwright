@@ -23,6 +23,7 @@ page actions/agent.news.md
 page actions/agent.outside.md
 page actions/agent.present.md
 page actions/agent.react.md
+page actions/agent.released.md
 page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md

@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "25", "updated", "departed"),
+        ("std/working", "26", "updated", "departed"),
         ("std/reviewing", "22", "updated", "marked"),
         ("std/planning", "9", "updated", "taken_off"),
     ] {
@@ -518,7 +518,7 @@ fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stag
         }
     }
     // Every version of the stage that is still found, and not only the one that ships now.
-    for version in ["18", "19", "20", "21", "22", "23", "24", behaviours::working::VERSION] {
+    for version in ["18", "19", "20", "21", "22", "23", "24", "25", behaviours::working::VERSION] {
         assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
     }
     let working = shipped.find("std/working", None).unwrap();
@@ -697,4 +697,162 @@ fn queued_three_cards_start_only_as_their_dependencies_finish() {
         assert_eq!(given, [format!("key:{id}")]);
         assert_eq!(grant(id, &[predecessor], true)["topic"], "card.taken");
     }
+}
+
+#[test]
+fn a_departing_workers_cards_are_checked_only_from_version_26() {
+    let stage = asked("std/working", "short", event("agent.slot.stopped", json!({"slot":"shop-worker-1"})));
+    let (_, view) = stage.view();
+    let old = behaviours::shipped().find("std/working", Some("25")).unwrap();
+    assert!(old.next(&view.to_value()).unwrap().get("end").is_some());
+    assert_eq!(stage.decides(), ["doing board.list"]);
+}
+
+#[test]
+fn lost_assignments_wait_for_a_worker_and_only_then_request_a_grant() {
+    let again = json!(["left", "The roof is half done"]);
+    let taken = json!({"status":"doing","assignee":"agent:old","more":{"taken":"ready","again":again}});
+    for (staffed, marker) in [(false, "released"), (true, "resumed")] {
+        let check = || {
+            asked(
+                "std/working",
+                "resumed",
+                event("stage.resumed", json!({"card":"shop-1","check":true,"assignee":"agent:old"})),
+            )
+        };
+        let mut done = vec![
+            ended("card", "board.get", taken.clone()),
+            ended(
+                "worker",
+                "agent.released",
+                json!({"assignee":"agent:old","released":true,"staffed":staffed}),
+            ),
+        ];
+        let (next, answer) = check().done(done.clone()).answer();
+        assert_eq!(next, ["card board.get", "worker agent.released", "released board.update"]);
+        let with = &answer["do"][2]["with"];
+        assert_eq!(with["was"]["assignee"], "agent:old");
+        assert_eq!(with["was"]["again"], again);
+        assert_eq!(with["assignee"], "");
+        assert_eq!(with["fields"]["again"][0], marker);
+        assert!(with["fields"]["again"][1].as_str().unwrap().contains("half done"));
+        done.push(ended("released", "board.update", json!({"unchanged":true})));
+        assert_eq!(check().done(done.clone()).decides(), ["end on"]);
+        done.pop();
+        done.push(ended("released", "board.update", json!({})));
+        assert_eq!(
+            check().done(done).decides().last().unwrap(),
+            if staffed { "again emit" } else { "end on" }
+        );
+    }
+}
+
+#[test]
+fn a_worker_who_keeps_the_card_is_never_replaced_by_a_late_notice() {
+    let check = || {
+        asked(
+            "std/working",
+            "resumed",
+            event("stage.resumed", json!({"card":"shop-1","check":true,"assignee":"agent:old"})),
+        )
+    };
+    for name in ["agent:old", "agent:new", "user:ada"] {
+        let taken = json!({"status":"doing","assignee":name,"more":{"taken":"ready","again":["heard","2"]}});
+        let mut done = vec![ended("card", "board.get", taken)];
+        if name == "agent:old" {
+            done.push(ended(
+                "worker",
+                "agent.released",
+                json!({"assignee":name,"stopped":true,"released":false,"staffed":true}),
+            ));
+        }
+        assert_eq!(check().done(done).decides(), ["end on"]);
+    }
+}
+
+#[test]
+fn a_role_that_loses_its_last_worker_before_a_grant_keeps_the_handoff() {
+    let grant = || {
+        asked("std/working", "go", event("pool.granted", json!({"as":"shop-1"})))
+            .with(json!({"pool":"shop/ready","row":{"gives_to":["roof=old"]}}))
+    };
+    let mut done = vec![
+        ended("card", "board.get", card("doing", json!({"taken":"ready","again":["resumed","Half done"]}))),
+        ended("told", "board.update", json!({})),
+        ended("given", "agent.assign", json!({"came":"nobody","given":false})),
+    ];
+    let (next, answer) = grant().done(done.clone()).answer();
+    assert_eq!(next.last().unwrap(), "pending board.update");
+    let pending = answer["do"].as_array().unwrap().last().unwrap();
+    assert_eq!(pending["with"]["fields"]["again"], json!(["released", "Half done"]));
+    done.push(ended("pending", "board.update", json!({})));
+    assert_eq!(grant().done(done.clone()).decides().last().unwrap(), "returned emit");
+    done.truncate(2);
+    done.push(ended("given", "agent.assign", json!({"came":"role","given":true,"agent":"new"})));
+    let (_, answer) = grant().done(done).answer();
+    assert_eq!(answer["do"][2]["with"]["gives_to"], json!([]));
+    let round = &answer["do"][3]["with"]["with"];
+    assert_eq!(round["note"], "Half done");
+    assert_eq!(round["resumed"], true);
+}
+
+#[test]
+fn a_stage_that_takes_its_row_after_the_arrangement_also_checks_doing() {
+    let mut before = row("work");
+    before["agents"] = json!(0);
+    let check =
+        asked("std/working", "updated", its_own("instance.active")).kept(json!({"row": before})).done(vec![
+            ended("row", "set", json!({})),
+            ended("taken", "set", json!({})),
+            ended("look-waiting", "board.list", json!({"ids":[]})),
+        ]);
+    assert_eq!(check.decides().last().unwrap(), "doing board.list");
+}
+
+fn failed_release_check(check: bool, pending: bool) -> Asked {
+    let mut data = json!({"card":"shop-1","moved":[]});
+    if check {
+        data["check"] = json!(true);
+        data["assignee"] = json!("agent:old");
+    }
+    let (who, again) = if pending {
+        (Value::Null, json!(["released", "Half done"]))
+    } else {
+        (json!("agent:old"), json!(["heard", "2"]))
+    };
+    let mut item = card("doing", json!({"taken":"ready","again":again}));
+    item["assignee"] = who;
+    asked("std/working", "resumed", event("stage.resumed", data)).with(json!({"pool":"shop/ready"})).done(
+        vec![ended("card", "board.get", item), failed("worker", "agent.released", "missing agents:read")],
+    )
+}
+
+#[test]
+fn failed_release_check_resumes_an_interrupted_round_as_in_version_25() {
+    let stage = failed_release_check(false, false);
+    let old = behaviours::shipped().find("std/working", Some("25")).unwrap();
+    let (_, mut view) = stage.view();
+    view.done.pop();
+    let decisions = stage.played();
+    assert_eq!(decisions.len(), 3);
+    for (action, with) in decisions {
+        let answer = old.next(&view.to_value()).unwrap();
+        let step = answer["do"].as_array().unwrap().last().unwrap();
+        let (key, does) = action.split_once(' ').unwrap();
+        assert_eq!(step["key"], key);
+        assert_eq!(step["do"], does);
+        assert_eq!(step["with"], with);
+        view.done.push(ended(key, does, json!({})));
+    }
+    assert_eq!(old.next(&view.to_value()).unwrap()["end"], "on");
+}
+
+#[test]
+fn failed_release_check_leaves_an_explicit_check_alone() {
+    assert!(failed_release_check(true, false).played().is_empty());
+}
+
+#[test]
+fn failed_release_check_leaves_a_released_card_alone() {
+    assert!(failed_release_check(false, true).played().is_empty());
 }

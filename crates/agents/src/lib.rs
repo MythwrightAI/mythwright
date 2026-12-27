@@ -36,6 +36,7 @@ pub mod carded;
 mod chosen;
 pub mod connected;
 mod passing;
+mod released;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -752,6 +753,7 @@ impl Agents {
         timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
+        released::register(registry, self);
         passing::register(registry, self);
         letgo::register(registry, self);
         councilled::register(registry, self);

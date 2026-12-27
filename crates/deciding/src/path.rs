@@ -138,6 +138,8 @@ pub struct Ahead {
     pub left: bool,
     pub taken: String,
     pub assignee: String,
+    /// A person stopped this agent, which still has the card.
+    pub stopped: bool,
     /// How many times it was sent back, and how many more rounds than its
     /// stage allows it was given.
     pub sent: i64,
@@ -423,8 +425,24 @@ impl<'a> Walk<'a> {
         ruled: &Ruled,
         cells: &Map<String, Value>,
     ) {
-        let who = self.worker(ruled);
-        let id = self.push(after, on, when, &at, Kind::Work, format!("worked by {who}"));
+        let here = after == "now" && on == On::Next;
+        let (who, says) = if here && self.asked.stopped {
+            let name = self.worker(ruled);
+            let says = format!("waits: {name} is stopped");
+            (name, says)
+        } else if here && self.asked.assignee.is_empty() {
+            let says = if self.role_count(&ruled.role) == 0 {
+                format!("waits: nobody is in the {} role", ruled.role)
+            } else {
+                format!("waits for {}", one(&ruled.role))
+            };
+            (String::new(), says)
+        } else {
+            let who = self.worker(ruled);
+            let says = format!("worked by {who}");
+            (who, says)
+        };
+        let id = self.push(after, on, when, &at, Kind::Work, says);
         let step = self.step(&id);
         step.main = true;
         step.who = who;

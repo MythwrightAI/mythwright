@@ -316,6 +316,18 @@ An agent held by both stays up when either fleet stops.
   (`std/role`, `leave: finish`), so it does not take a just-begun review
   with it.
 
+A card in Doing whose agent was removed or let go returns to the role
+that took it (`std/working` 26). The stage checks as the agent leaves,
+as the fleet is arranged and as the daemon starts. An agent finishing
+its turn keeps the card until it finishes. An agent stopped by hand keeps
+it too, and the path says it is stopped.
+
+The stage checks again in the card's turn and clears the assignment
+only if the card still says what it read. While the role is empty,
+`again` says `released` and keeps the previous worker's note. With a
+worker available the card asks for a place as usual, then resumes in
+its own worktree.
+
 ## Stages
 
 - A stage is a row of `stages` and an instance of the text for its kind.

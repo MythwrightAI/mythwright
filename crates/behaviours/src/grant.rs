@@ -4,7 +4,7 @@ use super::*;
 
 /// A card's turn has come: a round of it begins (`std/lane-round`), and
 /// what its ending comes to is done here.
-pub(super) fn go(steps: &mut Steps, recheck: bool) -> Option<()> {
+pub(super) fn go(steps: &mut Steps, recheck: bool, recover: bool) -> Option<()> {
     let id = card_said(steps, "/data/as");
     // A place given to another, which asked by this card's name, is not the stage's to take (card 1645): a grant
     // that says nobody is from a pool kept from before it kept who asked, and taken as it was.
@@ -37,6 +37,13 @@ pub(super) fn go(steps: &mut Steps, recheck: bool) -> Option<()> {
     let mut turn = Did::skipped();
     if !behind {
         turn = self::turn(steps, &card)?;
+    }
+    let handed = recover
+        && turn.holds("/round/resumed")
+        && card.at("/more/again/0") == "resumed"
+        && !card.text_or("/more/again/1", "").is_empty();
+    if handed {
+        turn.out["round"]["note"] = card.at("/more/again/1").clone();
     }
     let mut round_due = turn.text_or("/came", "") == "round";
     // Taken from its column only where the rule takes it now: the rule may
@@ -89,12 +96,32 @@ pub(super) fn go(steps: &mut Steps, recheck: bool) -> Option<()> {
     // card names, as it always did.
     let mut given = Did::skipped();
     if round_due && !taken.failed {
-        let asked = json!({
+        let mut asked = json!({
             "id": id, "column": column, "role": row_text(steps, "role"), "pick": row_text(steps, "picks"),
             "gives": row_text(steps, "gives"), "gives_to": row_or(steps, "gives_to", json!([])),
             "thread": format!("lane:{id}"),
         });
+        if handed {
+            // A named worker is gone. Give this round to the role without
+            // looking up the old conversation or a line naming that worker.
+            asked["thread"] = json!("");
+            asked["gives"] = json!("role");
+            asked["gives_to"] = json!([]);
+        }
         given = steps.step("given", "agent.assign", asked)?;
+        if handed && given.at("/came") == "nobody" {
+            // The last worker may have left while this card waited in
+            // the pool. Keep the handoff for the next arrangement.
+            let pending = json!({
+                "id": id, "fields": {"again": ["released", card.at("/more/again/1")]},
+                "was": {"status": "doing", "taken": column, "assignee": null, "again": turn.at("/again")}
+            });
+            steps.step("pending", "board.update", pending)?;
+            if !pool.is_empty() {
+                steps.must("returned", "emit", json!({"topic":"pool.released", "pool":pool, "as":id}))?;
+            }
+            return Some(());
+        }
     }
     let mut round = Did::skipped();
     if round_due && !taken.failed {
