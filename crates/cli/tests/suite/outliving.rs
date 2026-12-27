@@ -247,7 +247,7 @@ async fn outliving(relative: bool) {
                 "--no-wall",
             ])
             .await;
-        factory.run(&["post", "shop", "helper: check the cart"]).await;
+        factory.run(&["post", "shop", "@helper check the cart"]).await;
         soon("the second agent's answer", async {
             while !factory.run(&["read", "shop"]).await.contains("cart-ready") {
                 let turns = factory.run(&["agent", "turns", "helper", "--json"]).await;
