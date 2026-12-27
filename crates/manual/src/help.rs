@@ -191,8 +191,13 @@ With `record add`, `record set` and `board set`, use `--file field=PATH`
 to read a text file or `field=-` to read standard input for one field.
 For example, `{cli} board set shop-1 --file body=details.md` keeps every line break.
 `board add` takes `--file body=PATH` or `--body -` the same way.
-Use `--literal` to keep a single dash as written. Values beginning with
-`@`, such as `whom=@grace`, need no flag.
+Use `--literal` to keep a single dash as written or a list value as one
+item, commas and all. Values beginning with `@` need no flag.
+
+Give a list as words between commas (`reads=/a,/b`) or a JSON array
+(`'reads=[\"/a\",\"/b\"]'`). Use JSON to keep a comma inside an item.
+Both forms work for several record ids (`after`) and for lists read
+from a file or standard input.
 
 `record batch` puts several rows of one table in the Trash together, given
 back by one restore, or gives them the same values together, as the
@@ -444,7 +449,7 @@ Resolve or reopen it with the same line. With no flag the file comes whole.
 
 A record is named by its id, `<project>-<collection>-<number>`, which `add`
 and `list` print. Each `field=value` is made what the field keeps: a number
-for a number, `true` or `false` for a flag, the words between commas for a
+for a number, `true` or `false` for a flag, either list form above for a
 list, and the words as they are for anything else, an id for a field that
 names a record of another collection. `field+=value` adds one thing to a
 list, as it is written, commas and all: after what the same command said of

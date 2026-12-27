@@ -20,7 +20,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // What else its board keeps of a card, as `record set` takes it.
             body["fields"] = json!(match args.values("field") {
                 given if given.is_empty() => serde_json::Map::new(),
-                given => crate::records::held_by(client, project, "board", &given, None).await?,
+                given =>
+                    crate::records::held_by(client, project, "board", &given, None, args.has("literal"))
+                        .await?,
             });
             let card = client.post(&format!("/api/board/{project}/items"), body).await?;
             show(client, &card, || {
@@ -141,7 +143,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                         change.insert(name.to_string(), json!(value));
                     }
                     "labels" => {
-                        change.insert(name.to_string(), Value::Array(crate::records::between_commas(value)));
+                        change.insert(
+                            name.to_string(),
+                            kernel::text::field_list(name, value, "list", args.has("literal"))?,
+                        );
                     }
                     // One label more, whole, after those it has.
                     "labels+" => {
@@ -156,8 +161,15 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // made what its field keeps, as `record set` makes them.
             if let (false, Some(was)) = (more.is_empty(), &was) {
                 let (project, collection) = (text(was, "project"), text(was, "collection"));
-                let fields =
-                    crate::records::held_by(client, project, collection, &more, Some(&was["data"])).await?;
+                let fields = crate::records::held_by(
+                    client,
+                    project,
+                    collection,
+                    &more,
+                    Some(&was["data"]),
+                    args.has("literal"),
+                )
+                .await?;
                 change.insert("fields".to_string(), Value::Object(fields));
             }
             let path = format!("/api/board/items/{id}");
