@@ -68,6 +68,14 @@ async fn an_agent_asks_with_the_command_a_person_approves_it_and_the_agent_is_to
     assert!(help.contains("`approve` makes the change in the one write"), "{help}");
 }
 
+async fn settings(rig: &Rig) {
+    rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
+    let file = rig.dir.join("settings.bp");
+    std::fs::write(&file, SETTINGS).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "settings", "title=one"]).await.ok();
+}
+
 async fn waiting(name: &str) -> (Rig, String) {
     let asks = format!(
         "cat >/dev/null; \"{BINARY}\" ask shop-settings-1 note=loud --why 'it is too quiet' >/dev/null \
@@ -75,11 +83,7 @@ async fn waiting(name: &str) -> (Rig, String) {
          echo Asked."
     );
     let rig = rig_running(name, asks).await;
-    rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
-    let file = rig.dir.join("settings.bp");
-    std::fs::write(&file, SETTINGS).unwrap();
-    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
-    rig.run(&["record", "add", "shop", "settings", "title=one"]).await.ok();
+    settings(&rig).await;
     rig.run(&["channel", "create", "talk", "--project", "shop"]).await.ok();
     rig.run(&[
         "agent",
@@ -124,4 +128,46 @@ async fn asked_shows_the_system_decision_after_an_edit() {
     let found = json(&rig, &["asked", &id]).await;
     assert_eq!(found["status"], "stale", "{found}");
     assert_eq!(found["decided"]["by"], "system", "{found}");
+}
+
+#[tokio::test]
+async fn asking_again_from_the_terminal_after_an_edit_only_allows_the_fresh_ask() {
+    let rig = Rig::signed_in().await;
+    settings(&rig).await;
+    rig.run(&[
+        "agent",
+        "add",
+        "helper",
+        "--adapter",
+        "builtin",
+        "--project",
+        "shop",
+        "--template",
+        "helper",
+        "--yes",
+    ])
+    .await
+    .ok();
+    let helper = std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
+    let ask = ["--token", helper.trim(), "ask", "shop-settings-1", "note=loud"];
+    let show = ["record", "show", "shop-settings-1"];
+    let first = json(&rig, &ask).await;
+    let old = first["ask"]["ask"].as_str().unwrap();
+    rig.run(&["record", "set", "shop-settings-1", "title=edited"]).await.ok();
+    let second = json(&rig, &ask).await;
+    let fresh = second["ask"]["ask"].as_str().unwrap();
+    assert_ne!(fresh, old);
+    assert_eq!(second["ask"]["status"], "waiting");
+
+    let edited = json(&rig, &show).await;
+    assert_eq!(json(&rig, &["asked", old]).await["status"], "stale");
+    assert_eq!(json(&rig, &["approve", old]).await["status"], "stale");
+    assert_eq!(json(&rig, &show).await, edited);
+    assert_eq!(json(&rig, &["approve", fresh]).await["status"], "approved");
+    let made = json(&rig, &show).await;
+    assert_eq!(made["data"]["title"], "edited");
+    assert_eq!(made["data"]["note"], "loud");
+    assert_eq!(json(&rig, &["approve", fresh]).await["status"], "approved");
+    assert_eq!(json(&rig, &show).await, made);
+    assert_eq!(json(&rig, &["asked", old]).await["status"], "stale");
 }
