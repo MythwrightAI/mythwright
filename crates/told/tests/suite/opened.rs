@@ -98,13 +98,102 @@ impl Shop {
     }
 
     /// Another member, who opens the shop.
+    async fn joins(&self, name: &str) -> Principal {
+        let (identity, email) = (&self.rig.studio.identity, format!("{name}@example.com"));
+        let code = identity.invite(&self.rig.ada, Some(&email)).await.unwrap();
+        let them = identity.register(&email, name, "correct horse", Some(&code), false).await;
+        let them = identity.principal_of(&them.unwrap().account);
+        self.opens(&them.actor()).await;
+        self.now(&them).await
+    }
+
     async fn nell(&self) -> Principal {
-        let identity = &self.rig.studio.identity;
-        let code = identity.invite(&self.rig.ada, Some("nell@example.com")).await.unwrap();
-        let nell = identity.register("nell@example.com", "Nell", "correct horse", Some(&code), false).await;
-        let nell = identity.principal_of(&nell.unwrap().account);
-        self.opens(&nell.actor()).await;
-        self.now(&nell).await
+        self.joins("Nell").await
+    }
+
+    /// Ben, who opens the shop, and may read its records and write none.
+    async fn ben(&self) -> Principal {
+        reading(&self.joins("Ben").await)
+    }
+
+    /// A workspace Grace is not in.
+    async fn office(&self) -> String {
+        let office = self.rig.studio.workspaces.create("Office", &self.rig.ada).await.unwrap().id;
+        assert!(!self.now(&self.rig.grace).await.opens.workspace_opened(&office));
+        office
+    }
+
+    /// A row called Plans of `table` in `project`, with `cells`: a page's, or an ask of an agent's, say its place.
+    async fn row_of(&self, (project, table): (&str, &str), cells: Value) -> String {
+        let (studio, ada) = (&self.rig.studio, &self.rig.ada);
+        let text = json!({ "type": "text" });
+        let fields = json!({
+            "title": text, "body": text, "project": text, "workspace": text, "agent_project": text,
+        });
+        let spec = Spec::read(&fields, &Value::Null, None).unwrap();
+        studio.collections.ensure(project, table, spec, None, ada).await.unwrap();
+        let mut row = cells.as_object().unwrap().clone();
+        row.insert("title".into(), json!("Plans"));
+        studio.records.add(project, table, row, ada, None).await.unwrap().id
+    }
+
+    async fn page(&self, place: Value) -> String {
+        self.row_of(("@", "topics"), place).await
+    }
+
+    /// What `row` is called now.
+    async fn title(&self, row: &str) -> Value {
+        self.rig.studio.collections.record(row).await.unwrap().1.data["title"].clone()
+    }
+
+    /// What asking as `by` for `row` to be called `title` came to.
+    async fn titles(&self, by: &Principal, row: &str, title: &str) -> Came {
+        let to = json!({ "title": title }).as_object().unwrap().clone();
+        self.asks().ask(by, row, to, "", None, json!({})).await.unwrap()
+    }
+
+    /// The ask of `by`, who may not write it, for `row` to be called Ours.
+    async fn ours(&self, by: &Principal, row: &str) -> Ask {
+        match self.titles(by, row, "Ours").await {
+            Came::Asked(ask) => ask,
+            other => panic!("expected it to be asked, got {other:?}"),
+        }
+    }
+
+    /// All that `who` learns of `row`, which is called Plans, by asking for
+    /// a change of it, otherwise than of a number nobody has, and all that
+    /// is kept and told of their asking: nothing, where they do not open its
+    /// place. Asked as they are, as one who writes no record, and as one
+    /// who reads none.
+    async fn learnt_of(&self, who: &Principal, row: &str) -> Vec<String> {
+        let who = self.now(who).await;
+        let reads_nothing = Principal { scopes: Vec::new(), ..who.clone() };
+        let nobodys = format!("{}-999", row.rsplit_once('-').unwrap().0);
+        let mut learnt = Vec::new();
+        for (held, who) in [("all", &who), ("reading", &reading(&who)), ("nothing", &reads_nothing)] {
+            for to in [
+                json!({ "title": "Plans" }),
+                json!({ "body": "Mine" }),
+                json!({ "colour": "red" }),
+                json!({ "colour": null }),
+                json!({}),
+            ] {
+                let fields = to.as_object().unwrap().clone();
+                let never = self.asks().ask(who, &nobodys, fields.clone(), "", None, json!({})).await;
+                let mut here = self.asks().ask(who, row, fields, "", None, json!({})).await;
+                if let Err(error) = &mut here {
+                    error.message = error.message.replace(row, &nobodys);
+                }
+                if here.as_ref().err() != Some(&never.unwrap_err()) {
+                    learnt.push(format!("holding {held}, {to}: {here:?}"));
+                }
+            }
+        }
+        for topic in ["record.asked", "record.updated", "inbox.told"] {
+            let said = self.rig.events(topic).await;
+            learnt.extend(said.into_iter().map(|event| format!("{topic}: {}", event.data)));
+        }
+        learnt
     }
 
     /// The run `run`, started by `by`, waits to be let go on.
@@ -145,12 +234,17 @@ impl Shop {
         agent(name, &scopes)
     }
 
-    /// What an agent asking to take the tally `applier` applied came to.
-    async fn takes(&self, applier: &Principal) -> Value {
+    /// `applier` applies the tally, at the version before the one its name finds.
+    async fn applies(&self, applier: &Principal) {
         let mut apply = Apply::new("tally@1", applier.clone());
         apply.project = Some(SHOP.into());
         apply.key = Some("count".into());
         self.engine.apply(apply).await.unwrap();
+    }
+
+    /// What an agent asking to take the tally `applier` applied came to.
+    async fn takes(&self, applier: &Principal) -> Value {
+        self.applies(applier).await;
         let helper = self.agent("helper").await;
         self.asks().take(&helper, (SHOP, "tally"), None, json!({})).await.unwrap()
     }
@@ -235,6 +329,14 @@ impl Shop {
         }
         told
     }
+}
+
+/// `who`, reading records and writing none.
+fn reading(who: &Principal) -> Principal {
+    let mut scopes = who.scopes.clone();
+    scopes.retain(|scope| scope != "records");
+    scopes.push("records:read".into());
+    Principal { scopes, ..who.clone() }
 }
 
 fn nothing() -> Vec<String> {
@@ -427,4 +529,146 @@ async fn an_asker_who_left_the_project_is_told_nothing_of_the_answer() {
     shop.asks().decide(&ada, &ask.id, false, "keep it open").await.unwrap();
     let says = format!("Ada declined your change of {}: keep it open.", ask.record);
     assert_eq!(shop.says(&grace).await, [says]);
+}
+
+#[tokio::test]
+async fn asking_about_a_page_somebody_does_not_open_answers_as_a_number_nobody_has() {
+    let shop = Shop::new().await;
+    let page = shop.page(json!({ "project": SHOP })).await;
+    assert_eq!(shop.learnt_of(&shop.rig.grace, &page).await, nothing());
+    assert_eq!(shop.title(&page).await, "Plans");
+}
+
+#[tokio::test]
+async fn asking_about_a_page_of_a_workspace_somebody_is_not_shown_answers_as_a_number_nobody_has() {
+    let shop = Shop::new().await;
+    let page = shop.page(json!({ "workspace": shop.office().await })).await;
+    assert_eq!(shop.learnt_of(&shop.rig.grace, &page).await, nothing());
+}
+
+#[tokio::test]
+async fn asking_about_an_ask_of_an_agent_somebody_does_not_open_answers_as_a_number_nobody_has() {
+    let shop = Shop::new().await;
+    // Held by where it was asked, and by the project of the agent asked.
+    for place in [json!({ "project": SHOP }), json!({ "project": "@", "agent_project": SHOP })] {
+        let row = shop.row_of(("@", "agent-requests"), place).await;
+        assert_eq!(shop.learnt_of(&shop.rig.grace, &row).await, nothing());
+    }
+}
+
+#[tokio::test]
+async fn asking_about_a_row_of_a_project_somebody_does_not_open_answers_as_a_number_nobody_has() {
+    let shop = Shop::new().await;
+    let row = shop.row_of((SHOP, "signs"), json!({})).await;
+    assert_eq!(shop.learnt_of(&shop.rig.grace, &row).await, nothing());
+}
+
+/// Ben asks for a change of `page`, which Grace does not open: Ada alone is told and decides.
+async fn asked_of_ada_alone(shop: &Shop, ben: &Principal, page: &str) {
+    let (ada, grace) = (&shop.rig.ada, &shop.rig.grace);
+    let ask = shop.ours(ben, page).await;
+    let mut told = shop.told_of(grace, &ask).await;
+    told.extend(shop.says(grace).await);
+    assert_eq!((told, ask.named), (nothing(), vec![ada.actor()]));
+    assert_eq!(shop.unread(ada).await, 1);
+    assert_eq!(shop.asks().decide(ada, &ask.id, true, "").await.unwrap().status, "approved");
+    assert_eq!(shop.title(page).await, "Ours");
+}
+
+#[tokio::test]
+async fn a_change_asked_of_a_page_is_told_to_and_decided_by_those_alone_who_open_its_project() {
+    let shop = Shop::new().await;
+    let ben = shop.ben().await;
+    let page = shop.page(json!({ "project": SHOP })).await;
+    asked_of_ada_alone(&shop, &ben, &page).await;
+}
+
+#[tokio::test]
+async fn a_change_asked_of_a_workspaces_page_is_told_to_and_decided_by_those_alone_who_are_shown_it() {
+    let shop = Shop::new().await;
+    let (ben, office) = (shop.ben().await, shop.office().await);
+    let named = studio::membered::Reach::Named;
+    shop.rig.studio.identity.put_member(&office, &ben.actor(), named, &shop.rig.ada).await.unwrap();
+    let page = shop.page(json!({ "workspace": office })).await;
+    asked_of_ada_alone(&shop, &reading(&shop.now(&ben).await), &page).await;
+}
+
+#[tokio::test]
+async fn a_line_about_a_page_is_hidden_with_the_pages_project_and_is_there_again_as_it_was() {
+    let shop = Shop::new().await;
+    let ben = shop.ben().await;
+    shop.opens(&shop.rig.grace.actor()).await;
+    let page = shop.page(json!({ "project": SHOP })).await;
+    let ask = shop.ours(&ben, &page).await;
+    hidden_and_back(&shop, &ask).await;
+}
+
+#[tokio::test]
+async fn an_ask_of_a_page_since_taken_away_is_not_there_for_whoever_did_not_open_it() {
+    let shop = Shop::new().await;
+    let ben = shop.ben().await;
+    let page = shop.page(json!({ "project": SHOP })).await;
+    let ask = shop.ours(&ben, &page).await;
+    shop.rig.studio.records.remove(&page, &shop.rig.ada, None).await.unwrap();
+    assert_eq!(shop.told_of(&shop.rig.grace, &ask).await, nothing());
+    assert_eq!(shop.asks().decide(&shop.rig.ada, &ask.id, true, "").await.unwrap().status, "stale");
+}
+
+#[tokio::test]
+async fn a_change_is_not_made_as_an_asker_who_no_longer_opens_the_page_and_may_be_declined() {
+    let shop = Shop::new().await;
+    let (ada, ben) = (shop.rig.ada.clone(), shop.ben().await);
+    let page = shop.page(json!({ "project": SHOP })).await;
+    let ask = shop.ours(&ben, &page).await;
+    shop.leaves(&ben.actor()).await;
+    let refused = shop.asks().decide(&ada, &ask.id, true, "").await.err();
+    assert_eq!(shop.title(&page).await, "Plans", "{refused:?}");
+    let refused = refused.expect("a change made as nobody");
+    assert_eq!(refused.kind, kernel::ErrorKind::Conflict, "{refused:?}");
+    assert!(refused.message.starts_with("Ben does not open"), "{refused:?}");
+    assert_eq!(shop.told_of(&ben, &ask).await, nothing());
+    assert_eq!(shop.asks().decide(&ada, &ask.id, false, "").await.unwrap().status, "declined");
+    assert_eq!(shop.says(&ben).await, nothing());
+}
+
+#[tokio::test]
+async fn a_page_of_the_factory_and_one_of_a_project_somebody_opens_are_asked_about_as_before() {
+    let shop = Shop::new().await;
+    let ada = shop.rig.ada.clone();
+    shop.opens(&shop.rig.grace.actor()).await;
+    let grace = shop.now(&shop.rig.grace).await;
+    for place in [json!({ "project": "@" }), json!({ "project": SHOP })] {
+        let page = shop.page(place).await;
+        let same = shop.titles(&grace, &page, "Plans").await;
+        assert!(matches!(same, Came::Nothing(_)), "{same:?}");
+        assert_eq!(shop.ours(&reading(&grace), &page).await.named, [ada.actor()]);
+        let made = shop.titles(&grace, &page, "Mine").await;
+        assert!(matches!(made, Came::Made(_)), "{made:?}");
+        assert_eq!(shop.title(&page).await, "Mine");
+    }
+    // One that says no place is the owner's alone, by this door as by the page's own.
+    let page = shop.page(json!({})).await;
+    let made = shop.titles(&ada, &page, "Mine").await;
+    assert!(matches!(made, Came::Made(_)), "{made:?}");
+}
+
+#[tokio::test]
+async fn a_take_begun_by_somebody_who_does_not_open_the_project_answers_as_one_of_no_such_project() {
+    let shop = Shop::new().await;
+    let builder = shop.agent("builder").await;
+    shop.applies(&builder).await;
+    let grace = shop.now(&shop.rig.grace).await;
+    let scout = agent("scout", &["blueprints:run", "blueprints:read"]);
+    let scout = Principal { opens: kernel::Opens::nothing(), ..scout };
+    for who in [&scout, &grace] {
+        for project in [SHOP, "never"] {
+            let came = shop.asks().take(who, (project, "tally"), None, json!({})).await;
+            let none = Error::not_found(format!("there is no project `{project}`"));
+            assert_eq!(came, Err(none), "{}", who.name);
+        }
+    }
+    assert!(shop.rig.events("blueprint.take.asked").await.is_empty());
+    // What runs was left as it was, for whoever opens the shop to take.
+    let came = shop.asks().take(&shop.rig.ada, (SHOP, "tally"), None, json!({})).await.unwrap();
+    assert_eq!(came["instances"].as_array().unwrap().len(), 1, "{came}");
 }

@@ -234,3 +234,31 @@ async fn loading_another_version_ends_a_waiting_take() {
     assert_eq!(said.data["status"], "stale");
     assert_eq!(said.data["by"], "system");
 }
+
+/// Asked at the instance's own door by its id, which names no project: that door asks it first (card 1787).
+#[tokio::test]
+async fn an_agents_take_of_an_instance_of_a_project_it_does_not_open_answers_as_of_one_that_never_was() {
+    let rig = Rig::new().await;
+    let (ids, one) = shop(&rig).await;
+    let two = json!({ "source": tally("two"), "file": "tally.js", "project": "shop" });
+    rig.send("/api/blueprints", two).await;
+    rig.send("/api/projects", json!({ "name": "Yard", "set_up": false })).await;
+    let scopes = ["blueprints:run", "blueprints:read", "projects"];
+    let scout = json!({ "name": "scout", "project": "yard", "scopes": scopes });
+    let invited = rig.send("/api/agent/invite", scout).await;
+    let invitation = json!({ "invitation": invited["invitation"] });
+    let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(invitation)).await;
+    assert_eq!(status, StatusCode::OK, "{joined}");
+    let token = joined["token"].as_str().unwrap();
+    let narrowed = rig.send("/api/agents/scout/narrow", json!({})).await;
+    assert_eq!(narrowed["opens"]["only"]["projects"], json!(["yard"]), "{narrowed}");
+    for id in ["ins_never", ids[0].as_str()] {
+        let path = format!("/api/processes/{id}/apply");
+        let answer = rig.call(Method::POST, &path, Some(token), Some(json!({ "take": true }))).await;
+        let missing = format!("there is no instance `{id}`");
+        let missing = json!({ "error": { "kind": "not_found", "message": missing } });
+        assert_eq!(answer, (StatusCode::NOT_FOUND, missing));
+    }
+    assert_eq!(runs(&rig, &ids[0]).await.0, format!("tally@{one}"), "nothing moved");
+    assert_eq!(rig.read("/api/asked").await["asked"], json!([]), "and nothing was asked");
+}

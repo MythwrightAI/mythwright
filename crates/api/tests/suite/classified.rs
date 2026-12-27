@@ -148,7 +148,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     (
         "/api/asked",
         Door(
-            "D2: an ask, by the project it is of (`told::opened`), a run's and a take's too, and a change by its record besides",
+            "D2: an ask, by the project it is of (`told::opened`), a run's and a take's too, and a change by where its record is besides",
         ),
     ),
     ("/api/following", Door("D2 and D4: what is followed, by its project")),

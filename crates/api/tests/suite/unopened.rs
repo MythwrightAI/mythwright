@@ -171,6 +171,64 @@ async fn a_take_waiting_in_a_project_somebody_left_is_not_there_for_them_and_is_
     assert_eq!((status, &said["status"]), (StatusCode::OK, &json!("approved")), "{said}");
 }
 
+/// A page of `b`: its id.
+async fn page_of_b(rig: &Rig) -> String {
+    let page = json!({ "title": "Zanzibar", "body": "Cloves.", "project": "b" });
+    rig.send("/api/pages", page).await["id"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn asking_about_a_page_of_an_unopened_project_answers_as_a_number_nobody_has_and_changes_nothing() {
+    let rig = Rig::new().await;
+    let grace = grace(&rig).await;
+    let page = page_of_b(&rig).await;
+    let nobodys = format!("{}-999", page.rsplit_once('-').unwrap().0);
+    let before = rig.read(&format!("/api/records/{page}")).await;
+    let reads = key(&rig, &grace.token, &["records:read"]).await;
+    let neither = key(&rig, &grace.token, &["inbox:read"]).await;
+    for (held, token) in [("all", &grace.token), ("reading", &reads), ("neither", &neither)] {
+        for set in [
+            json!({ "title": "Zanzibar" }),
+            json!({ "title": "Mine" }),
+            json!({ "colour": "red" }),
+            json!({ "colour": null }),
+        ] {
+            for id in [&nobodys, &page] {
+                let ask = json!({ "record": id, "set": set });
+                let (status, said) = rig.call(Method::POST, "/api/asked", Some(token), Some(ask)).await;
+                let missing = format!("there is no record `{id}`");
+                assert_eq!(
+                    (status, said),
+                    (StatusCode::NOT_FOUND, json!({ "error": { "kind": "not_found", "message": missing } })),
+                    "holding {held}, {set}"
+                );
+            }
+        }
+    }
+    assert_eq!(rig.read(&format!("/api/records/{page}")).await, before);
+    assert_eq!(rig.read("/api/asked").await["asked"], json!([]), "nothing is kept");
+}
+
+#[tokio::test]
+async fn a_change_asked_of_a_page_of_an_unopened_project_is_not_there_by_any_route() {
+    let rig = Rig::new().await;
+    let grace = grace(&rig).await;
+    let nell = person(&rig, "Nell").await;
+    let page = page_of_b(&rig).await;
+    let reads = key(&rig, &nell.token, &["records:read"]).await;
+    let ask = json!({ "record": page, "set": { "title": "Ours" } });
+    let (status, asked) = rig.call(Method::POST, "/api/asked", Some(&reads), Some(ask)).await;
+    assert_eq!((status, &asked["came"]), (StatusCode::OK, &json!("asked")), "{asked}");
+    let to = asked["to"].as_array().unwrap();
+    assert!(to.len() == 1 && !to.contains(&json!(grace.actor)), "the owner alone: {asked}");
+    let ask = asked["ask"]["ask"].as_str().unwrap();
+    is_not_there(&rig, &grace, ask).await;
+    let approve = format!("/api/asked/{ask}/approve");
+    let approved = rig.send(&approve, json!({})).await;
+    assert_eq!(approved["status"], "approved", "{approved}");
+    assert_eq!(rig.read(&format!("/api/records/{page}")).await["data"]["title"], "Ours");
+}
+
 #[tokio::test]
 async fn following_a_board_or_a_table_of_an_unopened_project_answers_as_of_a_missing_one_whatever_is_held() {
     let rig = Rig::new().await;

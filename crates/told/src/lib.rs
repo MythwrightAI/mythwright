@@ -40,6 +40,7 @@ pub mod goes;
 mod opened;
 pub mod printed;
 pub mod read;
+mod shown;
 pub mod taken;
 mod waiting;
 

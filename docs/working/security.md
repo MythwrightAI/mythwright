@@ -548,6 +548,12 @@ gives nothing in a project not opened.
   Whoever does not open the project is not asked, and is answered as for an
   ask that never was. A run's asks (`/api/asked?run=`) are then none.
   An ask of no project, a run of the factory's own, is held by its scopes.
+- `POST /api/asked` names a record in its body, which the layer of the paths
+  does not see. So the row's own place is asked there first
+  (`told::opened::reads_row`), a page's and an agent request's among them,
+  and one not opened answers as a number nobody has. Whoever is told, shown,
+  approves or withdraws such an ask is asked the same. A change is not made
+  as an asker who no longer opens the place.
 - What names a project in a query or a body is not seen by the layer of the
   paths, so its handler asks. Following a board, a library or a table, and
   the notice kinds and choices of a project, ask it before any scope, and

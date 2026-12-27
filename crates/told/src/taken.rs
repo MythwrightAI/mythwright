@@ -62,6 +62,10 @@ impl Asks {
         only: Option<&str>,
         place: Value,
     ) -> Result<Value> {
+        // Before anything is looked for: one not opened is one that is not there.
+        if !by.opens(project) {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
+        }
         let engine = self.engine()?;
         let found = engine.behaviour_found(Some(project), name, None).map_err(Error::not_found)?;
         let (version, source) =

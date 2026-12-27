@@ -3,7 +3,7 @@
 //! the same done twice, each line written with what is said of it or
 //! not at all; and what the channels put in it (`talk::inboxed`).
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use kernel::{ErrorKind, Principal};
 use serde_json::json;
@@ -514,4 +514,50 @@ async fn a_line_is_shown_with_the_words_its_owner_may_read_now_and_with_none_whe
     let (shown, unread) = crate::whole::shown(channels, &nell, false).await;
     assert!(shown.iter().all(|one| one.line.about != under.id) && shown.len() == 3, "{shown:?}");
     assert_eq!(unread, 1, "what waits is what would be listed");
+}
+
+#[tokio::test]
+async fn a_line_about_an_ask_from_before_lines_said_their_project_is_hidden_with_the_one_its_part_says() {
+    let rig = Rig::new().await;
+    let (inbox, mira) = (&rig.channels.inbox, who("mira", &["inbox"]));
+    let opens = Arc::new(Mutex::new(kernel::Opens::project("shop")));
+    let now = opens.clone();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(move |_| now.lock().unwrap().clone()),
+        process: Arc::new(|_| None),
+    });
+    let part = |kind: &str| json!({ "kind": kind, "project": "shop", "ask": "ask_1" });
+    let mut asks = Vec::new();
+    for kind in ["change", "go", "take"] {
+        let tell = Tell { parts: Some(json!([part(kind)])), ..told("user:mira", kind, None) };
+        let line = inbox.tell(tell).await.unwrap().unwrap();
+        assert_eq!(line.project, None, "as one told before a line said its project");
+        asks.push(line.id);
+    }
+    // A run of the factory's own, a line that begins with another kind of part, and one of none.
+    let others = [
+        Some(json!([{ "kind": "go", "project": null, "ask": "ask_2" }])),
+        Some(json!([{ "kind": "go", "project": "", "ask": "ask_3" }])),
+        Some(json!([{ "kind": "links", "project": "shop", "links": [] }, part("change")])),
+        Some(json!([])),
+        None,
+    ];
+    for (at, parts) in others.into_iter().enumerate() {
+        let tell = Tell { parts, ..told("user:mira", &format!("other {at}"), None) };
+        inbox.tell(tell).await.unwrap().unwrap();
+    }
+    let before = inbox.list(&mira, true).await.unwrap();
+    assert_eq!((before.len(), inbox.unread(&mira).await.unwrap()), (8, 8));
+
+    *opens.lock().unwrap() = kernel::Opens::nothing();
+    let left = inbox.list(&mira, true).await.unwrap();
+    let still: Vec<&Line> = left.iter().filter(|line| asks.contains(&line.id)).collect();
+    assert!(still.is_empty(), "{still:?}");
+    assert_eq!((left.len(), inbox.unread(&mira).await.unwrap()), (5, 5));
+    let gone = inbox.one(&mira, &asks[0]).await.unwrap_err();
+    assert_eq!(gone.message, format!("there is no line `{}` in your inbox", asks[0]));
+
+    *opens.lock().unwrap() = kernel::Opens::project("shop");
+    assert_eq!(inbox.list(&mira, true).await.unwrap(), before, "there again as they were");
+    assert_eq!(inbox.unread(&mira).await.unwrap(), 8);
 }

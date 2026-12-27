@@ -130,6 +130,10 @@ command it would take, and nothing is done.
   opens its project. For anybody else there is no such ask: it is not
   listed, naming it answers so, and a line that told them of it is hidden
   until they open the project again.
+- A page is held by where it is, its project or its workspace. Asking about
+  one you do not open answers as for a number no page has.
+- The asker must still open where the record is. Where they do not, the
+  change can be declined and not approved.
 
 ### What approving does
 

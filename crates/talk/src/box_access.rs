@@ -80,18 +80,23 @@ impl Access<'_> {
         project.filter(|p| !p.is_empty()).is_none_or(|p| self.who.opens(p))
     }
 
-    /// Those of `lines` that are about an ask of a project the owner does not open now.
+    /// Those of `lines` that are about an ask of a project the owner does not open now. A line told before lines said
+    /// their project says it in the part that shows the ask, which only a line about an ask begins with.
     pub fn asks_closed(
         &self,
         connection: &rusqlite::Connection,
         lines: &[String],
     ) -> rusqlite::Result<Vec<String>> {
-        let mut asked = connection
-            .prepare("SELECT project FROM inbox WHERE id = ?1 AND kind = 'told' AND project <> ''")?;
+        let mut asked = connection.prepare(
+            "SELECT CASE WHEN ifnull(project, '') <> '' THEN project
+                WHEN json_extract(parts, '$[0].kind') IN ('change', 'go', 'take')
+                THEN json_extract(parts, '$[0].project') END
+             FROM inbox WHERE id = ?1 AND kind = 'told'",
+        )?;
         let mut closed = Vec::new();
         for id in lines {
-            let project = journal::optional(asked.query_row([id], |row| row.get::<_, String>(0)))?;
-            if project.is_some_and(|project| !self.who.opens(&project)) {
+            let project = journal::optional(asked.query_row([id], |row| row.get::<_, Option<String>>(0)))?;
+            if !self.opens(project.flatten().as_deref()) {
                 closed.push(id.clone());
             }
         }
