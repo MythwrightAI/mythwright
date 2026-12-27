@@ -98,7 +98,9 @@ somebody in it from the first, once for each: a person by name or as
   `channel add`    adds a person or an agent, by somebody who is in it;
                    nobody adds themselves. They read what was said so far.
                    A person is told in their inbox; where the channel
-                   asks first, they are invited instead (below).
+                   asks first, they are invited instead (below). Where
+                   they do not open its project or workspace yet, you
+                   are told so, and they are once they do.
   `channel leave`  takes you out; `--agent NAME` takes an agent out, with
                    what it kept of the channel. The last person in a kept
                    channel does not leave it: add somebody, or have the

@@ -137,3 +137,27 @@ async fn events_says_nothing_of_a_workspaces_channel_to_somebody_outside_it_and_
         assert_eq!(told.contains("channel.message"), hears, "{told}");
     }
 }
+
+#[tokio::test]
+async fn adding_somebody_to_a_channel_they_cannot_open_yet_says_so_in_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["workspace", "create", "Front"]).await.ok();
+    for project in ["shop", "depot"] {
+        rig.run(&["project", "create", project, "--bare", "--workspace", "front"]).await.ok();
+    }
+    let invited =
+        rig.run(&["invite", "nell@example.com", "--workspace", "front", "--project", "depot"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
+    let home = scratch("nell-unopened");
+    let nell = async |args: &[&str]| run_in(&home, &rig.url, &[], args).await;
+    let registered =
+        ["register", "--email", "nell@example.com", "--name", "Nell", "--password", "correct horse"];
+    nell(&[&registered[..], &["--invite", &code]].concat()).await.ok();
+    for (channel, project, opened) in [("counter", "shop", false), ("yard", "depot", true)] {
+        rig.run(&["channel", "create", channel, "--project", project]).await.ok();
+        let added = rig.run(&["channel", "add", channel, "Nell"]).await.ok();
+        assert!(added.contains(&format!(" is in #{channel}")), "{added}");
+        assert_eq!(!added.contains(&format!("Nell cannot open #{channel} yet")), opened, "{added}");
+        assert_eq!(nell(&["inbox"]).await.ok().contains(&format!("#{channel}")), opened);
+    }
+}

@@ -1453,9 +1453,14 @@ value said as `null` (`usual`) is said no more.
   `GET /api/channels/{id}/invitations` (through the channel's door) lists
   those that wait. Events of one take `member:<channel>;<invitee>`, so an
   invitee hears of an invitation to a kept channel they are not in. A line
-  that asks is never passed over (the invitee reads no channel yet); one of
-  being added is passed over while its owner cannot read the channel, as a
-  line of something said there is (`inbox::passed_over`).
+  that asks is not passed over for want of membership (the invitee is in no
+  channel yet); one of being added is, while its owner cannot read the channel,
+  as a line of something said there is (`inbox::passed_over`).
+- **To a place its invitee does not open** (card 1816): both kinds of line are
+  written and hidden until they open the channel's project or workspace, and
+  the invitation cannot be read or answered until then. `POST
+  /api/channels/{id}/members` answers `unopened`, a sentence, to whoever added
+  them (`Channels::unopened_by`), and `mw channel add` and `invite` print it.
 - **Agents** are brought in straight away whatever the channel says: an
   agent the factory starts has no inbox, and nothing an agent does anywhere is
   accepting something; the route brings agents in by their own door

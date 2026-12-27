@@ -326,3 +326,58 @@ async fn a_person_invited_to_register_from_a_channel_is_added_or_asked_as_it_say
     let (status, _) = rig.call(Method::GET, &format!("/api/channels/{kept}"), Some(&token), None).await;
     assert_eq!(status, StatusCode::OK, "she reads it from then");
 }
+
+#[tokio::test]
+async fn whoever_adds_somebody_to_a_channel_of_a_place_they_do_not_open_is_told_so_and_they_once_they_open_it()
+ {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    for (name, of) in [("b-talk", json!({ "project": "b" })), ("lab-talk", json!({ "workspace": "lab" }))] {
+        let mut made = json!({ "name": name });
+        made.as_object_mut().unwrap().extend(of.as_object().unwrap().clone());
+        rig.send("/api/channels", made).await;
+        // Added straight away.
+        let (status, added) = add(&rig, &rig.token, name, &grace.actor).await;
+        assert_eq!(status, StatusCode::OK, "{added}");
+        let told = added["unopened"].as_str().unwrap_or_else(|| panic!("{name}: {added}"));
+        assert!(told.starts_with(&format!("Grace cannot open #{name} yet")), "{told}");
+        assert!(is_in(&rig, name, &grace.actor).await);
+        // Asked first, in one beside it.
+        let asking = format!("{name}-asks");
+        let mut made = json!({ "name": asking });
+        made.as_object_mut().unwrap().extend(of.as_object().unwrap().clone());
+        rig.send("/api/channels", made).await;
+        asks_first(&rig, &rig.token, &asking, true).await;
+        let (_, asked) = add(&rig, &rig.token, &asking, &grace.actor).await;
+        assert!(asked["unopened"].is_string() && asked["invitation"]["id"].is_string(), "{asked}");
+        assert_eq!(invited_lines(&rig, &grace.token).await, Vec::<Value>::new(), "{name}");
+        let invitation = asked["invitation"]["id"].as_str().unwrap();
+        for doing in ["accept", "decline"] {
+            let (status, answer) = decide(&rig, &grace.token, invitation, doing).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{answer}");
+            assert_eq!(why(&answer), format!("there is no invitation `{invitation}`"));
+        }
+        // Let in, both are there, and the one that asks is hers to accept.
+        let (path, body) = match name {
+            "b-talk" => (format!("/api/projects/b/members/{}", grace.actor), None),
+            _ => (format!("/api/workspaces/lab/members/{}", grace.actor), Some(json!({}))),
+        };
+        let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), body).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        let whys: Vec<Value> =
+            invited_lines(&rig, &grace.token).await.iter().map(|line| line["why"].clone()).collect();
+        assert_eq!(whys, ["invited", "added"], "{name}");
+        let (status, accepted) = decide(&rig, &grace.token, invitation, "accept").await;
+        assert_eq!(status, StatusCode::OK, "{accepted}");
+        let (status, _) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+    // Of a place she opens, one kept to its members too, nothing is said beside it, and she is told.
+    for kept in [false, true] {
+        let made = json!({ "name": format!("a-talk-{kept}"), "project": "a", "kept": kept });
+        let made = rig.send("/api/channels", made).await;
+        let (_, added) = add(&rig, &rig.token, made["id"].as_str().unwrap(), &grace.actor).await;
+        assert!(added.get("unopened").is_none(), "{added}");
+    }
+    assert_eq!(invited_lines(&rig, &grace.token).await.len(), 2);
+}

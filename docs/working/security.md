@@ -604,6 +604,9 @@ gives nothing in a project not opened.
   external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
   alone gives no access to a project's lines, change lists or follow titles.
   A channel's lines and follows are asked for by its project or its workspace.
+- Whoever adds somebody to a channel they do not open is told so
+  (`Channels::unopened_by`, `unopened` in the answer). It says one thing of the
+  one person they named, and who opens what stays `admin`'s to list.
   The leak suite asks a project's channel, a workspace's own channel, the
   inbox and the Trash, and the inbox and following again after project
   access ends.
