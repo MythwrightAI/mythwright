@@ -759,6 +759,9 @@ mod brief_board {
         if owner {
             briefed(rig).await;
         } else {
+            // The brief becomes a page, and a small key may not set a
+            // factory's pages up: that is done as its owner makes the first.
+            rig.send("/api/pages", json!({ "title": "Handbook" })).await;
             let token = key(rig, SCOPES).await;
             let body = json!({"name":"Shop", "brief":"# Shop\n\nA shop that sells shelves."});
             let (status, begun) = step(rig, &token, "project.brief", body).await;
