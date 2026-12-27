@@ -67,7 +67,7 @@ async fn in_hand(rig: &Rig, request: TurnRequest) -> String {
 /// the agent's turns: the wait alone says only that something did not
 /// come, and it has been seen to give up once in some two thousand runs
 /// of this suite on a crowded machine, with nothing to say which.
-async fn until(rig: &Rig, file: &Path, so: impl Fn(&Path) -> bool) {
+pub(super) async fn until(rig: &Rig, file: &Path, so: impl Fn(&Path) -> bool) {
     let mut changes = rig.hosting.watch().files(&[file]).or_looking();
     let waited = async {
         while !so(file) {
@@ -96,7 +96,7 @@ async fn turns_said(rig: &Rig) -> String {
     format!("the agent's turns, the newest first: {turns:?}; its program said it was asked {said:?}")
 }
 
-fn files(rig: &Rig, turn: &str, what: &str) -> PathBuf {
+pub(super) fn files(rig: &Rig, turn: &str, what: &str) -> PathBuf {
     rig.dir.join("run").join(format!("turn.{turn}.{what}"))
 }
 

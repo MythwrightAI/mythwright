@@ -99,6 +99,9 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
                 "output_tokens": reading.reply.output_tokens,
                 "failure": reading.failure,
             });
+            if let Some(total) = reading.reply.cost_total_usd {
+                got["cost_total_usd"] = json!(total);
+            }
             // What it was refused, where it says it was.
             if !reading.reply.refused.is_empty() {
                 got["refused"] = json!(reading.reply.refused);
@@ -485,4 +488,31 @@ fn the_guides_worked_example_is_a_package_that_checks_and_reads_its_program_as_i
     let refused = refused.unwrap_err();
     assert!(refused.starts_with("the package does not check:"), "{refused}");
     assert!(refused.contains("colour"), "{refused}");
+}
+
+#[test]
+fn a_package_says_whether_a_cost_is_for_the_turn_or_the_conversation() {
+    let source = r#"
+extension: priced
+agent:
+  program: priced
+  output:
+    - reply: ${ event.text }
+      cost_usd: ${ event.cost }
+"#;
+    for (field, want) in [("cost_usd", (Some(1.5), None)), ("cost_total_usd", (None, Some(1.5)))] {
+        let extension = Extension::load(&source.replace("cost_usd", field)).unwrap();
+        let mut reading = Reading::new(&extension);
+        reading.line(r#"{"text":"done","cost":1.5}"#, &mut |_| {});
+        assert_eq!((reading.reply.cost_usd, reading.reply.cost_total_usd), want);
+    }
+    for more in ["      cost_total_usd: ${ event.total }", "    - cost_total_usd: ${ event.total }"] {
+        let problems = Extension::load(&format!("{source}{more}\n")).err().unwrap();
+        assert_eq!(
+            problems,
+            [
+                "`agent.output` must choose either `cost_usd` for each turn or `cost_total_usd` for the conversation"
+            ]
+        );
+    }
 }

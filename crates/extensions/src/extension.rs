@@ -73,6 +73,7 @@ struct Rule {
     show: Option<Template>,
     reply: Option<Template>,
     cost_usd: Option<Template>,
+    cost_total_usd: Option<Template>,
     input_tokens: Option<Template>,
     output_tokens: Option<Template>,
     /// Something its program was refused, each time it says one.
@@ -204,6 +205,7 @@ const RULE_FIELDS: &[&str] = &[
     "show",
     "reply",
     "cost_usd",
+    "cost_total_usd",
     "input_tokens",
     "output_tokens",
     "refused",
@@ -411,6 +413,7 @@ impl Extension {
                 show: field(check, "show"),
                 reply: field(check, "reply"),
                 cost_usd: field(check, "cost_usd"),
+                cost_total_usd: field(check, "cost_total_usd"),
                 input_tokens: field(check, "input_tokens"),
                 output_tokens: field(check, "output_tokens"),
                 refused: field(check, "refused"),
@@ -420,6 +423,14 @@ impl Extension {
                 task: crate::planned::one(check, &format!("{at}.task"), map.get("task")),
                 helper: crate::helped::read(check, &format!("{at}.helper"), map.get("helper")),
             });
+        }
+        if output.iter().any(|rule| rule.cost_usd.is_some())
+            && output.iter().any(|rule| rule.cost_total_usd.is_some())
+        {
+            check.problem(
+                "agent.output",
+                "must choose either `cost_usd` for each turn or `cost_total_usd` for the conversation",
+            );
         }
         if !output.iter().any(|rule| rule.reply.is_some()) {
             check.problem(
@@ -722,10 +733,13 @@ impl<'a> Reading<'a> {
             self.reply.text = expr::display(&text);
             self.finished = true;
         }
-        if let Some(cost) = value(&rule.cost_usd, at).and_then(|value| value.as_f64()) {
+        let count = |template: &Option<Template>| value(template, at).and_then(|value| value.as_f64());
+        if let Some(cost) = count(&rule.cost_usd) {
             self.reply.cost_usd = Some(cost);
         }
-        let count = |template: &Option<Template>| value(template, at).and_then(|value| value.as_f64());
+        if let Some(total) = count(&rule.cost_total_usd) {
+            self.reply.cost_total_usd = Some(total);
+        }
         if let Some(tokens) = count(&rule.input_tokens) {
             self.reply.input_tokens = tokens.max(0.0) as u64;
         }

@@ -99,7 +99,7 @@ agent:
       show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
     - when: ${ event.type == "result" }
       reply: ${ event.result ?? "" }
-      cost_usd: ${ event.total_cost_usd }
+      cost_total_usd: ${ event.total_cost_usd }
       input_tokens: ${ (event.usage.input_tokens ?? 0) + (event.usage.cache_read_input_tokens ?? 0) + (event.usage.cache_creation_input_tokens ?? 0) }
       output_tokens: ${ event.usage.output_tokens }
       failed: ${ event.is_error == true }
