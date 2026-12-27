@@ -87,3 +87,117 @@ async fn a_flag_a_word_after_the_command_reads_is_taken() {
         .ok();
     assert!(card.contains("to ready: Add a cart"), "{card}");
 }
+
+async fn answer(rig: &Rig, args: &[&str]) -> serde_json::Value {
+    let out = rig.run(&[args, &["--json"]].concat()).await.ok();
+    serde_json::from_str(&out).unwrap_or_else(|_| panic!("{out}"))
+}
+
+#[tokio::test]
+async fn project_brief_keeps_the_whole_page_with_either_spelling() {
+    let rig = Rig::signed_in().await;
+    let blank = rig.run(&["project", "brief", "Shop", "--brief", "  "]).await;
+    assert_ne!(blank.code, 0);
+    assert!(blank.err.contains("--brief"), "{}", blank.err);
+    let body = "A shop that sells shelves.";
+    for (name, flags) in
+        [("Shop", vec!["--brief", body]), ("Annex", vec!["--brief=A shop that sells shelves."])]
+    {
+        let begun = answer(&rig, &[&["project", "brief", name][..], &flags].concat()).await;
+        let id = begun["page"].as_str().unwrap_or_else(|| panic!("{begun}"));
+        let read = answer(&rig, &["page", "show", id]).await;
+        assert_eq!(read["page"]["data"]["body"], body, "{read}");
+    }
+}
+
+#[tokio::test]
+async fn project_interview_starts_the_named_blueprint() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "brief", "Shop"]).await.ok();
+    let file = rig.dir.join("questions.js");
+    std::fs::write(
+        &file,
+        r#"
+var meta = { name: "questions", ends: ["done"],
+  takes: [{name:"project",kind:"text"},{name:"channel",kind:"text"},{name:"title",kind:"text"}] };
+function next(view) { return { end: "done" }; }
+"#,
+    )
+    .unwrap();
+    rig.run(&["blueprint", "load", file.to_str().unwrap()]).await.ok();
+    let begun = answer(&rig, &["project", "interview", "shop", "--blueprint", "questions"]).await;
+    assert_eq!(begun["found"], false, "{begun}");
+    assert_eq!(begun["blueprint"], "questions", "{begun}");
+    let all = answer(&rig, &["processes", "--all", "--project", "shop"]).await;
+    assert!(
+        all["instances"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|one| one["id"] == begun["instance"] && one["blueprint"] == "questions"),
+        "{all}"
+    );
+}
+
+#[tokio::test]
+async fn board_move_gives_the_card_an_extra_round() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "brief", "Shop"]).await.ok();
+    let card = answer(&rig, &["board", "add", "shop", "Shelves", "--body", "Stock the shelves."]).await;
+    let id = card["id"].as_str().unwrap();
+    let moved = answer(&rig, &["board", "move", id, "doing", "--give", "1"]).await;
+    assert_eq!(moved["given"], 1, "{moved}");
+}
+
+#[tokio::test]
+async fn flag_ways_sends_the_environment_blueprint_per_and_param() {
+    use crate::formed::api;
+    use serde_json::json;
+
+    let rig = Rig::signed_in().await;
+    api(&rig, "POST", "/api/projects", json!({"name":"Shop", "set_up":["environments","flags"]})).await;
+    rig.run(&["record", "add", "shop", "flags", "name=fast-path", "kind=percentage"]).await.ok();
+    rig.run(&["flag", "set", "shop", "fast-path", "dev", "30%"]).await.ok();
+    let checkout = r#"blueprint: checkout
+params:
+  order: { type: string }
+  flag: { type: string, default: "off" }
+steps:
+  done:
+    do: emit
+    with: { topic: shop.checked_out, order: "${params.order}", flag: "${params.flag}" }
+"#;
+    api(&rig, "PUT", "/api/projects/shop/file", json!({"path":"@blueprints/checkout.bp","content":checkout}))
+        .await;
+    let started = answer(
+        &rig,
+        &[
+            "flag",
+            "ways",
+            "shop",
+            "fast-path",
+            "--environment",
+            "dev",
+            "--blueprint",
+            "checkout",
+            "--per",
+            "order",
+            "--param",
+            "flag",
+        ],
+    )
+    .await;
+    assert_eq!(started["name"], "flag-fast-path-dev", "{started}");
+    assert_eq!(started["of"], "checkout");
+    assert_eq!(started["per"], "order");
+    assert_eq!(started["ways"][0]["share"], 30);
+    assert_eq!(started["ways"][0]["with"]["flag"], "on");
+    assert_eq!(started["ways"][1]["with"]["flag"], "off");
+}
+
+#[tokio::test]
+async fn keymap_uses_the_given_context() {
+    let rig = Rig::signed_in().await;
+    let bound = rig.run(&["keymap", "set", "ctrl+b", "format.bold", "--context", "editor"]).await.ok();
+    assert!(bound.contains("runs format.bold in editor"), "{bound}");
+}

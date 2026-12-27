@@ -24,6 +24,14 @@ use std::sync::{Arc, Mutex};
 const TAKES_VALUE: &[&str] = &[
     "url",
     "config",
+    // A project begun from a brief, its interview, and its git history.
+    "brief",
+    "blueprint",
+    "branch",
+    // Extra rounds on a board move, a code block time limit, and the words across every page.
+    "give",
+    "seconds",
+    "banner",
     // The factory's settings of its counts: the folders a build makes, how long a count is fresh, the floor between
     // two (`storage counting --built target,dist --fresh 60 --floor 60`).
     "built",
