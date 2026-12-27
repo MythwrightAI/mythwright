@@ -45,6 +45,7 @@ mod retaining;
 mod reworded;
 mod rows;
 mod search;
+mod sentviews;
 mod shown;
 mod shownon;
 mod stamped;

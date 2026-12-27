@@ -626,6 +626,13 @@ record, or anything that deletes.
   table's: it is a row of the factory's `drafted` (`people::drafted`), under
   their account, the project, the table and the view's name; it follows a
   view renamed and goes with one taken away.
+- A view that is sent says only names a view has (`typed::sent`, asked by
+  `View::sent`): any other is refused, wherever in it that is. The names are
+  `kernel::inside::VIEWS` and what only a sent view says. A view that is
+  kept, drafted or declared is never held to them, so that one with a name
+  from before is still read. A field added to `View` is added to that list
+  and to *What a view says* in `docs/api/routes.md`; the studio suite's
+  `sentviews` fails until it is.
 
 ## Typed tables
 
