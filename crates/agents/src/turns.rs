@@ -482,7 +482,7 @@ impl Agents {
                     process.stop().await;
                     process.forget();
                 }
-                Err(why.clone())
+                Err(why.clone().into())
             }
             None => {
                 // Every turn's program is started by its wrapper, where that can be: whether it goes on without the
@@ -522,7 +522,7 @@ impl Agents {
                             "{} went on with this by itself after the daemon was stopped, nobody asked for it \
                              again, and the time it was given ran out. Its program was stopped",
                             turn.slot
-                        ))
+                        ).into())
                     }
                 };
                 self.inner.running.lock().expect("agents lock").remove(&turn.id);
@@ -543,12 +543,22 @@ impl Agents {
         let finished = journal.now_ms();
         let (mut reply, error) = match outcome {
             Ok(reply) => (reply, None),
-            Err(message) => (crate::Reply::default(), Some(message)),
+            Err(failure) => {
+                let mut reply = crate::Reply::default();
+                if !called_off {
+                    reply.text = failure.answer;
+                }
+                (reply, Some(failure.message))
+            }
         };
         usage.apply(&mut reply);
         // A consult is asked to choose and must; work may be given a choice to end on (done, or a question instead),
         // and what it said is then kept without the line the choice was made on.
-        let chosen = if turn.options.is_empty() { None } else { decision(&reply.text, &turn.options) };
+        let chosen = if error.is_some() || turn.options.is_empty() {
+            None
+        } else {
+            decision(&reply.text, &turn.options)
+        };
         if (turn.kind == "task" || turn.kind == "message") && chosen.is_some() {
             reply.text = without_decision(&reply.text, &turn.options);
         }
@@ -566,12 +576,12 @@ impl Agents {
         cancel: Cancel,
         mut outliving: Option<Kept>,
         usage: &mut crate::again::Usage,
-    ) -> std::result::Result<crate::Reply, String> {
+    ) -> std::result::Result<crate::Reply, crate::Failure> {
         let slot = self.slot(&turn.slot).await.map_err(|err| err.message)?;
         // Of no project, it works where its turn was placed (`crate::placed`).
         let slot = self.as_placed(slot, turn.project.as_deref())?;
         if !slot.active {
-            return Err("the agent has been stopped".to_string());
+            return Err("the agent has been stopped".into());
         }
         self.check_extension(&slot.adapter, "agent", slot.project.as_deref()).map_err(|err| err.message)?;
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
@@ -627,7 +637,8 @@ impl Agents {
             return Err(format!(
                 "{} no longer offers model `{id}`. Choose another model for {}.",
                 slot.adapter, slot.name
-            ));
+            )
+            .into());
         }
         let (mut again, mut retried) = (0, false);
         loop {
@@ -651,7 +662,7 @@ impl Agents {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    return Err(why);
+                    return Err(why.into());
                 }
                 None => None,
             };
@@ -673,7 +684,7 @@ impl Agents {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    return Err(why);
+                    return Err(why.into());
                 }
             };
             env.extend(keys.env());
@@ -800,7 +811,7 @@ impl Agents {
                 reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))
             };
             usage.record(reply, cost, total.is_some() && resumed.is_some());
-            let failure = match outcome {
+            let mut failure = match outcome {
                 Ok(mut reply) => {
                     reply.text = unsaid(&reply.text);
                     if let Some(drawn) = drawn {
@@ -810,11 +821,12 @@ impl Agents {
                         && !turn.options.is_empty()
                         && decision(&reply.text, &turn.options).is_none()
                     {
-                        return Err(format!("it did not choose one of: {}", turn.options.join(", ")));
+                        return Err(format!("it did not choose one of: {}", turn.options.join(", ")).into());
                     }
                     return Ok(reply);
                 }
                 Err(failure) => crate::Failure {
+                    answer: unsaid(&failure.answer),
                     message: self.hinted(&slot.adapter, unsaid(&failure.message), walled, failure.code),
                     ..failure
                 },
@@ -825,32 +837,32 @@ impl Agents {
                     self.give_back(drawn).await;
                 }
                 if retried {
-                    return match met.0 {
-                        extensions::retried::Cause::Renewal => Err(format!(
-                            "{}. A person must sign in again before this agent can continue.",
-                            failure.message
-                        )),
-                        extensions::retried::Cause::File(_) => Err(failure.message),
-                    };
+                    if matches!(met.0, extensions::retried::Cause::Renewal) {
+                        failure
+                            .message
+                            .push_str(". A person must sign in again before this agent can continue.");
+                    }
+                    return Err(failure);
                 }
                 retried = self.try_again(turn, met, &failure, &cancel).await;
-                if retried { continue } else { return Err(failure.message) }
+                if retried { continue } else { return Err(failure) }
             }
-            let Some(drawn) = drawn else { return Err(failure.message) };
+            let Some(drawn) = drawn else { return Err(failure) };
             let limit = self.limited(&slot, &failure).filter(|_| !cancel.is_cancelled());
             if let Some(limit) = limit {
                 self.set_aside(&drawn, limit, &failure.message).await;
             }
             self.give_back(drawn).await;
             if limit.is_none() {
-                return Err(failure.message);
+                return Err(failure);
             }
             if again >= most {
-                return Err(format!(
+                failure.message = format!(
                     "{}. It was begun again {again} times, once for each sign-in `{}` could be handed, and \
                      met a limit each time",
                     failure.message, slot.name
-                ));
+                );
+                return Err(failure);
             }
             again += 1;
         }

@@ -233,3 +233,76 @@ async fn two_answers_leave_one_blocked_hand_back() {
 async fn two_answers_across_a_restart_leave_one_blocked_hand_back() {
     two_answers(true).await;
 }
+
+async fn failed_after_answer(choice: &str, restart: bool) {
+    let mut rig = Rig::owned(Rig::with("api-failed-after-answer", |_, _| {}).await).await;
+    let answer = json!({"text":format!("Hand-back for @shop-worker-1\nDECISION: {choice}")}).to_string();
+    let error = json!({"error":"Connection broke"}).to_string();
+    let words = ["swallow", "say", &answer, "say", &error];
+    let mut source = package("interrupted", &words);
+    source.push_str(
+        "    - when: ${ event.error != null }\n      failed: true\n      error: ${ event.error }\n",
+    );
+    rig.send("/api/packages", json!({"source":source})).await;
+    let agents = json!([
+        {"title":"worker", "role":"worker", "count":1, "adapter":"interrupted"},
+        {"title":"reviewer", "role":"reviewer", "count":0, "adapter":"interrupted"}
+    ]);
+    shop(&rig, json!({"agents":agents, "asks_first":""})).await;
+    let gate = json!({"title":"Gate", "stage":"work", "order":15, "does":"std/run", "command":"exit 0"});
+    crate::fleets::add_row(&rig, "segments", gate).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    rig.event("card.left", |event| event.data["card"] == id).await;
+    if restart {
+        rig.restart().await;
+    }
+    assert_eq!(crate::fleets::card(&rig, &id).await["status"], "doing");
+    let events = rig
+        .said(journal::EventQuery {
+            topics: "record.commented,card.left,instance.started,agent.turn.queued,card.worked".into(),
+            limit: 10_000,
+            ..Default::default()
+        })
+        .await;
+    let comments: Vec<_> =
+        events.iter().filter(|e| e.topic == "record.commented" && e.data["id"] == id).collect();
+    let errors: Vec<_> = events.iter().filter(|e| e.topic == "card.left" && e.data["card"] == id).collect();
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(comments[0].seq < errors[0].seq);
+    let comment = &comments[0].data;
+    assert_eq!(comment["by"], "agent:shop-worker-1");
+    assert!(comment["through"].as_str().is_some_and(|name| !name.is_empty()));
+    assert_eq!(
+        comment["body"],
+        format!(
+            "Answered before its turn failed:\n\nHand-back for @shop-worker-1\n\nIt had chosen: {choice}."
+        )
+    );
+    let why = errors[0].data["why"].as_str().unwrap();
+    assert_eq!(why.matches("Connection broke").count(), 1, "{why}");
+    assert!(!why.contains("Hand-back"));
+    assert_eq!(
+        events.iter().filter(|e| e.topic == "agent.turn.queued" && e.data["slot"] == "shop-worker-1").count(),
+        1
+    );
+    assert!(!events.iter().any(|e| e.topic == "card.worked" && e.data["card"] == id));
+    assert!(!events.iter().any(|e| e.topic == "instance.started"
+        && e.data["blueprint"].as_str().is_some_and(|name| name.starts_with("std/run@"))));
+}
+
+#[tokio::test]
+async fn a_failed_worker_leaves_its_hand_back_before_the_error() {
+    failed_after_answer("blocked", false).await;
+}
+
+#[tokio::test]
+async fn a_failed_workers_done_does_not_start_the_gate() {
+    failed_after_answer("done", false).await;
+}
+
+#[tokio::test]
+async fn a_failed_workers_hand_back_is_not_repeated_after_a_restart() {
+    failed_after_answer("blocked", true).await;
+}

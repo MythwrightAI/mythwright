@@ -226,6 +226,11 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
         }
         return Ok(said);
     };
+    if !finished.reply.is_empty()
+        && let Err(err) = agents.before_failure(cx, &finished).await
+    {
+        cx.log('s', &format!("Could not put the earlier answer on the card: {}", err.message));
+    }
     let why = match agents.find(&finished.slot).await {
         Ok(Some(slot)) if error.starts_with(extensions::builtin::CANNOT) => {
             extensions::builtin::cannot(&slot.name, &agents.whose(&slot, cx.engine()).await)
