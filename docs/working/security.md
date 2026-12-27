@@ -468,13 +468,15 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
     and kept as `own` in the ask's place (`channelled::asked::place_of`).
     Another channel or thread takes `channels:write`, refused before
     anything is kept.
-  - *When*: as things stand when the ask is decided, stale or expired
+  - *When*: as things stand when the ask is approved, declined or expired
     (`told::whence`, `Channels::may_be_told`). The agent can act, is in the
     channel and opens its project, and the channel is not archived.
     Otherwise its inbox is told.
-  - *Not for what it takes back itself*, or it could give itself turns by
-    asking and taking back. The turns the bot's words begin in a channel are
-    held to so many an hour besides (`Agents::may_start`).
+  - *Not for what it takes back itself, nor for an ask that went stale*,
+    whoever changed the record: its inbox is told. It could otherwise give
+    itself turns, by asking and then taking back or changing the record. The
+    turns the bot's words begin in a channel are held to so many an hour
+    besides (`Agents::may_start`).
   - Tests: `ownturn.rs` (`told`), `toldback.rs` (`talk`), `askedinturn.rs`
     (API).
 - An agent never changes its own slot, even within what it holds

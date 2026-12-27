@@ -7,7 +7,8 @@
 //! there on the leave of whoever asked the agent there, as the agent's own
 //! answer is, and none of the channels' scopes is asked of it: only that
 //! it can act, is in the channel, opens its project, and that the channel
-//! is not archived ([`talk::Channels::may_be_told`]).
+//! is not archived ([`talk::Channels::may_be_told`]). But for one it took
+//! back or that went stale, which it can bring about by itself.
 //!
 //! Every other ask, one from before asks kept that among them, is said
 //! where it was asked only while its asker may write there.
@@ -28,9 +29,10 @@ impl Asks {
         // As what they hold now.
         let Some(holder) = self.studio.identity.holder(&now).await? else { return Ok(None) };
         let channels = &self.studio.channels;
-        // One its asker took back, its command answered already: said there it would be the agent having the bot
-        // speak, and giving itself a turn, as often as it asks and takes back. So that takes writing there.
-        let own = ask.place["own"] == true && ask.status() != Status::Withdrawn;
+        // Two ends an asker can bring about itself: it takes the ask back, or changes the record it asked about, and
+        // the ask is stale. Said there, that would be the agent having the bot speak, and giving itself a turn, as
+        // often as it asks and does either. So both take writing there, whoever it was that changed the record.
+        let own = ask.place["own"] == true && !matches!(ask.status(), Status::Withdrawn | Status::Stale);
         let leave = match own {
             true => channels.may_be_told(channel, &holder).await,
             false => channels.may_write(channel, &holder).await,

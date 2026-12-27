@@ -183,9 +183,10 @@ differ:
 | A person, an agent with no turn in hand, or one that names another channel or thread | The bot says it in the channel and thread `--channel` and `--thread` named, where given and while they may write there; otherwise a line in their inbox. |
 | An agent the factory does not start | A line in its inbox. |
 
-Stale and expired asks are told the same way, saying to ask again. One the
-agent takes back itself is said in the channel only where it holds
-`channels:write`.
+An expired ask is told the same way, saying to ask again. An agent's ask that
+went stale, or that it took back itself, is said in the channel only where it
+holds `channels:write`; otherwise its inbox is told. It can bring both about
+itself, and each message there gives it a turn.
 
 ## A run that waits for a go-ahead
 

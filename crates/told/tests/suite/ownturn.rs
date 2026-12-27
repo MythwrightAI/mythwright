@@ -1,7 +1,8 @@
 //! An ask an agent made in a turn of its own in a channel (`place.own`),
 //! answered there by the factory's bot though the agent may not write in
 //! channels: only while it is in the channel, opens its project and
-//! nothing archived it, and never for what the agent took back itself.
+//! nothing archived it, and never for what the agent took back itself
+//! or what went stale, which it can bring about.
 
 use kernel::Principal;
 use serde_json::json;
@@ -112,6 +113,39 @@ async fn an_ask_an_agent_takes_back_itself_is_said_in_the_channel_only_where_it_
         let ask = from_its_turn(&rig, &row, &channel, &thread).await;
         assert_eq!(asks(&rig).withdraw(&quiet(), &ask.id).await.unwrap().status, "withdrawn");
         assert_eq!(said_in(&rig, &channel).await, said, "writes: {writes}");
+    }
+}
+
+/// It can bring that about itself, by changing the record it asked about: whoever did, it is told so alike.
+#[tokio::test]
+async fn an_ask_that_goes_stale_is_said_in_the_channel_only_where_its_asker_may_write_there() {
+    for (writes, itself) in [(false, true), (false, false), (true, true), (true, false)] {
+        let rig = Rig::new().await;
+        let (row, channel, thread) = asked_there(&rig, false).await;
+        if writes {
+            holding(&rig, &["projects:read", "records", "channels"]).await;
+        }
+        let ask = from_its_turn(&rig, &row, &channel, &thread).await;
+        let count = json!({ "count": 2 }).as_object().cloned().unwrap();
+        let by = if itself { quiet() } else { rig.ada.clone() };
+        let came = asks(&rig).ask(&by, &row, count, "", None, json!({})).await.unwrap();
+        assert!(matches!(came, told::Came::Made(_)), "{came:?}");
+        // What follows the writes does this as it hears of one, and a start does.
+        asks(&rig).settle().await.unwrap();
+        assert_eq!(asks(&rig).one(&ask.id).await.unwrap().status, "stale");
+
+        let says = format!(
+            "Your change of {row} was not made: the record was changed since you asked. Ask again if it is still \
+             wanted."
+        );
+        let under = rig.studio.channels.thread(&own(), &thread).await.unwrap();
+        let told: Vec<String> = under.into_iter().skip(1).map(|message| message.body).collect();
+        let (there, inbox) = match writes {
+            true => (vec![format!("@helper {says}")], vec![]),
+            false => (vec![], vec![says]),
+        };
+        assert_eq!((told, boxed(&rig).await), (there, inbox), "writes: {writes}, itself: {itself}");
+        assert_eq!(said_in(&rig, &channel).await, 1 + usize::from(writes), "and nowhere else in it");
     }
 }
 

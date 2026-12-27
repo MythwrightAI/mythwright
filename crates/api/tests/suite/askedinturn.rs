@@ -233,6 +233,33 @@ async fn an_ask_from_a_turn_whose_channel_is_gone_is_kept_and_answered_in_the_ag
     assert!(inbox["lines"].as_array().unwrap().iter().any(|line| line["says"] == told), "{inbox}");
 }
 
+/// Or it could give itself turns for as long as it liked, asking for one field and changing another.
+#[tokio::test]
+async fn an_ask_an_agent_makes_stale_by_changing_the_record_itself_begins_no_turn_of_its() {
+    let shop = Shop::new(false, &["projects:read", "records", "inbox"]).await;
+    for (round, title) in ["Gate", "Window"].into_iter().enumerate() {
+        // What was said before this is taken up before it: a turn the last round began would be there by now.
+        let (_, before) = shop.asks("we need more hands", None).await;
+        let turns = shop.rig.read("/api/agents/cofounder/turns").await;
+        assert_eq!(turns["turns"].as_array().unwrap().len(), round + 1, "{turns}");
+
+        let ask = shop.kept("one worker", json!({})).await;
+        let itself = json!({ "record": ROW, "set": { "title": title } });
+        let (status, made) = shop.as_it("/api/asked", itself).await;
+        assert_eq!((status, &made["came"]), (StatusCode::OK, &json!("made")), "{made}");
+        // It is told, in its inbox and not in the channel.
+        let its = |event: &kernel::Event| event.seq > before && event.data["owner"] == "agent:cofounder";
+        shop.rig.event("inbox.told", its).await;
+        assert_eq!(shop.rig.read(&format!("/api/asked/{ask}")).await["status"], "stale");
+        assert_eq!(shop.told(None).await, Vec::<String>::new());
+        shop.answered(before).await;
+    }
+    let (_, before) = shop.asks("that is all", None).await;
+    let turns = shop.rig.read("/api/agents/cofounder/turns").await;
+    assert_eq!(turns["turns"].as_array().unwrap().len(), 3, "one for each time Ada asked: {turns}");
+    shop.answered(before).await;
+}
+
 #[tokio::test]
 async fn a_take_asked_from_an_agents_turn_with_no_scope_of_the_channels_is_kept_and_answered_there() {
     let shop = Shop::new(false, &["projects:read", "records", "blueprints:read"]).await;
