@@ -11,9 +11,9 @@ const POKER: &str = r#"
 blueprint: poker
 on:
   heard:
-    event: test.poke
+    event: client.updated
     steps:
-      add: { do: record.add, with: { project: a, collection: pokes, fields: { title: "${event.data.title}" } } }
+      add: { do: record.add, with: { project: a, collection: pokes, fields: { title: "${event.data.build}" } } }
 steps:
   made:
     do: collection.ensure
@@ -44,12 +44,11 @@ async fn a_process_whose_applier_is_taken_off_its_project_acts_there_as_one_who_
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{applied}");
+    // By an event of the factory's own, which she is told of whatever she opens.
     let poke = |title: &str| {
         let journal = rig.node().app.journal.clone();
-        let title = title.to_string();
-        async move {
-            journal.emit("test.poke", kernel::Source::default(), json!({ "title": title })).await.unwrap()
-        }
+        let said = json!({ "build": title, "was": "none" });
+        async move { journal.emit("client.updated", kernel::Source::default(), said).await.unwrap() }
     };
     let mut written = rig.follow("record.created");
     poke("one").await;

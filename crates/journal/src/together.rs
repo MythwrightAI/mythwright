@@ -181,6 +181,11 @@ impl<'a> Writing<'a> {
     /// Numbers an event and writes it in this write, where it is `kept`.
     fn kept_here(&mut self, topic: &str, source: Source, data: Value, kept: bool) -> rusqlite::Result<u64> {
         self.inner.held.look(topic, &data);
+        // Where a channel is now, known before anybody is told of anything said here.
+        if crate::channels::says_where(topic) {
+            let (told, topic, data) = (self.inner.told.clone(), topic.to_string(), data.clone());
+            self.once_kept(move || told.channels.learn(&topic, &data));
+        }
         let event = Event {
             seq: self.inner.number(self.transaction, &mut self.run, &mut self.drew, false)?,
             ts: self.ts,

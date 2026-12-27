@@ -34,7 +34,7 @@ use std::sync::Arc;
 use behaviour::EventSpec;
 use journal::{Journal, Places};
 use kernel::principal::covers;
-use kernel::{BoxFut, Event, Source};
+use kernel::{BoxFut, Event};
 use serde_json::Value;
 
 use crate::Channels;
@@ -93,10 +93,8 @@ pub(crate) fn passed_over(
                 (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
             let hears = hears.is_none_or(|scope| scope.is_empty() || covers(held, &scope));
             // What the event took is asked as every handing over of one asks it.
-            let source = Source::default().taking(takes.as_deref());
-            let event = Event { seq: 0, ts: 0, topic: String::new(), source, data: Value::Null };
             let journal = memory.journal.get().and_then(journal::Downgraded::upgrade);
-            let takes = journal.is_some_and(|journal| journal.may_tell_as(owner, held, &event));
+            let takes = journal.is_some_and(|journal| journal.may_take(owner, held, takes.as_deref()));
             let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
             let reads = !record
                 || memory.records.get().is_none_or(|records| {

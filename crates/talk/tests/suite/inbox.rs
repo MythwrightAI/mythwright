@@ -254,7 +254,7 @@ async fn a_message_tells_the_people_it_names_who_read_its_channel_in_the_write_t
     assert_eq!(events.len(), 1);
     let expected = json!({
         "owner": "user:nell", "line": line.id, "kind": "named", "place": open.id, "about": message.id,
-        "count": 1, "unread": 1,
+        "channel": open.id, "count": 1, "unread": 1,
     });
     assert_eq!(events[0], ("inbox.told".to_string(), expected));
     let event = rig.events("inbox.told").await.pop().unwrap();
@@ -377,6 +377,9 @@ async fn a_line_goes_with_the_channel_it_opens_and_a_box_with_whoever_is_taken_a
     assert_eq!(events.len(), 3);
     assert!(events.iter().all(|(topic, data)| topic == "inbox.away" && data["place"] == json!(going.id)));
     let of_nell = events.iter().find(|(_, data)| data["owner"] == "user:nell").unwrap();
+    // Hers are of what was said there, so told of as the channel is; the agent's is a blueprint's own telling.
+    let of_scout = events.iter().find(|(_, data)| data["owner"] == "agent:scout").unwrap();
+    assert_eq!((&of_nell.1["channel"], &of_scout.1["channel"]), (&json!(going.id), &json!(null)));
     let mut went: Vec<String> = serde_json::from_value(of_nell.1["lines"].clone()).unwrap();
     went.sort();
     let mut expected = gone;

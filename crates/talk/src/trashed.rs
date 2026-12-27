@@ -191,6 +191,7 @@ impl Channels {
         row.reads = Some(channel.takes(&were).unwrap_or_else(|| READ.to_string()));
         let source = Source::actor(by.actor()).taking(channel.takes(&were).as_deref());
         let (inbox, id, mut entry) = (self.inbox.clone(), channel.id.clone(), row);
+        let own_of = self.journal.channels_workspace(&channel.id);
         let wrote = self.journal.write(move |writing| {
             // First, while the channel is there to say who read it.
             let lines = {
@@ -215,6 +216,7 @@ impl Channels {
                 "channel": id,
                 "name": kept["channels"][0]["name"],
                 "project": kept["channels"][0]["project"],
+                "workspace": own_of,
                 "messages": counted("messages"),
                 "attachments": counted("attachments"),
                 "trash": entry.id,
@@ -290,7 +292,10 @@ impl Channels {
                 .ok_or(rusqlite::Error::QueryReturnedNoRows)?;
             let within: Vec<&str> = channel.members.iter().map(|member| member.actor.as_str()).collect();
             let source = Source::actor(&actor).taking(channel.takes(&within).as_deref());
-            let said = json!({ "channel": channel.id, "name": channel.name, "project": channel.project, "restored": true });
+            let mut said = json!({ "channel": channel.id, "name": channel.name, "project": channel.project, "restored": true });
+            if channel.conversation {
+                said["conversation"] = json!(true);
+            }
             writing.say_here("channel.created", source.clone(), said)?;
             if let (None, Some(placing)) = (&channel.project, placing) {
                 placing(writing, &channel, kept["workspace"].as_str(), source)?;

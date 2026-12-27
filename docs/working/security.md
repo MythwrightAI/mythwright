@@ -568,7 +568,20 @@ gives nothing in a project not opened.
   A local account with no membership record opens nothing, including
   after removal. A missing account never establishes hub authority.
 - **Events and history** (D6). Event streams and recent events check each
-  event and omit unopened projects from the cursor. History checks each
+  event and omit unopened projects from the cursor. What an event is of
+  is read in one place (`Journal::whose`). An event of a channel is asked
+  for as its channel is now, project's or workspace's, from memory
+  (`journal::channels`); an agent's turn that answers in one is asked for
+  as its project and its channel both. An event that says no project,
+  channel or workspace is its process's project's, or the factory's own
+  where `journal::FACTORYS` lists it with its reason. One kept to those who
+  are of something (`member:`, somebody's inbox among them) is told to them;
+  a line of what is said in a channel only while they open the channel, but
+  for an invitation to it.
+  What is not listed is told only to whoever opens everything
+  (`channeltold.rs` holds every described event to this). Nothing kept is
+  written again for it: an event from before is asked for as it is read.
+  History checks each
   table and limits the factory’s pages to places the reader opens.
   When a returning reader now opens a journal their cursor omitted,
   the stream asks them to refresh everything once (`behind` with `all`).
@@ -585,7 +598,7 @@ gives nothing in a project not opened.
   Trash lists nothing of a project not opened, and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
   everything; a pin of a project not opened is not there. A told line, or
-  a notice, of a project is told only to whoever opens it
+  a notice, of a project or a channel is told only to whoever opens it
   (`served::told`). The leak suite asks a project's channel, a workspace's
   own channel, the inbox and the Trash too.
 

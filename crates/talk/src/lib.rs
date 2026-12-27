@@ -43,6 +43,7 @@ pub mod events;
 pub mod followed;
 pub mod followers;
 pub mod following;
+mod forgotten;
 mod heard;
 pub mod inbox;
 pub mod inboxed;

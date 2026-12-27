@@ -284,8 +284,10 @@ impl crate::Engine {
 
     /// Whether what `event` says of itself, and whose it is, lets `who` be told of it.
     pub(crate) async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
-        match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
-            (true, None) => {
+        // Read here only where the event is asked for by the process that said it: of one that says its channel or its
+        // workspace, the journal answers.
+        match (who.opens.every(), journal::by_process(event)) {
+            (false, Some(_)) => {
                 let whose = match self.whose(event).await {
                     Some(project) => journal::Whose::Project(project),
                     None => journal::Whose::Factory,

@@ -35,7 +35,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     held.hears = ["calls", "starts", "stops"]
         .map(|name| Hears {
             name: Some(name.into()),
-            on: format!("holding.{name}"),
+            on: format!("memory.holding.{name}"),
             outside: true,
             ..Hears::default()
         })
@@ -48,10 +48,11 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     add(shipped, attaching, |view| staged(view, &[], json!({ "end": "done" })));
 }
 
-/// The run of what `id` does as it is told `what`, once it is over.
+/// The run of what `id` does as it is told `what`, once it is over. Where the event says no project it is of a family
+/// that is the factory's own (`journal::FACTORYS`), and so heard whatever its applier opens.
 async fn told(rig: &Rig, id: &str, what: &str, data: Value) -> RunInfo {
     let mark = rig.mark();
-    say(rig, &format!("holding.{what}"), data).await;
+    say(rig, &format!("memory.holding.{what}"), data).await;
     let flow = format!("on.{what}");
     let over = rig
         .event("run.finished", |event| {
@@ -147,7 +148,7 @@ async fn a_recorded_holder_taken_off_the_project_begins_nothing_for_what_is_said
         assert_eq!(rig.instance(&id).await.principal.opens("a"), !without);
         *current.lock().unwrap() = Opens::nothing();
         let before = rig.engine.runs(&id, 10).await.unwrap().len();
-        say(&rig, "holding.calls", json!({ "project": "a" })).await;
+        say(&rig, "memory.holding.calls", json!({ "project": "a" })).await;
         let quiet = rig.event("instance.unopened", |event| event.data["instance"] == id.as_str()).await;
         assert_eq!((&quiet.data["project"], &quiet.data["applier"]), (&json!("a"), &json!("user:ada")));
         // Given it again, the next is heard, and what was said meanwhile is not.

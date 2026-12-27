@@ -54,7 +54,7 @@ fn kept(view: &View) -> Value {
 
 pub(crate) fn behaviours(shipped: &mut Shipped) {
     let mut reach = meta("test/reach", &["test.reach"], &["done"]);
-    reach.hears = vec![heard("check", "reach.check")];
+    reach.hears = vec![heard("check", "memory.reach.check")];
     add(shipped, reach, |view| {
         staged(view, &[vec![one("read", "test.reach", json!({}))]], json!({"end":"done"}))
     });
@@ -282,9 +282,10 @@ async fn recorded(old: bool) -> (Rig, String, std::sync::Arc<std::sync::Mutex<ke
     (rig, id, current)
 }
 
+/// What it can reach as it is told to look, by an event of the factory's own, which is heard whatever it opens.
 async fn reach(rig: &Rig, id: &str) -> Value {
     let mark = rig.mark();
-    say(rig, "reach.check", json!({})).await;
+    say(rig, "memory.reach.check", json!({})).await;
     let event = rig
         .event("run.finished", |e| {
             e.seq > mark && e.source.instance.as_deref() == Some(id) && e.data["flow"] == "on.check"
