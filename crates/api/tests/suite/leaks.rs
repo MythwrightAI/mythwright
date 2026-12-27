@@ -398,7 +398,9 @@ async fn d6_and_d7_routes_are_all_exercised() {
                 || (path == "/api/comparisons" && said.to_string().contains("hidden"))
         };
         if failed {
-            failures.push(format!("{route}: {status}"));
+            let events = said["events"].as_array().into_iter().flatten();
+            let held: Vec<_> = events.filter(|one| one.to_string().contains(WORD)).collect();
+            failures.push(format!("{route}: {status} {held:?}"));
         }
     }
     for path in ["/api/history?project=b", "/api/history?workspace=lab", "/api/comparisons/hidden"] {
@@ -545,31 +547,24 @@ async fn d6_granted_while_connected_hears_the_next_card_once() {
 async fn d6_more_when_a_hidden_event_fills_the_page() {
     let rig = Rig::new().await;
     let grace = crate::opening::given_a(&rig).await;
-    // One journal so that even within a millisecond B is newer.
+    // Said of a project and kept in the factory's journal, so that B's is
+    // the newest in the very journal the page is filled from.
+    let topic = "project.arranged";
+    let arranged = |project: &str| json!({"project":project,"nth":1,"by":"user:ada","forgot":false});
     for project in ["a", "b"] {
-        rig.node()
-            .app
-            .journal
-            .emit_here("test.said", kernel::Source::default(), json!({"project":project}))
-            .await
-            .unwrap();
+        rig.node().app.journal.emit_here(topic, kernel::Source::default(), arranged(project)).await.unwrap();
     }
     for limit in [1, 2] {
-        let path = format!("/api/events/recent?topics=test.said&limit={limit}");
+        let path = format!("/api/events/recent?topics={topic}&limit={limit}");
         let (status, body) = rig.call(Method::GET, &path, Some(&grace), None).await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["events"].as_array().unwrap().len(), 1, "{body}");
         assert_eq!(body["events"][0]["data"]["project"], "a");
         assert_eq!(body["more"], false, "{body}");
     }
-    rig.node()
-        .app
-        .journal
-        .emit_here("test.said", kernel::Source::default(), json!({"project":"a"}))
-        .await
-        .unwrap();
-    let (_, body) =
-        rig.call(Method::GET, "/api/events/recent?topics=test.said&limit=1", Some(&grace), None).await;
+    rig.node().app.journal.emit_here(topic, kernel::Source::default(), arranged("a")).await.unwrap();
+    let path = format!("/api/events/recent?topics={topic}&limit=1");
+    let (_, body) = rig.call(Method::GET, &path, Some(&grace), None).await;
     assert_eq!(body["more"], true, "{body}");
 }
 
