@@ -305,10 +305,9 @@ async fn outside(key: bool) {
         let miss = rig.call(method.clone(), &path.replace(target, "absent"), Some(&token), missing).await;
         let (status, said) = rig.call(method.clone(), &path, Some(&token), body).await;
         eprintln!("{method} {path}: {status} {}", said["error"]);
-        if status != StatusCode::NOT_FOUND
-            || miss.0 != status
-            || said.to_string().replace(&format!("`{target}`"), "`absent`") != miss.1.to_string()
-        {
+        let (missed, answered) =
+            (miss.1.to_string(), said.to_string().replace(&format!("`{target}`"), "`absent`"));
+        if status != StatusCode::NOT_FOUND || miss.0 != status || answered != missed {
             failures.push(format!("{method} {path}: {status} {}", said["error"]));
         }
     }

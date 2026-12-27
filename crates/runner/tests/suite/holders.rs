@@ -136,6 +136,28 @@ async fn a_recorded_holder_hears_what_is_said_of_its_project() {
     assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
 }
 
+#[tokio::test]
+async fn a_recorded_holder_taken_off_the_project_begins_nothing_for_what_is_said_of_it_and_that_is_said() {
+    // Recorded with its project or without it: what was recorded is not asked.
+    for without in [true, false] {
+        let (mut rig, id, current) = begun("test/holding").await;
+        if without {
+            planted(&mut rig, &id).await;
+        }
+        assert_eq!(rig.instance(&id).await.principal.opens("a"), !without);
+        *current.lock().unwrap() = Opens::nothing();
+        let before = rig.engine.runs(&id, 10).await.unwrap().len();
+        say(&rig, "holding.calls", json!({ "project": "a" })).await;
+        let quiet = rig.event("instance.unopened", |event| event.data["instance"] == id.as_str()).await;
+        assert_eq!((&quiet.data["project"], &quiet.data["applier"]), (&json!("a"), &json!("user:ada")));
+        // Given it again, the next is heard, and what was said meanwhile is not.
+        *current.lock().unwrap() = Opens::project("a");
+        let run = told(&rig, &id, "starts", json!({ "project": "a", "count": 1 })).await;
+        assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+        assert_eq!(rig.engine.runs(&id, 10).await.unwrap().len(), before + 1);
+    }
+}
+
 /// One that attaches another, stopped as it was written down and before
 /// what it attaches was, recorded without its project and started again
 /// where its applier opens `now`.

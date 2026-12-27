@@ -106,7 +106,7 @@ const NEAR: &str = r#"
 blueprint: near
 on:
   heard:
-    event: project.arranged
+    event: code.said
     steps:
       add: { do: record.add, with: { project: b, collection: heard, fields: { title: "near ${event.data.title}" } } }
 "#;
@@ -114,7 +114,7 @@ const FAR: &str = r#"
 blueprint: far
 on:
   heard:
-    event: project.arranged
+    event: code.said
     scope: fleet
     steps:
       add: { do: record.add, with: { project: b, collection: heard, fields: { title: "far ${event.data.title}" } } }
@@ -124,7 +124,7 @@ steps:
 const WAITED: &str = r#"
 blueprint: waited
 steps:
-  hold: { do: wait, with: { event: project.arranged, scope: fleet } }
+  hold: { do: wait, with: { event: code.said, scope: fleet } }
   add: { do: record.add, with: { project: b, collection: heard, fields: { title: "waited ${steps.hold.out.event.data.title}" } } }
 "#;
 const LOOKED: &str = r#"
@@ -133,7 +133,7 @@ steps:
   begin: { do: operation.begin }
   ask: { do: emit, with: { topic: test.asked, project: b, operation: "${steps.begin.out.operation}" } }
   hold: { do: wait, with: { event: test.go } }
-  answer: { do: wait, with: { event: project.drawn, replies_to: "${steps.begin.out.operation}", scope: fleet } }
+  answer: { do: wait, with: { event: code.answered, replies_to: "${steps.begin.out.operation}", scope: fleet } }
   add: { do: record.add, with: { project: b, collection: heard, fields: { title: "looked ${steps.answer.out.event.data.title}" } } }
 "#;
 
@@ -176,21 +176,16 @@ async fn what_is_said_in_a_project_its_applier_was_taken_off_is_heard_by_no_proc
         assert_eq!(status, StatusCode::OK, "{applied}");
         applied["instance"].as_str().unwrap().to_string()
     };
-    // Topics the factory's own journal keeps whatever project they name, so that each hears all of them in the order
-    // they are said.
+    // Topics of nobody's that the factory's own journal keeps whatever project they name (`journal::HERE`), so that
+    // each hears all of them in the order they are said.
     let say = async |topic: &str, project: &str, title: &str, answers: &Value| {
-        let said = json!({
-            "project": project, "title": title, "replies_to": answers,
-            "nth": 1, "by": "user:ada", "forgot": false, "was": "top", "to": "under",
-        });
+        let said = json!({ "project": project, "title": title, "replies_to": answers });
         rig.node().app.journal.emit_here(topic, kernel::Source::default(), said).await.unwrap();
     };
-    let arranged = async |project: &str, title: &str| {
-        say("project.arranged", project, title, &Value::Null).await;
-    };
+    let tell = async |project: &str, title: &str| say("code.said", project, title, &Value::Null).await;
     apply(FAR, "b", true).await;
     let near = apply(NEAR, "a", true).await;
-    arranged("a", "first").await;
+    tell("a", "first").await;
     written_in_b(&rig, &["near first", "far first"]).await;
     let waiting = async |id: &str, topic: &str| {
         rig.event("step.waiting", |event| {
@@ -198,17 +193,17 @@ async fn what_is_said_in_a_project_its_applier_was_taken_off_is_heard_by_no_proc
         })
         .await;
     };
-    waiting(&apply(WAITED, "b", false).await, "project.arranged").await;
+    waiting(&apply(WAITED, "b", false).await, "code.said").await;
     let looked = apply(LOOKED, "b", false).await;
     waiting(&looked, "test.go").await;
     let operation = rig.event("test.asked", |_| true).await.data["operation"].clone();
 
     // Taken off `a`: what is said of it reaches none of them, and what is said of `b` after it reaches those there.
     member(Method::DELETE, "a").await;
-    arranged("a", "second").await;
-    say("project.drawn", "a", "of a", &operation).await;
-    arranged("b", "third").await;
-    say("project.drawn", "b", "of b", &operation).await;
+    tell("a", "second").await;
+    say("code.answered", "a", "of a", &operation).await;
+    tell("b", "third").await;
+    say("code.answered", "b", "of b", &operation).await;
     let go = json!({ "project": "b" });
     rig.node().app.journal.emit("test.go", kernel::Source::default(), go).await.unwrap();
     written_in_b(&rig, &["near first", "far first", "far third", "waited third", "looked of b"]).await;
@@ -223,7 +218,7 @@ async fn what_is_said_in_a_project_its_applier_was_taken_off_is_heard_by_no_proc
 
     // Given it again, they hear it again, and what was said meanwhile stays unheard.
     member(Method::PUT, "a").await;
-    arranged("a", "fourth").await;
+    tell("a", "fourth").await;
     let all =
         ["near first", "far first", "far third", "waited third", "looked of b", "near fourth", "far fourth"];
     written_in_b(&rig, &all).await;
@@ -274,13 +269,13 @@ async fn what_an_upgrade_says_in_a_projects_channel_is_posted_where_its_fleets_a
     rig.stop().await;
     let planted = recorded_without_the_shop(&files);
     assert!(planted.iter().any(|(name, _)| name == "std/fleet"), "{planted:?}");
-    // A board from before its history was worded, and a fleet's text of the project's own that is run no longer.
+    // A board from before most of its history was worded, and a fleet's text of the project's own that is run no longer.
     let mut boards = 0;
     for file in &files {
         let db = rusqlite::Connection::open(file).unwrap();
         let there = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='collections')";
         if db.query_row(there, [], |row| row.get::<_, bool>(0)).unwrap() {
-            let older = "UPDATE collections SET history='[]' WHERE project='shop' AND name='board'";
+            let older = "UPDATE collections SET history=json_array(json_extract(history,'$[0]')) WHERE project='shop' AND name='board'";
             boards += db.execute(older, []).unwrap();
         }
     }
