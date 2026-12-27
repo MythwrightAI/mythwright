@@ -34,6 +34,11 @@
 //! that writes its ballots, or asks a seat in a seat channel, is held so,
 //! and so is any blueprint of anybody's own that does the same.
 //!
+//! And a run whose steps waited for something and heard it (`wait` with an
+//! `event`, card 1845) keeps that event whole, heard as whoever applied it:
+//! it is whole only to whoever may be told each, asked as what set a run
+//! off is ([`Inner::may_hear`]).
+//!
 //! What is not held here is what any other behaviour does with what it
 //! heard: an instance's state, what it started and with which params,
 //! and what its own events say (an `emit` step, an action's) are its
@@ -74,7 +79,8 @@ impl Inner {
     /// Whether `who` reads all of `run`: [`Inner::told_of`], the rows
     /// it wrote where it is of a pipeline that fills a table or a file
     /// connected (`settings::fills::reads_rounds`, `sources::reads_whole`),
-    /// and every kept channel and private table its steps acted in.
+    /// every kept channel and private table its steps acted in, and all
+    /// they waited for and heard.
     pub async fn tells_of(&self, who: &Principal, run: &RunInfo) -> bool {
         let Ok(mut places) = self.engine.places(std::slice::from_ref(run)).await else { return false };
         let places = places.remove(&run.id).unwrap_or_default();
@@ -82,7 +88,7 @@ impl Inner {
     }
 
     /// Whether `who` reads what `run` did beside what set it off: the rows its instance wrote where it is a
-    /// pipeline's, and each place its steps acted in (`places`) that is kept from anybody.
+    /// pipeline's, each place its steps acted in (`places`) that is kept from anybody, and what they heard there.
     async fn reads_all_of(&self, who: &Principal, run: &RunInfo, places: Places, asked: &mut Asked) -> bool {
         if !asked.instances.contains_key(&run.instance) {
             let read = match self.engine.process(&run.instance).await {
@@ -99,8 +105,9 @@ impl Inner {
         rows && self.reads_places_of(who, places, &project, asked).await
     }
 
-    /// Whether `who` reads every channel kept to its members and every table kept private that a run's steps acted
-    /// in (`places`), `project` being its instance's. What cannot be read is not taken for a place open to all.
+    /// Whether `who` may be told all that a run's steps waited for and heard, and reads every channel kept to its
+    /// members and every table kept private that they acted in (`places`), `project` being its instance's. What
+    /// cannot be read is not taken for a place open to all, nor for nothing heard.
     async fn reads_places_of(
         &self,
         who: &Principal,
@@ -108,6 +115,9 @@ impl Inner {
         project: &str,
         asked: &mut Asked,
     ) -> bool {
+        if places.unread || !places.heard.iter().all(|event| self.may_hear(who, event)) {
+            return false;
+        }
         let channels = &self.studio.channels;
         if channels.keeps_any() && !(places.channels.is_empty() && places.messages.is_empty()) {
             let mut named: Vec<String> = places.channels.into_iter().collect();

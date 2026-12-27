@@ -13,6 +13,12 @@
 //! anybody (a channel kept to its members, a table kept private), however
 //! public what set it off was: what a step was handed and gave there is of
 //! that place.
+//!
+//! And what its steps waited for and heard ([`Places::heard`], card 1845):
+//! a `wait` gives the event whole, a message of a channel kept to its
+//! members or a row of a table kept private among them. It was heard as
+//! whoever applied the blueprint, so each is asked of the run's reader as
+//! what set the run off is.
 
 use std::collections::BTreeSet;
 
@@ -74,8 +80,13 @@ pub fn handed(mut run: RunInfo, whole: bool) -> Value {
     handed
 }
 
-/// Where the steps of a run acted ([`places`]).
-#[derive(Debug, Default, PartialEq, Eq)]
+/// What a wait for an event always gives beside the event, by which what
+/// one gave is known where its row does not say its action
+/// (`Store::acted_in` looks for it too).
+pub(crate) const TIMED_OUT: &str = "timed_out";
+
+/// Where the steps of a run acted, and what they waited for and heard ([`places`]).
+#[derive(Debug, Default, PartialEq)]
 pub struct Places {
     /// Channels named by their id (or a name, which no kept channel is
     /// known by).
@@ -86,12 +97,58 @@ pub struct Places {
     /// Each table by its project (empty where a step said none: its
     /// instance's) and its name.
     pub tables: BTreeSet<(String, String)>,
+    /// Each event a step waited for and was handed, with its data, by which
+    /// it is known whose it is (`journal::Journal::whose`).
+    pub heard: Vec<Event>,
+    /// Whether a step heard something that cannot be read as an event: not
+    /// taken for nothing heard, so nobody is told it.
+    pub unread: bool,
+}
+
+impl Places {
+    /// Adds what `step` waited for and heard, where it did. A `wait` says
+    /// so by its action, and done for each of a list gives a list. A wait
+    /// among the decisions done for each of a list (`each`), and a row that
+    /// says no action (such a decision's own while its item is in hand, or
+    /// a step of a text), are known by what only a wait gives. The `event`
+    /// any other action gives is that action's own word.
+    fn hear(&mut self, step: &StepInfo) {
+        let does = step.decided.as_ref().and_then(|decided| decided.get("do")).and_then(Value::as_str);
+        let gave = match &step.output {
+            Value::Array(items) => items.as_slice(),
+            one => std::slice::from_ref(one),
+        };
+        match does {
+            Some("wait") => gave.iter().for_each(|one| self.take(one)),
+            None | Some("each") => gave.iter().for_each(|one| self.find(one)),
+            Some(_) => {}
+        }
+    }
+
+    /// Takes the event a wait gave: none, where it timed out or waited for something else.
+    fn take(&mut self, gave: &Value) {
+        let Some(event) = gave.get("event").filter(|event| !event.is_null()) else { return };
+        match serde_json::from_value(event.clone()) {
+            Ok(event) => self.heard.push(event),
+            Err(_) => self.unread = true,
+        }
+    }
+
+    /// The same, where nothing says whether a wait gave it: `gave` itself, or what is under a decision's key in it.
+    fn find(&mut self, gave: &Value) {
+        let waited = |gave: &Value| gave.get(TIMED_OUT).is_some() && gave.get("event").is_some();
+        if waited(gave) {
+            return self.take(gave);
+        }
+        let by_key = gave.as_object().into_iter().flat_map(|gave| gave.values());
+        by_key.filter(|one| waited(one)).for_each(|one| self.take(one));
+    }
 }
 
 /// Where the steps of `run` acted: of each that acted, what it was decided as (its `with`,
 /// or once it has ended where it acted, `received::ACTED_IN`) and the
 /// table of a row it gave (`project` and `collection` beside an `id`), and
-/// the channel of a message it said (`channel` beside an `id`).
+/// the channel of a message it said (`channel` beside an `id`). And what each waited for and heard.
 pub fn places(run: &RunInfo) -> Places {
     places_of(&run.steps)
 }
@@ -106,6 +163,7 @@ pub fn places_of<'a>(steps: impl IntoIterator<Item = &'a StepInfo>) -> Places {
         matches!(step.status, StepStatus::Ok | StepStatus::Running) || !step.output.is_null()
     };
     for step in steps.into_iter().filter(acted) {
+        places.hear(step);
         let decided = step.decided.as_ref();
         let at = |within: &str, name: &str| {
             decided
