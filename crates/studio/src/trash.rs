@@ -281,8 +281,9 @@ impl Collections {
             }
         }
         for one in std::iter::once(&mut record).chain(&mut with) {
-            // A quick restore must not revive an ask before the removal is heard.
-            one.updated = crate::whole::changed_at(one.updated, journal.now_ms());
+            // As old as it was, so that what goes by age (a table's keep, a sync's last round) reads it as it did;
+            // and a stamp of its own, so that no ask of it from before stands again.
+            one.updated = crate::whole::changed_at(one.updated, one.updated);
             one.data.retain(|name, _| collection.field_or_page(name).is_some());
             if collection.takes.as_deref() == Some("agents:write") {
                 collection.may_change(by)?;

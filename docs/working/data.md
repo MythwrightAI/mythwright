@@ -354,7 +354,8 @@ record, or anything that deletes.
   to change it is held to (`approvals::stands`): a comment must not make
   an ask stale, so the two are apart. Writes in one millisecond advance
   the stamp by one each (`whole::changed_at`). A row given back from the
-  Trash gets a new stamp too, so its old asks stay stale.
+  Trash is moved on by one too, so its old asks stay stale while it is as
+  old as it was: a table's keep takes it again the next night.
 - A row from before was given, by the step that added the columns, the
   ts and actor of the last line of its history, else `updated` and, where
   that was as it was made, `created_by`. A table kept as files, by a store
