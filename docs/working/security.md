@@ -548,9 +548,12 @@ gives nothing in a project not opened.
   Use `Engine::stop_by` for a caller’s stop.
   The engine’s own teardown and withdrawal of a key can still end work
   after the applier has lost access.
-- A handler or a `wait` also hears a project its applier was given since.
-  One recorded as opening a project goes on hearing it after its applier
-  is taken off, so that its next step says so (`instance.unopened`).
+- A handler or a `wait` hears by the same rule (`Engine::hears`): a project
+  its applier was given since is heard, and one they were taken off is not,
+  whatever scope it names. What was said meanwhile is not heard later.
+  Where that is the process's own project it would go quiet with no step to
+  fail, so the first event it is kept from says so once, as the first step
+  does (`instance.unopened`).
 - A project named in `params.project` must also be open to the applier.
   Initial setup adds only the newly created project to the caller's reach.
   Comparison names are shared across the factory. A name already taken

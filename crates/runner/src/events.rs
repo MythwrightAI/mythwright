@@ -87,8 +87,9 @@ pub fn events() -> Vec<EventSpec> {
             .field("revision", String, "the text it runs"),
         process(
             "instance.unopened",
-            "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
-             somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
+            "An instance's applier no longer opens its project (decision 0012): it hears nothing more of it, and its \
+             steps act there as somebody who does not, until they open it again or it is applied again as somebody who \
+             does. Said once, as the first step or event finds it so. Heard by whoever manages the factory.",
         )
         .field("instance", String, "the instance")
         .field("project", String, "its project")
@@ -261,10 +262,13 @@ impl crate::Engine {
         // everybody: it was said of something kept from those without it;
         // and, for whoever opens less than everything, whose it is by who
         // opens what (decision 0012), read here, where it can be waited
-        // for, of one said by an instance that is no longer in hand.
-        // What was recorded of `who` can lack a project they open now.
-        let told = self.told(who, event).await || self.told(&self.recorded_now(who), event).await;
-        if !told {
+        // for, of one said by an instance that is no longer in hand. What
+        // they open is what they open now, and never what was recorded: a
+        // handler that hears the whole factory would otherwise carry what
+        // is said in a project they were taken off into one they open.
+        let now = self.recorded_now(who);
+        if !self.told(&now, event).await {
+            self.say_unheard(&now, process, event).await;
             return false;
         }
         if self.may_hear(who, &event.topic) {
@@ -279,7 +283,7 @@ impl crate::Engine {
     }
 
     /// Whether what `event` says of itself, and whose it is, lets `who` be told of it.
-    async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
+    pub(crate) async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
         match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
             (true, None) => {
                 let whose = match self.whose(event).await {

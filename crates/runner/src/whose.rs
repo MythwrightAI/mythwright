@@ -73,8 +73,8 @@ impl Engine {
         self.recorded_now(&process.principal)
     }
 
-    /// Each step uses the applier's current membership. Report loss of access
-    /// to the process's own project once, so an administrator can reapply it.
+    /// Each step uses the applier's current membership. Losing the
+    /// process's own project is said once ([`Engine::say_unopened`]).
     pub(crate) fn acting_now(
         &self,
         principal: &Principal,
@@ -82,16 +82,38 @@ impl Engine {
         project: Option<&str>,
     ) -> Principal {
         let now = self.recorded_now(principal);
-        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project))
-            && self.inner.unopened.lock().expect("engine lock").insert(process.to_string())
-        {
-            let said = json!({ "instance": process, "project": project, "applier": principal.actor() });
-            let journal = self.journal().clone();
-            self.spawn(async move {
-                let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
-            });
+        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project)) {
+            self.say_unopened(&now, process, project);
         }
         now
+    }
+
+    /// Says once that whoever applied `process` no longer opens its own
+    /// project, so that an administrator can apply it again.
+    fn say_unopened(&self, applier: &Principal, process: &str, project: &str) {
+        if !self.inner.unopened.lock().expect("engine lock").insert(process.to_string()) {
+            return;
+        }
+        let said = json!({ "instance": process, "project": project, "applier": applier.actor() });
+        let journal = self.journal().clone();
+        self.spawn(async move {
+            let _ = journal.emit("instance.unopened", Source::actor("system"), said).await;
+        });
+    }
+
+    /// Says so where `process` was not handed `event` only because its
+    /// applier, as they are `now`, no longer opens its own project. It
+    /// begins no step for what it is not told of, so without this it
+    /// would go quiet with nobody told why.
+    pub(crate) async fn say_unheard(&self, now: &Principal, process: &str, event: &Event) {
+        let Some(Some(project)) = self.whose_now(process) else { return };
+        if now.opens(&project) || !self.may_hear(now, &event.topic) {
+            return;
+        }
+        let opening = Principal { opens: kernel::Opens::project(&project), ..now.clone() };
+        if self.told(&opening, event).await {
+            self.say_unopened(now, process, &project);
+        }
     }
 
     /// The project `event` is of; none where it is nobody's.
