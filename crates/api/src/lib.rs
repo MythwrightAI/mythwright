@@ -123,7 +123,8 @@ impl Node {
     }
 
     /// What [`Node::start`] does, boxed there.
-    async fn started(config: Config) -> Result<Node> {
+    async fn started(mut config: Config) -> Result<Node> {
+        config.absolute_paths()?;
         // Where its time goes, phase by phase (`served::started`): each marked as it ends.
         let phases = Arc::new(served::started::Phases::begin());
         // The port is bound before anything slow happens, so "is it up?" has

@@ -134,6 +134,9 @@ pub async fn status(client: &Client) -> Result<(), String> {
             resources["load1"].as_f64().map_or("unknown".to_string(), |load| format!("{load:.1}")),
         )];
         lines.extend(runs_from(&meta).map(str::to_string));
+        if let Some(data) = fleet["device"]["data"].as_str() {
+            lines.push(format!("Data in {data}"));
+        }
         lines.extend(no_client(&meta));
         // A daemon that has just started, still taking up what it was doing.
         lines.extend(taking_up(&meta));

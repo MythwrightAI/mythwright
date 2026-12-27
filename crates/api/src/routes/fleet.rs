@@ -198,6 +198,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "name": app.journal.device(),
             "id": app.gateway.id(),
             "resources": resources,
+            "data": who.can("admin").then_some(&app.place.data),
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
             // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
