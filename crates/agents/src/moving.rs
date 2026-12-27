@@ -17,7 +17,9 @@
 //! **Who may**: whoever may change agents (`agents:write`) and holds what
 //! the agent holds, which is what saying anything of an agent asks
 //! ([`Agents::ensure`]): nobody points an agent that may do more than
-//! they may at another project's files.
+//! they may at another project's files. One this factory does not start is
+//! moved only by whoever opens the project it is in
+//! (`crate::external::may_change`).
 //!
 //! **What is in the way**, each said in a sentence that says what to do:
 //!
@@ -65,6 +67,7 @@ impl Agents {
         // what it has in hand and the write.
         let _held = self.inner.choosing.lock().await;
         let mut slot = self.slot(name).await?;
+        crate::external::may_change(&slot, by)?;
         if !self.may_move(&slot, project.as_ref(), by, &brought).await? {
             return Ok(slot);
         }

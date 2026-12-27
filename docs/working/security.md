@@ -1061,6 +1061,8 @@ Allow names the agent on its project alone. It joins no workspace, including tho
 
 A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Moving it to another project or to none ends the key in the same write, even if it later returns. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
 
+Only the agent itself, or whoever may change agents and opens its project, changes, moves, stops, removes or invites again an agent from outside. Anybody else is answered as for a name that is nobody's. It is asked once, under the routes and holding the turn at choosing (`agents::external::may_change`), so a new door that changes or ends one asks it there. The factory stopping or forgetting an agent by itself asks nothing (`Agents::deactivate`, `forget_project`).
+
 ## Keys
 
 - What a key is for, how a service carries it and what each route takes

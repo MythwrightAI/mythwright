@@ -408,3 +408,97 @@ async fn a_card_without_a_project_does_not_disclose_a_hidden_project() {
     assert_eq!(missing.0, StatusCode::NOT_FOUND);
     assert_eq!(hidden, missing);
 }
+
+/// `fern` leads `shop`, `yard` is beside it, and Grace may change agents and manages the factory, and opens `opens`
+/// alone: her session, and fern's key.
+async fn apart(opens: &str) -> (Rig, String, Value) {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    assert_eq!(claim(&rig, &key).await["place"]["root"], true);
+    rig.send("/api/projects", json!({"name":"Yard","set_up":false})).await;
+    rig.send("/api/channels", json!({"name":"yard","project":"yard"})).await;
+    let grace = crate::kept::person(&rig, "Grace").await;
+    let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    let (me, id) = (&grace.actor, grace.actor.trim_start_matches("user:"));
+    for (path, body) in [
+        (format!("/api/workspaces/{home}/members/{me}"), Some(json!({"reach":"named"}))),
+        (format!("/api/projects/{opens}/members/{me}"), None),
+        (format!("/api/accounts/{id}/given/admin"), None),
+    ] {
+        let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), body).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    (rig, grace.token, key)
+}
+
+/// `fern` as the owner sees it listed.
+async fn listed(rig: &Rig) -> Value {
+    let all = rig.read("/api/agents").await;
+    all["agents"].as_array().unwrap().iter().find(|agent| agent["name"] == "fern").unwrap().clone()
+}
+
+/// That Grace, who does not open `shop`, asks `path` of fern and is answered as for a name that is nobody's, with
+/// fern's key, its place and its slot as they were.
+async fn shut(method: Method, path: &str, body: Option<Value>) {
+    let (rig, grace, key) = apart("yard").await;
+    let before = listed(&rig).await;
+    let (status, said) = rig.call(method, path, Some(&grace), body).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {said}");
+    assert_eq!(said["error"]["message"], "there is no agent called `fern`", "{path}");
+    let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+    assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{path}: {place}");
+    let team = rig.send(REVIEW, json!({"action":"team","project":"shop"})).await;
+    assert_eq!(team["team"]["root"], "fern", "{path}: {team}");
+    let after = listed(&rig).await;
+    for kept in ["project", "scopes", "active", "leaving", "updated"] {
+        assert_eq!(after[kept], before[kept], "{path}: {kept}");
+    }
+}
+
+#[tokio::test]
+async fn adding_an_agent_by_its_name_takes_none_from_a_project_not_opened() {
+    shut(Method::POST, "/api/agents", Some(json!({"name":"fern","project":"yard"}))).await;
+}
+
+#[tokio::test]
+async fn bringing_an_agent_into_a_channel_takes_none_from_a_project_not_opened() {
+    shut(Method::POST, "/api/channels/yard/agents", Some(json!({"name":"fern"}))).await;
+}
+
+#[tokio::test]
+async fn stopping_an_agent_ends_none_in_a_project_not_opened() {
+    for path in ["/api/agents/fern", "/api/agents/fern?idle=true"] {
+        shut(Method::DELETE, path, None).await;
+    }
+}
+
+#[tokio::test]
+async fn giving_and_moving_an_agent_changes_none_in_a_project_not_opened() {
+    let both = json!({"scopes":["channels:read"],"project":"yard"});
+    shut(Method::PATCH, "/api/agents/fern", Some(both)).await;
+}
+
+#[tokio::test]
+async fn an_agent_moved_to_a_project_not_opened_is_given_nothing_either() {
+    let (rig, grace, key) = apart("shop").await;
+    let both = json!({"scopes":["channels:read"],"project":"yard"});
+    let (status, said) = rig.call(Method::PATCH, "/api/agents/fern", Some(&grace), Some(both)).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    assert_eq!(said["error"]["message"], "there is no project `yard`");
+    let fern = listed(&rig).await;
+    assert_eq!((&fern["scopes"], &fern["project"]), (&json!([]), &json!("shop")), "{fern}");
+    assert_eq!(public(&rig, PLACE, json!({"key":key,"action":"status"})).await["root"], true);
+}
+
+#[tokio::test]
+async fn taking_an_agent_away_takes_none_from_a_project_not_opened() {
+    for method in [Method::GET, Method::POST] {
+        let body = (method == Method::POST).then(|| json!({}));
+        shut(method, "/api/agents/fern/remove", body).await;
+    }
+}
+
+#[tokio::test]
+async fn inviting_an_agent_again_ends_none_in_a_project_not_opened() {
+    shut(Method::POST, "/api/agent/invite", Some(json!({"name":"fern"}))).await;
+}

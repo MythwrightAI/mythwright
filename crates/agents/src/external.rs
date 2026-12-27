@@ -83,7 +83,7 @@ impl Agents {
         let existing = self.find(&name).await?;
         match &existing {
             Some(slot) if !slot.external() => return Err(Error::conflict(started(slot))),
-            Some(_) => {}
+            Some(slot) => may_change(slot, by)?,
             None => self.not_the_speakers(&name)?,
         }
         let scopes =
@@ -576,18 +576,43 @@ impl Agents {
         kept.as_str().map(str::to_string)
     }
 
-    /// Whether what is said in `within` to `slot`, an agent a person let in by Allow, reaches it no more: its place
-    /// has ended, waits in the Trash with what it was for, or is in another channel. Nobody is talking to it there.
-    /// Never so of any other agent from outside.
+    /// Whether what is said in `within` to `slot`, an agent a person let in by Allow, reaches it no more: it was
+    /// stopped or is leaving, or its place has ended, waits in the Trash with what it was for, or is in another
+    /// channel. Nobody is talking to it there. Never so of any other agent from outside.
+    ///
+    /// One whose place has ended may have joined by an invitation since, and then reads what its slot holds. With no
+    /// credential either, nobody is there to read anything, whatever its slot holds. What cannot be read of its key's
+    /// name or its credential counts as in reach: this only picks who is asked.
     pub(crate) async fn out_of_reach(&self, slot: &Slot, within: &studio::Channel) -> bool {
-        if self.place_key(&slot.name).await.is_none() {
-            return false;
+        let Some(key) = self.place_key(&slot.name).await else { return false };
+        if !slot.active || slot.leaving {
+            return true;
+        }
+        let identity = &self.inner.studio.identity;
+        if self.paired(&key).await.is_err()
+            && matches!(identity.has_credential(CredentialKind::Agent, &slot.name).await, Ok(false))
+        {
+            return true;
         }
         match self.outside_reader(slot, within).await {
             Some(reader) => self.inner.studio.channels.may_read(&within.id, &reader).await.is_err(),
             None => true,
         }
     }
+}
+
+/// Refuses `by` changing or ending `slot`, an agent from outside in a project they do not open, as for a name that is
+/// nobody's: nobody learns by asking that it is there. The key a person's Allow gave (`crate::paired`) ends for good
+/// with its agent's place, and its slot holds nothing that would stop them.
+///
+/// Asked by each door that changes or ends one, holding the turn at choosing, of the slot as read there. The factory
+/// stopping one by itself, and an agent ending its own place, ask nothing. Never refused of an agent this factory
+/// starts.
+pub(crate) fn may_change(slot: &Slot, by: &Principal) -> Result<()> {
+    if slot.external() && !slot.shown_to(by) {
+        return Err(Error::not_found(format!("there is no agent called `{}`", slot.name)));
+    }
+    Ok(())
 }
 
 /// Why a line is in an external agent's box for a message that names nobody: it is the one talked to there (card

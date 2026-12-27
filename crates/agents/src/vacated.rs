@@ -39,16 +39,17 @@ impl Agents {
         let (outside, started): (Vec<&Slot>, Vec<&Slot>) =
             slots.iter().filter(listens).partition(|slot| slot.external());
         let listening = if started.is_empty() { outside } else { started };
-        let said = note(gone, team["root"].as_str(), &listening);
+        let said = note(gone, project, team["root"].as_str(), &listening);
         let key = ended.seq.to_string();
         let place = Place { once: Some((SAID, &key)), ..Place::default() };
         let _ = channels.post_speaker(&own, &channel.id, &said, place).await;
     }
 }
 
-/// What is said of `gone`, the root agent that has gone, where `root` is the one chosen since, if one is, and
-/// `listening` are those that hear what names nobody. It names each without an `@`, so it asks nobody anything.
-fn note(gone: &str, root: Option<&str>, listening: &[&Slot]) -> String {
+/// What is said of `gone`, the root agent of `project` that has gone, where `root` is the one chosen since, if one is,
+/// and `listening` are those that hear what names nobody. It names each without an `@`, so it asks nobody anything,
+/// and a command first: not every client has the button.
+fn note(gone: &str, project: &str, root: Option<&str>, listening: &[&Slot]) -> String {
     let gone = format!("{gone} is no longer this project's root agent.");
     if let Some(root) = root {
         return format!("{gone} {root} is now, and hears what names nobody here.");
@@ -66,7 +67,8 @@ fn note(gone: &str, root: Option<&str>, listening: &[&Slot]) -> String {
         _ => "No agent answers what names nobody here".to_string(),
     };
     format!(
-        "{gone} {answers} until you choose another root agent: in Team, open an agent's details and press \
-         **Make root agent**."
+        "{gone} {answers} until you choose another root agent. To choose one, run `{} agent root {project} <name>`, \
+         or, where your client has it, press **Make root agent** in the agent's details, under Members, Agents.",
+        brand::CLI
     )
 }

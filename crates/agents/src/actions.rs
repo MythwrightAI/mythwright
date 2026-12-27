@@ -928,10 +928,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             let leaving = if stopped {
                 false
             } else if args.get("idle").and_then(Value::as_bool).unwrap_or(false) {
-                !agents.leave(&name).await?
+                !agents.leave(&name, cx.principal()).await?
             } else {
                 let queue = text(&args, "queue").map(|word| kernel::queues::OnStop::of(&word)).transpose();
-                agents.stop_as(&name, queue.map_err(ActionError::new)?).await?;
+                agents.stop_as(&name, queue.map_err(ActionError::new)?, cx.principal()).await?;
                 false
             };
             let _ = cx.release(&format!("agent:{name}")).await;

@@ -21,13 +21,17 @@ A local program can ask to join, challenge the engine and use a place key withou
 
 A first project join normally leads in the project's own open channel. A channel or card request always stays narrow. After a narrow first join or a departure, only a person can choose the next root. A later join never replaces another agent.
 
-In Team, request `{"action":"team","project":"shop"}`. In a member's Details, offer **Make root agent** and show who will step down and what the new root may do. Send action `promote` with project, member name, the team's revision and the offered root scopes as `scopes`. The previous root retains its original membership. A stale decision needs a fresh review.
+In an agent's details, under Members, Agents, request `{"action":"team","project":"shop"}`. Offer **Make root agent** there and show who will step down and what the new root may do. Send action `promote` with project, member name, the team's revision and the offered root scopes as `scopes`. The previous root retains its original membership. A stale decision needs a fresh review.
+
+`mw agent root shop` says who the root is and what a root may do there. `mw agent root shop scout` makes scout the root and says who steps down. It sends the same two actions, so it takes the same person's sign-in on this machine. Only an agent let in there with Allow can be chosen.
 
 A root receives project messages that name nobody, even while away. Offer to name the architect explicitly when available. Without a root, or while what its key is for is in the Trash, the usual listener answers.
 
-When a root leaves, the channel says once who left, whether the architect answers and where to choose a successor. The architect finishes questions already in hand. The conductor runs no model and enforces the same rules for every agent.
+When a root leaves, the channel says once who left, whether the architect answers and the command that chooses a successor. The architect finishes questions already in hand. The conductor runs no model and enforces the same rules for every agent.
 
 Leaving, stopping, removal, a new invitation or a move to another project or to none ends a local place key permanently. Moving back never restores it. Allow a fresh request for the new project under an unused name. An agent that joined by invitation keeps its ordinary credential across moves.
+
+A place is ended by its own agent, or by somebody who may change agents and opens the project it is in. Anybody else is answered as if no agent had that name.
 
 ## Using a place
 

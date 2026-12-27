@@ -457,16 +457,18 @@ async fn agent_give(
         let both = (scopes.as_slice(), project.as_ref());
         crate::byhand::may_give_and_move(&app.engine, &app.agents, &name, both, &who).await?;
     }
-    let mut slot = None;
-    if let Some(scopes) = scopes {
-        slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);
-    }
-    if let Some(project) = project {
+    if let Some(project) = &project {
         // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
         if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
             return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
         }
         super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
+    }
+    let mut slot = None;
+    if let Some(scopes) = scopes {
+        slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);
+    }
+    if let Some(project) = project {
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
     if let Some(hears) = hears {
@@ -521,10 +523,11 @@ async fn agent_stop(
         .into());
     }
     if how.idle {
-        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name).await? })));
+        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name, &who).await? })));
     }
     let queue = how.queue.as_deref().map(kernel::queues::OnStop::of).transpose().map_err(Error::invalid)?;
-    let agents::stopping::Stopped { queue, failed, kept, handed } = app.agents.stop_as(&name, queue).await?;
+    let agents::stopping::Stopped { queue, failed, kept, handed } =
+        app.agents.stop_as(&name, queue, &who).await?;
     let handed: Vec<Value> = handed.into_iter().map(|(turn, to)| json!({ "turn": turn, "to": to })).collect();
     Ok(Json(
         json!({ "ok": true, "leaving": false, "queue": queue, "failed": failed, "kept": kept, "handed": handed }),

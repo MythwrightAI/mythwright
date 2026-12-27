@@ -18,7 +18,7 @@ async fn goes(rig: &Rig, how: &str, place: Place) {
     let who = rig.agents.slot("fern").await.unwrap().principal();
     match how {
         "leave" => rig.agents.change_team(place, "digest".into(), &who, "leave").await.unwrap(),
-        "stop" => drop(rig.agents.stop_as("fern", None).await.unwrap()),
+        "stop" => drop(rig.agents.stop_as("fern", None, &ada()).await.unwrap()),
         "remove" => drop(rig.agents.remove("fern", &ada(), &rig.engine, false).await.unwrap()),
         "invite" => drop(invited_again(rig).await),
         "move" => drop(rig.agents.move_to("fern", None, &ada(), &rig.engine).await.unwrap()),
@@ -116,7 +116,10 @@ async fn the_architect_hears_once_after_each_way_a_root_goes() {
         assert_eq!(rig.events("agent.turn.queued").await.len(), 3, "{how}");
         let said = notice(&rig).await;
         assert!(said.contains("The architect, helper, answers"), "{how}: {said}");
-        assert!(said.contains("in Team") && said.contains("Make root agent"), "{how}: {said}");
+        // What is there to run first, the button only where a client has it.
+        let command = format!("`{} agent root shop <name>`", brand::CLI);
+        let (runs, button) = (said.find(&command), said.find("**Make root agent**"));
+        assert!(runs.is_some() && runs < button, "{how}: {said}");
     }
 }
 
@@ -149,7 +152,7 @@ async fn the_notice_says_when_nobody_listens() {
     let rig = Rig::new().await;
     local(&rig, true).await;
     rig.studio.channels.leave(&own(), "shop", "agent:helper").await.unwrap();
-    rig.agents.stop_as("fern", None).await.unwrap();
+    rig.agents.stop_as("fern", None, &ada()).await.unwrap();
     listener(&rig, false).await;
     assert!(notice(&rig).await.contains("No agent answers"));
 }
@@ -213,7 +216,7 @@ async fn a_chosen_successor_alone_hears_the_next_message() {
     let rig = Rig::new().await;
     let place = local(&rig, true).await;
     listener(&rig, false).await;
-    rig.agents.stop_as("fern", None).await.unwrap();
+    rig.agents.stop_as("fern", None, &ada()).await.unwrap();
     let question = rig.say("Before promotion [gate:answer]").await;
     heard(&rig).await;
     assert_eq!(asked(&rig, &question.id).await, 1);

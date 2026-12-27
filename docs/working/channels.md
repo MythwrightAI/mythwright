@@ -224,13 +224,14 @@ asks is not shown is answered as not there. Asked of none, each route answers as
 
 A local root takes the ordinary listener's place for messages naming nobody in the project's own open channel
 (`agents::heard`). When it leaves, stops, is removed, is invited again or moves away, the usual listener
-answers again. A person chooses the next root in Team. The architect finishes work already in hand.
+answers again. A person chooses the next root (`mw agent root <project> <name>`). The architect finishes work already in hand.
 So it is while a root's key waits on a channel or card in the Trash (`Agents::out_of_reach`), and in a
-thread whose local agent has gone: a reply there that names nobody asks the usual listener.
+thread whose local agent has gone: a reply there that names nobody asks the usual listener. A local agent
+that is stopped or leaving has gone, whatever its slot holds. So has one with neither a place nor a credential.
 
 The write ending the place records `agent.root.ended` in the factory journal. The agents' channel reader
 posts once per departure, even on replay (`agents::vacated`). It says who left, whether anyone listens and
-where to choose. A project put in the Trash ends its places without that event: nobody is left to choose for.
+the command that chooses the next, with the button beside it for a client that has one. A project put in the Trash ends its places without that event: nobody is left to choose for.
 Moving to another project or to none ends the local key permanently. An invitation credential survives a move.
 
 ## Archived channels

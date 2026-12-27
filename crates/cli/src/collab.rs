@@ -450,6 +450,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("{name} works in no project from its next piece of work"),
             });
         }
+        Some("root") => return crate::pairing::root(client, args).await,
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,

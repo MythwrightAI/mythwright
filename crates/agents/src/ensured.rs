@@ -114,6 +114,10 @@ impl Agents {
     pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
         // Not held for the turn at choosing: nothing is written, and a start asks it of every agent
         // while their workers choose (`setup::followed`), behind each of whom it waited (card 862).
+        // Of one from outside there is nothing to say, whoever asks.
+        if self.find(&kernel::text::slug(&spec.name)).await?.is_some_and(|slot| slot.external()) {
+            return Ok(None);
+        }
         Ok(match self.said(spec, by, true, false).await? {
             Ready::Slot(said) => Some(said.slot),
             Ready::Outside(..) => None,
@@ -244,7 +248,11 @@ impl Agents {
             self.not_the_speakers(&name)?;
         }
         // One this factory does not start is said of by another way, and
-        // nothing below is said of it (`crate::external`).
+        // nothing below is said of it (`crate::external`): of one that is
+        // there, only by whoever opens the project it is in now.
+        if let Some(slot) = &existing {
+            crate::external::may_change(slot, by)?;
+        }
         if existing.as_ref().is_some_and(Slot::external) || spec.adapter.as_deref() == Some(EXTERNAL) {
             return Ok(Ready::Outside(Box::new((name, spec, existing, into)), turn));
         }
