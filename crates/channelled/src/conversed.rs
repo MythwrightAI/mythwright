@@ -131,7 +131,17 @@ async fn open_as_channel(
     // conversation and nothing shows where one is: stopped between the
     // two, it is asked again and nothing is half done.
     match crate::belonging(&body)? {
-        studio::Belongs::Nothing => {}
+        studio::Belongs::Nothing => {
+            // It stays where it was made, which nothing showed while it was a conversation: asked now that it is to
+            // be a channel there.
+            let own = app.studio.workspaces.of_channel(&found.id).await?;
+            let stays = match (&found.project, &own) {
+                (Some(project), _) => studio::Belongs::Project(project),
+                (None, Some(workspace)) => studio::Belongs::Workspace(workspace),
+                (None, None) => studio::Belongs::Nothing,
+            };
+            crate::unsaid(stays, &who)?;
+        }
         belongs => {
             // One whoever asks does not open is not there for them.
             crate::opened(&app.studio, belongs, &who).await?;

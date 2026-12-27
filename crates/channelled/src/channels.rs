@@ -64,16 +64,14 @@ async fn channel_create(
     // Read before anything is made: a channel that names a workspace or
     // a project there is not, or that whoever makes it does not open, or
     // a project and a workspace both, is not made. With neither said it
-    // is the usual workspace's own: a channel is a project's or a
-    // workspace's, and is written with which.
+    // is the usual workspace's own, which is asked the same: a channel is
+    // a project's or a workspace's, and is written with which.
     let belongs = crate::belonging(&body)?;
-    if belongs != studio::Belongs::Nothing {
-        who.require("channels:write")?;
-    }
+    who.require("channels:write")?;
     let place = crate::opened(&app.studio, belongs, &who).await?;
     let channels = match (belongs, &place) {
-        (studio::Belongs::Workspace(_), Some(workspace)) => app.studio.channels.asked_in(workspace),
-        _ => app.studio.channels.clone(),
+        (studio::Belongs::Project(_), _) | (_, None) => app.studio.channels.clone(),
+        (_, Some(workspace)) => app.studio.channels.asked_in(workspace),
     };
     let (name, topic) = (required(&body, "name")?, text(&body, "topic").unwrap_or_default());
     // Kept to its members, and whether its agents are asked nowhere

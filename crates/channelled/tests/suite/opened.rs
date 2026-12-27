@@ -1,5 +1,6 @@
 //! Where a channel is to be made or moved, as whoever asks may say it (`channelled::opened`): a project they do not
-//! open and a workspace they are not shown are answered as one nobody has, status and words.
+//! open and a workspace they are not shown are answered as one nobody has, status and words; a workspace they are
+//! only shown is refused; and where nobody says, the same is asked of where it would go.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -10,7 +11,8 @@ use kernel::{ErrorKind, ManualClock, Opens, Principal, PrincipalKind};
 use serde_json::json;
 use studio::{Belongs, Studio};
 
-/// The workspaces `front`, with the project `yard`, and `back-office` (called `Back Office`), with the project `shop`.
+/// The workspaces `front`, the usual one, with the project `yard`, and `back-office` (called `Back Office`), with the
+/// project `shop`.
 struct Rig {
     studio: Studio,
     journal: Journal,
@@ -24,7 +26,8 @@ impl Drop for Rig {
 }
 
 impl Rig {
-    async fn new() -> Rig {
+    /// A factory with no workspace yet, as one nobody owns is.
+    async fn bare() -> Rig {
         let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("channelled-{}", &kernel::id::secret()[..12]));
@@ -32,13 +35,19 @@ impl Rig {
         let (projects, attachments) = (dir.join("projects"), dir.join("attachments"));
         let studio =
             Studio::open(journal.clone(), Db::memory().unwrap(), projects, attachments).await.unwrap();
-        for (workspace, project) in [("Front", "Yard"), ("Back Office", "Shop")] {
-            let made = studio.workspaces.create(workspace, &ada()).await.unwrap();
-            studio.projects.create(project, None, &ada()).await.unwrap();
-            let project = project.to_lowercase();
-            studio.workspaces.place_project(&project, Some(&made.id), &ada()).await.unwrap();
-        }
         Rig { studio, journal, dir }
+    }
+
+    async fn new() -> Rig {
+        let rig = Rig::bare().await;
+        for (workspace, project) in [("Front", "Yard"), ("Back Office", "Shop")] {
+            let made = rig.studio.workspaces.create(workspace, &ada()).await.unwrap();
+            rig.studio.projects.create(project, None, &ada()).await.unwrap();
+            let project = project.to_lowercase();
+            rig.studio.workspaces.place_project(&project, Some(&made.id), &ada()).await.unwrap();
+        }
+        assert_eq!(rig.studio.workspaces.usual().await.unwrap().as_deref(), Some("front"));
+        rig
     }
 
     /// What `who` is answered: the id of the place, or how it is refused and in which words.
@@ -81,11 +90,11 @@ fn nowhere(kind: &str, said: &str) -> Result<Option<String>, (ErrorKind, String)
 }
 
 #[tokio::test]
-async fn a_place_that_is_opened_is_answered_by_its_id_and_nothing_said_by_nothing() {
+async fn a_place_that_is_opened_is_answered_by_its_id_and_nothing_said_by_the_usual_workspaces() {
     let rig = Rig::new().await;
     let grace = grace(&["yard"], &["front"]);
     for who in [&ada(), &grace] {
-        assert_eq!(rig.asked(Belongs::Nothing, who).await, Ok(None));
+        assert_eq!(rig.asked(Belongs::Nothing, who).await, Ok(Some("front".into())));
         assert_eq!(rig.asked(Belongs::Project("yard"), who).await, Ok(Some("yard".into())));
         for said in ["front", "Front"] {
             assert_eq!(rig.asked(Belongs::Workspace(said), who).await, Ok(Some("front".into())), "{said}");
@@ -112,14 +121,58 @@ async fn a_place_that_is_not_opened_is_answered_as_one_nobody_has_in_the_words_i
 }
 
 #[tokio::test]
-async fn a_workspace_is_shown_to_whoever_opens_a_project_of_it_as_the_list_of_workspaces_shows_it() {
+async fn a_workspace_somebody_is_only_shown_is_refused_plainly_and_a_project_of_it_is_theirs_to_say() {
     let rig = Rig::new().await;
     let grace = grace(&["yard"], &[]);
-    assert_eq!(rig.asked(Belongs::Workspace("front"), &grace).await, Ok(Some("front".into())));
+    for said in ["front", "Front"] {
+        let (kind, words) = rig.asked(Belongs::Workspace(said), &grace).await.unwrap_err();
+        assert_eq!(kind, ErrorKind::Denied, "{words}");
+        assert!(words.contains(&format!("a project of the workspace `{said}`")), "{words}");
+        assert!(words.contains("say a `project`"), "{words}");
+    }
+    assert_eq!(rig.asked(Belongs::Project("yard"), &grace).await, Ok(Some("yard".into())));
+    // One she is not shown at all is as before.
     assert_eq!(
         rig.asked(Belongs::Workspace("back-office"), &grace).await,
         nowhere("workspace", "back-office")
     );
+}
+
+#[tokio::test]
+async fn with_no_place_said_whoever_does_not_open_the_usual_workspace_is_told_to_say_one_and_not_which_it_is()
+{
+    let rig = Rig::new().await;
+    // Shown the usual workspace, and not shown it.
+    for who in [grace(&["yard"], &[]), grace(&["shop"], &["back-office"]), grace(&[], &[])] {
+        let (kind, words) = rig.asked(Belongs::Nothing, &who).await.unwrap_err();
+        assert_eq!(kind, ErrorKind::Denied, "{words}");
+        assert!(words.contains("say a `project` or a `workspace`"), "{words}");
+        assert!(!words.to_lowercase().contains("front"), "{words}");
+    }
+}
+
+#[tokio::test]
+async fn a_factory_with_no_workspace_yet_asks_nothing_where_nothing_is_said() {
+    let rig = Rig::bare().await;
+    for who in [ada(), grace(&[], &[])] {
+        assert_eq!(rig.asked(Belongs::Nothing, &who).await, Ok(None));
+    }
+}
+
+#[test]
+fn where_a_conversation_is_already_is_asked_as_it_is_opened_as_a_channel_with_no_place_said() {
+    let grace = grace(&["yard"], &["front"]);
+    for (place, open) in [
+        (Belongs::Nothing, true),
+        (Belongs::Project("yard"), true),
+        (Belongs::Workspace("front"), true),
+        (Belongs::Project("shop"), false),
+        (Belongs::Workspace("back-office"), false),
+    ] {
+        assert!(channelled::unsaid(place, &ada()).is_ok(), "{place:?}");
+        let answered = channelled::unsaid(place, &grace).map_err(|refused| refused.kind);
+        assert_eq!(answered, if open { Ok(()) } else { Err(ErrorKind::Denied) }, "{place:?}");
+    }
 }
 
 #[tokio::test]

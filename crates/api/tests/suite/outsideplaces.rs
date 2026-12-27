@@ -3,8 +3,9 @@
 //! layer that holds a project in a path does not look: making a channel, saying what one belongs to, opening a
 //! conversation as a channel, and opening a channel to make an extension in.
 //!
-//! Grace opens the project `yard` and is shown the workspace `front` it is in. `shop`, in the workspace `Back Office`
-//! (`back-office`), she does not open. Nell opens everything there is, and is told nothing of what Grace tried.
+//! Grace opens the project `yard` and is one of the people of `front`, the workspace it is in. `shop`, in the workspace
+//! `Back Office` (`back-office`), she does not open. Mira opens `yard` and no workspace: she is shown that `front` is
+//! there, and that is all. Nell opens everything there is, and is told nothing of what either tried.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -141,7 +142,7 @@ async fn whoever_opens_a_place_makes_a_channel_in_it_and_moves_one_into_it_as_th
     let token = &grace.token;
     let make = |body: Value| does(&rig, token, Method::POST, "/api/channels", body);
 
-    // Made in the project she opens, and in the workspace she is shown, by its id and by its name.
+    // Made in the project she opens, and in the workspace she is one of the people of, by its id and by its name.
     let made = make(json!({ "name": "yard-talk", "project": "yard" })).await;
     assert_eq!(made["project"], "yard", "{made}");
     for (name, workspace) in [("plans", "front"), ("sketches", "Front")] {
@@ -182,10 +183,82 @@ async fn whoever_opens_a_place_makes_a_channel_in_it_and_moves_one_into_it_as_th
     assert_eq!(moved["project"], "shop", "{moved}");
 }
 
+/// Mira, who is named on the project `yard` and is one of the people of no workspace: she is shown `front`, which it is
+/// in, with nothing of its own.
+async fn let_into_the_yard_alone(rig: &Rig) -> Person {
+    let mira = person(rig, "Mira").await;
+    let named = format!("/api/projects/yard/members/{}", mira.actor);
+    let (status, said) = rig.call(Method::PUT, &named, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let workspaces = rig.read("/api/workspaces").await["workspaces"].as_array().unwrap().clone();
+    for workspace in &workspaces {
+        let member = format!("/api/workspaces/{}/members/{}", workspace["id"].as_str().unwrap(), mira.actor);
+        let (status, said) = rig.call(Method::DELETE, &member, Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+    }
+    let (status, front) = rig.call(Method::GET, "/api/workspaces/front", Some(&mira.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{front}");
+    assert_eq!((&front["projects"], &front["channels"]), (&json!(["yard"]), &json!([])), "{front}");
+    mira
+}
+
 #[tokio::test]
-async fn a_channel_to_make_an_extension_is_opened_only_in_a_workspace_whoever_asks_is_shown() {
+async fn whoever_is_only_shown_a_workspace_puts_no_channel_in_it_and_with_its_project_does_as_always() {
+    let rig = Rig::new().await;
+    outside_the_shop(&rig).await;
+    let nell = person(&rig, "Nell").await;
+    let mira = let_into_the_yard_alone(&rig).await;
+    let token = &mira.token;
+    rig.send("/api/channels", json!({ "name": "yard-talk", "project": "yard" })).await;
+    does(&rig, token, Method::POST, "/api/channels", json!({ "name": "hers", "project": "yard" })).await;
+    let talk = conversation(&rig, &mira).await;
+    let of_talk = format!("/api/channels/{talk}");
+    let (_, talk_was) = rig.call(Method::GET, &of_talk, Some(token), None).await;
+    let was = all(&rig).await;
+    let mut to_nell = Told::of(&rig, &nell.token).await;
+
+    // By the workspace's id, by its name, and with nothing said where a channel would then go to the usual one: she is
+    // refused plainly, since she knows the first is there, and is told to say a project.
+    let opening = format!("/api/inbox/conversations/{talk}/channel");
+    let plans = format!("{MARKED} plans");
+    let (front, called, unsaid) = (json!("front"), json!("Front"), Value::Null);
+    for (method, path, places) in [
+        (Method::POST, "/api/channels", vec![&front, &called, &unsaid]),
+        (Method::POST, opening.as_str(), vec![&front, &called, &unsaid]),
+        (Method::PUT, "/api/channels/hers/belongs", vec![&front, &called]),
+    ] {
+        for place in places {
+            let body = json!({ "name": plans, "workspace": place });
+            let (status, refused) = rig.call(method.clone(), path, Some(token), Some(body)).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{path} in {place}: {refused}");
+            let words = refused["error"]["message"].as_str().unwrap();
+            assert!(words.contains("say a `project`"), "{path} in {place}: {words}");
+        }
+    }
+    // Nothing was made or moved, and nobody was told of it.
+    assert_eq!(all(&rig).await, was);
+    let (_, talk_is) = rig.call(Method::GET, &of_talk, Some(token), None).await;
+    assert_eq!(talk_is, talk_was);
+    say(&rig, &rig.token, "yard-talk", json!({ "body": "marker-one" })).await;
+    to_nell.until("marker-one").await;
+    reads_none("by Nell", &to_nell.heard, &[MARKED, "channel.created", "channel.placed", "channel.kept"]);
+
+    // With the project she opens, each is as it was.
+    let yard = json!({ "name": "Yard plans", "project": "yard" });
+    let made = does(&rig, token, Method::POST, "/api/channels", yard.clone()).await;
+    assert_eq!(made["project"], "yard", "{made}");
+    let moved = does(&rig, token, Method::PUT, "/api/channels/hers/belongs", yard.clone()).await;
+    assert_eq!(moved["project"], "yard", "{moved}");
+    let opened = does(&rig, token, Method::POST, &opening, yard).await;
+    assert_eq!(opened["channel"]["project"], "yard", "{opened}");
+    assert_eq!(opened["channel"].get("conversation"), None, "{opened}");
+}
+
+#[tokio::test]
+async fn a_channel_to_make_an_extension_is_opened_only_in_a_workspace_whoever_asks_opens() {
     let rig = crate::extending::factory("api-outsideplaces-extending").await;
     let grace = outside_the_shop(&rig).await;
+    let mira = let_into_the_yard_alone(&rig).await;
     let path = "/api/packages/create";
     // With an agent that is up, and with one there is not, which is said of neither.
     for agent in ["builder", "nobody"] {
@@ -193,10 +266,20 @@ async fn a_channel_to_make_an_extension_is_opened_only_in_a_workspace_whoever_as
         for (kind, places) in HIDDEN.into_iter().filter(|(kind, _)| *kind == "workspace") {
             answered_alike(&rig, &grace.token, (Method::POST, path), &body, kind, places).await;
         }
+        // Mira is only shown the one, and opens neither it nor the usual one: told to say a workspace, since this door
+        // takes no project.
+        for place in [json!("front"), json!("Front"), Value::Null] {
+            let mut body = body.clone();
+            body["workspace"] = place;
+            let (status, refused) = rig.call(Method::POST, path, Some(&mira.token), Some(body.clone())).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{body}: {refused}");
+            let words = refused["error"]["message"].as_str().unwrap();
+            assert!(words.contains("say a `workspace`"), "{body}: {words}");
+        }
     }
     reads_none("in any channel's name", &rig.read("/api/channels").await.to_string(), &["extension-"]);
 
-    // In the workspace she is shown it is opened, and in any by who opens everything.
+    // In the workspace she is one of the people of it is opened, and in any by who opens everything.
     let asked = json!({ "name": "tracker", "agent": "builder", "workspace": "front" });
     let opened = does(&rig, &grace.token, Method::POST, path, asked).await;
     assert_eq!(opened["name"], "extension-tracker", "{opened}");

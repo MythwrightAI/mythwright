@@ -521,8 +521,13 @@ gives nothing in a project not opened.
   could tell a hidden place from a missing one. The four routes that say where
   a channel goes ask `channelled::opened` (card 1847): `POST /api/channels`,
   `PUT /api/channels/{id}/belongs`, `POST /api/inbox/conversations/{id}/channel`
-  and `POST /api/packages/create`. A project not opened and a workspace not
-  shown are refused as one nobody has, in the words they were asked by.
+  and `POST /api/packages/create`. A project or a workspace is to be opened,
+  and one that is hidden is refused as one nobody has, in the words it was
+  asked by. A workspace somebody sees only because they open a project of it is
+  not opened (`Opens::workspace_opened`): it is refused plainly, since they know
+  it is there. With no place said, the same is asked of where the channel would
+  go (`channelled::unsaid`): the usual workspace, or what a conversation belongs
+  to already. The refusal does not name it.
   `Workspaces::place_channel` does not ask it: it asks only who may write in
   the channel. Tests in the API suite's `outsideplaces.rs`.
 - **Rows** (D2, D5). A table of a project not opened is answered as one
