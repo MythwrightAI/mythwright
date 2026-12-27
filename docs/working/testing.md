@@ -504,6 +504,11 @@ the test program in `crates/hosting/standin`.
 
 - `cargo xtask check` must pass before work is done; `--changed` checks
   what local changes affect and `--fast` runs the static gates.
+- `--nightly` runs each test that failed once more, by name, when the rest
+  of its gate's tests are over (`xtask::again`). One that then passes does
+  not fail the check: it is named at the end, and needs a card. A build, a
+  static gate, a packet sent outside or a program that did not name its
+  failures is never tried again, and no other check gives a second try.
 - `--changed-since <rev>` measures from the commit this checkout shares
   with `<rev>`, so a committed candidate is not measured from itself. It
   prints the base it measured from. Nothing changed is an answer; a base
