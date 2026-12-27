@@ -163,7 +163,7 @@ fn card(status: &str, more: Value) -> Value {
 fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hears_as_its_text_did() {
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
-        ("std/working", "24", "updated", "regiven"),
+        ("std/working", "25", "updated", "departed"),
         ("std/reviewing", "22", "updated", "marked"),
         ("std/planning", "9", "updated", "taken_off"),
     ] {
@@ -518,7 +518,7 @@ fn what_a_pool_says_to_the_stage_it_gives_places_for_is_heard_only_from_the_stag
         }
     }
     // Every version of the stage that is still found, and not only the one that ships now.
-    for version in ["18", "19", "20", "21", "22", "23", behaviours::working::VERSION] {
+    for version in ["18", "19", "20", "21", "22", "23", "24", behaviours::working::VERSION] {
         assert!(heard.contains(&format!("std/working@{version}")), "{version}: {heard:?}");
     }
     let working = shipped.find("std/working", None).unwrap();
@@ -573,4 +573,128 @@ fn removal_stops_the_round_without_tidying_its_place_only_in_the_new_version() {
     assert_eq!(decided, ["over stop"]);
     assert_eq!(answer["do"][0]["with"], json!({ "instance": "round-shop-1", "missing_ok": true }));
     assert_eq!(stage.done(vec![ended("over", "stop", json!({}))]).decides(), ["end on"]);
+}
+
+#[test]
+fn queued_dependencies_are_checked_again_at_every_grant_even_on_replay() {
+    for (pool, status, again, next) in [
+        ("shop/ready", "ready", "", "handed"),
+        ("", "ready", "", "handed"),
+        ("shop/ready", "doing", "given", "handed"),
+        ("shop/ready", "doing", "resumed", "handed"),
+        ("shop/ready", "ready", "", "merged"),
+    ] {
+        let go = || {
+            asked("std/working", "go", event("pool.granted", json!({"as":"shop-6","waited":true})))
+                .with(json!({"pool":pool,"row":{"next_after":next}}))
+        };
+        let mut done = vec![ended(
+            "card",
+            "board.get",
+            card(status, json!({"after":["shop-20"], "taken":"ready","again":[again,""]})),
+        )];
+        assert_eq!(go().done(done.clone()).decides().last().unwrap(), "after board.after");
+        done.push(ended("after", "board.after", json!({"came":"waits","left":[]})));
+        if !pool.is_empty() {
+            let release = go().done(done.clone()).answer().1;
+            assert_eq!(release["do"][2]["with"], json!({"topic":"pool.released","pool":pool,"as":"shop-6"}));
+            done.push(ended("gone", "emit", json!({})));
+        }
+        let replay = go().done(done).answer().1;
+        assert_eq!(replay["do"].as_array().unwrap().last().unwrap()["with"]["topic"], "after.asked");
+    }
+}
+
+#[test]
+fn queued_cards_withdraw_when_they_leave_or_acquire_an_unfinished_dependency() {
+    for (by, topic) in [("departed", "board.item.moved"), ("assigned", "board.item.updated")] {
+        let change = asked("std/working", by, event(topic, json!({"id":"shop-6","changed":["after"]})))
+            .with(json!({"pool":"shop/ready"}));
+        let done = if by == "assigned" {
+            vec![ended("after", "board.after", json!({"came":"waits"}))]
+        } else {
+            vec![]
+        };
+        let answer = change.done(done).answer().1;
+        assert_eq!(
+            answer["do"].as_array().unwrap().last().unwrap()["with"],
+            json!({"topic":"pool.released","pool":"shop/ready","withdraw":"shop-6"})
+        );
+    }
+}
+
+#[test]
+fn queued_retries_in_hand_ask_again_when_the_dependency_clears() {
+    let due = asked("std/working", "begun", event("stage.due", json!({"card":"shop-1","clear":true})))
+        .with(json!({"pool":"shop/ready"}));
+    let more = json!({"taken":"ready","again":["resumed",""]});
+    let answer = due.done(vec![ended("card", "board.get", card("doing", more))]).answer().1;
+    assert_eq!(answer["do"][1]["with"]["topic"], "pool.asked");
+}
+
+#[test]
+fn queued_three_cards_start_only_as_their_dependencies_finish() {
+    use kernel::pool::{Came, Order, turn};
+
+    // One place, paused while the cards arrive. The last card waits
+    // from the start, the middle card only after asking.
+    let due = |id: &str, after: &[&str], clear: bool| {
+        let event = event("stage.due", json!({ "card": id, "clear": clear }));
+        let mut found = card("ready", json!({ "after": after }));
+        found["id"] = json!(id);
+        let answer = asked("std/working", "begun", event)
+            .with(json!({ "pool": "shop/ready" }))
+            .done(vec![ended("card", "board.get", found)])
+            .answer()
+            .1;
+        answer["do"][1]["with"].clone()
+    };
+    let mut waiting = Vec::new();
+    let queue = |waiting, request: Value| {
+        assert_eq!(request["topic"], "pool.asked");
+        let who = kernel::pool::who(None, request["as"].as_str()).unwrap();
+        turn(vec![], waiting, Came::Asked(&who), 1, false, Order::First).1
+    };
+    waiting = queue(waiting, due("shop-2", &[], false));
+    assert_eq!(due("shop-3", &["shop-2"], false)["topic"], "after.asked");
+    waiting = queue(waiting, due("shop-1", &[], false));
+
+    let grant = |id: &str, after: &[&str], clear: bool| {
+        let event = event("pool.granted", json!({ "as": id, "waited": true }));
+        let mut found = card("ready", json!({ "after": after }));
+        found["id"] = json!(id);
+        let mut done = vec![ended("card", "board.get", found)];
+        if !after.is_empty() {
+            let came = if clear { "clear" } else { "waits" };
+            done.push(ended("after", "board.after", json!({ "came": came })));
+        }
+        let asked = asked("std/working", "go", event).with(json!({ "pool": "shop/ready" })).done(done);
+        if !clear {
+            // Compare the two versions on the same grant. The former
+            // stage would already tell the board it took the card.
+            let (_, mut view) = asked.view();
+            view.done.truncate(1);
+            let old = behaviours::shipped().find("std/working", Some("24")).unwrap();
+            let before = old.next(&view.to_value()).unwrap();
+            assert_eq!(before["do"][1]["with"]["topic"], "card.taken");
+        }
+        let answer = asked.answer().1;
+        answer["do"].as_array().unwrap().last().unwrap()["with"].clone()
+    };
+    // A grant overtakes the withdrawal. The stage must give it back.
+    let (held, waiting, given) = turn(vec![], waiting, Came::Nothing, 1, true, Order::First);
+    assert_eq!(given, ["key:shop-2"]);
+    let release = grant("shop-2", &["shop-1"], false);
+    assert_eq!(release["topic"], "pool.released");
+    let who = kernel::pool::who(None, release["as"].as_str()).unwrap();
+    let (_, waiting, given) = turn(held, waiting, Came::GaveBack(&who), 1, true, Order::First);
+    assert_eq!(given, ["key:shop-1"]);
+    assert!(waiting.is_empty());
+    assert_eq!(grant("shop-1", &[], true)["topic"], "card.taken");
+    for (id, predecessor) in [("shop-2", "shop-1"), ("shop-3", "shop-2")] {
+        let waiting = queue(vec![], due(id, &[predecessor], true));
+        let (_, _, given) = turn(vec![], waiting, Came::Nothing, 1, true, Order::First);
+        assert_eq!(given, [format!("key:{id}")]);
+        assert_eq!(grant(id, &[predecessor], true)["topic"], "card.taken");
+    }
 }

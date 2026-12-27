@@ -1233,6 +1233,18 @@ the details, column and review unchanged.
 
 ## Pools
 
+- A stage (`std/working` 25) withdraws a waiting request when the card
+  leaves its column or a change to `after` makes it wait. In `std/pool`
+  11, `pool.released` with `withdraw` names only a request. It leaves
+  any grant in hand, with the same checks on who may speak for the name.
+- At a grant, the stage reads the card and checks any dependencies with
+  `board.after`. If any remain, it gives back the grant and says
+  `after.asked`. The board records the wait and says `after.clear` when
+  the card can ask again, including for a retry still in Doing.
+- This also covers a grant from a queue kept across a restart and an
+  immediate grant at a stage without a pool. A round already under way
+  continues. A new request joins the queue under the pool's usual order.
+
 - A place in a pool (`std/pool`) is held by an instance and freed when the
   instance ends (the pool hears `instance.finished`). It asks with
   `wait … say:`, which emits the question once the wait is listening; an

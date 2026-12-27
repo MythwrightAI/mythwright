@@ -468,7 +468,7 @@ An agent held by both stays up when either fleet stops.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 24, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
+- **Versions.** `std/working` 25, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
