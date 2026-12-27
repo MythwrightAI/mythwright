@@ -111,6 +111,21 @@ async fn a_card_added_by_an_agent_is_told_in_the_inbox_of_whoever_works_in_its_p
         "{kept}"
     );
 
+    // Turned off and on again as the help writes it, `--own` after `--on` kept beside it.
+    let kind = async |said: &[&str]| -> serde_json::Value {
+        let asked = [&["inbox", "kind", "card.left"], said, &["--json"]].concat();
+        serde_json::from_str::<serde_json::Value>(&rig.run(&asked).await.ok()).unwrap()["kind"].clone()
+    };
+    let off = kind(&["--off", "--not-own"]).await;
+    assert_eq!((&off["told"], &off["own"]), (&false.into(), &false.into()), "{off}");
+    let on = kind(&["--on", "--own"]).await;
+    assert_eq!((&on["told"], &on["own"]), (&true.into(), &true.into()), "{on}");
+    // And taken away, which leaves none of its name.
+    let gone = rig.run(&["inbox", "kind", "card.left", "--remove"]).await.ok();
+    assert_eq!(gone.trim(), "took the kind card.left away");
+    let kinds = rig.run(&["inbox", "kinds"]).await.ok();
+    assert!(!kinds.contains("card.left"), "{kinds}");
+
     // A kind made of an event nobody describes is refused, with what to do.
     let refused = rig.run(&["inbox", "kind", "nothing.here", "--topic", "nothing.said"]).await;
     assert!(refused.code != 0 && refused.err.contains("no event this factory describes"), "{}", refused.err);
