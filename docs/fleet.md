@@ -1901,6 +1901,58 @@ The card's Stages tab in the client draws the same. It holds its
 policy's fields and where its worker's questions go, and redraws what is
 expected as one is changed, before it is saved.
 
+## Why a card waits
+
+A card's path says why it waits now in one field, `waits`, for a program
+or a client that need not read the sentence. It is `null` where the card
+waits for nothing: it is being worked, or it is finished. Its `for` is one
+word, and what goes with the word is beside it:
+
+```json
+{ "for": "stopped", "by": "user:1", "by_name": "Ada", "since": 1796000000000, "until": null }
+```
+
+Several can hold a card at once, and one is given. The order is this one.
+What holds the whole project is first, then what somebody has to undo or
+do, and last what passes by itself.
+
+| `for` | The card waits because | What goes with it |
+| --- | --- | --- |
+| `stopped` | its project's work is stopped (`mw work stop`), whoever is in its role | `by`, `by_name`, `since`, `until` |
+| `agent_stopped` | it is in hand, and the agent that has it was stopped | `agent` |
+| `person`, `to: answer` | something was asked on it | `asked_by` |
+| `person`, `to: own` | in hand, it is given to a person | `who`, `who_name` |
+| `person`, `to: move` | its round left it for a person (`left: true`) | `left` |
+| `rule` | the rule of its column cannot be read | `rule`, `why` |
+| `paused` | the rule is paused | `rule` |
+| `person`, `to: move` | a person moves it on: no rule does, or the rule says so | `left` |
+| `agent` | the rule says an agent moves it on | `agent` |
+| `person`, `to: own` | it is given to a person | `who`, `who_name` |
+| `to_be_given` | the rule leaves to a person who works it | nothing |
+| `role` | nobody is in the role | `role`, and `person`: a person may do it instead |
+| `worker` | it is in hand with nobody on it | `role` |
+| `seats` | its council cannot be seated, or could never pass it | `role`, `seats`, `needed`, `has` |
+| `no_places` | its column begins nothing for now, as somebody said | `why` |
+| `person`, `to: press` | its column holds it until something is pressed | `press`: each `action` and `title` |
+| `cards` | it is behind other cards | `cards`: each `card` and `until`; `unread` |
+| `turn` | as many are worked as may be at once, or it is next | `role`, `limit`, `behind`: each `card` and `agent` |
+
+- Work stopped comes before all others, but a turn that a safe stop lets
+  finish is not waiting. A card in the board's last column waits for
+  nothing, stopped or not.
+- A card behind others says until when: `done` for one it waits on
+  (`after`), `merged` for one worked before it where the row says
+  `next_after: merged`.
+- A card of another project's board is named only to somebody who may read
+  that card. `unread` counts the ones that are not named.
+- What is not known is `null`: `limit` where as many are worked as ask.
+- The step where the card is (`expected`) says the same in words, made
+  from this field. `mw board path` prints that sentence, and `--json` the
+  field.
+
+The field is read as things are when it is asked for. Work started again
+changes it with nothing written on the card.
+
 ## External agents in a seat
 
 An agent you bring yourself, which the factory does not start (an external

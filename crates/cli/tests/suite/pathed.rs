@@ -42,3 +42,31 @@ async fn a_cards_path_is_said_from_the_terminal_with_each_step_under_the_one_it_
     assert!(rig.run(&["help", "path"]).await.ok().contains("board path <card> [field=value]..."));
     assert!(rig.run(&["help"]).await.ok().contains("board path <card>"));
 }
+
+#[tokio::test]
+async fn a_card_of_a_stopped_project_is_said_to_wait_for_that_with_who_stopped_it_and_since_when() {
+    // A project kept in the factory's own journal is not stopped alone.
+    if std::env::var("PROJECT_JOURNALS").is_ok_and(|apart| apart == "one") {
+        return;
+    }
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "till"]).await.ok();
+    rig.run(&["work", "stop", "shop", "--terminate"]).await.ok();
+    let laid = rig.run(&["board", "path", "shop-1", "--json"]).await.ok();
+    let laid: serde_json::Value = serde_json::from_str(&laid).unwrap();
+    assert_eq!(laid["waits"]["for"], "stopped", "{laid}");
+    let by = laid["waits"]["by_name"].as_str().unwrap();
+    let since = kernel::flags::moment_of(laid["waits"]["since"].as_i64().unwrap());
+    let (day, time) = since.split_once('T').unwrap();
+    let said = rig.run(&["board", "path", "shop-1"]).await.ok();
+    let line = format!(
+        "  Backlog: waits: the project's work is stopped, by {by} since {day} {} UTC",
+        time.get(..5).unwrap()
+    );
+    assert!(said.lines().any(|one| one == line), "{line}\n{said}");
+
+    rig.run(&["work", "start", "shop"]).await.ok();
+    let said = rig.run(&["board", "path", "shop-1"]).await.ok();
+    assert!(said.contains("  Backlog: waits for a person to move it on"), "{said}");
+}

@@ -365,6 +365,7 @@ mod pagerelations;
 mod passed;
 mod passedwhole;
 mod pathed;
+mod pathwaits;
 mod permitted;
 mod pieces;
 mod pinnedtabs;

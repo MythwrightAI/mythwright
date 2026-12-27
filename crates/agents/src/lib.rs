@@ -95,6 +95,7 @@ mod seated;
 mod seating;
 pub mod shown;
 pub mod signins;
+mod standing;
 pub mod stopping;
 pub mod timeline;
 mod together;
