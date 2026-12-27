@@ -320,9 +320,12 @@ impl Asks {
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
             self.found("record = ?1 AND status = 'waiting' AND kind = 'cells'", record.to_string()).await?;
-        if let Some(same) =
-            waiting.into_iter().find(|one| one.asker().actor() == by.actor() && one.cells == cells_json)
-        {
+        if let Some(same) = waiting.into_iter().find(|one| {
+            one.asker().actor() == by.actor()
+                && one.cells == cells_json
+                && approvals::stands(one.status(), one.at, (one.updated, kept.updated), self.journal.now_ms())
+                    == Status::Waiting
+        }) {
             return Ok(Came::Asked(same));
         }
         let refused = match self.made(record, fields.clone(), by).await {
@@ -344,7 +347,16 @@ impl Asks {
                 format!("%\"id\":{}%", json!(by.id)),
             )
             .await?;
-        if mine.iter().filter(|one| one.asker().actor() == by.actor()).count() >= approvals::MOST_WAITING {
+        // The follower may still be handling the edit that freed a place.
+        let mut count = 0;
+        if mine.len() >= approvals::MOST_WAITING {
+            for one in mine {
+                if one.asker().actor() == by.actor() && self.standing(&one).await? == Status::Waiting {
+                    count += 1;
+                }
+            }
+        }
+        if count >= approvals::MOST_WAITING {
             return Err(Error::conflict(format!(
                 "{} has {} changes waiting to be approved already, which is as many as may wait at once: withdraw one, or wait for one to be decided",
                 by.name,
@@ -497,17 +509,20 @@ impl Asks {
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
-    /// Takes off what `ask` owed, or says it owes `now`.
-    pub(crate) async fn owed(&self, ask: &Ask, now: Option<&'static str>) -> Result<()> {
-        let id = ask.id.clone();
+    /// A late delivery of the request must not clear what a decision owes.
+    pub(crate) async fn delivered(&self, ask: &Ask) -> Result<()> {
+        let (id, status) = (ask.id.clone(), ask.status.clone());
         self.journal
             .records_of(Some(&ask.project))
             .db()
             .call(move |connection| {
-                connection.execute("UPDATE asked SET owes = ?2 WHERE id = ?1", params![id, now])
+                connection.execute(
+                    "UPDATE asked SET owes = NULL WHERE id = ?1 AND status = ?2",
+                    params![id, status],
+                )
             })
             .await?;
         Ok(())
@@ -555,7 +570,7 @@ impl Asks {
         };
         if standing != Status::Waiting {
             let decided = json!({ "by": "system", "name": "", "at": now, "why": "" });
-            return self.close(&ask, standing, decided, Source::default()).await;
+            return self.close(&ask, standing, decided, Source::actor("system")).await;
         }
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
@@ -624,9 +639,22 @@ impl Asks {
 
     /// Writes `ask` as `status`, which is no approval with a change, with
     /// what is said of it, and tells whoever asked.
-    async fn close(&self, ask: &Ask, status: Status, decided: Value, source: Source) -> Result<Ask> {
+    pub(crate) async fn close(
+        &self,
+        ask: &Ask,
+        status: Status,
+        decided: Value,
+        source: Source,
+    ) -> Result<Ask> {
+        // The table still says what reading it takes after its row is gone.
+        let table = self.studio.collections.find(&ask.project, &ask.collection).await?;
+        let reads = match &table {
+            Some(table) => table.reads.as_deref(),
+            None => Some("admin"),
+        };
+        let source = source.taking(reads);
         let (row, word) = (ask.clone(), status.as_str());
-        self.journal
+        let (changed, _) = self.journal
             .records_of(Some(&ask.project))
             .write(move |writing| {
                 let changed = writing.transaction().execute(
@@ -634,7 +662,7 @@ impl Asks {
                     params![row.id, word, decided.to_string()],
                 )?;
                 if changed == 0 {
-                    return Ok(());
+                    return Ok(false);
                 }
                 let mut data = row.about();
                 data["by"] = decided["by"].clone();
@@ -644,11 +672,13 @@ impl Asks {
                 }
                 data["status"] = json!(word);
                 writing.say("record.ask.decided", source, data)?;
-                Ok(())
+                Ok(true)
             })
             .await?;
         let ask = self.one(&ask.id).await?;
-        self.told_back(&ask).await?;
+        if changed {
+            self.told_back(&ask).await?;
+        }
         Ok(ask)
     }
 
@@ -696,9 +726,10 @@ impl Asks {
     /// their inbox; and then takes off that it owed that.
     pub(crate) async fn told_back(&self, ask: &Ask) -> Result<()> {
         let decided = ask.decided.clone().unwrap_or(Value::Null);
+        self.studio.channels.inbox.finish_telling(&ask.id, &ask.record, &ask.named).await?;
         // Withdrawn by the factory, its asker is gone: there is nobody to tell.
         if ask.status() == Status::Withdrawn && decided["by"] == "system" {
-            return self.owed(ask, None).await;
+            return self.delivered(ask).await;
         }
         let by = decided["name"].as_str().unwrap_or_default();
         let why = decided["why"].as_str().unwrap_or_default();
@@ -739,7 +770,7 @@ impl Asks {
             (Some(_), Some(_)) => true,
             // Asked by an agent while it answered on a card: said on that card, once.
             _ => match ask.place["card"].as_str() {
-                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask.at).await,
+                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask).await,
                 None => false,
             },
         };
@@ -759,26 +790,47 @@ impl Asks {
             };
             channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
-    /// Says `words` on `card` as the factory, where it has not said them
-    /// there already, `since` whatever they tell of was asked: whether they
-    /// are there now.
-    async fn told_on_card(&self, card: &str, words: &str, since: i64) -> bool {
+    /// Two asks of one row can have identical answers. Keep which one
+    /// was answered with the comment, as a step does when it may restart.
+    async fn told_on_card(&self, card: &str, words: &str, ask: &Ask) -> bool {
+        let records = &self.studio.records;
+        if records.once_at(card, &ask.id).await.ok().flatten().is_some() {
+            return true;
+        }
         let lines = self.studio.collections.history(card).await.unwrap_or_default();
         let there = lines.iter().any(|line| {
             line.topic == studio::records::COMMENTED
                 && line.actor.as_deref() == Some("system")
-                // One whose words were removed since it was said is there all the same.
-                && (line.data["body"].as_str() == Some(words) || (kernel::talked::removed(&line.data) && line.ts >= since))
+                && match line.data[studio::records::ONCE].as_str() {
+                    Some(id) => id == ask.id,
+                    // An answer from before comments carried the ask id.
+                    None => {
+                        line.ts >= ask.at
+                            && (line.data["body"].as_str() == Some(words)
+                                || kernel::talked::removed(&line.data))
+                    }
+                }
         });
-        there || self.studio.records.comment(card, words, false, &Principal::system(), None).await.is_ok()
+        let saying = studio::records::Saying { once: Some(&ask.id), ..studio::records::Saying::plain(words) };
+        there || records.say_on(card, saying, &Principal::system(), None).await.is_ok()
     }
 
     /// What a start owes: the lines of asks that were kept and not yet
     /// told, and what came of decided ones not yet told back.
     pub async fn settle(&self) -> Result<()> {
+        self.settle_waiting().await?;
+        for ask in self.found("status = ?1 AND kind = 'go'", "waiting".into()).await? {
+            let until = kernel::go::Asking::read(&ask.cells).until;
+            if kernel::go::stands(ask.status(), until, self.journal.now_ms()) == Status::Expired {
+                self.expire_go(&ask).await?;
+            }
+        }
+        for ask in self.found("owes = ?1 AND kind = 'go'", "decided".into()).await? {
+            self.finish_go(&ask).await?;
+        }
         for ask in self.found("owes = ?1", "told".into()).await? {
             match (ask.is_go(), ask.is_take()) {
                 (true, _) => self.tell_go(&ask).await?,

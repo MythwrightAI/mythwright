@@ -352,7 +352,9 @@ record, or anything that deletes.
   column added since is said with what it held.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
-  an ask stale, so the two are apart.
+  an ask stale, so the two are apart. Writes in one millisecond advance
+  the stamp by one each (`whole::changed_at`). A row given back from the
+  Trash gets a new stamp too, so its old asks stay stale.
 - A row from before was given, by the step that added the columns, the
   ts and actor of the last line of its history, else `updated` and, where
   that was as it was made, `created_by`. A table kept as files, by a store

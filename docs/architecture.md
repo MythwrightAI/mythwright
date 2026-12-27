@@ -751,6 +751,7 @@ What still runs on a timer, in full:
 | A command of a `segments` row with `warn_after` (`std/run`: a `watch` rule's `after:`, not kept across a restart) | what the row says, once | such commands at work |
 | Unattended work across boards and mentions (`std/keep-moving` starts `std/later`) | shortest enabled interval, initially 15 minutes | one per factory with an application project |
 | A rung of a project's `chain` with a wait (`std/later`, kept across a restart) | what the row says | cards waiting at such a rung |
+| A change or a blueprint take waiting for approval (`told`, on the journal's clock) | once at the earliest seven-day deadline, retrying a failed read after 1 s | one timer while any wait |
 | A worker's question or report waiting on the card for an answer (`std/asks`, timeout `asks_wait`, kept across a restart; ends when anybody answers or the card moves) | what the row or card says (an hour unless said), once | unanswered sayings |
 | A `triggers` row that says `every` (`std/later` under `std/pipeline`, kept across a restart) | what the row says, a minute at least | rows that say `every` |
 | A file kept in sync on a timer (`[sync] when = "every 1h"`: `std/later` under `std/synced`; a round once on return) | what the contract says, a minute at least | pipelines that say `every` |

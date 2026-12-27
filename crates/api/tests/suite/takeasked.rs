@@ -221,3 +221,16 @@ async fn a_persons_own_take_is_made_at_once_as_them_and_an_agent_takes_what_it_a
         assert_eq!(runs(&rig, id).await, (format!("tally@{two}"), vec![ada.clone(), ada.clone()]));
     }
 }
+
+#[tokio::test]
+async fn loading_another_version_ends_a_waiting_take() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let token = helper(&rig).await;
+    let (_, asked) = asked(&rig, &token).await;
+    let id = asked["asked"][0]["ask"].as_str().unwrap();
+    rig.send("/api/blueprints", json!({"source":tally("three"),"file":"tally.js","project":"shop"})).await;
+    let said = rig.event("blueprint.take.decided", |event| event.data["ask"] == id).await;
+    assert_eq!(said.data["status"], "stale");
+    assert_eq!(said.data["by"], "system");
+}

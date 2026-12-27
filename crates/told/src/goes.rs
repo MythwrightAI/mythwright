@@ -239,7 +239,7 @@ impl Asks {
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
     /// Lets the run `found` waits for go on, as `by` (`approve`), or
@@ -294,7 +294,7 @@ impl Asks {
             .records_of(Some(&ask.project))
             .write(move |writing| {
                 let changed = writing.transaction().execute(
-                    "UPDATE asked SET status = ?2, decided = ?3, owes = NULL WHERE id = ?1 AND status = 'waiting'",
+                    "UPDATE asked SET status = ?2, decided = ?3, owes = 'decided' WHERE id = ?1 AND status = 'waiting'",
                     params![id, status.as_str(), decided.to_string()],
                 )?;
                 if changed > 0 {
@@ -303,7 +303,14 @@ impl Asks {
                 Ok(())
             })
             .await?;
-        self.one(&ask.id).await
+        let ask = self.one(&ask.id).await?;
+        self.finish_go(&ask).await?;
+        Ok(ask)
+    }
+
+    pub(crate) async fn finish_go(&self, ask: &Ask) -> Result<()> {
+        self.studio.channels.inbox.finish_telling(&ask.id, &ask.record, &ask.named).await?;
+        self.delivered(ask).await
     }
 
     /// What `who` is shown of a run that waits to be let go on: what it
