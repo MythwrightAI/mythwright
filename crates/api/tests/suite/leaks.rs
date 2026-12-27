@@ -108,6 +108,7 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     // And what hands out everything: the pages, the factory's pages' rows, a page asked for, and the search.
     for path in [
         "/api/pages".to_string(),
+        "/api/pages?words=off".to_string(),
         "/api/collections/@/topics/rows".to_string(),
         "/api/collections/@/topics/records".to_string(),
         "/api/collections/@/topics/rows/counted".to_string(),
@@ -122,6 +123,10 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         "/api/trash".to_string(),
     ] {
         let (status, said) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        if matches!(path.as_str(), "/api/pages" | "/api/pages?words=off") {
+            assert_eq!(status, StatusCode::OK, "{said}");
+            assert!(!said["pages"].as_array().unwrap().iter().any(|row| row["id"] == page));
+        }
         assert!(
             !said.to_string().contains(WORD),
             "{path} answered Grace with what `b` holds ({status}): {said}"
