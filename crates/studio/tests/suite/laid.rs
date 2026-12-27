@@ -142,7 +142,7 @@ async fn restoring_a_team_checks_the_restorers_right_to_give_every_cell() {
     for (name, value) in [
         ("wall", json!("off")),
         ("commands", json!(["check"])),
-        ("reads", json!(["docs"])),
+        ("reads", json!(["~/docs"])),
         ("holds", json!(["shell"])),
     ] {
         let row = records
@@ -193,4 +193,83 @@ async fn applying_beside_an_owners_unchanged_shell_cell_leaves_its_writer_alone(
     let laid = records.lay("shop", wanted, (&by, None), None).await.unwrap();
     assert_eq!(records.get(&row.id, &owner).await.unwrap().written_by, Some(owner.actor()));
     assert_eq!(records.get(&laid.added[0], &owner).await.unwrap().written_by.as_deref(), Some("key:narrow"));
+}
+
+#[tokio::test]
+async fn fleet_folders_are_checked_on_add_change_batch_and_settings_writes() {
+    let rig = Rig::new().await;
+    let by = ada();
+    rig.studio.projects.create("Shop", None, &by).await.unwrap();
+    let team = spec(json!({
+        "title": {"type":"text"}, "reads": {"type":"list"}, "changes": {"type":"list"}
+    }))
+    .taking(Some("agents:write"))
+    .unwrap();
+    let table = rig.studio.collections.ensure("shop", "agents", team, None, &by).await.unwrap();
+    let records = &rig.studio.records;
+    let row = data(json!({"title":"worker", "reads":["~"], "changes":["/a", "~/x", ""]}));
+    let worker = records.add("shop", "agents", row, &by, None).await.unwrap();
+    let mut accepted = Vec::new();
+    for field in ["reads", "changes"] {
+        let cells = data(json!({field: ["/a", "../x"]}));
+        let mut added = cells.clone();
+        added.insert("title".into(), json!("tester"));
+        let ids = std::slice::from_ref(&worker.id);
+        let wanted = vec![Wanted::Add { table: "agents".into(), cells: added.clone() }];
+        let results = [
+            ("add", records.add("shop", "agents", added, &by, None).await.err()),
+            ("change", records.update(&worker.id, data(json!({field: ["../x"]})), &by, None).await.err()),
+            ("batch", records.setting_many(("shop", "agents"), ids, cells, &by).await.err()),
+            ("settings", records.lay("shop", wanted, (&by, None), None).await.err().map(|e| e.error)),
+        ];
+        for (way, error) in results {
+            if let Some(error) = error {
+                assert_eq!(error.kind, ErrorKind::Invalid);
+                for word in [field, "../x", "/opt/tools", "~/.cargo"] {
+                    assert!(error.message.contains(word), "{way} {error}");
+                }
+            } else {
+                accepted.push((field, way));
+            }
+        }
+    }
+    assert!(accepted.is_empty(), "{accepted:?}");
+    assert_eq!(records.get(&worker.id, &by).await.unwrap().data, worker.data);
+    assert_eq!(rig.studio.collections.records(&table).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_team_row_with_old_bad_folders_takes_a_new_count_and_can_be_repaired_one_cell_at_a_time() {
+    let rig = Rig::new().await;
+    let by = ada();
+    rig.studio.projects.create("Shop", None, &by).await.unwrap();
+    let (collections, records) = (&rig.studio.collections, &rig.studio.records);
+    let fields = json!({
+        "title": {"type":"text"}, "count": {"type":"number"},
+        "reads": {"type":"list"}, "changes": {"type":"list"}
+    });
+    let team = spec(fields).taking(Some("agents:write")).unwrap();
+    collections.ensure("shop", "agents", team, None, &by).await.unwrap();
+    let cells = data(json!({"title":"worker", "count":1}));
+    let row = records.add("shop", "agents", cells, &by, None).await.unwrap();
+    // Leave both lists as an older daemon could have written them.
+    let id = row.id.clone();
+    let db = rig.journal.records_of(Some("shop")).db().clone();
+    db.call(move |connection| {
+        connection.execute(
+            "UPDATE records SET data = json_set(data, '$.reads', json_array('tools'), '$.changes', json_array('../tools')) WHERE id = ?1",
+            [id],
+        )
+    }).await.unwrap();
+    let changed = records.update(&row.id, data(json!({"count":2})), &by, None).await.unwrap();
+    assert_eq!(changed.data["count"], 2);
+    for field in ["reads", "changes"] {
+        assert_eq!(
+            changed.data[field],
+            if field == "reads" { json!(["tools"]) } else { json!(["../tools"]) }
+        );
+        let bad = records.update(&row.id, data(json!({field:["/a/../b"]})), &by, None).await;
+        assert_eq!(bad.unwrap_err().kind, ErrorKind::Invalid);
+        records.update(&row.id, data(json!({field:["~/tools"]})), &by, None).await.unwrap();
+    }
 }

@@ -405,3 +405,21 @@ async fn only_the_fresh_ask_can_be_approved_after_a_record_edit() {
     assert_eq!(rig.read(record).await, made);
     assert_eq!(rig.read(&format!("/api/asked/{old}")).await["status"], "stale");
 }
+
+#[tokio::test]
+async fn a_bad_fleet_folder_is_refused_when_asked() {
+    let (rig, _at) = fleet_rig().await;
+    shop(&rig, json!({})).await;
+    let worker = token_of(&rig, "shop-worker-1");
+    let reviewer = row(&rig, "agents", "reviewer").await;
+    let path = format!("/api/records/{reviewer}");
+    let before = rig.read(&path).await["data"].clone();
+    for field in ["reads", "changes"] {
+        let request = json!({"record": reviewer, "set": {field: ["tools"]}, "why": "tools"});
+        let (status, refused) = asking(&rig, &worker, request).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(said(&refused).contains(field) && said(&refused).contains("`tools`"), "{refused}");
+
+        assert_eq!(rig.read(&path).await["data"], before);
+    }
+}
