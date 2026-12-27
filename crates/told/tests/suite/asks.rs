@@ -241,3 +241,172 @@ async fn nothing_is_made_as_an_asker_that_cannot_act_and_one_taken_away_has_its_
     let (_, kept) = rig.studio.collections.record(&row).await.unwrap();
     assert_eq!(kept.data["permission"], json!("edit"));
 }
+
+async fn waiting(rig: &Rig, row: &str) -> told::Ask {
+    asked(rig, &helper(), row, json!({"permission":"full"}), json!({})).await
+}
+
+async fn change(rig: &Rig, row: &str) {
+    rig.clock.advance(Duration::from_millis(1));
+    rig.studio.records.update(row, data(json!({"count":3})), &rig.ada, None).await.unwrap();
+}
+
+async fn hear(follow: &mut journal::Follow, count: usize) {
+    for _ in 0..count {
+        tokio::time::timeout(Duration::from_secs(3), follow.next()).await.unwrap().unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_hand_edit_closes_both_asks_and_tells_each_asker_once() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    waiting(&rig, &row).await;
+    let grace = grace(&rig).await;
+    asked(&rig, &grace, &row, json!({"permission":"full"}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut told = rig.journal.follow(rig.journal.last_seq(), "inbox.told");
+    change(&rig, &row).await;
+    hear(&mut told, 2).await;
+    watcher.abort();
+    asks(&rig).settle().await.unwrap();
+    let events = rig.events("record.ask.decided").await;
+    assert_eq!(events.len(), 2);
+    assert!(events.iter().all(|e| e.data["status"] == "stale" && e.data["by"] == "system"));
+    let inbox = &rig.studio.channels.inbox;
+    for who in [agent("helper", &["inbox"]), grace] {
+        assert_eq!(inbox.list(&who, false).await.unwrap().len(), 1);
+    }
+    assert!(inbox.list(&rig.ada, false).await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn approval_spends_only_its_own_ask_and_the_other_goes_stale() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    let second = asked(&rig, &helper(), &row, json!({"permission":"full","count":5}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    // Even two writes within one millisecond have distinct revisions.
+    assert_eq!(asks(&rig).decide(&rig.ada, &first.id, true, "").await.unwrap().status, "approved");
+    hear(&mut events, 2).await;
+    assert_eq!(asks(&rig).one(&second.id).await.unwrap().status, "stale");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn seven_days_end_an_ask_without_a_reader() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    let before = rig.clock.sleep_count();
+    waiting(&rig, &row).await;
+    tokio::time::timeout(Duration::from_secs(3), rig.clock.sleeps_started(before + 1)).await.unwrap();
+    assert_eq!(rig.clock.sleeping(), 1);
+    rig.clock.advance(Duration::from_millis(kernel::approvals::LASTS_MS as u64));
+    hear(&mut events, 1).await;
+    let events = rig.events("record.ask.decided").await;
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].data["status"], "expired");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn a_start_catches_an_edit_a_removal_or_seven_days_away() {
+    for cause in ["edit", "remove", "expire"] {
+        let rig = Rig::new().await;
+        let row = workers(&rig).await;
+        waiting(&rig, &row).await;
+        match cause {
+            "edit" => change(&rig, &row).await,
+            "remove" => {
+                rig.studio.records.remove(&row, &rig.ada, None).await.unwrap();
+            }
+            _ => rig.clock.advance(Duration::from_millis(kernel::approvals::LASTS_MS as u64)),
+        }
+        for _ in 0..2 {
+            asks(&rig).settle().await.unwrap();
+        }
+        let events = rig.events("record.ask.decided").await;
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].data["status"], if cause == "expire" { "expired" } else { "stale" });
+    }
+}
+
+#[tokio::test]
+async fn twenty_stale_asks_leave_room_for_another() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    for n in 0..20 {
+        asked(&rig, &helper(), &row, json!({"permission":"full","count":n+10}), json!({})).await;
+    }
+    change(&rig, &row).await;
+    waiting(&rig, &row).await;
+}
+
+#[tokio::test]
+async fn the_boards_own_write_closes_a_card_ask() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let board = &rig.studio.board;
+    board
+        .make("shop", vec!["ready".into(), "done".into()], studio::Store::Local, None, &rig.ada)
+        .await
+        .unwrap();
+    let card = board.add("shop", "Basket", "", None, vec![], &rig.ada).await.unwrap();
+    let ask = asked(
+        &rig,
+        &agent("helper", &["board:read", "records"]),
+        &card.id,
+        json!({"title":"Cart"}),
+        json!({}),
+    )
+    .await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    rig.clock.advance(Duration::from_millis(1));
+    board.update(&card.id, studio::Changes::of(data(json!({"title":"Other"}))), &rig.ada).await.unwrap();
+    hear(&mut events, 1).await;
+    assert_eq!(asks(&rig).one(&ask.id).await.unwrap().status, "stale");
+    watcher.abort();
+}
+
+#[tokio::test]
+async fn restoring_before_the_removal_is_heard_does_not_revive_the_ask() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let ask = waiting(&rig, &row).await;
+    let trash = rig.studio.records.remove(&row, &rig.ada, None).await.unwrap().unwrap();
+    let shop = rig.journal.records_of(Some("shop"));
+    let entries = studio::trash::rows(&shop, Some(trash)).await.unwrap();
+    rig.studio.collections.restore_record(&shop, &entries[0], &rig.ada).await.unwrap();
+    asks(&rig).settle().await.unwrap();
+    assert_eq!(asks(&rig).one(&ask.id).await.unwrap().status, "stale");
+}
+
+#[tokio::test]
+async fn a_private_rows_removal_keeps_the_decision_private() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let fields = json!({"title":{"type":"text","takes":"admin"}});
+    let mut spec = Spec::read(&fields, &Value::Null, None).unwrap();
+    spec.reads = Some("channels:read".into());
+    rig.studio.collections.ensure("shop", "private", spec, None, &rig.ada).await.unwrap();
+    let row = rig
+        .studio
+        .records
+        .add("shop", "private", data(json!({"title":"Door"})), &rig.ada, None)
+        .await
+        .unwrap();
+    asked(&rig, &helper(), &row.id, json!({"title":"Window"}), json!({})).await;
+    let watcher = asks(&rig).watch().await.unwrap();
+    let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+    rig.studio.records.remove(&row.id, &rig.ada, None).await.unwrap();
+    hear(&mut events, 1).await;
+    let event = &rig.events("record.ask.decided").await[0];
+    assert!(rig.journal.may_tell(&helper(), event));
+    assert!(!rig.journal.may_tell(&agent("other", &["records"]), event));
+    watcher.abort();
+}

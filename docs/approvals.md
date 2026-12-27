@@ -402,9 +402,12 @@ holds that the change is made once and the asker told once.
 becomes the actor of anything else: no blueprint runs as the approver,
 nothing is said as them, no turn is given.
 
-**Limits are worked out, not timed.** Twenty waiting, and seven days, are
-worked out where an ask is read or acted on, from when it was asked. No
-timer runs for them.
+**What still waits.** The factory follows record and board changes and closes waiting asks when their record changes or goes away.
+Giving a record back from the Trash leaves those asks closed. Only asks that still wait count towards twenty.
+
+One timer wakes when the next change or take reaches seven days. With none waiting there is no timer.
+At startup the factory closes asks that went stale or expired while it was away.
+Each decision ends the inbox request and tells the asker where they asked.
 
 **Whom to tell is not a channel's people.** A record belongs to no
 channel, and asking which channel an agent was in to decide who may change

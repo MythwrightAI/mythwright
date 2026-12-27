@@ -40,6 +40,7 @@ pub mod goes;
 pub mod printed;
 pub mod read;
 pub mod taken;
+mod waiting;
 
 use journal::Journal;
 use kernel::parts::{Cards, Done, Part, Pressing, Then, Told, Verdict};

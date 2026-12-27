@@ -35,12 +35,46 @@ async fn json(rig: &Rig, args: &[&str]) -> Value {
 
 #[tokio::test]
 async fn an_agent_asks_with_the_command_a_person_approves_it_and_the_agent_is_told_where_it_asked() {
+    let (rig, id) = waiting("asked").await;
+
+    // Approved, it is made as the agent, and the agent is told in the channel.
+    let before = crate::fleets::now(&rig);
+    let approved = rig.run(&["approve", &id]).await.ok();
+    assert!(
+        approved.contains(&format!("{id}  approved")) && approved.contains("\n  approved by Ada"),
+        "{approved}"
+    );
+    assert_eq!(json(&rig, &["record", "show", "shop-settings-1"]).await["data"]["note"], "loud");
+    event_after(&rig, before.clone(), "agent.turn.finished", |event| event.data["slot"] == "helper").await;
+    let talk = rig.run(&["read", "talk"]).await.ok();
+    assert!(talk.contains("@helper Ada approved your change of shop-settings-1, and it is made."), "{talk}");
+    // The line is written by what keeps histories, a moment after the change.
+    let approved_line =
+        |event: &kernel::Event| event.data["said"].as_str().is_some_and(|said| said.contains("approved by"));
+    event_after(&rig, before, "collection.history", approved_line).await;
+    let history = rig.run(&["board", "history", "shop-settings-1"]).await.ok();
+    assert!(history.contains("helper changed its note · approved by Ada"), "{history}");
+
+    // Asked again of what is so already, nothing is asked; and an ask that
+    // is decided is so however often it is pressed.
+    let again = rig.run(&["approve", &id]).await.ok();
+    assert!(again.contains(&format!("{id}  approved")), "{again}");
+    let refused = rig.run(&["decline", "ask_nothing", "--why", "no"]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("there is no ask `ask_nothing`"), "{}", refused.err);
+
+    // The help says it, under each of its words.
+    let help = rig.run(&["help", "approve"]).await.ok();
+    assert!(help.contains("`approve` makes the change in the one write"), "{help}");
+}
+
+async fn waiting(name: &str) -> (Rig, String) {
     let asks = format!(
         "cat >/dev/null; \"{BINARY}\" ask shop-settings-1 note=loud --why 'it is too quiet' >/dev/null \
            || echo It could not ask.; \
          echo Asked."
     );
-    let rig = rig_running("asked", asks).await;
+    let rig = rig_running(name, asks).await;
     rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
     let file = rig.dir.join("settings.bp");
     std::fs::write(&file, SETTINGS).unwrap();
@@ -78,33 +112,16 @@ async fn an_agent_asks_with_the_command_a_person_approves_it_and_the_agent_is_to
     let found = json(&rig, &["asked"]).await;
     let id = found["asked"][0]["ask"].as_str().unwrap().to_string();
 
-    // Approved, it is made as the agent, and the agent is told in the channel.
+    (rig, id)
+}
+
+#[tokio::test]
+async fn asked_shows_the_system_decision_after_an_edit() {
+    let (rig, id) = waiting("stale").await;
     let before = crate::fleets::now(&rig);
-    let approved = rig.run(&["approve", &id]).await.ok();
-    assert!(
-        approved.contains(&format!("{id}  approved")) && approved.contains("\n  approved by Ada"),
-        "{approved}"
-    );
-    assert_eq!(json(&rig, &["record", "show", "shop-settings-1"]).await["data"]["note"], "loud");
-    event_after(&rig, before.clone(), "agent.turn.finished", |event| event.data["slot"] == "helper").await;
-    let talk = rig.run(&["read", "talk"]).await.ok();
-    assert!(talk.contains("@helper Ada approved your change of shop-settings-1, and it is made."), "{talk}");
-    // The line is written by what keeps histories, a moment after the change.
-    let approved_line =
-        |event: &kernel::Event| event.data["said"].as_str().is_some_and(|said| said.contains("approved by"));
-    event_after(&rig, before, "collection.history", approved_line).await;
-    let history = rig.run(&["board", "history", "shop-settings-1"]).await.ok();
-    assert!(history.contains("helper changed its note · approved by Ada"), "{history}");
-
-    // Asked again of what is so already, nothing is asked; and an ask that
-    // is decided is so however often it is pressed.
-    let again = rig.run(&["approve", &id]).await.ok();
-    assert!(again.contains(&format!("{id}  approved")), "{again}");
-    let refused = rig.run(&["decline", "ask_nothing", "--why", "no"]).await;
-    assert_ne!(refused.code, 0);
-    assert!(refused.err.contains("there is no ask `ask_nothing`"), "{}", refused.err);
-
-    // The help says it, under each of its words.
-    let help = rig.run(&["help", "approve"]).await.ok();
-    assert!(help.contains("`approve` makes the change in the one write"), "{help}");
+    rig.run(&["record", "set", "shop-settings-1", "title=edited"]).await.ok();
+    event_after(&rig, before, "record.ask.decided", |event| event.data["ask"] == id).await;
+    let found = json(&rig, &["asked", &id]).await;
+    assert_eq!(found["status"], "stale", "{found}");
+    assert_eq!(found["decided"]["by"], "system", "{found}");
 }

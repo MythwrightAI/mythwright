@@ -211,6 +211,12 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          brought in (`agent.slot.created`), takes the agent's name and who brought it in, and hands on no event",
     ),
     (
+        "crates/told/src/waiting.rs",
+        "let mut heard = self.journal.follow_every(self.journal.now(), TOPICS);",
+        1,
+        "only a wake-up for pending approvals (card 1811). No event is handed on. A decision takes the table's read scope and the asker is told through the usual inbox or thread.",
+    ),
+    (
         "crates/api/src/granted.rs",
         "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
         1,

@@ -345,3 +345,26 @@ async fn an_ask_is_taken_back_by_a_key_of_its_askers_that_may_be_shown_it_and_on
     let (status, withdrawn) = rig.call(Method::POST, &withdraw, Some(&asks_it), None).await;
     assert_eq!((status, &withdrawn["status"]), (StatusCode::OK, &json!("withdrawn")), "{withdrawn}");
 }
+
+#[tokio::test]
+async fn a_record_edit_decides_a_waiting_ask_before_anyone_reads_it() {
+    let rig = Rig::new().await;
+    settings(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"helper","adapter":"builtin","project":"shop","template":"helper"}),
+    )
+    .await;
+    let token = token_of(&rig, "helper");
+    let (_, came) = asking(&rig, &token, json!({"record":"shop-settings-1","set":{"note":"loud"}})).await;
+    let id = came["ask"]["ask"].as_str().unwrap();
+    let before = rig.mark();
+    let (status, changed) =
+        asking(&rig, &rig.token, json!({"record":"shop-settings-1","set":{"title":"Window"}})).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let event = rig.event("record.ask.decided", |event| event.seq > before && event.data["ask"] == id).await;
+    assert_eq!(event.data["status"], "stale");
+    assert_eq!(event.data["by"], "system");
+    let (_, listed) = rig.call(Method::GET, "/api/asked", Some(&token), None).await;
+    assert_eq!(listed["asked"][0]["decided"]["by"], "system", "{listed}");
+}

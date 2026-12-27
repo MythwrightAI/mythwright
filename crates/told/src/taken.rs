@@ -191,10 +191,12 @@ impl Asks {
         let waiting =
             self.found("record = ?1 AND status = 'waiting' AND kind = 'take'", record.clone()).await?;
         let asker = by.actor();
-        if let Some(same) = waiting
-            .into_iter()
-            .find(|one| one.project == project && one.asker().actor() == asker && one.cells == kept)
-        {
+        if let Some(same) = waiting.into_iter().find(|one| {
+            one.project == project
+                && one.asker().actor() == asker
+                && one.cells == kept
+                && self.journal.now_ms() - one.at < approvals::LASTS_MS
+        }) {
             return Ok(same);
         }
         let mut named = Vec::new();
@@ -294,11 +296,11 @@ impl Asks {
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
     /// The version the blueprint `ask` takes finds in its project now: nothing, where none.
-    fn finds(&self, ask: &Ask) -> String {
+    pub(crate) fn finds(&self, ask: &Ask) -> String {
         let name = Taking::read(&ask.cells).behaviour;
         let found =
             self.engine.as_ref().map(|engine| engine.behaviour_found(Some(&ask.project), &name, None));
@@ -342,7 +344,13 @@ impl Asks {
     /// it: one write, so that two who decide at once have one decision.
     /// Approved, it owes the take, which is made next; anything else owes
     /// telling whoever asked.
-    async fn close_take(&self, ask: &Ask, status: Status, decided: Value, source: Source) -> Result<Ask> {
+    pub(crate) async fn close_take(
+        &self,
+        ask: &Ask,
+        status: Status,
+        decided: Value,
+        source: Source,
+    ) -> Result<Ask> {
         let taking = Taking::read(&ask.cells);
         let mut data = about(ask, &taking);
         data["status"] = json!(status.as_str());
@@ -352,7 +360,7 @@ impl Asks {
         }
         let owes = if status == Status::Approved { "take" } else { "decided" };
         let id = ask.id.clone();
-        self.journal
+        let (changed, _) = self.journal
             .records_of(Some(&ask.project))
             .write(move |writing| {
                 let changed = writing.transaction().execute(
@@ -362,10 +370,13 @@ impl Asks {
                 if changed > 0 {
                     writing.say("blueprint.take.decided", source, data)?;
                 }
-                Ok(())
+                Ok(changed)
             })
             .await?;
         let ask = self.one(&ask.id).await?;
+        if changed == 0 {
+            return Ok(ask);
+        }
         if ask.status() == Status::Approved {
             return self.make_take(&ask).await;
         }
