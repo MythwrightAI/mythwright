@@ -81,7 +81,8 @@ pub(crate) struct Inner {
     pub(crate) live: Mutex<HashMap<String, Arc<Live>>>,
     /// The project of instances no longer in hand ([`crate::whose`]).
     pub(crate) whose: Mutex<HashMap<String, Option<String>>>,
-    /// The instances whose applier was found no longer to open their project, each said once (`instance.unopened`).
+    /// The instances whose applier was found no longer to open their project, each said once (`instance.unopened`) until
+    /// they open it again.
     pub(crate) unopened: Mutex<std::collections::HashSet<String>>,
     /// Whether a step that is passed over is kept as an event ([`crate::owed`]).
     pub owed: Arc<crate::owed::Owed>,

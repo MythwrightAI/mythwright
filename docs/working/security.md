@@ -553,7 +553,9 @@ gives nothing in a project not opened.
   whatever scope it names. What was said meanwhile is not heard later.
   Where that is the process's own project it would go quiet with no step to
   fail, so the first event it is kept from says so once, as the first step
-  does (`instance.unopened`).
+  does (`instance.unopened`). A step or an event that finds the project open
+  again forgets it, so losing it another time is said another time. One given
+  back and lost with nothing heard or stepped between is not.
 - A project named in `params.project` must also be open to the applier.
   Initial setup adds only the newly created project to the caller's reach.
   Comparison names are shared across the factory. A name already taken

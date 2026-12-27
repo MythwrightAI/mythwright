@@ -159,6 +159,31 @@ async fn a_recorded_holder_taken_off_the_project_begins_nothing_for_what_is_said
     }
 }
 
+/// Said again each time it goes quiet: once its applier opens the project
+/// again, that it was quiet is forgotten, by what it hears or by a step.
+#[tokio::test]
+async fn a_process_that_goes_quiet_a_second_time_says_so_a_second_time() {
+    let (rig, id, current) = begun("test/holding").await;
+    let quiet = async |mark: u64| {
+        for _ in 0..2 {
+            say(&rig, "memory.holding.calls", json!({ "project": "a" })).await;
+        }
+        rig.event("instance.unopened", |event| event.seq > mark && event.data["instance"] == id.as_str())
+            .await;
+    };
+    // What it is told of names its project, and then nothing of it.
+    for data in [json!({ "project": "a", "count": 1 }), json!({ "count": 2 })] {
+        *current.lock().unwrap() = Opens::nothing();
+        quiet(rig.mark()).await;
+        *current.lock().unwrap() = Opens::project("a");
+        let run = told(&rig, &id, "starts", data).await;
+        assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    }
+    *current.lock().unwrap() = Opens::nothing();
+    quiet(rig.mark()).await;
+    assert_eq!(rig.events("instance.unopened").await.len(), 3, "once each time");
+}
+
 /// One that attaches another, stopped as it was written down and before
 /// what it attaches was, recorded without its project and started again
 /// where its applier opens `now`.

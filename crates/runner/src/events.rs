@@ -89,7 +89,7 @@ pub fn events() -> Vec<EventSpec> {
             "instance.unopened",
             "An instance's applier no longer opens its project (decision 0012): it hears nothing more of it, and its \
              steps act there as somebody who does not, until they open it again or it is applied again as somebody who \
-             does. Said once, as the first step or event finds it so. Heard by whoever manages the factory.",
+             does. Said once each time, as the first step or event finds it so. Heard by whoever manages the factory.",
         )
         .field("instance", String, "the instance")
         .field("project", String, "its project")
@@ -273,6 +273,7 @@ impl crate::Engine {
         // handler that hears the whole factory would otherwise carry what
         // is said in a project they were taken off into one they open.
         let now = self.recorded_now(who);
+        self.hears_again(&now, process);
         if !self.told(&now, event).await {
             self.say_unheard(&now, process, event).await;
             return false;

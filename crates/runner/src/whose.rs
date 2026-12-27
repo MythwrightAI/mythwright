@@ -74,7 +74,7 @@ impl Engine {
     }
 
     /// Each step uses the applier's current membership. Losing the
-    /// process's own project is said once ([`Engine::say_unopened`]).
+    /// process's own project is said once each time ([`Engine::say_unopened`]).
     pub(crate) fn acting_now(
         &self,
         principal: &Principal,
@@ -82,10 +82,28 @@ impl Engine {
         project: Option<&str>,
     ) -> Principal {
         let now = self.recorded_now(principal);
-        if let Some(project) = project.filter(|project| !project.is_empty() && !now.opens(project)) {
-            self.say_unopened(&now, process, project);
+        if let Some(project) = project.filter(|project| !project.is_empty()) {
+            match now.opens(project) {
+                true => self.heard_again(process),
+                false => self.say_unopened(&now, process, project),
+            }
         }
         now
+    }
+
+    /// Forgets that `process` was said to have gone quiet: whoever applied it opens its project, so losing it another
+    /// time is said another time.
+    fn heard_again(&self, process: &str) {
+        self.inner.unopened.lock().expect("engine lock").remove(process);
+    }
+
+    /// The same, as `process` is asked whether it hears something: one that does nothing but listen has no step that
+    /// would find its project opened again.
+    pub(crate) fn hears_again(&self, now: &Principal, process: &str) {
+        let quiet = self.inner.unopened.lock().expect("engine lock").contains(process);
+        if quiet && matches!(self.whose_now(process), Some(Some(project)) if now.opens(&project)) {
+            self.heard_again(process);
+        }
     }
 
     /// Says once that whoever applied `process` no longer opens its own
