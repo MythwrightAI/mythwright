@@ -23,6 +23,7 @@ mod keys;
 mod leaving;
 mod moved;
 mod outlives;
+mod path;
 mod picked;
 mod placed;
 #[path = "../../../runs/tests/suite/plan.rs"]

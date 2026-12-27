@@ -2,7 +2,7 @@
 //! Stages tab says it (`now` of `GET /api/board/items/{id}/path`): each
 //! agent's turn on it that is not over, waiting in that agent's queue
 //! (with how many of the agent's turns are ahead of it) or in hand (since
-//! when, and the last thing it reported); and whoever it is given to, with
+//! when, and the last thing it reported); and whoever still holds it, with
 //! the last thing they said on it, which is all there is to say of
 //! somebody outside the factory's turns (an agent the factory does not
 //! start, or a person).
@@ -36,6 +36,26 @@ const AT_ONCE: usize = 2000;
 /// with them, by what its file is called (`journal::Logs::let_go_before`).
 pub fn log_of(turn: &str) -> String {
     format!("turn.{turn}")
+}
+
+/// Leaving Doing ends possession even though the assignment stays for
+/// a send-back. A return to Doing or a new assignment puts it in hand again.
+fn handed_back(lines: &[Line]) -> bool {
+    for line in lines.iter().rev() {
+        match line.topic.as_str() {
+            "board.item.moved" if line.data["to"] == "doing" => return false,
+            "board.item.moved" if line.data["from"] == "doing" => return true,
+            "board.item.updated"
+                if line.data["changed"]
+                    .as_array()
+                    .is_some_and(|fields| fields.iter().any(|f| f == "assignee")) =>
+            {
+                return false;
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// The last thing said on a card by `actor` at or after `since`, from its
@@ -118,7 +138,7 @@ impl Agents {
 
     /// What is being done with the card `card` now: its turns not over,
     /// of `turns` (the card's, as `by` is shown them), in hand first, and
-    /// whoever it is given to (`assignee`, an actor), each with the last
+    /// whoever still holds it (`assignee`, an actor), each with the last
     /// thing they reported or said on it, read from `lines`, its history.
     pub(crate) async fn now_on(
         &self,
@@ -146,7 +166,7 @@ impl Agents {
             }));
         }
         going.sort_by_key(|one| one["waiting"].as_bool());
-        let holder = match assignee.is_empty() {
+        let holder = match assignee.is_empty() || handed_back(lines) {
             true => Value::Null,
             false => {
                 let source = kernel::Source::actor(assignee.to_string());
