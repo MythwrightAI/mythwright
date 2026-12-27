@@ -488,3 +488,38 @@ async fn work_is_on_when_back_on_is_heard() {
 async fn work_still_turned_down_is_quiet_when_back_on_is_heard() {
     read_once_when_back_on("quiet").await;
 }
+
+#[tokio::test]
+async fn a_failed_start_tells_the_person_and_work_is_stopped_until_the_next_press() {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
+    let stop = json!({ "to": "stopped", "how": "terminate", "wait": true });
+    let start = json!({ "to": "on" });
+    let work = "/api/work?project=shop";
+    let (status, now) = press(&rig, &rig.token, stop.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{now}");
+    rig.event("project.held", |event| event.data["project"] == "shop").await;
+    let held = rig.read(work).await;
+    assert_eq!(held["state"], "stopped");
+
+    let shop = rig.node().app.journal.of_project("shop").unwrap();
+    shop.db().call(|db| db.execute_batch("CREATE TEMP TABLE instances (id TEXT)")).await.unwrap();
+    let (status, answer) = press(&rig, &rig.token, start.clone()).await;
+    assert!(status.is_server_error(), "{answer}");
+    let failed = rig.event("project.start_failed", |event| event.data["project"] == "shop").await;
+    assert_eq!(rig.read(work).await, held);
+    let why = answer["error"]["message"].as_str().unwrap();
+    assert!(why.contains("no such column") && why.contains("press Start again"), "{why}");
+    assert_eq!(failed.data["error"], why);
+    shop.db().call(|db| db.execute_batch("DROP TABLE temp.instances")).await.unwrap();
+
+    let (status, now) = press(&rig, &rig.token, stop).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopped")), "{now}");
+    let (status, now) = press(&rig, &rig.token, start).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    rig.event("project.back_on", |event| event.data["project"] == "shop").await;
+    assert_eq!(rig.read(work).await["state"], "on");
+}

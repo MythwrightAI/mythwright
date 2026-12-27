@@ -27,7 +27,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use kernel::{BoxFut, Error, Result, Source};
 use runs::StepStatus;
@@ -129,6 +129,9 @@ pub const AROUND: std::time::Duration = std::time::Duration::from_secs(10);
 #[derive(Default)]
 pub(crate) struct Holding {
     held: Mutex<Option<Hold>>,
+    /// Shared with whoever pressed Start before its blueprint runs. The
+    /// answer survives replacement of the conductor and an immediate retry.
+    start: Mutex<Arc<OnceLock<Result<()>>>>,
     /// Nothing new is begun: what is asked at each step and each handler's run.
     nothing_new: AtomicBool,
     /// The steps waited for before it is halted, each by a number of its own, with what it is called and which it is.
@@ -356,24 +359,49 @@ impl Engine {
         }
     }
 
+    /// Listen before asking a blueprint to start the project. A quick failure
+    /// can have restored the hold before the press sees it change at all.
+    pub async fn next_start(&self, project: &str) -> Option<impl Fn() -> Option<Result<()>> + use<>> {
+        let _turn = self.inner.set.turns.lock().await;
+        self.hold_of(project).filter(|hold| hold.stands != Stands::GoingOn)?;
+        let one = self.inner.set.of(project)?;
+        let answer = one.inner.holding.start.lock().expect("holding lock").clone();
+        Some(move || answer.get().cloned())
+    }
+
     /// Has `project`'s work go on from where it was ended, for whoever pressed, as an actor and by name. Whether it was
     /// held or being stopped. Being stopped, nothing more is cut: what may not be cut is waited for, and the conductor is
     /// started again on what it left. Once begun it is done though whoever asked goes away.
     pub async fn start_again(&self, project: &str, by: (&str, &str)) -> Result<bool> {
-        let going = {
+        let (was, going, reply) = {
             let _turn = self.inner.set.turns.lock().await;
-            self.going_on(project, by).await?
+            let Some(one) = self.inner.set.of(project) else { return Ok(false) };
+            let Some(was) = self.hold_of(project).filter(|hold| hold.stands != Stands::GoingOn) else {
+                return Ok(false);
+            };
+            let reply = std::mem::take(&mut *one.inner.holding.start.lock().expect("holding lock"));
+            match one.going_on(&was, by).await {
+                Ok(going) => (was, going, reply),
+                Err(error) => {
+                    let _ = reply.set(Err(error.clone()));
+                    self.inner.set.told.notify_waiters();
+                    return Err(error);
+                }
+            }
         };
-        if !going {
-            return Ok(false);
-        }
         let (done, answer) = tokio::sync::oneshot::channel();
         let (front, project) = (self.front(), project.to_string());
         self.front().spawn(async move {
             front.finished_of(&project).await;
             let started = {
                 let _turn = front.inner.set.turns.lock().await;
-                front.started_again(&project).await
+                let result = match front.started_again(&project).await {
+                    Ok(_) => Ok(()),
+                    Err(error) => Err(front.start_failed(&project, was, going, error).await),
+                };
+                let _ = reply.set(result.clone());
+                front.inner.set.told.notify_waiters();
+                result
             };
             let ok = started.is_ok();
             let _ = done.send(started.map(|_| true));
@@ -614,20 +642,58 @@ impl Engine {
         one.keep_hold(&hold, "project.held", json!({ "until": hold.until, "ended": ended })).await
     }
 
-    /// Writes that `project`'s work goes on, for `by`, as an actor and by name: whether it was held or being stopped.
-    async fn going_on(&self, project: &str, by: (&str, &str)) -> Result<bool> {
-        let Some(one) = self.inner.set.of(project) else { return Ok(false) };
-        let Some(was) = self.hold_of(project).filter(|hold| hold.stands != Stands::GoingOn) else {
-            return Ok(false);
-        };
+    /// Writes that this project's work goes on, for `by`, as an actor and by name.
+    async fn going_on(&self, was: &Hold, by: (&str, &str)) -> Result<Hold> {
         let (since, cut) = (was.since, was.stands == Stands::Held);
-        let hold =
-            Hold { stands: Stands::GoingOn, by: by.0.into(), by_name: by.1.into(), until: None, ..was };
+        let hold = Hold {
+            stands: Stands::GoingOn,
+            by: by.0.into(),
+            by_name: by.1.into(),
+            until: None,
+            ..was.clone()
+        };
         let now = self.journal().now_ms();
         let data = json!({ "held_ms": now - since, "cut": cut });
-        let spans = one.spans_with(since, now).await;
-        one.keep_hold_with(&hold, "project.going_on", data, Some(spans)).await?;
-        Ok(true)
+        let spans = self.spans_with(since, now).await;
+        self.keep_hold_with(&hold, "project.going_on", data, Some(spans)).await?;
+        Ok(hold)
+    }
+
+    async fn start_failed(&self, project: &str, mut was: Hold, going: Hold, error: Error) -> Error {
+        let mut why = Error::unavailable(format!(
+            "Could not start `{project}`: {}. Please press Start again.",
+            error.message
+        ));
+        let Some(one) = self.inner.set.of(project) else { return why };
+        // A start during a stop interrupted it before the work beside
+        // the conductor had been ended. Finish that stop as well.
+        if was.stands == Stands::Holding {
+            for beside in self.beside_work() {
+                beside.ended(project.to_string()).await;
+            }
+            was.stands = Stands::Held;
+        }
+        // The row belongs to whoever stopped it, the event to whoever tried to start it.
+        let data =
+            json!({ "project": project, "by": going.by, "by_name": going.by_name, "error": why.message });
+        let (held, restored) = (one.clone(), was.clone());
+        let written = one
+            .inner
+            .own
+            .write(move |writing| {
+                writing.keep(KEPT.0, KEPT.1, &json!(restored))?;
+                writing.once_kept(move || held.take_hold(Some(restored)));
+                writing.say("project.start_failed", Source::actor(going.by), data)
+            })
+            .await;
+        if let Err(write) = written {
+            one.take_hold(Some(was));
+            why.message.push_str(&format!(
+                " The stop could not be saved ({}). Restarting the daemon will resume the project.",
+                write.message
+            ));
+        }
+        why
     }
 
     /// Starts the conductor of `project`, whose work goes on, on what it left, as a start of the daemon would: halted
