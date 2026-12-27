@@ -38,11 +38,11 @@ impl Placed {
     fn whose(&self) -> Whose {
         match (&self.project, &self.workspace) {
             (Some(project), _) => Whose::Project(project.clone()),
-            (None, Some(workspace)) if !self.conversation => {
-                Whose::Place(Place::Workspace(workspace.clone()))
-            }
-            // A factory nobody owns yet has no workspace, and its channels are there for anybody.
-            _ => Whose::Factory,
+            (None, _) if self.conversation => Whose::Factory,
+            (None, Some(workspace)) => Whose::Place(Place::Workspace(workspace.clone())),
+            // Of neither, as before a factory has an owner and so a workspace: nobody was let in to it, so it is there
+            // for whoever opens everything, until it is given its place (`Workspaces::settle`).
+            (None, None) => Whose::Unknown,
         }
     }
 }

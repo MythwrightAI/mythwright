@@ -125,7 +125,7 @@ async fn every_closing_is_effective_as_soon_as_its_event_is_heard() {
 async fn only_the_owner_of_a_previously_readable_line_is_told_it_closed() {
     let (rig, nell, id) = followed().await;
     let channels = &rig.studio.channels;
-    let private = channels.create_kept("Quiet", None, "", &ada()).await.unwrap();
+    let private = channels.create_kept("Quiet", Some("shop"), "", &ada()).await.unwrap();
     let message = channels.post(&private.id, &ada(), "secret", None).await.unwrap();
     // Keep a mention even when the normal delivery check would skip it.
     let mention = talk::inbox::Tell::named(&nell.actor(), &message.id, &private.id, &ada().actor());

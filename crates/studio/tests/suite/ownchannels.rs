@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use kernel::{Principal, following::Often};
+use kernel::{Opens, Principal, following::Often};
 use studio::Belongs;
 use studio::membered::Reach;
 use talk::following::{Follow, May, Pended, Setting, Told};
@@ -285,4 +285,22 @@ async fn an_invitation_to_a_place_somebody_does_not_open_waits_unseen_until_they
             _ => studio.identity.unname_member("shop", &nell.actor(), &ada()).await.unwrap(),
         }
     }
+}
+
+#[tokio::test]
+async fn a_channel_of_no_project_and_no_workspace_is_read_by_whoever_opens_everything_until_it_is_placed() {
+    let rig = Rig::new().await;
+    let channels = &rig.studio.channels;
+    let loose = channels.create("loose", None, "", &ada()).await.unwrap().id;
+    let nell = |opens: Opens| Principal { id: "nell".into(), name: "Nell".into(), opens, ..ada() };
+    let out = nell(Opens::nothing());
+    assert!(channels.may_read(&loose, &out).await.is_err());
+    assert_eq!(channels.readable(&out).await.unwrap().len(), 0);
+    assert!(channels.kept_from(Some(&out)).await.unwrap().contains(&loose));
+    assert!(channels.may_read(&loose, &ada()).await.is_ok());
+    // As its factory's owner registers, it is a workspace's own, and its members read it.
+    let home = rig.studio.workspaces.settle(Some("Ada")).await.unwrap().made.unwrap();
+    assert!(channels.may_read(&loose, &out).await.is_err());
+    let within = nell(Opens::Only { projects: Default::default(), workspaces: [home].into() });
+    assert!(channels.may_read(&loose, &within).await.is_ok());
 }

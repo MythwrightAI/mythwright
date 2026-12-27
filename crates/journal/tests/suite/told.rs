@@ -276,6 +276,22 @@ async fn where_a_channel_is_placed_is_known_before_anybody_is_told_of_what_was_s
 }
 
 #[tokio::test]
+async fn a_channel_of_no_project_and_no_workspace_is_there_for_whoever_opens_everything_until_it_is_placed() {
+    let journal = memory().await;
+    let created = json!({ "channel": "ch_1", "name": "one" });
+    journal.emit_here("channel.created", Source::default(), created.clone()).await.unwrap();
+    for event in [said("channel.message", json!({ "channel": "ch_1" })), said("channel.created", created)] {
+        assert!(!journal.may_tell(&of_lab(), &event), "{}: nobody let her in to it", event.topic);
+        assert!(journal.may_tell(&who("ada", &[]), &event), "{}", event.topic);
+    }
+    assert_eq!(journal.opens_channel(&of_lab().opens, "ch_1"), None);
+    let placed = json!({ "channel": "ch_1", "name": "one", "workspace": "lab" });
+    journal.emit_here("channel.placed", Source::default(), placed).await.unwrap();
+    assert!(journal.may_tell(&of_lab(), &said("channel.message", json!({ "channel": "ch_1" }))));
+    assert_eq!(journal.opens_channel(&of_lab().opens, "ch_1"), Some(true));
+}
+
+#[tokio::test]
 async fn a_conversation_is_its_peoples_wherever_it_is_listed_until_it_is_opened_as_a_channel() {
     let journal = memory().await;
     journal.members_with(Arc::new(|of, actor, _| of == "ch_1" && actor == "user:grace"));

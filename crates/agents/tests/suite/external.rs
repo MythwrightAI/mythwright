@@ -602,12 +602,13 @@ async fn an_external_agent_gives_its_own_credential_up_and_nobody_else_does_that
 async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_and_a_started_one_as_it_was() {
     let mut rig = Rig::holding(crate::kept::walls()).await;
     joined(&rig).await;
+    crate::kept::in_a_workspace(&rig).await;
     let mira = crate::kept::person("mira");
     let kept = rig.studio.channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     let other = rig.studio.channels.create_kept("Hiring", None, "", &mira).await.unwrap();
     let channels = rig.studio.channels.clone();
-    let walls = rig.agents.slot("walls").await.unwrap().principal();
-    let helper = rig.agents.slot("helper").await.unwrap().principal();
+    let walls = crate::kept::acting(&rig, "walls").await;
+    let helper = crate::kept::acting(&rig, "helper").await;
 
     // Brought in by either way an agent is, with no wall and no home
     // asked of it: nothing is started that either could hold.
@@ -643,7 +644,7 @@ async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_an
     let again = SlotSpec { name: "walls".into(), adapter: Some("fake".into()), ..SlotSpec::default() };
     rig.agents.ensure(again, &ada()).await.unwrap();
     rig.agents.bring_in(&kept.id, "walls", &mira).await.unwrap();
-    let started = rig.agents.slot("walls").await.unwrap().principal();
+    let started = crate::kept::acting(&rig, "walls").await;
     assert!(channels.may_read(&kept.id, &started).await.is_err());
 }
 

@@ -264,14 +264,16 @@ impl Channel {
 }
 
 /// Whether `channel` is there for `by` by the workspace it is the own of, where `own` says which
-/// (`Channels::own_opened`).
+/// (`Channels::own_opened`). One of no project and no workspace is there for whoever opens everything, as what is said
+/// of it is told (`journal::Placed`).
 fn own_there(channel: &Channel, by: &Principal, own: Option<&HashMap<String, String>>) -> bool {
     if by.opens.every() || channel.conversation {
         return true;
     }
-    match own.and_then(|own| own.get(&channel.id)) {
+    let Some(own) = own else { return true };
+    match own.get(&channel.id) {
         Some(workspace) => by.opens.workspace_opened(workspace),
-        None => true,
+        None => channel.project.is_some(),
     }
 }
 
