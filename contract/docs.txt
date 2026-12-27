@@ -652,6 +652,7 @@ page events/pipeline.due.md
 page events/poll.failed.md
 page events/pool.freed.md
 page events/pool.refused.md
+page events/pool.released.md
 page events/process.adopted.md
 page events/process.let_be.md
 page events/process.owing.md

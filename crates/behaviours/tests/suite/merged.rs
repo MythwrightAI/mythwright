@@ -76,7 +76,7 @@ fn a_merge_with_tests_after_it_holds_the_projects_place_to_merge_from_before_it_
     let answer = asked(&MergeEach::default(), &view(vec![row()]));
     assert_eq!(decided(&answer), ["row record.list", "merging instance.start"], "{answer}");
     let stands = &answer["do"][1]["with"];
-    assert_eq!(stands["blueprint"], "std/pool@10");
+    assert_eq!(stands["blueprint"], "std/pool@11");
     assert_eq!(stands["key"], "merging");
     assert_eq!(stands["params"], json!({ "name": "shop:merging", "project": "shop", "limit": 1 }));
     let stood = ended("merging", "instance.start", json!({ "instance": "in_pool1" }));

@@ -111,3 +111,21 @@ fn no_empty_refusal_list_is_kept_for_a_name_still_held_or_waiting() {
     let (kept, freed) = refusals(before, None, &["key:x".into()], &["key:y".into()]);
     assert!(kept.is_empty() && freed.is_empty());
 }
+
+#[test]
+fn a_withdrawal_only_removes_the_owners_request_and_rejoining_goes_to_the_tail() {
+    use work::pool::{Order, turn};
+    let held = vec!["key:a".to_owned()];
+    let waiting = vec!["key:a".to_owned(), "key:b".to_owned()];
+    let cancel = Came::Withdrew("key:a");
+    assert_eq!(heeded(cancel, Some("other"), Some("owner"), false), Came::Nothing);
+    assert!(nobodys(cancel, None, &held, &waiting));
+    let (held, waiting, given) = turn(held, waiting, cancel, 1, true, Order::First);
+    assert_eq!(held, ["key:a"]);
+    assert_eq!(waiting, ["key:b"]);
+    assert!(given.is_empty());
+    let (held, waiting, _) = turn(held, waiting, Came::Asked("key:a"), 1, true, Order::First);
+    let (_, waiting, given) = turn(held, waiting, Came::GaveBack("key:a"), 1, true, Order::First);
+    assert_eq!(given, ["key:b"]);
+    assert_eq!(waiting, ["key:a"]);
+}

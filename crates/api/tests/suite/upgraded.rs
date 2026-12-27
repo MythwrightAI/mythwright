@@ -178,14 +178,14 @@ async fn a_factory_the_program_from_before_left_with_work_in_hand_carries_what_i
         ("std/docs@3", 1),
         ("std/fleet@40", 1),
         ("std/lane-round@18", 2),
-        ("std/pool@10", 2),
+        ("std/pool@11", 2),
         ("std/review@14", 1),
         ("std/reviewing@22", 1),
         ("std/role@7", 3),
         ("std/told@8", 1),
         ("std/turn@11", 2),
         ("std/work@13", 2),
-        ("std/working@24", 1),
+        ("std/working@25", 1),
     ]
     .into_iter()
     .map(|(name, count)| (name.to_string(), count))

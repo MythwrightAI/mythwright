@@ -99,7 +99,7 @@ async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
 async fn pool_of(rig: &Rig, name: &str) -> (Vec<String>, Vec<String>) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut state = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let one =
             rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == name {
@@ -372,7 +372,7 @@ async fn a_card_asked_for_again_while_it_is_in_hand_is_not_told_that_it_waits_it
     // asked for the name may ask for it again (card 1645).
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@24")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@25")
     {
         let one_id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/processes/{one_id}")).await["instance"]["params"]["row"]["column"]
@@ -532,7 +532,7 @@ async fn a_stage_that_reviews_its_cards_by_priority_begins_the_review_of_the_hig
 /// The limit and the order of the pool of the stage that works, as it was applied.
 async fn pool_told(rig: &Rig) -> (Value, Value) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let one =
             rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == POOL {
@@ -577,4 +577,174 @@ async fn a_stage_held_to_one_card_at_a_time_takes_one_with_two_agents_and_never_
         let_go(&gate_of(&gate, id)).await;
         moved(&rig, id, "review", now).await;
     }
+}
+
+async fn paused_queue() -> (Rig, PathBuf) {
+    let (rig, gate) = rig().await;
+    shop(&rig, json!({})).await;
+    rig.send("/api/emit/pool.pause", json!({"pool":POOL,"why":"waiting for the next shift"})).await;
+    rig.event("pool.paused", |_| true).await;
+    (rig, gate)
+}
+
+async fn queue(rig: &Rig, id: &str) {
+    let mark = rig.mark();
+    move_card(rig, id, "ready", None).await;
+    let who = id.to_owned();
+    rig.event("pool.waiting", move |e| e.seq > mark && e.data["about"] == who).await;
+}
+
+async fn depend(rig: &Rig, id: &str, on: &str) {
+    let fields = json!({"fields":{"after":[on]}});
+    let (status, answer) = rig
+        .call(reqwest::Method::PATCH, &format!("/api/board/items/{id}"), Some(&rig.token), Some(fields))
+        .await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+}
+
+async fn waiting_on(rig: &Rig, id: &str, on: &str) {
+    let what = format!("after {on}, not done yet");
+    let who = id.to_owned();
+    rig.event("card.waiting", move |e| e.data["card"] == who && e.data["what"] == what).await;
+}
+
+async fn resume_queue(rig: &Rig) {
+    rig.send("/api/emit/pool.resume", json!({"pool":POOL})).await;
+}
+
+#[tokio::test]
+async fn queued_dependencies_set_before_and_after_asking_only_start_as_each_predecessor_finishes() {
+    let (rig, gate) = paused_queue().await;
+    let free = add(&rig, "Lay the floor").await;
+    let later = add(&rig, "Put up shelves").await;
+    let last = crate::fleets::add(&rig, "Fill shelves", &[&later]).await;
+    queue(&rig, &later).await;
+    move_card(&rig, &last, "ready", None).await;
+    waiting_on(&rig, &last, &later).await;
+    depend(&rig, &later, &free).await;
+    queue(&rig, &free).await;
+    resume_queue(&rig).await;
+    for (nth, id) in [&free, &later, &last].into_iter().enumerate() {
+        moved(&rig, id, "doing", 0).await;
+        let_go(&gate).await;
+        moved(&rig, id, "review", 0).await;
+        assert_eq!(turns(&rig).await, nth + 1);
+        move_card(&rig, id, "done", None).await;
+    }
+    pool_is_empty(&rig).await;
+}
+
+#[tokio::test]
+async fn queued_six_and_twenty_both_give_way_to_seven() {
+    let (rig, gate) = paused_queue().await;
+    let six = add(&rig, "Six").await;
+    let twenty = add(&rig, "Twenty").await;
+    let nineteen = add(&rig, "Nineteen").await;
+    let seven = add(&rig, "Seven").await;
+    queue(&rig, &six).await;
+    queue(&rig, &twenty).await;
+    depend(&rig, &six, &twenty).await;
+    depend(&rig, &twenty, &nineteen).await;
+    queue(&rig, &seven).await;
+    resume_queue(&rig).await;
+    moved(&rig, &seven, "doing", 0).await;
+    waiting_on(&rig, &six, &twenty).await;
+    waiting_on(&rig, &twenty, &nineteen).await;
+    let_go(&gate).await;
+    moved(&rig, &seven, "review", 0).await;
+    pool_is_empty(&rig).await;
+    assert_eq!(turns(&rig).await, 1);
+}
+
+#[tokio::test]
+async fn queued_cards_come_back_at_the_tail() {
+    let (rig, gate) = paused_queue().await;
+    let first = add(&rig, "First").await;
+    let second = add(&rig, "Second").await;
+    queue(&rig, &first).await;
+    move_card(&rig, &first, "draft", None).await;
+    queue(&rig, &second).await;
+    queue(&rig, &first).await;
+    assert_eq!(pool(&rig).await.1, [named(&second), named(&first)]);
+    resume_queue(&rig).await;
+    for id in [&second, &first] {
+        moved(&rig, id, "doing", 0).await;
+        let_go(&gate).await;
+        moved(&rig, id, "review", 0).await;
+    }
+}
+
+/// Leave the queue intact and restore dependencies from an older board.
+/// A normal write checks for cycles and a silent put preserves both sides
+/// of the relation, so write the pair while the daemon is stopped.
+async fn restart_with_dependencies(rig: &mut Rig, pairs: &[(&str, &str)]) {
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    {
+        let db = rusqlite::Connection::open(file).unwrap();
+        let after = "UPDATE records SET data = json_set(data, '$.after', json(?2)) WHERE id = ?1";
+        let blocking = "UPDATE records SET data = json_set(data, '$.blocking', json(?2)) WHERE id = ?1";
+        for &(id, on) in pairs {
+            assert_eq!(db.execute(after, [id, &json!([on]).to_string()]).unwrap(), 1);
+            assert_eq!(db.execute(blocking, [on, &json!([id]).to_string()]).unwrap(), 1);
+        }
+    }
+    rig.start().await;
+    for &(id, on) in pairs {
+        assert_eq!(card(rig, id).await["more"]["after"], json!([on]), "{id}");
+        assert_eq!(card(rig, on).await["more"]["blocking"], json!([id]), "{on}");
+    }
+}
+
+#[tokio::test]
+async fn queued_cards_in_a_cycle_hold_no_place_and_both_say_why() {
+    let (mut rig, _gate) = paused_queue().await;
+    let a = add(&rig, "First").await;
+    let b = add(&rig, "Second").await;
+    queue(&rig, &a).await;
+    queue(&rig, &b).await;
+    restart_with_dependencies(&mut rig, &[(&a, &b), (&b, &a)]).await;
+    resume_queue(&rig).await;
+    waiting_on(&rig, &a, &b).await;
+    waiting_on(&rig, &b, &a).await;
+    pool_is_empty(&rig).await;
+    assert_eq!(turns(&rig).await, 0);
+    // An empty pool alone could mean neither card was ever offered a place.
+    let events = rig
+        .said(journal::EventQuery { topics: "pool.granted,pool.released".into(), ..Default::default() })
+        .await;
+    for id in [a, b] {
+        let places: Vec<_> = events
+            .iter()
+            .filter(|e| e.data["pool"] == POOL && e.data["as"] == id)
+            .map(|e| e.topic.as_str())
+            .collect();
+        assert_eq!(places, ["pool.granted", "pool.released"], "{id}");
+    }
+}
+
+#[tokio::test]
+async fn queued_grant_recovered_before_refusal_passes_the_place_to_the_free_card() {
+    let (mut rig, gate) = paused_queue().await;
+    let first = add(&rig, "First").await;
+    let second = add(&rig, "Second").await;
+    queue(&rig, &first).await;
+    queue(&rig, &second).await;
+    // Stop after the pool grants the first request, before the stage
+    // can read the card. Only the recovered handler will see its wait.
+    let journal = rig.node().app.journal.clone();
+    let who = first.clone();
+    journal.shut_after(move |e| e.topic == "pool.granted" && e.data["as"] == who);
+    tokio::select! {
+        _ = resume_queue(&rig) => {}
+        () = journal.shut() => {}
+    }
+    rig.shut("after granting the stale request").await;
+    restart_with_dependencies(&mut rig, &[(&first, &second)]).await;
+    moved(&rig, &second, "doing", 0).await;
+    waiting_on(&rig, &first, &second).await;
+    let_go(&gate).await;
+    moved(&rig, &second, "review", 0).await;
+    pool_is_empty(&rig).await;
+    assert_eq!(turns(&rig).await, 1);
 }

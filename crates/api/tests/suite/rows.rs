@@ -104,7 +104,7 @@ async fn said_what_it_waits_for(rig: &Rig, id: &str, after: u64) {
 pub(crate) async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut found = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let one =
             rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == "shop/ready" {
@@ -240,7 +240,7 @@ async fn cards_that_wait_their_turn_are_rows_that_say_so_and_only_the_one_in_han
     let_go(&at, &first).await;
     moved(&rig, &first, "review", now).await;
     rig.event("run.finished", move |event| {
-        event.seq > now && event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.go"
+        event.seq > now && event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(alive(&rig).await, before, "its round is over, and nothing is running for any card");
@@ -445,7 +445,7 @@ async fn where_git_has_no_name_to_commit_as_the_card_is_left_for_a_person_at_onc
         "{body}"
     );
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.go"
     })
     .await;
     assert_eq!(stands(&rig, &id).await.0, "doing");
@@ -501,7 +501,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     let_go(&at, &id).await;
     moved(&rig, &id, "review", 0).await;
     rig.event("run.finished", |event| {
-        event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.go"
+        event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.go"
     })
     .await;
     assert!(dir.join(".lanes").join(&id).exists());
@@ -520,7 +520,7 @@ async fn a_card_whose_move_to_done_was_written_and_never_said_is_tidied_when_the
     // late, and the stage that worked the card hears that it is finished
     // and tidies its place away.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.tidied"
     })
     .await;
     assert!(!dir.join(".lanes").join(&id).exists());
@@ -615,7 +615,7 @@ async fn due_twice_and_asked_once(together: bool) {
     // the turn it has, once the pool has taken each asking in.
     let mut taken_in = rig.follow_after(rig.mark(), "run.finished");
     soon("the pool to have taken in each time the card's turn was asked for", async {
-        while runs_over(&rig, "std/pool@10", "on.asked").await < asked {
+        while runs_over(&rig, "std/pool@11", "on.asked").await < asked {
             taken_in.next().await.unwrap();
         }
     })
@@ -676,7 +676,7 @@ async fn looked_at_each_time(rig: &Rig, id: &str) -> usize {
     let mut over = rig.follow_after(rig.mark(), "run.finished");
     soon("the card to have been looked at each time it was said to be due", async {
         loop {
-            let looked = runs_over(rig, "std/working@24", "on.begun").await;
+            let looked = runs_over(rig, "std/working@25", "on.begun").await;
             let due = said_of(rig, "stage.due", "card", id).await;
             if due >= 2 && looked == due {
                 return due;
@@ -980,7 +980,7 @@ async fn a_turn_that_comes_for_a_card_sent_back_before_anything_has_heard_of_it_
     let heard = std::sync::atomic::AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
         let go =
-            event.seq > again && event.data["blueprint"] == "std/working@24" && event.data["flow"] == "on.go";
+            event.seq > again && event.data["blueprint"] == "std/working@25" && event.data["flow"] == "on.go";
         go && heard.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;

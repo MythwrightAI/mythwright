@@ -199,7 +199,7 @@ async fn a_key_that_may_say_a_place_is_given_back_and_nothing_else_cannot_have_a
     // A key that may say the topic and nothing else says the first card
     // gave its place back, as the stage would say it. It may say it, and
     // it is kept; the pool hears it from nobody, and nothing is freed.
-    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool_of = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     let before = pool(&rig).await;
     let narrow = crate::held::key(&rig, &["emit:pool.released"]).await;
     let forged = json!({ "pool": "shop/ready", "as": first });
@@ -244,7 +244,7 @@ async fn a_step_of_something_applied_apart_that_may_say_a_place_is_given_back_ca
     let (rig, at) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let (first, second) = one_holds_and_one_waits(&rig, &at).await;
-    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool_of = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     let before = pool(&rig).await;
 
     // Something applied in the project, of no tree of the fleet's, says
@@ -287,7 +287,7 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     let begun = rig.event("agent.turn.started", move |event| event.data["thread"] == thread.as_str()).await;
     let round = instance_of(&rig, "std/lane-round@18", "/item", &first).await;
     let turn = begun.data["turn"].as_str().unwrap().to_string();
-    let stage = instance_of(&rig, "std/working@24", "/row/column", "ready").await;
+    let stage = instance_of(&rig, "std/working@25", "/row/column", "ready").await;
     rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
     assert_eq!(stands(&rig, &first).await.0, "doing", "stopped in hand");
     // Its round was called off with it, and that turn with it: the worker
@@ -303,7 +303,7 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     // in hand and the one that waited, each in its turn: neither is left
     // for ever behind a place nobody can give back.
     crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
-    let again = instance_of(&rig, "std/working@24", "/row/column", "ready").await;
+    let again = instance_of(&rig, "std/working@25", "/row/column", "ready").await;
     assert_ne!(again, stage);
     let next = again.clone();
     let grant = rig.event("pool.granted", move |event| event.data["for"] == next).await;
@@ -448,7 +448,7 @@ async fn speaker(rig: &Rig, me: &str) -> String {
 /// the name. The card, the one that holds its name, and the stage.
 async fn asked_for_first(rig: &Rig, at: &Path) -> (String, String, String) {
     let card = card_with_a_gate(rig, at, "Add a cart").await;
-    let pool_of = instance_of(rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool_of = instance_of(rig, "std/pool@11", "/name", "shop/ready").await;
     let apart = speaker(rig, "a").await;
     says_in(rig, (&pool_of, "shop/ready"), ("a", &apart), "pool.asked", &card).await;
     assert_eq!(pool(rig).await.0, vec![format!("key:{card}")]);
@@ -456,7 +456,7 @@ async fn asked_for_first(rig: &Rig, at: &Path) -> (String, String, String) {
     move_card(rig, &card, "ready", None).await;
     let named = card.clone();
     let refused = rig.event("pool.refused", move |event| event.data["as"] == named.as_str()).await;
-    let stage = instance_of(rig, "std/working@24", "/row/column", "ready").await;
+    let stage = instance_of(rig, "std/working@25", "/row/column", "ready").await;
     assert_eq!(
         (&refused.data["to"], &refused.data["held_by"]),
         (&json!(stage), &json!(apart)),
@@ -502,7 +502,7 @@ async fn a_cards_place_another_asked_for_first_and_gives_back_while_it_stands_is
     let (card, apart, stage) = asked_for_first(&rig, &at).await;
     // Whoever holds the name gives it back and goes on standing.
     let after = rig.mark();
-    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool_of = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     says_in(&rig, (&pool_of, "shop/ready"), ("a", &apart), "pool.released", &card).await;
     taken_up_once_free(&rig, &at, (&card, &stage), after).await;
 }
@@ -514,7 +514,7 @@ async fn places_a_pool_kept_from_before_it_kept_who_asked_are_not_taken_from_the
     let (mut rig, at) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let (first, second) = one_holds_and_one_waits(&rig, &at).await;
-    let pool_of = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool_of = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     let key = rig.read(&format!("/api/processes/{pool_of}")).await["instance"]["key"].clone();
 
     // The pool is left as the program from before left one: it keeps who holds and who waits, and of nobody
@@ -550,7 +550,7 @@ async fn places_a_pool_kept_from_before_it_kept_who_asked_are_not_taken_from_the
 async fn an_outside_instance_cannot_release_or_requeue_a_held_or_waiting_name_after_upgrade() {
     let (mut rig, _at) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
-    let pool = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     let key = rig.read(&format!("/api/processes/{pool}")).await["instance"]["key"].clone();
     // Use names of no current cards, so the stage cannot ask again during startup.
     rig.stop().await;
@@ -578,7 +578,7 @@ async fn the_last_refused_asker_leaves_no_list_behind_while_the_name_is_held() {
     let (rig, at) = rig().await;
     shop(&rig, json!({ "reviewers": 0 })).await;
     let (card, owner, stage) = asked_for_first(&rig, &at).await;
-    let pool = instance_of(&rig, "std/pool@10", "/name", "shop/ready").await;
+    let pool = instance_of(&rig, "std/pool@11", "/name", "shop/ready").await;
     rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
     // A later ask passes through the same serial pool handler queue.
     says_in(&rig, (&pool, "shop/ready"), ("a", &owner), "pool.asked", "other").await;

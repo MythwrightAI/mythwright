@@ -23,7 +23,7 @@ async fn without_repair() -> Rig {
 /// coming up and its stage is there first: nothing hears what asks it.
 async fn no_pool(rig: &Rig, name: &str) {
     let all = rig.read("/api/processes?live=true&project=shop").await;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@11") {
         let id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == name {
             rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
