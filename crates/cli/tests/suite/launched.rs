@@ -302,19 +302,22 @@ async fn desktop_starts_the_window_beside_it_with_the_flags_it_was_given_and_ret
         format!("--url\n{url}\n--system-frame\n--no-start\n")
     );
 
-    // A link is passed on, and never printed.
-    std::fs::remove_file(&said).unwrap();
+    // A link is passed on, however it is spelled, and never printed.
     let link = format!("{url}/#once=secret-of-the-test");
-    let ran = desktop(&program, &home, &["--link", &link]).await;
-    assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
-    assert!(!ran.out.contains("secret-of-the-test"), "{}", ran.out);
-    soon("the stand-in window to be told the link", async {
-        while !said.is_file() {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await;
-    assert_eq!(std::fs::read_to_string(&said).unwrap(), format!("--link\n{link}\n"));
+    let equals = format!("--link={link}");
+    for spelled in [&["--link", link.as_str()][..], &[equals.as_str()]] {
+        std::fs::remove_file(&said).unwrap();
+        let ran = desktop(&program, &home, spelled).await;
+        assert_eq!(ran.code, 0, "{}{}", ran.out, ran.err);
+        assert!(!ran.out.contains("secret-of-the-test"), "{}", ran.out);
+        soon("the stand-in window to be told the link", async {
+            while !said.is_file() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await;
+        assert_eq!(std::fs::read_to_string(&said).unwrap(), format!("--link\n{link}\n"));
+    }
 
     // What it refuses, it refuses before anything is started.
     std::fs::remove_file(&said).unwrap();

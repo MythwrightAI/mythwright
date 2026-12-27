@@ -3,6 +3,8 @@
 use manual::args::Args;
 use std::{collections::BTreeSet, fs, path::Path};
 
+mod written;
+
 #[test]
 fn a_flag_keeps_the_same_value_after_a_space_or_an_equals_sign() {
     for name in ["brief", "blueprint", "give", "branch", "seconds", "banner"] {
@@ -52,8 +54,9 @@ fn every_flag_read_for_a_value_takes_the_next_word() {
         }
         let switch = matches!(
             name.as_str(),
-            "link" // open takes a switch. Desktop and device hub handle links separately.
+            "link" // open takes a switch. After device and desktop it takes a value, by BY_COMMAND.
             | "kinds" // events --kinds [topic] leaves the optional topic as a word.
+            | "put" // project outline --put <thing>... leaves the things as words, and takes one after =.
             | "older" // Only read to refuse an inline value.
         );
         let args = Args::parse([format!("--{name}"), "next".into()]).unwrap();
