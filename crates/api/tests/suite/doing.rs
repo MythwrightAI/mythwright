@@ -24,7 +24,7 @@ fn package(name: &str, words: &[&str]) -> String {
     format!(
         "extension: {name}\ntitle: {name}\ndescription: Not a real agent.\nagent:\n  models:\n    list:\n      - {{ id: quick, default: true }}\n  program: {program}\n  \
          args:\n    - [{args}]\n  input: ${{ turn.prompt }}\n  output:\n    - when: ${{ event.step != null }}\n      \
-         show: ${{ event.step }}\n    - when: ${{ event.text != null }}\n      reply: ${{ event.text }}\n",
+         show: ${{ event.step }}\n    - when: ${{ event.text != null }}\n      answer: ${{ event.text }}\n",
         program = json!(crate::STANDIN),
         args = args.join(", "),
     )
@@ -166,4 +166,70 @@ async fn a_card_given_to_a_person_says_who_has_it_and_the_last_thing_they_said_o
     assert_eq!(holder["last"]["words"], "The first coat is on.", "{held:#}");
     assert_eq!(holder["who"], "Ada", "by the name on their account: {held:#}");
     assert_eq!(held["now"]["turns"], json!([]));
+}
+
+async fn two_answers(restart: bool) {
+    let mut rig = Rig::owned(Rig::with("api-two-answers", |_, _| {}).await).await;
+    let between = rig.dir.join("between");
+    hold(&between);
+    let first = json!({"text":"Hand-back\nLine two\nDECISION: blocked"}).to_string();
+    let last = json!({"text":"Nothing left to do."}).to_string();
+    let path = between.to_string_lossy();
+    let marker = step("waiting for the command");
+    let asked = rig.dir.join("asked");
+    let starts = asked.to_string_lossy();
+    let words = [
+        "swallow", "append", &starts, "asked", "say", &first, "say", &marker, "held", &path, "worker", "say",
+        &last,
+    ];
+    rig.send("/api/packages", json!({"source": package("twice", &words)})).await;
+    let agents = json!([
+        {"title":"worker", "role":"worker", "count":1, "adapter":"twice"},
+        {"title":"reviewer", "role":"reviewer", "count":0, "adapter":"twice"}
+    ]);
+    shop(&rig, json!({"agents":agents, "asks_first":""})).await;
+    crate::fleets::change(&rig, "agents", "worker", json!({"outlives":"on"})).await;
+    let gate = json!({"title":"Gate", "stage":"work", "order":15, "does":"std/run", "command":"exit 0"});
+    crate::fleets::add_row(&rig, "segments", gate).await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    said(&mut rig.follow("agent.output"), "waiting for the command").await;
+    if restart {
+        rig.restart().await;
+    }
+    let_go("the worker between answers", &between).await;
+
+    let card = id.clone();
+    let left = rig.event("card.left", move |event| event.data["card"] == card).await;
+    assert_eq!(left.data["as"], "blocked");
+    assert_eq!(std::fs::read_to_string(asked).unwrap().lines().count(), 1);
+    assert_eq!(crate::fleets::card(&rig, &id).await["status"], "doing");
+    let expected = "Hand-back\nLine two\n\nNothing left to do.";
+    let comments = crate::leads::comments(&rig, &id, 1).await;
+    assert_eq!(comments.len(), 1, "{comments:?}");
+    let once = |body: &str| {
+        assert!(body.contains(expected), "{body}");
+        assert_eq!(body.matches("Hand-back").count(), 1);
+        assert_eq!(body.matches("Nothing left to do.").count(), 1);
+        assert!(!body.contains("DECISION:"));
+    };
+    once(&comments[0].1);
+    crate::tells::heard(&rig, "on.left", left.seq).await;
+    let told = crate::tells::lines(&rig, &rig.token, "blocked").await;
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(told[0].1, 1);
+    once(&told[0].0);
+    let query =
+        journal::EventQuery { topics: "instance.started".into(), limit: 10_000, ..Default::default() };
+    assert!(!rig.said(query).await.iter().any(|event| event.data["blueprint"] == "std/run@9"));
+}
+
+#[tokio::test]
+async fn two_answers_leave_one_blocked_hand_back() {
+    two_answers(false).await;
+}
+
+#[tokio::test]
+async fn two_answers_across_a_restart_leave_one_blocked_hand_back() {
+    two_answers(true).await;
 }

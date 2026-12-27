@@ -343,3 +343,48 @@ async fn a_resumed_fleet_cannot_change_a_slot_with_borrowed_rights() {
 async fn a_resumed_interview_cannot_make_a_slot_with_borrowed_rights() {
     resumed_hire(true).await;
 }
+
+#[tokio::test]
+async fn a_second_answer_keeps_the_hand_back_and_its_choice() {
+    let rig = Rig::new().await;
+    let first = json!({"text":"Hand-back\nDECISION: blocked"}).to_string();
+    let last = json!({"text":"Nothing left to do."}).to_string();
+    let args = json!(["swallow", "say", first, "say", last]);
+    let source = format!(
+        r#"extension: standin
+agent:
+  program: {}
+  models:
+    list:
+      - {{ id: quick, default: true }}
+  args:
+    - {args}
+  input: ${{ turn.prompt }}
+  output:
+    - answer: ${{ event.text }}
+"#,
+        json!(crate::STANDIN)
+    );
+    rig.agents.add_extension(&source, &ada()).await.unwrap();
+    rig.agent("builder", "standin").await;
+    let id = rig
+        .agents
+        .enqueue(agents::TurnRequest {
+            slot: "builder".into(),
+            kind: "task".into(),
+            thread: "work".into(),
+            channel: Some("shop".into()),
+            prompt: "Build the cart.".into(),
+            options: vec!["done".into(), "blocked".into()],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let turn = rig.agents.wait(&id).await.unwrap();
+    assert_eq!(turn.status, "done", "{turn:?}");
+    assert_eq!(turn.reply, "Hand-back\n\nNothing left to do.");
+    assert_eq!(turn.decision.as_deref(), Some("blocked"));
+    let said = rig.studio.channels.messages(&crate::own(), "shop", None, 10).await.unwrap();
+    assert_eq!(said.len(), 1);
+    assert_eq!(said[0].body, turn.reply);
+}
