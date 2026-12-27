@@ -250,6 +250,10 @@ async fn a_document_has_a_status_followers_and_visuals_kept_beside_its_file_as_a
     assert_eq!(visual["status"], "failed", "{now}");
     assert!(visual["why"].as_str().unwrap_or_default().contains("no tutor"), "{visual}");
     assert_eq!(visual["file"], "visuals/how-to-1.html");
+    let short = rig.read("/api/pages?discussion=on&status=answered&words=off").await;
+    let data = &short["pages"][0]["data"];
+    assert_eq!(data["kind"], "document");
+    assert_eq!(data["visuals"], json!([{"id": visual["id"], "kind":"passage", "status":"failed"}]));
     assert_eq!(read(&dir, "docs/howto.md"), file, "nothing of it was written into its file");
 }
 
