@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] [--model ID] --url ADDRESS | leave | connect     one this factory does not start
+{cli} agent root <project> [<name>]     who leads a project from outside this factory, or that agent made to (`{cli} help invite`)
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can

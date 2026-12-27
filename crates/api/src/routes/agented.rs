@@ -314,16 +314,31 @@ async fn extension_remove(
     Ok(Json(json!({ "ok": true })))
 }
 
-async fn visible_slot(
+/// The agent `name`, for `who` to change, stop or try. One of a project they do not open is answered as a name that is
+/// nobody's, by the same line, so that nobody learns by asking that it is there. Asked once the right to change agents
+/// is (`agents:write`), and before anything is said of the agent.
+async fn visible_slot(app: &App, who: &kernel::Principal, name: &str) -> kernel::Result<agents::Slot> {
+    let found = app.agents.find(&kernel::text::slug(name)).await?;
+    found
+        .filter(|slot| slot.shown_to(who))
+        .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+}
+
+/// The agent of the name `name`, for `who` to add by it, where there is one: a name nobody has is one to be made.
+/// The right to change agents is asked first, and one of a project they do not open is refused here,
+/// before its project or its groups are counted in anything else that is asked, and could be named in a refusal.
+pub(super) async fn visible_if_there(
     app: &App,
     who: &kernel::Principal,
     name: &str,
 ) -> kernel::Result<Option<agents::Slot>> {
-    let slot = app.agents.find(&kernel::text::slug(name)).await?;
-    if slot.as_ref().is_some_and(|slot| !slot.shown_to(who)) {
+    who.require("agents:write")?;
+    let name = kernel::text::slug(name);
+    let found = app.agents.find(&name).await?;
+    if found.as_ref().is_some_and(|slot| !slot.shown_to(who)) {
         return Err(Error::not_found(format!("there is no agent called `{name}`")));
     }
-    Ok(slot)
+    Ok(found)
 }
 
 async fn agent_add(
@@ -333,7 +348,7 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
-    let before = visible_slot(&app, &who, &spec.name).await?;
+    let before = visible_if_there(&app, &who, &spec.name).await?;
     super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
     let project = spec.project.clone().or_else(|| before.as_ref().and_then(|slot| slot.project.clone()));
     let groups = super::grouped::at_the_door(&app, &body, &spec.name, project.as_deref(), &who).await?;
@@ -367,8 +382,9 @@ async fn agent_give(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
     // What it holds, the project it works in, or both, the first first.
-    let before = visible_slot(&app, &who, &name).await?;
+    let before = Some(visible_slot(&app, &who, &name).await?);
     let project = match body.get("project") {
         None => None,
         Some(Value::Null) => Some(None),
@@ -463,13 +479,15 @@ async fn agent_give(
         let both = (scopes.as_slice(), project.as_ref());
         crate::byhand::may_give_and_move(&app.engine, &app.agents, &name, both, &who).await?;
     }
+    if let Some(project) = &project {
+        // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
+        super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
+    }
     let mut slot = None;
     if let Some(scopes) = scopes {
         slot = Some(crate::byhand::give(&app.engine, &app.agents, &name, scopes, &who).await?);
     }
     if let Some(project) = project {
-        // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
-        super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
     if let Some(hears) = hears {
@@ -508,8 +526,8 @@ async fn agent_stop(
     Path(name): Path<String>,
     Query(how): Query<StopQuery>,
 ) -> ApiResult<Json<Value>> {
-    visible_slot(&app, &who, &name).await?;
     who.require("agents:write")?;
+    visible_slot(&app, &who, &name).await?;
     if let Some(project) = &how.within
         && app.agents.slot(&name).await?.project.as_deref() != Some(project.as_str())
     {
@@ -519,10 +537,11 @@ async fn agent_stop(
         .into());
     }
     if how.idle {
-        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name).await? })));
+        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name, &who).await? })));
     }
     let queue = how.queue.as_deref().map(kernel::queues::OnStop::of).transpose().map_err(Error::invalid)?;
-    let agents::stopping::Stopped { queue, failed, kept, handed } = app.agents.stop_as(&name, queue).await?;
+    let agents::stopping::Stopped { queue, failed, kept, handed } =
+        app.agents.stop_as(&name, queue, &who).await?;
     let handed: Vec<Value> = handed.into_iter().map(|(turn, to)| json!({ "turn": turn, "to": to })).collect();
     Ok(Json(
         json!({ "ok": true, "leaving": false, "queue": queue, "failed": failed, "kept": kept, "handed": handed }),
@@ -537,6 +556,7 @@ async fn agent_removal(
     Auth(who): Auth,
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
     visible_slot(&app, &who, &name).await?;
     Ok(Json(json!(app.agents.remove(&name, &who, &app.engine, true).await?)))
 }
@@ -549,6 +569,7 @@ async fn agent_remove(
     Auth(who): Auth,
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
     visible_slot(&app, &who, &name).await?;
     Ok(Json(json!(app.agents.remove(&name, &who, &app.engine, false).await?)))
 }
@@ -563,6 +584,7 @@ async fn agent_try(
     Path(name): Path<String>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
     visible_slot(&app, &who, &name).await?;
     let body = body.map(|Json(body)| body).unwrap_or_default();
     Ok(Json(json!(app.agents.try_program_in(&name, text(&body, "channel"), &who).await?)))
@@ -577,17 +599,18 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
-    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8).
-    if let Some(slot) = app.agents.find(&kernel::text::slug(&name)).await?
-        && !slot.shown_to(&who)
-    {
-        return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-    }
+    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8): it has no
+    // turns, as a name that is nobody's has none.
+    let there = app.agents.find(&kernel::text::slug(&name)).await?;
+    let asked = match there.is_none_or(|slot| slot.shown_to(&who)) {
+        true => app.agents.turns_for(&name, 50, &who).await?,
+        false => Vec::new(),
+    };
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
     let after = app.agents.working_after().await?;
     let mut turns = Vec::new();
-    for turn in app.agents.turns_for(&name, 50, &who).await? {
+    for turn in asked {
         let plan = app.agents.turn_plan(&turn, after);
         let mut row = json!(turn);
         if !plan.is_null() {

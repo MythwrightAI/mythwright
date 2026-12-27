@@ -181,6 +181,8 @@ pub const HERE: &[&str] = &[
     "agent.slot.connected",
     "agent.slot.working",
     "agent.slot.away",
+    // Who is a project's root agent is kept in the factory's small durable state (`projects::local`).
+    "agent.root.",
 ];
 
 /// Whether an event on `topic` is the factory's for good ([`HERE`]).

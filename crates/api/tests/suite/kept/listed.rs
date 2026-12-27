@@ -152,6 +152,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          It reads nothing said and hands nothing of the channel to anybody: its words are how the agent stands",
     ),
     (
+        "crates/agents/src/vacated.rs",
+        "studio::Channels::daemon(\"that a project's root agent has gone",
+        1,
+        "the line that says a project's root agent has gone (card 1804), said once by the channel's speaker in the \
+         channel it answered in, to that channel's members: only who is in the channel to listen is read, and \
+         nothing said there",
+    ),
+    (
         "crates/agents/src/heard.rs",
         "let own = &studio::Channels::daemon(",
         1,

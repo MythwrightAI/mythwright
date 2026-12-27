@@ -3,16 +3,98 @@
 use crate::{
     args::Args,
     client::{Client, config_dir, data_dir},
+    work::{list, show},
 };
 use serde_json::{Value, json};
 use std::{fs, io::Write, path::Path, time::Duration};
 
+const REVIEW: &str = "/api/agent/review";
+
 pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
     let body: Value = serde_json::from_str(args.word(2).unwrap_or("{}")).map_err(|e| e.to_string())?;
-    let answer = client.post("/api/agent/review", body).await?;
+    let answer = client.post(REVIEW, body).await?;
     println!("{answer:#}");
     Ok(())
 }
+
+/// `agent root <project> [<name>]`: who leads a project from outside the
+/// factory and what a root agent may do there, or `<name>` made that agent.
+/// Both are the reviewing route's, asked as Team asks it: the choice is sent
+/// with the revision and the scopes just answered, so a team that changed in
+/// between refuses it.
+pub async fn root(client: &Client, args: &Args) -> Result<(), String> {
+    let project = args.need(2, "the project")?;
+    let ask = || client.post(REVIEW, json!({ "action": "team", "project": project }));
+    let asked = ask().await.map_err(|why| match Client::is_unreachable(&why) {
+        true => why,
+        false => format!(
+            "who leads `{project}` is for a person to see and choose, signed in on this machine, who opens that \
+             project and holds what its root agent would: {why}"
+        ),
+    })?;
+    let (team, cli) = (&asked["team"], brand::CLI);
+    let was = team["root"].as_str();
+    let may = |scopes: &Value| list(scopes).iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+    let Some(name) = args.word(3) else {
+        show(client, &asked, || match was {
+            Some(root) => format!(
+                "{root} is the root agent of {project}{}, and hears what names nobody in its channel\nit may there: {}",
+                if asked["away"] == true { ", away just now" } else { "" },
+                may(&team["scopes"])
+            ),
+            None if team["revision"] == 0 => format!(
+                "{project} has no root agent, and nobody was let in there with Allow yet: the first to join leads it \
+                 (`{cli} agent join --app {} --name NAME --project {project}`)\na root agent may there: {}",
+                brand::ID,
+                may(&asked["root_scopes"])
+            ),
+            None => format!(
+                "{project} has no root agent: choose one of those let in there with Allow (`{cli} agent root \
+                 {project} <name>`)\na root agent may there: {}",
+                may(&asked["root_scopes"])
+            ),
+        });
+        return Ok(());
+    };
+    if was == Some(name) {
+        show(client, team, || format!("{name} is the root agent of {project} already: nothing was changed"));
+        return Ok(());
+    }
+    let choice = json!({
+        "action": "promote", "project": project, "name": name,
+        "revision": team["revision"], "scopes": asked["root_scopes"],
+    });
+    let now = match client.post(REVIEW, choice).await {
+        Ok(now) => now,
+        Err(why) if Client::is_unreachable(&why) => return Err(why),
+        // One refusal for several reasons: which it was is seen by asking again.
+        Err(why) => {
+            let again = ask().await.map_err(|_| why.clone())?;
+            return Err(if again["team"] != *team || again["root_scopes"] != asked["root_scopes"] {
+                format!(
+                    "{name} was not made the root agent of {project}: its team changed meanwhile. See how it stands \
+                     (`{cli} agent root {project}`), and choose again"
+                )
+            } else {
+                format!(
+                    "{name} cannot be the root agent of {project}: only an agent let in to that project with Allow, \
+                     whose place there has not ended, can be. Nothing was changed ({why})"
+                )
+            });
+        }
+    };
+    show(client, &now, || {
+        let steps_down = was.map_or(String::new(), |was| {
+            format!(", and {was} steps down, keeping the channel or card it was let in to")
+        });
+        format!(
+            "{name} is the root agent of {project} now{steps_down}\nit may there: {}",
+            may(&now["scopes"])
+        )
+    });
+    Ok(())
+}
+
 fn save(path: &Path, value: Value) -> std::io::Result<()> {
     let mut options = fs::OpenOptions::new();
     #[cfg(unix)]

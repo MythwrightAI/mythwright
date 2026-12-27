@@ -103,6 +103,7 @@ mod topical;
 pub mod tried;
 mod turns;
 pub mod unheard;
+mod vacated;
 pub mod walled;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};

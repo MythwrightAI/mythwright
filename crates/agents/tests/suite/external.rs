@@ -530,7 +530,10 @@ async fn stopping_an_external_agent_or_taking_it_away_withdraws_its_credential_a
     assert_ne!(second.token, token);
     // One stopped while its invitation waits is not let in by it.
     let waiting = rig.agents.invite(named("walls"), &ada()).await.unwrap().invitation;
-    assert!(rig.agents.leave("walls").await.unwrap(), "with nothing in hand, ever, it is stopped at once");
+    assert!(
+        rig.agents.leave("walls", &ada()).await.unwrap(),
+        "with nothing in hand, ever, it is stopped at once"
+    );
     assert!(rig.agents.join(&waiting).await.is_err());
     assert!(rig.studio.identity.authenticate(&second.token).await.is_err());
 
@@ -765,7 +768,7 @@ async fn stopping_a_place_ends_it_even_after_an_invitation() {
             rig.journal.kv_get(studio::membered::HELD, "fern").await.unwrap(),
             Some(json!({"project_only":true}))
         );
-        rig.agents.stop_as("fern", None).await.unwrap();
+        rig.agents.stop_as("fern", None, &ada()).await.unwrap();
         assert!(rig.agents.paired("digest").await.is_err());
         assert_eq!(rig.agents.team("shop").await.unwrap()["revision"], 2);
         let token = invited_again(&rig).await;
@@ -867,17 +870,6 @@ async fn a_card_place_keeps_the_architect_listening() {
 }
 
 #[tokio::test]
-async fn a_vacant_root_place_waits_for_a_person() {
-    let rig = Rig::new().await;
-    let place = local(&rig, true).await;
-    rig.agents
-        .change_team(place, "digest".into(), &rig.agents.slot("fern").await.unwrap().principal(), "leave")
-        .await
-        .unwrap();
-    listener(&rig, false).await;
-}
-
-#[tokio::test]
 async fn a_channel_place_returns_only_with_the_channel() {
     let rig = Rig::new().await;
     local(&rig, true).await;
@@ -940,4 +932,6 @@ async fn a_removed_place_cannot_be_inherited() {
     assert_eq!(team["revision"], 2);
 }
 
+mod doors;
 mod places;
+mod roots;

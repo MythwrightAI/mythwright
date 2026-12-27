@@ -121,9 +121,10 @@ async fn the_lists_hand_out_only_what_is_opened() {
     let agents = agents["agents"].as_array().unwrap();
     assert!(agents.iter().all(|one| one["project"].is_null() || one["project"] == "a"), "{agents:?}");
     assert!(agents.iter().any(|one| one["name"] == "builder-a"), "{agents:?}");
-    let of_b = "builder-b";
-    let (status, _) = asked(&rig, &grace, &format!("/api/agents/{of_b}/turns")).await;
-    assert_eq!(status, StatusCode::NOT_FOUND);
+    // The turns of one she is not listed are none, as a name's that is nobody's (card 1804).
+    let of_b = asked(&rig, &grace, "/api/agents/builder-b/turns").await;
+    assert_eq!(of_b, (StatusCode::OK, json!({ "turns": [] })));
+    assert_eq!(of_b, asked(&rig, &grace, "/api/agents/nobody/turns").await);
 }
 
 /// A table `leads` of `project` asking a name, with a form `Talk` of it shared and let in to every member: its id.

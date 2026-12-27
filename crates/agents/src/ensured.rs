@@ -69,7 +69,12 @@ impl Agents {
     }
 
     /// Creates a slot, or brings an existing one in line with `spec`, and
-    /// issues it a fresh credential.
+    /// sees that an agent this factory starts has a credential that holds
+    /// what its slot says.
+    ///
+    /// An agent from outside is only brought in line, and is issued none:
+    /// what the credential it has may do is changed where it is, and one
+    /// that was stopped has none until it is invited again.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {
         self.brought(spec, by, false, None, None).await
     }
@@ -109,6 +114,10 @@ impl Agents {
     pub async fn would_be(&self, spec: SlotSpec, by: &Principal) -> Result<Option<Slot>> {
         // Not held for the turn at choosing: nothing is written, and a start asks it of every agent
         // while their workers choose (`setup::followed`), behind each of whom it waited (card 862).
+        // Of one from outside there is nothing to say, whoever asks.
+        if self.find(&kernel::text::slug(&spec.name)).await?.is_some_and(|slot| slot.external()) {
+            return Ok(None);
+        }
         Ok(match self.said(spec, by, true, false).await? {
             Ready::Slot(said) => Some(said.slot),
             Ready::Outside(..) => None,
@@ -239,7 +248,11 @@ impl Agents {
             self.not_the_speakers(&name)?;
         }
         // One this factory does not start is said of by another way, and
-        // nothing below is said of it (`crate::external`).
+        // nothing below is said of it (`crate::external`): of one that is
+        // there, only by whoever opens the project it is in now.
+        if let Some(slot) = &existing {
+            crate::external::may_change(slot, by)?;
+        }
         if existing.as_ref().is_some_and(Slot::external) || spec.adapter.as_deref() == Some(EXTERNAL) {
             return Ok(Ready::Outside(Box::new((name, spec, existing, into)), turn));
         }
@@ -470,12 +483,13 @@ impl Agents {
         self.write_slot_with(row, by, |_, _| Ok(())).await
     }
 
-    /// A new invitation ends the old place in the slot write. Ordinary edits keep it.
+    /// A new invitation ends the old place in the slot write, and so does another project, whichever door writes it
+    /// (`move_to`, `said_of_external`). Ordinary edits keep it.
     pub(crate) async fn write_slot_with(
         &self,
         row: Slot,
         by: &Principal,
-        also: impl FnOnce(&journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
+        also: impl FnOnce(&mut journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
     ) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
@@ -550,6 +564,8 @@ impl Agents {
                     if let Some(now) = now {
                         membered.name_on(writing, now, &member, &source)?;
                     }
+                    // The key a person let it in with was for the project it leaves, and never works again.
+                    studio::projects::local::end(writing, &row.name)?;
                 }
                 also(writing, &row.name)
             })
