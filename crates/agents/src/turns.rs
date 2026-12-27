@@ -16,7 +16,7 @@ use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
-use kernel::remembered::{keeping, remembered};
+use kernel::remembered::{keeping, remembered, turn_cost};
 
 /// Where a turn waiting comes among the others in `order`, as SQL orders
 /// rows of `turns` before which of all each is: `kernel::queues::Order::rank`,
@@ -774,6 +774,9 @@ impl Agents {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());
             }
             let began = journal.now_ms();
+            // Only a handle that survived the sign-in and home checks carries a balance.
+            let carried = request.session.clone();
+            let resumed = carried.as_ref().and(kept.as_ref());
             let outcome = adapter.run(request).await;
             self.inner.piped.lock().expect("agents lock").remove(&turn.id);
             let failure = match outcome {
@@ -782,9 +785,17 @@ impl Agents {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    if let Some(session) = &reply.session {
-                        let kept = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
-                        let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &kept).await;
+                    let total = reply.cost_total_usd.take();
+                    // A resumed program can report a total without repeating its handle.
+                    let session = reply.session.as_ref().or(total.and(carried.as_ref()));
+                    if let Some(session) = session {
+                        let mut next = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
+                        if reply.cost_usd.is_none() {
+                            reply.cost_usd = turn_cost(&turn.id, total, resumed, &mut next);
+                        }
+                        let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
+                    } else if let Some(total) = total {
+                        reply.cost_usd = Some(total.max(0.0));
                     }
                     if turn.kind == "consult"
                         && !turn.options.is_empty()

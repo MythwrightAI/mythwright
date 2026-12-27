@@ -647,6 +647,7 @@ applied, in order. Lines that are not JSON are ignored.
 | `reply` | The agent's answer. The last one seen is the turn's. At least one rule needs this. |
 | `failed`, `error` | Whether the turn failed, and what to say about it. |
 | `cost_usd`, `input_tokens`, `output_tokens` | What the turn used, where the program reports it. A cost not reported is kept as not reported, never as zero. |
+| `cost_total_usd` | Dollars spent on the conversation so far. Choose either this or `cost_usd` across all output rules. |
 | `refused` | Something the program was refused as it went, as a word, added to the turn's list of refusals. |
 | `plan` | The turn's whole list of tasks, each time it changes: `tasks`, and for each element (`task`) its `words` and `state`. |
 | `task` | One task of that list, where the program says one at a time: its `id`, its `words` and its `state`. |
@@ -654,6 +655,22 @@ applied, in order. Lines that are not JSON are ignored.
 
 A field that reaches for something a line does not have is skipped, not an
 error: lines differ.
+
+From the first release after 0.5.3, a package can report a running total
+with `cost_total_usd`. The first turn costs the full amount. On resuming
+the conversation, the factory charges only the increase since the last
+reported total. Equal totals mean a reported cost of zero.
+
+A lower total starts the count again and the turn costs that amount.
+If the program restarts its count and spends more than the old total,
+the factory cannot tell and charges too little.
+
+Earlier records stay as written. Update installed copies with
+`mw package update claude` for Claude Code. A conversation already open
+has no saved total, so the next report counts the whole amount once.
+
+A failed turn records no cost. Its spending appears in the next total
+if the conversation continues. Without another report that spending is missing.
 
 - **A cost not reported** is said so wherever a turn, a card or an A/B
   test's columns show it.

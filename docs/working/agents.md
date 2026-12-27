@@ -425,6 +425,27 @@ the stand-in program (`crates/hosting/standin`).
   by the agents suite's `briefed.rs` and `extensions.rs`, the API suite's
   `tasklists.rs` and the packages' examples (`a-plan`, `a-task-list`).
 
+### What a turn costs
+
+From the first release after 0.5.3, a package declares either the turn's
+`cost_usd` or the conversation's `cost_total_usd`. Update Claude Code's
+installed package with `mw package update claude`. Earlier rows stay as
+written. Open conversations count the next total in full once.
+
+`turns::attempt` passes only the conversation handed to the program to
+`work::remembered::turn_cost`. It charges the first total in full, then
+the increase, including zero. A missing figure leaves the last total in
+place. A lower one starts over. A reset above it is undetectable.
+
+`agent.session` keeps the total, the preceding total and the turn id.
+After a stop between saving the session and writing the turn, reading
+that turn again uses the preceding total. An answered row already holds
+the difference, so `conclude` takes nothing off.
+
+`Failure` carries no cost. Only a later total on the same conversation
+can account for what a failed turn spent. The agents suite plays these
+cases with a stand-in in `costs.rs`.
+
 ### The helpers a turn started (card 1324)
 
 - A program that hands pieces of its work to other agents (what some call

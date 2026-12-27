@@ -52,3 +52,34 @@ fn a_conversation_is_carried_on_only_where_and_by_what_it_was_held() {
     );
     assert_eq!(remembered(None, false, at, "first-program"), (None, None, None));
 }
+
+#[test]
+fn a_turn_costs_the_increase_in_its_conversations_total_even_when_read_twice() {
+    let mut kept = Value::Null;
+    for (turn, resumed, total, expected) in [
+        ("a", false, Some(5.80512), Some(5.80512)),
+        ("a", true, Some(5.80512), Some(5.80512)),
+        ("b", true, Some(6.43), Some(0.62488)),
+        ("b", true, Some(6.43), Some(0.62488)),
+        ("c", true, Some(6.43), Some(0.0)),
+        ("d", true, Some(1.02), Some(1.02)),
+        ("e", true, None, None),
+        ("f", true, Some(1.25), Some(0.23)),
+        ("g", false, Some(2.0), Some(2.0)),
+        ("h", false, None, None),
+        ("i", true, Some(3.0), Some(3.0)),
+        ("j", true, Some(-1.0), Some(0.0)),
+    ] {
+        let mut next = json!({"session":"s"});
+        let cost = work::remembered::turn_cost(turn, total, resumed.then_some(&kept), &mut next);
+        match (cost, expected) {
+            (Some(got), Some(want)) => assert!((got - want).abs() < 0.00001, "{turn}: {got} wanted {want}"),
+            _ => assert_eq!(cost, expected, "{turn}"),
+        }
+        kept = next;
+    }
+    for old in [json!("s"), json!({"session":"s"})] {
+        let mut next = json!({"session":"s"});
+        assert_eq!(work::remembered::turn_cost("a", Some(1.25), Some(&old), &mut next), Some(1.25));
+    }
+}

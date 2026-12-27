@@ -14,6 +14,10 @@ gives, not lines the program printed. Whoever first installs it and signs it
 in checks it by asking an agent on it something in a channel (see *What to
 check first*, below).
 
+The package treats `total_cost_usd` as the cost of one turn. Whether
+Grok Build includes earlier turns when resuming a conversation is unverified.
+If it does, card costs and spend limits count earlier turns more than once.
+
 ## Installing and signing in
 
 In xAI's own words (its user guide, *Getting started* and *Authentication*,

@@ -97,6 +97,8 @@ pub struct Reply {
     /// said nothing of it (a package that reports only tokens), which is
     /// never taken for its having cost nothing.
     pub cost_usd: Option<f64>,
+    /// What the conversation has cost so far, for a package that reports a running total.
+    pub cost_total_usd: Option<f64>,
     pub input_tokens: u64,
     pub output_tokens: u64,
     /// What its program said it was refused as it went (a tool, a

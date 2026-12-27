@@ -35,6 +35,21 @@ service under that account; the application itself sends nothing anywhere.
   loop's alone, so a helper's tokens are beside the turn's; its
   `total_cost_usd` counts them, and no cost of one helper is said.
 
+## What a turn costs
+
+From the first release after 0.5.3, run `mw package update claude` to
+use this rule in an existing installation. The package reads
+`total_cost_usd` as the conversation's running total (`cost_total_usd`).
+Earlier records stay as written.
+
+The first report counts in full, including the first after updating an
+open conversation. Each later turn costs the increase since the previous
+report. Equal totals mean zero. A lower total counts in full, but a reset
+above the previous total cannot be detected and understates the cost.
+
+A failed turn records no cost. Its spending is missing unless a later
+turn resumes the conversation and reports a total that includes it.
+
 ## A sign-in the factory holds
 
 An agent told to draw its sign-in (`mw agent add builder --adapter claude
