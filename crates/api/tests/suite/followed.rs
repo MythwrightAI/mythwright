@@ -126,7 +126,7 @@ async fn where_the_events_have_got_to_is_text_handed_out_and_taken_back_as_it_wa
 
 /// The frames of the stream until one that `until` takes, each as its
 /// kind (`message` where it says none) and what it carries.
-async fn frames(
+pub(crate) async fn frames(
     response: &mut reqwest::Response,
     until: impl Fn(&str, &Value) -> bool,
 ) -> Vec<(String, Value)> {

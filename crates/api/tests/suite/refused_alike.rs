@@ -12,10 +12,11 @@ use crate::Rig;
 /// What a route answered: its status and its body.
 type Answered = (StatusCode, Value);
 
-const KINDS: [ErrorKind; 8] = [
+const KINDS: [ErrorKind; 9] = [
     ErrorKind::NotFound,
     ErrorKind::Invalid,
     ErrorKind::Denied,
+    ErrorKind::InboxClosed,
     ErrorKind::Elevate,
     ErrorKind::Unauthenticated,
     ErrorKind::Conflict,

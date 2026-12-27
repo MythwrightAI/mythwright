@@ -625,7 +625,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/inbox/{id}/unread` | `inbox:write` | A line is unread again; answered as reading one. |
 | `POST /api/inbox/{id}/away` | `inbox:write` | Puts a line away; answered as reading one. |
 | `POST /api/inbox/read` | `inbox:write` | Mark all read, optionally limited by `tab` and `place`. Returns how many changed and, with `inbox:read`, the remaining unread total. |
-| `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. |
+| `GET /api/inbox/{id}/changes` | `inbox:read` | The changes a line about something followed told of. A table closed to its follower answers `403 inbox_closed`. Missing, hidden channel and other people’s lines answer `404 not_found`. |
 | `GET /api/inbox/{id}/parts` | `inbox:read`, each part as it reads | The parts of a line a blueprint sent, as they stand now: of a card listed, what it was `decided` since the line was told, whether it `waits`, its `thread`, each thing said by its place in the card's history (`seq`), and where it can be tried (`try`); how many are `left`; and whether the line is `answered`. |
 | `POST /api/inbox/{id}/parts/{part}/cards/{card}` | `inbox:read`, `board:write`; to pass, what the move or press the part says takes (for `pass_press`, whoever its row says may press), asked before the card is approved | Passes or fails a card a line lists: `verdict`, `reason`. |
 | `POST /api/inbox/conversations` | `inbox:write`, `channels:write`; `agents:write` for an agent started for it | Begins a conversation with its first message: `to`, `subject`, `text`. |

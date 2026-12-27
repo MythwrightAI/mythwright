@@ -195,15 +195,12 @@ impl Studio {
         let collections = Collections::open(journal.clone(), projects.clone()).await?;
         let _ = collections.attached.set(attached);
         // From here on, what happens to a record that its collection counts as its history is written down.
-        // What is said on a record that names somebody is told in their box:
-        // what reading each record takes is of the tables as the keeper
-        // reads them, filled before anything is asked of it.
-        let tables = Arc::new(std::sync::RwLock::new(collections.list(None).await.unwrap_or_default()));
         let held = Arc::new(collections.clone());
-        let on_records = named::OnRecords { collections: Arc::downgrade(&held), declared: tables.clone() };
+        let on_records =
+            named::OnRecords { collections: Arc::downgrade(&held), declared: collections.declared.clone() };
         channels.inbox.records_with(Arc::new(on_records));
         let (progress, history_through) = tokio::sync::watch::channel(journal::Places::default());
-        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables, progress));
+        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), progress));
         let board = Board::open(journal.clone(), collections.clone()).await?;
         let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.

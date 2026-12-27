@@ -410,3 +410,43 @@ async fn a_page_is_followed_or_no_longer_by_whoever_may_do_both_its_writes_and_a
     assert!(asked(&no_box, false).await.contains("`inbox:write`"));
     followed(true).await;
 }
+
+#[tokio::test]
+async fn the_event_closing_a_table_already_refuses_its_inbox_changes() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let nell = person(&rig, "Nell").await;
+    follows(&rig, &nell, "table", "shop/stock", json!({})).await;
+    row(&rig, "stock", "Basket").await;
+    told(&rig, 0, &nell.actor, "following", "table:shop/stock", 1).await;
+    let line = lines(&rig, &nell.token, "following").await.pop().unwrap();
+    assert_eq!(changes(&rig, &nell.token, &line).await.len(), 1);
+    let path = format!("/api/inbox/{}/changes", id(&line));
+    let recent = rig.read("/api/events/recent?topics=collection.ensured").await;
+    let cursor = recent["cursor"].as_str().unwrap();
+    let url = format!("{}/api/events?topics=collection.ensured&since={cursor}", rig.url);
+    let mut stream =
+        crate::client().get(url).bearer_auth(&nell.token).send().await.unwrap().error_for_status().unwrap();
+    let source = TABLES.replace("name: stock", "name: stock\n      reads: private:stock");
+    let close = rig.send("/api/apply", json!({"project":"shop","source":source,"wait":true}));
+    let read = async {
+        crate::followed::frames(&mut stream, |_, event| event["data"]["name"] == "stock").await;
+        rig.call(Method::GET, &path, Some(&nell.token), None).await
+    };
+    let (applied, (status, body)) = tokio::join!(close, crate::soon("the stock declaration", read));
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(
+        body,
+        json!({"error":{"kind":"inbox_closed","message":"What this line is about is no longer open to you."}})
+    );
+    for (token, line) in [(&rig.token, id(&line)), (&nell.token, "inb_nothing".into())] {
+        let path = format!("/api/inbox/{line}/changes");
+        let (status, body) = rig.call(Method::GET, &path, Some(token), None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(
+            body,
+            json!({"error":{"kind":"not_found","message":format!("there is no line `{line}` in your inbox")}})
+        );
+    }
+}

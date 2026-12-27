@@ -97,7 +97,7 @@ pub async fn waiting(studio: &Studio, agents: &Agents, who: &Principal, line: Op
     if let Some(id) = line {
         let shown = match studio.channels.inbox_line(who, id).await {
             Ok(shown) => Some(shown).filter(|shown| waits(&slot, shown)),
-            Err(err) if err.kind == ErrorKind::NotFound => None,
+            Err(err) if matches!(err.kind, ErrorKind::NotFound | ErrorKind::InboxClosed) => None,
             Err(err) => return Err(err),
         };
         let Some(shown) = shown else { return Ok(json!({ "line": null })) };

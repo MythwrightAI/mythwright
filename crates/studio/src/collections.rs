@@ -12,6 +12,7 @@
 //! This module knows nothing of boards. What a board does with a collection
 //! (columns, the order of cards, what moving one means) is in `board`.
 
+mod keeping;
 mod sharing;
 
 use journal::{Journal, Prepared, optional};
@@ -37,10 +38,9 @@ pub use ::windowed::{Record, record_id};
 
 #[derive(Clone)]
 pub struct Collections {
-    /// The factory's clock, ids, events outside a table and the way to
-    /// a project's journal ([`Collections::rows`]). Never read project
-    /// rows through this journal directly.
+    /// The factory's clock, ids and events. Read project rows through [`Collections::rows`].
     factory: Journal,
+    pub(crate) declared: crate::named::Declared,
     pub(crate) projects: Projects,
     pub(crate) service: StoreService,
     /// Held by whoever reads a record in order to change it, until it has
@@ -160,6 +160,7 @@ impl Collections {
         let changing = std::sync::Arc::new((0..AT_ONCE).map(|_| Default::default()).collect());
         let collections = Collections {
             factory: journal,
+            declared: Default::default(),
             projects,
             service,
             changing,
@@ -175,9 +176,8 @@ impl Collections {
             owed: Default::default(),
             across: Default::default(),
         };
-        // What each keeps private is known from the start: the files of a
-        // project are asked about before anybody declares anything again.
-        for table in collections.list(None).await? {
+        // Files can be read before a table is declared again.
+        for table in collections.declarations().await?.publish() {
             crate::closed::say_kept(&table, &collections.projects);
             collections.reword_left(&table).await;
         }
@@ -389,58 +389,6 @@ impl Collections {
         });
         let _ = self.factory.emit("collection.ensured", Source::actor(by.actor()), data).await;
         Ok(collection)
-    }
-
-    /// Writes down what a collection is, as it was just declared. What
-    /// somebody chose for a field's column, and a column somebody added,
-    /// is theirs and not the declaration's, and is the row's own in this
-    /// write (`added::carry`).
-    async fn keep(&self, collection: &mut Collection, declared: Vec<View>) -> Result<()> {
-        let mut row = collection.clone();
-        (collection.fields, collection.shown, collection.views) = self
-            .rows(&collection.project)
-            .db()
-            .call(move |connection| {
-                crate::added::carry(connection, &mut row)?;
-                // The views somebody saved as they are now, read in this write: one saved, or a form's senders
-                // changed, since the table was read above is kept, not written over (card 926, F0).
-                let now: Option<String> = optional(connection.query_row(
-                    "SELECT views FROM collections WHERE project = ?1 AND name = ?2",
-                    [&row.project, &row.name],
-                    |found| found.get(0),
-                ))?;
-                if let Some(now) = now {
-                    let saved = serde_json::from_str::<Vec<View>>(&now).unwrap_or_default().into_iter();
-                    let saved = saved.filter(|view| view.saved && view.check(&row.fields).is_ok()).collect();
-                    row.views = typed::whose::kept_over(declared, saved);
-                }
-                connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"),
-                    params![
-                        row.project,
-                        row.name,
-                        serde_json::to_string(&row.fields).unwrap_or_default(),
-                        serde_json::to_string(&row.views).unwrap_or_default(),
-                        row.store.as_str(),
-                        row.owner,
-                        row.created,
-                        row.updated,
-                        serde_json::to_string(&row.history).unwrap_or_default(),
-                        row.at,
-                        row.model,
-                        row.takes,
-                        row.reads,
-                        row.steers,
-                        row.shown.kept(),
-                        row.fields_kept.kept(),
-                        row.of_type,
-                        row.type_version
-                    ],
-                )?;
-                Ok((row.fields, row.shown, row.views))
-            })
-            .await?;
-        Ok(())
     }
 
     /// Saves a view of a collection: a new one, which is its maker's
