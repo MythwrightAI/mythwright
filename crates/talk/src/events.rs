@@ -469,6 +469,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("owner", String, "whose inbox, as an actor")
             .field("lines", List, "the lines that were read")
             .maybe("place", String, "what opens them, where they are all of one place")
+            .maybe("channel", String, "the channel of an invitation that was read, where that is what was")
             .field("unread", Int, "how many lines now wait unread in that inbox"),
         EventSpec::new(
             "inbox.unread",

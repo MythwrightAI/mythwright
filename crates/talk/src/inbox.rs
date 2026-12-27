@@ -195,10 +195,11 @@ impl Kind {
         }
     }
 
-    /// Whether a line of this kind, there for `why`, is of what was said in the channel it opens: told of only while
-    /// its owner opens that channel. That they are added or invited to one is theirs to hear before they do.
+    /// Whether a line of this kind, there for `why`, is of the channel it opens: told of only while its owner opens
+    /// that channel's place. An invitation to one is, for it leads nowhere until they do.
     pub(crate) fn of_channel(self, why: &str) -> bool {
-        matches!(self, Kind::Named | Kind::Message) || self == Kind::Decided && why == "message"
+        matches!(self, Kind::Named | Kind::Message | Kind::Invited)
+            || self == Kind::Decided && why == "message"
     }
 
     pub(crate) fn parse(kept: &str) -> Kind {
@@ -437,7 +438,7 @@ pub(crate) fn passed_over(
         }
     }
     let mut of_line = connection.prepare(
-        "SELECT c.kept, c.project, i.kind = 'invited' AND i.why = 'invited',
+        "SELECT c.kept, c.id, c.conversation, i.kind = 'invited' AND i.why = 'invited',
                 EXISTS (SELECT 1 FROM channel_members AS within
                         WHERE within.channel = c.id AND within.member = i.owner)
          FROM inbox i
@@ -449,11 +450,11 @@ pub(crate) fn passed_over(
     for id in lines {
         let visible = optional(of_line.query_row([id], |row| {
             let kept: Option<bool> = row.get(0)?;
-            let project: Option<String> = row.get(1)?;
-            let invited: bool = row.get(2)?;
-            let member: bool = row.get(3)?;
-            // Pending invitations precede channel membership, but still belong to the project.
-            Ok(access.opens(project.as_deref())
+            // One that is not there any more is nobody's.
+            let Some(channel) = row.get::<_, Option<String>>(1)? else { return Ok(false) };
+            let (conversation, invited, member): (bool, bool, bool) = (row.get(2)?, row.get(3)?, row.get(4)?);
+            // An invitation that waits precedes being in the channel, and never opening its place.
+            Ok(access.opens_channel(&channel, conversation)
                 && (invited || kept.is_some_and(|kept| memory.reads_as(kept, member, owner, held))))
         }))?;
         if visible == Some(false) {
@@ -652,7 +653,7 @@ impl Inbox {
             return Ok(None);
         }
         let transaction = writing.transaction();
-        if !self.memory.delivers(transaction, tell)? {
+        if !self.memory.delivers(tell) {
             return Ok(None);
         }
         // What is said in a channel puts nothing in a box while it is

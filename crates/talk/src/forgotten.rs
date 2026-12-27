@@ -28,8 +28,8 @@ impl Inbox {
         if found.is_empty() {
             return Ok(0);
         }
-        // Told of as the channel is where all of an owner's are of what was said there. Somebody with another, an
-        // invitation to it, knows of the channel by that, and hears that it went.
+        // Told of as the channel is where all of an owner's are of the channel. What a blueprint told, opening it, is
+        // theirs whatever they open, and they hear that it went.
         let mut owners: Vec<(String, bool, Vec<String>)> = Vec::new();
         for (owner, id, said) in &found {
             match owners.last_mut() {

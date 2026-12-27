@@ -28,6 +28,7 @@ mod looked;
 mod members;
 mod models;
 mod ordered;
+mod ownchannels;
 mod pageparts;
 mod pages;
 mod parts;

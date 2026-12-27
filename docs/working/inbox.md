@@ -1229,12 +1229,21 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
 - `inbox.told` and `inbox.away` say the `channel` for lines of what was said
   in one (`Kind::of_channel`), and are told as the channel is: somebody named
-  in a channel they do not open hears nothing of it. An invitation says none,
-  since it comes before they open the channel.
+  in a channel they do not open hears nothing of it. An invitation says its
+  channel too, and `inbox.read` the channel of one that was read.
 - Each pass over the box asks the journal once what its owner opens now
-  (`talk::box_access`). A record takes its table's project, a message its
-  channel's project and a notice the project kept on its line.
-  The same check applies to a person and an agent with a box.
+  (`talk::box_access`). A record takes its table's project and a notice the
+  project kept on its line. A line of a channel takes what its channel is of
+  now, its project or the workspace it is the own of
+  (`Journal::opens_channel`); a conversation is its people's. The same check
+  applies to a person and an agent with a box, and to following.
+- What is said in a channel while somebody does not open it is never put in
+  their box (`Memory::delivers`). An invitation is: it is written and hidden,
+  and shown once they open the channel's place. While it is hidden there is no
+  invitation to accept, decline or read.
+- A notice of a channel's event keeps no channel, only its project. One of a
+  workspace's own channel is judged as it is told (`served::told::sees`) and
+  is not hidden from somebody who leaves the workspace later.
 - Removing access hides the lines from lists, counts, saved items and
   changes. Marking everything read leaves them alone. Restoring access
   brings them back as they were, without changes made while away.

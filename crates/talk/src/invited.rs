@@ -315,7 +315,8 @@ fn line_read(
     ))?;
     if let Some(line) = line {
         writing.transaction().execute("UPDATE inbox SET read = ?2 WHERE id = ?1", params![line, now])?;
-        inbox.said_of(writing, "inbox.read", &invitation.invitee, &[line], Some(&invitation.channel))?;
+        let channel = Some(invitation.channel.as_str());
+        inbox.said_in(writing, "inbox.read", &invitation.invitee, &[line], channel, channel)?;
     }
     Ok(())
 }
@@ -425,8 +426,8 @@ impl Channels {
             .await
     }
 
-    /// The invitation `id`, for its invitee and whoever reads its channel;
-    /// to anybody else, not there. Whoever made it reads it as one of those:
+    /// The invitation `id`, for its invitee, once they open the channel's
+    /// place, and whoever reads its channel; to anybody else, not there. Whoever made it reads it as one of those:
     /// it is the channel's once made (card 1349).
     pub async fn invitation(&self, id: &str, by: &Principal) -> Result<Invitation> {
         by.require(READ)?;
@@ -434,7 +435,9 @@ impl Channels {
         let invitation =
             self.journal.db().call(move |connection| invitation_of(connection, &lookup, now)).await?;
         let Some(invitation) = invitation else { return Err(missing(id)) };
-        if invitation.invitee == by.actor() || self.may_read(&invitation.channel, by).await.is_ok() {
+        let theirs = invitation.invitee == by.actor()
+            && self.journal.opens_channel(&by.opens, &invitation.channel).unwrap_or_default();
+        if theirs || self.may_read(&invitation.channel, by).await.is_ok() {
             return Ok(invitation);
         }
         Err(missing(id))

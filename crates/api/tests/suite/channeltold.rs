@@ -79,14 +79,114 @@ async fn a_line_of_somebodys_inbox_is_told_to_them_as_it_comes_whatever_they_ope
     let (mut to_grace, mut to_hal) = (Told::of(&rig, &grace).await, Told::of(&rig, &hal.token).await);
     say(&rig, &rig.token, "a-talk", json!({ "body": "@grace have a look" })).await;
     to_grace.until("inbox.told").await;
-    // That she is brought into a channel she does not open yet is hers to hear, whatever workspace it is of.
-    rig.send("/api/channels", json!({ "name": "lab-talk", "workspace": "lab" })).await;
-    let (_, me) = rig.call(Method::GET, "/api/me", Some(&grace), None).await;
-    rig.send("/api/channels/lab-talk/members", json!({ "actor": me["actor"] })).await;
+    // Brought into a channel of `a`, which she opens, she is told at once; into one of a project or a workspace she
+    // does not open, nothing, for it would lead her nowhere.
+    let me = me(&rig, &grace).await;
+    for (name, of) in [("b-talk", json!({ "project": "b" })), ("lab-talk", json!({ "workspace": "lab" }))] {
+        let mut made = json!({ "name": name });
+        made.as_object_mut().unwrap().extend(of.as_object().unwrap().clone());
+        rig.send("/api/channels", made).await;
+        rig.send(&format!("/api/channels/{name}/members"), json!({ "actor": me })).await;
+    }
+    rig.send("/api/board/a/items", json!({ "title": "first-marker" })).await;
+    to_grace.until("first-marker").await;
+    reads_none("on what Grace is told", &to_grace.heard, &["b-talk", "lab-talk", r#""kind":"invited""#]);
+    rig.send("/api/channels/a-talk/members", json!({ "actor": me })).await;
     to_grace.until(r#""kind":"invited""#).await;
     rig.send("/api/board/a/items", json!({ "title": "last-marker" })).await;
     to_hal.until("last-marker").await;
     reads_none("on what Hal is told", &to_hal.heard, &["inbox.told"]);
+}
+
+/// Who `token` is, as an actor.
+async fn me(rig: &Rig, token: &str) -> Value {
+    rig.call(Method::GET, "/api/me", Some(token), None).await.1["actor"].clone()
+}
+
+/// How many wait unread in `token`'s inbox, and why each line it lists is there.
+async fn box_of(rig: &Rig, token: &str) -> (u64, Vec<String>) {
+    let (status, read) = rig.call(Method::GET, "/api/inbox", Some(token), None).await;
+    assert_eq!(status, StatusCode::OK, "{read}");
+    let mut whys: Vec<String> =
+        read["lines"].as_array().unwrap().iter().map(|line| line["why"].as_str().unwrap().into()).collect();
+    whys.sort();
+    (read["unread"].as_u64().unwrap(), whys)
+}
+
+/// Puts `actor` in `lab` or takes them out of it.
+async fn of_lab(rig: &Rig, actor: &str, within: bool) {
+    let (method, body) = if within { (Method::PUT, Some(json!({}))) } else { (Method::DELETE, None) };
+    let path = format!("/api/workspaces/lab/members/{actor}");
+    let (status, said) = rig.call(method, &path, Some(&rig.token), body).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+}
+
+#[tokio::test]
+async fn a_workspaces_channel_is_in_the_inbox_and_followed_only_while_its_workspace_is_opened() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let hal = person(&rig, "Hal").await;
+    let ivy = person(&rig, "Ivy").await;
+    let made = rig.send("/api/channels", json!({ "name": "lab-talk", "workspace": "lab" })).await;
+    let channel = made["id"].as_str().unwrap().to_string();
+    // Hal and Ivy, who are in `lab`, follow it; he is named there, and has a question answered.
+    for one in [&hal, &ivy] {
+        crate::kept::wants(&rig, &one.token, &["following"]).await;
+        let follows = json!({ "kind": "channel", "thing": channel });
+        let (status, said) = rig.call(Method::POST, "/api/following", Some(&one.token), Some(follows)).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+    }
+    let asks = json!({ "body": "```decide\nname: which\nMedlar | Quince\n```" });
+    let asked = say(&rig, &hal.token, &channel, asks).await;
+    let answer = json!({ "block": "which", "choice": "1" });
+    rig.send(&format!("/api/messages/{asked}/decide"), answer).await;
+    say(&rig, &rig.token, &channel, json!({ "body": "@hal @grace the medlar ledger" })).await;
+    crate::soon("Hal told of all three", async {
+        while box_of(&rig, &hal.token).await != (3, vec!["follows".into(), "message".into(), "named".into()])
+        {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    // Grace was never in `lab`: named there, she has no line, and none is counted.
+    assert_eq!(box_of(&rig, &grace).await, (0, vec![]));
+
+    let (_, before) = rig.call(Method::GET, "/api/inbox", Some(&hal.token), None).await;
+    of_lab(&rig, &hal.actor, false).await;
+    assert_eq!(box_of(&rig, &hal.token).await, (0, vec![]));
+    for line in before["lines"].as_array().unwrap() {
+        let id = line["id"].as_str().unwrap();
+        for path in [format!("/api/inbox/{id}"), format!("/api/inbox/{id}/changes")] {
+            let (status, answer) = rig.call(Method::GET, &path, Some(&hal.token), None).await;
+            let absent = format!("there is no line `{id}` in your inbox");
+            assert_eq!(
+                (status, &answer["error"]["message"]),
+                (StatusCode::NOT_FOUND, &json!(absent)),
+                "{path}"
+            );
+        }
+    }
+    let (_, followed) = rig.call(Method::GET, "/api/following", Some(&hal.token), None).await;
+    assert_eq!(followed["following"], json!([]));
+    // What is said meanwhile is told neither, then or once they are let in.
+    let mut to_hal = Told::of(&rig, &hal.token).await;
+    say(&rig, &rig.token, &channel, json!({ "body": "@hal @grace the quince ledger" })).await;
+    // Ivy, who follows it too, has been told of that, and so has everybody it is told to.
+    crate::soon("Ivy told of all that was said", async {
+        while !inbox(&rig, &ivy.token).await.contains("3 new messages") {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+    rig.send("/api/board/a/items", json!({ "title": "last-marker" })).await;
+    to_hal.until("last-marker").await;
+    reads_none("on what Hal is told while he is out", &to_hal.heard, &["inbox.told", "quince", &channel]);
+    of_lab(&rig, &hal.actor, true).await;
+    let (_, after) = rig.call(Method::GET, "/api/inbox", Some(&hal.token), None).await;
+    assert_eq!((&after["lines"], &after["unread"]), (&before["lines"], &before["unread"]), "as they were");
+    let me = me(&rig, &grace).await;
+    of_lab(&rig, me.as_str().unwrap(), true).await;
+    assert_eq!(box_of(&rig, &grace).await, (0, vec![]));
 }
 
 #[tokio::test]

@@ -212,6 +212,18 @@ impl Journal {
         self.inner.told.opened.get().map(|opened| (opened.actor)(actor))
     }
 
+    /// Whether `opens` opens the channel of this id as it is now: its project, or the workspace it is the own of; a
+    /// conversation is its people's, whatever they open. For what is kept of a channel and shown later (somebody's
+    /// inbox, what they follow), as an event of it is asked for. Nothing for a channel that is not known, as one made in
+    /// a write that is not kept yet is not. Answered from memory, so that it may be asked inside a write.
+    pub fn opens_channel(&self, opens: &Opens, channel: &str) -> Option<bool> {
+        match self.whose_channel(channel) {
+            _ if opens.every() => Some(true),
+            Whose::Unknown => None,
+            whose => Some(opened(opens, &whose)),
+        }
+    }
+
     /// Whether `opens` opens what `event` is of.
     fn opens(&self, opens: &Opens, event: &Event) -> bool {
         opens.every() || (opened(opens, &self.whose(event)) && self.channel_opened(opens, event))

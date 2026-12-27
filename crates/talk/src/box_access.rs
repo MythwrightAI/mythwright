@@ -45,34 +45,39 @@ impl Memory {
                 .is_some_and(|(project, _)| access.who.opens(&project))
     }
 
-    // Assignments and channel lines can come directly through Inbox::tell_in.
-    pub(crate) fn delivers(&self, connection: &rusqlite::Connection, tell: &Tell) -> rusqlite::Result<bool> {
+    /// Whether `tell` is put in its owner's box at all: of a record, a project or a channel they open now. What
+    /// happens in a place while somebody is out of it is never told them. An invitation is kept all the same, and
+    /// shown once they open the place ([`crate::inbox::passed_over`]).
+    pub(crate) fn delivers(&self, tell: &Tell) -> bool {
         match tell.kind {
-            Kind::Given => return Ok(self.opens_record(&tell.owner, &tell.place)),
-            Kind::Decided if tell.why != "message" => return Ok(self.opens_record(&tell.owner, &tell.place)),
+            Kind::Given => self.opens_record(&tell.owner, &tell.place),
+            Kind::Decided if tell.why != "message" => self.opens_record(&tell.owner, &tell.place),
             Kind::Notice => {
                 let project = tell.noticed.as_ref().and_then(|n| n.project.as_deref());
-                return Ok(self.access(&tell.owner, &[]).is_some_and(|access| access.opens(project)));
+                self.access(&tell.owner, &[]).is_some_and(|access| access.opens(project))
             }
-            Kind::Named | Kind::Message | Kind::Decided | Kind::Invited => (),
-            _ => return Ok(true),
+            Kind::Named | Kind::Message | Kind::Decided => {
+                // Only a conversation is told by a line of its own kind.
+                let conversation = tell.kind == Kind::Message;
+                self.access(&tell.owner, &[])
+                    .is_some_and(|access| access.opens_channel(&tell.place, conversation))
+            }
+            _ => true,
         }
-        let Some(access) = self.access(&tell.owner, &[]) else { return Ok(false) };
-        if access.who.opens.every() {
-            return Ok(true);
-        }
-        let channel = journal::optional(connection.query_row(
-            "SELECT project FROM channels WHERE id=?1",
-            [&tell.place],
-            |row| row.get::<_, Option<String>>(0),
-        ))?;
-        Ok(channel.is_some_and(|project| access.opens(project.as_deref())))
     }
 }
 
 impl Access<'_> {
     pub fn opens(&self, project: Option<&str>) -> bool {
         project.filter(|p| !p.is_empty()).is_none_or(|p| self.who.opens(p))
+    }
+
+    /// Whether they open the channel of this id as it is now ([`Journal::opens_channel`]). One the journal does not
+    /// know is there for whoever opens everything, and a `conversation` for its people: it is not known yet in the
+    /// write that begins it.
+    pub fn opens_channel(&self, channel: &str, conversation: bool) -> bool {
+        let known = self.journal.opens_channel(&self.who.opens, channel);
+        known.unwrap_or(conversation)
     }
 
     pub fn reads_record(&self, record: &str) -> bool {

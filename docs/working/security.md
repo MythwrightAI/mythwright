@@ -603,6 +603,7 @@ gives nothing in a project not opened.
 - The inbox and following ask what their owner opens now, even for an
   external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
   alone gives no access to a project's lines, change lists or follow titles.
+  A channel's lines and follows are asked for by its project or its workspace.
   The leak suite asks a project's channel, a workspace's own channel, the
   inbox and the Trash, and the inbox and following again after project
   access ends.
