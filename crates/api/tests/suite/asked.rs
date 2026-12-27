@@ -368,3 +368,40 @@ async fn a_record_edit_decides_a_waiting_ask_before_anyone_reads_it() {
     let (_, listed) = rig.call(Method::GET, "/api/asked", Some(&token), None).await;
     assert_eq!(listed["asked"][0]["decided"]["by"], "system", "{listed}");
 }
+
+#[tokio::test]
+async fn only_the_fresh_ask_can_be_approved_after_a_record_edit() {
+    let rig = Rig::new().await;
+    settings(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"helper","adapter":"builtin","project":"shop","template":"helper"}),
+    )
+    .await;
+    let token = token_of(&rig, "helper");
+    let request = json!({"record":"shop-settings-1","set":{"note":"loud"}});
+    let (_, first) = asking(&rig, &token, request.clone()).await;
+    let old = first["ask"]["ask"].as_str().unwrap();
+    let (_, edit) =
+        asking(&rig, &rig.token, json!({"record":"shop-settings-1","set":{"title":"Window"}})).await;
+    assert_eq!(edit["came"], "made");
+    let (_, second) = asking(&rig, &token, request).await;
+    let fresh = second["ask"]["ask"].as_str().unwrap();
+    assert_ne!(fresh, old);
+    assert_eq!(second["ask"]["status"], "waiting");
+
+    let record = "/api/records/shop-settings-1";
+    let edited = rig.read(record).await;
+    assert_eq!(rig.read(&format!("/api/asked/{old}")).await["status"], "stale");
+    let stale = rig.send(&format!("/api/asked/{old}/approve"), json!({})).await;
+    assert_eq!(stale["status"], "stale");
+    assert_eq!(rig.read(record).await, edited);
+    let approve = format!("/api/asked/{fresh}/approve");
+    assert_eq!(rig.send(&approve, json!({})).await["status"], "approved");
+    let made = rig.read(record).await;
+    assert_eq!(made["data"]["note"], "loud");
+    assert_eq!(made["data"]["title"], "Window");
+    assert_eq!(rig.send(&approve, json!({})).await["status"], "approved");
+    assert_eq!(rig.read(record).await, made);
+    assert_eq!(rig.read(&format!("/api/asked/{old}")).await["status"], "stale");
+}

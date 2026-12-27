@@ -410,3 +410,80 @@ async fn a_private_rows_removal_keeps_the_decision_private() {
     assert!(!rig.journal.may_tell(&agent("other", &["records"]), event));
     watcher.abort();
 }
+
+#[tokio::test]
+async fn asking_again_after_an_edit_gives_a_fresh_ask_that_alone_can_make_the_change() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    change(&rig, &row).await;
+    // No follower yet. Both rows still say waiting when the turn starts again.
+    let second = waiting(&rig, &row).await;
+    assert_ne!(second.id, first.id);
+    assert_eq!(second.status, "waiting");
+    assert_eq!(waiting(&rig, &row).await.id, second.id);
+    assert_eq!(rig.events("record.asked").await.len(), 2);
+
+    let service = asks(&rig);
+    assert_eq!(service.shown(&rig.ada, &first.id).await.unwrap()["status"], "stale");
+    let before = rig.events("record.updated").await.len();
+    assert_eq!(service.decide(&rig.ada, &first.id, true, "").await.unwrap().status, "stale");
+    assert_eq!(rig.events("record.updated").await.len(), before);
+    assert_eq!(rig.studio.collections.record(&row).await.unwrap().1.data["permission"], "edit");
+    for _ in 0..2 {
+        assert_eq!(service.decide(&rig.ada, &second.id, true, "").await.unwrap().status, "approved");
+    }
+    let updates = rig.events("record.updated").await;
+    assert_eq!(updates.len(), before + 1);
+    assert_eq!(updates.last().unwrap().data["asked"], second.id);
+    let (_, kept) = rig.studio.collections.record(&row).await.unwrap();
+    assert_eq!(kept.data["permission"], "full");
+    assert_eq!(kept.data["count"], 3);
+    assert_eq!(service.one(&first.id).await.unwrap().status, "stale");
+}
+
+#[tokio::test]
+async fn asking_before_or_after_the_follower_closes_the_old_ask_gives_the_same_fresh_ask() {
+    for caught_up in [false, true] {
+        let rig = Rig::new().await;
+        let row = workers(&rig).await;
+        let first = waiting(&rig, &row).await;
+        let mut events = rig.journal.follow(rig.journal.last_seq(), "record.ask.decided");
+        let (watcher, second) = if caught_up {
+            let watcher = asks(&rig).watch().await.unwrap();
+            change(&rig, &row).await;
+            hear(&mut events, 1).await;
+            (watcher, waiting(&rig, &row).await)
+        } else {
+            // Start the follower late so the retry certainly beats it.
+            change(&rig, &row).await;
+            let second = waiting(&rig, &row).await;
+            let watcher = asks(&rig).watch().await.unwrap();
+            hear(&mut events, 1).await;
+            (watcher, second)
+        };
+        assert_ne!(second.id, first.id);
+        assert_eq!(second.status, "waiting");
+        assert_eq!(asks(&rig).one(&first.id).await.unwrap().status, "stale");
+        assert_eq!(waiting(&rig, &row).await.id, second.id);
+        assert_eq!(rig.events("record.asked").await.len(), 2);
+        let before = rig.events("record.updated").await.len();
+        assert_eq!(asks(&rig).decide(&rig.ada, &second.id, true, "").await.unwrap().status, "approved");
+        assert_eq!(rig.events("record.updated").await.len(), before + 1);
+        watcher.abort();
+    }
+}
+
+#[tokio::test]
+async fn asking_again_after_seven_days_gives_a_fresh_ask_before_the_old_one_is_closed() {
+    let rig = Rig::new().await;
+    let row = workers(&rig).await;
+    let first = waiting(&rig, &row).await;
+    rig.clock.advance(Duration::from_secs(7 * 24 * 60 * 60 + 1));
+    let second = waiting(&rig, &row).await;
+    assert_ne!(second.id, first.id);
+    assert_eq!(second.status, "waiting");
+    assert_eq!(asks(&rig).shown(&rig.ada, &first.id).await.unwrap()["status"], "expired");
+    assert_eq!(waiting(&rig, &row).await.id, second.id);
+    assert_eq!(rig.events("record.asked").await.len(), 2);
+}
