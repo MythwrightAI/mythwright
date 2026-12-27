@@ -356,6 +356,7 @@ pub(crate) fn tell_at_once(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     Ok(inbox.tell_in(writing, &tell, pended.at)?.is_some())
 }
@@ -647,6 +648,7 @@ impl Channels {
                 parts: None,
                 agent: None,
                 noticed: None,
+                project: None,
             };
             inbox.tell_in(writing, &tell, now)
         });

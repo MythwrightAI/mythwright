@@ -44,6 +44,7 @@ fn told(owner: &str, about: &str, said_by: Option<&str>) -> Tell {
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     }
 }
 

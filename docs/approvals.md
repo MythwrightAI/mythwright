@@ -126,6 +126,10 @@ command it would take, and nothing is done.
   not given.
 - A key may approve, within what it was given. The event then names the
   key (`key:<id>`).
+- Whatever is asked (a change, a run's go-ahead, a take), only somebody who
+  opens its project. For anybody else there is no such ask: it is not
+  listed, naming it answers so, and a line that told them of it is hidden
+  until they open the project again.
 
 ### What approving does
 
@@ -226,7 +230,8 @@ function next(view) {
 **Who may decide:**
 
 - a person, never an agent;
-- holding `blueprints:run`;
+- opening the run's project, where it is of one;
+- holding `blueprints:run`, themselves or by a group;
 - where the environment says who approves what goes under it, one of
   them. That list is kept with the environment:
   `mw project environment shop prod approve grace ada`;
@@ -277,7 +282,8 @@ mw blueprint take tally --project shop
 **Who may decide:**
 
 - a person, never an agent, and never the agent that asked;
-- holding `blueprints:run`;
+- opening the project;
+- holding `blueprints:run`, themselves or by a group;
 - whoever applied what it moves, where that is a person (or a key of
   theirs). Nobody else approves the take of a person's own;
 - where the factory, a conductor or another agent applied it, a person who

@@ -320,6 +320,44 @@ async fn leaving_a_project_hides_its_lines_until_return() {
     assert_eq!(channels.changes_of(&nell, &table).await.unwrap(), changes);
 }
 
+/// A line told on purpose, about an ask of `project` where one is said.
+fn asked(nell: &Principal, about: &str, project: Option<&str>) -> talk::inbox::Tell {
+    talk::inbox::Tell {
+        kind: talk::inbox::Kind::Told,
+        why: format!("asked {about}"),
+        says: Some(format!("{about} waits for your go-ahead")),
+        said_by: Some(about.into()),
+        project: project.map(str::to_string),
+        ..talk::inbox::Tell::named(&nell.actor(), about, about, &ada().actor())
+    }
+}
+
+#[tokio::test]
+async fn leaving_a_project_hides_the_lines_about_its_asks_and_no_other_line_that_is_told() {
+    let (rig, nell, _) = followed().await;
+    let inbox = &rig.studio.channels.inbox;
+    inbox.read_in(&nell, None).await.unwrap();
+    let of_shop = inbox.tell(asked(&nell, "run_1", Some("shop"))).await.unwrap().unwrap();
+    // A run of the factory's own, and what a blueprint or a conductor tells whom it names, say no project.
+    let of_none = inbox.tell(asked(&nell, "run_2", None)).await.unwrap().unwrap();
+    assert_eq!((of_shop.project.as_deref(), of_none.project.as_deref()), (Some("shop"), None));
+    let before = inbox.list(&nell, true).await.unwrap();
+    assert_eq!(inbox.unread(&nell).await.unwrap(), 2);
+
+    leave(&rig, &nell).await;
+    hidden(&rig, &nell, std::slice::from_ref(&of_shop.id)).await;
+    let left: Vec<String> = inbox.list(&nell, true).await.unwrap().into_iter().map(|line| line.id).collect();
+    assert_eq!((left, inbox.unread(&nell).await.unwrap()), (vec![of_none.id.clone()], 1));
+    // Said while she is away, one is not told, and raises nothing of what is hidden; one of no project is.
+    assert!(inbox.tell(asked(&nell, "run_3", Some("shop"))).await.unwrap().is_none());
+    let again = talk::inbox::Tell { said_by: Some("again".into()), ..asked(&nell, "run_1", Some("shop")) };
+    assert!(inbox.tell(again).await.unwrap().is_none());
+
+    back(&rig, &nell).await;
+    assert_eq!(inbox.list(&nell, true).await.unwrap(), before, "as they were, and nothing said meanwhile");
+    assert_eq!(inbox.unread(&nell).await.unwrap(), 2);
+}
+
 #[tokio::test]
 async fn leaving_a_project_stops_new_card_and_message_lines() {
     let (rig, nell, _) = followed().await;

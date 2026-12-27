@@ -54,6 +54,11 @@ impl Memory {
                 let project = tell.noticed.as_ref().and_then(|n| n.project.as_deref());
                 return Ok(self.access(&tell.owner, &[]).is_some_and(|access| access.opens(project)));
             }
+            // About an ask: what else is told says no project, and is told on purpose to whom it names.
+            Kind::Told if tell.project.is_some() => {
+                let opens = |access: Access<'_>| access.opens(tell.project.as_deref());
+                return Ok(self.access(&tell.owner, &[]).is_some_and(opens));
+            }
             Kind::Named | Kind::Message | Kind::Decided | Kind::Invited => (),
             _ => return Ok(true),
         }
@@ -73,6 +78,24 @@ impl Memory {
 impl Access<'_> {
     pub fn opens(&self, project: Option<&str>) -> bool {
         project.filter(|p| !p.is_empty()).is_none_or(|p| self.who.opens(p))
+    }
+
+    /// Those of `lines` that are about an ask of a project the owner does not open now.
+    pub fn asks_closed(
+        &self,
+        connection: &rusqlite::Connection,
+        lines: &[String],
+    ) -> rusqlite::Result<Vec<String>> {
+        let mut asked = connection
+            .prepare("SELECT project FROM inbox WHERE id = ?1 AND kind = 'told' AND project <> ''")?;
+        let mut closed = Vec::new();
+        for id in lines {
+            let project = journal::optional(asked.query_row([id], |row| row.get::<_, String>(0)))?;
+            if project.is_some_and(|project| !self.who.opens(&project)) {
+                closed.push(id.clone());
+            }
+        }
+        Ok(closed)
     }
 
     pub fn reads_record(&self, record: &str) -> bool {

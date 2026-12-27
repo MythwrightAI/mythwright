@@ -1229,8 +1229,13 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
 - Each pass over the box asks the journal once what its owner opens now
   (`talk::box_access`). A record takes its table's project, a message its
-  channel's project and a notice the project kept on its line.
+  channel's project, and a notice the project kept on its line.
   The same check applies to a person and an agent with a box.
+- A `told` line about an ask keeps its project too (`Tell::project`), and is
+  hidden and not told by the same check. Every other `told` line says no
+  project: a blueprint, an automation or a conductor tells whom it names on
+  purpose. A line about an ask from before this was kept says none either:
+  it stays listed until it is put away, and its ask is not shown.
 - Removing access hides the lines from lists, counts, saved items and
   changes. Marking everything read leaves them alone. Restoring access
   brings them back as they were, without changes made while away.

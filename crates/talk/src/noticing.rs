@@ -266,6 +266,7 @@ async fn notify(
                 parts: None,
                 agent: None,
                 noticed: Some(noticed.clone()),
+                project: None,
             });
         }
     }

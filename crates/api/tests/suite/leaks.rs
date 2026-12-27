@@ -157,3 +157,73 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     let found = rig.read(&format!("/api/search?q={WORD}")).await;
     assert!(found.to_string().contains(WORD), "the owner finds it: {found}");
 }
+
+/// What waits for a person's word in `b`: told to Grace while she opens it, and handed out by nothing once she does not.
+#[tokio::test]
+async fn nothing_that_waits_for_a_word_in_a_project_not_opened_is_handed_out_or_decided() {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    crate::following::membership(&rig, &grace, "b", Method::PUT).await;
+    let (run, ask) = crate::unopened::waits_in_b(&rig, WORD).await;
+    rig.event("inbox.told", |event| {
+        event.data["owner"] == grace.actor && event.data["about"] == run.as_str()
+    })
+    .await;
+    let ways = [
+        "/api/asked".to_string(),
+        format!("/api/asked/{ask}"),
+        format!("/api/asked?run={run}"),
+        "/api/inbox".to_string(),
+        "/api/inbox?all=true".to_string(),
+    ];
+    for path in &ways {
+        let (_, said) = rig.call(Method::GET, path, Some(&grace.token), None).await;
+        assert!(said.to_string().contains(WORD), "{path}, of what she opens: {said}");
+    }
+    crate::following::membership(&rig, &grace, "b", Method::DELETE).await;
+    for path in &ways {
+        let (status, said) = rig.call(Method::GET, path, Some(&grace.token), None).await;
+        assert!(
+            !said.to_string().contains(WORD),
+            "{path} answered Grace what waits in `b` ({status}): {said}"
+        );
+    }
+    for how in ["approve", "decline", "withdraw"] {
+        let path = format!("/api/asked/{ask}/{how}");
+        let (status, said) = rig.call(Method::POST, &path, Some(&grace.token), Some(json!({}))).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {said}");
+        assert!(!said.to_string().contains(WORD), "{path}: {said}");
+    }
+    let waits = rig.read(&format!("/api/asked/{ask}")).await;
+    assert_eq!(waits["status"], "waiting", "nothing she asked decided it: {waits}");
+}
+
+/// What names a project in a query or a body, which the layer of the paths does not see, answers of `b` as of a
+/// project that never was, whatever the asker holds.
+#[tokio::test]
+async fn what_names_a_project_beside_its_path_does_not_say_that_one_not_opened_is_there() {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await.token;
+    let narrow = crate::kept::key(&rig, &grace, &["inbox:read", "inbox:write"]).await;
+    let ways = |project: &str| {
+        let chosen = json!({ "told": true, "project": project });
+        let table = json!({ "kind": "table", "thing": format!("{project}/board") });
+        [
+            (Method::GET, format!("/api/inbox/kinds?project={project}"), None),
+            (Method::PUT, "/api/inbox/chosen/card.added".to_string(), Some(chosen)),
+            (Method::POST, "/api/following".to_string(), Some(table)),
+            (Method::POST, "/api/following".to_string(), Some(json!({ "kind": "board", "thing": project }))),
+        ]
+    };
+    for token in [&narrow, &grace] {
+        let mut answers = Vec::new();
+        for project in ["b", "nowhere"] {
+            for (method, path, body) in ways(project) {
+                let (status, said) = rig.call(method, &path, Some(token), body).await;
+                answers.push((status, said.to_string().replace(&format!("`{project}`"), "`it`")));
+            }
+        }
+        let (of_b, of_none) = answers.split_at(answers.len() / 2);
+        assert_eq!(of_b, of_none);
+    }
+}

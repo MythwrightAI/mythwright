@@ -543,6 +543,15 @@ gives nothing in a project not opened.
   external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
   alone gives no access to a project's lines, change lists or follow titles.
   The leak suite asks the inbox and following again after project access ends.
+- An ask is of its project before it is of any scope (`told::opened`): a
+  change of a record, a run that waits for a go-ahead and an agent's take.
+  Whoever does not open the project is not asked, and is answered as for an
+  ask that never was. A run's asks (`/api/asked?run=`) are then none.
+  An ask of no project, a run of the factory's own, is held by its scopes.
+- What names a project in a query or a body is not seen by the layer of the
+  paths, so its handler asks. Following a board, a library or a table, and
+  the notice kinds and choices of a project, ask it before any scope, and
+  answer as for a project that is not there.
 
 ## Elevated access: what the owner holds for minutes
 

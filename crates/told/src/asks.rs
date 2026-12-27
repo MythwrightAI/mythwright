@@ -274,7 +274,7 @@ impl Asks {
     /// One ask by its id: refused as not there to nobody's advantage.
     pub async fn one(&self, id: &str) -> Result<Ask> {
         let found = self.found("id = ?1", id.to_string()).await?;
-        found.into_iter().next().ok_or_else(|| Error::not_found(format!("there is no ask `{id}`")))
+        found.into_iter().next().ok_or_else(|| crate::opened::none(id))
     }
 
     /// The ask `id` in the journal that keeps it, read in `connection`.
@@ -540,6 +540,7 @@ impl Asks {
                 parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
                 agent: None,
                 noticed: None,
+                project: ask.of_project(),
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -568,7 +569,7 @@ impl Asks {
     /// record was changed since, or which has waited its time, is written
     /// as stale or expired, and nothing is made.
     pub async fn decide(&self, by: &Principal, id: &str, approve: bool, why: &str) -> Result<Ask> {
-        let found = self.one(id).await?;
+        let found = self.one_for(by, id).await?;
         if found.is_go() {
             return self.decide_go(by, found, approve, why).await;
         }
@@ -718,7 +719,7 @@ impl Asks {
 
     /// Takes back an ask its asker no longer wants: theirs alone.
     pub async fn withdraw(&self, by: &Principal, id: &str) -> Result<Ask> {
-        let ask = self.one(id).await?;
+        let ask = self.one_for(by, id).await?;
         if ask.is_go() {
             return Err(Error::invalid(format!(
                 "`{id}` is a run waiting to be let go on, which is decided and not withdrawn: stop the run instead"
@@ -821,6 +822,7 @@ impl Asks {
                 parts: None,
                 agent: None,
                 noticed: None,
+                project: ask.of_project(),
             };
             channels.inbox.tell(tell).await?;
         }
@@ -883,7 +885,7 @@ impl Asks {
     /// they hold it, how the ask stands, and whether they may decide it.
     /// Kept from whoever may not read the record, but for that it is.
     pub async fn shown(&self, who: &Principal, id: &str) -> Result<Value> {
-        let ask = self.one(id).await?;
+        let ask = self.one_for(who, id).await?;
         if ask.is_go() {
             return self.shown_go(who, &ask).await;
         }

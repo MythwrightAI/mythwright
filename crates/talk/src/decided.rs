@@ -300,6 +300,7 @@ impl Channels {
                     parts: None,
                     agent: None,
                     noticed: None,
+                    project: None,
                 };
                 inbox.tell_in(writing, &tell, at)?;
             }

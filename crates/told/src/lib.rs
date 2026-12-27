@@ -37,6 +37,7 @@ pub mod actions;
 pub mod asks;
 pub mod events;
 pub mod goes;
+mod opened;
 pub mod printed;
 pub mod read;
 pub mod taken;

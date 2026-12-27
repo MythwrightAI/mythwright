@@ -269,6 +269,7 @@ fn told(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     }
 }
 

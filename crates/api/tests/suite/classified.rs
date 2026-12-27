@@ -145,7 +145,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/fills", Door("D2: a table's pipelines, by its project")),
     ("/api/connect", Door("D2: what smart connect proposes, by its table's project")),
     ("/api/automations", Door("D2: a table's automations, by its project")),
-    ("/api/asked", Door("D2: an ask, by the record it changes")),
+    (
+        "/api/asked",
+        Door(
+            "D2: an ask, by the project it is of (`told::opened`), a run's and a take's too, and a change by its record besides",
+        ),
+    ),
     ("/api/following", Door("D2 and D4: what is followed, by its project")),
     ("/api/channels", Door("D4: a channel by its project")),
     ("/api/invitations", Door("D4: an invitation by its channel, and its invitee's (cards 278, 1349)")),
