@@ -47,8 +47,9 @@ open conversation. Each later turn costs the increase since the previous
 report. Equal totals mean zero. A lower total counts in full, but a reset
 above the previous total cannot be detected and understates the cost.
 
-A failed turn records no cost. Its spending is missing unless a later
-turn resumes the conversation and reports a total that includes it.
+A failed turn keeps its share of the reported total. The next turn
+on that conversation pays only the increase. A turn stopped before
+reporting a total has an unknown cost.
 
 ## A sign-in the factory holds
 

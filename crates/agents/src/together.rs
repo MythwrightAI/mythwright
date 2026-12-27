@@ -472,8 +472,10 @@ impl Agents {
             journal.measure("agent.turn", &beside(&own, &labels), took, ok || called_off);
             // What it cost and what it read and wrote, where its program says: each is what its name ends in, and is
             // added up by whoever asks.
+            if let Some(cost) = reply.cost_usd {
+                journal.measure("agent.cost_usd", &beside(&own[..3], &labels), cost, true);
+            }
             let spent = [
-                ("agent.cost_usd", reply.cost_usd.unwrap_or(0.0)),
                 ("agent.input_tokens", reply.input_tokens as f64),
                 ("agent.output_tokens", reply.output_tokens as f64),
                 // How many helpers its program started, where its package says how it tells (card 1324).

@@ -669,8 +669,13 @@ Earlier records stay as written. Update installed copies with
 `mw package update claude` for Claude Code. A conversation already open
 has no saved total, so the next report counts the whole amount once.
 
-A failed turn records no cost. Its spending appears in the next total
-if the conversation continues. Without another report that spending is missing.
+A failed turn keeps the cost and tokens its program reported, even when
+a consult ended without a choice. A program stopped before reporting a
+cost leaves it unknown.
+
+The factory adds charges across tries and sign-ins. On one resumed
+conversation it counts only the increase since the turn began. A failed
+program cannot replace the conversation with a new one.
 
 - **A cost not reported** is said so wherever a turn, a card or an A/B
   test's columns show it.

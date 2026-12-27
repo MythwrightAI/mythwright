@@ -474,6 +474,7 @@ impl Agents {
         // Whether somebody called it off: an agent that was stopped at its work did not fail at it, and whoever reads
         // how it ended is told which.
         let mut called_off = let_go || said_off;
+        let mut usage = crate::again::Usage::default();
         let outcome = match &left {
             Some(why) => {
                 // Left, its program is not left at work on it.
@@ -507,7 +508,7 @@ impl Agents {
                         std::future::pending::<()>().await;
                     }
                 };
-                let attempt = self.attempt(&turn, cancel.clone(), kept);
+                let attempt = self.attempt(&turn, cancel.clone(), kept, &mut usage);
                 tokio::pin!(attempt);
                 let outcome = tokio::select! {
                     outcome = &mut attempt => {
@@ -544,6 +545,7 @@ impl Agents {
             Ok(reply) => (reply, None),
             Err(message) => (crate::Reply::default(), Some(message)),
         };
+        usage.apply(&mut reply);
         // A consult is asked to choose and must; work may be given a choice to end on (done, or a question instead),
         // and what it said is then kept without the line the choice was made on.
         let chosen = if turn.options.is_empty() { None } else { decision(&reply.text, &turn.options) };
@@ -563,6 +565,7 @@ impl Agents {
         turn: &TurnInfo,
         cancel: Cancel,
         mut outliving: Option<Kept>,
+        usage: &mut crate::again::Usage,
     ) -> std::result::Result<crate::Reply, String> {
         let slot = self.slot(&turn.slot).await.map_err(|err| err.message)?;
         // Of no project, it works where its turn was placed (`crate::placed`).
@@ -779,23 +782,29 @@ impl Agents {
             let resumed = carried.as_ref().and(kept.as_ref());
             let outcome = adapter.run(request).await;
             self.inner.piped.lock().expect("agents lock").remove(&turn.id);
+            // Keep spending even if the answer is rejected, retried or called off.
+            // Only a successful program may give us a new handle.
+            let reply = match &outcome {
+                Ok(reply) => reply,
+                Err(failure) => &failure.reply,
+            };
+            let total = reply.cost_total_usd;
+            let session =
+                outcome.as_ref().ok().and_then(|r| r.session.as_ref()).or(total.and(carried.as_ref()));
+            let cost = if let Some(session) = session {
+                let mut next = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
+                let cost = reply.cost_usd.or_else(|| turn_cost(&turn.id, total, resumed, &mut next));
+                let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
+                cost
+            } else {
+                reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))
+            };
+            usage.record(reply, cost, total.is_some() && resumed.is_some());
             let failure = match outcome {
                 Ok(mut reply) => {
                     reply.text = unsaid(&reply.text);
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
-                    }
-                    let total = reply.cost_total_usd.take();
-                    // A resumed program can report a total without repeating its handle.
-                    let session = reply.session.as_ref().or(total.and(carried.as_ref()));
-                    if let Some(session) = session {
-                        let mut next = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
-                        if reply.cost_usd.is_none() {
-                            reply.cost_usd = turn_cost(&turn.id, total, resumed, &mut next);
-                        }
-                        let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
-                    } else if let Some(total) = total {
-                        reply.cost_usd = Some(total.max(0.0));
                     }
                     if turn.kind == "consult"
                         && !turn.options.is_empty()
