@@ -392,15 +392,9 @@ pub fn owns(actor: &str) -> bool {
     matches!(kind_of(actor), "user" | "agent") && actor.contains(':')
 }
 
-/// Which of these lines of `owner`'s are passed over for whoever holds
-/// `held`: a line of something said whose message is gone, which says
-/// nothing any more, or whose channel they do not read as things
-/// stand, which is to them a channel that is not there. Such a line is
-/// not listed, not counted and not found by its id, and is as it was
-/// when they come to read the channel again. Asked of the channel by
-/// the one question every reading of it asks ([`crate::kept`]). The
-/// message of a line of somebody named is what it is about; of a line
-/// of a conversation, the one that raised it last.
+/// Lines to omit from the list and count while their subject is hidden.
+/// A missing message or a channel the owner cannot read is hidden even
+/// when asked for by id. A conversation uses its latest message.
 pub(crate) fn passed_over(
     connection: &rusqlite::Connection,
     memory: &Memory,
@@ -517,6 +511,20 @@ pub(crate) fn line_of(
 /// answers.
 pub(crate) fn no_line(id: &str) -> Error {
     Error::not_found(format!("there is no line `{id}` in your inbox"))
+}
+
+/// Only a line whose delivery required read access can reveal that access was lost.
+pub(crate) fn closed(line: &Line) -> Error {
+    let checked = match line.kind {
+        Kind::Following => kernel::following::of_key(&line.place).is_some_and(|(kind, _)| kind != "channel"),
+        Kind::Commented | Kind::Followed => true,
+        _ => false,
+    };
+    if checked {
+        Error::new(kernel::ErrorKind::InboxClosed, "What this line is about is no longer open to you.")
+    } else {
+        no_line(&line.id)
+    }
 }
 
 /// The keeper of every box.
@@ -761,9 +769,7 @@ impl Inbox {
         held: &[String],
         id: &str,
     ) -> rusqlite::Result<Option<Line>> {
-        let Some(line) = line_of(connection, owner, id)? else { return Ok(None) };
-        let over = passed_over(connection, &self.memory, owner, held, std::slice::from_ref(&line.id))?;
-        Ok(over.is_empty().then_some(line))
+        Ok(self.lookup(connection, owner, held, id)?.ok())
     }
 
     /// Says that `by` read the line `id` of their own box. One that was
@@ -792,17 +798,6 @@ impl Inbox {
             Ok(Some(line))
         });
         wrote.await?.0.ok_or_else(|| no_line(id))
-    }
-
-    /// The line `id` of `by`'s own box as they may read things now, put
-    /// away or not: one that is passed over, or is somebody else's,
-    /// answers as one that is not there.
-    pub async fn one(&self, by: &Principal, id: &str) -> Result<Line> {
-        by.require(READ)?;
-        let (inbox, owner, held, lookup) = (self.clone(), by.actor(), by.scopes.clone(), id.to_string());
-        let found =
-            self.journal.db().call(move |connection| inbox.theirs(connection, &owner, &held, &lookup));
-        found.await?.ok_or_else(|| no_line(id))
     }
 
     /// Says that `by` would have the line `id` of their own box wait

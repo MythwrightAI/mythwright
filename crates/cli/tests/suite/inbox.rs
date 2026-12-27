@@ -175,3 +175,53 @@ async fn board_history_keeps_the_approval_before_an_approval_that_moves_the_card
     assert!(history.contains("approved it, and it stays in staging"), "{history}");
     assert!(history.contains("approved it, and it went to done"), "{history}");
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn inbox_changes_says_when_a_followed_table_has_closed() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("stock.bp");
+    let declare = async |reads: &str| {
+        let source = "blueprint: stock
+permissions: [projects, records]
+steps:
+  stock:
+    do: collection.ensure
+    with:
+      name: stock
+      fields: { title: { type: text, required: true } }
+";
+        std::fs::write(&file, format!("{source}{reads}")).unwrap();
+        rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    };
+    declare("").await;
+    let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ");
+    let home = crate::scratch("nell-stock");
+    let nell = async |args: &[&str]| run_in(&home, &rig.url, &[], args).await;
+    nell(&[
+        "register",
+        "--email",
+        "nell@example.com",
+        "--name",
+        "Nell",
+        "--password",
+        "correct horse",
+        "--invite",
+        code,
+    ])
+    .await
+    .ok();
+    nell(&["inbox", "on", "following"]).await.ok();
+    nell(&["follow", "table:shop/stock"]).await.ok();
+    let before = now(&rig);
+    rig.run(&["record", "add", "shop", "stock", "title=Basket"]).await.ok();
+    let told = event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "following").await;
+    let id = told.data["line"].as_str().unwrap();
+    nell(&["inbox", "changes", id]).await.ok();
+    declare("      reads: private:stock\n").await;
+    let closed = nell(&["inbox", "changes", id]).await;
+    assert_ne!(closed.code, 0, "{}", closed.out);
+    assert!(closed.err.contains("What this line is about is no longer open to you."), "{}", closed.err);
+    assert!(closed.out.is_empty());
+}
