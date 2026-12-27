@@ -674,19 +674,53 @@ async fn queued_cards_come_back_at_the_tail() {
     }
 }
 
+/// Leave the queue intact and restore dependencies from an older board.
+/// A normal write checks for cycles and a silent put preserves both sides
+/// of the relation, so write the pair while the daemon is stopped.
+async fn restart_with_dependencies(rig: &mut Rig, pairs: &[(&str, &str)]) {
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    {
+        let db = rusqlite::Connection::open(file).unwrap();
+        let after = "UPDATE records SET data = json_set(data, '$.after', json(?2)) WHERE id = ?1";
+        let blocking = "UPDATE records SET data = json_set(data, '$.blocking', json(?2)) WHERE id = ?1";
+        for &(id, on) in pairs {
+            assert_eq!(db.execute(after, [id, &json!([on]).to_string()]).unwrap(), 1);
+            assert_eq!(db.execute(blocking, [on, &json!([id]).to_string()]).unwrap(), 1);
+        }
+    }
+    rig.start().await;
+    for &(id, on) in pairs {
+        assert_eq!(card(rig, id).await["more"]["after"], json!([on]), "{id}");
+        assert_eq!(card(rig, on).await["more"]["blocking"], json!([id]), "{on}");
+    }
+}
+
 #[tokio::test]
 async fn queued_cards_in_a_cycle_hold_no_place_and_both_say_why() {
-    let (rig, _gate) = paused_queue().await;
+    let (mut rig, _gate) = paused_queue().await;
     let a = add(&rig, "First").await;
     let b = add(&rig, "Second").await;
     queue(&rig, &a).await;
     queue(&rig, &b).await;
-    depend(&rig, &a, &b).await;
-    depend(&rig, &b, &a).await;
+    restart_with_dependencies(&mut rig, &[(&a, &b), (&b, &a)]).await;
+    resume_queue(&rig).await;
     waiting_on(&rig, &a, &b).await;
     waiting_on(&rig, &b, &a).await;
     pool_is_empty(&rig).await;
     assert_eq!(turns(&rig).await, 0);
+    // An empty pool alone could mean neither card was ever offered a place.
+    let events = rig
+        .said(journal::EventQuery { topics: "pool.granted,pool.released".into(), ..Default::default() })
+        .await;
+    for id in [a, b] {
+        let places: Vec<_> = events
+            .iter()
+            .filter(|e| e.data["pool"] == POOL && e.data["as"] == id)
+            .map(|e| e.topic.as_str())
+            .collect();
+        assert_eq!(places, ["pool.granted", "pool.released"], "{id}");
+    }
 }
 
 #[tokio::test]
@@ -696,15 +730,8 @@ async fn queued_grant_recovered_before_refusal_passes_the_place_to_the_free_card
     let second = add(&rig, "Second").await;
     queue(&rig, &first).await;
     queue(&rig, &second).await;
-    // A queue left by the previous version. The dependency is on the
-    // row, but the pool has never heard that the request was withdrawn.
-    {
-        let collections = &rig.node().app.studio.collections;
-        let _turn = collections.changing(&first).await;
-        let (board, mut record) = collections.record(&first).await.unwrap();
-        record.data.insert("after".into(), json!([second]));
-        collections.put(&board, record).await.unwrap();
-    }
+    // Stop after the pool grants the first request, before the stage
+    // can read the card. Only the recovered handler will see its wait.
     let journal = rig.node().app.journal.clone();
     let who = first.clone();
     journal.shut_after(move |e| e.topic == "pool.granted" && e.data["as"] == who);
@@ -713,7 +740,7 @@ async fn queued_grant_recovered_before_refusal_passes_the_place_to_the_free_card
         () = journal.shut() => {}
     }
     rig.shut("after granting the stale request").await;
-    rig.restart().await;
+    restart_with_dependencies(&mut rig, &[(&first, &second)]).await;
     moved(&rig, &second, "doing", 0).await;
     waiting_on(&rig, &first, &second).await;
     let_go(&gate).await;
