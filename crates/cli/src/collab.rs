@@ -20,7 +20,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // What else its board keeps of a card, as `record set` takes it.
             body["fields"] = json!(match args.values("field") {
                 given if given.is_empty() => serde_json::Map::new(),
-                given => crate::records::held_by(client, project, "board", &given, None).await?,
+                given =>
+                    crate::records::held_by(client, project, "board", &given, None, args.has("literal"))
+                        .await?,
             });
             let card = client.post(&format!("/api/board/{project}/items"), body).await?;
             show(client, &card, || {
@@ -141,7 +143,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                         change.insert(name.to_string(), json!(value));
                     }
                     "labels" => {
-                        change.insert(name.to_string(), Value::Array(crate::records::between_commas(value)));
+                        change.insert(
+                            name.to_string(),
+                            kernel::text::field_list(name, value, "list", args.has("literal"))?,
+                        );
                     }
                     // One label more, whole, after those it has.
                     "labels+" => {
@@ -156,8 +161,15 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             // made what its field keeps, as `record set` makes them.
             if let (false, Some(was)) = (more.is_empty(), &was) {
                 let (project, collection) = (text(was, "project"), text(was, "collection"));
-                let fields =
-                    crate::records::held_by(client, project, collection, &more, Some(&was["data"])).await?;
+                let fields = crate::records::held_by(
+                    client,
+                    project,
+                    collection,
+                    &more,
+                    Some(&was["data"]),
+                    args.has("literal"),
+                )
+                .await?;
                 change.insert("fields".to_string(), Value::Object(fields));
             }
             let path = format!("/api/board/items/{id}");
@@ -256,6 +268,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("review") {
+        return crate::pairing::review(client, args).await;
+    }
     match args.word(1) {
         None | Some("list") => {
             let agents = client.get("/api/agents").await?;
@@ -435,6 +450,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("{name} works in no project from its next piece of work"),
             });
         }
+        Some("root") => return crate::pairing::root(client, args).await,
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
@@ -606,9 +622,15 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
     }
     let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
     let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || match said["operation"].as_str() {
-        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
-        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    show(client, &said, || {
+        let mut line = format!("said {} ({})", text(&said, "topic"), said["seq"]);
+        if let Some(operation) = said["operation"].as_str() {
+            line += &format!(", operation {operation}");
+        }
+        if let Some(unplaced) = said["unplaced"].as_str() {
+            line += &format!("\n{unplaced}.");
+        }
+        line
     });
     Ok(())
 }

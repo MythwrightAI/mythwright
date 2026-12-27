@@ -30,6 +30,8 @@ use crate::fields::Field;
 pub use crate::topicrow::Topic;
 pub use crate::tried::TRY;
 pub mod contest;
+mod fleet;
+pub use fleet::{fleet_folders, fleet_mode, fleet_program};
 
 /// One field as a model has it. What a choice can be is not the model's
 /// to say: a board's columns are its behaviour's.
@@ -945,39 +947,6 @@ pub fn notified(data: &Map<String, Value>) -> (Vec<String>, Vec<String>) {
 /// Whether the records of `collection` are pages: a wiki's, or a library's documents (card 735).
 pub fn paged(collection: &crate::Collection) -> bool {
     collection.model.as_deref() == Some(kernel::topics::MODEL) || collection.store == crate::Store::Documents
-}
-
-/// Complete a team row on creation or when the program or model changes.
-pub fn fleet_program<'a>(
-    collection: &crate::Collection,
-    data: &'a Map<String, Value>,
-    was: Option<&Map<String, Value>>,
-) -> Option<(&'a str, bool)> {
-    let (adapter, _) = fleet_mode(collection, data, None)?;
-    if was.is_some_and(|cells| !cells.contains_key("adapter") && !cells.contains_key("model")) {
-        return None;
-    }
-    let needs = data.get("model").and_then(Value::as_str).is_none_or(|s| matches!(s.trim(), "" | "default"))
-        || was.is_some_and(|cells| cells.contains_key("adapter") && !cells.contains_key("model"));
-    Some((adapter, needs))
-}
-
-/// The program and approval mode newly paired on a fleet row. An older
-/// pair may predate the package now installed, so leave it alone when
-/// the writer changes only other cells. `was` holds only changed cells.
-pub fn fleet_mode<'a>(
-    collection: &crate::Collection,
-    data: &'a Map<String, Value>,
-    was: Option<&Map<String, Value>>,
-) -> Option<(&'a str, &'a str)> {
-    if collection.name != "agents"
-        || collection.takes.as_deref() != Some("agents:write")
-        || was.is_some_and(|cells| !cells.contains_key("adapter") && !cells.contains_key("permission"))
-    {
-        return None;
-    }
-    let text = |name: &str| data.get(name).and_then(Value::as_str).filter(|s| !s.is_empty());
-    Some((text("adapter").unwrap_or_default(), text("permission").unwrap_or("edit")))
 }
 
 /// Who follows a record of `collection` that holds `data`: nobody, but of a

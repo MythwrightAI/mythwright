@@ -16,7 +16,7 @@ use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
-use kernel::remembered::{keeping, remembered};
+use kernel::remembered::{keeping, remembered, turn_cost};
 
 /// Where a turn waiting comes among the others in `order`, as SQL orders
 /// rows of `turns` before which of all each is: `kernel::queues::Order::rank`,
@@ -474,6 +474,7 @@ impl Agents {
         // Whether somebody called it off: an agent that was stopped at its work did not fail at it, and whoever reads
         // how it ended is told which.
         let mut called_off = let_go || said_off;
+        let mut usage = crate::again::Usage::default();
         let outcome = match &left {
             Some(why) => {
                 // Left, its program is not left at work on it.
@@ -481,7 +482,7 @@ impl Agents {
                     process.stop().await;
                     process.forget();
                 }
-                Err(why.clone())
+                Err(why.clone().into())
             }
             None => {
                 // Every turn's program is started by its wrapper, where that can be: whether it goes on without the
@@ -507,7 +508,7 @@ impl Agents {
                         std::future::pending::<()>().await;
                     }
                 };
-                let attempt = self.attempt(&turn, cancel.clone(), kept);
+                let attempt = self.attempt(&turn, cancel.clone(), kept, &mut usage);
                 tokio::pin!(attempt);
                 let outcome = tokio::select! {
                     outcome = &mut attempt => {
@@ -521,7 +522,7 @@ impl Agents {
                             "{} went on with this by itself after the daemon was stopped, nobody asked for it \
                              again, and the time it was given ran out. Its program was stopped",
                             turn.slot
-                        ))
+                        ).into())
                     }
                 };
                 self.inner.running.lock().expect("agents lock").remove(&turn.id);
@@ -542,11 +543,22 @@ impl Agents {
         let finished = journal.now_ms();
         let (mut reply, error) = match outcome {
             Ok(reply) => (reply, None),
-            Err(message) => (crate::Reply::default(), Some(message)),
+            Err(failure) => {
+                let mut reply = crate::Reply::default();
+                if !called_off {
+                    reply.text = failure.answer;
+                }
+                (reply, Some(failure.message))
+            }
         };
+        usage.apply(&mut reply);
         // A consult is asked to choose and must; work may be given a choice to end on (done, or a question instead),
         // and what it said is then kept without the line the choice was made on.
-        let chosen = if turn.options.is_empty() { None } else { decision(&reply.text, &turn.options) };
+        let chosen = if error.is_some() || turn.options.is_empty() {
+            None
+        } else {
+            decision(&reply.text, &turn.options)
+        };
         if (turn.kind == "task" || turn.kind == "message") && chosen.is_some() {
             reply.text = without_decision(&reply.text, &turn.options);
         }
@@ -563,12 +575,13 @@ impl Agents {
         turn: &TurnInfo,
         cancel: Cancel,
         mut outliving: Option<Kept>,
-    ) -> std::result::Result<crate::Reply, String> {
+        usage: &mut crate::again::Usage,
+    ) -> std::result::Result<crate::Reply, crate::Failure> {
         let slot = self.slot(&turn.slot).await.map_err(|err| err.message)?;
         // Of no project, it works where its turn was placed (`crate::placed`).
         let slot = self.as_placed(slot, turn.project.as_deref())?;
         if !slot.active {
-            return Err("the agent has been stopped".to_string());
+            return Err("the agent has been stopped".into());
         }
         self.check_extension(&slot.adapter, "agent", slot.project.as_deref()).map_err(|err| err.message)?;
         let adapter = self.inner.adapters.lock().expect("agents lock").get(&slot.adapter).cloned();
@@ -624,7 +637,8 @@ impl Agents {
             return Err(format!(
                 "{} no longer offers model `{id}`. Choose another model for {}.",
                 slot.adapter, slot.name
-            ));
+            )
+            .into());
         }
         let (mut again, mut retried) = (0, false);
         loop {
@@ -648,7 +662,7 @@ impl Agents {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    return Err(why);
+                    return Err(why.into());
                 }
                 None => None,
             };
@@ -670,7 +684,7 @@ impl Agents {
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    return Err(why);
+                    return Err(why.into());
                 }
             };
             env.extend(keys.env());
@@ -716,6 +730,8 @@ impl Agents {
             // Whose the agent is goes with what it prints, as with everything said of it: nothing here names an
             // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
+            // So does the channel it answers in: what it prints is that channel's to hear.
+            let progress_channel = turn.channel.clone();
             // A lossy spelling could grant access to a different file.
             let paths = |places: &[PathBuf]| {
                 places.iter().filter_map(|path| path.to_str().map(str::to_owned)).collect()
@@ -761,6 +777,9 @@ impl Agents {
                     if !progress_thread.is_empty() {
                         data["thread"] = json!(progress_thread);
                     }
+                    if let Some(channel) = &progress_channel {
+                        data["channel"] = json!(channel);
+                    }
                     // Of a turn of a kept channel, to that channel's members.
                     let source =
                         Source::actor(format!("agent:{progress_slot}")).taking(progress_takes.as_deref());
@@ -774,27 +793,45 @@ impl Agents {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());
             }
             let began = journal.now_ms();
+            // Only a handle that survived the sign-in and home checks carries a balance.
+            let carried = request.session.clone();
+            let resumed = carried.as_ref().and(kept.as_ref());
             let outcome = adapter.run(request).await;
             self.inner.piped.lock().expect("agents lock").remove(&turn.id);
-            let failure = match outcome {
+            // Keep spending even if the answer is rejected, retried or called off.
+            // Only a successful program may give us a new handle.
+            let reply = match &outcome {
+                Ok(reply) => reply,
+                Err(failure) => &failure.reply,
+            };
+            let total = reply.cost_total_usd;
+            let session =
+                outcome.as_ref().ok().and_then(|r| r.session.as_ref()).or(total.and(carried.as_ref()));
+            let cost = if let Some(session) = session {
+                let mut next = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
+                let cost = reply.cost_usd.or_else(|| turn_cost(&turn.id, total, resumed, &mut next));
+                let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
+                cost
+            } else {
+                reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))
+            };
+            usage.record(reply, cost, total.is_some() && resumed.is_some());
+            let mut failure = match outcome {
                 Ok(mut reply) => {
                     reply.text = unsaid(&reply.text);
                     if let Some(drawn) = drawn {
                         self.give_back(drawn).await;
                     }
-                    if let Some(session) = &reply.session {
-                        let kept = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
-                        let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &kept).await;
-                    }
                     if turn.kind == "consult"
                         && !turn.options.is_empty()
                         && decision(&reply.text, &turn.options).is_none()
                     {
-                        return Err(format!("it did not choose one of: {}", turn.options.join(", ")));
+                        return Err(format!("it did not choose one of: {}", turn.options.join(", ")).into());
                     }
                     return Ok(reply);
                 }
                 Err(failure) => crate::Failure {
+                    answer: unsaid(&failure.answer),
                     message: self.hinted(&slot.adapter, unsaid(&failure.message), walled, failure.code),
                     ..failure
                 },
@@ -805,32 +842,32 @@ impl Agents {
                     self.give_back(drawn).await;
                 }
                 if retried {
-                    return match met.0 {
-                        extensions::retried::Cause::Renewal => Err(format!(
-                            "{}. A person must sign in again before this agent can continue.",
-                            failure.message
-                        )),
-                        extensions::retried::Cause::File(_) => Err(failure.message),
-                    };
+                    if matches!(met.0, extensions::retried::Cause::Renewal) {
+                        failure
+                            .message
+                            .push_str(". A person must sign in again before this agent can continue.");
+                    }
+                    return Err(failure);
                 }
                 retried = self.try_again(turn, met, &failure, &cancel).await;
-                if retried { continue } else { return Err(failure.message) }
+                if retried { continue } else { return Err(failure) }
             }
-            let Some(drawn) = drawn else { return Err(failure.message) };
+            let Some(drawn) = drawn else { return Err(failure) };
             let limit = self.limited(&slot, &failure).filter(|_| !cancel.is_cancelled());
             if let Some(limit) = limit {
                 self.set_aside(&drawn, limit, &failure.message).await;
             }
             self.give_back(drawn).await;
             if limit.is_none() {
-                return Err(failure.message);
+                return Err(failure);
             }
             if again >= most {
-                return Err(format!(
+                failure.message = format!(
                     "{}. It was begun again {again} times, once for each sign-in `{}` could be handed, and \
                      met a limit each time",
                     failure.message, slot.name
-                ));
+                );
+                return Err(failure);
             }
             again += 1;
         }
@@ -885,7 +922,9 @@ impl Agents {
                 }
             };
             // And what is said in a topic, which asks an agent it names (`crate::topical`).
-            let mut follow = journal.follow_every(cursor, "channel.message,record.commented");
+            // And that a project's root agent has gone, which its channel is told of (`crate::vacated`).
+            let topics = "channel.message,record.commented,agent.root.ended";
+            let mut follow = journal.follow_every(cursor, topics);
             while let Ok(event) = follow.next().await {
                 if !event.is_durable() {
                     continue;
@@ -893,6 +932,7 @@ impl Agents {
                 // And on a card, which asks an agent it names or that follows it (`crate::carded`).
                 match event.topic.as_str() {
                     "channel.message" => agents.dispatch(&event).await,
+                    "agent.root.ended" => agents.root_ended(&event).await,
                     _ => {
                         agents.topical(&event).await;
                         agents.carded(&event).await;

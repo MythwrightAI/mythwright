@@ -36,6 +36,7 @@ pub mod carded;
 mod chosen;
 pub mod connected;
 mod passing;
+mod released;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -63,6 +64,7 @@ mod heard;
 pub mod holding;
 mod installed;
 mod models;
+pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;
@@ -93,6 +95,7 @@ mod seated;
 mod seating;
 pub mod shown;
 pub mod signins;
+mod standing;
 pub mod stopping;
 pub mod timeline;
 mod together;
@@ -101,6 +104,7 @@ mod topical;
 pub mod tried;
 mod turns;
 pub mod unheard;
+mod vacated;
 pub mod walled;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -129,6 +133,7 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
+pub use heard::AskingIn;
 pub use installed::{Asked, Taken};
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};
@@ -751,6 +756,7 @@ impl Agents {
         timeline::register(registry, self);
         answer::register(registry, self);
         assign::register(registry, self);
+        released::register(registry, self);
         passing::register(registry, self);
         letgo::register(registry, self);
         councilled::register(registry, self);

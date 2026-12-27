@@ -13,10 +13,12 @@ pub struct Narrowed {
     pub status: Option<String>,
     /// Whether whoever asks follows them.
     pub followed: Option<bool>,
+    /// Leave out bodies, summaries and the details of visuals after filtering.
+    pub without_words: bool,
 }
 
 impl Narrowed {
-    /// What a list's query says, each said once: `discussion=on|off`, `status=<status>`, `followed=true|false`.
+    /// The list's filters and whether to include words (`words=on|off`, on by default).
     pub fn read(said: &[(String, String)]) -> Result<Narrowed, String> {
         let mut narrowed = Narrowed::default();
         for (key, value) in said {
@@ -28,6 +30,7 @@ impl Narrowed {
             match key.as_str() {
                 "discussion" => narrowed.discussion = Some(yes("on", "off")?),
                 "followed" => narrowed.followed = Some(yes("true", "false")?),
+                "words" => narrowed.without_words = !yes("on", "off")?,
                 "status" if kernel::topics::STATUSES.contains(&value.as_str()) => {
                     narrowed.status = Some(value.clone());
                 }
@@ -39,7 +42,7 @@ impl Narrowed {
                 }
                 other => {
                     return Err(format!(
-                        "pages are narrowed by `discussion`, `status` and `followed`, not `{other}`"
+                        "pages are narrowed by `discussion`, `status`, `followed` and `words`, not `{other}`"
                     ));
                 }
             }
@@ -48,8 +51,14 @@ impl Narrowed {
     }
 
     /// The pages, as they are handed out (`crate::shown`), that are what is asked, as `actor` asks it.
-    pub fn of(&self, pages: Vec<Value>, actor: &str) -> Vec<Value> {
-        pages.into_iter().filter(|page| self.holds(&page["data"], actor)).collect()
+    pub fn of(&self, mut pages: Vec<Value>, actor: &str) -> Vec<Value> {
+        pages.retain(|page| self.holds(&page["data"], actor));
+        if self.without_words {
+            for page in &mut pages {
+                leave_out_words(page);
+            }
+        }
+        pages
     }
 
     fn holds(&self, data: &Value, actor: &str) -> bool {
@@ -58,5 +67,17 @@ impl Narrowed {
         self.discussion.is_none_or(|wanted| wanted == on)
             && self.status.as_deref().is_none_or(|wanted| data["status"].as_str() == Some(wanted))
             && self.followed.is_none_or(|wanted| wanted == (follows && on))
+    }
+}
+
+/// Wiki pages and library documents have the same data shape by the time they are listed.
+fn leave_out_words(page: &mut Value) {
+    let Some(data) = page.get_mut("data").and_then(Value::as_object_mut) else { return };
+    data.remove("body");
+    data.remove("summary");
+    if let Some(visuals) = data.get_mut(kernel::topics::visual::VISUALS).and_then(Value::as_array_mut) {
+        for visual in visuals.iter_mut().filter_map(Value::as_object_mut) {
+            visual.retain(|key, _| matches!(key.as_str(), "id" | "kind" | "status"));
+        }
     }
 }

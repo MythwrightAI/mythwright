@@ -30,6 +30,12 @@ pub type Also = Box<dyn for<'a, 'b> FnOnce(&'a mut journal::Writing<'b>) -> rusq
 /// Something to be said of a record in the write that keeps it: a plain value (`typed::fieldsaid`).
 pub use ::typed::fieldsaid::Say;
 
+// An ask keeps this stamp as the revision it was made against. Two
+// changes within one clock tick must still have distinct revisions.
+pub(crate) fn changed_at(previous: i64, now: i64) -> i64 {
+    now.max(previous.saturating_add(1))
+}
+
 impl Collections {
     /// [`Collections::put_saying`], with what else the write does.
     pub(crate) async fn put_also(
@@ -41,7 +47,7 @@ impl Collections {
     ) -> Result<Record> {
         record.data = crate::fields::check(collection, record.data)?;
         self.pointed(collection, &record.data, Some(&record.id)).await?;
-        record.updated = self.factory().now_ms();
+        record.updated = changed_at(record.updated, self.factory().now_ms());
         let said = say(&record);
         edited(collection, &mut record, &said);
         // What it holds where a reverse keeps it, as the write found it.
@@ -234,7 +240,7 @@ impl Collections {
         for mut record in records {
             record.data = crate::fields::check(collection, record.data)?;
             self.pointed(collection, &record.data, Some(&record.id)).await?;
-            record.updated = now;
+            record.updated = changed_at(record.updated, now);
             written.push(record);
         }
         let mut said: Vec<Vec<Say>> = written.iter().map(|_| Vec::new()).collect();

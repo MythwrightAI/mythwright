@@ -111,7 +111,8 @@ impl Agents {
                     }
                 },
             };
-            let turn = Held::of(&if whole { turn } else { turn.without_its_words() });
+            let turn = if whole { turn } else { turn.without_its_words() };
+            let turn = Held::of(&turn, crate::holding::card_in(&turn.thread));
             if queued {
                 hand.waiting.push(turn);
             } else if hand.working.is_none() {

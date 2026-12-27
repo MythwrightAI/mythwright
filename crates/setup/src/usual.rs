@@ -349,7 +349,7 @@ async fn set_up(
     if let Err(refused) = may_set_up(who, &on) {
         return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
-    let request = request(project, who, rows, later, limit);
+    let request = request(engine, project, who, rows, later, limit);
     let ran = async {
         let applied = engine.apply(request).await?;
         let Some(run) = applied.run else { return Ok(Value::Null) };
@@ -385,11 +385,20 @@ pub async fn begin(engine: &Engine, project: &Project, who: &Principal, rows: &[
         return Ok(());
     }
     may_set_up(who, &on)?;
-    engine.apply(request(project, who, rows, false, None)).await.map(|_| ())
+    engine.apply(request(engine, project, who, rows, false, None)).await.map(|_| ())
 }
 
-/// What applies `std/project` for `project` as `who` with `rows`.
-fn request(project: &Project, who: &Principal, rows: &[Row], later: bool, limit: Option<&str>) -> Apply {
+/// What applies `std/project` for `project` as `who` with `rows`. `who`
+/// holds the loan, where there is one, and `limit` says what was lent.
+fn request(
+    engine: &Engine,
+    project: &Project,
+    who: &Principal,
+    rows: &[Row],
+    later: bool,
+    limit: Option<&str>,
+) -> Apply {
+    let principal = maker(engine, who, &project.id, later);
     // Every row, those not asked for off: what one that is asked for needs is said by its row.
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
@@ -402,11 +411,25 @@ fn request(project: &Project, who: &Principal, rows: &[Row], later: bool, limit:
         parent: None,
         target: None,
         project: Some(project.id.clone()),
-        principal: who.clone(),
+        principal,
         // Asked again with the same rows, it is asked again: what is there is said to be.
         force: true,
         labels: labels(limit),
         // Under no environment, as what it applies is (`given::apply`).
         environment: Some(String::new()),
     }
+}
+/// Who sets up the project, after membership was recorded.
+pub fn maker(engine: &Engine, who: &Principal, project: &str, later: bool) -> Principal {
+    // The request predates the write naming the maker on the new project.
+    let mut principal = who.clone();
+    if !later
+        && matches!(who.kind, kernel::PrincipalKind::User | kernel::PrincipalKind::Agent)
+        && let Some(opens) = engine.journal().opens_now(&who.actor())
+        && opens.project_opened(project)
+        && let kernel::Opens::Only { projects, .. } = &mut principal.opens
+    {
+        projects.insert(project.to_string());
+    }
+    principal
 }

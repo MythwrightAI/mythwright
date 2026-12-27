@@ -407,7 +407,7 @@ async fn path(
     Query(over): Query<std::collections::BTreeMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
     let over = over.into_iter().map(|(name, value)| (name, Value::String(value))).collect();
-    Ok(Json(app.agents.path(&id, &over, &who).await?))
+    Ok(Json(app.agents.path(&id, &over, &app.engine, &who).await?))
 }
 
 /// What the program of one of a card's turns printed as it worked, from

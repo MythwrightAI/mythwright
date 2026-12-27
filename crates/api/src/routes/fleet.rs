@@ -175,14 +175,26 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
     // what its reader may see is handed, and the rest is not there.
     let processes = match who.can("blueprints:read") {
         true => {
-            let live = ProcessFilter { live_only: true, limit: 1000, ..ProcessFilter::default() };
+            let live = ProcessFilter {
+                live_only: true,
+                opened: match &who.opens {
+                    kernel::Opens::Only { projects, .. } => Some(projects.clone()),
+                    _ => None,
+                },
+                limit: 1000,
+                ..ProcessFilter::default()
+            };
             // As written, waiting for no journal still being taken up:
             // this is what says how far that has come.
             app.engine.processes_written(live).await?
         }
         false => Vec::new(),
     };
-    let slots = if who.can("agents:read") { app.agents.slots().await? } else { Vec::new() };
+    let slots = if who.can("agents:read") {
+        app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)).collect()
+    } else {
+        Vec::new()
+    };
     // Whether a wall can be held around what is started here: asked of
     // the system the first time, which takes a moment, and kept.
     let walls = app.hosting.walls();
@@ -198,6 +210,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "name": app.journal.device(),
             "id": app.gateway.id(),
             "resources": resources,
+            "data": who.can("admin").then_some(&app.place.data),
             "address": app.addr.to_string(),
             "walls": held.await.unwrap_or_default(),
             // Whether it starts programs on its own machine at all (`hosting::elsewhere`).
@@ -205,14 +218,14 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
             "packages_behind": if who.can("agents:read") { app.agents.behind_what_came() } else { Vec::new() },
         },
         "instances": app.engine.shown(processes),
-        "services": app.hosting.services(),
-        "routers": app.hosting.routers(),
+        "services": app.hosting.services().into_iter().filter(|one|one.project.as_deref().is_none_or(|p|who.opens(p))).collect::<Vec<_>>(),
+        "routers": app.hosting.routers().into_iter().filter(|one|one.project.as_deref().is_none_or(|p|who.opens(p))).collect::<Vec<_>>(),
         "agents": slots,
         "devices": app.gateway.devices().await?,
         "hub": app.gateway.uplink(),
-        "taking_up": app.resuming.said(&app.engine),
+        "taking_up": who.opens.every().then(||app.resuming.said(&app.engine)),
         "last_seq": last_seq,
-        "cursor": journal::cursor::at(&now),
+        "cursor": journal::cursor::for_reader(&app.journal, &now, &who),
     })))
 }
 
@@ -229,11 +242,22 @@ async fn service_log(
     Query(query): Query<LogQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
+    // A log can outlive its service. Without a known owner only a reader of every project can read it.
+    if !who.opens.every()
+        && !app
+            .hosting
+            .services()
+            .iter()
+            .any(|one| one.name == name && one.project.as_deref().is_none_or(|p| who.opens(p)))
+    {
+        return Ok(Json(json!({"lines":[]})));
+    }
     let logs = app.engine.logs();
-    let lines = match query.after {
+    let mut lines = match query.after {
         Some(after) => logs.read("services", &name, after, 2000),
         None => logs.tail("services", &name, query.tail.unwrap_or(200).min(5000)),
     };
+    lines.retain(|line| line.service_shown_to(&who));
     Ok(Json(json!({ "lines": lines })))
 }
 

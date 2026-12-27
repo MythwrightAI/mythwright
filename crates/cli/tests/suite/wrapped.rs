@@ -335,3 +335,28 @@ async fn one_killed_outright_wrapper_and_all_says_nothing_and_is_not_there_to_be
     hosting::group::stop(theirs.pid(), true).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_wrapper_that_cannot_use_its_files_names_them_even_if_it_ends_before_the_daemon_writes() {
+    let dir = scratch("wrapped-files");
+    let _ended = crate::Ended(&dir);
+    let files = Files::new(&dir, "turn");
+    let (mut command, at_work) = kept(&dir, &files, "cat", &[]);
+    std::fs::create_dir(dir.join("turn.pid")).unwrap();
+    let mut child = command.spawn().unwrap();
+    assert!(!soon("the wrapper to refuse", child.wait()).await.unwrap().success());
+    let why = KeptProgram::started(child, &files).err().unwrap().to_string();
+    assert!(why.contains("turn.pid"), "{why}");
+    assert!(!at_work.exists());
+
+    let asked = Asked {
+        exit: dir.join("missing/exit"),
+        reads: Some(dir.join("missing/input")),
+        ..Default::default()
+    };
+    let mut command = wrapper_asked(&dir, asked, &stand_in("echo unexpected", &[]));
+    assert!(!soon("the wrapper to refuse input", command.status()).await.unwrap().success());
+    let why = read(&dir, "err");
+    assert!(why.contains("missing/input") && why.contains("missing/exit"), "{why}");
+    assert!(read(&dir, "out").is_empty());
+}

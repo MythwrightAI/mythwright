@@ -4,7 +4,7 @@
 //! from what `b` holds: none answers with the word. And the lists and the search that hand out what is everywhere.
 
 use reqwest::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::classified::{Held, held};
@@ -63,8 +63,26 @@ fn filled(path: &str, card: &str, page: &str) -> Vec<String> {
 #[tokio::test]
 async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_out_rows() {
     let rig = Rig::new().await;
-    let grace = crate::opening::given_a(&rig).await;
+    let person = crate::following::grace(&rig).await;
+    crate::following::membership(&rig, &person, "b", Method::PUT).await;
+    let grace = person.token.clone();
+    let body = json!({"kind":"project","thing":"b"});
+    let (status, follow) = rig.call(Method::POST, "/api/following", Some(&grace), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{follow}");
     let (card, page) = kept_in_b(&rig).await;
+    let (status, before) = rig.call(Method::GET, "/api/inbox", Some(&grace), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(before.to_string().contains(WORD), "{before}");
+    crate::following::membership(&rig, &person, "b", Method::DELETE).await;
+    let hidden = hidden_process(&rig).await;
+    let markers = [
+        WORD,
+        "builder-b",
+        "\"project\":\"b\"",
+        "hidden-name",
+        hidden["instance"].as_str().unwrap(),
+        hidden["run"].as_str().unwrap(),
+    ];
     // Something of `b` deleted, in the Trash.
     let gone = rig.send("/api/board/b/items", json!({ "title": format!("{WORD} old crates") })).await;
     let gone = gone["id"].as_str().or(gone["item"]["id"].as_str()).unwrap().to_string();
@@ -96,10 +114,10 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         }
         for path in filled(path, &card, &page) {
             let (status, said) = rig.call(Method::GET, &path, Some(&grace), None).await;
-            assert!(
-                !said.to_string().contains(WORD),
-                "{path} answered Grace with what `b` holds ({status}): {said}"
-            );
+            let text = said.to_string();
+            for marker in markers {
+                assert!(!text.contains(marker), "{path} gave Grace {marker} ({status}): {said}");
+            }
             asked += 1;
         }
     }
@@ -108,6 +126,7 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     // And what hands out everything: the pages, the factory's pages' rows, a page asked for, and the search.
     for path in [
         "/api/pages".to_string(),
+        "/api/pages?words=off".to_string(),
         "/api/collections/@/topics/rows".to_string(),
         "/api/collections/@/topics/records".to_string(),
         "/api/collections/@/topics/rows/counted".to_string(),
@@ -119,9 +138,17 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         "/api/channels".to_string(),
         "/api/workspaces".to_string(),
         "/api/inbox".to_string(),
+        "/api/following".to_string(),
         "/api/trash".to_string(),
     ] {
         let (status, said) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        if path == "/api/following" {
+            assert_eq!(said["following"], json!([]), "{said}");
+        }
+        if matches!(path.as_str(), "/api/pages" | "/api/pages?words=off") {
+            assert_eq!(status, StatusCode::OK, "{said}");
+            assert!(!said["pages"].as_array().unwrap().iter().any(|row| row["id"] == page));
+        }
         assert!(
             !said.to_string().contains(WORD),
             "{path} answered Grace with what `b` holds ({status}): {said}"
@@ -138,4 +165,613 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
     }
     let found = rig.read(&format!("/api/search?q={WORD}")).await;
     assert!(found.to_string().contains(WORD), "the owner finds it: {found}");
+}
+
+// Only the key fixtures need shell. The member play uses Grace as invited.
+async fn fleet_key(rig: &Rig, grace: &str, also_b: bool) -> String {
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(grace), None).await;
+    let actor = me["actor"].as_str().unwrap();
+    let id = actor.strip_prefix("user:").unwrap();
+    let mut paths = vec![format!("/api/accounts/{id}/given/shell")];
+    if also_b {
+        paths.push(format!("/api/projects/b/members/{actor}"));
+    }
+    for path in paths {
+        let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    let mut scopes = kernel::principal::MEMBER_SCOPES.to_vec();
+    scopes.push("shell");
+    let token = crate::kept::key(rig, grace, &scopes).await;
+    let (_, listed) = rig.call(Method::GET, "/api/projects", Some(&token), None).await;
+    let projects = listed["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), if also_b { 2 } else { 1 });
+    assert_eq!(projects.iter().any(|one| one["id"] == "b"), also_b);
+    token
+}
+
+fn fleet(project: &str) -> Value {
+    json!({"blueprint":"fleet","key":"fleet","project":project,"force":true,"wait":true})
+}
+
+async fn fleets(rig: &Rig) -> Value {
+    let mut last = Value::Null;
+    for project in ["a", "b"] {
+        last = rig.send("/api/apply", fleet(project)).await;
+        assert_eq!(last["finished"]["status"], "ok", "{last}");
+    }
+    last
+}
+
+#[tokio::test]
+async fn d7_an_equal_key_that_opens_b_can_take_label_and_stop_its_fleet() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let key = fleet_key(&rig, &grace, true).await;
+    let b = fleets(&rig).await;
+    let base = format!("/api/processes/{}", b["instance"].as_str().unwrap());
+    for (method, path, body) in [
+        (Method::POST, "/api/apply".into(), fleet("b")),
+        (Method::POST, format!("{base}/apply"), json!({"force":true,"wait":true})),
+        (Method::PUT, format!("{base}/labels"), json!({"add":["mine"]})),
+        (Method::POST, format!("{base}/stop"), json!({})),
+    ] {
+        let (status, said) = rig.call(method, &path, Some(&key), Some(body)).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+        if path.ends_with("/labels") {
+            assert!(said["labels"].as_array().unwrap().contains(&json!("mine")));
+        }
+        if path.ends_with("/apply") {
+            assert_eq!(said["instance"], b["instance"]);
+            assert_eq!(said["finished"]["status"], "ok", "{said}");
+        }
+    }
+    let stopped = rig.node().app.engine.process(b["instance"].as_str().unwrap()).await.unwrap();
+    assert!(!stopped.status.is_live());
+    assert!(stopped.principal.key.is_some());
+}
+
+#[tokio::test]
+async fn d7_member() {
+    outside(false).await
+}
+
+#[tokio::test]
+async fn d7_key() {
+    outside(true).await
+}
+
+async fn outside(key: bool) {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let token = if key { fleet_key(&rig, &grace, false).await } else { grace };
+    let b = fleets(&rig).await;
+    let id = b["instance"].as_str().unwrap();
+    let source = "blueprint: printed\nsteps:\n  say: { do: log, with: { message: Zanzibar } }\n";
+    let printed = rig.send("/api/apply", json!({"project":"b","source":source,"wait":true})).await;
+    let run = printed["run"].as_str().unwrap();
+    let log = format!("/api/runs/{run}/steps/say/log");
+    assert!(rig.read(&log).await.to_string().contains(WORD));
+    let base = format!("/api/processes/{id}");
+    let versions = format!("{base}/versions");
+    let before = rig.read(&versions).await;
+    let engine = &rig.node().app.engine;
+    let old = engine.process(id).await.unwrap();
+    let mut failures = Vec::new();
+    // An agent's take used to branch into approval before the fleet checks.
+    let invite = rig
+        .send(
+            "/api/agent/invite",
+            json!({"name":"helper","project":"a","scopes":["blueprints","projects","inbox"]}),
+        )
+        .await;
+    let (_, joined) = rig
+        .call(Method::POST, "/api/agent/join", None, Some(json!({"invitation":invite["invitation"]})))
+        .await;
+    rig.send("/api/agents/helper/narrow", json!({})).await;
+    let (status, _) = rig
+        .call(
+            Method::POST,
+            &format!("{base}/apply"),
+            Some(joined["token"].as_str().unwrap()),
+            Some(json!({"take":true})),
+        )
+        .await;
+    if status != StatusCode::NOT_FOUND {
+        failures.push(format!("agent take: {status}"));
+    }
+    for path in [
+        "/api/processes".into(),
+        "/api/runs".into(),
+        "/api/runs?project=a&project=b".into(),
+        format!("/api/runs?instance={id}"),
+        "/api/runs?project=b".into(),
+    ] {
+        let (status, said) = rig.call(Method::GET, &path, Some(&token), None).await;
+        eprintln!(
+            "GET {path}: {status}, contains b: {}",
+            said.to_string().contains(id) || said.to_string().contains(run)
+        );
+        if status != StatusCode::OK || said.to_string().contains(id) || said.to_string().contains(run) {
+            failures.push(format!("{path}: {status} leaked or failed"));
+        }
+    }
+    // Exercise every door even on the vulnerable build. Stop last.
+    let requests = [
+        (Method::GET, base.clone(), None, id),
+        (Method::GET, versions.clone(), None, id),
+        (Method::GET, format!("{base}/steps"), None, id),
+        (Method::GET, format!("/api/runs/{run}"), None, run),
+        (Method::GET, log, None, run),
+        (
+            Method::POST,
+            "/api/apply".into(),
+            Some(json!({"blueprint":"std/board","project":"b","key":"another","wait":true})),
+            "b",
+        ),
+        (Method::POST, "/api/apply".into(), Some(fleet("b")), "b"),
+        (Method::POST, format!("{base}/apply"), Some(json!({"force":true,"wait":true})), id),
+        (Method::POST, format!("{base}/apply"), Some(json!({"take":true,"params":{"project":"a"}})), id),
+        (Method::PUT, format!("{base}/labels"), Some(json!({"add":["mine"]})), id),
+        (Method::POST, format!("{base}/stop"), Some(json!({})), id),
+    ];
+    for (method, path, body, target) in requests {
+        let mut missing = body.clone();
+        if target == "b" {
+            missing.as_mut().unwrap()["project"] = json!("absent");
+        }
+        let miss = rig.call(method.clone(), &path.replace(target, "absent"), Some(&token), missing).await;
+        let (status, said) = rig.call(method.clone(), &path, Some(&token), body).await;
+        eprintln!("{method} {path}: {status} {}", said["error"]);
+        let (missed, answered) =
+            (miss.1.to_string(), said.to_string().replace(&format!("`{target}`"), "`absent`"));
+        if status != StatusCode::NOT_FOUND || miss.0 != status || answered != missed {
+            failures.push(format!("{method} {path}: {status} {}", said["error"]));
+        }
+    }
+    let now = engine.process(id).await.unwrap();
+    assert!(failures.is_empty(), "{failures:#?}");
+    assert_eq!(rig.read(&versions).await, before);
+    assert_eq!(now.status, old.status);
+    assert_eq!(now.revision, old.revision);
+    assert_eq!(now.principal, old.principal);
+    assert_eq!(now.labelled, old.labelled);
+}
+
+#[tokio::test]
+async fn d6_and_d7_routes_are_all_exercised() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let cursor = rig.read("/api/events/recent").await["cursor"].as_str().unwrap().to_string();
+    kept_in_b(&rig).await;
+    rig.send("/api/board/a/items", json!({"title":"visible-marker"})).await;
+    let compare = json!({"name":"hidden","project":"b","of":"std/lane-round","per":"item",
+        "ways":[{"name":"big","with":{"agent":"big"}},{"name":"small","with":{"agent":"small"}}]});
+    rig.send("/api/comparisons", compare.clone()).await;
+    let mut failures = vec![];
+    let mut collision = compare.clone();
+    collision["project"] = json!("a");
+    let (status, _) = rig.call(Method::POST, "/api/comparisons", Some(&grace), Some(collision)).await;
+    if status != StatusCode::NOT_FOUND {
+        failures.push(format!("comparison by name: {status}"));
+    }
+
+    for route in crate::routed::served() {
+        let Some(Held::Door(door)) = held(&route) else { continue };
+        if !door.starts_with("D6:") && !door.starts_with("D7:") {
+            continue;
+        }
+        let (verb, path) = route.split_once(' ').unwrap();
+        let method = Method::from_bytes(verb.as_bytes()).unwrap();
+        let (path, body, miss) = match route.as_str() {
+            // Played by d7_member and d7_key above.
+            "GET /api/processes"
+            | "GET /api/processes/{id}"
+            | "GET /api/processes/{id}/versions"
+            | "GET /api/processes/{id}/steps"
+            | "POST /api/processes/{id}/apply"
+            | "PUT /api/processes/{id}/labels"
+            | "POST /api/processes/{id}/stop"
+            | "POST /api/apply"
+            | "GET /api/runs"
+            | "GET /api/runs/{id}"
+            | "GET /api/runs/{id}/steps/{step}/log" => continue,
+            "GET /api/events" => {
+                let url = format!("{}/api/events?topics=board.item.created&since={cursor}", rig.url);
+                let mut stream = crate::client().get(url).bearer_auth(&grace).send().await.unwrap();
+                let mut text = String::new();
+                while !text.contains("visible-marker") {
+                    let chunk = crate::soon("the visible card", stream.chunk()).await.unwrap().unwrap();
+                    text.push_str(&String::from_utf8_lossy(&chunk));
+                }
+                assert!(!text.contains(WORD));
+                continue;
+            }
+            "GET /api/history" | "GET /api/events/recent" | "GET /api/starts" | "GET /api/comparisons" => {
+                (path.into(), None, false)
+            }
+            "GET /api/pipelines/ran" => (format!("{path}?project=b&name=std/board"), None, true),
+            "GET /api/pipelines/begun" => (format!("{path}?project=b&asked=one"), None, true),
+            "POST /api/comparisons" => {
+                let mut another = compare.clone();
+                another["name"] = json!("another");
+                (path.into(), Some(another), true)
+            }
+            "GET /api/comparisons/{name}" => (path.replace("{name}", "hidden"), None, true),
+            "POST /api/comparisons/{name}/end" | "PUT /api/comparisons/{name}/rule" => {
+                (path.replace("{name}", "hidden"), Some(json!({})), true)
+            }
+            "POST /api/comparisons/{name}/shares" => {
+                (path.replace("{name}", "hidden"), Some(json!({"shares":{"big":2,"small":1}})), true)
+            }
+            _ => panic!("exercise {route} here"),
+        };
+        let (status, said) = rig.call(method, &path, Some(&grace), body).await;
+        let failed = if miss {
+            status != StatusCode::NOT_FOUND
+        } else {
+            status != StatusCode::OK
+                || said.to_string().contains(WORD)
+                || (path == "/api/comparisons" && said.to_string().contains("hidden"))
+        };
+        if failed {
+            let events = said["events"].as_array().into_iter().flatten();
+            let held: Vec<_> = events.filter(|one| one.to_string().contains(WORD)).collect();
+            failures.push(format!("{route}: {status} {held:?}"));
+        }
+    }
+    for path in ["/api/history?project=b", "/api/history?workspace=lab", "/api/comparisons/hidden"] {
+        let (status, _) = rig.call(Method::GET, path, Some(&grace), None).await;
+        if status != StatusCode::NOT_FOUND {
+            failures.push(format!("{path}: {status}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+fn only_a(cursor: &str) {
+    let places = journal::cursor::read(cursor).unwrap();
+    for project in ["b", "c"] {
+        assert_eq!(places.named(&journal::of_project(project)), None, "{cursor}");
+    }
+}
+
+async fn stream_as(rig: &Rig, token: &str, path: &str) -> reqwest::Response {
+    let response = crate::client().get(format!("{}{path}", rig.url)).bearer_auth(token).send().await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK, "{path}");
+    response
+}
+
+async fn next_cursor(stream: &mut reqwest::Response, text: &mut String) -> (String, Value) {
+    let (id, data) = next_frame(stream, text).await;
+    only_a(&id);
+    (id, data)
+}
+
+/// Read complete frames, including any behind notice before the next id.
+async fn next_frame(stream: &mut reqwest::Response, text: &mut String) -> (String, Value) {
+    crate::soon("a frame with a cursor", async {
+        loop {
+            while let Some(end) = text.find("\n\n") {
+                let frame: String = text.drain(..end + 2).collect();
+                let line =
+                    |prefix: &str| frame.lines().find_map(|line| line.strip_prefix(prefix)).map(str::trim);
+                assert_ne!(line("event:"), Some("behind"), "{frame}");
+                if let Some(id) = line("id:") {
+                    let data = line("data:").map(|s| serde_json::from_str(s).unwrap()).unwrap_or(Value::Null);
+                    return (id.to_string(), data);
+                }
+            }
+            text.push_str(&String::from_utf8_lossy(&stream.chunk().await.unwrap().unwrap()));
+        }
+    })
+    .await
+}
+
+#[tokio::test]
+async fn d6_cursor_in_snapshots_and_live_updates_names_only_open_projects() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    rig.send("/api/board/b/items", json!({"title": WORD})).await;
+    for (path, field) in [
+        ("/api/meta", "at"),
+        ("/api/collections/a/board/rows", "at"),
+        ("/api/fleet", "cursor"),
+        ("/api/events/recent", "cursor"),
+    ] {
+        let (status, body) = rig.call(Method::GET, path, Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {body}");
+        only_a(body[field].as_str().unwrap());
+    }
+    let mut live = stream_as(&rig, &grace, "/api/live/a/board").await;
+    let mut text = String::new();
+    let (_, ready) = next_cursor(&mut live, &mut text).await;
+    rig.send("/api/board/a/items", json!({"title": "New"})).await;
+    let (_, updated) = next_cursor(&mut live, &mut text).await;
+    assert_eq!(updated["rows"], ready["rows"].as_u64().unwrap() + 1);
+}
+
+#[tokio::test]
+async fn d6_cursor_resumes_without_behind_repeats_or_gaps() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    rig.send("/api/board/a/items", json!({"title":"Before"})).await;
+    // A notice that was never kept in B must not cause a behind on reconnect.
+    rig.node()
+        .app
+        .journal
+        .of(Some("b"))
+        .pass_on("test.said", kernel::Source::default(), json!({"project":"b"}))
+        .await
+        .unwrap();
+    let path = "/api/events?topics=board.item.created";
+    let mut stream = stream_as(&rig, &grace, path).await;
+    let (mut cursor, _) = next_cursor(&mut stream, &mut String::new()).await;
+    if let Some(b) = rig.node().app.journal.of_project("b") {
+        b.emit("test.said", kernel::Source::default(), json!({"n":"gone","project":"b"})).await.unwrap();
+        b.forget_events("test.said", "n", "gone").await.unwrap();
+    }
+    drop(stream);
+    for title in ["First", "Second", "Third"] {
+        rig.send("/api/board/a/items", json!({"title":title})).await;
+    }
+    for title in ["First", "Second", "Third"] {
+        let mut stream = stream_as(&rig, &grace, &format!("{path}&since={cursor}")).await;
+        let (id, event) = next_cursor(&mut stream, &mut String::new()).await;
+        assert_eq!(event["data"]["title"], title, "{event}");
+        cursor = id;
+    }
+}
+
+#[tokio::test]
+async fn d6_granted_while_connected_hears_the_next_card_once() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(&grace), None).await;
+    let actor = me["actor"].as_str().unwrap();
+    rig.send("/api/board/b/items", json!({"title":"Before"})).await;
+    rig.send("/api/board/c/items", json!({"title":"Hidden"})).await;
+    let (_, recent) = rig.call(Method::GET, "/api/events/recent", Some(&grace), None).await;
+    let cursor = recent["cursor"].as_str().unwrap();
+    only_a(cursor);
+    let path = format!("/api/events?topics=board.item.created&since={cursor}");
+    let mut stream = stream_as(&rig, &grace, &path).await;
+    let mut text = String::new();
+    rig.send("/api/board/a/items", json!({"title":"Connected"})).await;
+    let (_, event) = next_cursor(&mut stream, &mut text).await;
+    assert_eq!(event["data"]["title"], "Connected");
+
+    let path = format!("/api/projects/b/members/{actor}");
+    let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    // A second card in the same journal bounds the check for duplicates.
+    for title in ["First", "Second"] {
+        rig.send("/api/board/b/items", json!({"title":title})).await;
+    }
+    for title in ["First", "Second"] {
+        let (id, event) = next_frame(&mut stream, &mut text).await;
+        assert_eq!(event["data"]["title"], title, "{event}");
+        let after = journal::cursor::read(&id).unwrap();
+        assert_eq!(after.named(&journal::of_project("c")), None);
+        if let Some(b) = rig.node().app.journal.of_project("b") {
+            assert_eq!(after.named(b.name()), event["seq"].as_u64());
+            assert!(event["seq"].as_u64().unwrap() < journal::cursor::read(cursor).unwrap().of(b.name()));
+        }
+    }
+}
+
+#[tokio::test]
+async fn d6_more_when_a_hidden_event_fills_the_page() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    // Said of a project and kept in the factory's journal, so that B's is
+    // the newest in the very journal the page is filled from.
+    let topic = "project.arranged";
+    let arranged = |project: &str| json!({"project":project,"nth":1,"by":"user:ada","forgot":false});
+    for project in ["a", "b"] {
+        rig.node().app.journal.emit_here(topic, kernel::Source::default(), arranged(project)).await.unwrap();
+    }
+    for limit in [1, 2] {
+        let path = format!("/api/events/recent?topics={topic}&limit={limit}");
+        let (status, body) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["events"].as_array().unwrap().len(), 1, "{body}");
+        assert_eq!(body["events"][0]["data"]["project"], "a");
+        assert_eq!(body["more"], false, "{body}");
+    }
+    rig.node().app.journal.emit_here(topic, kernel::Source::default(), arranged("a")).await.unwrap();
+    let path = format!("/api/events/recent?topics={topic}&limit=1");
+    let (_, body) = rig.call(Method::GET, &path, Some(&grace), None).await;
+    assert_eq!(body["more"], true, "{body}");
+}
+
+async fn hidden_process(rig: &Rig) -> Value {
+    let source = "blueprint: hidden-name\nsteps:\n  say: { do: log, with: { message: Zanzibar } }\n";
+    rig.send("/api/apply", json!({"project":"b","source":source,"wait":true})).await
+}
+
+#[tokio::test]
+async fn restricted_lists() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let made = hidden_process(&rig).await;
+    let id = made["instance"].as_str().unwrap();
+    let run = made["run"].as_str().unwrap();
+    let fleet = fleets(&rig).await;
+    let live = fleet["instance"].as_str().unwrap();
+    for path in ["/api/fleet", "/api/conductors"] {
+        let (status, body) = rig.call(Method::GET, path, Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let text = body.to_string();
+        for hidden in ["builder-b", live, id, "\"project\":\"b\""] {
+            assert!(!text.contains(hidden), "{path} disclosed {hidden}");
+        }
+    }
+    for (kind, q) in
+        [("agent", "builder-b"), ("project", "b"), ("run", id), ("run", run), ("run", "hidden-name")]
+    {
+        let path = format!("/api/search?kind={kind}&q={q}");
+        let (status, body) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        assert_eq!(status, StatusCode::OK);
+        let hits = body["hits"].to_string();
+        for hidden in ["builder-b", "project:b", id, run, "hidden-name"] {
+            assert!(!hits.contains(hidden), "{path}: {hits}");
+        }
+    }
+    for (key, value) in [("instance", id), ("run", run)] {
+        let path = format!("/api/events/recent?{key}={value}");
+        let hidden = rig.call(Method::GET, &path, Some(&grace), None).await;
+        let absent = rig.call(Method::GET, &path.replace(value, "absent"), Some(&grace), None).await;
+        assert_eq!(hidden.0, absent.0);
+        for field in ["events", "more", "behind", "error"] {
+            assert_eq!(hidden.1[field], absent.1[field]);
+        }
+    }
+}
+
+#[tokio::test]
+async fn restricted_service_log() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    rig.node().app.engine.logs().append("services", "unowned", 1, 'o', WORD);
+    let (_, log) = rig.call(Method::GET, "/api/services/unowned/log", Some(&grace), None).await;
+    assert_eq!(log["lines"], json!([]));
+}
+
+#[tokio::test]
+async fn restricted_agent_changes_and_conductors() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let mut failures = Vec::new();
+    for (method, path, body) in [
+        (Method::GET, "/api/conductors/b", None),
+        (Method::POST, "/api/conductors/b/apply", Some(json!({}))),
+        (Method::POST, "/api/agents", Some(json!({"name":"builder-b"}))),
+        (Method::PATCH, "/api/agents/builder-b", Some(json!({"scopes":["board:read"]}))),
+        (Method::DELETE, "/api/agents/builder-b", None),
+        (Method::GET, "/api/agents/builder-b/remove", None),
+        (Method::POST, "/api/agents/builder-b/remove", Some(json!({}))),
+        (Method::POST, "/api/agents/builder-b/try", Some(json!({}))),
+        (
+            Method::POST,
+            "/api/apply",
+            Some(
+                json!({"blueprint":"std/board","params":{"project":"b"},"principal":{"kind":"hub","opens":"every"}}),
+            ),
+        ),
+    ] {
+        let (status, body) = rig.call(method, path, Some(&grace), body).await;
+        if status != StatusCode::NOT_FOUND {
+            failures.push(format!("{path}: {status} {body}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+#[tokio::test]
+async fn disconnected_grant_needs_one_refresh() {
+    if journal::apart() == Some(false) {
+        return;
+    }
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(&grace), None).await;
+    let (_, old) = rig.call(Method::GET, "/api/events/recent", Some(&grace), None).await;
+    let old = old["cursor"].as_str().unwrap();
+    let path = format!("/api/projects/b/members/{}", me["actor"].as_str().unwrap());
+    let (status, body) = rig.call(Method::PUT, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    rig.send("/api/board/b/items", json!({"title":"While away"})).await;
+    let recent = |cursor: &str| format!("/api/events/recent?after={cursor}");
+    let (_, fresh) = rig.call(Method::GET, &recent(old), Some(&grace), None).await;
+    assert_eq!(fresh["behind"], true, "{fresh}");
+    for after in ["0", fresh["cursor"].as_str().unwrap()] {
+        let (_, body) = rig.call(Method::GET, &recent(after), Some(&grace), None).await;
+        assert_ne!(body["behind"], true, "{body}");
+    }
+    let path = format!("/api/events?topics=board.item.created&since={old}");
+    let mut stream = stream_as(&rig, &grace, &path).await;
+    let mut text = String::new();
+    while !text.contains("\n\n") {
+        text.push_str(&String::from_utf8_lossy(
+            &crate::soon("behind", stream.chunk()).await.unwrap().unwrap(),
+        ));
+    }
+    let first: String = text.drain(..text.find("\n\n").unwrap() + 2).collect();
+    assert!(first.contains("behind") && first.contains("\"all\":true"), "{first}");
+    rig.send("/api/board/b/items", json!({"title":"Back"})).await;
+    let (cursor, _) = next_frame(&mut stream, &mut text).await;
+    assert!(journal::cursor::read(&cursor).unwrap().named("project:b").is_some());
+    let (_, body) = rig.call(Method::GET, &recent(&cursor), Some(&grace), None).await;
+    assert_ne!(body["behind"], true);
+}
+
+/// What waits for a person's word in `b`: told to Grace while she opens it, and handed out by nothing once she does not.
+#[tokio::test]
+async fn nothing_that_waits_for_a_word_in_a_project_not_opened_is_handed_out_or_decided() {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    crate::following::membership(&rig, &grace, "b", Method::PUT).await;
+    let (run, ask) = crate::unopened::waits_in_b(&rig, WORD).await;
+    rig.event("inbox.told", |event| {
+        event.data["owner"] == grace.actor && event.data["about"] == run.as_str()
+    })
+    .await;
+    let ways = [
+        "/api/asked".to_string(),
+        format!("/api/asked/{ask}"),
+        format!("/api/asked?run={run}"),
+        "/api/inbox".to_string(),
+        "/api/inbox?all=true".to_string(),
+    ];
+    for path in &ways {
+        let (_, said) = rig.call(Method::GET, path, Some(&grace.token), None).await;
+        assert!(said.to_string().contains(WORD), "{path}, of what she opens: {said}");
+    }
+    crate::following::membership(&rig, &grace, "b", Method::DELETE).await;
+    for path in &ways {
+        let (status, said) = rig.call(Method::GET, path, Some(&grace.token), None).await;
+        assert!(
+            !said.to_string().contains(WORD),
+            "{path} answered Grace what waits in `b` ({status}): {said}"
+        );
+    }
+    for how in ["approve", "decline", "withdraw"] {
+        let path = format!("/api/asked/{ask}/{how}");
+        let (status, said) = rig.call(Method::POST, &path, Some(&grace.token), Some(json!({}))).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {said}");
+        assert!(!said.to_string().contains(WORD), "{path}: {said}");
+    }
+    let waits = rig.read(&format!("/api/asked/{ask}")).await;
+    assert_eq!(waits["status"], "waiting", "nothing she asked decided it: {waits}");
+}
+
+/// What names a project in a query or a body, which the layer of the paths does not see, answers of `b` as of a
+/// project that never was, whatever the asker holds.
+#[tokio::test]
+async fn what_names_a_project_beside_its_path_does_not_say_that_one_not_opened_is_there() {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await.token;
+    let narrow = crate::kept::key(&rig, &grace, &["inbox:read", "inbox:write"]).await;
+    let ways = |project: &str| {
+        let chosen = json!({ "told": true, "project": project });
+        let table = json!({ "kind": "table", "thing": format!("{project}/board") });
+        [
+            (Method::GET, format!("/api/inbox/kinds?project={project}"), None),
+            (Method::PUT, "/api/inbox/chosen/card.added".to_string(), Some(chosen)),
+            (Method::POST, "/api/following".to_string(), Some(table)),
+            (Method::POST, "/api/following".to_string(), Some(json!({ "kind": "board", "thing": project }))),
+        ]
+    };
+    for token in [&narrow, &grace] {
+        let mut answers = Vec::new();
+        for project in ["b", "nowhere"] {
+            for (method, path, body) in ways(project) {
+                let (status, said) = rig.call(method, &path, Some(token), body).await;
+                answers.push((status, said.to_string().replace(&format!("`{project}`"), "`it`")));
+            }
+        }
+        let (of_b, of_none) = answers.split_at(answers.len() / 2);
+        assert_eq!(of_b, of_none);
+    }
 }

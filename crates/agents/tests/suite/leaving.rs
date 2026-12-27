@@ -42,7 +42,7 @@ async fn an_agent_told_to_leave_finishes_what_it_has_takes_no_more_and_is_then_s
     let second = rig.agents.enqueue(work("builder", "b", "the second")).await.unwrap();
     rig.fake.saw(1).await;
 
-    assert!(!rig.agents.leave("builder").await.unwrap(), "it has work in hand, and is not gone yet");
+    assert!(!rig.agents.leave("builder", &ada()).await.unwrap(), "it has work in hand, and is not gone yet");
     let leaving = rig.event("agent.slot.leaving", |_| true).await;
     // It says whose the agent is, as everything said of an agent does.
     assert_eq!(leaving.data, json!({ "slot": "builder", "in_hand": 2, "project": "shop" }));
@@ -80,11 +80,11 @@ async fn an_agent_told_to_leave_finishes_what_it_has_takes_no_more_and_is_then_s
 async fn an_agent_with_nothing_in_hand_that_is_told_to_leave_is_gone_at_once() {
     let rig = Rig::new().await;
     rig.agent("builder", "fake").await;
-    assert!(rig.agents.leave("builder").await.unwrap());
+    assert!(rig.agents.leave("builder", &ada()).await.unwrap());
     assert!(!rig.agents.slot("builder").await.unwrap().active);
     assert!(rig.events("agent.slot.leaving").await.is_empty(), "nothing was left to finish");
     // Told again, it is still gone, and nothing more is said.
-    assert!(rig.agents.leave("builder").await.unwrap());
+    assert!(rig.agents.leave("builder", &ada()).await.unwrap());
     assert_eq!(rig.events("agent.slot.stopped").await.len(), 1);
 }
 

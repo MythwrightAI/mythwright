@@ -72,3 +72,24 @@ pub fn remembered(
         }
     }
 }
+
+/// Charge only the increase since the last report in the session actually
+/// handed to the program. A lower total starts a new count.
+pub fn turn_cost(turn: &str, total: Option<f64>, resumed: Option<&Value>, next: &mut Value) -> Option<f64> {
+    let last = resumed.and_then(|kept| kept.get("cost"));
+    let Some(total) = total else {
+        if let Some(last) = last {
+            next["cost"] = last.clone();
+        }
+        return None;
+    };
+    // A stop after writing the session but before saving the answer can
+    // leave this very turn's total here when its output is read again.
+    let before = last.and_then(|cost| {
+        let field = if cost["turn"] == turn { "before" } else { "total" };
+        cost[field].as_f64()
+    });
+    let total = total.max(0.0);
+    next["cost"] = json!({"turn":turn, "total":total, "before":before});
+    Some(total - before.filter(|was| *was <= total).unwrap_or_default())
+}

@@ -12,7 +12,7 @@ use crate::fleets::{rig as fleet_rig, row, shop};
 use crate::held::{key, said};
 
 /// The credential an agent's program reads each time it asks the factory anything.
-fn token_of(rig: &Rig, agent: &str) -> String {
+pub(crate) fn token_of(rig: &Rig, agent: &str) -> String {
     std::fs::read_to_string(rig.dir.join(format!("data/slots/{agent}/token"))).unwrap().trim().to_string()
 }
 
@@ -185,7 +185,7 @@ steps:
         note: { type: text, takes: admin }
 ";
 
-async fn settings(rig: &Rig) {
+pub(crate) async fn settings(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "source": SETTINGS, "project": "shop", "wait": true })).await;
@@ -344,4 +344,82 @@ async fn an_ask_is_taken_back_by_a_key_of_its_askers_that_may_be_shown_it_and_on
     assert_eq!(rig.read(&format!("/api/asked/{id}")).await["status"], "waiting");
     let (status, withdrawn) = rig.call(Method::POST, &withdraw, Some(&asks_it), None).await;
     assert_eq!((status, &withdrawn["status"]), (StatusCode::OK, &json!("withdrawn")), "{withdrawn}");
+}
+
+#[tokio::test]
+async fn a_record_edit_decides_a_waiting_ask_before_anyone_reads_it() {
+    let rig = Rig::new().await;
+    settings(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"helper","adapter":"builtin","project":"shop","template":"helper"}),
+    )
+    .await;
+    let token = token_of(&rig, "helper");
+    let (_, came) = asking(&rig, &token, json!({"record":"shop-settings-1","set":{"note":"loud"}})).await;
+    let id = came["ask"]["ask"].as_str().unwrap();
+    let before = rig.mark();
+    let (status, changed) =
+        asking(&rig, &rig.token, json!({"record":"shop-settings-1","set":{"title":"Window"}})).await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let event = rig.event("record.ask.decided", |event| event.seq > before && event.data["ask"] == id).await;
+    assert_eq!(event.data["status"], "stale");
+    assert_eq!(event.data["by"], "system");
+    let (_, listed) = rig.call(Method::GET, "/api/asked", Some(&token), None).await;
+    assert_eq!(listed["asked"][0]["decided"]["by"], "system", "{listed}");
+}
+
+#[tokio::test]
+async fn only_the_fresh_ask_can_be_approved_after_a_record_edit() {
+    let rig = Rig::new().await;
+    settings(&rig).await;
+    rig.send(
+        "/api/agents",
+        json!({"name":"helper","adapter":"builtin","project":"shop","template":"helper"}),
+    )
+    .await;
+    let token = token_of(&rig, "helper");
+    let request = json!({"record":"shop-settings-1","set":{"note":"loud"}});
+    let (_, first) = asking(&rig, &token, request.clone()).await;
+    let old = first["ask"]["ask"].as_str().unwrap();
+    let (_, edit) =
+        asking(&rig, &rig.token, json!({"record":"shop-settings-1","set":{"title":"Window"}})).await;
+    assert_eq!(edit["came"], "made");
+    let (_, second) = asking(&rig, &token, request).await;
+    let fresh = second["ask"]["ask"].as_str().unwrap();
+    assert_ne!(fresh, old);
+    assert_eq!(second["ask"]["status"], "waiting");
+
+    let record = "/api/records/shop-settings-1";
+    let edited = rig.read(record).await;
+    assert_eq!(rig.read(&format!("/api/asked/{old}")).await["status"], "stale");
+    let stale = rig.send(&format!("/api/asked/{old}/approve"), json!({})).await;
+    assert_eq!(stale["status"], "stale");
+    assert_eq!(rig.read(record).await, edited);
+    let approve = format!("/api/asked/{fresh}/approve");
+    assert_eq!(rig.send(&approve, json!({})).await["status"], "approved");
+    let made = rig.read(record).await;
+    assert_eq!(made["data"]["note"], "loud");
+    assert_eq!(made["data"]["title"], "Window");
+    assert_eq!(rig.send(&approve, json!({})).await["status"], "approved");
+    assert_eq!(rig.read(record).await, made);
+    assert_eq!(rig.read(&format!("/api/asked/{old}")).await["status"], "stale");
+}
+
+#[tokio::test]
+async fn a_bad_fleet_folder_is_refused_when_asked() {
+    let (rig, _at) = fleet_rig().await;
+    shop(&rig, json!({})).await;
+    let worker = token_of(&rig, "shop-worker-1");
+    let reviewer = row(&rig, "agents", "reviewer").await;
+    let path = format!("/api/records/{reviewer}");
+    let before = rig.read(&path).await["data"].clone();
+    for field in ["reads", "changes"] {
+        let request = json!({"record": reviewer, "set": {field: ["tools"]}, "why": "tools"});
+        let (status, refused) = asking(&rig, &worker, request).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(said(&refused).contains(field) && said(&refused).contains("`tools`"), "{refused}");
+
+        assert_eq!(rig.read(&path).await["data"], before);
+    }
 }

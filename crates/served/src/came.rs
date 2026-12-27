@@ -12,10 +12,11 @@
 //!
 //! One thing is not seen: a proxy that says nothing at all and names the
 //! daemon by its own local address is like a program here, as a tunnel a
-//! person opened from their terminal is. So being here never opens
-//! anything by itself to somebody not signed in but what a factory nobody
-//! owns needs to be begun, where its data folder is, and a count of wrong
-//! passwords of its own.
+//! person opened from their terminal is. Both count as here, including a
+//! silent proxy that rewrites Host. Without signing in, a local program
+//! can ask to join, challenge the engine and use a key at the place door.
+//! Being here also allows setup before ownership, the data folder's
+//! location and a separate count of wrong passwords.
 //!
 //! This is the one place that asks it. A route takes [`Came`] and reads no
 //! address for itself, which a test of the daemon's holds

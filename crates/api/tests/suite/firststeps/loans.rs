@@ -128,30 +128,24 @@ async fn a_replaced_fleet_needs_its_own_permission_before_team_setup() {
     assert!(!fleet_ids(&rig).await.is_empty());
 }
 
+/// The shipped fleet requires the entire blueprints area. A key of these
+/// can start it, and holds what the fleet's first agents are given
+/// (search among it), but borrows board from team.apply.
+const STARTER: [&str; 10] =
+    ["projects", "channels", "agents", "blueprints", "fleet", "shell", "inbox", "emit", "records", "search"];
+
 async fn restricted_fleet(rig: &Rig) -> String {
     briefed(rig).await;
-    // The shipped fleet requires the entire blueprints area. This key
-    // can start it, and holds what the fleet's first agents are given
-    // (search among it), but borrows board from team.apply.
-    let starter = key(
-        rig,
-        &[
-            "projects",
-            "channels",
-            "agents",
-            "blueprints",
-            "fleet",
-            "shell",
-            "inbox",
-            "emit",
-            "records",
-            "search",
-        ],
-    )
-    .await;
+    let starter = key(rig, &STARTER).await;
+    fleet_on_a_loan(rig, &starter).await
+}
+
+/// Gives the briefed shop its fleet by `team.apply` as `starter`, who
+/// borrows for it: the fleet, once it and its agents are up.
+async fn fleet_on_a_loan(rig: &Rig, starter: &str) -> String {
     let team = "kind = \"team\"\nname = \"shop\"\n[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\nholds = [\"projects\"]\n";
     done(rig, "team.propose", json!({"project":"shop","team":team})).await;
-    let (status, given) = step(rig, &starter, "team.apply", json!({"project":"shop"})).await;
+    let (status, given) = step(rig, starter, "team.apply", json!({"project":"shop"})).await;
     assert_eq!(status, StatusCode::OK, "{given}");
     let fleet = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
     // The step answers before the fleet has taken the team's rows. Stopped
@@ -378,4 +372,203 @@ async fn upgrade_limits_an_old_fleet_and_tells_the_channel_how_to_release_it() {
     let card = crate::fleets::detailed(&rig, "After handover").await;
     crate::lanes::move_card(&rig, &card, "ready", None).await;
     rig.event("instance.started", |e| e.data.to_string().contains(&format!("weighed-{card}"))).await;
+}
+
+/// Somebody applying the fleet `id` again by its name and with force, which
+/// is another door than applying the process again.
+async fn by_name(rig: &Rig, token: &str, id: &str, project: &str) -> (StatusCode, Value) {
+    let fleet = rig.node().app.engine.process(id).await.unwrap();
+    let mut params = json!(fleet.params);
+    params["project"] = json!(project);
+    let asked = json!({
+        "blueprint": "std/fleet", "project": project, "key": fleet.key, "params": params,
+        "force": true, "wait": true,
+    });
+    rig.call(Method::POST, "/api/apply", Some(token), Some(asked)).await
+}
+
+/// The fleet as it stands, and every version it ran.
+async fn standing(rig: &Rig, id: &str) -> (runner::ProcessInfo, Value) {
+    let versions = rig.read(&format!("/api/processes/{id}/versions")).await;
+    (rig.node().app.engine.process(id).await.unwrap(), versions)
+}
+
+/// The fleet and everything alive under it runs what ships alone.
+async fn all_limited(rig: &Rig, id: &str) {
+    let filter = runner::ProcessFilter {
+        project: Some("shop".into()),
+        live_only: true,
+        limit: 1000,
+        ..Default::default()
+    };
+    let live = rig.node().app.engine.processes(filter).await.unwrap();
+    let mut tree = vec![id.to_string()];
+    let mut at = 0;
+    while at < tree.len() {
+        let one = live.iter().find(|p| p.id == tree[at]).unwrap();
+        assert!(one.labels.contains_key("_shipped_only"), "{} {}", one.behaviour, one.key);
+        tree.extend(live.iter().filter(|p| p.parent.as_ref() == Some(&one.id)).map(|p| p.id.clone()));
+        at += 1;
+    }
+    assert!(tree.len() > 2, "the fleet, its arrangement and a stage: {tree:?}");
+}
+
+/// Grace, given shell by the owner, so that a key of hers may start a fleet.
+async fn grace_who_starts(rig: &Rig) -> crate::kept::Person {
+    let grace = crate::following::grace(rig).await;
+    let actor = grace.actor.clone();
+    crate::kept::Person { token: crate::fenced::given_shell(rig, grace).await, actor }
+}
+
+/// Names Grace on the shop. Its agents are narrowed to it first: one that
+/// opened more could not work a board for a member who opens less.
+async fn opens_shop(rig: &Rig, grace: &crate::kept::Person) {
+    for slot in rig.node().app.agents.slots().await.unwrap() {
+        if slot.project.as_deref() == Some("shop") {
+            rig.send(&format!("/api/agents/{}/narrow", slot.name), json!({})).await;
+        }
+    }
+    crate::following::membership(rig, grace, "shop", Method::PUT).await;
+}
+
+/// All that the fleet requires of whoever applies it, with nothing left to
+/// borrow. It takes the whole blueprints area, `blueprints:run` included.
+fn whole() -> Vec<&'static str> {
+    STARTER.into_iter().chain(["board"]).collect()
+}
+
+#[tokio::test]
+async fn a_fleet_on_a_loan_forced_by_name_by_somebody_who_may_not_apply_it_stays_as_it_was() {
+    let (mut rig, _) = rig().await;
+    let id = restricted_fleet(&rig).await;
+    let begins = key(&rig, &["projects:begin"]).await;
+    let another = key(&rig, &["projects:begin", "run:std/board"]).await;
+    let part = key(&rig, &["projects", "records", "run:std/fleet", "agents:write"]).await;
+    let grace = grace_who_starts(&rig).await;
+    let gone = crate::kept::key(&rig, &grace.token, &whole()).await;
+    opens_shop(&rig, &grace).await;
+    crate::following::membership(&rig, &grace, "shop", Method::DELETE).await;
+    let (before, versions) = standing(&rig, &id).await;
+    for again in [false, true] {
+        if again {
+            rig.restart().await;
+        }
+        for (token, named) in [
+            (&begins, &["`blueprints:run`"][..]),
+            (&another, &["`run:std/fleet`"][..]),
+            (&part, &["`blueprints`", "`shell`"][..]),
+        ] {
+            let (status, refused) = by_name(&rig, token, &id, "shop").await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+            let said = crate::held::said(&refused);
+            assert!(named.iter().all(|scope| said.contains(scope)), "{said}");
+        }
+        // Taken off the project, she is answered as for one that never was.
+        let (status, refused) = by_name(&rig, &gone, &id, "shop").await;
+        let (_, never) = by_name(&rig, &gone, &id, "absent").await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+        assert!(crate::held::said(&refused).contains("there is no project `shop`"), "{refused}");
+        assert_eq!(refused.to_string(), never.to_string().replace("`absent`", "`shop`"));
+
+        let (after, now) = standing(&rig, &id).await;
+        assert_eq!(before.principal, after.principal);
+        assert_eq!(before.labels, after.labels);
+        assert_eq!((&before.source, &before.revision), (&after.source, &after.revision));
+        assert_eq!(versions, now);
+        all_limited(&rig, &id).await;
+    }
+}
+
+#[tokio::test]
+async fn a_fleet_on_a_loan_forced_by_name_is_its_new_holders_with_their_own_rights_and_stays_limited() {
+    // By a member's key that holds all it takes, and by the owner.
+    for member in [true, false] {
+        let (mut rig, _) = rig().await;
+        let id = restricted_fleet(&rig).await;
+        all_limited(&rig, &id).await;
+        let (token, who) = if member {
+            let grace = grace_who_starts(&rig).await;
+            opens_shop(&rig, &grace).await;
+            (crate::kept::key(&rig, &grace.token, &whole()).await, grace.actor)
+        } else {
+            (rig.token.clone(), actor(&rig).await.as_str().unwrap().to_string())
+        };
+        for again in [false, true] {
+            if again {
+                rig.restart().await;
+            }
+            let (status, applied) = by_name(&rig, &token, &id, "shop").await;
+            assert_eq!(status, StatusCode::OK, "{applied}");
+            assert_eq!(applied["instance"], id.as_str(), "{applied}");
+            assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+            let holder = standing(&rig, &id).await.0.principal;
+            assert_eq!((holder.actor(), holder.key.is_some()), (who.clone(), member));
+            assert!(holder.can("blueprints:run"), "held, and still the limit stays");
+            if member {
+                let (mut held, mut own) = (holder.scopes, whole());
+                held.sort();
+                own.sort();
+                assert_eq!(held, own, "nothing that was lent");
+            }
+            all_limited(&rig, &id).await;
+        }
+        refuses_own_stage(&rig).await;
+    }
+}
+
+#[tokio::test]
+async fn a_stage_on_a_loan_goes_on_once_its_holder_is_given_the_project_again_and_refuses_a_replacement() {
+    let (mut rig, _) = rig().await;
+    briefed(&rig).await;
+    let shop = rig.read("/api/projects/shop").await;
+    let dir = std::path::PathBuf::from(shop["path"].as_str().unwrap());
+    crate::lanes::git(&dir, &["init", "--quiet", "."]);
+    crate::lanes::committer(&dir);
+    crate::lanes::git(&dir, &["add", "-A"]);
+    crate::lanes::git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
+    let grace = grace_who_starts(&rig).await;
+    opens_shop(&rig, &grace).await;
+    let starter = crate::kept::key(&rig, &grace.token, &STARTER).await;
+    let id = fleet_on_a_loan(&rig, &starter).await;
+    let stages = processes(&rig, "std/working").await;
+    let stage = stages.into_iter().find(|p| p.status.is_live() && p.key.starts_with("working-")).unwrap();
+    assert_eq!(stage.principal.actor(), grace.actor);
+    all_limited(&rig, &id).await;
+    let path = format!("/api/processes/{}/apply", stage.id);
+
+    // Off the project, what she began is not there for her, by its id.
+    crate::following::membership(&rig, &grace, "shop", Method::DELETE).await;
+    let force = || Some(json!({"force":true}));
+    let (status, hidden) = rig.call(Method::POST, &path, Some(&starter), force()).await;
+    let (_, never) = rig.call(Method::POST, "/api/processes/ins_never/apply", Some(&starter), force()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{hidden}");
+    assert_eq!(hidden.to_string(), never.to_string().replace("ins_never", &stage.id));
+
+    // Given it again, the stage takes the next card.
+    opens_shop(&rig, &grace).await;
+    let card = crate::fleets::detailed(&rig, "Add a cart").await;
+    crate::lanes::move_card(&rig, &card, "ready", None).await;
+    crate::lanes::moved(&rig, &card, "doing", 0).await;
+
+    let shipped = rig.node().app.engine.behaviour_meta("std/working").unwrap().named();
+    let next = crate::replaced::doing_as_it_ships(&shipped);
+    let source = crate::replaced::written_from(&rig, "std/working", &next).await;
+    crate::replaced::load_for(&rig, "shop", &source).await;
+    for again in [false, true] {
+        if again {
+            rig.restart().await;
+        }
+        let take = Some(json!({"take":true}));
+        let (status, refused) = rig.call(Method::POST, &path, Some(&starter), take).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        assert!(crate::held::said(&refused).contains("borrowed rights"), "{refused}");
+        let now = rig.node().app.engine.process(&stage.id).await.unwrap();
+        assert!(now.status.is_live());
+        assert_eq!(now.source, stage.source);
+        assert_eq!(
+            (now.principal.actor(), now.principal.scopes),
+            (grace.actor.clone(), stage.principal.scopes.clone())
+        );
+        all_limited(&rig, &id).await;
+    }
 }

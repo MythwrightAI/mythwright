@@ -171,7 +171,7 @@ async fn handed_on_a_placed_turn_goes_only_to_an_agent_of_no_project_that_works_
     let busy = rig.agents.enqueue(asked("roamer", None, "Busy. [gate:slot]")).await.unwrap();
     rig.fake.saw(1).await;
     let waiting = rig.agents.enqueue(asked("roamer", Some("shop"), "In the shop.")).await.unwrap();
-    let stopped = rig.agents.stop_as("roamer", Some(OnStop::HandOn)).await.unwrap();
+    let stopped = rig.agents.stop_as("roamer", Some(OnStop::HandOn), &ada()).await.unwrap();
     assert_eq!(stopped.handed, vec![(waiting.clone(), "other-roamer".to_string())]);
     let turn = ended(&rig, &waiting).await;
     assert_eq!((turn.slot.as_str(), turn.status.as_str()), ("other-roamer", "done"));

@@ -146,6 +146,10 @@ the session is not sent."
             "\
 {cli} agent invite <name> [--project P] [--template T] [--scope S]... [--expires 12h] [--role R] [--program P]
 {cli} agent join [<invitation>] --url ADDRESS [--program P]
+{cli} agent join --app APP --name NAME [--program P] [--project PROJECT] [--channel CHANNEL | --card CARD]
+{cli} agent review [JSON]
+{cli} agent root <project> [<name>]
+{cli} agent place --app APP --name NAME [status|messages|inbox|post|card|read_file|write_file|leave] [JSON]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
 {cli} agent hears <name> [<kinds>|every]
@@ -156,6 +160,26 @@ the session is not sent."
 {cli} agent program <name> [<program>|none]
 {cli} --as <name> [--url ADDRESS] agent seats
 {cli} --as <name> [--url ADDRESS] agent answer <turn> [<choice>] [<words>...]
+
+On this machine, --app asks a running app for a place. Compare the four
+digits in the app with the terminal. The name and program are what the
+requester says. Allow decides what its key holds. A program running as
+you outside a wall may already do what you can on this machine.
+
+A person signed in here can also run `agent review` to see waiting requests.
+Send the code, asked time and project with action preview, then include
+the returned place unchanged with action allow. Use deny for Not now.
+A channel or card stays that narrow even on the first join. A first
+project join leads and may change files. Later joins are members.
+Only a separate promotion changes who leads. Use `agent place` to work
+under that grant. For example, post takes a JSON object with body.
+
+`agent root shop` says who the root agent of shop is, or that there is
+none, and what a root agent may do there. `agent root shop scout` makes
+scout the root agent, and says who steps down for it. It is for a person
+signed in on this machine who opens that project, and only an agent let in
+there with Allow can be chosen. With no root agent, the agent that usually
+listens in the project's channel answers what names nobody.
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this

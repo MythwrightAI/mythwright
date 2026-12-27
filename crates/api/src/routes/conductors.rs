@@ -19,7 +19,7 @@ pub fn routes() -> Router<App> {
 /// Each conductor, the factory's first.
 async fn all(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    Ok(Json(conducting::routes::conductors(&app.engine).await?))
+    Ok(Json(conducting::routes::conductors(&app.engine, &who).await?))
 }
 
 /// The conductor of a project (`@` for the factory's): what it looks

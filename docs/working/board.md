@@ -765,7 +765,21 @@ the details, column and review unchanged.
   answer and a card left for a person as branches beside it. A column no
   rule moves cards out of waits for a person, who is expected to move it
   to the next column. A loop back is a step of its own and is not
-  followed further. Nothing is guessed from what happened before.
+  followed further. Where this stay already says `went: left`, the review
+  step is `person` and names no reviewer. A later stay starts afresh.
+- Why it waits now is a value, `deciding::path::Waits`, given as the
+  path's `waits`; the first step's `says` is `Waits::says` and is written
+  nowhere else, so the two cannot differ. A new reason is a variant there,
+  a word of `Why`, its place in the order (`path/standing.rs`) and a row
+  of the table in `docs/fleet.md`. `deciding/tests/suite/waits.rs` has a
+  case for each word and for each pair that can hold at once.
+- What the rules and the card do not say of it is read by
+  `agents::standing` as the path is asked for: the project's stop
+  (`engine.hold_of`), the cards it is behind and whether the reader may
+  read them, what is to be pressed, and its column's pool. Nothing is
+  kept, so work started again changes the field with no write to a card.
+  `Ahead.stopped` is one agent stopped; the project's stop is
+  `Facts.halted`.
 - What a card says of how it is worked (its review policy and asks, the
   fields of `deciding::path::TRIED`) may be given in the query and is
   tried over it, nothing written: the Stages tab asks again as one of
@@ -782,7 +796,9 @@ the details, column and review unchanged.
   its agent said on the card) and a pulse while it is live; else the
   agents whose queue it waits in and how many of their turns are ahead;
   else whoever it is given to (an agent the factory does not start, or a
-  person) and the last thing they said on it. The path is read again as a
+  person) and the last thing they said on it. Leaving Doing clears the
+  path’s `now.holder` until a new assignment or a return to Doing. The
+  card keeps its assignee for a send-back. The path is read again as a
   turn on the card is queued, begun or ended; between readings the turns
   are the page's fold of `agent.turn.*` (`replying.ts`), the steps are
   followed from `agent.output` by the card its `thread` names, and how
@@ -843,7 +859,7 @@ the details, column and review unchanged.
   out from the cards.
 
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
-  (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
+  (`card` of `agent.turn.finished`, by its conversation: `agents::holding::card_in`), and a card that comes to its
   board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`
   in `agents::timeline`): what its turns cost and took (`board cost`'s `spent`), its rounds, how often it was sent
   back and how often that was a verdict (`verdicts`, also in `board times`: a move back whose note begins `Not a
@@ -891,7 +907,8 @@ the details, column and review unchanged.
   `mw board holding`): each turn not over whose conversation names a card
   (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
   queued, begun and ended in the same write that says so
-  (`agent.turn.queued` carries its `thread` as `.started` does), so the
+  (`agent.turn.queued`, `.started` and `.finished` each carry its `card`,
+  as `working` and `waiting` of `GET /api/agents` do), so the
   page reads it once and follows those events (the classic client's `src/holding.ts`), and a
   daemon started again reads the turns it took up. Nothing is kept for it
   and no behaviour changes. Work done for a card that is no agent's turn
@@ -1232,6 +1249,18 @@ the details, column and review unchanged.
 - API suite `tried.rs`, client check `tryit.mjs`.
 
 ## Pools
+
+- A stage (`std/working` 25) withdraws a waiting request when the card
+  leaves its column or a change to `after` makes it wait. In `std/pool`
+  11, `pool.released` with `withdraw` names only a request. It leaves
+  any grant in hand, with the same checks on who may speak for the name.
+- At a grant, the stage reads the card and checks any dependencies with
+  `board.after`. If any remain, it gives back the grant and says
+  `after.asked`. The board records the wait and says `after.clear` when
+  the card can ask again, including for a retry still in Doing.
+- This also covers a grant from a queue kept across a restart and an
+  immediate grant at a stage without a pool. A round already under way
+  continues. A new request joins the queue under the pool's usual order.
 
 - A place in a pool (`std/pool`) is held by an instance and freed when the
   instance ends (the pool hears `instance.finished`). It asks with

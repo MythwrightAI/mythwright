@@ -9,6 +9,7 @@ mod came;
 mod commits;
 mod contended;
 mod conversation;
+mod costs;
 mod council;
 mod docsed;
 mod door;
@@ -22,6 +23,7 @@ mod keys;
 mod leaving;
 mod moved;
 mod outlives;
+mod path;
 mod picked;
 mod placed;
 #[path = "../../../runs/tests/suite/plan.rs"]
@@ -36,6 +38,7 @@ mod seen;
 mod signins;
 mod slots;
 mod standin;
+mod standing;
 mod tasked;
 mod together;
 mod walls;
@@ -173,6 +176,7 @@ impl Adapter for FakeAdapter {
                 text,
                 session: Some(session),
                 model,
+                cost_total_usd: None,
                 cost_usd: (!*fake.says_no_cost.lock().unwrap()).then_some(0.01),
                 input_tokens: 100,
                 output_tokens: 20,

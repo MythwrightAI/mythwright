@@ -5,8 +5,8 @@
 //! (`fieldsaid`) and which of its earlier words a change keeps
 //! (`earlier`), what a behaviour says a collection is and
 //! what reading or changing one takes (`declared`), the rows a row
-//! waits on and those it blocks (`depends`), its views (`views`)
-//! and whose each is (`whose`),
+//! waits on and those it blocks (`depends`), its views (`views`), the
+//! names one may say where it is sent (`sent`) and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`) and where they stand (`placed`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
@@ -67,6 +67,7 @@ pub mod reshaped;
 pub mod rows;
 pub mod run_mode;
 pub mod runs_kept;
+pub mod sent;
 pub mod shipped;
 pub mod shown;
 pub mod stood;

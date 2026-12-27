@@ -365,7 +365,6 @@ impl Engine {
         How { force, asker, handover, may_release, step, held }: How,
     ) -> Result<Applied> {
         let asked = asker == Asker::Person;
-        let by = definition.principal.clone().unwrap_or_else(|| existing.principal.clone());
         let (live, loaded) = (turn.live.clone(), turn.loaded);
         // What it is running now and as whom, read where nobody else is
         // applying over it: the one row holds both.
@@ -377,6 +376,12 @@ impl Engine {
             Some((now, last)) => (now, last),
             None => (existing, None),
         };
+        let by = definition.principal.get_or_insert_with(|| self.holder_now(&existing)).clone();
+        self.may_act_on(&existing, &by)?;
+        // Its holder asking again is no other bearer because the projects they
+        // open changed since it was recorded: its steps look that up as they run.
+        let same_holder = runs::ran::same_authority(&existing.principal, &by)
+            || runs::ran::same_authority(&self.holder_now(&existing), &by);
         // Being stopped, it takes nothing and is asked nothing: whoever
         // asks waits until that is over ([`crate::meets`]).
         if let Some(met) = self.meets(&existing, loaded) {
@@ -412,6 +417,7 @@ impl Engine {
                 }
             }
         }
+        self.may_apply_params(&by, &definition.params)?;
         let settled_ok = last.as_ref().is_some_and(|run| run.status == RunStatus::Ok);
         // Its steps are going now. Only said of an instance that was known
         // here, since that is what has a run in hand: one loaded for this
@@ -471,8 +477,7 @@ impl Engine {
         // A settled instance asked for by another bearer needs a checked
         // update even with identical settings. Only what the caller actually
         // applies changes hands, never a descendant merely found below it.
-        let unchanged =
-            same && settled_ok && (!handover || runs::ran::same_authority(&existing.principal, &by));
+        let unchanged = same && settled_ok && (!handover || same_holder);
         if unchanged && !force {
             if loaded {
                 // Loaded for an asker whose asking changed nothing: it is
@@ -526,7 +531,7 @@ impl Engine {
         let setting = live.setting.lock().await;
         // The definition may have been pinned or read again since apply_once.
         let state = crate::asked::required(&shape, &by)
-            .and_then(|()| may_apply_over(&existing, &shape, &by))
+            .and_then(|()| if same_holder { Ok(()) } else { may_apply_over(&existing, &shape, &by) })
             .and_then(|()| {
                 initial_state(self, &shape, (&definition.params, self.seen_by(&live)), &live.meta().state)
             });
@@ -712,7 +717,7 @@ impl Engine {
             revision: row.revision.clone(),
             source: row.source.clone(),
             params: row.params.clone(),
-            principal: Some(row.principal.clone()),
+            principal: None, // Restore as the holder read under the apply lock in reapply.
             heard: row.heard.clone(),
             state: None,
             before: None,

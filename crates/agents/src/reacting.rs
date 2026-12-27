@@ -231,7 +231,8 @@ impl Agents {
                     continue;
                 }
                 let given = (name, said);
-                let _ = self.activate(engine, &one.id, &one.principal, one.project.as_deref(), given).await;
+                let holder = engine.holder_now(one);
+                let _ = self.activate(engine, &one.id, &holder, one.project.as_deref(), given).await;
             }
         }
     }

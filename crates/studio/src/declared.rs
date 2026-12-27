@@ -63,6 +63,7 @@ impl crate::Collections {
     ) -> Result<()> {
         self.steered(collection, by).await?;
         self.may_name(collection, data, was, by).await?;
+        crate::models::fleet_folders(collection, data, was)?;
         if let Some((adapter, mode)) = crate::models::fleet_mode(collection, data, was)
             && let Some(check) = self.checks.mode.get()
         {

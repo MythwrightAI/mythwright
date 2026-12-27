@@ -177,3 +177,21 @@ async fn old_loans_are_limited_once_in_one_write_before_resume() {
     engine.halt();
     engine.halted().await;
 }
+
+#[tokio::test]
+async fn narrowed_maker_gains_only_the_new_project() {
+    let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
+    journal.opened_with(journal::Opened {
+        actor: Arc::new(|_| kernel::Opens::Every),
+        process: Arc::new(|_| None),
+    });
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
+    let engine = Engine::new(journal, Logs::new(dir), Registry::new()).await.unwrap();
+    let mut caller = Principal::system();
+    caller.kind = PrincipalKind::User;
+    caller.opens = kernel::Opens::project("a");
+    let maker = setup::usual::maker(&engine, &caller, "new", false);
+    assert!(maker.opens("new") && maker.opens("a"));
+    assert!(!maker.opens("b"));
+    assert_eq!(setup::usual::maker(&engine, &caller, "new", true), caller);
+}

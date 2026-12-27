@@ -52,6 +52,21 @@ pub struct Shown {
 }
 
 impl Live {
+    /// The text in force and the authority it was applied with, read
+    /// together: what starts work takes both from here, so that no text is
+    /// ever run with the authority of whoever applied another.
+    pub fn acting(&self) -> (Arc<Shape>, Principal) {
+        let (shape, principal, _) = self.listening_as();
+        (shape, principal)
+    }
+
+    /// A retiring handler keeps the restriction of its own holder. The
+    /// text is read while the authority is held, so the two are one moment's.
+    pub fn listening_as(&self) -> (Arc<Shape>, Principal, Option<String>) {
+        let meta = self.meta.lock().expect("live lock");
+        (self.shape(), meta.principal.clone(), meta.labels.get(Engine::SHIPPED_ONLY).cloned())
+    }
+
     /// Notes that what is under it is to be looked at once the steps of
     /// this generation have settled, because somebody asked
     /// ([`crate::current`]). Kept as the generation and one more: an
@@ -125,7 +140,8 @@ impl Engine {
     /// does not take the note off.
     pub(crate) async fn look_below(&self, live: &Arc<Live>) {
         if let Some(asked) = live.takes_look() {
-            self.bring_below(&live.id, &live.meta().principal).await;
+            let holder = self.recorded_now(&live.meta().principal);
+            self.bring_below(&live.id, &holder).await;
             let _turn = live.looks.1.lock().await;
             if live.looks.0.load(Ordering::SeqCst) == asked {
                 let _ = self.inner.store.looked_below(&live.id).await;
@@ -282,13 +298,13 @@ impl Engine {
         origin: Again,
     ) -> Result<Applied> {
         let by = by.for_later();
-        // Before anything is said of the instance: it needs what applying needs, of some blueprint; of its own
-        // once that is read (and again as it is applied, `Engine::apply_once`).
-        by.require_applying()?;
         // Noted before it is read: what is asked is what it has, and it
         // may be given something else before this has its turn.
         let at = crate::update::mark();
-        let process = self.process(id).await?;
+        let process = self.process_for(id, &by).await?;
+        self.may_apply_params(&by, &process.params)?;
+        self.may_apply_params(&by, &changed)?;
+        by.require_applying()?;
         // Applied again by the conductor that keeps it.
         let conductor = self.of(process.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {

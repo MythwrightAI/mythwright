@@ -123,7 +123,8 @@ impl Node {
     }
 
     /// What [`Node::start`] does, boxed there.
-    async fn started(config: Config) -> Result<Node> {
+    async fn started(mut config: Config) -> Result<Node> {
+        config.absolute_paths()?;
         // Where its time goes, phase by phase (`served::started`): each marked as it ends.
         let phases = Arc::new(served::started::Phases::begin());
         // The port is bound before anything slow happens, so "is it up?" has
@@ -629,6 +630,7 @@ impl Node {
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
         tasks.push(conducted);
+        tasks.push(told::Asks::new(&journal, &studio).reading(&app.engine).watch().await?.abort_handle());
         tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());

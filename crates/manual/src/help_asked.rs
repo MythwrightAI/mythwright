@@ -46,8 +46,11 @@ is refused as the change would be, and so is the row an agent is brought up
 by: that is a person's to change. You have twenty waiting at most.
 
 An agent that asks while it is answering in a channel is told there, in the
-thread it was asked in, what came of it; otherwise its inbox is. `--channel`
-and `--thread` say where to tell you yourself.
+thread it was asked in, what came of it, and needs no `channels:write` for
+it; where it is no longer in that channel, its inbox is told. So it is of an
+ask that went stale or that it took back, unless it holds `channels:write`.
+`--channel` and `--thread` say another place to tell you, which takes
+`channels:write`.
 
 `{cli} asked` lists what you asked for and what waits on you to decide,
 each cell from what it held to what it is to hold, with what it takes and
@@ -57,6 +60,10 @@ you as things stand, and its history says who approved it. `decline` makes
 nothing, with why where you say. An ask whose record was changed since is
 stale, and one seven days old has expired: either makes nothing, and is
 asked again. Pressed twice, either is as it was decided.
+
+Whoever approves must open the project the ask is of (a page's own project
+or workspace, for a page), whatever they hold. To anybody else there is no
+such ask: they are not told of it, and naming it answers so.
 
 A run may wait for a person to let it go on (a step of `approval.ask`):
 that is an ask too, listed by `asked` among the rest, and `approve` lets

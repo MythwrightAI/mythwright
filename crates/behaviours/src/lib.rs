@@ -302,7 +302,9 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(reroute::Reroute::default()));
     into.add(Arc::new(routes::NextColumn::default()));
     into.add(Arc::new(pool::behaviour()));
-    into.add(Arc::new(pool::was()));
+    for was in pool::was() {
+        into.add(Arc::new(was));
+    }
     into.add(Arc::new(cards::behaviour()));
     into.add(Arc::new(cards::was()));
     into.add(Arc::new(agent::behaviour()));

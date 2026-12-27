@@ -85,6 +85,7 @@ async fn holding(
                 live_only: true,
                 project: Some(project.clone()),
                 nobodys: false,
+                opened: None,
                 parent: None,
                 roots_only: false,
                 behaviour: Some(name.to_string()),

@@ -40,10 +40,9 @@ pub use ::windowed::{Record, record_id};
 
 #[derive(Clone)]
 pub struct Collections {
-    /// The factory's clock, ids, events outside a table and the way to
-    /// a project's journal ([`Collections::rows`]). Never read project
-    /// rows through this journal directly.
+    /// The factory's clock, ids and events. Read project rows through [`Collections::rows`].
     factory: Journal,
+    pub(crate) declared: crate::named::Declared,
     pub(crate) projects: Projects,
     pub(crate) service: StoreService,
     /// Held by whoever reads a record in order to change it, until it has
@@ -163,6 +162,7 @@ impl Collections {
         let changing = std::sync::Arc::new((0..AT_ONCE).map(|_| Default::default()).collect());
         let collections = Collections {
             factory: journal,
+            declared: Default::default(),
             projects,
             service,
             changing,
@@ -178,9 +178,8 @@ impl Collections {
             owed: Default::default(),
             across: Default::default(),
         };
-        // What each keeps private is known from the start: the files of a
-        // project are asked about before anybody declares anything again.
-        for table in collections.list(None).await? {
+        // Files can be read before a table is declared again.
+        for table in collections.declarations().await?.publish() {
             crate::closed::say_kept(&table, &collections.projects);
             collections.reword_left(&table).await;
         }

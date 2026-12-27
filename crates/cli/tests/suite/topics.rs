@@ -374,3 +374,21 @@ async fn a_page_followed_from_a_terminal_tells_its_follower_of_each_reply_but_th
     nell(&["page", "follow", "Deploying", "--not"]).await.ok();
     assert_eq!(nell(&["following"]).await.ok().trim(), "you follow nothing");
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn page_list_prints_the_same_lines_and_keeps_words_in_json_by_default() {
+    let rig = Rig::signed_in().await;
+    let empty = rig.run(&["page", "list"]).await.ok();
+    assert_eq!(empty.trim(), "there are no pages yet");
+    rig.run(&["page", "make", "Plans", "--body", "Details"]).await.ok();
+    let lines = rig.run(&["page", "list"]).await.ok();
+    assert!(lines.contains("Plans") && !lines.contains("Details"), "{lines}");
+    assert_eq!(lines, rig.run(&["page", "list", "--words", "on"]).await.ok());
+    let full = rig.run(&["page", "list", "--json"]).await.ok();
+    let mut expected: serde_json::Value = serde_json::from_str(&full).unwrap();
+    let data = expected["pages"][0]["data"].as_object_mut().unwrap();
+    assert_eq!(data.remove("body"), Some(serde_json::json!("Details")));
+    assert_eq!(data.remove("summary"), Some(serde_json::Value::Null));
+    let short = rig.run(&["page", "list", "--json", "--words", "off"]).await.ok();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&short).unwrap(), expected);
+}

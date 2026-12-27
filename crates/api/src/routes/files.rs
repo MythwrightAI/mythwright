@@ -224,7 +224,7 @@ static SAVING: std::sync::LazyLock<
 
 /// What either way of writing a file does, and answers. A design file written from what it was (`base`) is merged by
 /// node id with what anybody else saved of it since (`design::merged::together`), and kept in the design's history.
-async fn written(
+pub(super) async fn written(
     app: &App,
     id: &str,
     path: &str,

@@ -90,7 +90,7 @@ async fn say(rig: &Rig, card: &str, words: &str) {
 
 /// What was said on `card`, oldest first, as who said it and what, once
 /// there are `count` comments.
-async fn comments(rig: &Rig, card: &str, count: usize) -> Vec<(String, String)> {
+pub(crate) async fn comments(rig: &Rig, card: &str, count: usize) -> Vec<(String, String)> {
     let mut written = rig.follow("collection.history");
     crate::soon(&format!("{count} comments on {card}"), async {
         loop {

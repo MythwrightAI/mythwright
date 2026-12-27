@@ -113,6 +113,54 @@ async fn refusal_names_the_live_root_that_can_release_the_tree() {
 }
 
 #[tokio::test]
+async fn a_limited_process_is_not_there_for_whoever_does_not_open_its_project() {
+    let rig = Rig::new().await;
+    // One that ships, and one somebody loaded, which only the limit refuses.
+    for (name, text) in [("test/loan", "behaviour:test/loan@1"), ("test/custom", "behaviour:test/custom@2")] {
+        let mut request = rig.request(text, json!({}));
+        request.project = Some("a".into());
+        request.principal.id = "borrower".into();
+        let applied = rig.engine.apply(request).await.unwrap();
+        assert_eq!(rig.finished(&applied).await.status, RunStatus::Ok);
+        let id = applied.instance;
+        rig.event("instance.active", |e| e.source.instance.as_ref() == Some(&id)).await;
+        let target = id.clone();
+        rig.journal
+            .db()
+            .call(move |db| {
+                db.execute("UPDATE instances SET labels='{\"_shipped_only\":\"loan\"}' WHERE id=?1", [target])
+            })
+            .await
+            .unwrap();
+        let before = rig.instance(&id).await;
+        let forced = async |by: &kernel::Principal, id: &str| {
+            let asked = rig.engine.apply_again_by_caller(id, by.clone(), (true, false), Default::default());
+            asked.await.map(|_| ()).unwrap_err()
+        };
+        let run = format!("run:{name}");
+        for scopes in [vec!["*".to_string()], vec![run.clone()]] {
+            let mut outside = crate::user();
+            outside.id = "nell".into();
+            outside.scopes = scopes;
+            outside.opens = kernel::Opens::project("b");
+            let mut missing = forced(&outside, "ins_never").await;
+            missing.message = missing.message.replace("ins_never", &id);
+            assert_eq!(forced(&outside, &id).await, missing, "{name}");
+            let now = rig.instance(&id).await;
+            assert_eq!((now.principal, now.labels), (before.principal.clone(), before.labels.clone()));
+            assert_eq!((now.source, now.updated), (before.source.clone(), before.updated), "{name}");
+        }
+        // Whoever opens it, and may not lift it, is told of the limit.
+        if name == "test/custom" {
+            let mut inside = crate::user();
+            inside.scopes = vec![run];
+            let why = forced(&inside, &id).await.message;
+            assert!(why.contains("borrowed rights") && why.contains(&id), "{why}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn private_labels_stay_out_of_step_run_poll_and_explicit_measurements() {
     let rig = Rig::new().await;
     let since = rig.clock.sleep_count();

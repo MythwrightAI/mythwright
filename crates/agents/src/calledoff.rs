@@ -85,10 +85,10 @@ impl Agents {
     /// What a turn called off by somebody ends with: what its row says of that, where it says it.
     pub(crate) async fn as_called_off(&self, id: &str, off: bool, ended: Ended) -> Ended {
         match off && ended.is_err() {
-            true => self.turn(id).await.ok().and_then(|now| now.error).map_or(ended, Err),
+            true => self.turn(id).await.ok().and_then(|now| now.error).map_or(ended, |why| Err(why.into())),
             false => ended,
         }
     }
 }
 
-type Ended = std::result::Result<Reply, String>;
+type Ended = std::result::Result<Reply, crate::Failure>;

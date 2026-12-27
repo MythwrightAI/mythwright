@@ -186,6 +186,9 @@ fn test_actions(registry: &mut Registry, shared: &Arc<Shared>) {
         ActionSpec::new("test.hold", "Try to leave something running."),
         |cx, _| -> BoxFut<'static, ActionResult> {
             Box::pin(async move {
+                if let Some(project) = cx.project() {
+                    assert!(cx.principal().opens(project));
+                }
                 cx.hold("thing:1").await?;
                 Ok(Value::Null)
             })

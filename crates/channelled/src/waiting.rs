@@ -85,7 +85,7 @@ fn unread(shown: &Shown) -> bool {
 /// Whether a line waits for the agent whose slot is `slot`: unread, and of a kind its slot hears (`Slot::delivered`,
 /// card 1155, asked of the row as it is read for this asking, so a change holds from the next line told). The one
 /// place what waits is chosen, whole or a line alone.
-fn waits(slot: &Slot, shown: &Shown) -> bool {
+pub fn waits(slot: &Slot, shown: &Shown) -> bool {
     unread(shown) && slot.delivered(shown.line.kind.as_str())
 }
 
@@ -97,7 +97,7 @@ pub async fn waiting(studio: &Studio, agents: &Agents, who: &Principal, line: Op
     if let Some(id) = line {
         let shown = match studio.channels.inbox_line(who, id).await {
             Ok(shown) => Some(shown).filter(|shown| waits(&slot, shown)),
-            Err(err) if err.kind == ErrorKind::NotFound => None,
+            Err(err) if matches!(err.kind, ErrorKind::NotFound | ErrorKind::InboxClosed) => None,
             Err(err) => return Err(err),
         };
         let Some(shown) = shown else { return Ok(json!({ "line": null })) };

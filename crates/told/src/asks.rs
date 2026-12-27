@@ -31,6 +31,8 @@ use studio::{Changes, Checking, Collection, Doing, Record, Studio};
 use talk::SaidBy;
 use talk::inbox::{Kind, Tell};
 
+use crate::opened::{none, reads_row};
+
 /// What a line of somebody's inbox says why it was told: an ask, and
 /// which, so that each is a line of its own. A line is one for its owner,
 /// what it is about and why, and the asks of one record would otherwise
@@ -61,7 +63,8 @@ pub struct Ask {
     /// Whose inboxes it was told to, as actors.
     pub named: Vec<String>,
     /// Where it was asked from, for telling what came of it: a channel and
-    /// a thread, where it was asked in one.
+    /// a thread, where it was asked in one, and `own` where that is an
+    /// agent's own turn (`crate::whence`).
     pub place: Value,
     pub status: String,
     /// Who decided it, when, and what they said: nothing while it waits.
@@ -274,7 +277,7 @@ impl Asks {
     /// One ask by its id: refused as not there to nobody's advantage.
     pub async fn one(&self, id: &str) -> Result<Ask> {
         let found = self.found("id = ?1", id.to_string()).await?;
-        found.into_iter().next().ok_or_else(|| Error::not_found(format!("there is no ask `{id}`")))
+        found.into_iter().next().ok_or_else(|| crate::opened::none(id))
     }
 
     /// The ask `id` in the journal that keeps it, read in `connection`.
@@ -304,7 +307,8 @@ impl Asks {
         }
         let _turn = self.studio.collections.changing(record).await;
         let (collection, kept) = self.studio.collections.record(record).await?;
-        collection.may_read(by)?;
+        // First of all, in the words of a number nobody has: a page's number tells whoever does not open it nothing.
+        reads_row(&collection, &kept, by, || Error::not_found(format!("there is no record `{record}`")))?;
         self.studio.collections.not_its_own(&collection, record, by).await?;
         let cells = approvals::changed(&kept.data, &fields);
         if cells.is_empty() {
@@ -316,13 +320,21 @@ impl Asks {
             }
             return Ok(Came::Nothing(kept));
         }
+        for cell in &cells {
+            if let Some(field) = collection.field(&cell.name) {
+                typed::fields::check_scopes(field, &cell.after)?;
+            }
+        }
         let cells_json = cells_json(&cells);
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
             self.found("record = ?1 AND status = 'waiting' AND kind = 'cells'", record.to_string()).await?;
-        if let Some(same) =
-            waiting.into_iter().find(|one| one.asker().actor() == by.actor() && one.cells == cells_json)
-        {
+        if let Some(same) = waiting.into_iter().find(|one| {
+            one.asker().actor() == by.actor()
+                && one.cells == cells_json
+                && approvals::stands(one.status(), one.at, (one.updated, kept.updated), self.journal.now_ms())
+                    == Status::Waiting
+        }) {
             return Ok(Came::Asked(same));
         }
         let refused = match self.made(record, fields.clone(), by).await {
@@ -334,7 +346,8 @@ impl Asks {
         for cell in &cells {
             after.insert(cell.name.clone(), cell.after.clone());
         }
-        let lacks = approvals::lacking(&needs(&collection, &after, &cells), &by.scopes);
+        let needs = needs(&collection, &after, &cells);
+        let lacks = approvals::lacking(&needs, &by.scopes);
         if lacks.is_empty() {
             return Err(refused);
         }
@@ -344,25 +357,27 @@ impl Asks {
                 format!("%\"id\":{}%", json!(by.id)),
             )
             .await?;
-        if mine.iter().filter(|one| one.asker().actor() == by.actor()).count() >= approvals::MOST_WAITING {
+        // The follower may still be handling the edit that freed a place.
+        let mut count = 0;
+        if mine.len() >= approvals::MOST_WAITING {
+            for one in mine {
+                if one.asker().actor() == by.actor() && self.standing(&one).await? == Status::Waiting {
+                    count += 1;
+                }
+            }
+        }
+        if count >= approvals::MOST_WAITING {
             return Err(Error::conflict(format!(
                 "{} has {} changes waiting to be approved already, which is as many as may wait at once: withdraw one, or wait for one to be decided",
                 by.name,
                 approvals::MOST_WAITING
             )));
         }
-        let could = self.could(&collection, record, &fields, by).await?;
-        let named: Vec<String> =
-            match to.and_then(|to| could.iter().find(|(account, _)| named_by(account, to))) {
-                Some((account, _)) => vec![format!("user:{}", account.id)],
-                None => could.iter().map(|(account, _)| format!("user:{}", account.id)).collect(),
-            };
-        if named.is_empty() {
-            return Err(Error::denied(format!(
-                "{} may not make this change ({}), and nobody here who could make it may read the record: it is not asked",
-                by.name, refused.message
-            )));
-        }
+        let could = self.could(&collection, &kept, &fields, by, &needs).await?;
+        let named: Vec<String> = match to.and_then(|to| could.iter().find(|account| named_by(account, to))) {
+            Some(account) => vec![format!("user:{}", account.id)],
+            None => could.iter().map(|account| format!("user:{}", account.id)).collect(),
+        };
         let ask = Ask {
             id: self.journal.new_id("ask"),
             project: kept.project.clone(),
@@ -430,57 +445,99 @@ impl Asks {
     }
 
     /// Who could make the change as things stand, and may read the
-    /// record: every person here but `by`, with what each holds now.
+    /// record: every person here but `by`, with what each holds now. Who
+    /// does not open where it is is passed over like who may not read it.
     async fn could(
         &self,
         collection: &Collection,
-        record: &str,
+        record: &Record,
         fields: &Map<String, Value>,
         by: &Principal,
-    ) -> Result<Vec<(studio::Account, Principal)>> {
+        needs: &[Need],
+    ) -> Result<Vec<studio::Account>> {
         let mut could = Vec::new();
+        let mut nearest: Option<(usize, String)> = None;
         for account in self.studio.identity.accounts().await? {
             if by.kind == PrincipalKind::User && account.id == by.id {
                 continue;
             }
-            let them = account.principal();
+            let them = self.studio.identity.principal_of(&account);
+            if reads_row(collection, record, &them, || none(&record.id)).is_err() {
+                continue;
+            }
             match self.may_make(collection, record, fields, &them).await {
-                Ok(()) => could.push((account, them)),
+                Ok(()) => could.push(account),
                 // What is wrong with the change itself (a card's column, which is moved) is so for anybody.
                 Err(wrong) if wrong.kind == ErrorKind::Invalid => return Err(wrong),
-                Err(_) => {}
+                Err(refused) => {
+                    // A refusal may name a person or a private table. Only
+                    // report requirements of the record the asker can read.
+                    let missing = approvals::scopes_of(&approvals::lacking(needs, &them.scopes));
+                    if nearest.as_ref().is_some_and(|(best, _)| *best <= missing.len()) {
+                        continue;
+                    }
+                    let why = if let Some(scope) = missing.first() {
+                        format!("it requires holding `{scope}`")
+                    } else if self.studio.collections.may_name(collection, fields, None, &them).await.is_err()
+                    {
+                        "whoever makes it must be able to read the record it names".into()
+                    } else {
+                        match refused.kind {
+                            ErrorKind::Denied => "another permission is required",
+                            ErrorKind::Conflict => "it conflicts with the current record",
+                            ErrorKind::NotFound => "a required record could not be found",
+                            ErrorKind::Elevate => "it requires elevation",
+                            _ => "the change could not be checked",
+                        }
+                        .into()
+                    };
+                    nearest = Some((missing.len(), why));
+                }
             }
         }
-        Ok(could)
+        if !could.is_empty() {
+            return Ok(could);
+        }
+        let why = match nearest {
+            None => "nobody else here may read the record".to_string(),
+            Some((_, reason)) => format!("nobody here may make this change because {reason}"),
+        };
+        Err(Error::denied(format!("{why}: it is not asked")))
     }
 
     /// Whether `them` could make the change: read the record, write
     /// records, and pass every check of it, as it stands. Nothing is
     /// written.
-    async fn may_make(
+    pub(crate) async fn may_make(
         &self,
         collection: &Collection,
-        record: &str,
+        record: &Record,
         fields: &Map<String, Value>,
         them: &Principal,
     ) -> Result<()> {
         if them.kind != PrincipalKind::User {
             return Err(Error::denied("a change is approved by a person".to_string()));
         }
-        collection.may_read(them)?;
+        reads_row(collection, record, them, || Error::not_found("there is no such ask"))?;
         if is_board(collection) {
             them.require("board:write")?;
             let doing = Doing { by: them, said_as: them, through: None, said: None, also: None, dry: true };
-            return self.studio.board.change(record, Changes::of(fields.clone()), doing).await.map(|_| ());
+            return self
+                .studio
+                .board
+                .change(&record.id, Changes::of(fields.clone()), doing)
+                .await
+                .map(|_| ());
         }
         them.require("records:write")?;
-        self.studio.records.checked(record, fields.clone(), them).await.map(|_| ())
+        self.studio.records.checked(&record.id, fields.clone(), them).await.map(|_| ())
     }
 
     /// Tells each owner of `ask`'s lines, and then takes off that it owed
     /// them: told twice, a line is told once (`said_by`).
     async fn tell(&self, ask: &Ask) -> Result<()> {
         let says = approvals::told(&ask.asker().name, &ask.record, &ask.collection, &cells_of(&ask.cells));
+        let project = self.project_of(ask).await?;
         for owner in &ask.named {
             let tell = Tell {
                 owner: owner.clone(),
@@ -494,20 +551,24 @@ impl Asks {
                 parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
                 agent: None,
                 noticed: None,
+                project: project.clone(),
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
-    /// Takes off what `ask` owed, or says it owes `now`.
-    pub(crate) async fn owed(&self, ask: &Ask, now: Option<&'static str>) -> Result<()> {
-        let id = ask.id.clone();
+    /// A late delivery of the request must not clear what a decision owes.
+    pub(crate) async fn delivered(&self, ask: &Ask) -> Result<()> {
+        let (id, status) = (ask.id.clone(), ask.status.clone());
         self.journal
             .records_of(Some(&ask.project))
             .db()
             .call(move |connection| {
-                connection.execute("UPDATE asked SET owes = ?2 WHERE id = ?1", params![id, now])
+                connection.execute(
+                    "UPDATE asked SET owes = NULL WHERE id = ?1 AND status = ?2",
+                    params![id, status],
+                )
             })
             .await?;
         Ok(())
@@ -519,7 +580,7 @@ impl Asks {
     /// record was changed since, or which has waited its time, is written
     /// as stale or expired, and nothing is made.
     pub async fn decide(&self, by: &Principal, id: &str, approve: bool, why: &str) -> Result<Ask> {
-        let found = self.one(id).await?;
+        let found = self.one_for(by, id).await?;
         if found.is_go() {
             return self.decide_go(by, found, approve, why).await;
         }
@@ -546,8 +607,8 @@ impl Asks {
             Err(other) => return Err(other),
         };
         // Whoever may not read the record is told of no ask about it.
-        if let Some((collection, _)) = &kept {
-            collection.may_read(by)?;
+        if let Some((collection, kept)) = &kept {
+            reads_row(collection, kept, by, || none(id))?;
         }
         let standing = match &kept {
             Some((_, kept)) => approvals::stands(Status::Waiting, ask.at, (ask.updated, kept.updated), now),
@@ -555,11 +616,11 @@ impl Asks {
         };
         if standing != Status::Waiting {
             let decided = json!({ "by": "system", "name": "", "at": now, "why": "" });
-            return self.close(&ask, standing, decided, Source::default()).await;
+            return self.close(&ask, standing, decided, Source::actor("system")).await;
         }
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
-        self.may_make(&collection, &ask.record, &fields, by).await?;
+        self.may_make(&collection, &record, &fields, by).await?;
         // A change is made as whoever asked, opening what their rows say now (decision 0012): what they no longer open
         // is not made as them.
         let asker =
@@ -574,6 +635,14 @@ impl Asks {
                 "{} cannot act now (it is stopped, taken away, or its key was withdrawn), and a change is made as \
                  whoever asked for it: start it again to approve this, or decline it",
                 asker.name
+            )));
+        }
+        // Nor one who no longer opens where the record is, a page's own place among them.
+        if approve && !asker.opens.row_opened(&collection.project, &collection.name, &record.data) {
+            return Err(Error::conflict(format!(
+                "{} does not open where `{}` is any more, and a change is made as whoever asked for it: let them \
+                 in there again to approve this, or decline it",
+                asker.name, ask.record
             )));
         }
         let decided = json!({ "by": actor(by), "name": by.name, "at": now, "why": why.trim() });
@@ -624,9 +693,22 @@ impl Asks {
 
     /// Writes `ask` as `status`, which is no approval with a change, with
     /// what is said of it, and tells whoever asked.
-    async fn close(&self, ask: &Ask, status: Status, decided: Value, source: Source) -> Result<Ask> {
+    pub(crate) async fn close(
+        &self,
+        ask: &Ask,
+        status: Status,
+        decided: Value,
+        source: Source,
+    ) -> Result<Ask> {
+        // The table still says what reading it takes after its row is gone.
+        let table = self.studio.collections.find(&ask.project, &ask.collection).await?;
+        let reads = match &table {
+            Some(table) => table.reads.as_deref(),
+            None => Some("admin"),
+        };
+        let source = source.taking(reads);
         let (row, word) = (ask.clone(), status.as_str());
-        self.journal
+        let (changed, _) = self.journal
             .records_of(Some(&ask.project))
             .write(move |writing| {
                 let changed = writing.transaction().execute(
@@ -634,7 +716,7 @@ impl Asks {
                     params![row.id, word, decided.to_string()],
                 )?;
                 if changed == 0 {
-                    return Ok(());
+                    return Ok(false);
                 }
                 let mut data = row.about();
                 data["by"] = decided["by"].clone();
@@ -644,17 +726,19 @@ impl Asks {
                 }
                 data["status"] = json!(word);
                 writing.say("record.ask.decided", source, data)?;
-                Ok(())
+                Ok(true)
             })
             .await?;
         let ask = self.one(&ask.id).await?;
-        self.told_back(&ask).await?;
+        if changed {
+            self.told_back(&ask).await?;
+        }
         Ok(ask)
     }
 
     /// Takes back an ask its asker no longer wants: theirs alone.
     pub async fn withdraw(&self, by: &Principal, id: &str) -> Result<Ask> {
-        let ask = self.one(id).await?;
+        let ask = self.one_for(by, id).await?;
         if ask.is_go() {
             return Err(Error::invalid(format!(
                 "`{id}` is a run waiting to be let go on, which is decided and not withdrawn: stop the run instead"
@@ -696,9 +780,10 @@ impl Asks {
     /// their inbox; and then takes off that it owed that.
     pub(crate) async fn told_back(&self, ask: &Ask) -> Result<()> {
         let decided = ask.decided.clone().unwrap_or(Value::Null);
+        self.studio.channels.inbox.finish_telling(&ask.id, &ask.record, &ask.named).await?;
         // Withdrawn by the factory, its asker is gone: there is nobody to tell.
         if ask.status() == Status::Withdrawn && decided["by"] == "system" {
-            return self.owed(ask, None).await;
+            return self.delivered(ask).await;
         }
         let by = decided["name"].as_str().unwrap_or_default();
         let why = decided["why"].as_str().unwrap_or_default();
@@ -715,17 +800,8 @@ impl Asks {
             ..SaidBy::default()
         };
         let channels = &self.studio.channels;
-        // Said where they asked only while they may write there still,
-        // as what they hold now: one who left it, or no longer may, is
-        // told in their box.
-        let now = match &asker.key {
-            Some(key) => format!("key:{key}"),
-            None => asker.actor(),
-        };
-        let reader = match (ask.place["channel"].as_str(), self.studio.identity.holder(&now).await?) {
-            (Some(channel), Some(holder)) => channels.may_write(channel, &holder).await.ok(),
-            _ => None,
-        };
+        // Said where they asked only as things stand now (`crate::whence`): otherwise in their box.
+        let reader = self.may_tell_there(ask).await?;
         let posted = match (ask.place["channel"].as_str(), &reader) {
             (Some(channel), Some(reader)) if channels.said_already(reader, &said_by).await?.is_none() => {
                 let body = format!("@{} {sentence}", asker.name);
@@ -739,7 +815,7 @@ impl Asks {
             (Some(_), Some(_)) => true,
             // Asked by an agent while it answered on a card: said on that card, once.
             _ => match ask.place["card"].as_str() {
-                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask.at).await,
+                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name), ask).await,
                 None => false,
             },
         };
@@ -756,29 +832,51 @@ impl Asks {
                 parts: None,
                 agent: None,
                 noticed: None,
+                project: self.project_of(ask).await?,
             };
             channels.inbox.tell(tell).await?;
         }
-        self.owed(ask, None).await
+        self.delivered(ask).await
     }
 
-    /// Says `words` on `card` as the factory, where it has not said them
-    /// there already, `since` whatever they tell of was asked: whether they
-    /// are there now.
-    async fn told_on_card(&self, card: &str, words: &str, since: i64) -> bool {
+    /// Two asks of one row can have identical answers. Keep which one
+    /// was answered with the comment, as a step does when it may restart.
+    async fn told_on_card(&self, card: &str, words: &str, ask: &Ask) -> bool {
+        let records = &self.studio.records;
+        if records.once_at(card, &ask.id).await.ok().flatten().is_some() {
+            return true;
+        }
         let lines = self.studio.collections.history(card).await.unwrap_or_default();
         let there = lines.iter().any(|line| {
             line.topic == studio::records::COMMENTED
                 && line.actor.as_deref() == Some("system")
-                // One whose words were removed since it was said is there all the same.
-                && (line.data["body"].as_str() == Some(words) || (kernel::talked::removed(&line.data) && line.ts >= since))
+                && match line.data[studio::records::ONCE].as_str() {
+                    Some(id) => id == ask.id,
+                    // An answer from before comments carried the ask id.
+                    None => {
+                        line.ts >= ask.at
+                            && (line.data["body"].as_str() == Some(words)
+                                || kernel::talked::removed(&line.data))
+                    }
+                }
         });
-        there || self.studio.records.comment(card, words, false, &Principal::system(), None).await.is_ok()
+        let saying = studio::records::Saying { once: Some(&ask.id), ..studio::records::Saying::plain(words) };
+        there || records.say_on(card, saying, &Principal::system(), None).await.is_ok()
     }
 
     /// What a start owes: the lines of asks that were kept and not yet
     /// told, and what came of decided ones not yet told back.
     pub async fn settle(&self) -> Result<()> {
+        self.settle_waiting().await?;
+        for ask in self.found("status = ?1 AND kind = 'go'", "waiting".into()).await? {
+            let until = kernel::go::Asking::read(&ask.cells).until;
+            if kernel::go::stands(ask.status(), until, self.journal.now_ms()) == Status::Expired {
+                self.expire_go(&ask).await?;
+            }
+        }
+        for ask in self.found("owes = ?1 AND kind = 'go'", "decided".into()).await? {
+            self.finish_go(&ask).await?;
+        }
         for ask in self.found("owes = ?1", "told".into()).await? {
             match (ask.is_go(), ask.is_take()) {
                 (true, _) => self.tell_go(&ask).await?,
@@ -790,85 +888,6 @@ impl Asks {
             self.told_back(&ask).await?;
         }
         Ok(())
-    }
-
-    /// What `who` is shown of an ask, as the record and they stand now:
-    /// each cell before, now and after with what it takes and whether
-    /// they hold it, how the ask stands, and whether they may decide it.
-    /// Kept from whoever may not read the record, but for that it is.
-    pub async fn shown(&self, who: &Principal, id: &str) -> Result<Value> {
-        let ask = self.one(id).await?;
-        if ask.is_go() {
-            return self.shown_go(who, &ask).await;
-        }
-        if ask.is_take() {
-            return self.shown_take(who, &ask).await;
-        }
-        let (collection, kept) = self.studio.collections.record(&ask.record).await?;
-        collection.may_read(who)?;
-        let cells = cells_of(&ask.cells);
-        let mut after = kept.data.clone();
-        for cell in &cells {
-            after.insert(cell.name.clone(), cell.after.clone());
-        }
-        let needs = needs(&collection, &after, &cells);
-        let shown: Vec<Value> = cells
-            .iter()
-            .map(|cell| {
-                let takes: Vec<Value> = needs
-                    .iter()
-                    .filter(|need| need.of == Of::Cell(cell.name.clone()))
-                    .flat_map(|need| &need.scopes)
-                    .map(|scope| json!({ "scope": scope, "held": kernel::principal::covers(&who.scopes, scope) }))
-                    .collect();
-                json!({
-                    "name": cell.name, "before": cell.before, "after": cell.after,
-                    "now": kept.data.get(&cell.name).cloned().unwrap_or(Value::Null), "takes": takes,
-                })
-            })
-            .collect();
-        // What changing the record at all takes, beside what each cell takes.
-        let whole: Vec<Value> = needs
-            .iter()
-            .filter(|need| !matches!(need.of, Of::Cell(_)))
-            .flat_map(|need| &need.scopes)
-            .map(|scope| json!({ "scope": scope, "held": kernel::principal::covers(&who.scopes, scope) }))
-            .collect();
-        let standing =
-            approvals::stands(ask.status(), ask.at, (ask.updated, kept.updated), self.journal.now_ms());
-        let may = match standing {
-            Status::Waiting if who.actor() == ask.asker().actor() => {
-                Err("You asked for this change: somebody who could make it decides it.".to_string())
-            }
-            Status::Waiting => {
-                let fields = ask.fields();
-                self.may_make(&collection, &ask.record, &fields, who).await.map_err(|refused| refused.message)
-            }
-            other => Err(approvals::decided(other, &ask.record, "", "")),
-        };
-        Ok(json!({
-            "ask": ask.id, "project": ask.project, "record": ask.record, "collection": ask.collection,
-            "title": kept.data.get("title").cloned().unwrap_or(Value::Null),
-            "asker": { "actor": ask.asker().actor(), "name": ask.asker().name },
-            "why": ask.why, "cells": shown, "takes": whole, "status": standing.as_str(), "decided": ask.decided, "at": ask.at,
-            "may": may.is_ok(), "why_not": may.err(),
-        }))
-    }
-
-    /// The asks `who` made, and those waiting that they could decide, the
-    /// newest first.
-    pub async fn listed(&self, who: &Principal) -> Result<Vec<Value>> {
-        let mut listed = Vec::new();
-        for ask in self.found("1 = 1 OR ?1 = ''", String::new()).await?.into_iter().rev() {
-            let mine = ask.asker().actor() == who.actor();
-            if !mine && !(ask.status() == Status::Waiting && ask.named.contains(&who.actor())) {
-                continue;
-            }
-            if let Ok(shown) = self.shown(who, &ask.id).await {
-                listed.push(shown);
-            }
-        }
-        Ok(listed)
     }
 }
 
@@ -889,7 +908,7 @@ fn cells_json(cells: &[Cell]) -> Value {
 }
 
 /// The cells an ask keeps, read back.
-fn cells_of(kept: &Value) -> Vec<Cell> {
+pub(crate) fn cells_of(kept: &Value) -> Vec<Cell> {
     kept.as_array()
         .into_iter()
         .flatten()

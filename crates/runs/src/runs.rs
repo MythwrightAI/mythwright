@@ -482,16 +482,29 @@ impl Store {
 
     /// The most recent runs across all instances, or across those applied
     /// for one project.
-    pub async fn recent_runs(&self, limit: usize, project: Option<String>) -> Result<Vec<RunInfo>> {
+    pub async fn recent_runs(
+        &self,
+        limit: usize,
+        project: Option<String>,
+        opened: Option<String>,
+    ) -> Result<Vec<RunInfo>> {
         self.db
-            .call(move |connection| match project {
-                None => collect(
+            .call(move |connection| match (project, opened) {
+                (None, Some(opened)) => collect(
+                    connection,
+                    &format!("SELECT {RUN_COLUMNS} FROM runs WHERE instance IN
+                        (SELECT id FROM instances WHERE project IS NULL OR project IN (SELECT value FROM json_each(?1)))
+                         ORDER BY rowid DESC LIMIT {limit}"),
+                    [opened],
+                    read_run,
+                ),
+                (None,None) => collect(
                     connection,
                     &format!("SELECT {RUN_COLUMNS} FROM runs ORDER BY rowid DESC LIMIT {limit}"),
                     [],
                     read_run,
                 ),
-                Some(project) => collect(
+                (Some(project),_) => collect(
                     connection,
                     &format!(
                         "SELECT {RUN_COLUMNS} FROM runs

@@ -651,6 +651,10 @@ impl Store {
                 if let Some(supervisor) = filter.supervisor {
                     bind("instances.supervisor =", supervisor);
                 }
+                if let Some(projects) = filter.opened {
+                    values.push(rusqlite::types::Value::Text(serde_json::json!(projects).to_string()));
+                    clauses.push(format!("(instances.project IS NULL OR instances.project IN (SELECT value FROM json_each(?{})))", values.len()));
+                }
                 if filter.nobodys {
                     // `alive` says nobody's as the empty text (`schema.rs`).
                     clauses.push(if alive { "alive.project = ''" } else { "coalesce(instances.project, '') = ''" }.to_string());

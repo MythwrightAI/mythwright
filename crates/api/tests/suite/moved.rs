@@ -489,7 +489,9 @@ async fn what_was_said_of_a_project_is_moved_with_it_heard_once_by_whoever_follo
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     rig.stop().await;
     from_before(&data);
+    let mark = rig.mark();
     rig.start().await;
+    settled(&rig, "shop", mark, true).await;
     // A handler of the project that has heard two things; something of
     // nobody's that waits for the next thing said anywhere, begun after
     // them; and a page that read as far as the first.

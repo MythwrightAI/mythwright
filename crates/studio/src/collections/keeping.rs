@@ -1,8 +1,11 @@
-//! The last checks and write of a declaration, in one database turn.
-use super::{COLLECTION, Collection, Collections, View};
+//! The last checks and write of a declaration, in one database turn, and
+//! its permissions published to the inbox once that is kept.
+
 use journal::{Prepared, optional};
-use kernel::{Error, Result};
+use kernel::{Error, ErrorKind, Result};
 use rusqlite::params;
+
+use super::{COLLECTION, Collection, Collections, View};
 
 impl Collections {
     /// Writes down what a collection is, as it was just declared. What
@@ -16,12 +19,13 @@ impl Collections {
         anew: bool,
         previous: Option<&str>,
     ) -> Result<()> {
-        let mut row = collection.clone();
+        let mut row = self.known(collection.clone());
         let previous = previous.map(str::to_owned);
-        (collection.fields, collection.shown, collection.views) = self
+        let inbox = self.declared.clone();
+        let (kept, _) = self
             .rows(&collection.project)
-            .db()
-            .call(move |connection| {
+            .write(move |writing| {
+                let connection = writing.transaction();
                 crate::added::carry(connection, &mut row)?;
                 // The views somebody saved as they are now, read in this write: one saved, or a form's senders
                 // changed, since the table was read above is kept, not written over (card 926, F0).
@@ -69,15 +73,25 @@ impl Collections {
                         previous,
                     ],
                 )?;
-                Ok((wrote == 1).then_some((row.fields, row.shown, row.views)))
+                // Refused, the write is failed and keeps nothing: not what
+                // `carry` wrote in the other table's rows either, and the
+                // inbox goes on with who may read the table that is there.
+                if wrote != 1 {
+                    return Err(rusqlite::Error::QueryReturnedNoRows);
+                }
+                let table = row.clone();
+                writing.once_kept(move || inbox.replace(table));
+                Ok((row.fields, row.shown, row.views))
             })
-            .await?
-            .ok_or_else(|| {
-                Error::conflict(format!(
+            .await
+            .map_err(|refused| match refused.kind {
+                ErrorKind::NotFound => Error::conflict(format!(
                     "The table `{}` was declared by someone else. Choose another name.",
                     collection.name
-                ))
+                )),
+                _ => refused,
             })?;
+        (collection.fields, collection.shown, collection.views) = kept;
         Ok(())
     }
 }

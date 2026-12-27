@@ -9,10 +9,12 @@
 //! by a name of its writer's choosing, `each` says what each such thing
 //! is, and `word` one of the few words the key before it may be). Whoever
 //! shows a behaviour explains and offers by them: an editor, the notes,
-//! the command line, a schema. Nothing is checked by them; what reads the
-//! words is what takes or refuses them, and tests hold each table to that
-//! reading, so that a word that is read and not said here, or said here
-//! and not read, fails.
+//! the command line, a schema. Nothing a behaviour writes is checked by
+//! them; what reads the words is what takes or refuses them, and tests hold
+//! each table to that reading, so that a word that is read and not said
+//! here, or said here and not read, fails. A view somebody sends is: a name
+//! it says that is not in `VIEWS`, nor said only by one that is sent, is
+//! refused (`typed::sent`).
 //!
 //! They are here, and not beside the actions that say them, because that
 //! crate is near its ceiling and these are sentences and nothing else.

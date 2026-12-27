@@ -103,6 +103,11 @@ async fn an_external_agent_of_the_role_sits_in_a_council_and_its_answer_counts_a
     let by: Vec<&str> =
         out["votes"].as_array().unwrap().iter().filter_map(|vote| vote["by"].as_str()).collect();
     assert!(by.contains(&"walls"), "{by:?}");
+    // No program was started for it, and it is said to have begun as any turn is, with the card it looked at.
+    for topic in ["agent.turn.queued", "agent.turn.started", "agent.turn.finished"] {
+        let said = rig.event(topic, |event| event.data["turn"] == seat.as_str()).await;
+        assert_eq!(said.data["card"], "shop-1", "{topic}: {}", said.data);
+    }
     // Answered once, it is not answered again.
     let again = rig.agents.answer_seat(&walls, &seat, "Again.", Some("approve")).await.unwrap_err();
     assert_eq!(again.kind, ErrorKind::Conflict, "{}", again.message);

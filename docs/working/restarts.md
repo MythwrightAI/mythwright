@@ -843,7 +843,13 @@ rests on what a restart does: the project's conductor is halted alone and starte
   `project.held` says it is over. Terminate pressed over a safe stop rewrites the row, and the wait hears it.
 - `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
   and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
-  behaviours do their `goes_on`. The row goes last.
+  behaviours do their `goes_on`. The last write removes the row and says `project.back_on` for whoever started it.
+  A daemon finishing an interrupted start makes that same write, without repeating `project.going_on`.
+- The press waits for the conductor. If it fails, the runner halts what started and restores the original hold
+  with `project.start_failed`. Its `error` gives the person the same reason and retry instructions as the press.
+  If that write fails too, the project stays stopped in memory. A daemon restart finds the interrupted start and resumes it.
+- Hold and quiet writes change what the conductor remembers through `Writing::once_kept`, before listeners hear
+  the event. After `project.back_on` the work reads `on`, or `quiet` if it is still turned down.
 - `Engine::hold` asked while it is going on waits until the row is gone, and then holds: a stop pressed during a start
   is no mistake. Only a daemon being stopped meanwhile refuses it, saying so.
 - A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or

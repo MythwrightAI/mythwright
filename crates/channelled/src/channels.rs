@@ -435,20 +435,25 @@ async fn channel_add_person(
     // an agent is brought in straight away, having no inbox to accept from.
     let reader = app.studio.channels.may_write(&id, &who).await?;
     let actor = required(&body, "actor")?;
-    let invitation = match actor.strip_prefix("agent:") {
+    let (person, invitation) = match actor.strip_prefix("agent:") {
         Some(agent) => {
             app.agents.bring_in(&id, agent, &who).await?;
-            None
+            (None, None)
         }
         None => {
             let person = crate::kept::person(&app, actor).await?;
             match app.studio.channels.invite(&reader, &id, actor, &person.name, &who).await? {
-                talk::invited::Invited::Added(_) => None,
-                talk::invited::Invited::Asked(invitation) => Some(invitation),
+                talk::invited::Invited::Added(_) => (Some(person), None),
+                talk::invited::Invited::Asked(invitation) => (Some(person), Some(invitation)),
             }
         }
     };
-    let mut channel = json!(app.studio.channels.get(&reader, &id).await?);
+    let found = app.studio.channels.get(&reader, &id).await?;
+    let unopened = person.and_then(|person| app.studio.channels.unopened_by(&found, actor, &person.name));
+    let mut channel = json!(found);
+    if let Some(unopened) = unopened {
+        channel["unopened"] = json!(unopened);
+    }
     if let Some(invitation) = invitation {
         channel["invitation"] = json!(invitation);
     }

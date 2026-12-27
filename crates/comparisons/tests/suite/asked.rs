@@ -378,3 +378,30 @@ async fn a_count_reads_the_field_an_event_says_by_its_path() {
     })
     .await;
 }
+
+#[tokio::test]
+async fn withdrawn_project_hides_comparisons_from_all_three_actions() {
+    let rig = Rig::new().await;
+    rig.plan(work());
+    let mut comparison = asked("tones", vec![tone("loud", 1)]);
+    comparison.project = Some("shop".into());
+    rig.compared.compare(comparison, &user()).await.unwrap();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(|_| kernel::Opens::nothing()),
+        process: Arc::new(|_| None),
+    });
+    let steps = vec![
+        tolerated("end", "compare.end", json!({"name":"tones"})),
+        tolerated("share", "compare.share", json!({"name":"tones","shares":{"loud":2}})),
+        tolerated("went", "compare.went", json!({"name":"tones","thing":"one","way":"loud"})),
+    ];
+    let applied = rig.apply(plan("withdrawn", &[], steps, json!({})), json!({})).await;
+    let run = rig.engine.wait_run(&applied.run.unwrap()).await.unwrap();
+    assert_eq!(run.steps.len(), 3);
+    for step in run.steps {
+        assert!(
+            step.error.as_deref().unwrap_or_default().contains("there is no comparison called `tones`"),
+            "{step:?}"
+        );
+    }
+}

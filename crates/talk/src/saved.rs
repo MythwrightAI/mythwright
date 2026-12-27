@@ -110,11 +110,18 @@ impl Channels {
     pub async fn save(&self, id: &str, by: &Principal) -> Result<bool> {
         by.require(INBOX_WRITE)?;
         let owner = owner_of(by)?;
+        let asked = id.trim();
         let id = match target(self, &owner, id).await? {
             Target::Line(line) => return self.save_line(owner, line, by).await,
             Target::Message(message) => message,
         };
-        let reader = self.may_read_message(&id, by).await?;
+        let reader = self.may_read_message(&id, by).await.map_err(|refused| {
+            // Asked for by its line, which is not there for them either: the message is not named.
+            match refused.kind == kernel::ErrorKind::NotFound && id != asked {
+                true => crate::inbox::no_line(asked),
+                false => refused,
+            }
+        })?;
         let message = self.message(&reader, &id).await?;
         let (actor, now) = (by.actor(), self.journal.now_ms());
         let wrote = self.journal.write(move |writing| {
