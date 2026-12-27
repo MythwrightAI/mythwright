@@ -759,6 +759,23 @@ pub fn known(collection: &Collection, name: &str) -> Result<()> {
     )))
 }
 
+/// Check a proposed list independently of who may give it, so an ask
+/// can explain a misspelling even before looking for an approver.
+pub fn check_scopes(field: &Field, value: &Value) -> Result<()> {
+    if field.takes_each {
+        for scope in scopes(value) {
+            // The system's wildcard is a real permission, refused by the holding check.
+            if scope != "*" && !kernel::principal::named(&scope) {
+                return Err(Error::invalid(format!(
+                    "`{scope}` is not a scope. See `scopes` in the answer to `{} api GET /api/meta`",
+                    brand::CLI
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Refuses unless `by` holds what giving each of these fields its value
 /// takes, and what the record then gives. Asked wherever a record is
 /// added or changed, of the fields that are being given something, each
@@ -775,6 +792,7 @@ pub fn may_set<'a>(
     let mut held = std::collections::BTreeMap::new();
     for (name, value, kept) in fields {
         let Some(field) = collection.field(name) else { continue };
+        check_scopes(field, value)?;
         if let Some(refused) = field.takes.refusal(by, &format!("changing `{name}` of `{}`", collection.name))
         {
             return Err(refused);
