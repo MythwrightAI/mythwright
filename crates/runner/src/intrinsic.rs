@@ -124,6 +124,8 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             Ok(Done::Out(json!({ "name": name, "value": value, "ok": ok })))
         }
         "stop" => {
+            // As whoever applied this text, with what they open now.
+            let holder = cx.engine.recorded_now(&cx.principal);
             let id = match text("instance") {
                 None => cx.live.id.clone(),
                 Some(name) => {
@@ -156,7 +158,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         false => None,
                     };
                     if let Some(stopped) = &stopped {
-                        cx.engine.may_act_on(stopped, &cx.principal)?;
+                        cx.engine.may_act_on(stopped, &holder)?;
                     }
                     if let Some(stopped) = stopped.filter(|stopped| !left(stopped)) {
                         return Ok(Done::Out(json!({ "instance": stopped.id, "stopped": true })));
@@ -164,7 +166,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                     let alive =
                         cx.engine.inner.store.live_process_by_key(Some(&cx.live.id), &name, None).await?;
                     if let Some(child) = &alive {
-                        cx.engine.may_act_on(child, &cx.principal)?;
+                        cx.engine.may_act_on(child, &holder)?;
                     }
                     match alive {
                         Some(child) if left(&child) => {
@@ -181,8 +183,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         // Named by its id: left be as one found by name is.
                         None => match cx.engine.inner.store.process(&name).await? {
                             Some(found)
-                                if cx.engine.opens_for(&cx.principal, found.project.as_deref())
-                                    && left(&found) =>
+                                if cx.engine.opens_for(&holder, found.project.as_deref()) && left(&found) =>
                             {
                                 return Ok(Done::Out(
                                     json!({ "instance": found.id, "stopped": false, "left": true }),
@@ -214,7 +215,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                     drop(ahead);
                 });
             } else {
-                cx.engine.stop_by(&id, &cx.principal).await?;
+                cx.engine.stop_by(&id, &holder).await?;
             }
             Ok(Done::Out(json!({ "instance": id, "stopped": true })))
         }

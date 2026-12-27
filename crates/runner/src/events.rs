@@ -262,16 +262,8 @@ impl crate::Engine {
         // and, for whoever opens less than everything, whose it is by who
         // opens what (decision 0012), read here, where it can be waited
         // for, of one said by an instance that is no longer in hand.
-        let told = match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
-            (true, None) => {
-                let whose = match self.whose(event).await {
-                    Some(project) => journal::Whose::Project(project),
-                    None => journal::Whose::Factory,
-                };
-                self.journal().may_tell_of(who, event, &whose)
-            }
-            _ => self.journal().may_tell(who, event),
-        };
+        // What was recorded of `who` can lack a project they open now.
+        let told = self.told(who, event).await || self.told(&self.recorded_now(who), event).await;
         if !told {
             return false;
         }
@@ -283,6 +275,20 @@ impl crate::Engine {
             // under it is that one's too.
             Some(from) => self.keeper(process).await.is_within(from, process).await,
             None => false,
+        }
+    }
+
+    /// Whether what `event` says of itself, and whose it is, lets `who` be told of it.
+    async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
+        match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
+            (true, None) => {
+                let whose = match self.whose(event).await {
+                    Some(project) => journal::Whose::Project(project),
+                    None => journal::Whose::Factory,
+                };
+                self.journal().may_tell_of(who, event, &whose)
+            }
+            _ => self.journal().may_tell(who, event),
         }
     }
 

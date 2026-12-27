@@ -541,10 +541,16 @@ gives nothing in a project not opened.
   Each new line records its project, or that the service belongs to the factory.
   Only readers who open every project can see older lines without that information
   or a log whose service is gone.
-- The runner checks the caller too, including the recorded applier when
-  following a change. Use `Engine::stop_by` for a caller’s stop.
+- The runner checks the caller too. A recorded applier is asked for with
+  what they open now (`Engine::recorded_now`, `Engine::holder_now`), never
+  with what was recorded of them. That holds for what a process calls,
+  starts, attaches and stops, and when following a change.
+  Use `Engine::stop_by` for a caller’s stop.
   The engine’s own teardown and withdrawal of a key can still end work
   after the applier has lost access.
+- A handler or a `wait` also hears a project its applier was given since.
+  One recorded as opening a project goes on hearing it after its applier
+  is taken off, so that its next step says so (`instance.unopened`).
 - A project named in `params.project` must also be open to the applier.
   Initial setup adds only the newly created project to the caller's reach.
   Comparison names are shared across the factory. A name already taken

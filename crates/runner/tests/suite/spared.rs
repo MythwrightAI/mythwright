@@ -68,7 +68,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
 }
 
 /// The kid alive under the keeper, once it is the one begun for `count`.
-async fn kid(rig: &Rig, keeper: &str, count: i64) -> ProcessInfo {
+pub(crate) async fn kid(rig: &Rig, keeper: &str, count: i64) -> ProcessInfo {
     let filter =
         ProcessFilter { parent: Some(keeper.into()), live_only: true, limit: 10, ..Default::default() };
     rig.soon(&format!("the kid begun for {count}"), async {
@@ -94,7 +94,7 @@ async fn sparing(rig: &Rig) -> String {
     id
 }
 
-async fn say(rig: &Rig, topic: &str, data: Value) {
+pub(crate) async fn say(rig: &Rig, topic: &str, data: Value) {
     rig.journal.emit(topic, kernel::Source::actor("user:ada"), data).await.unwrap();
 }
 
@@ -233,44 +233,51 @@ async fn hidden_project_parameter_is_missing() {
     }
 }
 
-async fn recorded(old: bool) -> (Rig, String, std::sync::Arc<std::sync::Mutex<kernel::Opens>>) {
+/// One of `behaviour` applied in `a` by somebody who opens it, and what
+/// they open now, which the test may change.
+pub(crate) async fn begun(behaviour: &str) -> (Rig, String, std::sync::Arc<std::sync::Mutex<kernel::Opens>>) {
     use std::sync::{Arc, Mutex};
-    let mut rig = Rig::new().await;
+    let rig = Rig::new().await;
     let current = Arc::new(Mutex::new(kernel::Opens::project("a")));
     let lookup = current.clone();
     rig.journal.opened_with(journal::Opened {
         actor: Arc::new(move |_| lookup.lock().unwrap().clone()),
         process: Arc::new(|_| None),
     });
-    let mut request = rig.request(&source("test/reach"), json!({}));
+    let mut request = rig.request(&source(behaviour), json!({}));
     request.project = Some("a".into());
     request.principal.opens = kernel::Opens::project("a");
     let applied = rig.engine.apply(request).await.unwrap();
     rig.finished(&applied).await;
-    let id = applied.instance;
+    (rig, applied.instance, current)
+}
+
+/// Records `id` and what is under it without their project, as an earlier
+/// version did, and starts the conductor again.
+pub(crate) async fn planted(rig: &mut Rig, id: &str) {
+    rig.engine.halt();
+    rig.engine.halted().await;
+    let target = id.to_string();
+    let mut by = crate::user();
+    by.opens = kernel::Opens::nothing();
+    let saved = serde_json::to_string(&by).unwrap();
+    rig.journal
+        .db()
+        .call(move |db| {
+            let sql = "UPDATE instances SET principal=?1, supervisor='parent' WHERE id=?2";
+            assert_eq!(db.execute(sql, [&saved, &target])?, 1);
+            db.execute("UPDATE instances SET principal=?1 WHERE parent=?2", [&saved, &target])
+        })
+        .await
+        .unwrap();
+    rig.restart().await;
+    assert!(!rig.instance(id).await.principal.opens("a"));
+}
+
+async fn recorded(old: bool) -> (Rig, String, std::sync::Arc<std::sync::Mutex<kernel::Opens>>) {
+    let (mut rig, id, current) = begun("test/reach").await;
     if old {
-        rig.engine.halt();
-        rig.engine.halted().await;
-        let target = id.clone();
-        let mut by = crate::user();
-        by.opens = kernel::Opens::nothing();
-        let saved = serde_json::to_string(&by).unwrap();
-        rig.journal
-            .db()
-            .call(move |db| {
-                assert_eq!(
-                    db.execute(
-                        "UPDATE instances SET principal=?1, supervisor='parent' WHERE id=?2",
-                        [saved, target]
-                    )?,
-                    1
-                );
-                Ok(())
-            })
-            .await
-            .unwrap();
-        rig.restart().await;
-        assert!(!rig.instance(&id).await.principal.opens("a"));
+        planted(&mut rig, &id).await;
     }
     (rig, id, current)
 }

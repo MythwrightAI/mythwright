@@ -50,11 +50,18 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/served/src/named.rs",
-        "let older = app.engine.run(whole).await.ok();",
+        "let older = app.engine.run_for(whole, who).await.ok();",
         1,
         "the run a search names whole, older than the latest it reads by what they are called \
          (`Engine::runs_called`, which reads nothing else of them): kept for its id and what it is a run of \
          alone, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
+    ),
+    (
+        "crates/api/src/routes/mod.rs",
+        "readable &= app.engine.run_for(id, &who).await.is_ok();",
+        1,
+        "what was said lately, asked of one run: read only for whether there is such a run for this reader, so \
+         that a hidden one answers as one that never was; nothing of the run is kept or handed on",
     ),
     (
         "crates/api/src/routes/work.rs",

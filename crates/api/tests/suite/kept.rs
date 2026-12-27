@@ -929,6 +929,7 @@ fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_
         ".read_within(",
         ".read_after(",
         "journal.read(",
+        "one.read(EventQuery",
         "journal.follow(",
     ];
     let wrong = held_to(&lines, &needles, |_| false, READS_WHAT_WAS_SAID);

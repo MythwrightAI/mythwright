@@ -309,9 +309,10 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/mod.rs",
-        "let events = app.journal.read_within(&after.unwrap_or_default(), &now, asked).await?;",
+        "let page = one.read(EventQuery { after: start, before, limit, ..asked.clone() }).await?;",
         1,
-        "what was said lately (row 21): filtered by `App::may_hear` in the line after",
+        "what was said lately (row 21), read a page at a time from the factory's journal and those of projects the \
+         reader opens: each event is handed on only where `App::may_hear` says so, in the lines after",
     ),
     (
         "crates/places/src/seen.rs",
