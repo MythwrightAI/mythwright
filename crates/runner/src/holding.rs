@@ -483,18 +483,19 @@ impl Engine {
         if data["until"].is_null() {
             data.as_object_mut().map(|data| data.remove("until"));
         }
-        let (kept, by) = (json!(hold), hold.by.clone());
+        let (one, hold) = (self.clone(), hold.clone());
         self.inner
             .own
             .write(move |writing| {
-                writing.keep(KEPT.0, KEPT.1, &kept)?;
+                writing.keep(KEPT.0, KEPT.1, &json!(hold))?;
                 if let Some(spans) = &spans {
                     writing.keep(crate::heldtime::SPANS.0, crate::heldtime::SPANS.1, spans)?;
                 }
-                writing.say(topic, Source::actor(by), data)
+                let source = Source::actor(hold.by.clone());
+                writing.once_kept(move || one.take_hold(Some(hold)));
+                writing.say(topic, source, data)
             })
             .await?;
-        self.take_hold(Some(hold.clone()));
         Ok(())
     }
 
@@ -642,8 +643,21 @@ impl Engine {
     /// What `project` was owed as it went on has been done: nothing more is kept of its hold.
     async fn gone_on(&self, project: &str) -> Result<()> {
         let Some(one) = self.inner.set.of(project) else { return Ok(()) };
-        one.inner.own.write(move |writing| writing.forget(KEPT.0, KEPT.1)).await?;
-        one.take_hold(None);
+        let own = one.inner.own.clone();
+        let project = project.to_string();
+        own.write(move |writing| {
+            // Only the write that removes the pending start can announce its completion.
+            let hold = writing.kept(KEPT.0, KEPT.1)?.and_then(|row| serde_json::from_value::<Hold>(row).ok());
+            let Some(hold) = hold.filter(|hold| hold.stands == Stands::GoingOn) else {
+                return Ok(());
+            };
+            let data = json!({ "project": project, "by": hold.by, "by_name": hold.by_name });
+            writing.forget(KEPT.0, KEPT.1)?;
+            writing.once_kept(move || one.take_hold(None));
+            writing.say("project.back_on", Source::actor(hold.by), data)?;
+            Ok(())
+        })
+        .await?;
         Ok(())
     }
 }
