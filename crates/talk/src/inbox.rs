@@ -403,14 +403,9 @@ pub(crate) fn passed_over(
     lines: &[String],
 ) -> rusqlite::Result<HashSet<String>> {
     // A notice of what they may no longer read, or hear of.
-    let mut over = crate::noticing::passed_over(connection, memory, owner, held, lines)?;
-    // A line of something said on a record its owner may no longer read
-    // as things stand, or that no table there is owns, is passed over the
-    // same way, and so is one of a page they follow (a record too), and
-    // one of a card given to them or of a page answered: asked of what keeps records, which knows what reading
-    // each takes now ([`crate::commented`]). With nothing said of that,
-    // none is.
-    if let Some(records) = memory.records.get() {
+    let Some(access) = memory.access(owner, held) else { return Ok(lines.iter().cloned().collect()) };
+    let mut over = crate::noticing::passed_over(connection, &access, lines)?;
+    if memory.records.get().is_some() {
         let mut of_record = connection.prepare(
             "SELECT place FROM inbox WHERE id = ?1 AND (kind IN ('commented', 'followed', 'given')
              OR (kind = 'decided' AND why <> 'message'))",
@@ -419,7 +414,7 @@ pub(crate) fn passed_over(
             let Some(record) = optional(of_record.query_row([id], |row| row.get::<_, String>(0)))? else {
                 continue;
             };
-            if !records.takes(&record).is_some_and(|takes| crate::commented::reads(held, &takes)) {
+            if !access.reads_record(&record) {
                 over.insert(id.clone());
             }
         }
@@ -431,35 +426,31 @@ pub(crate) fn passed_over(
         let Some(place) = optional(of_thing.query_row([id], |row| row.get::<_, String>(0)))? else {
             continue;
         };
-        if !crate::following::reads_thing(connection, memory, owner, held, &place)? {
+        if !crate::following::reads_thing(connection, &access, &place)? {
             over.insert(id.clone());
         }
     }
     let mut of_line = connection.prepare(
-        "SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within
-                                WHERE within.channel = c.id AND within.member = i.owner)
+        "SELECT c.kept, c.project, i.kind = 'invited' AND i.why = 'invited',
+                EXISTS (SELECT 1 FROM channel_members AS within
+                        WHERE within.channel = c.id AND within.member = i.owner)
          FROM inbox i
          LEFT JOIN messages m ON m.id = CASE i.kind WHEN 'named' THEN i.about ELSE i.said_by END
-         LEFT JOIN channels c ON c.id = m.channel
-         WHERE i.id = ?1 AND i.kind IN ('named', 'message')
-         UNION ALL
-         -- That they were added to a channel (card 278), or that an invitation they made there was declined or
-         -- withdrawn (card 1349): a line of it, as one of something said there is.
-         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
-         FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'invited' AND i.why IN ('added', 'declined', 'withdrawn')
-         UNION ALL
-         -- A question of a message answered (card 1372): a line of it, as one of something said there is.
-         SELECT c.kept, EXISTS (SELECT 1 FROM channel_members AS within WHERE within.channel = c.id AND within.member = i.owner)
-         FROM inbox i LEFT JOIN channels c ON c.id = i.place
-         WHERE i.id = ?1 AND i.kind = 'decided' AND i.why = 'message'",
+         LEFT JOIN channels c ON c.id = CASE WHEN i.kind IN ('named','message') THEN m.channel ELSE i.place END
+         WHERE i.id = ?1 AND (i.kind IN ('named', 'message', 'invited')
+                              OR (i.kind = 'decided' AND i.why = 'message'))",
     )?;
     for id in lines {
-        let found: Option<(Option<bool>, bool)> =
-            optional(of_line.query_row([id], |row| Ok((row.get(0)?, row.get(1)?))))?;
-        // No row: it is no line of something said, and is never passed over.
-        let Some((kept, member)) = found else { continue };
-        if !kept.is_some_and(|kept| memory.reads_as(kept, member, owner, held)) {
+        let visible = optional(of_line.query_row([id], |row| {
+            let kept: Option<bool> = row.get(0)?;
+            let project: Option<String> = row.get(1)?;
+            let invited: bool = row.get(2)?;
+            let member: bool = row.get(3)?;
+            // Pending invitations precede channel membership, but still belong to the project.
+            Ok(access.opens(project.as_deref())
+                && (invited || kept.is_some_and(|kept| memory.reads_as(kept, member, owner, held))))
+        }))?;
+        if visible == Some(false) {
             over.insert(id.clone());
         }
     }
@@ -640,6 +631,9 @@ impl Inbox {
             return Ok(None);
         }
         let transaction = writing.transaction();
+        if !self.memory.delivers(transaction, tell)? {
+            return Ok(None);
+        }
         // What is said in a channel puts nothing in a box while it is
         // archived, and raises no line there is of it: nothing is said
         // there, and whoever comes into one is told nothing of it.

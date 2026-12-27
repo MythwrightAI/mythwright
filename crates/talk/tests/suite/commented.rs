@@ -25,8 +25,8 @@ struct Records {
 }
 
 impl OnRecords for Records {
-    fn takes(&self, record: &str) -> Option<Vec<String>> {
-        self.takes.lock().unwrap().get(record).cloned()
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)> {
+        self.takes.lock().unwrap().get(record).cloned().map(|takes| ("shop".into(), takes))
     }
 
     fn said(
@@ -38,7 +38,7 @@ impl OnRecords for Records {
         let takes = self.takes(&record);
         let body = self.said.get(&seq).cloned();
         Box::pin(async move {
-            let reads = takes?.iter().all(|scope| kernel::principal::covers(&by.scopes, scope));
+            let reads = takes?.1.iter().all(|scope| kernel::principal::covers(&by.scopes, scope));
             let body = body.filter(|_| reads)?;
             Some(OnRecord {
                 record,
@@ -258,4 +258,33 @@ async fn a_follower_named_in_a_reply_is_told_by_their_line_of_the_page_and_not_n
     let kinds = |lines: Vec<talk::inbox::Line>| lines.into_iter().map(|line| line.kind).collect::<Vec<_>>();
     assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &mira, false).await), [Kind::Followed]);
     assert_eq!(kinds(crate::whole::whole(&rig.channels.inbox, &nell, false).await), [Kind::Commented]);
+}
+
+#[tokio::test]
+async fn leaving_a_project_stops_record_follows_and_an_external_agents_mentions() {
+    let helper = agent("helper", &["inbox", "board:read"]);
+    let mira = who("mira", &["inbox", "board:read"]);
+    let rig =
+        rig_of(std::slice::from_ref(&mira), std::slice::from_ref(&helper), &["helper"], records(&[])).await;
+    rig.channels.choose_notice(&mira, "followed", None, false, Some(true)).await.unwrap();
+    let opens = Arc::new(Mutex::new(kernel::Opens::project("shop")));
+    let now = opens.clone();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(move |_| now.lock().unwrap().clone()),
+        process: Arc::new(|_| None),
+    });
+    let said = |seq| Comment { followers: vec![mira.actor()], ..comment(seq, "@helper", "user:ada") };
+    assert_eq!(rig.channels.tell_commented(said(1)).await.unwrap(), 2);
+    for by in [&helper, &mira] {
+        assert_eq!(rig.channels.inbox.unread(by).await.unwrap(), 1);
+    }
+    *opens.lock().unwrap() = kernel::Opens::nothing();
+    let told = rig.channels.tell_commented(said(2)).await.unwrap();
+    let counts =
+        (rig.channels.inbox.unread(&helper).await.unwrap(), rig.channels.inbox.unread(&mira).await.unwrap());
+    assert_eq!((told, counts), (0, (0, 0)));
+    *opens.lock().unwrap() = kernel::Opens::project("shop");
+    for by in [&helper, &mira] {
+        assert_eq!(rig.channels.inbox.unread(by).await.unwrap(), 1);
+    }
 }

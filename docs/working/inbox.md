@@ -1227,6 +1227,14 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `talk` answers it with kept-channel membership (`inbox::tells`, first in
   `kept::Memory::tells`): the box's owner, holding `inbox:read`. They are on
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
+- Each pass over the box asks the journal once what its owner opens now
+  (`talk::box_access`). A record takes its table's project, a message its
+  channel's project and a notice the project kept on its line.
+  The same check applies to a person and an agent with a box.
+- Removing access hides the lines from lists, counts, saved items and
+  changes. Marking everything read leaves them alone. Restoring access
+  brings them back as they were, without changes made while away.
+  Membership through a group or workspace still counts.
 - A line of a channel its owner cannot read now is skipped
   (`inbox::passed_over`: kept without them, left, or message gone): not
   listed, counted, found or marked read, and nothing is emitted about it, so
@@ -1463,7 +1471,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `says` its words, `said_by` the event's number, `project`, and what hearing the event took
   (`takes`, `hears`): one a person, project and thing, raised by the next (a card come to Review
   again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
-  (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
+  (`Journal::may_tell` of what it took, the topic's scope) or read the card, row or page it opens
   (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
 - **Stored.** The fifth step of the inbox's list (`notices::STEP`, `contract/steps.txt`
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
@@ -1959,12 +1967,16 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   a page followed by the cell alone (an earlier version) is at once and
   alone (`GET /api/following` fills it in). Each change of a row is one
   write with `inbox.follows`, heard by its owner alone. Whoever follows is
-  asked whether they read the thing in that write (`reads_thing`: a page
-  and a table by `OnRecords::takes`/`table_takes`, a channel by the one
-  question every reading of one asks, a project by `projects:read`); an
-  agent follows nothing. Routes: `GET`/`POST /api/following`, and
+  asked whether they read the thing in that write (`reads_thing`). A project
+  takes `projects:read` and membership. A table or channel also requires
+  access to its project alongside its own reading rules. An agent follows nothing.
+  Routes: `GET`/`POST /api/following`, and
   `POST /api/pages/<page>/follow`, which goes through the same
   (`channelled::follows::followed`). `mw follow|unfollow|following`.
+- Following a project the person cannot open answers as for a missing
+  project. The list hides follows they can no longer read before looking
+  up titles. A hidden follow stays in place. Delivery checks access before
+  queuing a change and again when a waiting digest comes due.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is

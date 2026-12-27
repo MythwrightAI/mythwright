@@ -49,6 +49,9 @@ async fn resolve(
         "page" => Ok(("page", keeper(app).page(named, who).await?.id)),
         "channel" => Ok(("channel", app.studio.channels.found(named, who).await?.id)),
         "project" => {
+            if !who.opens(named) {
+                return Err(Error::not_found(format!("there is no project `{named}`")));
+            }
             who.require(talk::following::PROJECT_READ)?;
             Ok(("project", app.studio.projects.get(named).await?.id))
         }

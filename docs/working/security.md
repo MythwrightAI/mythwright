@@ -537,10 +537,12 @@ gives nothing in a project not opened.
   opened resolves to nothing, a page's by its place (`resources`). The
   Trash lists nothing of a project not opened, and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
-  everything; a pin of a project not opened is not there. A told line, or
-  a notice, of a project is told only to whoever opens it
-  (`served::told`). The leak suite asks a project's channel, a workspace's
-  own channel, the inbox and the Trash too.
+  everything; a pin of a project not opened is not there. A project notice goes only
+  to whoever opens its project (`served::told`).
+- The inbox and following ask what their owner opens now, even for an
+  external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
+  alone gives no access to a project's lines, change lists or follow titles.
+  The leak suite asks the inbox and following again after project access ends.
 
 ## Elevated access: what the owner holds for minutes
 
