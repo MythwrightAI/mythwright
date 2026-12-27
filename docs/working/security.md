@@ -472,7 +472,7 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
 
 ## Who opens which project
 
-Decision 0008 (card 934). Beside what a principal may do (its scopes) is
+Decision 0012 (card 934). Beside what a principal may do (its scopes) is
 what it may do it to: `Principal.opens`, `Every` or `Only { projects,
 workspaces }` (`kernel::Opens`). Membership gives nobody a scope; a scope
 gives nothing in a project not opened.
@@ -528,6 +528,66 @@ gives nothing in a project not opened.
   and a workspace's own page to its place (`Rows::row_opened`). The leak
   suite (`leaks.rs`) asks every route classified as handing out rows, as a
   member given one project, of another's card and page.
+- **Processes and runs** (D7). Starting a process takes opening its project
+  and holding what applying its blueprint requires. Applying over one takes
+  opening the running process’s own project, whatever the new parameters say.
+  That check comes before asking another person to approve a take.
+  Stopping or labelling takes the same opening and `blueprints:run`.
+- Reading a process, its versions, steps, runs or logs takes that opening
+  and `blueprints:read`. Runs and logs also keep their checks on what the
+  run heard and did. Lists omit unopened projects before limiting the results.
+  A process with no project keeps the same scope checks without a membership check.
+- Reading a service log takes `fleet:read`. Service names can be reused.
+  Each new line records its project, or that the service belongs to the factory.
+  Only readers who open every project can see older lines without that information
+  or a log whose service is gone.
+- The runner checks the caller too. A recorded applier is asked for with
+  what they open now (`Engine::recorded_now`, `Engine::holder_now`), never
+  with what was recorded of them. That holds for what a process calls,
+  starts, attaches and stops, and when following a change.
+  Use `Engine::stop_by` for a caller’s stop.
+  The engine’s own teardown and withdrawal of a key can still end work
+  after the applier has lost access.
+- A handler or a `wait` hears by the same rule (`Engine::hears`): a project
+  its applier was given since is heard, and one they were taken off is not,
+  whatever scope it names. What was said meanwhile is not heard later.
+  Where that is the process's own project it would go quiet with no step to
+  fail, so the first event it is kept from says so once, as the first step
+  does (`instance.unopened`).
+- A project named in `params.project` must also be open to the applier.
+  Initial setup adds only the newly created project to the caller's reach.
+  Comparison names are shared across the factory. A name already taken
+  cannot be used again, even where the existing comparison is hidden.
+- On a linked device the gateway limits a command to the scopes the device
+  allowed and marks its principal as coming from the hub. The process
+  keeps that mark and the projects the command opens across restarts.
+  Processes started by a hub before this upgrade were saved as local people.
+  The device cannot distinguish them from a removed local account. Where
+  the hub actor has no local membership, start those processes again from
+  the hub to record their origin.
+  A local account with no membership record opens nothing, including
+  after removal. A missing account never establishes hub authority.
+- **Events and history** (D6). Event streams and recent events check each
+  event and omit unopened projects from the cursor. What an event is of
+  is read in one place (`Journal::whose`). An event of a channel is asked
+  for as its channel is now, project's or workspace's, from memory
+  (`journal::channels`); an agent's turn that answers in one is asked for
+  as its project and its channel both. An event that says no project,
+  channel or workspace is its process's project's, or the factory's own
+  where `journal::FACTORYS` lists it with its reason. One kept to those who
+  are of something (`member:`, somebody's inbox among them) is told to them;
+  a line of what is said in a channel only while they open the channel, but
+  for an invitation to it.
+  What is not listed is told only to whoever opens everything
+  (`channeltold.rs` holds every described event to this). Nothing kept is
+  written again for it: an event from before is asked for as it is read.
+  History checks each
+  table and limits the factory’s pages to places the reader opens.
+  When a returning reader now opens a journal their cursor omitted,
+  the stream asks them to refresh everything once (`behind` with `all`).
+  Recent events report `behind: true` for the same cursor. The next
+  cursor includes the journal. A number alone carries no membership history.
+  A reader granted access while connected hears new events immediately.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
@@ -537,12 +597,15 @@ gives nothing in a project not opened.
   opened resolves to nothing, a page's by its place (`resources`). The
   Trash lists nothing of a project not opened, and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
-  everything; a pin of a project not opened is not there. A project notice goes only
-  to whoever opens its project (`served::told`).
+  everything; a pin of a project not opened is not there. A told line, or
+  a notice, of a project or a channel is told only to whoever opens it
+  (`served::told`).
 - The inbox and following ask what their owner opens now, even for an
   external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
   alone gives no access to a project's lines, change lists or follow titles.
-  The leak suite asks the inbox and following again after project access ends.
+  The leak suite asks a project's channel, a workspace's own channel, the
+  inbox and the Trash, and the inbox and following again after project
+  access ends.
 
 ## Elevated access: what the owner holds for minutes
 

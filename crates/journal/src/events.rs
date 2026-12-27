@@ -305,6 +305,14 @@ impl Journal {
                 return Err(err);
             }
             inner.put_back(before, run, drew);
+            if crate::channels::says_where(&event.topic) {
+                let (told, topic, data) = (inner.told.clone(), event.topic.clone(), event.data.clone());
+                crate::gather::then(move |kept| {
+                    if kept {
+                        told.channels.learn(&topic, &data);
+                    }
+                });
+            }
             Ok(Some(inner.written(event, chain, true)))
         };
         let kept = match last {

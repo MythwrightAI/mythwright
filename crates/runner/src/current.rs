@@ -124,7 +124,8 @@ impl Engine {
     /// does not take the note off.
     pub(crate) async fn look_below(&self, live: &Arc<Live>) {
         if let Some(asked) = live.takes_look() {
-            self.bring_below(&live.id, &live.meta().principal).await;
+            let holder = self.recorded_now(&live.meta().principal);
+            self.bring_below(&live.id, &holder).await;
             let _turn = live.looks.1.lock().await;
             if live.looks.0.load(Ordering::SeqCst) == asked {
                 let _ = self.inner.store.looked_below(&live.id).await;
@@ -280,13 +281,13 @@ impl Engine {
         source: Option<String>,
     ) -> Result<Applied> {
         let by = by.for_later();
-        // Before anything is said of the instance: it needs what applying needs, of some blueprint; of its own
-        // once that is read (and again as it is applied, `Engine::apply_once`).
-        by.require_applying()?;
         // Noted before it is read: what is asked is what it has, and it
         // may be given something else before this has its turn.
         let at = crate::update::mark();
-        let process = self.process(id).await?;
+        let process = self.process_for(id, &by).await?;
+        self.may_apply_params(&by, &process.params)?;
+        self.may_apply_params(&by, &changed)?;
+        by.require_applying()?;
         // Applied again by the conductor that keeps it.
         let conductor = self.of(process.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {

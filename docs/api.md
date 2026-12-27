@@ -294,7 +294,12 @@ card takes `board:read`, about a record `records:read`, about a channel
 `channels:read`, and so on, as `hears` says. Beyond the topic:
 
 - An event about a private table's record takes what that table asks.
-- An event of a channel kept to its members is sent to its members only.
+- An event of a channel is sent to whoever may open the channel: its
+  project's or its workspace's members, or its own where it is kept to them.
+- An event that says no project, channel or workspace is sent to everybody
+  who may hear its topic only where it is the factory's own, such as
+  `system.started`. Any other, one of your own among them, is sent only to
+  whoever opens every project: say `project` in what it carries.
 - An event about a run takes what the event that started the run took.
 - One the program does not say who hears is sent to `admin` only.
 

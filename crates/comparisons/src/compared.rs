@@ -145,12 +145,21 @@ impl Comparisons {
     /// Starts a comparison, as `by`: from now, what a step starts under
     /// the name `of` is started one of `ways`.
     pub async fn compare(&self, asked: Compare, by: &Principal) -> Result<Comparison> {
+        if let Some(project) = asked.project.as_deref().filter(|p| !p.is_empty())
+            && !by.opens(project)
+        {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
+        }
         // Whoever starts one may apply what it starts, each by its name, before anything is read or kept.
         crate::shaped::may_apply(&asked.of, &asked.ways, &asked.also, by)?;
         // An asked comparison asked for again is answered as it is, with
         // the ways that are new added ([`Comparisons::ask_again`]).
         let _one = self.kept.starting.lock().await;
         if let Some(kept) = self.compared().await.into_iter().find(|one| one.name == asked.name) {
+            // Names are shared. Check the stored project under the same lock as creation.
+            if kept.project.as_deref().is_some_and(|p| !by.opens(p)) {
+                return Err(Error::not_found(format!("there is no comparison called `{}`", kept.name)));
+            }
             return self.ask_again(kept, asked, by).await;
         }
         let one = self.begun(asked, by).await?;

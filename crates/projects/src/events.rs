@@ -18,7 +18,17 @@ pub fn events() -> Vec<EventSpec> {
                 String,
                 "what it is known by: a record's id, a file's path in its project, a project's id",
             )
-            .maybe("project", String, "the project it is of; not said of a project, which is the factory's")
+            .maybe(
+                "project",
+                String,
+                "the project it is of; not said of a project, which is the factory's, nor of a channel",
+            )
+            .maybe(
+                "channel",
+                String,
+                "the channel it is, or whose message it was taken off, by its id: told as the channel is",
+            )
+            .maybe("workspace", String, "the workspace a channel was the own of")
     };
     let all = vec![
         EventSpec::new("project.created", "A project was made, or a folder was taken up as one.")

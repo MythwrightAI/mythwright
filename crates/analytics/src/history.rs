@@ -134,7 +134,7 @@ impl Place {
 /// workspace, or in one of some projects.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Placed {
-    pub workspace: Option<String>,
+    pub workspaces: Vec<String>,
     pub projects: Vec<String>,
 }
 
@@ -248,10 +248,10 @@ pub fn statement(table: &Table, held: &Held, after: Option<&Place>, take: usize)
     if let Some(placed) = &table.placed {
         sql.push_str(
             " AND EXISTS (SELECT 1 FROM records placed WHERE placed.id = record_history.record \
-             AND json_valid(placed.data) AND (json_extract(placed.data, '$.workspace') = ? \
+             AND json_valid(placed.data) AND (json_extract(placed.data, '$.workspace') IN (SELECT value FROM json_each(?)) \
              OR json_extract(placed.data, '$.project') IN (SELECT value FROM json_each(?))))",
         );
-        bound.push(placed.workspace.clone().map_or(Sql::Null, Sql::Text));
+        bound.push(Sql::Text(serde_json::json!(placed.workspaces).to_string()));
         bound.push(Sql::Text(serde_json::to_string(&placed.projects).unwrap_or_else(|_| "[]".into())));
     }
     sql.push_str(" ORDER BY ts DESC, seq DESC, record DESC LIMIT ?");
@@ -424,7 +424,7 @@ impl crate::Analytics {
         if let Some(who) = said(asked, "by") {
             held.by = Some(self.actor_of(who, by).await);
         }
-        let placed = self.placed(asked).await?;
+        let placed = self.placed(asked, by).await?;
         let groups = self.journaled(by, thing.as_deref(), placed.as_ref(), settings).await?;
         let mut looks = 0;
         let (chosen, next) = loop {
@@ -489,20 +489,25 @@ impl crate::Analytics {
 
     /// Where the factory's pages are to be where a query narrows the
     /// history to some projects or a workspace; nothing where it does not.
-    async fn placed(&self, asked: &HashMap<String, String>) -> Result<Option<Placed>> {
+    async fn placed(&self, asked: &HashMap<String, String>, by: &Principal) -> Result<Option<Placed>> {
         let mut placed: Option<Placed> = None;
         if let Some(listed) = said(asked, "project") {
             let mut projects = Vec::new();
             for project in listed.split(',').map(str::trim).filter(|one| !one.is_empty()) {
+                if !by.opens(project) {
+                    return Err(Error::not_found(format!("there is no project `{project}`")));
+                }
                 projects.push(self.studio.projects.get(project).await?.id);
             }
-            placed = Some(Placed { workspace: None, projects });
+            placed = Some(Placed { workspaces: Vec::new(), projects });
         }
         if let Some(space) = said(asked, "workspace") {
-            let space = self.studio.workspaces.get(space).await?;
+            let space = self.studio.workspaces.asked(space, by).await?;
             let placed = placed.get_or_insert_with(Placed::default);
             placed.projects.extend(space.projects);
-            placed.workspace = Some(space.id);
+            if by.opens.workspace_opened(&space.id) {
+                placed.workspaces.push(space.id);
+            }
         }
         Ok(placed)
     }
@@ -542,6 +547,13 @@ impl crate::Analytics {
             }
             let pages = kernel::place::is_factory(&table.project);
             let placed = match placed {
+                None if pages && table.name == kernel::topics::TOPICS => match &by.opens {
+                    kernel::Opens::Every => None,
+                    kernel::Opens::Only { projects, workspaces } => Some(Placed {
+                        projects: projects.iter().cloned().collect(),
+                        workspaces: workspaces.iter().cloned().collect(),
+                    }),
+                },
                 None => None,
                 Some(placed) if pages && table.name == kernel::topics::TOPICS => Some(placed.clone()),
                 Some(placed) if !pages && placed.projects.contains(&table.project) => None,

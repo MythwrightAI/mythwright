@@ -45,7 +45,7 @@ async fn now_of(asks: &Asks, applier: &Principal) -> Result<Option<Principal>> {
         PrincipalKind::User | PrincipalKind::Agent => identity.holder(&actor(applier)).await?,
         PrincipalKind::System => Some(Principal::system()),
         PrincipalKind::Bot => Some(applier.for_later()),
-        PrincipalKind::Device => None,
+        PrincipalKind::Device | PrincipalKind::Hub => None,
     })
 }
 

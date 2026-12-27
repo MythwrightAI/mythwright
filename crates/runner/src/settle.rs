@@ -404,8 +404,8 @@ impl Engine {
         })
     }
 
-    /// Stops an instance, its children, and gives back what it held:
-    /// because somebody, or a step, said to.
+    /// Teardown for a lifecycle operation that already owns this instance.
+    /// For a caller naming an instance, use [`Engine::stop_by`].
     pub fn stop(&self, id: &str) -> BoxFut<'_, Result<()>> {
         self.stop_as(id, "asked")
     }

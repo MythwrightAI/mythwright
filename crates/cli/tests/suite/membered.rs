@@ -4,7 +4,7 @@
 //! a project to it, each followed by what that person opens; `member` kept
 //! to whoever manages the factory; and an agent narrowed to its own project.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{Rig, run_in, scratch};
 
@@ -97,4 +97,43 @@ async fn a_person_let_in_to_one_project_opens_it_alone_until_member_says_more() 
     }
     let unknown = rig.run(&["member", "nonesuch"]).await;
     assert!(unknown.code != 0 && unknown.err.contains("help member"), "{}", unknown.err);
+}
+
+#[tokio::test]
+async fn events_says_nothing_of_a_workspaces_channel_to_somebody_outside_it_and_all_of_it_to_its_members() {
+    let rig = Rig::signed_in().await;
+    for made in [
+        &["workspace", "create", "Front"][..],
+        &["workspace", "create", "Back"],
+        &["project", "create", "depot", "--bare", "--workspace", "front"],
+    ] {
+        rig.run(made).await.ok();
+    }
+    // Nell is let in to the one, and Bo to the other.
+    let mut homes = Vec::new();
+    for (name, workspace) in [("nell", "front"), ("bo", "back")] {
+        let email = format!("{name}@example.com");
+        let invited = rig.run(&["invite", &email, "--workspace", workspace]).await.ok();
+        let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
+        let home = scratch(&format!("{name}-told"));
+        let asked =
+            ["register", "--email", &email, "--name", name, "--password", "correct horse", "--invite", &code];
+        run_in(&home, &rig.url, &[], &asked).await.ok();
+        homes.push(home);
+    }
+    let made = json!({ "name": "backroom", "workspace": "back" }).to_string();
+    rig.run(&["api", "POST", "/api/channels", "--body", &made]).await.ok();
+    rig.run(&["post", "backroom", "the medlar ledger"]).await.ok();
+    for (home, hears) in [(&homes[0], false), (&homes[1], true)] {
+        let told = run_in(home, &rig.url, &[], &["events", "--limit", "500"]).await.ok();
+        assert!(
+            told.contains("client.") || told.contains("system.started"),
+            "what is the factory's is told: {told}"
+        );
+        let whole = run_in(home, &rig.url, &[], &["--json", "events", "--limit", "500"]).await.ok();
+        for word in ["backroom", "medlar"] {
+            assert_eq!(whole.contains(word), hears, "`{word}`: {whole}");
+        }
+        assert_eq!(told.contains("channel.message"), hears, "{told}");
+    }
 }

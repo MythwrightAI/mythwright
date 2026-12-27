@@ -741,6 +741,9 @@ one a program prints changed (in base64, a letter at a time) is not known.",
 Says an event of a topic of your own, from outside: what a blueprint that
 hears that topic then does, it does. What it carries is the pairs given, or the
 mapping after `--data`. A value that reads as a number, true or false is that.
+Say whose it is with `project=<project>`: whoever opens that project is told of
+it, and so is what they run. One that says none is told only to whoever opens
+every project.
 
 Whoever says it holds a key for the topic. `{cli} key payments --scope
 emit:shop.paid` makes a key that can say `shop.paid` and do nothing else, for a

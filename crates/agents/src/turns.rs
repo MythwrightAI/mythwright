@@ -730,6 +730,8 @@ impl Agents {
             // Whose the agent is goes with what it prints, as with everything said of it: nothing here names an
             // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
+            // So does the channel it answers in: what it prints is that channel's to hear.
+            let progress_channel = turn.channel.clone();
             // A lossy spelling could grant access to a different file.
             let paths = |places: &[PathBuf]| {
                 places.iter().filter_map(|path| path.to_str().map(str::to_owned)).collect()
@@ -774,6 +776,9 @@ impl Agents {
                     // Which conversation it is of, so that whoever follows one knows its words from the first.
                     if !progress_thread.is_empty() {
                         data["thread"] = json!(progress_thread);
+                    }
+                    if let Some(channel) = &progress_channel {
+                        data["channel"] = json!(channel);
                     }
                     // Of a turn of a kept channel, to that channel's members.
                     let source =

@@ -275,6 +275,37 @@ fn own_there(channel: &Channel, by: &Principal, own: Option<&HashMap<String, Str
     }
 }
 
+/// Where every channel is, as the tables say: for who is told what is said of it (`journal::Journal::whose`). The
+/// journal follows it from here by what is said of each.
+async fn placed(journal: &Journal) -> Result<Vec<(String, journal::Placed)>> {
+    let read = |connection: &mut rusqlite::Connection| -> rusqlite::Result<Vec<(String, journal::Placed)>> {
+        // Nothing keeps workspaces where this crate is used alone, or before they are first opened.
+        let own = match own_of(connection)? {
+            true => "(SELECT workspace FROM workspace_channels WHERE channel = c.id)",
+            false => "NULL",
+        };
+        let asked =
+            format!("SELECT c.id, c.name, nullif(c.project, ''), {own}, c.conversation FROM channels c");
+        let mut statement = connection.prepare(&asked)?;
+        let rows = statement.query_map([], |row| {
+            let (name, project, workspace) = (row.get(1)?, row.get(2)?, row.get(3)?);
+            Ok((row.get(0)?, journal::Placed { name, project, workspace, conversation: row.get(4)? }))
+        })?;
+        rows.collect()
+    };
+    journal.db().call(read).await
+}
+
+/// Whether there are workspaces to own channels.
+fn own_of(connection: &rusqlite::Connection) -> rusqlite::Result<bool> {
+    let there: Option<String> = journal::optional(connection.query_row(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workspace_channels'",
+        [],
+        |row| row.get(0),
+    ))?;
+    Ok(there.is_some())
+}
+
 /// Who is in each kept channel, by the channel's id.
 #[derive(Default)]
 pub struct Memory {
@@ -358,6 +389,7 @@ impl Memory {
             })
             .await?;
         *memory.archived.write().expect("members lock") = archived.into_iter().collect();
+        journal.channels_are(placed(journal).await?);
         Ok(memory)
     }
 
@@ -793,12 +825,7 @@ impl Channels {
         }
         let read =
             |connection: &mut rusqlite::Connection| -> rusqlite::Result<Option<HashMap<String, String>>> {
-                let there: Option<String> = journal::optional(connection.query_row(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'workspace_channels'",
-                    [],
-                    |row| row.get(0),
-                ))?;
-                if there.is_none() {
+                if !own_of(connection)? {
                     return Ok(None);
                 }
                 let mut asked = connection.prepare("SELECT channel, workspace FROM workspace_channels")?;

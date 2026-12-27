@@ -128,6 +128,7 @@ mod cardreleases;
 mod cardsclosed;
 mod cardsnamed;
 mod chained;
+mod channeltold;
 mod checked;
 mod circled;
 mod classified;

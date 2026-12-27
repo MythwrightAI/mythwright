@@ -1227,6 +1227,10 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `talk` answers it with kept-channel membership (`inbox::tells`, first in
   `kept::Memory::tells`): the box's owner, holding `inbox:read`. They are on
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
+- `inbox.told` and `inbox.away` say the `channel` for lines of what was said
+  in one (`Kind::of_channel`), and are told as the channel is: somebody named
+  in a channel they do not open hears nothing of it. An invitation says none,
+  since it comes before they open the channel.
 - Each pass over the box asks the journal once what its owner opens now
   (`talk::box_access`). A record takes its table's project, a message its
   channel's project and a notice the project kept on its line.
@@ -1243,7 +1247,7 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   emitting write (`people::held`, installed as `Inbox::holds_with`), and the
   client re-reads the box on `channel.kept`, `channel.joined`, `channel.left`.
 - A removed channel takes its lines in the write that takes its rows
-  (`Inbox::forget_place`); a removed agent takes its box
+  (`Inbox::forget_place`, `talk/src/forgotten.rs`); a removed agent takes its box
   (`Inbox::forget_owner`). New things a line can open are removed the same way.
 
 ### Somebody named in a message

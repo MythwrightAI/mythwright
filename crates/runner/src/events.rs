@@ -87,8 +87,9 @@ pub fn events() -> Vec<EventSpec> {
             .field("revision", String, "the text it runs"),
         process(
             "instance.unopened",
-            "An instance's applier no longer opens its project (decision 0012): from its next step it acts there as \
-             somebody who does not, until it is applied again as somebody who does. Heard by whoever manages the factory.",
+            "An instance's applier no longer opens its project (decision 0012): it hears nothing more of it, and its \
+             steps act there as somebody who does not, until they open it again or it is applied again as somebody who \
+             does. Said once, as the first step or event finds it so. Heard by whoever manages the factory.",
         )
         .field("instance", String, "the instance")
         .field("project", String, "its project")
@@ -267,18 +268,13 @@ impl crate::Engine {
         // everybody: it was said of something kept from those without it;
         // and, for whoever opens less than everything, whose it is by who
         // opens what (decision 0012), read here, where it can be waited
-        // for, of one said by an instance that is no longer in hand.
-        let told = match (event.source.instance.is_some() && !who.opens.every(), crate::whose::named(event)) {
-            (true, None) => {
-                let whose = match self.whose(event).await {
-                    Some(project) => journal::Whose::Project(project),
-                    None => journal::Whose::Factory,
-                };
-                self.journal().may_tell_of(who, event, &whose)
-            }
-            _ => self.journal().may_tell(who, event),
-        };
-        if !told {
+        // for, of one said by an instance that is no longer in hand. What
+        // they open is what they open now, and never what was recorded: a
+        // handler that hears the whole factory would otherwise carry what
+        // is said in a project they were taken off into one they open.
+        let now = self.recorded_now(who);
+        if !self.told(&now, event).await {
+            self.say_unheard(&now, process, event).await;
             return false;
         }
         if self.may_hear(who, &event.topic) {
@@ -289,6 +285,22 @@ impl crate::Engine {
             // under it is that one's too.
             Some(from) => self.keeper(process).await.is_within(from, process).await,
             None => false,
+        }
+    }
+
+    /// Whether what `event` says of itself, and whose it is, lets `who` be told of it.
+    pub(crate) async fn told(&self, who: &kernel::Principal, event: &kernel::Event) -> bool {
+        // Read here only where the event is asked for by the process that said it: of one that says its channel or its
+        // workspace, the journal answers.
+        match (who.opens.every(), journal::by_process(event)) {
+            (false, Some(_)) => {
+                let whose = match self.whose(event).await {
+                    Some(project) => journal::Whose::Project(project),
+                    None => journal::Whose::Factory,
+                };
+                self.journal().may_tell_of(who, event, &whose)
+            }
+            _ => self.journal().may_tell(who, event),
         }
     }
 

@@ -34,7 +34,7 @@ use std::sync::Arc;
 use behaviour::EventSpec;
 use journal::{Journal, Places};
 use kernel::principal::covers;
-use kernel::{BoxFut, Event, Source};
+use kernel::{BoxFut, Event};
 use serde_json::Value;
 
 use crate::Channels;
@@ -92,9 +92,7 @@ pub(crate) fn passed_over(
             let project: Option<String> = row.get(4)?;
             let hears = hears.is_none_or(|scope| scope.is_empty() || covers(&access.who.scopes, &scope));
             // What the event took is asked as every handing over of one asks it.
-            let source = Source::default().taking(takes.as_deref());
-            let event = Event { seq: 0, ts: 0, topic: String::new(), source, data: Value::Null };
-            let takes = access.journal.may_tell(&access.who, &event);
+            let takes = access.journal.may_take(access.owner, &access.who.scopes, takes.as_deref());
             let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
             let reads = !record || access.memory.records.get().is_none() || access.reads_record(&place);
             if !(access.opens(project.as_deref()) && hears && takes && reads) {

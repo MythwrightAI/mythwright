@@ -206,6 +206,7 @@ pub fn events() -> Vec<EventSpec> {
         turn("agent.output", "Something an agent's program printed as it worked.")
             .maybe("project", String, "the project its agent is in, where it is in one")
             .maybe("thread", String, "the conversation it is part of, as `agent.turn.started` says it")
+            .maybe("channel", String, "the channel its turn answers in, whose people alone hear it")
             .field("text", String, "what it printed")
             .passing(),
         EventSpec::new("agent.working_after.set", "The time after which agents are asked to list their work changed.")
