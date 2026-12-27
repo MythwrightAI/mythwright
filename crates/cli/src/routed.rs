@@ -102,11 +102,14 @@ async fn handed_back(client: &Client, id: &str) -> Result<Value, String> {
 
 /// `board approve <card>`: a card that waits on a person passed by them, as Approve on the card does: moved to
 /// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so. Where no
-/// stage of its project reviews, it is approved as Pass in an inbox message approves one.
+/// stage of its project reviews, it is approved as Pass in an inbox message approves one. With `--seen <commit>`, the
+/// commit `board diff` said it read, only while its branch is there, and that commit is what is merged.
 pub async fn approve(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(2, "the card")?;
+    let mut asked = json!({});
+    args.value("seen").inspect(|seen| asked["seen"] = json!(seen));
     let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
-    let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), json!({})).await?;
+    let done = client.post(&format!("/api/board/items/{}/approve", encode(id)), asked).await?;
     show(client, &done, || match done["did"]["moved"].as_str() {
         Some(to) => {
             let merges = if laid["by_hand"] == "merge" && laid["pass"] == to {
@@ -208,6 +211,14 @@ pub async fn talked(client: &Client, args: &Args) -> Result<(), String> {
             lines.push(format!("  {commit} {}", text(one, "subject")));
         }
         lines.push(text(worked, "stat").to_string());
+        // Said whole, and before a patch that may be long: what is passed by it is this and nothing after it.
+        let head = text(worked, "head");
+        if !head.is_empty() {
+            let cli = brand::CLI;
+            lines.push(format!(
+                "read at {head}; `{cli} board approve {id} --seen {head}` passes exactly that"
+            ));
+        }
         if let Some(patch) = worked["patch"].as_str().filter(|patch| !patch.is_empty()) {
             lines.push(String::new());
             lines.push(patch.trim_end().to_string());

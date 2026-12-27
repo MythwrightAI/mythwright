@@ -164,7 +164,7 @@ fn each_stage_is_found_by_its_name_and_the_version_after_its_texts_last_and_hear
     let shipped = behaviours::shipped();
     for (name, version, first, last) in [
         ("std/working", "26", "updated", "departed"),
-        ("std/reviewing", "22", "updated", "marked"),
+        ("std/reviewing", "23", "updated", "marked"),
         ("std/planning", "9", "updated", "taken_off"),
     ] {
         let found = shipped.find(name, None).unwrap();
@@ -467,6 +467,44 @@ fn a_card_moved_out_of_review_is_taken_off_what_is_kept_whatever_was_kept_as_the
     assert_eq!(came().kept(kept.clone()).decides(), ["left drop"]);
     let after = came().kept(kept).done(vec![ended("left", "drop", json!({}))]);
     assert_eq!(after.decides(), ["end on"]);
+}
+
+#[test]
+fn a_persons_pass_hands_on_the_commit_they_looked_at_and_one_that_cannot_be_held_to_it_comes_back() {
+    const SEEN: &str = "1111111111111111111111111111111111111111";
+    let came = |seen: Value, done: Vec<Done>| {
+        let mut moved =
+            json!({ "id": "shop-1", "from": "review", "to": "done", "title": "Add a cart", "moves": 3 });
+        if !seen.is_null() {
+            moved["seen"] = seen;
+        }
+        let row = json!({ "column": "review", "pass": "done", "fail": "doing", "by_hand": "merge", "hands": "std/merge-each" });
+        let done = [vec![ended("left", "drop", json!({}))], done].concat();
+        asked("std/reviewing", "came", event("board.item.moved", moved))
+            .with(json!({ "row": row }))
+            .done(done)
+    };
+    let called = |seen: Value| came(seen, vec![]).answer().1["do"][1]["with"].clone();
+    let (named, unnamed) = (called(json!(SEEN)), called(Value::Null));
+    assert_eq!((&named["blueprint"], &named["with"]["seen"]), (&json!("std/merge-each"), &json!(SEEN)));
+    // With none named, what merges is asked what it always was.
+    assert_eq!(unnamed["with"].get("seen"), None, "{unnamed}");
+    let mut same = named.clone();
+    same["with"].as_object_mut().unwrap().remove("seen");
+    assert_eq!(same, unnamed);
+
+    // What merges here takes no commit: the card is back where it was passed from, with why.
+    let refused = || failed("pass", "call", "`ours` has no param `seen`; it takes: project, item");
+    let (decided, answer) = came(json!(SEEN), vec![refused()]).answer();
+    assert_eq!(decided, ["left drop", "pass call", "not-passed board.move"]);
+    let back = &answer["do"][2]["with"];
+    assert_eq!((&back["to"], &back["had"], &back["uncounted"]), (&json!("review"), &json!(3), &json!(true)));
+    let note = back["note"].as_str().unwrap();
+    assert!(note.contains("as of 1111111111") && note.contains("no param `seen`"), "{note}");
+    // One that failed with none named is as it was.
+    assert_eq!(came(Value::Null, vec![refused()]).decides(), ["end on"]);
+    // A stage begun under the version before is found still.
+    assert!(behaviours::shipped().find("std/reviewing", Some("22")).is_ok());
 }
 
 #[test]

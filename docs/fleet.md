@@ -747,6 +747,33 @@ A card moved with a key counts as the key's doing, checked against what
 the key holds, which may be less than its maker holds. The card's place
 is tidied once the merge is done, not alongside it.
 
+**Whoever passes a card can say which commit they looked at.** `mw board
+diff shop-12` ends with the commit it read, and the command that passes
+exactly that:
+
+```sh
+mw board approve shop-12 --seen <commit>
+mw board move shop-12 doing --note "The total is wrong." --seen <commit>
+```
+
+- **The branch has moved on already:** nothing is approved or moved. The
+  refusal says which commit was looked at and which it is now.
+- **It moves on after the approval, before the merge:** nothing is merged.
+  The card goes back to the column it was passed from, uncounted, and its
+  history says which commits came after.
+- **It no longer merges:** the project's branch is merged into the card's,
+  as above, and that goes in. It has nothing of the card's beyond the
+  commit looked at.
+- **What merges here is a blueprint of the project's own** (`hands`): it
+  is handed the commit as `seen`. One that takes no such setting merges
+  nothing, and the card comes back saying so.
+
+With no commit named, what is merged is whatever the branch has by then.
+
+**Approve is for a card that waits.** Where the project has a stage that
+reviews, a card in no such column is refused, with the column it is in
+(*it is in done*), unless a message in your inbox asks about it.
+
 ### Counted
 
 What comes of all this is measured, and what the figures mean is up to

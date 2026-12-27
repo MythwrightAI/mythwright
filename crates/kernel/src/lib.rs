@@ -51,6 +51,7 @@ pub mod inked;
 pub mod inside;
 pub mod installed;
 pub mod joined;
+pub mod looked;
 pub mod members;
 pub mod memory;
 pub mod merged;

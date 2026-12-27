@@ -650,7 +650,12 @@ the details, column and review unchanged.
   `POST /api/board/items/{id}/approve` (`told::approve`), the act Pass is. Where the stage that looks the card over hands
   what passes on (its row's `pass`), the card goes there in the write of the approval; where none does and an inbox line
   of whoever approves still asks about it, what that line's part says follows; else it stays. An agent approves no work
-  of its own by it.
+  of its own by it. Where the project has a stage that looks cards over and the card is in the column of none, it is
+  refused, naming its column (`told::Stage::waits`).
+- **A decision may name the commit that was looked at** (`seen`, the diff's `worked.head`; `kernel::looked`): Approve,
+  the move of a card, and Pass and Fail from a line. The route reads where the branch is (`places::worked::tip`), and the
+  write holds the two together (`Approval::still`, `Looked::holds`). Elsewhere, it is 409 with `seen` and `now` beside the
+  sentence and nothing written (`reviewed::later`). Naming one takes `projects:read`, as the diff does.
 - **History says one act in one line** (`kernel::worded`, `did` on `board.item.moved`): "Ada approved it, and it went to
   done", and "Ada sent it back to doing" with her words, for Send back (`sent_back` of the route) and for Fail. Approved
   with nothing to follow, it says where that leaves the card ("and it stays in review"); given more rounds, how many

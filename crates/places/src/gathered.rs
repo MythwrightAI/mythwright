@@ -21,6 +21,7 @@
 //! So it comes to the same commits whichever moment a stop fell in, and
 //! to the same answer.
 
+use kernel::looked::{self, SEEN};
 use kernel::{Fields, git};
 use runner::{ActionError, ActionResult};
 use serde_json::{Value, json};
@@ -38,6 +39,8 @@ fn handed(args: &Fields, key: &str) -> Vec<String> {
 struct Gathered {
     branch: String,
     item: Option<String>,
+    /// What is merged of it: the branch, or the commit of it that was looked at, by its id.
+    what: String,
 }
 
 pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
@@ -74,8 +77,26 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
                 "`items` names {other}, whose place the others are gathered into: an item is not gathered into itself"
             )));
         }
+        let looked =
+            args.get(SEEN).and_then(|each| each.get(&other)).filter(|said| said.as_str() != Some(""));
+        if let Some(seen) = looked::named(looked).map_err(|err| ActionError::new(err.message))? {
+            // Merged by its id, so that what the branch is given from here on is not in it; and nothing at all is
+            // made where the branch has moved on already.
+            let branch = it.named_branch(&other).await?;
+            let tip = it.tip_of(&branch).await?;
+            if tip.as_ref() != Some(&seen) {
+                let answer = it.later(&branch, &seen, tip.as_deref()).await?;
+                let mut later = came("later", &[], &[], &nothing, &branch, "")?;
+                later["why"] = answer["why"].clone();
+                return Ok(later);
+            }
+            wanted.push(Gathered { branch, item: Some(other), what: seen });
+            continue;
+        }
         match it.branch_of(&other).await? {
-            Some(branch) => wanted.push(Gathered { branch, item: Some(other) }),
+            Some(branch) => {
+                wanted.push(Gathered { what: branch.clone(), branch, item: Some(other) });
+            }
             // Worked in the project itself, or never worked: nothing of its
             // own to gather.
             None => nothing.push(other),
@@ -93,7 +114,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
         if !it.ask(project, &["rev-parse", "--verify", "--quiet", &commit]).await?.ok() {
             return Err(ActionError::new(format!("the repository has no branch called {named}")));
         }
-        wanted.push(Gathered { branch: named, item: None });
+        wanted.push(Gathered { what: named.clone(), branch: named, item: None });
     }
     // A project that is no repository with history has no branch to gather
     // anything on.
@@ -168,7 +189,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     // What the branch holds already is passed over.
     let (mut had, mut owed) = (Vec::new(), Vec::new());
     for one in wanted {
-        let holds = it.ask(&at, &["merge-base", "--is-ancestor", &one.branch, "HEAD"]).await?;
+        let holds = it.ask(&at, &["merge-base", "--is-ancestor", &one.what, "HEAD"]).await?;
         match holds.code {
             Some(0) => had.push(one.branch),
             Some(1) => owed.push(one),
@@ -184,7 +205,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     for one in &owed {
         let message = format!("Gather {}", one.branch);
         let trailer = one.item.as_ref().map(|item| format!("{}: {item}", follows::ITEM));
-        if let Err((said, why)) = merge(it, &at, &one.branch, &message, trailer.as_deref()).await? {
+        if let Err((said, why)) = merge(it, &at, &one.what, &message, trailer.as_deref()).await? {
             // Put back on its branch as it was: none of this asking is kept.
             it.does(&at, &["checkout", "--quiet", &branch]).await?;
             if why.is_empty() {

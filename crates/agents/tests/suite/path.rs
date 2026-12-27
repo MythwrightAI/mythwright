@@ -18,7 +18,7 @@ async fn a_worker_who_handed_a_card_back_is_no_longer_its_holder() {
         assert_eq!(path().await["now"]["holder"]["actor"], "agent:helper");
         let review = board.move_to(&card.id, "review", None, &ada()).await.unwrap();
         if column == "done" {
-            let approval = studio::board::Approval { words: "Pass", seen: &review };
+            let approval = studio::board::Approval { words: "Pass", seen: &review, looked: None };
             board.move_approved(&card.id, column, &ada(), "Pass", &approval).await.unwrap();
         }
         if removed {

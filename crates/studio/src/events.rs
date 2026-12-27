@@ -49,6 +49,8 @@ pub fn events() -> Vec<EventSpec> {
     let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
                  blueprint was told that";
     let through = "the blueprint that did it, when one did";
+    let seen = "the commit of the card's branch that whoever did it had looked at, by its whole id, where they named \
+                one: the branch was at it then, and what follows a pass merges that commit and nothing after it";
     let earlier = "the fields of words whose earlier text was kept with the change, by name: what each held before \
                    is read at the number of this event (`GET /api/records/<id>/earlier/<seq>`)";
     let chain =
@@ -158,6 +160,7 @@ pub fn events() -> Vec<EventSpec> {
             )
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note`, where nothing was said with it, then says what it was last sent back with")
             .maybe("did", String, "what the move was where it was more than one: `approved`, a person passed it and it went where its stage or the message that asked hands what passes; `sent_back`, a person sent it back with Send back or Fail. Its history says that, and not that it was moved")
+            .maybe(kernel::looked::SEEN, String, seen)
             .maybe("closed_as", String, "moved to the board's last column, why it was closed: `completed`, `not-planned` or `duplicate` (`typed::closing`), where the move said")
             .maybe("duplicate_of", String, "closed as a duplicate, the card it duplicates, where the move named one")
             .maybe("closed", String, "the same in words, as its history says it: `not planned`, `a duplicate of shop-3`")
@@ -213,6 +216,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who approved it, by name")
         .field("words", String, "what was said with it; nothing where nothing was")
         .maybe("stays", String, "the column it stays in, where the approval had nothing to follow it")
+        .maybe(kernel::looked::SEEN, String, seen)
         .maybe(crate::fieldsaid::KEY, Object, carried),
         EventSpec::new(
             "card.failed",
@@ -224,6 +228,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who failed it, by name")
         .field("words", String, "what is wrong, as they said it; nothing where nothing was said")
         .field("stays", String, "the column it stands in")
+        .maybe(kernel::looked::SEEN, String, seen)
         .maybe(crate::fieldsaid::KEY, Object, carried),
         card(
             "board.item.blocked",

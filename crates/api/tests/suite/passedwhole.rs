@@ -139,7 +139,7 @@ async fn a_card_changed_by_somebody_else_as_it_is_passed_from_a_told_line_is_app
     move_card(rig, &shelf, "doing", None).await;
     move_card(rig, &shelf, "staging", None).await;
     let mark = rig.mark();
-    let approval = studio::Approval { words: "", seen: &seen };
+    let approval = studio::Approval { words: "", seen: &seen, looked: None };
     let owner = Principal::system();
     let pressing = app.studio.board.press(&shelf, ("signed", false), &owner, (None, None, Some(&approval)));
     let moving = app.studio.board.move_approved(&shelf, "done", &owner, "system", &approval);

@@ -17,6 +17,7 @@
 //! it now says where it is, as the text's `on_update` did.
 
 use behaviour::View;
+use kernel::looked::{SEEN, short};
 use serde_json::{Map, Value, json};
 
 use crate::councils;
@@ -28,7 +29,7 @@ pub const NAME: &str = "std/reviewing";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where cards are reviewed, and sent on or back as the review comes out.";
-pub const VERSION: &str = "22";
+pub const VERSION: &str = "23";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
@@ -76,10 +77,11 @@ pub fn behaviour() -> Stands {
 /// with what the row's `merges` names, which the text then took (18),
 /// before a card's own review policy (19), and before a card it is not for
 /// passed through (20), and before what the rows lay before a review was gone
-/// through where nobody of the fleet reviews (21). A stage begun under any of
+/// through where nobody of the fleet reviews (21), and before a person's pass
+/// handed on the commit they looked at (22). A stage begun under any of
 /// them goes on, with what it keeps, under what it is now.
-pub fn was() -> [Stands; 4] {
-    ["18", "19", "20", "21"].map(|version| {
+pub fn was() -> [Stands; 5] {
+    ["18", "19", "20", "21", "22"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
         was
@@ -336,7 +338,7 @@ fn came(steps: &mut Steps) -> Option<()> {
     }
     let by_hand = to == row(steps, "pass") && row_text(steps, "by_hand") == "merge";
     if by_hand && heard(steps, "/data/through").is_null() {
-        let with = json!({
+        let mut with = json!({
             "project": steps.text("project"),
             "item": id,
             "title": heard_text(steps, "/data/title"),
@@ -350,10 +352,35 @@ fn came(steps: &mut Steps) -> Option<()> {
             none if none.is_empty() => "std/pass-by-hand".to_string(),
             said => said,
         };
+        // The commit whoever passed it looked at, where the move names one: that is merged, and nothing after it.
+        let seen = heard_text(steps, "/data/seen");
+        if !seen.is_empty() {
+            with[SEEN] = json!(seen);
+        }
         let called = json!({ "blueprint": hands, "as": format!("by-hand-{}", shown(&id)), "with": with });
-        steps.step("pass", "call", called)?;
+        let passed = steps.step("pass", "call", called)?;
+        if passed.failed && !seen.is_empty() {
+            not_passed(steps, &id, &seen, &hands, &passed.error_or("it did not say why"))?;
+        }
     }
     Some(())
+}
+
+/// What merges a card a person passes could not take the commit they looked at: a blueprint of the project's own, or a
+/// version the row names from before there was one, which has no param for it. It is asked nothing less in its place,
+/// which would merge what nobody looked at, and the card is not left where it went, unmerged with nothing said: it is
+/// back here, with why. One somebody moved on since stays where they put it.
+fn not_passed(steps: &mut Steps, id: &Value, seen: &str, hands: &str, why: &str) -> Option<()> {
+    let note = format!(
+        "It was passed as of {}, and `{hands}`, which merges what a person passes here, could not merge that commit: \
+         {why}",
+        short(seen)
+    );
+    let mut back = json!({ "id": id, "to": row(steps, "column"), "note": note, "uncounted": true });
+    if let Some(moves) = heard(steps, "/data/moves").as_u64() {
+        back["had"] = json!(moves);
+    }
+    steps.step("not-passed", "board.move", back).map(|_| ())
 }
 
 /// The last of what held a card here was pressed: it is due a review.

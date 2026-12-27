@@ -58,6 +58,8 @@ const TAKES_VALUE: &[&str] = &[
     "then",
     // Why a card moved to its board's last column was closed, and the card it duplicates (`board move --closed-as`).
     "closed-as",
+    // The commit of a card's branch that was looked at (`board approve --seen`, `board move --seen`).
+    "seen",
     // A line in the syntax of issue trackers' search a board's cards are held to (`board <project> --query`).
     "query",
     // A window of a table's rows: how it is sorted, words searched for, the fields each row is handed with, and what
