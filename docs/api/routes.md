@@ -255,11 +255,11 @@ routes.
 | `PUT /api/collections/{project}/{name}/by-hand` | `columns`, `records:write`, the table's own | Says whether people write the table's rows (`by_hand`): `false`, and the client offers nothing that writes one and every door that writes a record refuses one but from what keeps it, or mended with `?override=true`; `true` again, refused for a table its blueprint declares `by_hand: false`. Not of a board, a library or mockups. |
 | `DELETE /api/collections/{project}/{name}` | `projects:write`, `records:write`, `columns`, the table's own | Removes a table, a library or mockups into the Trash whole: its rows with what is kept of each, its columns and views, a library's documents out of the project's folder; `trash` and `kept` as any delete answers. Refused, saying what to do first, for the board, a table of the project's settings, a model's, one a pipeline that is on fills, one whose blueprint declares `by_hand: false` and runs, and one another table names. Given back whole by `POST /api/trash/{id}/restore`. |
 | `GET /api/collections/{project}/{name}/views` | as reading its records | The views the asker sees, each with its `visibility` (`shared`, or `private`: its `owner`'s alone), and what the asker changed of each and keeps to themselves (`drafts`, each as the view would be). Nobody is handed another's private view, nor its name, by any route; an agent never sees one. |
-| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`; for a board, what each column shows of its cards (`lanes`: a map from a column to its `only`, its `text` and its `sort`, `placed`, `newest`, `priority` or `due`). A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
+| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view, sent whole: its `name`, its `kind`, its `filter` and the rest *What a view says* lists, below. A name a view does not have is refused (400), and nothing is saved. A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
 | `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view the asker sees, never the last one everybody sees. |
 | `POST /api/collections/{project}/{name}/views/{view}/share` | as saving one | Shares one's own private view with everybody who may read the table. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/share` | view owner, as saving one | Makes the view private again, keeping its name and settings. |
-| `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said as saving one says it, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
+| `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said and refused as saving one is, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/draft` | as reading its records | Reset: forgets what the asker changed of the view. |
 | `POST /api/collections/{project}/{name}/views/{view}/draft/save` | as saving one | Save for everyone: writes the view as the asker changed it, as any save of it, and forgets their draft. |
 | `GET /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in, as at a send | Reads the shared form `{form}`: `project`, `table`, `form`, `title`, `lead`, `thanks`, `questions` (each its `field`, `ask`, `help`, `required` and its field's `kind`, and for a choice what can be chosen, `of`), `limit`, and `left` where the limit is each person's; nothing else of the table. To whoever may change the table, besides: `broken`, why it cannot be sent, and `lapsed`, where whoever let its senders in may no longer change the table. Every miss is the send's one 404 and one sentence, a broken form to anybody else among them. |
@@ -287,6 +287,69 @@ routes.
 | `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change and may be shown the ask; `blueprints:run` and `blueprints:read` for a run's | Approves an ask: the change is made, or the run goes on. |
 | `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |
 | `POST /api/asked/{id}/withdraw` | whoever asked, who may be shown it | Withdraws one's own ask. |
+
+### What a view says
+
+A view is sent whole to `POST …/views` and to `PUT …/views/{view}/draft`:
+what is left out, or sent as `null`, is not said. This one shows what is
+due by today and is either urgent or of more than five points:
+
+```json
+{
+  "name": "Due",
+  "kind": "table",
+  "filter": [
+    { "field": "due", "is": "on_or_before", "value": "today" },
+    { "any": [
+      { "field": "labels", "is": "any", "value": ["urgent"] },
+      { "field": "points", "is": "gt", "value": 5 }
+    ] }
+  ],
+  "sorts": [{ "field": "due" }, { "field": "points", "down": true }]
+}
+```
+
+| Name | What it says |
+|---|---|
+| `filter` | The conditions a row meets to be shown, all of them. Each has a `field`, what it `is` to be, and the `value` it is given. |
+| `any`, `all` | In `filter`, a group in place of a condition: any one of its list holds, or all do. Groups go three deep. |
+| `name`, `was` | What it is called, and, where it is renamed, what it was called until now. |
+| `kind` | How it is laid out: `table` (the usual), `board`, `list`, `gallery`, `calendar`, `order`, `study`, `chart`, `graph` or `form`. |
+| `by` | The column it goes by: a board's columns, a calendar's day, what comes before in an order, a study's answer. |
+| `group` | The column its rows are gathered by. |
+| `done` | For an order, the choice whose last value says a row is done. |
+| `sorts` | The columns its rows are sorted by, one after another: each a `field`, and `down` for the greatest first. |
+| `sort` | The order where `sorts` says none: `placed`, `newest`, `priority` or `due`. |
+| `hides`, `columns`, `stamps` | The columns left out, the order of the rest, and which of `created`, `created_by`, `edited` and `edited_by` it shows. |
+| `widths`, `figures` | A map from a column to its width in pixels, and one to the figure at its foot (`sum`). |
+| `freezes`, `unheaded` | For a table, the column it is frozen up to, and the columns with no heading. |
+| `pages` | How many rows a page shows, 200 at most; 0 for no pages. |
+| `lanes` | For a board, a map from a column to what it shows: `only`, words in its cards (`text`), and its `sort`. |
+| `colours` | Rules in order, each a condition with a `colour`, and the `cell` it colours where it is not the row. |
+| `chart` | What it draws: `kind`, `x`, `y`, `time`, `colour`, `count`, `log`, `order`, `x_from`, `x_to`, `y_from` and `y_to`. |
+| `form` | What it asks: `title`, `lead`, `questions`, `thanks`, and a `limit` (`count`, `per`, `each`). A question has a `field`, `ask`, `help` and `required`. |
+| `only` | The older way to filter, below. |
+
+A name that is none of these is refused with a sentence that says which it
+is, where, and what the names are. So is one in a condition, a sort, a
+board's column, a form, its questions or its limit. A chart or a colour
+rule with one is refused with how it is written.
+
+**What it is handed out with is taken back.** A view may be sent as it was
+read. Its `saved`, `visibility` and `owner`, and its form's `id`, `senders`
+and `granted_by`, are the daemon's to say: they are taken, and change
+nothing.
+
+**`only` is the older of two filters.** It is a map from a column to the
+things a row holds one of, as in `{ "labels": ["ui", "docs"] }`. It is
+still kept, and a row meets it and `filter` both. A view that has it is
+handed out with it, never with `filter` in its place, so a client reads
+both.
+
+To move a view over, send each column of its `only` as a condition of
+`filter`, with `only` as `null`: `{ "field": "labels", "is": "any",
+"value": ["ui", "docs"] }`. For `created` and `edited` the condition is
+`since`, with the longest span named.
 
 ### Settings files
 
