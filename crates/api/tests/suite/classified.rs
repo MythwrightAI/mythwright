@@ -99,7 +99,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/storage/settings", Factory(MANAGED)),
     ("/api/people", Factory("shows people, never membership (L13)")),
     ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
-    ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
+    (
+        "/api/blueprints",
+        Door(
+            "D1: a project named in the query or the body is one whoever asks opens, or it is not there, asked first (`routes::behaved::held`); a kept version is there where they open a project that has it, the factory's for everybody (`modules::known`)",
+        ),
+    ),
     (
         "/api/begin",
         Door(

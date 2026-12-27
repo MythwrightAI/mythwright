@@ -225,6 +225,7 @@ mod msglong;
 mod nested;
 mod onestep;
 mod opening;
+mod ownhidden;
 mod ownwalled;
 mod pairing;
 mod projectmade;

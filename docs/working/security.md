@@ -1352,7 +1352,14 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   `blueprints:run`, and what it uses (`Engine::needs_of`), loaded it
   (`mw blueprint load --project`), or a file saved as
   `<product>/blueprints/<name>.js` was loaded as whoever follows the
-  project's files (`crates/api/src/filed.rs`). A test that changes it
+  project's files (`crates/api/src/filed.rs`). Whoever loads, reads,
+  tries, switches or takes one away opens the project too: the request
+  says it in its query or its body, so the routes ask it first
+  (`routes::behaved::held`) and answer as for a project that is not
+  there. A kept version is there for whoever opens a project that runs
+  it, ran it or first loaded it, and for everybody where the factory
+  keeps it or ever ran it. To anybody else it is a version nobody has, in
+  every list, count and refusal (`modules::known`). A test that changes it
   under a running instance loads it so and applies again with `take`; a
   file written with `std::fs` where nothing follows the files is not
   taken up. Something new that has an instance start another by name
