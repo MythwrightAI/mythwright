@@ -35,6 +35,7 @@ mod removed;
 mod repositories;
 mod seats;
 mod seen;
+mod shown;
 mod signins;
 mod slots;
 mod standin;

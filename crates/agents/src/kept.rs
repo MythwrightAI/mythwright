@@ -99,17 +99,33 @@
 //! Somebody who does not read the channel is shown of the turn when it
 //! was, how long it took and what it cost, and none of its words
 //! ([`Agents::turns_for`]).
+//!
+//! **A turn of a project not opened is not there.** That is asked of each
+//! turn before any of the above, by whose its row says it is and never by
+//! whose its agent is now ([`opened`]): an agent may have been taken away
+//! or moved since, or be of no project and only have been asked there.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
 use journal::Prepared;
-use kernel::{Error, Principal, Result};
+use kernel::{Error, Opens, Principal, Result};
 use rusqlite::params;
 
 use crate::{Agents, Slot, TurnInfo};
 
 pub(crate) use slotted::kept::{Hand, PLACES, Theirs, theirs};
+
+/// Whether a turn whose row says `project` (`TurnInfo::project`) is there for somebody who opens `opens`: a project's,
+/// where they open that project now. Nobody's, or one from before a turn said whose it is, goes by its agent: `there`
+/// is that it is there and listed to them. Of a name nobody has, nothing says whose such a turn was, and it takes
+/// opening every project.
+pub(crate) fn opened(project: Option<&str>, there: bool, opens: &Opens) -> bool {
+    match project.filter(|project| !project.is_empty()) {
+        Some(project) => opens.project_opened(project),
+        None => there || opens.every(),
+    }
+}
 
 impl Agents {
     /// Why `slot`'s program works with no wall, where it does: its own
@@ -498,7 +514,9 @@ impl Agents {
         }
     }
 
-    /// A slot's turns, newest first, as `by` may be shown them: one of a
+    /// A slot's last `limit` turns that are there for `by`, newest first:
+    /// none of an agent that is not listed to them, and each other where
+    /// they open the project it was asked for ([`opened`]). One of a
     /// kept channel `by` does not read has its words left out. And with
     /// each that a message asked for, what that message said
     /// (`TurnInfo::asked`), read by `by`'s own leave for the channel
@@ -506,12 +524,21 @@ impl Agents {
     /// keeps the whole of what its agent was sent and names the message,
     /// and the words are the message's to say.
     pub async fn turns_for(&self, slot: &str, limit: usize, by: &Principal) -> Result<Vec<TurnInfo>> {
+        // Read once, for whether it is there and which turns are its own.
+        let agent = self.find(slot).await?;
+        if agent.as_ref().is_some_and(|agent| !agent.shown_to(by)) {
+            return Ok(Vec::new());
+        }
+        let (there, since) = (agent.is_some(), agent.map_or(0, |agent| agent.since));
+        let opens = by.opens.clone();
+        let turns =
+            self.turns_where(slot, limit, since, move |project| opened(project, there, &opens)).await?;
         let channels = &self.inner.studio.channels;
         // The leave `by` has for each channel a turn names, asked once
         // for each: none, where they do not read it.
         let mut leave: HashMap<String, Option<studio::Reader>> = HashMap::new();
         let mut shown = Vec::new();
-        for turn in self.turns(slot, limit).await? {
+        for turn in turns {
             for channel in turn.kept.iter().chain(&turn.channel) {
                 if !leave.contains_key(channel) {
                     leave.insert(channel.clone(), channels.may_read(channel, by).await.ok());

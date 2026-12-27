@@ -10,6 +10,7 @@ use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use serde_json::{Value, json};
 use slotted::external::SETTINGS;
 
+use crate::kept::opened;
 use crate::{Agents, Slot, TurnInfo};
 
 const PLANS: &str = "agent.plans";
@@ -302,8 +303,13 @@ impl Agents {
             .filter(|slot| itself || slot.shown_to(who))
             .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
         let after = self.working_after().await?;
+        // Nothing of a project `who` does not open: one moved since, or of no project and asked there.
+        let opens = |project: Option<&str>| itself || opened(project, true, &who.opens);
         let mut plans = Vec::new();
         for t in self.planning(&slot).await {
+            if !opens(t.project.as_deref()) {
+                continue;
+            }
             if let Some(channel) = &t.kept
                 && self.inner.studio.channels.may_read(channel, who).await.is_err()
             {
@@ -316,6 +322,7 @@ impl Agents {
         }
         if slot.external()
             && let Some(plan) = self.outside_live(&slot, after).await?
+            && opens(plan["project"].as_str())
         {
             plans.push(plan);
         }

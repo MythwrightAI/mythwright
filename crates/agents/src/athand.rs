@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use journal::Journal;
 use kernel::{Principal, Result};
 
+use crate::kept::opened;
 use crate::turns::{TURN, read_turn};
 use crate::{Agents, Slot, TurnInfo};
 
@@ -83,9 +84,10 @@ impl Agents {
         Ok(hands)
     }
 
-    /// `turns` of one agent made what it has in hand: those after `since`
-    /// in the order they were asked, each of a channel `by` does not read
-    /// without its words. Whether `by` reads a channel is kept in `reads`
+    /// `turns` of one agent, listed to `by`, made what it has in hand:
+    /// those after `since` in the order they were asked, none of a project
+    /// `by` does not open (`crate::kept::opened`), each of a channel `by`
+    /// does not read without its words. Whether `by` reads a channel is kept in `reads`
     /// for whoever asks of several agents.
     async fn hand_of(
         &self,
@@ -94,7 +96,7 @@ impl Agents {
         by: &Principal,
         reads: &mut HashMap<String, bool>,
     ) -> Result<Hand> {
-        turns.retain(|turn| turn.nth > since);
+        turns.retain(|turn| turn.nth > since && opened(turn.project.as_deref(), true, &by.opens));
         turns.sort_by_key(|turn| turn.nth);
         let channels = &self.inner.studio.channels;
         let mut hand = Hand::default();

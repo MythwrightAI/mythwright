@@ -1065,6 +1065,8 @@ Only the agent itself, or whoever may change agents and opens its project, chang
 
 A route that changes, stops or tries an agent asks for the right first (`agents:write`), and then whether the agent may be seen (`visible_slot` in `agented.rs`). One that is hidden and one that is not there are refused by the same line. In any other order the status, or a sentence said on the way, tells somebody that a hidden agent exists. Reading what an agent is at (`working`) or its turns goes the same way for every agent; the turns of a hidden one are an empty list, as a missing one's are. Adding an agent by a name still says when the name is taken, since names are the whole factory's.
 
+Each of an agent's turns is shown only to whoever opens the project it was asked for, also once the agent was moved or taken away, and to anybody else it is not there (`agents::kept::opened`). Its list of turns, what it has in hand and what it is at (`working`) all ask that. A turn of no project goes by its agent, and once that is gone it takes opening every project.
+
 ## Keys
 
 - What a key is for, how a service carries it and what each route takes

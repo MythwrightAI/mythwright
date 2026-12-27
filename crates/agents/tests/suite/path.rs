@@ -14,7 +14,11 @@ async fn a_worker_who_handed_a_card_back_is_no_longer_its_holder() {
         let given =
             studio::board::Changes { assignee: Some(Some("agent:helper".into())), ..Default::default() };
         board.update(&card.id, given, &ada()).await.unwrap();
-        let path = async || rig.agents.path(&card.id, &Default::default(), &ada()).await.unwrap();
+        // A card's history is written a moment after what it says was done, and its path is read from it: waited for.
+        let path = async || {
+            rig.studio.record_history(&card.id).await.unwrap();
+            rig.agents.path(&card.id, &Default::default(), &ada()).await.unwrap()
+        };
         assert_eq!(path().await["now"]["holder"]["actor"], "agent:helper");
         let review = board.move_to(&card.id, "review", None, &ada()).await.unwrap();
         if column == "done" {
