@@ -846,7 +846,7 @@ the details, column and review unchanged.
   out from the cards.
 
 - **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
-  (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
+  (`card` of `agent.turn.finished`, by its conversation: `agents::holding::card_in`), and a card that comes to its
   board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`
   in `agents::timeline`): what its turns cost and took (`board cost`'s `spent`), its rounds, how often it was sent
   back and how often that was a verdict (`verdicts`, also in `board times`: a move back whose note begins `Not a
@@ -894,7 +894,8 @@ the details, column and review unchanged.
   `mw board holding`): each turn not over whose conversation names a card
   (`heldIn`'s words), waiting in its agent's queue or in hand. A turn is
   queued, begun and ended in the same write that says so
-  (`agent.turn.queued` carries its `thread` as `.started` does), so the
+  (`agent.turn.queued`, `.started` and `.finished` each carry its `card`,
+  as `working` and `waiting` of `GET /api/agents` do), so the
   page reads it once and follows those events (the classic client's `src/holding.ts`), and a
   daemon started again reads the turns it took up. Nothing is kept for it
   and no behaviour changes. Work done for a card that is no agent's turn
