@@ -37,6 +37,9 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         .into());
     }
     let agent = required(&body, "agent")?;
+    // Before anything is said of the agent: a workspace whoever asks is not shown is not there for them.
+    let belongs = text(&body, "workspace").map_or(studio::Belongs::Nothing, studio::Belongs::Workspace);
+    let workspace = crate::opened(&app.studio, belongs, &who).await?;
     // Asked before anything is made: one that does not run here, or is stopping, would not hear what it is told.
     let slot = app.agents.slot(agent).await?;
     if !slot.active || slot.leaving || slot.external() {
@@ -48,8 +51,8 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         .into());
     }
     app.agents.could_be_in(&[agent.to_string()], false, false, &who).await?;
-    let channels = match text(&body, "workspace") {
-        Some(workspace) => app.studio.channels.asked_in(&app.studio.workspaces.get(workspace).await?.id),
+    let channels = match &workspace {
+        Some(workspace) => app.studio.channels.asked_in(workspace),
         None => app.studio.channels.clone(),
     };
     let called = format!("extension-{name}");

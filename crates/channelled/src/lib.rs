@@ -39,7 +39,7 @@ use axum::http::request::Parts;
 use hosting::Hosting;
 use journal::Journal;
 use kernel::body::text;
-use kernel::{Error, Principal};
+use kernel::{Error, ErrorKind, Principal};
 use resources::{Caller, Refused};
 use runner::Engine;
 use serde_json::Value;
@@ -110,5 +110,30 @@ pub fn belonging(body: &Value) -> Result<Belongs<'_>, Error> {
         (Some(project), None) => Ok(Belongs::Project(project)),
         (None, Some(workspace)) => Ok(Belongs::Workspace(workspace)),
         (None, None) => Ok(Belongs::Nothing),
+    }
+}
+
+/// Where a channel is to be made or moved, asked as `who`: the id of the project or the workspace that is said, and
+/// none where neither is. A route that names a project in its path is held to who opens it before its handler
+/// (`api::doors`); one that names where a channel goes in its body asks here, before it makes or moves anything and
+/// before any answer that could tell a place that is there from one that is not.
+///
+/// A project `who` does not open, and a workspace they are not shown (decision 0012, D1 and D8), are answered as one
+/// nobody has, in the words it was asked by: never by the id a workspace has beside its name, nor by the id a project
+/// has now where this is one it had.
+pub async fn opened(studio: &Studio, belongs: Belongs<'_>, who: &Principal) -> Result<Option<String>, Error> {
+    match belongs {
+        Belongs::Nothing => Ok(None),
+        Belongs::Project(project) if !who.opens(project) => {
+            Err(Error::not_found(format!("there is no project `{project}`")))
+        }
+        Belongs::Project(project) => Ok(Some(studio.projects.get(project).await?.id)),
+        Belongs::Workspace(workspace) => match studio.workspaces.asked(workspace, who).await {
+            Ok(shown) => Ok(Some(shown.id)),
+            Err(refused) if refused.kind == ErrorKind::NotFound => {
+                Err(Error::not_found(format!("there is no workspace `{workspace}`")))
+            }
+            Err(refused) => Err(refused),
+        },
     }
 }

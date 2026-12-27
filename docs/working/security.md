@@ -516,6 +516,15 @@ gives nothing in a project not opened.
   them, with those projects). Every route is classified by how it is held
   (`classified.rs` in the API suite), and a route added later fails there
   until it says so.
+- **A place named in a body** is not seen by that layer, so the route asks
+  itself, before it makes or moves anything and before any other answer that
+  could tell a hidden place from a missing one. The four routes that say where
+  a channel goes ask `channelled::opened` (card 1847): `POST /api/channels`,
+  `PUT /api/channels/{id}/belongs`, `POST /api/inbox/conversations/{id}/channel`
+  and `POST /api/packages/create`. A project not opened and a workspace not
+  shown are refused as one nobody has, in the words they were asked by.
+  `Workspaces::place_channel` does not ask it: it asks only who may write in
+  the channel. Tests in the API suite's `outsideplaces.rs`.
 - **Rows** (D2, D5). A table of a project not opened is answered as one
   that is not there (`Collection::open_to`). The pages are rows of the
   factory's own table at `@`, each held to its place: a window of them is

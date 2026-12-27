@@ -126,6 +126,8 @@ async fn place_channel(
     if belongs == Belongs::Nothing {
         return Err(studio::workspaces::to_nothing(&channel.name).into());
     }
+    // One whoever asks does not open is not there for them: asked before what posts in the channel is looked at.
+    channelled::opened(&app.studio, belongs, &who).await?;
     if let Some(project) = &channel.project
         && belongs != Belongs::Project(project)
     {

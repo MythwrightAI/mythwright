@@ -133,6 +133,8 @@ async fn open_as_channel(
     match crate::belonging(&body)? {
         studio::Belongs::Nothing => {}
         belongs => {
+            // One whoever asks does not open is not there for them.
+            crate::opened(&app.studio, belongs, &who).await?;
             app.studio.workspaces.place_channel(&found.id, belongs, &who).await?;
         }
     }
