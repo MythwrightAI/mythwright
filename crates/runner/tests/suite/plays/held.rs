@@ -112,6 +112,15 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     around.held = vec![mark("let-go")];
     around.goes_on = vec![mark("taken-again")];
     add(shipped, around, held_around);
+    let mut waiting = meta("test/starting", &["test.once", "test.mark"], &["done"]);
+    waiting.hears =
+        vec![Hears { name: Some("asked".into()), on: "a.thing".into(), outside: true, ..Hears::default() }];
+    waiting.goes_on = vec![Stop {
+        does: "test.once".into(),
+        with: json!({ "name": "starting" }).as_object().unwrap().clone(),
+        when: None,
+    }];
+    add(shipped, waiting, marks);
     add(shipped, meta("test/not-cut", &["test.once", "test.mark"], &["done"]), not_cut);
     add(shipped, meta("test/says-finish", &["test.durable", "test.mark"], &["done"]), says_finish);
     let mut marking = meta("test/held-marks", &["test.mark"], &["done"]);
@@ -261,4 +270,50 @@ async fn a_project_held_stays_held_over_a_restart_and_one_stopped_half_way_is_br
     let run = rig.soon("its run", tokio::spawn(async move { engine.wait_run(&id).await })).await;
     assert_eq!(run.unwrap().unwrap().status, RunStatus::Ok);
     assert_eq!(rig.shared.count("around-after"), 1);
+}
+
+pub(super) async fn started_once(rig: &Rig) {
+    let events = rig.events("project.going_on,project.back_on").await;
+    assert_eq!(
+        events.iter().map(|e| e.topic.as_str()).collect::<Vec<_>>(),
+        ["project.going_on", "project.back_on"]
+    );
+    for event in events {
+        assert_eq!(event.data["project"], HELD);
+        assert_eq!(event.data["by"], "user:ben");
+        assert_eq!(event.data["by_name"], "Ben");
+        assert_eq!(event.source.actor.as_deref(), Some("user:ben"));
+    }
+}
+
+#[tokio::test]
+async fn a_start_says_twice_who_started_it_once_as_it_begins_and_once_as_it_ends() {
+    if !several() {
+        return;
+    }
+    let rig = rig().await;
+    rig.engine.hold(HELD, hold(Stands::Holding)).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    assert!(rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap());
+    until(&rig, None).await;
+    started_once(&rig).await;
+}
+
+#[tokio::test]
+async fn work_is_back_on_only_once_its_behaviour_has_finished_going_on() {
+    if !several() {
+        return;
+    }
+    let rig = rig().await;
+    let applied = rig.engine.apply(of_it(&rig, "behaviour:test/starting@1")).await.unwrap();
+    rig.finished(&applied).await;
+    rig.engine.hold(HELD, hold(Stands::Holding)).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap();
+    rig.reached("starting").await;
+    assert!(rig.events("project.back_on").await.is_empty());
+    rig.open("starting");
+    until(&rig, None).await;
+    assert_eq!(rig.shared.count("once"), 1);
+    started_once(&rig).await;
 }

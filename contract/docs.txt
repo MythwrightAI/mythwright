@@ -662,6 +662,7 @@ page events/project.aliases.kept.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
+page events/project.back_on.md
 page events/project.begin.step.md
 page events/project.branch.moved.md
 page events/project.connect.changed.md

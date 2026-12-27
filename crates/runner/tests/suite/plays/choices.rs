@@ -277,6 +277,7 @@ async fn start_pressed_while_it_is_being_stopped_cuts_nothing_and_what_waited_go
     assert!(rig.engine.start_again(HELD, ("user:ada", "Ada")).await.unwrap(), "started while stopping");
     until(&rig, None).await;
     assert_eq!(busy.counts(), (1, 0, 1), "nothing was cut, and it went on");
+    assert_eq!(rig.topics("project.going_on,project.back_on").await, ["project.going_on", "project.back_on"]);
     ok(&rig, slow.run).await;
     assert_eq!(rig.shared.count("around-after"), 1);
 }
@@ -338,4 +339,86 @@ async fn stop_pressed_while_it_is_being_started_again_waits_for_the_start_and_th
     let stopped = rig.soon("the stop", stopping).await.unwrap();
     assert!(stopped.unwrap(), "it was stopped");
     until(&rig, Some(Stands::Held)).await;
+    assert_eq!(
+        rig.topics("project.holding,project.going_on,project.back_on").await,
+        ["project.holding", "project.going_on", "project.back_on", "project.holding"]
+    );
+}
+
+#[tokio::test]
+async fn a_restart_finishes_a_start_once_without_saying_it_began_again() {
+    if !several() {
+        return;
+    }
+    let (mut rig, busy) = rig().await;
+    rig.engine.hold(HELD, hold(How::Terminate)).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    *busy.going.lock().unwrap() = Some(Arc::new(tokio::sync::Semaphore::new(0)));
+    rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap();
+    assert_eq!(rig.topics("project.going_on,project.back_on").await, ["project.going_on"]);
+    rig.restart().await;
+    rig.engine.finish_holds().await;
+    assert!(rig.engine.hold_of(HELD).is_none());
+    rig.restart().await;
+    rig.engine.finish_holds().await;
+    super::held::started_once(&rig).await;
+}
+
+/// Listen before pressing, and read memory directly when the journal tells us, without another database turn.
+async fn sees(rig: &Rig, topic: &str, stands: Option<Stands>, quiet: bool, press: impl Future<Output = ()>) {
+    let mut live = rig.journal.of_project(HELD).unwrap().live();
+    let listen = async {
+        loop {
+            let event = live.recv().await.unwrap();
+            if event.topic == topic {
+                return (
+                    rig.engine.hold_of(HELD).map(|hold| hold.stands),
+                    rig.engine.quiet_of(HELD).is_some(),
+                );
+            }
+        }
+    };
+    let (seen, ()) = tokio::join!(biased; rig.soon(topic, listen), press);
+    assert_eq!(seen, (stands, quiet), "{topic}");
+}
+
+#[tokio::test]
+async fn a_listener_reads_each_change_of_work_as_it_is_said() {
+    if !several() {
+        return;
+    }
+    let (rig, busy) = rig().await;
+    let by = ("user:ada", "Ada");
+    let since = rig.journal.now_ms();
+    let quiet = runner::Quieted {
+        since,
+        until: since + 60000,
+        by: by.0.into(),
+        by_name: by.1.into(),
+        through: None,
+        nice: 10,
+        heavy_waits: true,
+        at_once: None,
+    };
+    sees(&rig, "project.quiet", None, true, async {
+        rig.engine.turn_down(HELD, quiet).await.unwrap();
+    })
+    .await;
+    sees(&rig, "project.quiet_over", None, false, async {
+        rig.engine.turn_up(HELD, by).await.unwrap();
+    })
+    .await;
+    busy.work("still working");
+    sees(&rig, "project.holding", Some(Stands::Holding), false, async {
+        rig.engine.hold(HELD, hold(How::Safe)).await.unwrap();
+    })
+    .await;
+    sees(&rig, "project.held", Some(Stands::Held), false, busy.finish(&rig)).await;
+    let going = Arc::new(tokio::sync::Semaphore::new(0));
+    *busy.going.lock().unwrap() = Some(going.clone());
+    sees(&rig, "project.going_on", Some(Stands::GoingOn), false, async {
+        rig.engine.start_again(HELD, by).await.unwrap();
+    })
+    .await;
+    sees(&rig, "project.back_on", None, false, async { going.add_permits(1) }).await;
 }

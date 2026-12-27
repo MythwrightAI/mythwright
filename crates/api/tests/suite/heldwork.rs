@@ -458,3 +458,33 @@ async fn a_removed_card_in_hand_is_not_begun_again_as_the_daemon_starts() {
     assert!(rig.said(starts).await.iter().all(|event| event.data["slot"] != "shop-worker-1"));
     assert_eq!(held.asked("work"), 1);
 }
+
+async fn read_once_when_back_on(expected: &str) {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
+    if expected == "quiet" {
+        let (status, now) = press(&rig, &rig.token, json!({ "to": "quiet", "for": "1h" })).await;
+        assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("quiet")), "{now}");
+    }
+    let stop = json!({ "to": "stopped", "how": "terminate", "wait": true });
+    let (status, now) = press(&rig, &rig.token, stop).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopped")), "{now}");
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    rig.event("project.back_on", |event| event.data["project"] == "shop").await;
+    let work = rig.read("/api/work?project=shop").await;
+    assert_eq!(work["state"], expected, "{work}");
+}
+
+#[tokio::test]
+async fn work_is_on_when_back_on_is_heard() {
+    read_once_when_back_on("on").await;
+}
+
+#[tokio::test]
+async fn work_still_turned_down_is_quiet_when_back_on_is_heard() {
+    read_once_when_back_on("quiet").await;
+}
