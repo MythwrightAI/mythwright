@@ -63,8 +63,17 @@ fn filled(path: &str, card: &str, page: &str) -> Vec<String> {
 #[tokio::test]
 async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_out_rows() {
     let rig = Rig::new().await;
-    let grace = crate::opening::given_a(&rig).await;
+    let person = crate::following::grace(&rig).await;
+    crate::following::membership(&rig, &person, "b", Method::PUT).await;
+    let grace = person.token.clone();
+    let body = json!({"kind":"project","thing":"b"});
+    let (status, follow) = rig.call(Method::POST, "/api/following", Some(&grace), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{follow}");
     let (card, page) = kept_in_b(&rig).await;
+    let (status, before) = rig.call(Method::GET, "/api/inbox", Some(&grace), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(before.to_string().contains(WORD), "{before}");
+    crate::following::membership(&rig, &person, "b", Method::DELETE).await;
     // Something of `b` deleted, in the Trash.
     let gone = rig.send("/api/board/b/items", json!({ "title": format!("{WORD} old crates") })).await;
     let gone = gone["id"].as_str().or(gone["item"]["id"].as_str()).unwrap().to_string();
@@ -119,9 +128,13 @@ async fn nothing_of_a_project_not_opened_is_handed_out_by_any_route_that_hands_o
         "/api/channels".to_string(),
         "/api/workspaces".to_string(),
         "/api/inbox".to_string(),
+        "/api/following".to_string(),
         "/api/trash".to_string(),
     ] {
         let (status, said) = rig.call(Method::GET, &path, Some(&grace), None).await;
+        if path == "/api/following" {
+            assert_eq!(said["following"], json!([]), "{said}");
+        }
         assert!(
             !said.to_string().contains(WORD),
             "{path} answered Grace with what `b` holds ({status}): {said}"

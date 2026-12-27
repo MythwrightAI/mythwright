@@ -38,9 +38,9 @@ use kernel::{BoxFut, Event, Source};
 use serde_json::Value;
 
 use crate::Channels;
+use crate::box_access::Access;
 use crate::following::May;
 use crate::inbox::{Kind, Tell};
-use crate::kept::Memory;
 use crate::notices::{NoticeKind, fits, kinds, opened, words};
 
 /// Where what tells of news has heard to, in the factory's own journal.
@@ -76,14 +76,12 @@ pub trait Factory: Send + Sync {
 /// page they may no longer read, or that is gone.
 pub(crate) fn passed_over(
     connection: &rusqlite::Connection,
-    memory: &Memory,
-    owner: &str,
-    held: &[String],
+    access: &Access<'_>,
     lines: &[String],
 ) -> rusqlite::Result<HashSet<String>> {
     let mut over = HashSet::new();
     let mut notice = connection.prepare(
-        "SELECT i.about, i.place, m.takes, m.hears FROM inbox i JOIN notice_messages m ON m.line=i.id
+        "SELECT i.about, i.place, m.takes, m.hears, i.project FROM inbox i JOIN notice_messages m ON m.line=i.id
          WHERE i.id=?1 AND i.kind='notice' GROUP BY m.takes,m.hears",
     )?;
     for id in lines {
@@ -91,18 +89,15 @@ pub(crate) fn passed_over(
         while let Some(row) = rows.next()? {
             let (about, place, takes, hears): (String, String, Option<String>, Option<String>) =
                 (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
-            let hears = hears.is_none_or(|scope| scope.is_empty() || covers(held, &scope));
+            let project: Option<String> = row.get(4)?;
+            let hears = hears.is_none_or(|scope| scope.is_empty() || covers(&access.who.scopes, &scope));
             // What the event took is asked as every handing over of one asks it.
             let source = Source::default().taking(takes.as_deref());
             let event = Event { seq: 0, ts: 0, topic: String::new(), source, data: Value::Null };
-            let journal = memory.journal.get().and_then(journal::Downgraded::upgrade);
-            let takes = journal.is_some_and(|journal| journal.may_tell_as(owner, held, &event));
+            let takes = access.journal.may_tell(&access.who, &event);
             let record = ["card:", "record:", "page:"].iter().any(|what| about.starts_with(what));
-            let reads = !record
-                || memory.records.get().is_none_or(|records| {
-                    records.takes(&place).is_some_and(|takes| crate::commented::reads(held, &takes))
-                });
-            if !(hears && takes && reads) {
+            let reads = !record || access.memory.records.get().is_none() || access.reads_record(&place);
+            if !(access.opens(project.as_deref()) && hears && takes && reads) {
                 over.insert(id.clone());
                 break;
             }

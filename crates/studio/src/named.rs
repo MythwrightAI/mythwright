@@ -175,8 +175,8 @@ pub(crate) struct OnRecords {
 }
 
 impl talk::commented::OnRecords for OnRecords {
-    fn takes(&self, record: &str) -> Option<Vec<String>> {
-        owner(&self.declared, record).map(|table| table.reading())
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)> {
+        owner(&self.declared, record).map(|table| (table.project.clone(), table.reading()))
     }
 
     fn table_takes(&self, project: &str, name: &str) -> Option<Vec<String>> {
