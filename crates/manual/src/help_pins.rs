@@ -204,7 +204,14 @@ taking it back, takes managing the factory (`admin`).
 said and keeps the rest; a word a setting does not take is refused with
 the words it does. `usual` puts every one back as usual. Each takes
 `themes:read` or `themes:write`, which a person holds; an agent or a
-device keeps none."
+device keeps none.
+
+For channel history, try `{cli} appearance set first=25 step=25 ratio=1.5 most=200`.
+A channel opens with `first` messages. Earlier batches start at `step`
+and grow by `ratio` while you stay near the top, up to `most`.
+Counts are whole numbers from 1 to 500 and `most` must cover `step`.
+The ratio can be any number from 1 to 10. The usual values are
+25, 25, 2 and 200."
         ),
         _ => return None,
     })
