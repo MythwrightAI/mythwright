@@ -131,17 +131,49 @@ async fn a_replaced_fleet_needs_its_own_permission_before_team_setup() {
 async fn restricted_fleet(rig: &Rig) -> String {
     briefed(rig).await;
     // The shipped fleet requires the entire blueprints area. This key
-    // can start it, but borrows board from team.apply.
+    // can start it, and holds what the fleet's first agents are given
+    // (search among it), but borrows board from team.apply.
     let starter = key(
         rig,
-        &["projects", "channels", "agents", "blueprints", "fleet", "shell", "inbox", "emit", "records"],
+        &[
+            "projects",
+            "channels",
+            "agents",
+            "blueprints",
+            "fleet",
+            "shell",
+            "inbox",
+            "emit",
+            "records",
+            "search",
+        ],
     )
     .await;
     let team = "kind = \"team\"\nname = \"shop\"\n[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\nholds = [\"projects\"]\n";
     done(rig, "team.propose", json!({"project":"shop","team":team})).await;
     let (status, given) = step(rig, &starter, "team.apply", json!({"project":"shop"})).await;
     assert_eq!(status, StatusCode::OK, "{given}");
-    given["given"]["fleet"].as_str().unwrap().to_string()
+    let fleet = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
+    // The step answers before the fleet has taken the team's rows. Stopped
+    // before then, a start would finish that, and have nothing to refresh.
+    let written = rig.said(journal::EventQuery { topics: "record.*".into(), ..Default::default() }).await;
+    let last = written.into_iter().rfind(|e| e.data["collection"] == "agents").unwrap();
+    crate::taken::arranged_for(rig, 0, &std::sync::Arc::new(last)).await;
+    let mut active = rig.follow("instance.active");
+    crate::rig::soon("the fleet and its agents to be up", async {
+        loop {
+            let mut live = Vec::new();
+            for name in ["std/arrangement", "std/role", "std/agent"] {
+                live.extend(processes(rig, name).await.into_iter().filter(|p| p.status.is_live()));
+            }
+            if live.iter().all(|p| p.status == runner::InstanceStatus::Active) {
+                break;
+            }
+            active.next().await.unwrap();
+        }
+    })
+    .await;
+    fleet
 }
 
 async fn refuses_own_stage(rig: &Rig) {
