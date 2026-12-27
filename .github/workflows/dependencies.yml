@@ -62,7 +62,7 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="What the programs are built of failed its weekly check"
-          body="The weekly check of the crates and the client's packages failed on main ($(git rev-parse --short HEAD)): $RUN. A vulnerability is mended by updating the crate or package that has it; an exception goes in deny.toml with its reason."
+          body="The weekly check of the crates failed on main ($(git rev-parse --short HEAD)): $RUN. A vulnerability is mended by updating the crate that has it; an exception goes in deny.toml with its reason."
           open=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$body"

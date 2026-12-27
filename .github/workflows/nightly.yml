@@ -22,6 +22,9 @@
 # packaged (it is called, so a run of it is part of this run). A gate that
 # fails makes no nightly, and the release stays the one before; the next
 # night asks again, since main has still moved past the tag.
+#
+# Nobody is looking at a scheduled run, so a night that fails opens an
+# issue, or is said on the one that is open; a night that passes closes it.
 name: nightly
 
 on:
@@ -77,19 +80,26 @@ jobs:
             echo "build=yes" >> "$GITHUB_OUTPUT"
           fi
 
-  # The gate, as `gate.yml` runs it for a pull request, on that commit:
-  # called, it checks out what this run is of.
+  # The gate, as `gate.yml` runs it for the pull request from `release`, on
+  # that commit: called, it checks out what this run is of. Told that this
+  # is a nightly, it does not play the suites every way (decision 0020).
   gate:
     name: the gate
     needs: moved
     if: needs.moved.outputs.build == 'yes'
     uses: ./.github/workflows/gate.yml
+    with:
+      nightly: true
     permissions:
       contents: read
 
+  # Each package asks outright what the job before it came to. Left unsaid,
+  # a job is skipped where one anywhere before it was, and in a nightly's
+  # gate the every-way plays are.
   linux:
     name: the nightly, for Linux
     needs: [moved, gate]
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
@@ -100,11 +110,6 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-
-      - name: What the window is built on
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
 
       - name: The pinned toolchain
         run: rustup show
@@ -132,7 +137,9 @@ jobs:
         run: |
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
           cat > target/package/release.md <<SAID
-          **A nightly**: built from main at commit ${{ needs.moved.outputs.commit }} on ${{ needs.moved.outputs.day }} (UTC), once the gate passed on that commit. Its version is \`$version-nightly.${{ needs.moved.outputs.day }}+${{ needs.moved.outputs.short }}\`, which the program says where it says its version (\`mw version\`, and the client's report under Help).
+          **A nightly**: built from main at commit ${{ needs.moved.outputs.commit }} on ${{ needs.moved.outputs.day }} (UTC), once the gate passed on that commit. Its version is \`$version-nightly.${{ needs.moved.outputs.day }}+${{ needs.moved.outputs.short }}\`, which the program says where it says its version (\`mw version\`).
+
+          Each package holds the daemon and the command line, \`mw\`. It holds no client and no window: a client is a program of its own, put beside it (\`mw help client\`).
 
           This release is replaced each night that main has moved: its files are called the same every night, and these are the latest. Nothing updates by itself, and nothing in the program looks for a newer one. A pinned release (\`v$version\` and its patch versions) is the other line, and stays as it is until you move. The README of the repository, under *Which build*, says how to move from one to the other, and that moving back from a nightly to an earlier pinned version needs a copy of the data folder made before the nightly first ran.
 
@@ -173,6 +180,7 @@ jobs:
   windows:
     name: the nightly, for Windows
     needs: [moved, linux]
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -216,6 +224,7 @@ jobs:
   macos:
     name: the nightly, for macOS
     needs: [moved, linux]
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -254,3 +263,63 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload nightly --clobber target/package/*.tar.gz target/package/*.tar.gz.sha256
+
+  # What came of the night, where the owner sees it: one issue, found by its
+  # title, however many nights fail. Of the schedule alone: whoever asks for
+  # a nightly by hand is looking. A night on which main had not moved made
+  # nothing and says nothing, so it closes nothing either: a night passed
+  # only where every job did, and one that was skipped did not.
+  told:
+    name: what came of the night, said
+    needs: [moved, gate, linux, windows, macos]
+    if: ${{ always() && github.event_name == 'schedule' && needs.moved.outputs.build != 'no' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: The issue, opened, gone on with or closed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AGAIN: ${{ needs.gate.outputs.again }}
+          JOBS: |-
+            whether main moved: ${{ needs.moved.result }}
+            the gate: ${{ needs.gate.result }}
+            the nightly, for Linux: ${{ needs.linux.result }}
+            the nightly, for Windows: ${{ needs.windows.result }}
+            the nightly, for macOS: ${{ needs.macos.result }}
+        run: |
+          title="The nightly wants a look"
+          open=$(gh issue list --state open --limit 1000 --json number,title \
+            | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+
+          # Those that did not pass; and of them, those that ran, where any did.
+          held=$(grep -v ': success$' <<< "$JOBS" || true)
+          failed=$(grep -v ': skipped$' <<< "$held" || true)
+          again=$(sed -n 's/..*/- `&`/p' <<< "$AGAIN")
+
+          if [ -n "$held" ]; then
+            body="The nightly failed on main at $COMMIT: $RUN"$'\n\n'"$(sed 's/^/- /' <<< "${failed:-$held}")"
+          elif [ -n "$again" ]; then
+            body="The nightly passed on main at $COMMIT: $RUN"
+          else
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "The nightly passed on main at $COMMIT: $RUN"
+            fi
+            exit 0
+          fi
+          # A test that passed only the second time holds no night, and is not
+          # passed over either: the issue stays until a night has none.
+          if [ -n "$again" ]; then
+            body+=$'\n\n'"These tests failed first and passed when run once again. Each needs a card:"$'\n\n'"$again"
+          fi
+
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

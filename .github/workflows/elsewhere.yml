@@ -37,7 +37,7 @@ jobs:
           git config --global init.defaultBranch main
 
       - name: Build the programs
-        run: cargo build -p cli -p desktop
+        run: cargo build -p cli
 
       - name: The tests, all of them, whatever fails
         if: always()
