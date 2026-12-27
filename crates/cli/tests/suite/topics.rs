@@ -386,10 +386,9 @@ async fn page_list_prints_the_same_lines_and_keeps_words_in_json_by_default() {
     assert_eq!(lines, rig.run(&["page", "list", "--words", "on"]).await.ok());
     let full = rig.run(&["page", "list", "--json"]).await.ok();
     let mut expected: serde_json::Value = serde_json::from_str(&full).unwrap();
-    assert_eq!(
-        expected["pages"][0]["data"].as_object_mut().unwrap().remove("body"),
-        Some(serde_json::json!("Details"))
-    );
+    let data = expected["pages"][0]["data"].as_object_mut().unwrap();
+    assert_eq!(data.remove("body"), Some(serde_json::json!("Details")));
+    assert_eq!(data.remove("summary"), Some(serde_json::Value::Null));
     let short = rig.run(&["page", "list", "--json", "--words", "off"]).await.ok();
     assert_eq!(serde_json::from_str::<serde_json::Value>(&short).unwrap(), expected);
 }

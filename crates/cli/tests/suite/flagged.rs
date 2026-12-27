@@ -134,7 +134,9 @@ function next(view) { return { end: "done" }; }
             .as_array()
             .unwrap()
             .iter()
-            .any(|one| one["id"] == begun["instance"] && one["blueprint"] == "questions"),
+            // An instance names the version it runs: `questions@<version>`.
+            .any(|one| one["id"] == begun["instance"]
+                && one["blueprint"].as_str().is_some_and(|name| name.starts_with("questions@"))),
         "{all}"
     );
 }
@@ -158,17 +160,17 @@ async fn flag_ways_sends_the_environment_blueprint_per_and_param() {
     api(&rig, "POST", "/api/projects", json!({"name":"Shop", "set_up":["environments","flags"]})).await;
     rig.run(&["record", "add", "shop", "flags", "name=fast-path", "kind=percentage"]).await.ok();
     rig.run(&["flag", "set", "shop", "fast-path", "dev", "30%"]).await.ok();
-    let checkout = r#"blueprint: checkout
-params:
-  order: { type: string }
-  flag: { type: string, default: "off" }
-steps:
-  done:
-    do: emit
-    with: { topic: shop.checked_out, order: "${params.order}", flag: "${params.flag}" }
-"#;
-    api(&rig, "PUT", "/api/projects/shop/file", json!({"path":"@blueprints/checkout.bp","content":checkout}))
-        .await;
+    let file = rig.dir.join("checkout.js");
+    std::fs::write(
+        &file,
+        r#"
+var meta = { name: "checkout", ends: ["done"],
+  takes: [{name:"order",kind:"text"},{name:"flag",kind:"text",default:"off"}] };
+function next(view) { return { end: "done" }; }
+"#,
+    )
+    .unwrap();
+    rig.run(&["blueprint", "load", file.to_str().unwrap()]).await.ok();
     let started = answer(
         &rig,
         &[
