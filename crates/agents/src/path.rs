@@ -60,19 +60,6 @@ impl Agents {
             .collect();
         let assignee = card.card.assignee.clone().unwrap_or_default();
         let number = |name: &str| card.card.more.get(name).and_then(Value::as_i64).unwrap_or(0);
-        let asked = Ahead {
-            bot: studio.channels.speaker.name(),
-            columns: columns.clone(),
-            rows,
-            roles,
-            card: fields,
-            status: card.card.status.clone(),
-            taken: card.card.more.get("taken").and_then(Value::as_str).unwrap_or_default().to_string(),
-            assignee: assignee.clone(),
-            sent: number("rounds"),
-            given: card.card.given as i64,
-            kinds: crate::assign::kinds_of(self, &card.card.more).await,
-        };
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let now = self.now_on(id, &turns, &lines, &assignee).await?;
         let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
@@ -80,6 +67,20 @@ impl Agents {
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        let asked = Ahead {
+            bot: studio.channels.speaker.name(),
+            columns: columns.clone(),
+            rows,
+            roles,
+            card: fields,
+            status: card.card.status.clone(),
+            left: past.last().is_some_and(|stay| stay.column == card.card.status && stay.went == "left"),
+            taken: card.card.more.get("taken").and_then(Value::as_str).unwrap_or_default().to_string(),
+            assignee,
+            sent: number("rounds"),
+            given: card.card.given as i64,
+            kinds: crate::assign::kinds_of(self, &card.card.more).await,
+        };
         // The turns agents took answering what was said on it, each with the stay it was asked in.
         answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({

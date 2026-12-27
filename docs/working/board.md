@@ -765,7 +765,8 @@ the details, column and review unchanged.
   answer and a card left for a person as branches beside it. A column no
   rule moves cards out of waits for a person, who is expected to move it
   to the next column. A loop back is a step of its own and is not
-  followed further. Nothing is guessed from what happened before.
+  followed further. Where this stay already says `went: left`, the review
+  step is `person` and names no reviewer. A later stay starts afresh.
 - What a card says of how it is worked (its review policy and asks, the
   fields of `deciding::path::TRIED`) may be given in the query and is
   tried over it, nothing written: the Stages tab asks again as one of
@@ -782,7 +783,9 @@ the details, column and review unchanged.
   its agent said on the card) and a pulse while it is live; else the
   agents whose queue it waits in and how many of their turns are ahead;
   else whoever it is given to (an agent the factory does not start, or a
-  person) and the last thing they said on it. The path is read again as a
+  person) and the last thing they said on it. Leaving Doing clears the
+  path’s `now.holder` until a new assignment or a return to Doing. The
+  card keeps its assignee for a send-back. The path is read again as a
   turn on the card is queued, begun or ended; between readings the turns
   are the page's fold of `agent.turn.*` (`replying.ts`), the steps are
   followed from `agent.output` by the card its `thread` names, and how
