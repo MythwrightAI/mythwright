@@ -6,7 +6,7 @@ use extensions::retried::Cause;
 use kernel::Cancel;
 use serde_json::json;
 
-use crate::{Agents, Failure, Slot, TurnInfo};
+use crate::{Agents, Failure, Reply, Slot, TurnInfo};
 
 impl Agents {
     pub(crate) fn retry_for(
@@ -49,5 +49,37 @@ impl Agents {
             () = self.inner.journal.clock().sleep(after) => !cancel.is_cancelled(),
             () = cancel.cancelled() => false,
         }
+    }
+}
+
+/// Only the conversation already in hand can be resumed across tries.
+/// Its charge is always relative to the start of the turn. All other
+/// conversations and per-try charges are independent.
+#[derive(Default)]
+pub(crate) struct Usage {
+    resumed: Option<f64>,
+    separate: Option<f64>,
+    input: u64,
+    output: u64,
+}
+
+impl Usage {
+    pub(crate) fn record(&mut self, reply: &Reply, cost: Option<f64>, resumed_total: bool) {
+        self.input = self.input.saturating_add(reply.input_tokens);
+        self.output = self.output.saturating_add(reply.output_tokens);
+        if let Some(cost) = cost {
+            if resumed_total {
+                self.resumed = Some(cost);
+            } else {
+                *self.separate.get_or_insert(0.0) += cost;
+            }
+        }
+    }
+
+    pub(crate) fn apply(self, reply: &mut Reply) {
+        reply.input_tokens = self.input;
+        reply.output_tokens = self.output;
+        reply.cost_total_usd = None;
+        reply.cost_usd = self.separate.into_iter().chain(self.resumed).reduce(|a, b| a + b);
     }
 }

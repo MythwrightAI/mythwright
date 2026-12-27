@@ -591,7 +591,7 @@ impl Agents {
         let extension = self.extension(&slot.adapter)?;
         extension.signin.as_ref()?.limited(&crate::handed::Said {
             error: &failure.message,
-            reply: &failure.reply,
+            reply: &failure.reply.text,
             code: failure.code,
             stderr: &failure.stderr,
             now_ms: self.inner.journal.now_ms(),

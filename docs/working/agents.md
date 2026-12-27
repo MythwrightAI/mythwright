@@ -442,9 +442,14 @@ After a stop between saving the session and writing the turn, reading
 that turn again uses the preceding total. An answered row already holds
 the difference, so `conclude` takes nothing off.
 
-`Failure` carries no cost. Only a later total on the same conversation
-can account for what a failed turn spent. The agents suite plays these
-cases with a stand-in in `costs.rs`.
+`Failure` carries the program's reply. A failure advances the total only
+on the conversation handed to the program. A consult that answered
+without choosing keeps its session and its charge.
+
+The turn adds tokens and separate charges across tries. Repeated totals
+on the resumed conversation count only the increase since the turn began.
+A program stopped before reporting leaves the cost unknown. The agents
+suite plays these cases with a stand-in in `costs.rs`.
 
 ### The helpers a turn started (card 1324)
 
