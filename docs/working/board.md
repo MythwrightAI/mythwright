@@ -767,6 +767,19 @@ the details, column and review unchanged.
   to the next column. A loop back is a step of its own and is not
   followed further. Where this stay already says `went: left`, the review
   step is `person` and names no reviewer. A later stay starts afresh.
+- Why it waits now is a value, `deciding::path::Waits`, given as the
+  path's `waits`; the first step's `says` is `Waits::says` and is written
+  nowhere else, so the two cannot differ. A new reason is a variant there,
+  a word of `Why`, its place in the order (`path/standing.rs`) and a row
+  of the table in `docs/fleet.md`. `deciding/tests/suite/waits.rs` has a
+  case for each word and for each pair that can hold at once.
+- What the rules and the card do not say of it is read by
+  `agents::standing` as the path is asked for: the project's stop
+  (`engine.hold_of`), the cards it is behind and whether the reader may
+  read them, what is to be pressed, and its column's pool. Nothing is
+  kept, so work started again changes the field with no write to a card.
+  `Ahead.stopped` is one agent stopped; the project's stop is
+  `Facts.halted`.
 - What a card says of how it is worked (its review policy and asks, the
   fields of `deciding::path::TRIED`) may be given in the query and is
   tried over it, nothing written: the Stages tab asks again as one of

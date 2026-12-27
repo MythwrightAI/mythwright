@@ -5,16 +5,19 @@
 //! of the card's own review policy and where its worker's questions go is
 //! tried over what the card holds, so that what a change would do is seen
 //! before it is made; nothing is written. Read as it is each time it is
-//! asked, and nothing is kept for it. Each stay says the agents' turns
+//! asked, and nothing is kept for it. Why the card waits now is its
+//! `waits`, a word with who, which and since when, or `null` where it waits
+//! for nothing; what that rests on is read in `standing`. Each stay says the agents' turns
 //! taken there, as the card's cost lays them out. What `GET
 //! /api/board/items/{id}/path`, `mw board path` and a card's Stages tab
 //! say.
 
 use std::collections::BTreeMap;
 
-use deciding::path::{Ahead, ahead, answered, been, tried};
+use deciding::path::{Ahead, Facts, ahead, answered, been, tried, waiting};
 use deciding::spent::{self, Said, Turn};
 use kernel::{Error, Principal, Result};
+use runner::Engine;
 use serde_json::{Map, Value, json};
 
 use crate::Agents;
@@ -27,7 +30,13 @@ const AGENTS: &str = "agents";
 impl Agents {
     /// The path of the card `id` as `by` is shown it, with `over` tried over
     /// what it holds of how it is worked.
-    pub async fn path(&self, id: &str, over: &Map<String, Value>, by: &Principal) -> Result<Value> {
+    pub async fn path(
+        &self,
+        id: &str,
+        over: &Map<String, Value>,
+        engine: &Engine,
+        by: &Principal,
+    ) -> Result<Value> {
         by.require("board:read")?;
         let studio = &self.inner.studio;
         let card = studio.board.get(id).await?;
@@ -64,13 +73,16 @@ impl Agents {
         let turns = self.turns_in(&spent::conversations(id), by).await?;
         let keeps = self.keeps_card(&assignee).await?;
         let current = if keeps == Keeps::Gone { "" } else { &assignee };
+        // A rung of the project's chain looks at a card because it waits, and so ends no wait of its own.
+        let at_work =
+            turns.iter().any(|(thread, turn)| turn.status == "running" && !thread.starts_with("chain:"));
         let now = self.now_on(id, &turns, &lines, current).await?;
         let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
         let plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
         let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
         let mut past = been(&columns, &said, &card.card.status, &assignee, &rounds);
-        let asked = Ahead {
+        let mut asked = Ahead {
             bot: studio.channels.speaker.name(),
             columns: columns.clone(),
             rows,
@@ -84,7 +96,9 @@ impl Agents {
             sent: number("rounds"),
             given: card.card.given as i64,
             kinds: crate::assign::kinds_of(self, &card.card.more).await,
+            facts: Facts::default(),
         };
+        asked.facts = self.facts(&card, &asked, at_work, engine, by).await?;
         // The turns agents took answering what was said on it, each with the stay it was asked in.
         answered(&mut past, &Self::of_card(id, answering));
         Ok(json!({
@@ -95,6 +109,7 @@ impl Agents {
             "past": past,
             "plans":plans,
             "expected": ahead(&asked),
+            "waits": waiting(&asked).map(|waits| waits.value()),
             "tried": over,
             "now": now,
             "times": times,

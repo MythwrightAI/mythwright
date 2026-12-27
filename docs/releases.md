@@ -12,6 +12,11 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- A card's path says why the card waits as a field, `waits`: work stopped,
+  other cards, an empty role, its turn or a person, with who, which and
+  since when. A stopped project is no longer said to lack a worker
+  (*Why a card waits* in [the guide to the fleet](fleet.md)).
+
 ## 0.5.3: toward headless, and processes a person guides
 
 A version of the 0.5 line, and still a preview, with what landed since

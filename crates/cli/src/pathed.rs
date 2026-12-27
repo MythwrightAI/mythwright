@@ -4,7 +4,9 @@
 //! with the whole of what it was sent back, passed or left with where
 //! that is more than a line, and the agents' turns taken there under it
 //! as `board cost` writes a turn; then what is expected from where it is as a tree, each step under the
-//! one it follows with the condition of its edge. A field given of its
+//! one it follows with the condition of its edge, the first saying why the
+//! card waits where it does (`waits` in what the daemon answers, which
+//! that sentence is made from). A field given of its
 //! review policy or where its worker's questions go is tried over the
 //! card, and nothing is changed. Under where it is now, what is being
 //! done there: an agent's turn in hand and the last step it said, the

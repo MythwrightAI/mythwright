@@ -41,5 +41,6 @@ mod told;
 mod triggered;
 mod turn;
 mod unkept;
+mod waits;
 mod worded;
 mod work;
