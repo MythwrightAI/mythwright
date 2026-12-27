@@ -528,6 +528,17 @@ gives nothing in a project not opened.
   and a workspace's own page to its place (`Rows::row_opened`). The leak
   suite (`leaks.rs`) asks every route classified as handing out rows, as a
   member given one project, of another's card and page.
+- **An id in a body or a query** is not seen by that layer, which reads
+  only the path. A route that takes one is to find its row for whoever asks,
+  before it asks anything of the row, writes, or looks at the pages under it:
+  `Collections::record_for(id, by)`, or `row_for` and `rows_for` within one
+  table (`studio::opened`). `Collections::record` asks nobody. A row not
+  opened is answered word for word as an id nobody has. The finder asks the
+  row's place and what its table is kept private under; the scope to read or
+  to change it is asked beside it. Several rows done to at once
+  (`studio::batch`) and a window about a row or of rows named (`around` and
+  `ids`, `studio::window`) are found so; not every route is yet
+  (mythwright-1850). Tests: the studio suite's `byplace.rs`, and `leaks.rs`.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is

@@ -54,6 +54,7 @@ mod left;
 pub mod mockups;
 mod moded;
 pub mod named;
+mod opened;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.

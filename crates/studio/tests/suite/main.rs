@@ -6,6 +6,7 @@ mod arranging;
 mod attaching;
 mod automated;
 mod bounded;
+mod byplace;
 mod cards;
 mod change;
 mod closing;
