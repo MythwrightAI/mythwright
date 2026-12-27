@@ -248,7 +248,8 @@ impl Inbox {
     pub async fn one(&self, by: &Principal, id: &str) -> Result<Line> {
         by.require(crate::inbox::READ)?;
         let (inbox, owner, held, id) = (self.clone(), by.actor(), by.scopes.clone(), id.to_string());
-        self.journal.db().call(move |connection| inbox.lookup(connection, &owner, &held, &id)).await?
+        let direct = by.key.is_none();
+        self.journal.db().call(move |connection| inbox.lookup(connection, &owner, &held, &id, direct)).await?
     }
 
     pub(crate) fn lookup(
@@ -257,12 +258,24 @@ impl Inbox {
         owner: &str,
         held: &[String],
         id: &str,
+        direct: bool,
     ) -> rusqlite::Result<Result<Line>> {
         use crate::inbox::{closed, line_of, no_line, passed_over};
 
         let Some(line) = line_of(connection, owner, id)? else { return Ok(Err(no_line(id))) };
-        let over = passed_over(connection, &self.memory, owner, held, std::slice::from_ref(&line.id))?;
-        Ok(if over.is_empty() { Ok(line) } else { Err(closed(&line)) })
+        let ids = std::slice::from_ref(&line.id);
+        if passed_over(connection, &self.memory, owner, held, ids)?.is_empty() {
+            return Ok(Ok(line));
+        }
+        // A key's past access is unknown. Even a direct session can hold
+        // less than its owner, so check the full account in this same read.
+        if direct {
+            let all = self.held(connection, owner)?;
+            if !passed_over(connection, &self.memory, owner, &all, ids)?.is_empty() {
+                return Ok(Err(closed(&line)));
+            }
+        }
+        Ok(Err(no_line(id)))
     }
 }
 

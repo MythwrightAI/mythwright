@@ -2003,7 +2003,12 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   reading the journals. After replay it publishes only at that same revision.
 - `Inbox::one` checks ownership first. For a record comment, a page
   followed or a non-channel follow, delivery required read access.
-  A loss of access answers `403 inbox_closed`, “What this line is about
+  Only the owner asking directly can learn that access was lost.
+  `Inbox::held` checks their full permissions in the same database call.
+- A key gets `404 not_found` for a hidden line, even if it once read it.
+  A restricted session gets the same answer while the owner retains access.
+  An agent using its own credential asks as the owner of its box.
+- A loss of access answers `403 inbox_closed`, “What this line is about
   is no longer open to you.” `mw inbox changes` prints that sentence.
 - A channel line can be hidden from the beginning. It answers
   `404 not_found` while hidden, as do missing lines and somebody else's

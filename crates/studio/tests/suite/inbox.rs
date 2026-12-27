@@ -144,3 +144,74 @@ async fn the_keepers_older_list_cannot_reopen_a_table() {
     old.publish();
     assert!(rig.studio.channels.changes_of(&nell, &id).await.is_err());
 }
+
+/// The three kinds whose delivery requires read access. Use the same
+/// record for the page line so one declaration closes all three together.
+async fn lines_for_nell() -> (Rig, Principal, [String; 3]) {
+    let (rig, nell, table) = followed().await;
+    let channels = &rig.studio.channels;
+    let row = channels.changes_of(&nell, &table).await.unwrap().pop().unwrap().record;
+    rig.studio.records.comment(&row, "@nell please count", false, &ada(), None).await.unwrap();
+    rig.studio.record_history(&row).await.unwrap();
+    let comment =
+        channels.inbox.list(&nell, true).await.unwrap().into_iter().find(|line| line.place == row).unwrap();
+    channels.choose_notice(&nell, "followed", None, false, Some(true)).await.unwrap();
+    let page = talk::inbox::Tell::followed(&nell.actor(), &row, &row, 1, &ada().actor());
+    let page = channels.inbox.tell(page).await.unwrap().unwrap();
+    (rig, nell, [table, page.id, comment.id])
+}
+
+async fn hidden(rig: &Rig, by: &Principal, ids: &[String]) {
+    let inbox = &rig.studio.channels.inbox;
+    let absent = inbox.one(by, "inb_missing").await.unwrap_err();
+    let mut answers = Vec::new();
+    for id in ids {
+        let mut error = inbox.one(by, id).await.unwrap_err();
+        error.message = error.message.replace(id, "inb_missing");
+        answers.push(error);
+    }
+    assert_eq!(answers, vec![absent; ids.len()]);
+}
+
+#[tokio::test]
+async fn a_narrow_key_cannot_discover_lines_its_owner_can_read() {
+    let (rig, nell, ids) = lines_for_nell().await;
+    for id in &ids {
+        rig.studio.channels.inbox.one(&nell, id).await.unwrap();
+    }
+    let key = Principal { key: Some("cred_narrow".into()), scopes: vec!["inbox:read".into()], ..nell };
+    hidden(&rig, &key, &ids).await;
+}
+
+#[tokio::test]
+async fn a_restricted_session_does_not_mean_the_owner_lost_access() {
+    let (rig, nell, ids) = lines_for_nell().await;
+    let restricted = Principal { scopes: vec!["inbox:read".into()], ..nell };
+    hidden(&rig, &restricted, &ids).await;
+}
+
+#[tokio::test]
+async fn a_narrow_key_cannot_discover_lines_after_the_owner_loses_access() {
+    let (rig, nell, ids) = lines_for_nell().await;
+    declare(&rig, true, false).await;
+    for id in &ids {
+        assert_eq!(rig.studio.channels.inbox.one(&nell, id).await.unwrap_err().kind.name(), "inbox_closed");
+    }
+    let key = Principal { key: Some("cred_narrow".into()), scopes: vec!["inbox:read".into()], ..nell };
+    hidden(&rig, &key, &ids).await;
+}
+
+#[tokio::test]
+async fn a_key_that_read_the_lines_is_told_nothing_when_the_table_closes() {
+    let (rig, nell, ids) = lines_for_nell().await;
+    let key = Principal {
+        key: Some("cred_records".into()),
+        scopes: vec!["inbox:read".into(), "records:read".into()],
+        ..nell
+    };
+    for id in &ids {
+        rig.studio.channels.inbox.one(&key, id).await.unwrap();
+    }
+    declare(&rig, true, false).await;
+    hidden(&rig, &key, &ids).await;
+}

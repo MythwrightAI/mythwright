@@ -219,7 +219,19 @@ steps:
     let told = event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "following").await;
     let id = told.data["line"].as_str().unwrap();
     nell(&["inbox", "changes", id]).await.ok();
+    let made = nell(&["key", "narrow", "--scope", "inbox:read"]).await.ok();
+    let key = made.split_whitespace().find(|word| word.starts_with("key_")).unwrap().to_string();
+    let token = brand::env_var("TOKEN");
+    let narrow = async || {
+        let answer =
+            run_in(&home, &rig.url, &[(token.as_str(), key.clone())], &["inbox", "changes", id]).await;
+        assert_ne!(answer.code, 0);
+        assert!(answer.out.is_empty());
+        assert!(answer.err.contains(&format!("there is no line `{id}` in your inbox")), "{}", answer.err);
+    };
+    narrow().await;
     declare("      reads: private:stock\n").await;
+    narrow().await;
     let closed = nell(&["inbox", "changes", id]).await;
     assert_ne!(closed.code, 0, "{}", closed.out);
     assert!(closed.err.contains("What this line is about is no longer open to you."), "{}", closed.err);

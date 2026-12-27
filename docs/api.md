@@ -172,8 +172,8 @@ Every error is answered with a status and one shape:
 | 400 | `invalid` | what was sent is not what the route takes |
 | 401 | `unauthenticated` | no credential, one that is withdrawn, or a signature that does not match |
 | 403 | `denied` | the credential does not hold what this takes |
-| 403 | `inbox_closed` | you could read what your inbox line was about when it arrived and have since lost access |
-| 404 | `not_found` | there is no such thing, or none the credential may know of |
+| 403 | `inbox_closed` | the inbox owner asks directly and has lost access to the subject |
+| 404 | `not_found` | the item is missing or hidden. A key with `inbox:read` gets `not_found` for a line it cannot read |
 | 404 | `no_such_route` | the daemon has no such route |
 | 409 | `conflict` | it clashes with what is there now |
 | 413 | (a line of text) | more was sent than the route takes |

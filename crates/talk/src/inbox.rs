@@ -769,7 +769,7 @@ impl Inbox {
         held: &[String],
         id: &str,
     ) -> rusqlite::Result<Option<Line>> {
-        Ok(self.lookup(connection, owner, held, id)?.ok())
+        Ok(self.lookup(connection, owner, held, id, false)?.ok())
     }
 
     /// Says that `by` read the line `id` of their own box. One that was
