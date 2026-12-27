@@ -618,6 +618,7 @@ impl Engine {
     /// is, which says when what is asked was read from it.
     pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
+            self.may_apply_in(&request)?;
             self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
             let conductor = self.of(request.project.as_deref()).await?;
@@ -637,6 +638,7 @@ impl Engine {
     pub fn apply_within(&self, request: Apply, instance: &str) -> BoxFut<'_, Result<Applied>> {
         let instance = instance.to_string();
         Box::pin(async move {
+            self.may_apply_in(&request)?;
             let conductor = self.of(request.project.as_deref()).await?;
             // What an instance may run is asked of the conductor that
             // keeps it, which is the one that runs its project.
@@ -667,6 +669,7 @@ impl Engine {
             // What is applied runs with what its applier holds at rest, however they asked (`Principal::for_later`),
             // who may apply it by its name or apply any, and holds what it `requires` (`asked::required`, read first).
             let mut request = request;
+            self.may_apply_in(&request)?;
             request.principal = request.principal.for_later();
             request.principal.require_apply(&request.behaviour)?;
             let (caller, asker) = match caller {
@@ -679,6 +682,7 @@ impl Engine {
             // given another before this has its turn ([`crate::update`]).
             let at = again.unwrap_or_else(crate::update::mark);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
+            self.may_apply_params(&request.principal, &read.params)?;
             crate::asked::required(&read.shape, &request.principal)?;
             let project = request.project.as_deref();
             let key = request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.shape, &read.source));
@@ -690,6 +694,9 @@ impl Engine {
             let making = self.inner.making.lock().await;
             let existing =
                 self.inner.store.live_process_by_key(request.parent.as_deref(), &key, project).await?;
+            if let Some(one) = &existing {
+                self.may_act_on(one, &request.principal)?;
+            }
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
             let there = existing.as_ref().map(|existing| existing.behaviour.as_str());
@@ -899,7 +906,7 @@ impl Engine {
     }
 
     pub async fn recent_runs(&self, limit: usize, project: Option<String>) -> Result<Vec<RunInfo>> {
-        crate::routed::recent_runs(self, limit, project).await
+        crate::routed::recent_runs(self, limit, project, None).await
     }
 
     /// Lines from a step's log after line `after`.

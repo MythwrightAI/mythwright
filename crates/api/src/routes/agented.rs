@@ -314,6 +314,18 @@ async fn extension_remove(
     Ok(Json(json!({ "ok": true })))
 }
 
+async fn visible_slot(
+    app: &App,
+    who: &kernel::Principal,
+    name: &str,
+) -> kernel::Result<Option<agents::Slot>> {
+    let slot = app.agents.find(&kernel::text::slug(name)).await?;
+    if slot.as_ref().is_some_and(|slot| !slot.shown_to(who)) {
+        return Err(Error::not_found(format!("there is no agent called `{name}`")));
+    }
+    Ok(slot)
+}
+
 async fn agent_add(
     State(app): State<App>,
     Auth(who): Auth,
@@ -321,8 +333,8 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
+    let before = visible_slot(&app, &who, &spec.name).await?;
     super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
-    let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let project = spec.project.clone().or_else(|| before.as_ref().and_then(|slot| slot.project.clone()));
     let groups = super::grouped::at_the_door(&app, &body, &spec.name, project.as_deref(), &who).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
@@ -356,7 +368,7 @@ async fn agent_give(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     // What it holds, the project it works in, or both, the first first.
-    let before = app.agents.find(&kernel::text::slug(&name)).await?;
+    let before = visible_slot(&app, &who, &name).await?;
     let project = match body.get("project") {
         None => None,
         Some(Value::Null) => Some(None),
@@ -434,18 +446,12 @@ async fn agent_give(
     // Its grace, asked before anything is changed, as `hears` is.
     if let Some(grace) = &grace {
         who.require("agents:write")?;
-        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
-            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-        }
         agents::external::grace_said(grace)?;
     }
     // Which kinds it hears, asked before anything is changed: a kind that is none, or an agent the factory
     // starts, is refused with nothing given or moved.
     if let Some(hears) = &hears {
         who.require("agents:write")?;
-        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
-            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-        }
         agents::hears::said(hears)?;
         if before.as_ref().is_some_and(|slot| !slot.external()) {
             return Err(Error::conflict(agents::hears::not_external(&kernel::text::slug(&name))).into());
@@ -463,9 +469,6 @@ async fn agent_give(
     }
     if let Some(project) = project {
         // Made or moved into a project by whoever opens it, an agent that is listed to them (decision 0012, §3).
-        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
-            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-        }
         super::fleetheld::may_place(&app, None, &name, project.as_deref(), &who).await?;
         slot = Some(crate::byhand::move_to(&app.engine, &app.agents, &name, project, &who).await?);
     }
@@ -473,15 +476,9 @@ async fn agent_give(
         slot = Some(app.agents.hear(&name, &hears, &who).await?);
     }
     if let Some(role) = role {
-        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
-            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-        }
         slot = Some(app.agents.sits_as(&name, &role, &who).await?);
     }
     if let Some(program) = program {
-        if before.as_ref().is_some_and(|slot| !slot.shown_to(&who)) {
-            return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-        }
         slot = Some(app.agents.works_with(&name, &program, &who).await?);
     }
     if let Some(grace) = grace {
@@ -511,6 +508,7 @@ async fn agent_stop(
     Path(name): Path<String>,
     Query(how): Query<StopQuery>,
 ) -> ApiResult<Json<Value>> {
+    visible_slot(&app, &who, &name).await?;
     who.require("agents:write")?;
     if let Some(project) = &how.within
         && app.agents.slot(&name).await?.project.as_deref() != Some(project.as_str())
@@ -539,6 +537,7 @@ async fn agent_removal(
     Auth(who): Auth,
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    visible_slot(&app, &who, &name).await?;
     Ok(Json(json!(app.agents.remove(&name, &who, &app.engine, true).await?)))
 }
 
@@ -550,6 +549,7 @@ async fn agent_remove(
     Auth(who): Auth,
     Path(name): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    visible_slot(&app, &who, &name).await?;
     Ok(Json(json!(app.agents.remove(&name, &who, &app.engine, false).await?)))
 }
 
@@ -563,6 +563,7 @@ async fn agent_try(
     Path(name): Path<String>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
+    visible_slot(&app, &who, &name).await?;
     let body = body.map(|Json(body)| body).unwrap_or_default();
     Ok(Json(json!(app.agents.try_program_in(&name, text(&body, "channel"), &who).await?)))
 }

@@ -345,7 +345,6 @@ impl Engine {
         How { force, asker, handover, step, held }: How,
     ) -> Result<Applied> {
         let asked = asker == Asker::Person;
-        let by = definition.principal.clone().unwrap_or_else(|| existing.principal.clone());
         let (live, loaded) = (turn.live.clone(), turn.loaded);
         // What it is running now and as whom, read where nobody else is
         // applying over it: the one row holds both.
@@ -357,6 +356,8 @@ impl Engine {
             Some((now, last)) => (now, last),
             None => (existing, None),
         };
+        let by = definition.principal.get_or_insert_with(|| self.holder_now(&existing)).clone();
+        self.may_act_on(&existing, &by)?;
         // Being stopped, it takes nothing and is asked nothing: whoever
         // asks waits until that is over ([`crate::meets`]).
         if let Some(met) = self.meets(&existing, loaded) {
@@ -378,6 +379,7 @@ impl Engine {
                 }
             }
         }
+        self.may_apply_params(&by, &definition.params)?;
         let settled_ok = last.as_ref().is_some_and(|run| run.status == RunStatus::Ok);
         // Its steps are going now. Only said of an instance that was known
         // here, since that is what has a run in hand: one loaded for this
@@ -672,7 +674,7 @@ impl Engine {
             revision: row.revision.clone(),
             source: row.source.clone(),
             params: row.params.clone(),
-            principal: Some(row.principal.clone()),
+            principal: None, // Restore as the holder read under the apply lock in reapply.
             heard: row.heard.clone(),
             state: None,
             before: None,

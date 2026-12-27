@@ -99,3 +99,70 @@ async fn a_process_whose_applier_is_taken_off_its_project_acts_there_as_one_who_
     rig.event("step.failed", |event| event.seq > 0).await;
     assert_eq!(rig.count_of("instance.unopened").await, 1);
 }
+
+/// The old setup read the maker before the project existed. Reproduce that
+/// saved reach while the node is down, leaving today's memberships intact.
+#[tokio::test]
+async fn recorded_holder_takes_a_card_after_upgrade() {
+    let (mut rig, _) = crate::fleets::rig().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(&grace), None).await;
+    let actor = me["actor"].as_str().unwrap().strip_prefix("user:").unwrap();
+    let (status, made) = rig
+        .call(Method::POST, "/api/projects", Some(&grace), Some(json!({"name":"Shop","set_up":["board"]})))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert!(made["set_up"]["board"].is_string(), "{made}");
+    let dir = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    for args in [
+        &["init", "--quiet", "."][..],
+        &["config", "user.name", "Grace"],
+        &["config", "user.email", "grace@example.com"],
+        &["add", "-A"],
+        &["commit", "--quiet", "--allow-empty", "-m", "first"],
+    ] {
+        crate::lanes::git(&dir, args);
+    }
+    // Starting the fleet requires shell. Grace keeps exactly the scopes of a member.
+    crate::fleets::fleet(&rig, json!({})).await;
+    let files: Vec<_> =
+        rig.node().app.journal.every().iter().map(|j| j.db().file().unwrap().to_owned()).collect();
+    rig.stop().await;
+    let old = serde_json::to_string(&kernel::Opens::project("a")).unwrap();
+    let mut planted = Vec::new();
+    for file in files {
+        let db = rusqlite::Connection::open(file).unwrap();
+        if !db
+            .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='instances')", [], |r| {
+                r.get::<_, bool>(0)
+            })
+            .unwrap()
+        {
+            continue;
+        }
+        let mut stmt = db
+            .prepare(
+                "UPDATE instances SET principal=json_set(principal,'$.opens',json(?1))
+            WHERE project='shop' AND json_extract(principal,'$.kind')='user' RETURNING behaviour,principal",
+            )
+            .unwrap();
+        for row in
+            stmt.query_map([old.as_str()], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).unwrap()
+        {
+            let (name, text) = row.unwrap();
+            let holder: kernel::Principal = serde_json::from_str(&text).unwrap();
+            assert!(holder.opens("a") && !holder.opens("shop"));
+            if kernel::text::unversioned(&name) == "std/board" {
+                assert_eq!(holder.id, actor);
+            }
+            planted.push(name);
+        }
+    }
+    for expected in ["std/board", "std/fleet"] {
+        assert!(planted.iter().any(|name| kernel::text::unversioned(name) == expected), "{planted:?}");
+    }
+    rig.start().await;
+    let id = crate::fleets::detailed(&rig, "Add a cart").await;
+    crate::lanes::move_card(&rig, &id, "ready", None).await;
+    crate::lanes::moved(&rig, &id, "doing", 0).await;
+}

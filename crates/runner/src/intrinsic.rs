@@ -155,11 +155,17 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         true => stopped_since(cx, call.step, &name).await?,
                         false => None,
                     };
+                    if let Some(stopped) = &stopped {
+                        cx.engine.may_act_on(stopped, &cx.principal)?;
+                    }
                     if let Some(stopped) = stopped.filter(|stopped| !left(stopped)) {
                         return Ok(Done::Out(json!({ "instance": stopped.id, "stopped": true })));
                     }
                     let alive =
                         cx.engine.inner.store.live_process_by_key(Some(&cx.live.id), &name, None).await?;
+                    if let Some(child) = &alive {
+                        cx.engine.may_act_on(child, &cx.principal)?;
+                    }
                     match alive {
                         Some(child) if left(&child) => {
                             return Ok(Done::Out(
@@ -174,7 +180,10 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                         }
                         // Named by its id: left be as one found by name is.
                         None => match cx.engine.inner.store.process(&name).await? {
-                            Some(found) if left(&found) => {
+                            Some(found)
+                                if cx.engine.opens_for(&cx.principal, found.project.as_deref())
+                                    && left(&found) =>
+                            {
                                 return Ok(Done::Out(
                                     json!({ "instance": found.id, "stopped": false, "left": true }),
                                 ));
@@ -205,7 +214,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
                     drop(ahead);
                 });
             } else {
-                cx.engine.stop(&id).await?;
+                cx.engine.stop_by(&id, &cx.principal).await?;
             }
             Ok(Done::Out(json!({ "instance": id, "stopped": true })))
         }

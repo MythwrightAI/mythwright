@@ -49,7 +49,7 @@ pub async fn named(
             return Ok(named);
         }
         for one in app.studio.projects.list().await? {
-            if within(Some(&one.id)) {
+            if who.opens(&one.id) && within(Some(&one.id)) {
                 let link = json!({ "id": one.id });
                 named.push(Named {
                     reference: format!("project:{}", one.id),
@@ -114,6 +114,9 @@ pub async fn named(
             return Ok(named);
         }
         for slot in app.agents.slots().await? {
+            if !slot.shown_to(who) {
+                continue;
+            }
             let actor = format!("agent:{}", slot.name);
             let link = json!({ "actor": actor, "name": slot.name });
             named.push(Named {
@@ -130,7 +133,7 @@ pub async fn named(
     };
     let runs = async {
         match asks("run") && who.can("blueprints:read") {
-            true => runs(app, project, text).await,
+            true => runs(app, who, project, text).await,
             false => Ok(Vec::new()),
         }
     };
@@ -149,10 +152,10 @@ fn handle(name: &str) -> String {
 /// Behaviours applied (each by its behaviour and the name it was applied
 /// under), and runs: by their id, among the most recent and the one it
 /// whole names. Only what each is called is read of them (card 1344).
-async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
+async fn runs(app: Reading<'_>, who: &Principal, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
     let mut named = Vec::new();
     let mut called: HashMap<String, String> = HashMap::new();
-    for one in app.engine.called(project.map(str::to_string), 500).await? {
+    for one in app.engine.called(project.map(str::to_string), 500, who).await? {
         // A behaviour's instance is named with its version, which says
         // nothing to whoever searches: it is found by its name.
         let name = kernel::text::unversioned(&one.behaviour);
@@ -178,14 +181,20 @@ async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec
     if !kernel::sought::words(text).iter().all(|word| begins_a_run(word)) {
         return Ok(named);
     }
-    let mut runs = app.engine.runs_called(project.map(str::to_string), 200).await?;
+    let mut runs = app.engine.runs_called(project.map(str::to_string), 200, who).await?;
     // One named whole, by its id, which may be older than those.
     let whole = text.trim();
     let an_id = whole
         .strip_prefix("run_")
         .is_some_and(|rest| rest.len() == 16 && rest.chars().all(char::is_alphanumeric));
     if an_id && !runs.iter().any(|run| run.id == whole) {
-        let older = app.engine.run(whole).await.ok();
+        let older = app.engine.run_for(whole, who).await.ok();
+        if let Some(project) = project
+            && let Some(run) = &older
+            && app.engine.process_for(&run.instance, who).await?.project.as_deref() != Some(project)
+        {
+            return Ok(named);
+        }
         runs.extend(older.map(|run| RunCalled { id: run.id, instance: run.instance, started: run.started }));
     }
     for run in runs {

@@ -12,6 +12,8 @@ use crate::told::{held_to, lines_of};
 /// What reads a run, or a step's log, from the runner.
 const READS_A_RUN: &[&str] = &[
     "engine.run(",
+    "engine.run_for(",
+    ".recent_runs_for(",
     "engine.runs(",
     ".recent_runs(",
     ".wait_run(",
@@ -56,13 +58,25 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/work.rs",
+        "let run = app.engine.run_for(&id, &who).await?;",
+        1,
+        "the run handed through handed::run after checking the process and read scope",
+    ),
+    (
+        "crates/api/src/routes/work.rs",
+        "(None, 0) => app.engine.recent_runs_for(limit, &who).await?,",
+        1,
+        "the reader's recent runs handed through handed::runs below",
+    ),
+    (
+        "crates/api/src/routes/work.rs",
         "(Some(process), _) => app.engine.runs(&process, limit).await?,",
         1,
         "the runs of one instance, handed over by `handed::runs` in the line that answers",
     ),
     (
         "crates/api/src/routes/work.rs",
-        "(None, 0 | 1) => app.engine.recent_runs(limit, named.pop()).await?,",
+        "(None, 1) => app.engine.recent_runs(limit, named.pop()).await?,",
         1,
         "the runs there are, or one project's, handed over by `handed::runs` in the line that answers",
     ),
@@ -75,7 +89,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/work.rs",
-        "let of = app.engine.run(&run).await.ok();",
+        "let of = match app.engine.run_for(&run, &who).await {",
         1,
         "read to ask whether its step's log may be read (`tells_of`), and whether its log was let go of after \
          so many days (when it ended), and handed to nobody",

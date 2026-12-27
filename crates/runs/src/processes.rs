@@ -30,6 +30,8 @@ pub struct ProcessFilter {
     /// Only those of no project: what the factory keeps for itself, in its own journal alone. With `project` too,
     /// nothing.
     pub nobodys: bool,
+    /// Restrict before the limit, including instances that have no project.
+    pub opened: Option<std::collections::BTreeSet<String>>,
     pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,

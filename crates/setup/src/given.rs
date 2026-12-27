@@ -338,6 +338,10 @@ pub fn fleet_up(engine: &Engine, studio: &Studio) -> agents::FleetUp {
 /// Refuse before installing a fleet. Its declarations check again so a
 /// table supplied between this check and the first run cannot slip in.
 pub async fn may_start(studio: &Studio, project: &str, who: &Principal) -> kernel::Result<()> {
+    // The team can be named separately in the fleet's parameters.
+    if !who.opens(project) {
+        return Err(kernel::Error::not_found(format!("there is no project `{project}`")));
+    }
     who.require("agents:write")?;
     for name in ["agents", "stages", "segments", "actions"] {
         if let Some(table) = studio.collections.find(project, name).await? {

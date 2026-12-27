@@ -362,11 +362,12 @@ pub(crate) use kernel::body::{required, text};
 async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
     // Whether this caller is signed in, so a client can show the sign-in
     // form straight away instead of asking who it is and being refused.
-    let signed_in = crate::state::who(&parts, &app).await.is_ok();
+    let who = crate::state::who(&parts, &app).await.ok();
+    let signed_in = who.is_some();
     // Where the journals are as this is answered, read before anything else of it: a page that follows the events from
     // here (`/api/events?since=`) misses nothing said after what it reads next, so its first connection need not read
     // again what it has just read (card 1320).
-    let at = if signed_in { json!(journal::cursor::at(&app.journal.now())) } else { Value::Null };
+    let at = who.as_ref().map(|who| journal::cursor::for_reader(&app.journal, &app.journal.now(), who));
     // The newest release whose notes came with the program, so that a page says there is something new without reading
     // every release's notes (`/api/releases`) until they are opened (card 1320).
     let latest_release = match pages::releases::releases(pages::releases::NOTES).into_iter().next() {
@@ -431,7 +432,7 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         "draining": app.drain.said(),
         // While it takes up what it was doing as it starts, how far it has
         // come (`crate::resuming`): nothing once it has.
-        "taking_up": app.resuming.said(&app.engine),
+        "taking_up": who.as_ref().filter(|p|p.opens.every()).map(|_|app.resuming.said(&app.engine)),
         // Where the start's time went, phase by phase (`served::started`).
         "started": app.resuming.started(),
         // Which of what is not yet whole this factory turned on (Settings, Experiments).
@@ -647,20 +648,25 @@ async fn events(
     // is told first that it is to read again what it shows of those
     // (`behind`). Followed from now, nothing is missed.
     let missed = from.is_some()
-        && app
-            .journal
-            .every()
-            .iter()
-            .any(|journal| journal.passed_after(app.journal.place_in(&since, journal)));
+        && app.journal.every().iter().any(|journal| {
+            journal::cursor::visible(&app.journal, journal.name(), &who)
+                && journal.passed_after(app.journal.place_in(&since, journal))
+        });
     // And followed from now, it says where now is before anything else, so
     // that a browser that goes on after the connection broke goes on from
     // there whether or not it has been handed anything kept since: a frame
     // with a place and nothing in it, which a browser keeps and hands
     // back, and dispatches to nobody.
-    let first = match (missed, from.is_some()) {
-        (true, _) => Some(behind(true)),
-        (false, false) => Some(SseEvent::default().id(journal::cursor::at(&since))),
-        (false, true) => None,
+    let first = if journal::cursor::needs_refresh(&app.journal, &since, &who) && from.is_some() {
+        Some(behind_all(true).id(journal::cursor::for_reader(&app.journal, follow.places(), &who)))
+    } else {
+        match (missed, from.is_some()) {
+            (true, _) => Some(behind(true)),
+            (false, false) => {
+                Some(SseEvent::default().id(journal::cursor::for_reader(&app.journal, &since, &who)))
+            }
+            (false, true) => None,
+        }
     };
     // Whether anything has been handed on yet: a `behind` said before anything is of what came before the stream began.
     let held = (follow, app, who, bearing, withdrawn, first, false);
@@ -685,7 +691,7 @@ async fn events(
                         }
                         continue;
                     }
-                    event = follow.next_or_why() => match event.ok()? {
+                    event = follow.next_for(&who) => match event.ok()? {
                         Ok(event) => event,
                         // Fell behind what is said as it is said: what was
                         // passed on meanwhile is gone, and whoever follows
@@ -708,7 +714,7 @@ async fn events(
                 // Only stored events move the client's position; a passing log
                 // line must not make it think it has seen everything up to zero.
                 if event.is_durable() {
-                    frame = frame.id(journal::cursor::at(&follow.after(&event)));
+                    frame = frame.id(journal::cursor::for_reader(&app.journal, &follow.after(&event), &who));
                 }
                 return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None, true)));
             }
@@ -805,19 +811,57 @@ async fn recent_events(
         newest_first: true,
         ..Default::default()
     };
-    // Of every journal, in the order of when each thing was said.
-    let events = app.journal.read_within(&after.unwrap_or_default(), &now, asked).await?;
-    let more = events.len() >= most;
-    // Only what this caller may read, as on the stream.
-    let events: Vec<_> = events.into_iter().filter(|event| app.may_hear(&who, event)).collect();
-    // `last_seq` is the highest number an event has, as it always was;
-    // `cursor` is the place to go on from, which is what to keep.
-    let last_seq = app.journal.highest();
+    let after = after.unwrap_or_default();
+    let behind = journal::cursor::needs_refresh(&app.journal, &after, &who);
+    let mut events = Vec::new();
+    let mut last_seq = 0;
+    // Unknown and unopened sources both have an empty history.
+    let mut readable = true;
+    if let Some(id) = asked.process.as_deref().filter(|s| !s.is_empty()) {
+        readable = app.engine.process_for(id, &who).await.is_ok();
+    }
+    if let Some(id) = asked.run.as_deref().filter(|s| !s.is_empty()) {
+        readable &= app.engine.run_for(id, &who).await.is_ok();
+    }
+    for one in app.journal.every() {
+        if !journal::cursor::visible(&app.journal, one.name(), &who) {
+            continue;
+        }
+        let end = app.journal.place_in(&now, &one);
+        last_seq = last_seq.max(end);
+        if !readable {
+            continue;
+        }
+        let start = app.journal.place_in(&after, &one);
+        let mut before = end.saturating_add(1);
+        let mut remaining = most + 1;
+        // Even the factory journal can hold events of several projects.
+        while remaining > 0 && before > start.saturating_add(1) {
+            let limit = (most + 1).max(64);
+            let page = one.read(EventQuery { after: start, before, limit, ..asked.clone() }).await?;
+            let done = page.len() < limit;
+            let Some(last) = page.last() else { break };
+            before = last.seq;
+            for event in page.into_iter().filter(|event| app.may_hear(&who, event)).take(remaining) {
+                events.push(event);
+                remaining -= 1;
+            }
+            if done {
+                break;
+            }
+        }
+        events.sort_by_key(|event| std::cmp::Reverse((event.ts, event.seq)));
+        events.truncate(most + 1);
+    }
+    let more = events.len() > most;
+    events.truncate(most);
+
     Ok(Json(json!({
         "events": events,
         "last_seq": last_seq,
-        "cursor": journal::cursor::at(&now),
+        "cursor": journal::cursor::for_reader(&app.journal, &now, &who),
         "most": most,
         "more": more,
+        "behind":behind,
     })))
 }

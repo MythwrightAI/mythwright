@@ -212,6 +212,12 @@ fn registry(shared: &Arc<Shared>) -> Registry {
     let mut registry = Registry::new();
     action(
         &mut registry,
+        ActionSpec::new("test.reach", "Read current project access.").idempotent(),
+        shared,
+        |cx, _, _| async move { Ok(json!({"a":cx.principal().opens("a"),"b":cx.principal().opens("b")})) },
+    );
+    action(
+        &mut registry,
         ActionSpec::new("test.echo", "Return what it was given.").open().idempotent(),
         shared,
         |_, args, _| async move { Ok(Value::Object(args)) },
