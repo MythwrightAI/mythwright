@@ -345,3 +345,21 @@ async fn an_ask_is_taken_back_by_a_key_of_its_askers_that_may_be_shown_it_and_on
     let (status, withdrawn) = rig.call(Method::POST, &withdraw, Some(&asks_it), None).await;
     assert_eq!((status, &withdrawn["status"]), (StatusCode::OK, &json!("withdrawn")), "{withdrawn}");
 }
+
+#[tokio::test]
+async fn a_bad_fleet_folder_is_refused_when_asked() {
+    let (rig, _at) = fleet_rig().await;
+    shop(&rig, json!({})).await;
+    let worker = token_of(&rig, "shop-worker-1");
+    let reviewer = row(&rig, "agents", "reviewer").await;
+    let path = format!("/api/records/{reviewer}");
+    let before = rig.read(&path).await["data"].clone();
+    for field in ["reads", "changes"] {
+        let request = json!({"record": reviewer, "set": {field: ["tools"]}, "why": "tools"});
+        let (status, refused) = asking(&rig, &worker, request).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+        assert!(said(&refused).contains(field) && said(&refused).contains("`tools`"), "{refused}");
+
+        assert_eq!(rig.read(&path).await["data"], before);
+    }
+}

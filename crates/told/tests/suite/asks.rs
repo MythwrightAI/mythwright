@@ -241,3 +241,49 @@ async fn nothing_is_made_as_an_asker_that_cannot_act_and_one_taken_away_has_its_
     let (_, kept) = rig.studio.collections.record(&row).await.unwrap();
     assert_eq!(kept.data["permission"], json!("edit"));
 }
+
+#[tokio::test]
+async fn an_old_ask_cannot_give_a_fleet_row_a_bad_folder_on_approval() {
+    let rig = Rig::new().await;
+    workers(&rig).await;
+    let fields = json!({
+        "title": {"type":"text"},
+        "reads": {"type":"list", "takes":"shell"},
+        "changes": {"type":"list", "takes":"shell"},
+    });
+    let team = Spec::read(&fields, &Value::Null, None).unwrap().taking(Some("agents:write")).unwrap();
+    rig.studio.collections.ensure("shop", "agents", team, None, &rig.ada).await.unwrap();
+    let records = &rig.studio.records;
+    let row = records.add("shop", "agents", data(json!({"title":"reviewer"})), &rig.ada, None).await.unwrap();
+    let mut accepted = Vec::new();
+    for field in ["reads", "changes"] {
+        let ask = asked(&rig, &helper(), &row.id, json!({field:["~/tools"]}), json!({})).await;
+        // Leave a waiting ask as a daemon from before the check could have kept it.
+        let id = ask.id.clone();
+        let changed = rig
+            .journal
+            .records_of(Some("shop"))
+            .db()
+            .call(move |connection| {
+                connection.execute(
+                    "UPDATE asked SET cells = json_set(cells, '$[0].after', json_array('tools')) WHERE id = ?1",
+                    [id],
+                )
+            })
+            .await
+            .unwrap();
+        assert_eq!(changed, 1);
+        match asks(&rig).decide(&rig.ada, &ask.id, true, "").await {
+            Ok(_) => accepted.push(field),
+            Err(error) => {
+                assert_eq!(error.kind, ErrorKind::Invalid, "{error}");
+                for word in [field, "`tools`", "/opt/tools", "~/.cargo"] {
+                    assert!(error.message.contains(word), "{error}");
+                }
+            }
+        }
+    }
+    assert!(accepted.is_empty(), "{accepted:?}");
+    assert_eq!(records.get(&row.id, &rig.ada).await.unwrap().data, row.data);
+    assert!(rig.events("record.ask.approved").await.is_empty());
+}
