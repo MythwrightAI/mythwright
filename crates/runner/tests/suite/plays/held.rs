@@ -317,3 +317,102 @@ async fn work_is_back_on_only_once_its_behaviour_has_finished_going_on() {
     assert_eq!(rig.shared.count("once"), 1);
     started_once(&rig).await;
 }
+
+async fn failed_start(refuse_write: bool) -> (Rig, runner::Applied, String) {
+    let rig = rig().await;
+    rig.engine.resume().await.unwrap();
+    let slow = rig.engine.apply(of_it(&rig, "behaviour:test/held-around@1")).await.unwrap();
+    rig.reached("slow").await;
+    rig.engine.hold(HELD, hold(Stands::Holding)).await.unwrap();
+    until(&rig, Some(Stands::Held)).await;
+    // Hide the instances only for the conductor's first attempt to read them.
+    let own = rig.journal.of_project(HELD).unwrap();
+    own.db().call(|db| db.execute_batch("CREATE TEMP TABLE instances (id TEXT)")).await.unwrap();
+    if refuse_write {
+        own.db()
+            .call(|db| {
+                db.execute_batch(
+                    "CREATE TEMP TRIGGER full BEFORE INSERT ON events
+                     WHEN NEW.topic = 'project.start_failed' BEGIN SELECT RAISE(ABORT, 'full'); END;",
+                )
+            })
+            .await
+            .unwrap();
+    }
+    let error = rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap_err();
+    own.db().call(|db| db.execute_batch("DROP TABLE temp.instances")).await.unwrap();
+    assert!(error.message.contains("no such column"), "{error}");
+    (rig, slow, error.message)
+}
+
+#[tokio::test]
+async fn a_failed_start_restores_the_hold_and_tells_who_pressed_why() {
+    if !several() {
+        return;
+    }
+    let (rig, _, why) = failed_start(false).await;
+    assert_eq!(rig.engine.hold_of(HELD), Some(hold(Stands::Held)));
+    let events = rig.events("project.start_failed,project.back_on").await;
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].topic, "project.start_failed");
+    assert_eq!(events[0].data["error"], why);
+    assert!(why.contains("press Start again"));
+    assert_eq!(events[0].source.actor.as_deref(), Some("user:ben"));
+    assert_eq!(events[0].data["by_name"], "Ben");
+}
+
+#[tokio::test]
+async fn a_failed_start_can_be_retried_and_takes_up_what_was_held_once() {
+    if !several() {
+        return;
+    }
+    let (rig, slow, _) = failed_start(false).await;
+    assert_eq!(rig.shared.count("taken-again"), 0);
+    rig.open("slow");
+    assert!(rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap());
+    until(&rig, None).await;
+    assert_eq!(rig.finished(&slow).await.status, RunStatus::Ok);
+    assert_eq!(rig.shared.count("around-after"), 1);
+    assert_eq!(rig.shared.count("taken-again"), 1);
+    assert_eq!(rig.engine.how_far().up, 2);
+    assert_eq!(
+        rig.topics("project.going_on,project.start_failed,project.back_on").await,
+        ["project.going_on", "project.start_failed", "project.going_on", "project.back_on"]
+    );
+    let own = rig.journal.of_project(HELD).unwrap();
+    let spans = own.kv_get("project", "held_spans").await.unwrap().unwrap();
+    assert_eq!(spans.as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_failed_start_leaves_stop_free_to_answer() {
+    if !several() {
+        return;
+    }
+    let (rig, _, _) = failed_start(false).await;
+    let stop = rig.engine.hold(HELD, hold(Stands::Holding));
+    assert!(!rig.soon("Stop to answer", stop).await.unwrap());
+}
+
+#[tokio::test]
+async fn a_failed_start_stays_stopped_over_a_restart() {
+    if !several() {
+        return;
+    }
+    let (mut rig, _, _) = failed_start(false).await;
+    rig.restart().await;
+    rig.engine.finish_holds().await;
+    assert_eq!(rig.engine.hold_of(HELD), Some(hold(Stands::Held)));
+    assert!(rig.events("project.back_on").await.is_empty());
+}
+
+#[tokio::test]
+async fn a_failed_start_can_be_retried_even_if_the_hold_could_not_be_written_back() {
+    if !several() {
+        return;
+    }
+    let (rig, _, _) = failed_start(true).await;
+    assert!(rig.events("project.start_failed").await.is_empty());
+    assert!(rig.engine.start_again(HELD, ("user:ben", "Ben")).await.unwrap());
+    until(&rig, None).await;
+}

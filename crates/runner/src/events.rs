@@ -223,9 +223,11 @@ pub fn events() -> Vec<EventSpec> {
         .field("until", Int, "when it is back on by itself, in milliseconds since 1970"),
         pressed("project.quiet_over", "The work of a project that was turned down is back on.")
             .field("pressed", Bool, "whether somebody had it back on, rather than its time coming"),
-        pressed("project.going_on", "A project's work is starting again. When the start finishes, `project.back_on` follows.")
+        pressed("project.going_on", "A project's work is starting again. `project.back_on` or `project.start_failed` follows.")
             .field("held_ms", Int, "how long it was stopped")
             .field("cut", Bool, "whether it had come to being stopped, rather than being started while it was being stopped"),
+        pressed("project.start_failed", "A project's work could not start and remains stopped.")
+            .field("error", String, "why the start failed and what to do next"),
         pressed(
             "project.back_on",
             "A project's work has started again. Its state is `on`, or `quiet` if it is still turned down.",
