@@ -57,3 +57,18 @@ async fn a_theme_is_made_changed_worn_offered_and_removed_and_the_appearance_set
     let usual = rig.run(&["appearance", "usual"]).await.ok();
     assert!(usual.contains("colour: automatic") && !usual.contains("larger"), "{usual}");
 }
+
+#[tokio::test]
+async fn appearance_shows_changes_and_resets_channel_history() {
+    let rig = Rig::signed_in().await;
+    let usual = rig.run(&["appearance"]).await.ok();
+    assert!(usual.contains("first: 25") && usual.contains("most: 200"), "{usual}");
+    rig.run(&["appearance", "set", "first=12", "step=220", "ratio=1.5", "most=250"]).await.ok();
+    let kept = rig.run(&["appearance", "set", "colour=dark"]).await.ok();
+    for line in ["first: 12", "step: 220", "ratio: 1.5", "most: 250"] {
+        assert!(kept.contains(line), "{kept}");
+    }
+    let refused = rig.run(&["appearance", "set", "most=219"]).await;
+    assert!(refused.code != 0 && refused.err.contains("`step`"), "{}", refused.err);
+    assert!(rig.run(&["appearance", "usual"]).await.ok().contains("step: 25"));
+}

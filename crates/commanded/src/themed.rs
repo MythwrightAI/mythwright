@@ -149,20 +149,41 @@ pub async fn appearance(client: &Client, args: &Args) -> Result<(), String> {
                     "say what changes, as `text=larger colour=dark` (`{cli} help appearance`)"
                 ));
             }
-            let kept = client.get("/api/appearance").await?;
-            let mut setting: Map<String, Value> = kept["appearance"].as_object().cloned().unwrap_or_default();
+            let mut setting = Map::new();
+            let mut back = Map::new();
             for word in words {
                 let Some((name, value)) = word.split_once('=') else {
                     return Err(format!("`{word}` should be `setting=word`, as in `text=larger`"));
                 };
-                setting.insert(name.trim().to_string(), json!(value.trim()));
+                let (name, value) = (name.trim(), value.trim());
+                if matches!(name, "first" | "step" | "ratio" | "most") {
+                    let number = value
+                        .parse::<serde_json::Number>()
+                        .map_err(|_| format!("`{name}` needs a number."))?;
+                    back.insert(name.to_string(), Value::Number(number));
+                } else {
+                    setting.insert(name.to_string(), json!(value));
+                }
+            }
+            if !setting.is_empty() {
+                let kept = client.get("/api/appearance").await?;
+                if let Some(previous) = kept["appearance"].as_object() {
+                    for (name, value) in previous {
+                        setting.entry(name).or_insert_with(|| value.clone());
+                    }
+                }
+            }
+            if !back.is_empty() {
+                setting.insert("back".into(), Value::Object(back));
             }
             let now = client.call(Method::PUT, "/api/appearance", Some(Value::Object(setting))).await?;
             show(client, &now, || said(&now));
             Ok(())
         }
         Some("usual") => {
-            let now = client.call(Method::PUT, "/api/appearance", Some(json!({}))).await?;
+            let now = client
+                .call(Method::PUT, "/api/appearance", Some(json!({"text": null, "back": null})))
+                .await?;
             show(client, &now, || said(&now));
             Ok(())
         }
@@ -175,7 +196,7 @@ pub async fn appearance(client: &Client, args: &Args) -> Result<(), String> {
 
 /// What is kept, a setting a line.
 fn said(kept: &Value) -> String {
-    match kept["appearance"].as_object() {
+    let mut lines = match kept["appearance"].as_object() {
         None => "you keep no appearance of your own: everything is as usual".to_string(),
         Some(setting) => setting
             .iter()
@@ -183,5 +204,11 @@ fn said(kept: &Value) -> String {
             .map(|(name, word)| format!("{name}: {}", word.as_str().unwrap_or_default()))
             .collect::<Vec<_>>()
             .join("\n"),
+    };
+    if let Some(back) = kept["back"].as_object() {
+        for name in ["first", "step", "ratio", "most"] {
+            lines.push_str(&format!("\n{name}: {}", back[name]));
+        }
     }
+    lines
 }

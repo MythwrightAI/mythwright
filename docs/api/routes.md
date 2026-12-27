@@ -770,8 +770,8 @@ Each of these is the person's own, and follows them to any browser.
 | `PUT /api/themes/chosen` | person, `themes:write` | Chooses a theme: `theme`, or `null` for the usual one. |
 | `POST /api/themes/{id}/offer` | person, `themes:write`, `admin` | Offers one of one's themes to everybody. |
 | `DELETE /api/themes/{id}/offer` | `themes:write`, `admin` | Withdraws a theme offered, whoever offered it. |
-| `GET /api/appearance` | person, `themes:read` | How what one reads looks. |
-| `PUT /api/appearance` | person, `themes:write` | Sets that: `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links`. |
+| `GET /api/appearance` | person, `themes:read` | The reader's appearance and channel history settings. |
+| `PUT /api/appearance` | person, `themes:write` | Sets `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows`, `writing`, `links`, `attaching` together. Updates `back` separately. |
 | `GET /api/keymap` | person, `themes:read` | The keys one bound to the client's commands oneself. |
 | `PUT /api/keymap` | person, `themes:write` | Sets that whole: a list of sections, each a `context` and its `bindings` of keys to a command id, or to `null`. |
 | `PUT /api/keymap/vim` | person, `themes:write` | Turns Vim mode in the client on or off: `vim`, true or false; the keymap stays as it was. |
@@ -790,6 +790,14 @@ Each of these is the person's own, and follows them to any browser.
 | `POST /api/client/frames` | `emit:frames.measured` | What a page measured of its frames in the minute just gone (`pointer_frames`, `rest_p95`, `renders` and the like, and `engine`, `window`, `cause`), said as `frames.measured`. |
 | `GET /api/client/frames/kept` | `records:read` | Whether what pages measure is kept as rows of the application project's table Client frames, and where. |
 | `PUT /api/client/frames/kept` | `blueprints:run`, `records:write` | Keeps what pages measure as rows of Client frames (`on: true`), or stops (`on: false`): the pipeline set from its contract, or switched. |
+
+The `/api/appearance` response and private `appearance.kept` event carry `back` beside `appearance`.
+Its defaults are `{"first":25,"step":25,"ratio":2,"most":200}`.
+Counts are whole numbers from 1 to 500, with `most` at least `step`.
+The multiplier `ratio` accepts decimals from 1 to 10.
+
+Send `{"back":{"ratio":1.5}}` alone to change only the multiplier, or
+`{"back":null}` to restore all four defaults. Omit `back` to keep it unchanged.
 
 ## Grants
 
