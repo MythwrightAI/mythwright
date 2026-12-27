@@ -9,6 +9,14 @@
 /// or which piece of this work is to close it.
 pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/agents/src/paired.rs",
+        "studio::Channels::daemon(\"check the exact open channel of a local place\")",
+        1,
+        "whether the channel a local agent's key is for is still there, open and of its project, asked each time the \
+         key is used: a kept one ends the key in the words every other ended key gets, and nothing of the channel is \
+         handed on",
+    ),
+    (
         "crates/api/src/handed.rs",
         "let own = studio::Channels::daemon(",
         1,
