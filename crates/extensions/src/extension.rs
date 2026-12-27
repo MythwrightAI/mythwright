@@ -767,7 +767,7 @@ impl Adapter for Packaged {
                 }
             }
             let ended = running.ended().await.map_err(|message| reading.failed(message))?;
-            if ended.well() && reading.failure.is_none() && reading.finished {
+            if reading.failure.is_none() && reading.finished {
                 running.done();
                 return Ok(reading.reply);
             }
@@ -782,11 +782,7 @@ impl Adapter for Packaged {
                 // way out is the best explanation there is.
                 let tail = adapter::tail(&stderr);
                 let detail = if tail.is_empty() { String::new() } else { format!(": {tail}") };
-                if reading.finished {
-                    format!("`{program}` failed ({status}){detail}")
-                } else {
-                    format!("`{program}` ended ({status}) without a result{detail}")
-                }
+                format!("`{program}` ended ({status}) without a result{detail}")
             });
             Err(Failure { code, stderr, ..reading.failed(message) })
         })

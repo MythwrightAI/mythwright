@@ -396,7 +396,7 @@ async fn a_second_answer_keeps_the_hand_back_and_its_choice() {
     assert_eq!(said[0].body, turn.reply);
 }
 
-async fn failed_worker(answer: bool, exit: bool) {
+async fn worker_turn(answer: bool, exit: bool) {
     let rig = Rig::new().await;
     let mut args = vec!["swallow".to_string()];
     if answer {
@@ -414,9 +414,18 @@ async fn failed_worker(answer: bool, exit: bool) {
     let run =
         rig.run(plan("work", &[], vec![step_of("build", "agent.task", build)], json!({})), json!({})).await;
     let turn = rig.agents.turns("builder", 1).await.unwrap().remove(0);
+    if exit {
+        assert_eq!(turn.status, "done", "{turn:?}");
+        assert_eq!(turn.error, None);
+        assert_eq!(turn.reply, "Hand-back");
+        assert_eq!(turn.decision.as_deref(), Some("blocked"));
+        assert_eq!(run.status, RunStatus::Ok);
+        assert!(rig.events("record.commented").await.is_empty());
+        return;
+    }
     assert_eq!(turn.status, "failed", "{turn:?}");
     let error = turn.error.unwrap();
-    assert!(error.contains(if exit { "7" } else { "Connection broke" }), "{error}");
+    assert!(error.contains("Connection broke"), "{error}");
     assert_eq!(turn.decision, None);
     assert_eq!(turn.reply, if answer { "Hand-back\nDECISION: blocked" } else { "" });
     assert_eq!(run.status, RunStatus::Failed);
@@ -436,15 +445,15 @@ async fn failed_worker(answer: bool, exit: bool) {
 
 #[tokio::test]
 async fn a_failed_worker_keeps_its_answer_without_acting_on_it() {
-    failed_worker(true, false).await;
+    worker_turn(true, false).await;
 }
 
 #[tokio::test]
-async fn a_failed_worker_keeps_its_answer_on_a_bad_exit() {
-    failed_worker(true, true).await;
+async fn a_finished_worker_keeps_its_choice_after_exit_code_seven() {
+    worker_turn(true, true).await;
 }
 
 #[tokio::test]
 async fn a_failed_worker_without_an_answer_keeps_only_the_error() {
-    failed_worker(false, false).await;
+    worker_turn(false, false).await;
 }
