@@ -1,6 +1,7 @@
 //! One test binary for the crate; add modules here.
 
 mod asks;
+mod refusals;
 
 use std::path::PathBuf;
 use std::sync::Arc;

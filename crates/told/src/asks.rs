@@ -316,6 +316,11 @@ impl Asks {
             }
             return Ok(Came::Nothing(kept));
         }
+        for cell in &cells {
+            if let Some(field) = collection.field(&cell.name) {
+                typed::fields::check_scopes(field, &cell.after)?;
+            }
+        }
         let cells_json = cells_json(&cells);
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
@@ -337,7 +342,8 @@ impl Asks {
         for cell in &cells {
             after.insert(cell.name.clone(), cell.after.clone());
         }
-        let lacks = approvals::lacking(&needs(&collection, &after, &cells), &by.scopes);
+        let needs = needs(&collection, &after, &cells);
+        let lacks = approvals::lacking(&needs, &by.scopes);
         if lacks.is_empty() {
             return Err(refused);
         }
@@ -363,18 +369,11 @@ impl Asks {
                 approvals::MOST_WAITING
             )));
         }
-        let could = self.could(&collection, record, &fields, by).await?;
-        let named: Vec<String> =
-            match to.and_then(|to| could.iter().find(|(account, _)| named_by(account, to))) {
-                Some((account, _)) => vec![format!("user:{}", account.id)],
-                None => could.iter().map(|(account, _)| format!("user:{}", account.id)).collect(),
-            };
-        if named.is_empty() {
-            return Err(Error::denied(format!(
-                "{} may not make this change ({}), and nobody here who could make it may read the record: it is not asked",
-                by.name, refused.message
-            )));
-        }
+        let could = self.could(&collection, record, &fields, by, &needs).await?;
+        let named: Vec<String> = match to.and_then(|to| could.iter().find(|account| named_by(account, to))) {
+            Some(account) => vec![format!("user:{}", account.id)],
+            None => could.iter().map(|account| format!("user:{}", account.id)).collect(),
+        };
         let ask = Ask {
             id: self.journal.new_id("ask"),
             project: kept.project.clone(),
@@ -449,21 +448,56 @@ impl Asks {
         record: &str,
         fields: &Map<String, Value>,
         by: &Principal,
-    ) -> Result<Vec<(studio::Account, Principal)>> {
+        needs: &[Need],
+    ) -> Result<Vec<studio::Account>> {
         let mut could = Vec::new();
+        let mut nearest: Option<(usize, String)> = None;
         for account in self.studio.identity.accounts().await? {
             if by.kind == PrincipalKind::User && account.id == by.id {
                 continue;
             }
-            let them = account.principal();
+            let them = self.studio.identity.principal_of(&account);
+            if collection.may_read(&them).is_err() {
+                continue;
+            }
             match self.may_make(collection, record, fields, &them).await {
-                Ok(()) => could.push((account, them)),
+                Ok(()) => could.push(account),
                 // What is wrong with the change itself (a card's column, which is moved) is so for anybody.
                 Err(wrong) if wrong.kind == ErrorKind::Invalid => return Err(wrong),
-                Err(_) => {}
+                Err(refused) => {
+                    // A refusal may name a person or a private table. Only
+                    // report requirements of the record the asker can read.
+                    let missing = approvals::scopes_of(&approvals::lacking(needs, &them.scopes));
+                    if nearest.as_ref().is_some_and(|(best, _)| *best <= missing.len()) {
+                        continue;
+                    }
+                    let why = if let Some(scope) = missing.first() {
+                        format!("it requires holding `{scope}`")
+                    } else if self.studio.collections.may_name(collection, fields, None, &them).await.is_err()
+                    {
+                        "whoever makes it must be able to read the record it names".into()
+                    } else {
+                        match refused.kind {
+                            ErrorKind::Denied => "another permission is required",
+                            ErrorKind::Conflict => "it conflicts with the current record",
+                            ErrorKind::NotFound => "a required record could not be found",
+                            ErrorKind::Elevate => "it requires elevation",
+                            _ => "the change could not be checked",
+                        }
+                        .into()
+                    };
+                    nearest = Some((missing.len(), why));
+                }
             }
         }
-        Ok(could)
+        if !could.is_empty() {
+            return Ok(could);
+        }
+        let why = match nearest {
+            None => "nobody else here may read the record".to_string(),
+            Some((_, reason)) => format!("nobody here may make this change because {reason}"),
+        };
+        Err(Error::denied(format!("{why}: it is not asked")))
     }
 
     /// Whether `them` could make the change: read the record, write

@@ -25,6 +25,7 @@ steps:
       fields:
         title: { type: text }
         note: { type: text, takes: shell }
+        holds: { type: list, takes: each }
       history:
         record.updated: \"{actor} changed its {changed}\"
 ";
@@ -69,8 +70,20 @@ async fn an_agent_asks_with_the_command_a_person_approves_it_and_the_agent_is_to
 }
 
 async fn waiting(name: &str) -> (Rig, String) {
+    let rig = ask_from_channel(name, "note=loud").await;
+    let listed = rig.run(&["asked"]).await.ok();
+    assert!(listed.contains("waiting  shop-settings-1 of settings, asked by helper"), "{listed}");
+    assert!(listed.contains("  why: it is too quiet"), "{listed}");
+    assert!(listed.contains("  note: null -> \"loud\"; takes shell"), "{listed}");
+    let found = json(&rig, &["asked"]).await;
+    let id = found["asked"][0]["ask"].as_str().unwrap().to_string();
+
+    (rig, id)
+}
+
+async fn ask_from_channel(name: &str, fields: &str) -> Rig {
     let asks = format!(
-        "cat >/dev/null; \"{BINARY}\" ask shop-settings-1 note=loud --why 'it is too quiet' >/dev/null \
+        "cat >/dev/null; \"{BINARY}\" ask shop-settings-1 {fields} --why 'it is too quiet' >/dev/null \
            || echo It could not ask.; \
          echo Asked."
     );
@@ -104,15 +117,17 @@ async fn waiting(name: &str) -> (Rig, String) {
     let talk = rig.run(&["read", "talk"]).await.ok();
     assert!(talk.contains("[helper] Asked."), "{talk}");
 
-    // Ada is shown what it asked for, each cell with what it takes.
-    let listed = rig.run(&["asked"]).await.ok();
-    assert!(listed.contains("waiting  shop-settings-1 of settings, asked by helper"), "{listed}");
-    assert!(listed.contains("  why: it is too quiet"), "{listed}");
-    assert!(listed.contains("  note: null -> \"loud\"; takes shell"), "{listed}");
-    let found = json(&rig, &["asked"]).await;
-    let id = found["asked"][0]["ask"].as_str().unwrap().to_string();
+    rig
+}
 
-    (rig, id)
+#[tokio::test]
+async fn an_agent_can_ask_for_holds_as_a_json_list() {
+    let rig = ask_from_channel("holds", r#"note=loud 'holds=["board:read","projects:read"]'"#).await;
+    let found = json(&rig, &["asked"]).await;
+    let ask = &found["asked"][0];
+    assert_eq!(ask["status"], "waiting", "{found}");
+    let holds = ask["cells"].as_array().unwrap().iter().find(|cell| cell["name"] == "holds").unwrap();
+    assert_eq!(holds["after"], serde_json::json!(["board:read", "projects:read"]));
 }
 
 #[tokio::test]
