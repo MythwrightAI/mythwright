@@ -216,3 +216,48 @@ async fn a_reply_to_one_that_cannot_answer_is_the_architects_whatever_its_row_ho
     ];
     assert_eq!(answers, expected, "whether the architect was asked");
 }
+
+/// How `door` answers of `name`: what came, or the kind and words of why not, with the name put aside.
+async fn read(rig: &Rig, door: &str, name: &str, by: &Principal) -> Result<String, (ErrorKind, String)> {
+    let came = match door {
+        "try" => rig.agents.try_program_in(name, None, by).await.map(|tried| format!("{tried:?}")),
+        _ => rig.agents.working(name, by).await.map(|working| working.to_string()),
+    };
+    came.map_err(|why| (why.kind, why.message.replace(name, "<name>")))
+}
+
+#[tokio::test]
+async fn trying_one_and_reading_what_it_is_at_tell_nobody_that_a_hidden_agent_is_there() {
+    let rig = Rig::new().await;
+    local(&rig, true).await;
+    let helper = SlotSpec {
+        name: "helper".into(),
+        adapter: Some("fake".into()),
+        project: Some("shop".into()),
+        ..Default::default()
+    };
+    rig.agents.ensure(helper, &ada()).await.unwrap();
+    yard(&rig).await;
+    let may = robin(&["yard"]);
+    let may_not = Principal { scopes: scopes(&["channels:read"]), ..may.clone() };
+    let mut differ = Vec::new();
+    for (door, hidden) in [("try", "fern"), ("working", "fern"), ("working", "helper")] {
+        for (by, kind) in [(&may, ErrorKind::NotFound), (&may_not, ErrorKind::Denied)] {
+            let there = read(&rig, door, hidden, by).await;
+            let missing = read(&rig, door, "nobody", by).await;
+            if there != missing || !matches!(&missing, Err((said, _)) if *said == kind) {
+                differ.push((door, hidden, there, missing));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "these tell a hidden agent from a missing one: {differ:#?}");
+
+    // Whoever opens its project is told what helps them, and the agent itself needs no right to read its own.
+    let opens = robin(&["shop"]);
+    let (_, why) = read(&rig, "try", "fern", &opens).await.unwrap_err();
+    assert!(why.contains("is an external agent"), "{why}");
+    read(&rig, "working", "helper", &opens).await.unwrap();
+    let itself = rig.agents.slot("fern").await.unwrap().principal();
+    assert!(!itself.can("agents:read"));
+    read(&rig, "working", "fern", &itself).await.unwrap();
+}

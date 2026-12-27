@@ -314,6 +314,17 @@ async fn extension_remove(
     Ok(Json(json!({ "ok": true })))
 }
 
+/// The agent `name`, for `who` to change, stop or try. One from outside in a project they do not open is answered as a
+/// name that is nobody's, by the same line, so that nobody learns by asking that it is there. Asked once the right to
+/// change agents is (`agents:write`), and before anything is said of the agent. One the factory starts is found as it
+/// always was.
+async fn visible_slot(app: &App, who: &kernel::Principal, name: &str) -> kernel::Result<agents::Slot> {
+    let found = app.agents.find(&kernel::text::slug(name)).await?;
+    found
+        .filter(|slot| agents::external::may_change(slot, who).is_ok())
+        .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+}
+
 async fn agent_add(
     State(app): State<App>,
     Auth(who): Auth,
@@ -355,8 +366,9 @@ async fn agent_give(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
     // What it holds, the project it works in, or both, the first first.
-    let before = app.agents.find(&kernel::text::slug(&name)).await?;
+    let before = Some(visible_slot(&app, &who, &name).await?);
     let project = match body.get("project") {
         None => None,
         Some(Value::Null) => Some(None),
@@ -514,6 +526,7 @@ async fn agent_stop(
     Query(how): Query<StopQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("agents:write")?;
+    visible_slot(&app, &who, &name).await?;
     if let Some(project) = &how.within
         && app.agents.slot(&name).await?.project.as_deref() != Some(project.as_str())
     {
@@ -566,6 +579,8 @@ async fn agent_try(
     Path(name): Path<String>,
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
+    who.require("agents:write")?;
+    visible_slot(&app, &who, &name).await?;
     let body = body.map(|Json(body)| body).unwrap_or_default();
     Ok(Json(json!(app.agents.try_program_in(&name, text(&body, "channel"), &who).await?)))
 }
@@ -579,17 +594,18 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
-    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8).
-    if let Some(slot) = app.agents.find(&kernel::text::slug(&name)).await?
-        && !slot.shown_to(&who)
-    {
-        return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
-    }
+    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8): it has no
+    // turns, as a name that is nobody's has none.
+    let there = app.agents.find(&kernel::text::slug(&name)).await?;
+    let asked = match there.is_none_or(|slot| slot.shown_to(&who)) {
+        true => app.agents.turns_for(&name, 50, &who).await?,
+        false => Vec::new(),
+    };
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
     let after = app.agents.working_after().await?;
     let mut turns = Vec::new();
-    for turn in app.agents.turns_for(&name, 50, &who).await? {
+    for turn in asked {
         let plan = app.agents.turn_plan(&turn, after);
         let mut row = json!(turn);
         if !plan.is_null() {

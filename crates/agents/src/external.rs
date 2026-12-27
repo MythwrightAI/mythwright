@@ -607,8 +607,9 @@ impl Agents {
 ///
 /// Asked by each door that changes or ends one, holding the turn at choosing, of the slot as read there. The factory
 /// stopping one by itself, and an agent ending its own place, ask nothing. Never refused of an agent this factory
-/// starts.
-pub(crate) fn may_change(slot: &Slot, by: &Principal) -> Result<()> {
+/// starts. A route that says anything of an agent before it comes to one of those doors asks this there as well, once it
+/// has asked for the right: otherwise what it says first tells who is there.
+pub fn may_change(slot: &Slot, by: &Principal) -> Result<()> {
     if slot.external() && !slot.shown_to(by) {
         return Err(Error::not_found(format!("there is no agent called `{}`", slot.name)));
     }

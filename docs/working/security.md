@@ -1061,7 +1061,9 @@ Allow names the agent on its project alone. It joins no workspace, including tho
 
 A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Moving it to another project or to none ends the key in the same write, even if it later returns. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
 
-Only the agent itself, or whoever may change agents and opens its project, changes, moves, stops, removes or invites again an agent from outside. Anybody else is answered as for a name that is nobody's. It is asked once, under the routes and holding the turn at choosing (`agents::external::may_change`), so a new door that changes or ends one asks it there. The factory stopping or forgetting an agent by itself asks nothing (`Agents::deactivate`, `forget_project`).
+Only the agent itself, or whoever may change agents and opens its project, changes, moves, stops, removes or invites again an agent from outside. Anybody else is answered as for a name that is nobody's. What changes its slot or ends its place asks it under the routes, holding the turn at choosing (`agents::external::may_change`), and a new door that does so asks it there. `hears`, `role`, `program` and `grace` are asked at the route alone. The factory stopping or forgetting an agent by itself asks nothing (`Agents::deactivate`, `forget_project`).
+
+A route that changes, stops or tries an agent asks for the right first (`agents:write`), and then whether the agent may be seen (`visible_slot` in `agented.rs`). One that is hidden and one that is not there are refused by the same line. In any other order the status, or a sentence said on the way, tells somebody that a hidden agent exists. Reading what an agent is at (`working`) or its turns goes the same way for every agent; the turns of a hidden one are an empty list, as a missing one's are. Adding an agent by a name still says when the name is taken, since names are the whole factory's.
 
 ## Keys
 
