@@ -638,3 +638,108 @@ async fn whoever_opens_its_project_is_still_told_why_an_outside_agent_is_not_so_
     }
     assert_eq!(public(&rig, PLACE, json!({"key":key,"action":"status"})).await["root"], true);
 }
+
+/// Grace, who manages the factory, elevated, as whoever puts an agent in a group is; and two groups: `crew`, which
+/// nobody is in, and `leads`, which fern is in and which holds what Grace does not.
+async fn grouped(rig: &Rig, grace: &str) {
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(grace), None).await;
+    let id = me["actor"].as_str().unwrap().trim_start_matches("user:").to_string();
+    let given = format!("/api/accounts/{id}/given/elevated:grant");
+    for (method, path, token, body) in [
+        (Method::PUT, given.as_str(), rig.token.as_str(), None),
+        (Method::POST, "/api/me/elevate", grace, Some(json!({"password":"correct horse"}))),
+    ] {
+        let (status, said) = rig.call(method, path, Some(token), body).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    rig.send("/api/groups", json!({"name":"crew","holds":["search"]})).await;
+    rig.send("/api/groups", json!({"name":"leads","holds":["environments:secrets"]})).await;
+    rig.send("/api/groups/leads/members", json!({"who":"agent:fern"})).await;
+}
+
+/// What the two routes that add an agent are asked of `name`: each with no group said, and with each of two.
+fn addings(name: &str) -> Vec<(&'static str, Value)> {
+    let mut all = Vec::new();
+    for (path, project) in
+        [("/api/agents", Some("yard")), ("/api/agents", None), ("/api/channels/yard/agents", None)]
+    {
+        for groups in [None, Some("crew"), Some("leads")] {
+            let mut body = json!({"name":name});
+            if let Some(project) = project {
+                body["project"] = json!(project);
+            }
+            if let Some(group) = groups {
+                body["groups"] = json!([group]);
+            }
+            all.push((path, body));
+        }
+    }
+    all
+}
+
+#[tokio::test]
+async fn adding_a_hidden_agent_with_groups_or_without_says_nothing_of_it_but_that_there_is_none() {
+    let (rig, grace, key) = apart("yard").await;
+    grouped(&rig, &grace).await;
+    let (fern, groups) = (listed(&rig).await, rig.read("/api/groups").await);
+    let mut told = Vec::new();
+    for (path, body) in addings("fern").into_iter().chain(addings("Fern")) {
+        let (status, said) = rig.call(Method::POST, path, Some(&grace), Some(body.clone())).await;
+        // The one sentence whole: no project, group or person is in it.
+        if status != StatusCode::NOT_FOUND || said["error"]["message"] != "there is no agent called `fern`" {
+            told.push(format!("{path} {body}: {status} {said}"));
+        }
+    }
+    assert!(told.is_empty(), "these tell more of a hidden agent: {told:#?}");
+    let after = listed(&rig).await;
+    for kept in ["project", "scopes", "active", "leaving", "updated"] {
+        assert_eq!(after[kept], fern[kept], "{kept}");
+    }
+    assert_eq!(rig.read("/api/groups").await, groups);
+    let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+    assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{place}");
+    // It was fern that was refused, and not the group: a name nobody has is added with it.
+    let newer = json!({"name":"newer","project":"yard","groups":["crew"]});
+    let (status, added) = rig.call(Method::POST, "/api/agents", Some(&grace), Some(newer)).await;
+    assert_eq!(status, StatusCode::OK, "{added}");
+}
+
+#[tokio::test]
+async fn whoever_may_not_change_agents_is_told_that_first_of_a_hidden_agent_and_of_a_name_nobody_has() {
+    let (rig, grace, _) = apart("yard").await;
+    grouped(&rig, &grace).await;
+    let reads = crate::kept::key(&rig, &grace, &READS).await;
+    // A project they do not open, too, which they were told of before the right was asked.
+    let asks = |name: &str| {
+        let mut all = addings(name);
+        all.push(("/api/agents", json!({"name":name,"project":"shop"})));
+        all
+    };
+    let mut told = Vec::new();
+    for ((path, hidden), (_, missing)) in asks("fern").into_iter().zip(asks("nobody")) {
+        let of_hidden = rig.call(Method::POST, path, Some(&reads), Some(hidden.clone())).await;
+        let of_missing = rig.call(Method::POST, path, Some(&reads), Some(missing)).await;
+        let why = of_missing.1["error"]["message"].as_str().unwrap_or_default();
+        let right_first = of_missing.0 == StatusCode::FORBIDDEN && why.contains("needs `agents:write`");
+        if of_hidden != of_missing || !right_first {
+            told.push(format!("{path} {hidden}: {of_hidden:?}, and {of_missing:?}"));
+        }
+    }
+    assert!(told.is_empty(), "these ask something else before the right: {told:#?}");
+}
+
+#[tokio::test]
+async fn whoever_opens_its_project_still_adds_their_own_agent_again_with_groups() {
+    for path in ["/api/agents", "/api/channels/shop/agents"] {
+        let (rig, grace, key) = apart("shop").await;
+        grouped(&rig, &grace).await;
+        let again = json!({"name":"fern","project":"shop","groups":["crew","leads"]});
+        let (status, added) = rig.call(Method::POST, path, Some(&grace), Some(again)).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {added}");
+        for group in rig.read("/api/groups").await["groups"].as_array().unwrap() {
+            assert_eq!(group["members"], json!(["agent:fern"]), "{path}: {group}");
+        }
+        let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+        assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{path}: {place}");
+    }
+}

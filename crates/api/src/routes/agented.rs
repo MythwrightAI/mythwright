@@ -325,6 +325,22 @@ async fn visible_slot(app: &App, who: &kernel::Principal, name: &str) -> kernel:
         .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
 }
 
+/// The agent of the name `name`, for `who` to add by it, where there is one: a name nobody has is one to be made.
+/// The right to change agents is asked first, and one from outside in a project they do not open is refused here,
+/// before its project or its groups are counted in anything else that is asked, and could be named in a refusal.
+pub(super) async fn visible_if_there(
+    app: &App,
+    who: &kernel::Principal,
+    name: &str,
+) -> kernel::Result<Option<agents::Slot>> {
+    who.require("agents:write")?;
+    let found = app.agents.find(&kernel::text::slug(name)).await?;
+    if let Some(slot) = &found {
+        agents::external::may_change(slot, who)?;
+    }
+    Ok(found)
+}
+
 async fn agent_add(
     State(app): State<App>,
     Auth(who): Auth,
@@ -332,8 +348,8 @@ async fn agent_add(
 ) -> ApiResult<Json<Value>> {
     let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
     let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
+    let before = visible_if_there(&app, &who, &spec.name).await?;
     super::fleetheld::may_place(&app, Some(&spec), &spec.name, spec.project.as_deref(), &who).await?;
-    let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let project = spec.project.clone().or_else(|| before.as_ref().and_then(|slot| slot.project.clone()));
     let groups = super::grouped::at_the_door(&app, &body, &spec.name, project.as_deref(), &who).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
