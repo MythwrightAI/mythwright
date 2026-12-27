@@ -559,3 +559,30 @@ fn a_package_cannot_mix_reply_and_answer() {
         );
     }
 }
+
+fn after_error(field: &str) -> extensions::Failure {
+    let package = packages().into_iter().find(|dir| dir.join("examples/two-results.jsonl").exists()).unwrap();
+    let source = std::fs::read_to_string(package.join(MANIFEST)).unwrap();
+    let source = source.replace("answer: ${ event.result", &format!("{field}: ${{ event.result"));
+    let extension = Extension::load_package(&source, &extensions::extension::beside(&package)).unwrap();
+    let mut reading = Reading::new(&extension);
+    for line in [
+        r#"{"type":"result","result":"Hand-back","is_error":false}"#,
+        r#"{"type":"result","result":"Limit reached","is_error":true}"#,
+    ] {
+        reading.line(line, &mut |_| {});
+    }
+    let message = reading.failure.take().unwrap();
+    assert_eq!(message, "Limit reached");
+    reading.failed(message)
+}
+
+#[test]
+fn an_error_result_is_not_part_of_the_answer() {
+    assert_eq!(after_error("answer").answer, "Hand-back");
+}
+
+#[test]
+fn a_reply_before_an_error_is_not_an_answer() {
+    assert!(after_error("reply").answer.is_empty());
+}

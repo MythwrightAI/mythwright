@@ -115,6 +115,9 @@ pub struct Reading<'a> {
     replanned: bool,
     helpers: crate::helped::Helpers,
     answers: BTreeSet<String>,
+    /// End of the answers before the first error. The error line can
+    /// itself match the same answer rule, and still counts towards usage.
+    answered: usize,
 }
 
 impl<'a> Reading<'a> {
@@ -128,7 +131,14 @@ impl<'a> Reading<'a> {
             replanned: false,
             helpers: Default::default(),
             answers: BTreeSet::new(),
+            answered: 0,
         }
+    }
+
+    /// Keep the output used by the sign-in rules beside the answer.
+    pub fn failed(&mut self, message: String) -> super::Failure {
+        let answer = self.reply.text[..self.answered].to_string();
+        super::Failure { answer, ..super::Failure::with_reply(message, std::mem::take(&mut self.reply)) }
     }
 
     /// The plan, where it has changed since this was last asked.
@@ -158,6 +168,9 @@ impl<'a> Reading<'a> {
                 _ if rule.each.is_some() => {}
                 _ => self.apply(rule, &at, show),
             }
+        }
+        if self.failure.is_none() && !self.answers.is_empty() {
+            self.answered = self.reply.text.len();
         }
     }
 

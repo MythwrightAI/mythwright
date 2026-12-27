@@ -344,12 +344,7 @@ async fn a_resumed_interview_cannot_make_a_slot_with_borrowed_rights() {
     resumed_hire(true).await;
 }
 
-#[tokio::test]
-async fn a_second_answer_keeps_the_hand_back_and_its_choice() {
-    let rig = Rig::new().await;
-    let first = json!({"text":"Hand-back\nDECISION: blocked"}).to_string();
-    let last = json!({"text":"Nothing left to do."}).to_string();
-    let args = json!(["swallow", "say", first, "say", last]);
+async fn worker(rig: &Rig, args: serde_json::Value) {
     let source = format!(
         r#"extension: standin
 agent:
@@ -361,12 +356,24 @@ agent:
     - {args}
   input: ${{ turn.prompt }}
   output:
-    - answer: ${{ event.text }}
+    - when: ${{ event.text != null }}
+      answer: ${{ event.text }}
+    - when: ${{ event.error != null }}
+      failed: true
+      error: ${{ event.error }}
 "#,
         json!(crate::STANDIN)
     );
     rig.agents.add_extension(&source, &ada()).await.unwrap();
     rig.agent("builder", "standin").await;
+}
+
+#[tokio::test]
+async fn a_second_answer_keeps_the_hand_back_and_its_choice() {
+    let rig = Rig::new().await;
+    let first = json!({"text":"Hand-back\nDECISION: blocked"}).to_string();
+    let last = json!({"text":"Nothing left to do."}).to_string();
+    worker(&rig, json!(["swallow", "say", first, "say", last])).await;
     let id = rig
         .agents
         .enqueue(agents::TurnRequest {
@@ -387,4 +394,66 @@ agent:
     let said = rig.studio.channels.messages(&crate::own(), "shop", None, 10).await.unwrap();
     assert_eq!(said.len(), 1);
     assert_eq!(said[0].body, turn.reply);
+}
+
+async fn worker_turn(answer: bool, exit: bool) {
+    let rig = Rig::new().await;
+    let mut args = vec!["swallow".to_string()];
+    if answer {
+        args.extend(["say".into(), json!({"text":"Hand-back\nDECISION: blocked"}).to_string()]);
+    }
+    if exit {
+        args.extend(["exit".into(), "7".into()]);
+    } else {
+        args.extend(["say".into(), json!({"error":"Connection broke"}).to_string()]);
+    }
+    worker(&rig, json!(args)).await;
+    rig.studio.board.add("shop", "Add a cart", "", None, vec![], &ada()).await.unwrap();
+    let build = json!({"slot":"builder", "prompt":"Build the cart.", "thread":"lane:shop-1",
+                       "options":["done","blocked"]});
+    let run =
+        rig.run(plan("work", &[], vec![step_of("build", "agent.task", build)], json!({})), json!({})).await;
+    let turn = rig.agents.turns("builder", 1).await.unwrap().remove(0);
+    if exit {
+        assert_eq!(turn.status, "done", "{turn:?}");
+        assert_eq!(turn.error, None);
+        assert_eq!(turn.reply, "Hand-back");
+        assert_eq!(turn.decision.as_deref(), Some("blocked"));
+        assert_eq!(run.status, RunStatus::Ok);
+        assert!(rig.events("record.commented").await.is_empty());
+        return;
+    }
+    assert_eq!(turn.status, "failed", "{turn:?}");
+    let error = turn.error.unwrap();
+    assert!(error.contains("Connection broke"), "{error}");
+    assert_eq!(turn.decision, None);
+    assert_eq!(turn.reply, if answer { "Hand-back\nDECISION: blocked" } else { "" });
+    assert_eq!(run.status, RunStatus::Failed);
+    assert_eq!(step(&run, "build").output["reply"], turn.reply);
+    assert!(step(&run, "build").output["decision"].is_null());
+    let comments = rig.events("record.commented").await;
+    assert_eq!(comments.len(), usize::from(answer));
+    if answer {
+        assert_eq!(
+            comments[0].data["body"],
+            "Answered before its turn failed:\n\nHand-back\n\nIt had chosen: blocked."
+        );
+        assert_eq!(comments[0].data["by"], "agent:builder");
+        assert_eq!(comments[0].data["through"], "test/work");
+    }
+}
+
+#[tokio::test]
+async fn a_failed_worker_keeps_its_answer_without_acting_on_it() {
+    worker_turn(true, false).await;
+}
+
+#[tokio::test]
+async fn a_finished_worker_keeps_its_choice_after_exit_code_seven() {
+    worker_turn(true, true).await;
+}
+
+#[tokio::test]
+async fn a_failed_worker_without_an_answer_keeps_only_the_error() {
+    worker_turn(false, false).await;
 }

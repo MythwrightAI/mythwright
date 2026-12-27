@@ -666,6 +666,11 @@ If Claude Code answers again when a background command ends, the package
 keeps both answers. Run `mw package update claude` to give an installed
 copy this rule.
 
+If a later line reports an error, the failed turn keeps earlier
+`answer` lines from its last try. A worker’s
+card shows those words before the error. Any choice in them is ignored.
+A `reply` may be a passing remark, so it contributes no answer on failure.
+
 From the first release after 0.5.3, a package can report a running total
 with `cost_total_usd`. The first turn costs the full amount. On resuming
 the conversation, the factory charges only the increase since the last

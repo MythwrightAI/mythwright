@@ -752,10 +752,9 @@ impl Adapter for Packaged {
             .await?;
 
             let mut reading = Reading::new(&extension);
-            let failed = |message, reply: &mut Reply| Failure::with_reply(message, std::mem::take(reply));
             loop {
                 let line = tokio::select! {
-                    line = running.line() => line.map_err(|message| failed(message, &mut reading.reply))?,
+                    line = running.line() => line.map_err(|message| reading.failed(message))?,
                     () = turn.cancel.cancelled() => {
                         running.stop().await;
                         return Err(Failure::with_reply("the turn was cancelled".into(), reading.reply));
@@ -767,7 +766,7 @@ impl Adapter for Packaged {
                     (turn.planned)(plan);
                 }
             }
-            let ended = running.ended().await.map_err(|message| failed(message, &mut reading.reply))?;
+            let ended = running.ended().await.map_err(|message| reading.failed(message))?;
             if reading.failure.is_none() && reading.finished {
                 running.done();
                 return Ok(reading.reply);
@@ -778,14 +777,14 @@ impl Adapter for Packaged {
             running.done();
             let status = ended.said;
             let code = ended.code;
-            let message = reading.failure.unwrap_or_else(|| {
+            let message = reading.failure.take().unwrap_or_else(|| {
                 // It ended without saying how. Whatever it printed on the
                 // way out is the best explanation there is.
                 let tail = adapter::tail(&stderr);
                 let detail = if tail.is_empty() { String::new() } else { format!(": {tail}") };
                 format!("`{program}` ended ({status}) without a result{detail}")
             });
-            Err(Failure { code, stderr, ..Failure::with_reply(message, reading.reply) })
+            Err(Failure { code, stderr, ..reading.failed(message) })
         })
     }
 }

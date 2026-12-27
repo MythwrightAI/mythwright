@@ -35,6 +35,8 @@ async fn configured(field: &str, switch: bool) -> Rig {
         tried,
         "once",
         "say",
+        json!({"text":"First try"}).to_string(),
+        "say",
         limit.to_string(),
         ")",
         "cat"
@@ -58,7 +60,7 @@ agent:
     - {args}
   input: ${{ turn.prompt }}
   output:
-    - reply: ${{ event.text }}
+    - answer: ${{ event.text }}
       session: ${{ event.session }}
       failed: ${{ event.failed == true }}
       error: ${{ event.text }}
@@ -371,6 +373,7 @@ async fn tried_twice(field: &str, switch: bool, expected: f64) {
     }
     let row = crate::soon("retried turn", rig.agents.wait(&id)).await.unwrap();
     assert_eq!(row.status, "done", "{:?}", row.error);
+    assert_eq!(row.reply, "answer");
     assert_eq!((row.cost_usd, row.input_tokens, row.output_tokens), (expected, 12, 5));
 }
 

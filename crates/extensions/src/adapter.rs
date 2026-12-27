@@ -116,7 +116,9 @@ pub struct Reply {
 pub struct Failure {
     /// The sentence for whoever asked for the turn.
     pub message: String,
-    /// What the agent had answered, if it had.
+    /// Words from successful answer lines before this failure.
+    pub answer: String,
+    /// All output, including passing remarks and errors used to detect limits.
     pub reply: Box<Reply>,
     /// The code the program ended with, where it was seen to end.
     pub code: Option<i32>,
