@@ -13,6 +13,8 @@
 //! it always was. A kept one is there for whoever reads it, and for
 //! everybody else it answers in the words a channel that does not exist
 //! answers in: being told that one is there is reading that it is.
+//! [`Channels::may_be_told`] is no door to reading: it is leave for the
+//! factory's bot to tell an agent something there, asked for it.
 //!
 //! **The reader.** What a door gives is a [`Reader`], leave for that
 //! channel, and nothing of a channel is handed out without one: a
@@ -623,6 +625,33 @@ impl Channels {
         by.require(WRITE)?;
         let found = self.found(channel, by).await?;
         Ok((Reader { of: Some(found.id.clone()), writes: true }, found))
+    }
+
+    /// Leave for the factory's bot to say in `channel` what came of what
+    /// `agent` asked for in a turn of its own there (`told::asks`), as
+    /// things stand now: the agent is in it, opens its project, and it is
+    /// not archived. No scope of the channels' is asked, as none is of its
+    /// answer there ([`Channels::post_answer`]), nor that its turn is in
+    /// hand, which is over by then. So whoever asks for this hands the
+    /// agent nothing of the channel, and says there only the factory's words.
+    pub async fn may_be_told(&self, channel: &str, agent: &Principal) -> Result<Reader> {
+        let found = self.row(channel).await?;
+        let project = found.project.as_deref().filter(|project| !project.is_empty());
+        let opened = project.is_none_or(|project| agent.opens(project));
+        if !opened || !found.has(&agent.actor()) || !self.own_opened(&found, agent).await? {
+            return Err(missing(channel));
+        }
+        match found.archived {
+            Some(_) => Err(crate::archived::refused(&found)),
+            None => Ok(Reader { of: Some(found.id), writes: true }),
+        }
+    }
+
+    /// Whether `said` names the channel `channel`, which whoever asks
+    /// knows it by already: by its id or its name, or as it was said.
+    pub async fn is_called(&self, channel: &str, said: &str) -> bool {
+        let (channel, said) = (channel.trim_start_matches('#'), said.trim().trim_start_matches('#'));
+        said == channel || self.row(channel).await.is_ok_and(|row| said == row.id || said == row.name)
     }
 
     /// Leave for `by` to be told that `channel` is there and who is in

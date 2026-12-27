@@ -282,7 +282,7 @@ routes.
 | `POST /api/records/{id}/attachments` | `records:write` (`board:write` for a card), the table's own | Attaches the request’s bytes under `name`, its type from `Content-Type`. Optional query fields are `says` and `marks` (a JSON array of `line=reason` strings). |
 | `DELETE /api/records/{id}/attachments/{attachment}` | as attaching | Puts an attachment in the Trash. |
 | `GET /api/asked` | signed in (each ask as its record reads) | What one asked for and what waits for one's decision; `run` for a run's. |
-| `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with `channel` | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`. |
+| `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with a `channel` or `thread` other than the asking agent's own turn's | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`; `channel` and `thread` say where to be told, for an agent its turn's unless said. |
 | `GET /api/asked/{id}` | as its record reads (`blueprints:read` for a run's) | One ask, and whether whoever asks may decide it. |
 | `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change and may be shown the ask; `blueprints:run` and `blueprints:read` for a run's | Approves an ask: the change is made, or the run goes on. |
 | `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |

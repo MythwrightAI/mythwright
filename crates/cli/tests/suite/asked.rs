@@ -125,6 +125,34 @@ async fn ask_from_channel(name: &str, fields: &str) -> Rig {
 }
 
 #[tokio::test]
+async fn an_agent_that_may_not_write_in_channels_asks_with_the_command_in_its_turn_and_is_told_there() {
+    // What the command prints is what the agent answers.
+    let asks = format!("cat >/dev/null; \"{BINARY}\" ask shop-settings-1 note=loud --why 'too quiet' 2>&1");
+    let rig = rig_running("asked-in-turn", asks).await;
+    settings(&rig).await;
+    rig.run(&["channel", "create", "talk", "--project", "shop"]).await.ok();
+    let helper = ["agent", "add", "helper", "--adapter", "poster", "--project", "shop", "--channel", "talk"];
+    let holds = ["--scope", "projects:read", "--scope", "records", "--yes"];
+    rig.run(&[&helper[..], &holds[..]].concat()).await.ok();
+
+    let before = crate::fleets::now(&rig);
+    rig.run(&["post", "talk", "@helper", "make", "it", "louder"]).await.ok();
+    event_after(&rig, before, "agent.turn.finished", |event| event.data["slot"] == "helper").await;
+    let talk = rig.run(&["read", "talk"]).await.ok();
+    let printed = format!("asked: 1 told; `{} asked` says how it stands", brand::CLI);
+    assert!(talk.contains(&printed), "{talk}");
+    assert!(!talk.contains("channels:write"), "{talk}");
+
+    let found = json(&rig, &["asked"]).await;
+    let id = found["asked"][0]["ask"].as_str().unwrap();
+    let before = crate::fleets::now(&rig);
+    rig.run(&["approve", id]).await.ok();
+    event_after(&rig, before, "agent.turn.finished", |event| event.data["slot"] == "helper").await;
+    let talk = rig.run(&["read", "talk"]).await.ok();
+    assert!(talk.contains("@helper Ada approved your change of shop-settings-1, and it is made."), "{talk}");
+}
+
+#[tokio::test]
 async fn an_agent_can_ask_for_holds_as_a_json_list() {
     let rig = ask_from_channel("holds", r#"note=loud 'holds=["board:read","projects:read"]'"#).await;
     let found = json(&rig, &["asked"]).await;

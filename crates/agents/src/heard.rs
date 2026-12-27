@@ -8,6 +8,17 @@ use kernel::Event;
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
 
+/// Where an agent's turn in hand in a channel is ([`Agents::asking_in`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AskingIn {
+    /// The channel, by its id, or by its name where a step said so.
+    pub channel: String,
+    /// The message it answers.
+    answers: Option<String>,
+    /// The conversation it goes on with (`thread:<message>`, `channel:<id>`).
+    conversation: String,
+}
+
 impl Agents {
     /// What an agent asked in a channel that is not its project's own is
     /// told first: that it answers for its own project there, since the
@@ -94,24 +105,37 @@ impl Agents {
         self.inner.studio.channels.message(reader, &asked).await.ok()?.thread
     }
 
-    /// The channel `slot` has a turn in hand in just now, the newest where
-    /// it has several: where what it asks for while it works is asked
+    /// Where `slot` has a turn in hand in a channel just now, the newest
+    /// where it has several: where what it asks for while it works is asked
     /// from, so that what comes of it is said there. Nothing where it has
-    /// none in a channel (a piece of work a step gave it).
-    pub async fn asking_in(&self, slot: &str) -> Option<String> {
+    /// none in a channel (a piece of work a step gave it). Read from the
+    /// turn's own row, which no agent writes: nothing it says is taken.
+    pub async fn asking_in(&self, slot: &str) -> Option<AskingIn> {
         let (lookup, held) = (slot.to_string(), self.may_hold(slot));
         let in_hand = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row(
                 &format!(
-                    "SELECT channel, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
+                    "SELECT channel, reply_to, thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
                      AND channel IS NOT NULL ORDER BY rowid DESC LIMIT 1"
                 ),
                 [&lookup],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                |row| {
+                    let turn = AskingIn { channel: row.get(0)?, answers: row.get(1)?, conversation: row.get(2)? };
+                    Ok((turn, row.get::<_, i64>(3)?))
+                },
             ))
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
-        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(channel, _)| channel)
+        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(turn, _)| turn)
+    }
+
+    /// The thread what `turn` answers is said under, as its answer will be
+    /// (`crate::together`): nothing for one asked in the channel itself.
+    pub async fn asked_in_thread(&self, reader: &studio::Reader, turn: &AskingIn) -> Option<String> {
+        match &turn.answers {
+            Some(asked) => self.inner.studio.channels.message(reader, asked).await.ok()?.thread,
+            None => turn.conversation.strip_prefix("thread:").map(str::to_string),
+        }
     }
 
     /// The card `slot` has a turn in hand on just now, asked there in what

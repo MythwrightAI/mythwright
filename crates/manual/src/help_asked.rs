@@ -46,8 +46,11 @@ is refused as the change would be, and so is the row an agent is brought up
 by: that is a person's to change. You have twenty waiting at most.
 
 An agent that asks while it is answering in a channel is told there, in the
-thread it was asked in, what came of it; otherwise its inbox is. `--channel`
-and `--thread` say where to tell you yourself.
+thread it was asked in, what came of it, and needs no `channels:write` for
+it; where it is no longer in that channel, its inbox is told. So it is of an
+ask that went stale or that it took back, unless it holds `channels:write`.
+`--channel` and `--thread` say another place to tell you, which takes
+`channels:write`.
 
 `{cli} asked` lists what you asked for and what waits on you to decide,
 each cell from what it held to what it is to hold, with what it takes and
