@@ -1,6 +1,7 @@
 //! A local place ends with its agent or destination. These rows live in
 //! the factory journal, even where the project's cards live elsewhere.
 use journal::Writing;
+use kernel::Source;
 use serde_json::{Value, json};
 
 pub const TEAM: &str = "agent.local.team";
@@ -13,8 +14,11 @@ fn vacant(team: &mut Value) {
     team["revision"] = json!(team["revision"].as_u64().unwrap_or_default() + 1);
 }
 
-/// Reinvitation, stop, leave and removal share this write. Keep the name reserved.
-pub fn end(writing: &Writing<'_>, name: &str) -> rusqlite::Result<()> {
+/// Reinvitation, stop, leave, removal and a move to another project share
+/// this write. Keep the name reserved. That a root goes is said in it, in
+/// the factory's own journal, which keeps these rows: its channel is told
+/// from that, once (`agents::vacated`).
+pub fn end(writing: &mut Writing<'_>, name: &str) -> rusqlite::Result<()> {
     if let Some(key) = writing.kept("agent.local.names", name)?
         && let Some(key) = key.as_str()
         && let Some(place) = writing.kept(KEYS, key)?
@@ -22,12 +26,21 @@ pub fn end(writing: &Writing<'_>, name: &str) -> rusqlite::Result<()> {
     {
         writing.forget(KEYS, key)?;
         if let Some(mut team) = writing.kept(TEAM, project)? {
-            if team["root"] == name {
+            let root = team["root"] == name;
+            if root {
                 vacant(&mut team);
             } else {
                 team["revision"] = json!(team["revision"].as_u64().unwrap_or_default() + 1);
             }
             writing.keep(TEAM, project, &team)?;
+            if root {
+                let (channel, revision) = (&team["channel"], &team["revision"]);
+                writing.say_here(
+                    "agent.root.ended",
+                    Source::actor("system"),
+                    json!({ "slot": name, "project": project, "channel": channel, "revision": revision }),
+                )?;
+            }
         }
     }
     Ok(())
@@ -35,7 +48,7 @@ pub fn end(writing: &Writing<'_>, name: &str) -> rusqlite::Result<()> {
 
 /// The original destination still bounds a promoted agent's key. Its
 /// current root channel can also go away independently of that place.
-pub fn destination(writing: &Writing<'_>, field: &str, id: &str) -> rusqlite::Result<()> {
+pub fn destination(writing: &mut Writing<'_>, field: &str, id: &str) -> rusqlite::Result<()> {
     let mut rows = writing.transaction().prepare(
         "SELECT json_extract(value,'$.name') FROM kv WHERE namespace=?1 AND json_extract(value,?2)=?3
          UNION SELECT json_extract(value,'$.root') FROM kv WHERE namespace=?4 AND ?2='$.channel'

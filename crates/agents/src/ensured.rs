@@ -69,7 +69,12 @@ impl Agents {
     }
 
     /// Creates a slot, or brings an existing one in line with `spec`, and
-    /// issues it a fresh credential.
+    /// sees that an agent this factory starts has a credential that holds
+    /// what its slot says.
+    ///
+    /// An agent from outside is only brought in line, and is issued none:
+    /// what the credential it has may do is changed where it is, and one
+    /// that was stopped has none until it is invited again.
     pub async fn ensure(&self, spec: SlotSpec, by: &Principal) -> Result<Slot> {
         self.brought(spec, by, false, None, None).await
     }
@@ -470,12 +475,13 @@ impl Agents {
         self.write_slot_with(row, by, |_, _| Ok(())).await
     }
 
-    /// A new invitation ends the old place in the slot write. Ordinary edits keep it.
+    /// A new invitation ends the old place in the slot write, and so does another project, whichever door writes it
+    /// (`move_to`, `said_of_external`). Ordinary edits keep it.
     pub(crate) async fn write_slot_with(
         &self,
         row: Slot,
         by: &Principal,
-        also: impl FnOnce(&journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
+        also: impl FnOnce(&mut journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
     ) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
@@ -550,6 +556,8 @@ impl Agents {
                     if let Some(now) = now {
                         membered.name_on(writing, now, &member, &source)?;
                     }
+                    // The key a person let it in with was for the project it leaves, and never works again.
+                    studio::projects::local::end(writing, &row.name)?;
                 }
                 also(writing, &row.name)
             })

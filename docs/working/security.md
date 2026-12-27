@@ -1059,7 +1059,7 @@ A signed-in person's Allow gives a local program a key for one project, channel 
 
 Allow names the agent on its project alone. It joins no workspace, including those created later, even when the owner approves. A later invitation keeps that limit.
 
-A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
+A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Moving it to another project or to none ends the key in the same write, even if it later returns. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
 
 ## Keys
 

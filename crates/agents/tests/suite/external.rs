@@ -866,17 +866,6 @@ async fn a_card_place_keeps_the_architect_listening() {
 }
 
 #[tokio::test]
-async fn a_vacant_root_place_waits_for_a_person() {
-    let rig = Rig::new().await;
-    let place = local(&rig, true).await;
-    rig.agents
-        .change_team(place, "digest".into(), &rig.agents.slot("fern").await.unwrap().principal(), "leave")
-        .await
-        .unwrap();
-    listener(&rig, false).await;
-}
-
-#[tokio::test]
 async fn a_channel_place_returns_only_with_the_channel() {
     let rig = Rig::new().await;
     local(&rig, true).await;
@@ -940,3 +929,4 @@ async fn a_removed_place_cannot_be_inherited() {
 }
 
 mod places;
+mod roots;

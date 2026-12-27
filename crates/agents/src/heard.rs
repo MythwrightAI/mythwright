@@ -350,9 +350,18 @@ impl Agents {
             matches!(kind, "bot" | "council" | "conductor")
                 && named.contains(&kernel::text::slug(&member.name))
         }) || spoken.contains(&speaker);
+        // An agent let in by Allow that what is said here reaches no more (it has left, or was moved): a person who
+        // names nobody is not talking to it, whatever it said here before.
+        let mut unreached: Vec<&str> = Vec::new();
+        for slot in outside_slots.iter().filter(|_| from_person) {
+            if self.out_of_reach(slot, &channel).await {
+                unreached.push(slot.name.as_str());
+            }
+        }
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
-        let to_outside = mentioned.iter().chain(replied.iter()).any(|named| outside.contains(named));
+        let answered = replied.iter().filter(|name| !unreached.contains(&name.as_str()));
+        let to_outside = mentioned.iter().chain(answered).any(|named| outside.contains(named));
         // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
         let held = thread.is_some() && held_by_a_council(&channel, &said);
         // A person's reply to what an agent in it said asks that agent as naming it would, credited to them; not
@@ -367,6 +376,8 @@ impl Agents {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there, an external one
             // among them; in the channel, to its agent when it has only one.
+            let outside_here: Vec<&str> =
+                outside_here.iter().copied().filter(|name| !unreached.contains(name)).collect();
             let talking: Vec<&str> = members.iter().chain(&outside_here).copied().collect();
             let already = match (&thread, lead) {
                 (_, Some(lead)) => Some(lead),
@@ -386,8 +397,8 @@ impl Agents {
                     let outside_listening: Vec<&str> =
                         outside_here.iter().copied().filter(|name| listens(name)).collect();
                     let mut listening = if listening.is_empty() { outside_listening } else { listening };
-                    // Only replace the ordinary project listener. An explicit vacancy
-                    // also suppresses fallback while the person chooses a successor.
+                    // A project's root agent takes the ordinary listener's place, and only while it is there to
+                    // hear: with none, or one out of reach, the ordinary listener hears as in any project.
                     if thread.is_none()
                         && !channel.kept
                         && let Some(project) = channel.project.as_deref()
@@ -396,8 +407,9 @@ impl Agents {
                         && listening
                             .iter()
                             .all(|n| projects.iter().any(|(name, p)| name == n && p == project))
+                        && let Some(root) = outside_here.iter().copied().find(|n| team["root"] == *n)
                     {
-                        listening = outside_here.iter().copied().filter(|n| team["root"] == *n).collect();
+                        listening = vec![root];
                     }
                     let body = text("body");
                     let heard = self.listening(&listening, &projects).await;

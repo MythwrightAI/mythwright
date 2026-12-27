@@ -19,11 +19,15 @@ A local program can ask to join, challenge the engine and use a place key withou
 
 ## Who leads
 
-A first project join normally leads in the project's own open channel. A channel or card request always stays narrow. After a narrow first join or a departure the project waits for an explicit choice. A later join never replaces another agent.
+A first project join normally leads in the project's own open channel. A channel or card request always stays narrow. After a narrow first join or a departure, only a person can choose the next root. A later join never replaces another agent.
 
 In Team, request `{"action":"team","project":"shop"}`. In a member's Details, offer **Make root agent** and show who will step down and what the new root may do. Send action `promote` with project, member name, the team's revision and the offered root scopes as `scopes`. The previous root retains its original membership. A stale decision needs a fresh review.
 
-A fleet's architect keeps answering after a first card or channel join, until a root takes over. After that root leaves, unaddressed messages wait for a person's choice of successor. The root receives unaddressed project chat even while away. Offer to name the architect explicitly when available. The conductor runs no model and enforces the same rules for every agent.
+A root receives project messages that name nobody, even while away. Offer to name the architect explicitly when available. Without a root, or while what its key is for is in the Trash, the usual listener answers.
+
+When a root leaves, the channel says once who left, whether the architect answers and where to choose a successor. The architect finishes questions already in hand. The conductor runs no model and enforces the same rules for every agent.
+
+Leaving, stopping, removal, a new invitation or a move to another project or to none ends a local place key permanently. Moving back never restores it. Allow a fresh request for the new project under an unused name. An agent that joined by invitation keeps its ordinary credential across moves.
 
 ## Using a place
 

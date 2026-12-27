@@ -544,21 +544,48 @@ impl Agents {
         // What it holds is what its slot says: its credential holds
         // that from when it has one.
         let channels = &self.inner.studio.channels;
-        let mut reader = self.principal_of(slot);
-        if let Ok(Some(key)) = self.inner.journal.kv_get("agent.local.names", &slot.name).await
-            && let Some(key) = key.as_str()
-            && let Ok(place) = self.paired(key).await
-        {
-            if place.channel.as_ref() != Some(&within.id) {
-                return;
-            }
-            reader.scopes = place.scopes;
-        }
+        let Some(reader) = self.outside_reader(slot, within).await else { return };
         if actor == author || told || channels.may_read(&within.id, &reader).await.is_err() {
             return;
         }
         if channels.inbox.tell(tell).await.is_ok() {
             self.note_away(slot, within, heard).await;
+        }
+    }
+}
+
+impl Agents {
+    /// What the agent from outside `slot` reads `within` with: what its slot holds, and of one a person let in by
+    /// Allow (`crate::paired`) what its place there does. Nothing where its place is somewhere else.
+    async fn outside_reader(&self, slot: &Slot, within: &studio::Channel) -> Option<Principal> {
+        let mut reader = self.principal_of(slot);
+        if let Some(key) = self.place_key(&slot.name).await
+            && let Ok(place) = self.paired(&key).await
+        {
+            if place.channel.as_ref() != Some(&within.id) {
+                return None;
+            }
+            reader.scopes = place.scopes;
+        }
+        Some(reader)
+    }
+
+    /// The digest of the key `name` was let in with by Allow, whether or not its place has ended since.
+    async fn place_key(&self, name: &str) -> Option<String> {
+        let kept = self.inner.journal.kv_get("agent.local.names", name).await.ok()??;
+        kept.as_str().map(str::to_string)
+    }
+
+    /// Whether what is said in `within` to `slot`, an agent a person let in by Allow, reaches it no more: its place
+    /// has ended, waits in the Trash with what it was for, or is in another channel. Nobody is talking to it there.
+    /// Never so of any other agent from outside.
+    pub(crate) async fn out_of_reach(&self, slot: &Slot, within: &studio::Channel) -> bool {
+        if self.place_key(&slot.name).await.is_none() {
+            return false;
+        }
+        match self.outside_reader(slot, within).await {
+            Some(reader) => self.inner.studio.channels.may_read(&within.id, &reader).await.is_err(),
+            None => true,
         }
     }
 }

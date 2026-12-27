@@ -7,7 +7,8 @@
 //! changes those from its next turn, and leaves everything else of it as
 //! it was: one that was stopped stays stopped, it holds what it held, and
 //! its credential is the one it had, since what an agent may ask of the
-//! factory says no project. The one thing that goes with the project is
+//! factory says no project (all but the key of one a person let in by
+//! Allow, below). The one thing that goes with the project is
 //! the environment it works under, which is one of that project's
 //! (`slot.environment`): moved, it works under none, as one added by hand
 //! to a project before it had environments does, and is told which by
@@ -31,7 +32,14 @@
 //!
 //! One this factory does not start moves as any does: it has no wall and
 //! no turns, so what changes is where it is listed and whose cards it is
-//! offered.
+//! offered. One that joined by an invitation keeps its credential.
+//!
+//! **One let in by a person's Allow** (`crate::paired`) loses its key: that
+//! was for a place in the project it leaves, so moved to another or to
+//! none, its place ends in the write that moves it, and the key never works
+//! again, also where the agent is moved back. It joins a project by being
+//! allowed there. Was it the project's root agent, the project has none
+//! until a person chooses one, and its channel is told (`crate::vacated`).
 
 use kernel::{Error, Principal, Result, Source};
 use runner::Engine;
