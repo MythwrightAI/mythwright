@@ -407,9 +407,19 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   holder, even when it forces the steps to run again at startup or after
   a row changes. Only a person or key with its own `blueprints:run` and
   the required rights can lift the limit by applying the process again
-  with `mw apply --instance <id> --force` or the equivalent process API.
+  with `mw apply --process <id> --force` or the equivalent process API.
   The process and the children it reapplies then run with that caller's
   rights. A failed update restores the previous holder and restriction.
+
+  Before resuming work on upgrade, the factory checks each journal once.
+  If a live project setup, usual setup row or guided interview recorded
+  `blueprints:run` and its current holder lacks that right, the process
+  and its live descendants are limited to shipped blueprints. A missing
+  key or account holds nothing. The check covers fallback definitions
+  and the versions unfinished handlers use. A project blueprint already
+  running on the loan stops. The project channel names the blueprint
+  and gives the command above for the highest surviving limited process.
+  If that process ended, start it anew with the required rights.
 
   Applying a team requires the caller's own `agents:write` before the
   step borrows anything. The fleet and its arrangement require it too.

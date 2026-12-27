@@ -635,6 +635,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     CREATE INDEX instances_decided ON instances (decided, project)
         WHERE status = 'failed' AND decided IS NOT NULL AND supervisor IS NOT NULL;
 ",
+    "ALTER TABLE instance_versions ADD COLUMN shipped_only TEXT;",
 ];
 
 /// What a journal from before still has that nothing reads any more:

@@ -29,6 +29,7 @@ use crate::run::RunCx;
 
 pub(crate) fn for_handler(live: &crate::engine::Live, restriction: Option<&String>) -> Labels {
     let mut labels = live.meta().labels;
+    labels.remove(Engine::SHIPPED_ONLY);
     if let Some(limit) = restriction {
         labels.insert(Engine::SHIPPED_ONLY.into(), limit.clone());
     }

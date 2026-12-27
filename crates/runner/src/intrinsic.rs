@@ -114,7 +114,7 @@ pub(crate) async fn run(call: Call<'_>, action: &str, args: Fields) -> Result<Do
             let project = cx.live.meta().project.unwrap_or_default();
             let mut all = vec![("blueprint", cx.shape.name.as_str()), ("project", project.as_str())];
             for (label, value) in cx.labels.iter().chain(&own) {
-                if !all.iter().any(|(taken, _)| taken == label) {
+                if !label.starts_with('_') && !all.iter().any(|(taken, _)| taken == label) {
                     all.push((label.as_str(), value.as_str()));
                 }
             }

@@ -50,6 +50,7 @@ mod paused;
 mod places;
 mod polled;
 mod started;
+mod version;
 
 pub(crate) use places::{begins, places, places_from, prepare};
 pub(crate) use started::{arm, arm_of, leave, rearm, retire, unclaimed};
@@ -390,32 +391,6 @@ impl Handler {
         }
         self.own_runs = std::mem::take(&mut *before.left.lock().expect("handler lock"));
         true
-    }
-
-    /// The text a run of this handler began with and the authority that
-    /// text had, when it is not the one in force: the instance took
-    /// another text where it was while the run was under way, and the
-    /// conductor was then stopped. The run is finished as it began.
-    async fn began_with(&self, revision: &str) -> Option<(Arc<Shape>, Principal)> {
-        let meta = self.live.meta();
-        if revision == meta.revision {
-            return None;
-        }
-        let versions = self.engine.inner.store.versions(&self.live.id, 1000).await.ok()?;
-        let version = versions.into_iter().find(|version| version.revision == revision)?;
-        // But a behaviour that took the place of the text goes on with
-        // what the text's run had done, under its steps' names.
-        let asked = self.live.shape().flow.asked.is_some();
-        if asked && behaviour::of_source(&version.source).is_none() {
-            return None;
-        }
-        let shape = self.engine.compile(&meta.behaviour, &version.source, meta.project.as_deref()).ok()?;
-        // Only if that text still has this handler; otherwise it is the
-        // text in force that finishes it.
-        shape.triggers.iter().any(|trigger| trigger.name == self.trigger.name).then(|| {
-            let principal = version.principal.unwrap_or_else(|| self.principal.clone());
-            (shape, principal)
-        })
     }
 
     /// Whether to take no more events: the instance has another text now.
@@ -795,8 +770,9 @@ impl Handler {
 
     /// What a run of this handler runs in: this handler's text and
     /// authority, or the ones the run `began` with.
-    fn run_cx(&self, run_id: String, event: Value, began: Option<(Arc<Shape>, Principal)>) -> RunCx {
-        let (shape, principal) = began.unwrap_or_else(|| (self.shape.clone(), self.principal.clone()));
+    fn run_cx(&self, run_id: String, event: Value, began: Option<version::Began>) -> RunCx {
+        let (shape, principal, restriction) =
+            began.unwrap_or_else(|| (self.shape.clone(), self.principal.clone(), self.restriction.clone()));
         RunCx {
             engine: self.engine.clone(),
             live: self.live.clone(),
@@ -807,7 +783,7 @@ impl Handler {
             event: event.into(),
             cancel: self.cancel.child(),
             generation: None,
-            labels: crate::labels::for_handler(&self.live, self.restriction.as_ref()),
+            labels: crate::labels::for_handler(&self.live, restriction.as_ref()),
             under: String::new(),
             anew: None,
             decided: Default::default(),
@@ -989,7 +965,7 @@ impl Handler {
         run_id: String,
         event: Value,
         prior: Vec<runs::StepInfo>,
-        began: Option<(Arc<Shape>, Principal)>,
+        began: Option<version::Began>,
     ) {
         let gone_on = run::gone_on(&self.engine, &run_id, &prior).await;
         let cx = Arc::new(self.run_cx(run_id, event, began));

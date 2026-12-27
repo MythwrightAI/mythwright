@@ -292,7 +292,7 @@ impl Engine {
     /// that or what its name finds now is one somebody loaded (a project's
     /// own, or the factory's) and the two differ. So a stage, a pool or
     /// anything else running is moved onto a project's own, or back off
-    /// it, only by being applied again by hand (`apply --instance <id>
+    /// it, only by being applied again by hand (`apply --process <id>
     /// --take`, or by its name), as a tree's pins held it to a text until
     /// `take`; what begins after takes what its name finds. Between
     /// versions of what ships it follows the program, whose code it is.
@@ -391,7 +391,9 @@ impl Engine {
             if loaded {
                 self.forget(&existing.id);
             }
-            return Err(Self::shipped_refusal(&shape.name));
+            return Err(self
+                .shipped_refusal(&shape.name, Some(&existing.id), existing.project.as_deref(), false)
+                .await);
         }
         let force = force || release;
         let nothing =

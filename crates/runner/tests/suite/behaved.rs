@@ -10,6 +10,7 @@ use runner::{Engine, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Rig;
+mod loans;
 
 /// A behaviour of this suite: what it says of itself, and its `next`.
 pub(crate) struct Rule {
@@ -320,6 +321,7 @@ pub fn behaviours() -> Shipped {
     let mut poked = meta("test/pokes", &["test.durable", "test.mark"], &["done"]);
     poked.hears = vec![Hears { on: "poke.said".into(), ..Hears::default() }];
     said(poked, pokes);
+    loans::add(&mut said);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
     let mut marking = meta("test/marks", &["test.mark"], &["done"]);
@@ -348,7 +350,7 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
 pub fn install(engine: &Engine) {
-    let found: Arc<dyn Behaviours> = Arc::new(behaviours());
+    let found: Arc<dyn Behaviours> = Arc::new(loans::WithLocal(behaviours()));
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);

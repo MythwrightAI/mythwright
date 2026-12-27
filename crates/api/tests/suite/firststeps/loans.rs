@@ -252,3 +252,97 @@ async fn only_an_authorized_force_releases_a_restricted_fleet_and_its_stage() {
         rig.restart().await;
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn upgrade_accepts_steps_from_a_retired_shipped_version() {
+    let (mut rig, _) = rig().await;
+    briefed(&rig).await;
+    let seeded = rig.send("/api/apply",json!({"blueprint":"std/guided","project":"shop","key":"seed","wait":true,"params":{"project":"shop"}})).await;
+    assert_eq!(seeded["finished"]["status"], "ok", "{seeded}");
+    rig.stop().await;
+    assert_eq!(
+        crate::upgraded::left_as(
+            &rig,
+            "seed",
+            "text=NULL, source='behaviour:std/guided@0', behaviour='std/guided@0'"
+        ),
+        1
+    );
+    rig.start().await;
+    let small = key(&rig, &["projects:begin"]).await;
+    let (status, answer) = step(&rig, &small, "interview.start", json!({"project":"shop"})).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+}
+
+#[tokio::test]
+async fn upgrade_refuses_steps_from_a_loaded_replacement_even_after_removal() {
+    let (rig, _) = rig().await;
+    briefed(&rig).await;
+    let standing = r#"var meta={name:"std/guided",ends:["done"],hears:[{name:"heard",on:"channel.message"}]};
+function next(view){return {end:"done"};}"#;
+    crate::replaced::load_for(&rig, "shop", standing).await;
+    let seeded = rig
+        .send("/api/apply", json!({"blueprint":"std/guided","project":"shop","key":"seed","wait":true}))
+        .await;
+    assert_eq!(seeded["finished"]["status"], "ok", "{seeded}");
+    let id = seeded["instance"].as_str().unwrap();
+    let replacement = r#"var meta={name:"std/guided",does:["collection.ensure"],ends:["done"]};
+function next(view){
+  if((view.done || []).length) return {end:"done"};
+  return {do:[{key:"table",do:"collection.ensure",must:true,with:{project:"shop",name:"steps",fields:{memo:{type:"text"}}}}]};
+}"#;
+    let loaded = crate::replaced::load_for(&rig, "shop", replacement).await;
+    let taken =
+        rig.send(&format!("/api/processes/{id}/apply"), json!({"take":true,"force":true,"wait":true})).await;
+    assert_eq!(taken["finished"]["status"], "ok", "{taken}");
+    let studio = &rig.node().app.studio;
+    assert_eq!(studio.collections.get("shop", "steps").await.unwrap().owner.as_deref(), Some(id));
+    assert_eq!(
+        rig.node().app.engine.process(id).await.unwrap().behaviour,
+        format!("std/guided@{}", loaded["version"].as_str().unwrap())
+    );
+    crate::replaced::remove_for(&rig, "shop", "std/guided").await;
+    let small = key(&rig, &["projects:begin"]).await;
+    let (status, answer) = step(&rig, &small, "interview.start", json!({"project":"shop"})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+    assert!(crate::held::said(&answer).contains("projects:write"), "{answer}");
+}
+
+#[tokio::test]
+async fn upgrade_limits_an_old_fleet_and_tells_the_channel_how_to_release_it() {
+    let (mut rig, _) = rig().await;
+    let id = restricted_fleet(&rig).await;
+    let key = rig.send("/api/credentials", json!({"name":"former","scopes":["projects","agents"]})).await;
+    let mut old = rig.node().app.engine.process(&id).await.unwrap().principal;
+    old.key = Some(key["id"].as_str().unwrap().into());
+    assert!(old.can("blueprints:run"));
+    rig.stop().await;
+    let data = &rig.config.data_dir;
+    let shop = data.join("journals/shop.db");
+    let db = if shop.exists() { shop } else { data.join("journal.db") };
+    {
+        let db = rusqlite::Connection::open(db).unwrap();
+        db.execute("DELETE FROM kv WHERE namespace='setup' AND key='limited_loans'", []).unwrap();
+        let count=db.execute("WITH RECURSIVE tree(id) AS (SELECT ?1 UNION SELECT i.id FROM instances i JOIN tree t ON i.parent=t.id)
+            UPDATE instances SET labels='{}',principal=?2 WHERE id IN tree",(&id,serde_json::to_string(&old).unwrap())).unwrap();
+        assert!(count > 1);
+    }
+    rig.start().await;
+    assert!(rig.node().app.engine.process(&id).await.unwrap().labels.contains_key("_shipped_only"));
+    refuses_own_stage(&rig).await;
+    let messages = rig.read("/api/channels/shop/messages?limit=200").await;
+    let command = format!("apply --process {id} --force");
+    assert!(
+        messages["messages"].as_array().unwrap().iter().any(|m| {
+            let body = m["body"].as_str().unwrap_or_default();
+            body.contains("weighed") && body.contains(&command) && body.contains("blueprints:run")
+        }),
+        "{messages}"
+    );
+    let again = rig.send(&format!("/api/processes/{id}/apply"), json!({"force":true,"wait":true})).await;
+    assert_eq!(again["finished"]["status"], "ok", "{again}");
+    let card = crate::fleets::detailed(&rig, "After handover").await;
+    crate::lanes::move_card(&rig, &card, "ready", None).await;
+    rig.event("instance.started", |e| e.data.to_string().contains(&format!("weighed-{card}"))).await;
+}

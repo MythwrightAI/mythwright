@@ -832,8 +832,9 @@ function next(view) { return { end:"next", said:{went:"next"} }; }"#;
         crate::guided::press(&rig, &gate, "Approve", None).await;
         let ended = crate::guided::ended(&rig, &run.id).await;
         assert_eq!(ended["status"], "failed", "{ended}");
-        assert!(ended.to_string().contains("has been replaced"), "{ended}");
-        assert!(ended.to_string().contains("Start the process again"), "{ended}");
+        let why = ended.to_string();
+        assert!(why.contains("std/guided-step") && why.contains(id), "{ended}");
+        assert!(why.contains("anew") && !why.contains("--force"), "{ended}");
     }
 }
 

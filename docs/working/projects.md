@@ -564,7 +564,7 @@ row. A replacement or custom row runs as the caller and requires
 
 A fleet started with borrowed rights cannot call a custom stage. Someone
 with `blueprints:run` and the fleet's required rights can take it over
-with `mw apply --instance <id> --force`. The fleet and the children it
+with `mw apply --process <id> --force`. The fleet and the children it
 applies then run with that person's rights, including after a restart.
 
 **Every door is one path.** A blueprint's step calls the action; the API's

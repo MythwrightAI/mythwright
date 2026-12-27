@@ -157,6 +157,14 @@ impl Engine {
                 over = true;
                 continue;
             }
+            if info.labels.contains_key(Self::SHIPPED_ONLY) && self.loaded_source(&info.source) {
+                let why = self
+                    .shipped_refusal(&info.behaviour, Some(&info.id), info.project.as_deref(), true)
+                    .await;
+                self.unreadable_at_start(info, &why.message).await?;
+                unread = true;
+                continue;
+            }
             let compiled = self.compile(&info.behaviour, &info.source, info.project.as_deref());
             // One whose text no longer checks against this device's
             // actions and events has failed, and says why: it is not

@@ -37,14 +37,60 @@ pub(crate) fn retired(name: &str) -> String {
     )
 }
 
+pub(crate) type Notice = Arc<dyn Fn(String, String) -> kernel::BoxFut<'static, ()> + Send + Sync>;
 impl Engine {
     /// An inherited restriction for processes that borrow authority only for shipped code.
     pub const SHIPPED_ONLY: &'static str = "_shipped_only";
 
-    pub(crate) fn shipped_refusal(name: &str) -> Error {
-        Error::denied(format!(
-            "Only a shipped blueprint may run here, and `{name}` has been replaced. Start the process again as someone who may run `{name}`. For a running process, have someone with `blueprints:run` apply it again with `--force`."
-        ))
+    /// Tell the people responsible for a project when a loan prevents work.
+    pub fn on_restricted(&self, notice: Notice) {
+        let _ = self.inner.set.restricted.set(notice);
+    }
+
+    pub(crate) async fn shipped_refusal(
+        &self,
+        name: &str,
+        process: Option<&str>,
+        project: Option<&str>,
+        ending: bool,
+    ) -> Error {
+        let mut next = process.map(str::to_owned);
+        let mut seen = std::collections::HashSet::new();
+        let mut root = None;
+        let mut started = name.to_owned();
+        while let Some(id) = next {
+            if !seen.insert(id.clone()) {
+                break;
+            }
+            let Ok(info) = self.process(&id).await else { break };
+            if !info.labels.contains_key(Self::SHIPPED_ONLY) {
+                break;
+            }
+            started = info.behaviour;
+            // An unsuccessful first run cannot be applied again. A standing
+            // parent, however, can take over even when the child failed.
+            if info.status == runs::InstanceStatus::Active && !(ending && Some(id.as_str()) == process) {
+                root = Some(id);
+            }
+            next = info.parent;
+        }
+        let for_whom = process.map(|id| format!(" for process `{id}`")).unwrap_or_default();
+        let next = match root {
+            Some(id) => format!(
+                "Someone with `blueprints:run` can run `{} apply --process {id} --force`. The process and the children it reapplies will run with their rights.",
+                brand::CLI
+            ),
+            None => format!(
+                "Start `{started}` anew as someone who may run `{name}` and has the rights its steps need."
+            ),
+        };
+        let message = format!(
+            "Blueprint `{name}` could not run{for_whom} because borrowed rights allow only shipped blueprints. {next}"
+        );
+        if let (Some(project), Some(notice)) = (project, self.inner.set.restricted.get()) {
+            notice(project.to_owned(), message.clone()).await;
+        }
+        Error::denied(message)
     }
 
     /// The definition to apply for `request`, with the params it was asked
@@ -55,7 +101,6 @@ impl Engine {
         caller: Option<Source>,
         within: Option<&str>,
     ) -> Result<Read> {
-        let _ = (caller, within);
         let (name, project) = (request.behaviour.as_str(), request.project.as_deref());
         let source = match &request.source {
             Some(source) => source.clone(),
@@ -71,7 +116,17 @@ impl Engine {
         // This restriction travels with calls across restarts. Check the actual version,
         // since a local replacement may have been selected since the parent began.
         if request.labels.contains_key(Self::SHIPPED_ONLY) && self.loaded_source(&source) {
-            return Err(Self::shipped_refusal(name));
+            let caller = caller.as_ref().and_then(|s| s.instance.as_deref()).or(within);
+            // A direct reapply comes by key, without a calling step.
+            let existing = match (caller, request.key.as_deref()) {
+                (None, Some(key)) => {
+                    self.inner.store.live_process_by_key(request.parent.as_deref(), key, project).await?
+                }
+                _ => None,
+            };
+            let process =
+                caller.or_else(|| existing.as_ref().map(|p| p.id.as_str())).or(request.parent.as_deref());
+            return Err(self.shipped_refusal(name, process, project, false).await);
         }
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.

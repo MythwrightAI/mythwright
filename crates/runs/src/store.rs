@@ -203,6 +203,8 @@ pub struct Version {
     /// instance first, and need not be `by`.
     #[serde(skip)]
     pub principal: Option<Principal>,
+    #[serde(skip)]
+    pub shipped_only: Option<String>,
 }
 
 fn principal_text(principal: &Principal) -> String {
@@ -247,10 +249,11 @@ pub(crate) fn record_version(
     let (candidate, project) = held.unzip();
     connection.query_row_kept(
         "INSERT INTO instance_versions
-             (instance, version, revision, source, params, actor, actor_name, applied, principal, held_by, held_at)
+             (instance, version, revision, source, params, actor, actor_name, applied, principal, held_by, held_at, shipped_only)
          SELECT ?1, (SELECT coalesce(max(version), 0) + 1 FROM instance_versions WHERE instance = ?1), ?2,
                 CASE WHEN keeper.instance IS NULL THEN ?3 ELSE '' END, ?4, ?5, ?6, ?7, ?8,
-                keeper.instance, keeper.version
+                keeper.instance, keeper.version,
+                CASE WHEN ?11 THEN ?12 ELSE (SELECT json_extract(labels, '$._shipped_only') FROM instances WHERE id = ?1) END
          FROM (SELECT 1) LEFT JOIN (
              SELECT kept.instance, kept.version
              FROM instances whose
@@ -271,6 +274,8 @@ pub(crate) fn record_version(
             by.map(principal_text),
             candidate,
             project.flatten(),
+            definition.labels.is_some(),
+            definition.labels.as_ref().and_then(|labels| labels.get("_shipped_only")),
         ],
         |row| row.get(0),
     )
@@ -411,7 +416,7 @@ impl Store {
                 }
                 // Its first version is what it starts with.
                 let first = Definition {
-                    labels: None,
+                    labels: Some(info.labels.clone()),
                     revision: info.revision.clone(),
                     source: info.source.clone(),
                     params: info.params.clone(),
@@ -863,38 +868,6 @@ impl Store {
             })
             .await
             .map(|wrote| wrote.0)
-    }
-
-    /// The definitions an instance has been given, the latest first.
-    pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<Version>> {
-        let process = process.to_string();
-        self.db
-            .call(move |connection| {
-                connection
-                    .prepare(&format!(
-                        "SELECT version, revision, {}, params, actor, actor_name, applied, outcome, principal
-                             FROM instance_versions kept WHERE instance = ?1 ORDER BY version DESC LIMIT ?2",
-                        crate::read::KEPT_TEXT
-                    ))?
-                    .query_map(params![process, limit as i64], |row| {
-                        let params: String = row.get(3)?;
-                        Ok(Version {
-                            version: row.get(0)?,
-                            revision: row.get(1)?,
-                            source: row.get(2)?,
-                            params: serde_json::from_str(&params).unwrap_or_default(),
-                            by: row.get(4)?,
-                            by_name: row.get(5)?,
-                            applied: row.get(6)?,
-                            outcome: row.get(7)?,
-                            principal: row
-                                .get::<_, Option<String>>(8)?
-                                .and_then(|text| serde_json::from_str(&text).ok()),
-                        })
-                    })?
-                    .collect()
-            })
-            .await
     }
 }
 

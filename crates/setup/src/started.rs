@@ -328,7 +328,7 @@ pub async fn may_interview(
                     let process = engine.process(&owner).await.map_err(|_| refuse())?;
                     if process.project.as_deref() != Some(project.as_str())
                         || !matches!(behaviour::of_source(&process.source), Some((INTERVIEW, _)))
-                        || !engine.ships_for(&process.behaviour, &project)
+                        || engine.loaded_source(&process.source)
                     {
                         return Err(refuse());
                     }
