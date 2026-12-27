@@ -179,11 +179,13 @@ differ:
 
 | Where it asked from | How it is told what came of it |
 |---|---|
-| An agent in a turn in a channel | The factory's bot says it in that thread, naming the agent (`@shop-worker-1 Ada approved your change of shop-segments-1, and it is made.`), which gives the agent a turn. Only while the agent may still write there; otherwise in its inbox. |
-| A person, or an agent with no turn in hand | The bot says it in the channel and thread `--channel` and `--thread` named, where given and while they may write there; otherwise a line in their inbox. |
+| An agent in a turn in a channel | The factory's bot says it in that thread, naming the agent (`@shop-worker-1 Ada approved your change of shop-segments-1, and it is made.`), which gives the agent a turn. It takes no `channels:write`: only that the agent is still in the channel and opens its project, and that it is not archived. Otherwise in its inbox. |
+| A person, an agent with no turn in hand, or one that names another channel or thread | The bot says it in the channel and thread `--channel` and `--thread` named, where given and while they may write there; otherwise a line in their inbox. |
 | An agent the factory does not start | A line in its inbox. |
 
-Stale and expired asks are told the same way, saying to ask again.
+Stale and expired asks are told the same way, saying to ask again. One the
+agent takes back itself is said in the channel only where it holds
+`channels:write`.
 
 ## A run that waits for a go-ahead
 

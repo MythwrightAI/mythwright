@@ -13,7 +13,7 @@ use crate::Rig;
 
 /// A blueprint of `shop`'s that stands and hears `tally.add`, saying which
 /// of its versions counted (`mark`).
-fn tally(mark: &str) -> String {
+pub(crate) fn tally(mark: &str) -> String {
     format!(
         r#"
 var meta = {{
@@ -68,7 +68,7 @@ async fn as_(rig: &Rig, token: &str, path: &str, body: Value) -> Value {
     answer
 }
 
-const TAKE: &str = "/api/projects/shop/blueprints/tally/take";
+pub(crate) const TAKE: &str = "/api/projects/shop/blueprints/tally/take";
 
 /// What `id` runs now, and who applied each of its versions, the latest first.
 async fn runs(rig: &Rig, id: &str) -> (String, Vec<String>) {

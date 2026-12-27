@@ -131,6 +131,7 @@ pub use deciding::picks::Order;
 pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
+pub use heard::AskingIn;
 pub use installed::{Asked, Taken};
 pub use picking::Candidate;
 pub use removed::{Brought, Removed};

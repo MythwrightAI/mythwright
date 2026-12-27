@@ -31,7 +31,7 @@ fn helper() -> Principal {
 
 /// A project with a table of workers, whose `permission` set to `full`
 /// takes `admin`, which a member does not hold, and one row of it.
-async fn workers(rig: &Rig) -> String {
+pub(crate) async fn workers(rig: &Rig) -> String {
     rig.studio.projects.create("Shop", None, &rig.ada).await.unwrap();
     // The helper can act, with what it holds: a change is made as it only while it can.
     let scopes = Some(helper().scopes);
@@ -51,11 +51,11 @@ async fn workers(rig: &Rig) -> String {
     rig.studio.records.add("shop", "workers", row, &rig.ada, None).await.unwrap().id
 }
 
-fn asks(rig: &Rig) -> Asks {
+pub(crate) fn asks(rig: &Rig) -> Asks {
     Asks::new(&rig.journal, &rig.studio)
 }
 
-async fn asked(rig: &Rig, by: &Principal, row: &str, fields: Value, place: Value) -> told::Ask {
+pub(crate) async fn asked(rig: &Rig, by: &Principal, row: &str, fields: Value, place: Value) -> told::Ask {
     match asks(rig).ask(by, row, data(fields), "it needs to run the tests", None, place).await.unwrap() {
         Came::Asked(ask) => ask,
         other => panic!("expected it to be asked, got {other:?}"),

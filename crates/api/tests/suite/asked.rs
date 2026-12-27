@@ -12,7 +12,7 @@ use crate::fleets::{rig as fleet_rig, row, shop};
 use crate::held::{key, said};
 
 /// The credential an agent's program reads each time it asks the factory anything.
-fn token_of(rig: &Rig, agent: &str) -> String {
+pub(crate) fn token_of(rig: &Rig, agent: &str) -> String {
     std::fs::read_to_string(rig.dir.join(format!("data/slots/{agent}/token"))).unwrap().trim().to_string()
 }
 
@@ -185,7 +185,7 @@ steps:
         note: { type: text, takes: admin }
 ";
 
-async fn settings(rig: &Rig) {
+pub(crate) async fn settings(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
     let applied =
         rig.send("/api/apply", json!({ "source": SETTINGS, "project": "shop", "wait": true })).await;

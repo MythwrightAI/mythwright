@@ -61,7 +61,8 @@ pub struct Ask {
     /// Whose inboxes it was told to, as actors.
     pub named: Vec<String>,
     /// Where it was asked from, for telling what came of it: a channel and
-    /// a thread, where it was asked in one.
+    /// a thread, where it was asked in one, and `own` where that is an
+    /// agent's own turn (`crate::whence`).
     pub place: Value,
     pub status: String,
     /// Who decided it, when, and what they said: nothing while it waits.
@@ -780,17 +781,8 @@ impl Asks {
             ..SaidBy::default()
         };
         let channels = &self.studio.channels;
-        // Said where they asked only while they may write there still,
-        // as what they hold now: one who left it, or no longer may, is
-        // told in their box.
-        let now = match &asker.key {
-            Some(key) => format!("key:{key}"),
-            None => asker.actor(),
-        };
-        let reader = match (ask.place["channel"].as_str(), self.studio.identity.holder(&now).await?) {
-            (Some(channel), Some(holder)) => channels.may_write(channel, &holder).await.ok(),
-            _ => None,
-        };
+        // Said where they asked only as things stand now (`crate::whence`): otherwise in their box.
+        let reader = self.may_tell_there(ask).await?;
         let posted = match (ask.place["channel"].as_str(), &reader) {
             (Some(channel), Some(reader)) if channels.said_already(reader, &said_by).await?.is_none() => {
                 let body = format!("@{} {sentence}", asker.name);

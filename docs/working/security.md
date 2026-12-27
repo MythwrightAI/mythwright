@@ -459,6 +459,24 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   asked and nothing is given to it. Nothing an agent does with its own
   credential reaches either; something new said for an agent goes through
   them only where somebody who could say it there asked for it.
+- **What an agent may have the factory's bot say.** An agent without
+  `channels:write` has it say one thing: what came of an ask, in
+  `told_back`'s fixed sentence (`crates/told/src/asks.rs`), naming the agent,
+  which gives it a turn.
+  - *Where*: only the channel and thread of the turn it asked in. They are
+    read from the turn's row (`Agents::asking_in`), never from what it says,
+    and kept as `own` in the ask's place (`channelled::asked::place_of`).
+    Another channel or thread takes `channels:write`, refused before
+    anything is kept.
+  - *When*: as things stand when the ask is decided, stale or expired
+    (`told::whence`, `Channels::may_be_told`). The agent can act, is in the
+    channel and opens its project, and the channel is not archived.
+    Otherwise its inbox is told.
+  - *Not for what it takes back itself*, or it could give itself turns by
+    asking and taking back. The turns the bot's words begin in a channel are
+    held to so many an hour besides (`Agents::may_start`).
+  - Tests: `ownturn.rs` (`told`), `toldback.rs` (`talk`), `askedinturn.rs`
+    (API).
 - An agent never changes its own slot, even within what it holds
   (`agents::own`). Its own route refuses it before anything is read
   (`own::not_its_own` in `ensure`, `give`, `move_to` and an invitation),
