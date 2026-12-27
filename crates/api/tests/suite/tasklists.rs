@@ -100,6 +100,26 @@ async fn a_workers_plan_is_said_whole_each_time_its_program_changes_it_and_its_r
     assert_eq!(said.data["project"], "shop", "said of its project, as all said of its agent is");
 
     assert_eq!(said.data["source"], "package");
+    // A page opened now, while its turn runs, reads which card it is on, and the list its program said, whole.
+    let agents = rig.read("/api/agents").await;
+    let worker =
+        agents["agents"].as_array().unwrap().iter().find(|one| one["name"] == "shop-worker-1").unwrap();
+    assert_eq!(
+        (&worker["working"]["turn"], &worker["working"]["card"]),
+        (&said.data["turn"], &json!(id)),
+        "{worker:#}"
+    );
+    let live = rig.read("/api/agents/shop-worker-1/working").await;
+    let path = rig.read(&format!("/api/board/items/{id}/path")).await;
+    for (place, lists) in [("its agent's", &live["working"]), ("its card's", &path["plans"])] {
+        assert_eq!(lists.as_array().map(Vec::len), Some(1), "{place}: {lists:#}");
+        assert_eq!(told(&lists[0]), told(&said.data), "{place}: {lists:#}");
+        assert_eq!(
+            (&lists[0]["turn"], &lists[0]["source"], &lists[0]["live"]),
+            (&said.data["turn"], &json!("package"), &json!(true)),
+            "{place}: {lists:#}"
+        );
+    }
     let token = std::fs::read_to_string(rig.dir.join("data/slots/shop-worker-1/token")).unwrap();
     let (status, manual) = rig
         .call(

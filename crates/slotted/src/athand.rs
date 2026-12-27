@@ -13,6 +13,7 @@ pub struct Held {
     pub channel: Option<String>,
     pub thread: String,
     pub reply_to: Option<String>,
+    /// The card its conversation is about, where it is about one.
     pub card: Option<String>,
     pub created: i64,
     pub started: Option<i64>,
@@ -26,14 +27,16 @@ pub struct Hand {
 }
 
 impl Held {
-    pub fn of(turn: &TurnInfo) -> Held {
+    /// `turn` as it is handed out, on `card`: which card a conversation is
+    /// about is the agents' rule to say (`agents::holding::card_in`).
+    pub fn of(turn: &TurnInfo, card: Option<&str>) -> Held {
         Held {
             turn: turn.id.clone(),
             kind: turn.kind.clone(),
             channel: turn.channel.clone(),
             thread: turn.thread.clone(),
             reply_to: turn.reply_to.clone(),
-            card: turn.labels.get("card").cloned(),
+            card: card.map(str::to_string),
             created: turn.created,
             started: turn.started,
         }

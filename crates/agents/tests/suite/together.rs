@@ -250,3 +250,79 @@ async fn a_turn_called_off_before_it_began_is_written_as_ended_and_says_that_it_
     assert_eq!(rig.fake.prompts().len(), 1, "the one called off was never begun");
     let _ = ada();
 }
+
+/// What each of a turn's three events says of its card, in the order they were said: nothing where one says none.
+async fn cards_said(rig: &Rig, turn: &str) -> Vec<(String, Option<serde_json::Value>)> {
+    let said = rig.events("agent.turn.queued,agent.turn.started,agent.turn.finished").await;
+    said.into_iter()
+        .filter(|event| event.data["turn"] == turn)
+        .map(|event| (event.topic.clone(), event.data.get("card").cloned()))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_turn_on_a_card_names_it_as_it_is_queued_begun_and_ended_and_one_of_no_card_names_none() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    let card = rig.studio.board.add("shop", "A shelf", "", None, vec![], &ada()).await.unwrap().id;
+    let cases = [
+        (format!("lane:{card}"), Some(json!(card))),
+        (format!("review:{card}:2"), Some(json!(card))),
+        (format!("card:{card}"), Some(json!(card))),
+        ("channel:shop".to_string(), None),
+        (format!("thread:{card}"), None),
+    ];
+    for (thread, names) in cases {
+        let asked = TurnRequest {
+            slot: "builder".into(),
+            kind: "task".into(),
+            thread: thread.clone(),
+            prompt: "Look at the shelf.".into(),
+            ..TurnRequest::default()
+        };
+        let turn = rig.agents.enqueue(asked).await.unwrap();
+        rig.agents.wait(&turn).await.unwrap();
+        let expected = ["agent.turn.queued", "agent.turn.started", "agent.turn.finished"]
+            .map(|topic| (topic.to_string(), names.clone()));
+        assert_eq!(cards_said(&rig, &turn).await, expected, "{thread}");
+    }
+}
+
+#[tokio::test]
+async fn what_an_agent_has_at_hand_names_its_card_and_so_does_what_is_said_as_it_is_begun_again_or_called_off()
+ {
+    let mut rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    let ask = |thread: &str| TurnRequest {
+        slot: "builder".into(),
+        kind: "task".into(),
+        thread: thread.into(),
+        prompt: "[gate:shelf]".into(),
+        ..TurnRequest::default()
+    };
+    let working = rig.agents.enqueue(ask("lane:shop-1")).await.unwrap();
+    rig.fake.saw(1).await;
+    let looks = rig.agents.enqueue(ask("review:shop-2:1")).await.unwrap();
+    rig.agents.enqueue(ask("channel:shop")).await.unwrap();
+    let hand = rig.agents.at_hand("builder", &ada()).await.unwrap();
+    assert_eq!(hand.working.expect("the turn in hand").card.as_deref(), Some("shop-1"));
+    let waiting: Vec<_> = hand.waiting.iter().map(|turn| turn.card.as_deref()).collect();
+    assert_eq!(waiting, [Some("shop-2"), None], "one that waits names its card, and one of a channel none");
+
+    // Begun again by a daemon that found it in hand, it says its card again.
+    rig.restart().await;
+    let turn = working.clone();
+    let again = rig
+        .event("agent.turn.started", move |event| {
+            event.data["turn"] == turn.as_str() && event.data["again"] == 1
+        })
+        .await;
+    assert_eq!(again.data["card"], "shop-1", "{:?}", again.data);
+
+    // One called off before it began says whose card it was.
+    rig.agents.cancel(&looks).await;
+    let said = cards_said(&rig, &looks).await;
+    let expected =
+        ["agent.turn.queued", "agent.turn.finished"].map(|topic| (topic.to_string(), Some(json!("shop-2"))));
+    assert_eq!(said, expected);
+}

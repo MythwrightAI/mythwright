@@ -200,8 +200,9 @@ impl Agents {
         // Begun only where it still waits: one that ran out of time or was called off in the meantime is not.
         let taking = self.inner.hand.taking(&turn.id, &turn.slot, turn.kept.as_deref());
         let (key, name, kept) = (turn.id.clone(), turn.slot.clone(), turn.kept.clone());
-        let about = json!({ "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel,
-                            "thread": turn.thread, "reply_to": turn.reply_to, "external": true });
+        let mut about = json!({ "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel,
+                                "thread": turn.thread, "reply_to": turn.reply_to, "external": true });
+        crate::holding::names_card(&mut about, &turn.thread);
         let began = self.keeps(&turn).write(move |writing| {
             let begun = writing.transaction().execute(
                 "UPDATE turns SET status = 'running', started = ?2 WHERE id = ?1 AND status = 'queued'",
