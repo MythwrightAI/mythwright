@@ -636,6 +636,7 @@ other command stays the program's to ask about or refuse.
 
 Each line that is JSON is `event`. Every rule whose `when` holds is
 applied, in order. Lines that are not JSON are ignored.
+At least one rule must say `reply` or `answer`. Choose one for the whole package.
 
 | Field | What it does |
 |---|---|
@@ -644,7 +645,8 @@ applied, in order. Lines that are not JSON are ignored.
 | `session` | The program's handle on this conversation, carried to the next turn. |
 | `model` | The model the program says it is using, shown beside the agent's messages. Without it, the model the slot asked for is shown. |
 | `show` | Text for whoever is watching, as it happens. |
-| `reply` | The agent's answer. The last one seen is the turn's. At least one rule needs this. |
+| `reply` | Each reply replaces the previous one. The last one seen is the turn's. |
+| `answer` | Keep answers in order with a blank line between them. Skip empty answers and exact repeats of any earlier answer. |
 | `failed`, `error` | Whether the turn failed, and what to say about it. |
 | `cost_usd`, `input_tokens`, `output_tokens` | What the turn used, where the program reports it. A cost not reported is kept as not reported, never as zero. |
 | `cost_total_usd` | Dollars spent on the conversation so far. Choose either this or `cost_usd` across all output rules. |
@@ -656,6 +658,14 @@ applied, in order. Lines that are not JSON are ignored.
 A field that reaches for something a line does not have is skipped, not an
 error: lines differ.
 
+In a rule with `answer`, `input_tokens` and `output_tokens` count what that
+answer took. The factory adds them up, even for empty or repeated answers.
+In every other rule the last count wins. For cost the last figure always wins.
+
+If Claude Code answers again when a background command ends, the package
+keeps both answers. Run `mw package update claude` to give an installed
+copy this rule.
+
 From the first release after 0.5.3, a package can report a running total
 with `cost_total_usd`. The first turn costs the full amount. On resuming
 the conversation, the factory charges only the increase since the last
@@ -665,8 +675,7 @@ A lower total starts the count again and the turn costs that amount.
 If the program restarts its count and spends more than the old total,
 the factory cannot tell and charges too little.
 
-Earlier records stay as written. Update installed copies with
-`mw package update claude` for Claude Code. A conversation already open
+Earlier records stay as written. A conversation already open
 has no saved total, so the next report counts the whole amount once.
 
 A failed turn keeps the cost and tokens its program reported, even when

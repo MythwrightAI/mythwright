@@ -11,6 +11,7 @@ mod away;
 mod begun;
 mod chain;
 mod checked;
+mod chosen;
 mod column;
 mod contested;
 mod council;
