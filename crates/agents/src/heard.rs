@@ -385,7 +385,22 @@ impl Agents {
                 None => {
                     let outside_listening: Vec<&str> =
                         outside_here.iter().copied().filter(|name| listens(name)).collect();
-                    let listening = if listening.is_empty() { outside_listening } else { listening };
+                    let mut listening = if listening.is_empty() { outside_listening } else { listening };
+                    // Only replace the ordinary project listener. An explicit vacancy
+                    // also suppresses fallback while the person chooses a successor.
+                    if thread.is_none()
+                        && !channel.kept
+                        && let Some(project) = channel.project.as_deref()
+                        && let Ok(team) = self.team(project).await
+                        && team["revision"] != 0
+                        && (team["channel"] == channel.id
+                            || team["channel"].is_null() && channel.name == project)
+                        && listening
+                            .iter()
+                            .all(|n| projects.iter().any(|(name, p)| name == n && p == project))
+                    {
+                        listening = outside_here.iter().copied().filter(|n| team["root"] == *n).collect();
+                    }
                     let body = text("body");
                     let heard = self.listening(&listening, &projects).await;
                     let heard: Vec<kernel::shared::Listening> = heard

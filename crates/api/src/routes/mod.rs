@@ -67,6 +67,7 @@ mod offered;
 pub(crate) mod otlp;
 mod outside;
 mod packaged;
+pub(crate) mod pairing;
 mod parts;
 mod posted;
 mod profiles;
@@ -222,6 +223,7 @@ pub fn router(app: App) -> Router {
         .merge(crate::removed::routes())
         .merge(crate::opened::routes())
         .merge(external::routes())
+        .merge(pairing::routes())
         .merge(releases::routes())
         .merge(crate::mockups::api())
         // What an address names, by the crate below that resolves it (`resources`), behind who is asking.

@@ -224,6 +224,7 @@ mod nested;
 mod onestep;
 mod opening;
 mod ownwalled;
+mod pairing;
 mod projectmade;
 mod projectremoved;
 mod webpages;

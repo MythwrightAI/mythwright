@@ -256,6 +256,9 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
+    if args.word(1) == Some("review") {
+        return crate::pairing::review(client, args).await;
+    }
     match args.word(1) {
         None | Some("list") => {
             let agents = client.get("/api/agents").await?;

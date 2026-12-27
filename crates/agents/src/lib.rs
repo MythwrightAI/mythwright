@@ -63,6 +63,7 @@ mod heard;
 pub mod holding;
 mod installed;
 mod models;
+pub mod paired;
 pub use installed::Over;
 mod kept;
 pub mod keys;

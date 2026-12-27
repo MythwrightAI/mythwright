@@ -351,6 +351,12 @@ impl Agents {
             invited_until: identity.invited_until(CredentialKind::Agent, &slot.name).await?,
             ..Standing::default()
         };
+        if !standing.joined
+            && let Some(key) = self.inner.journal.kv_get("agent.local.names", &slot.name).await?
+            && let Some(key) = key.as_str()
+        {
+            standing.joined = self.paired(key).await.is_ok();
+        }
         self.presence_of(&slot.name, &mut standing).await?;
         Ok(standing)
     }
@@ -538,7 +544,17 @@ impl Agents {
         // What it holds is what its slot says: its credential holds
         // that from when it has one.
         let channels = &self.inner.studio.channels;
-        if actor == author || told || channels.may_read(&within.id, &self.principal_of(slot)).await.is_err() {
+        let mut reader = self.principal_of(slot);
+        if let Ok(Some(key)) = self.inner.journal.kv_get("agent.local.names", &slot.name).await
+            && let Some(key) = key.as_str()
+            && let Ok(place) = self.paired(key).await
+        {
+            if place.channel.as_ref() != Some(&within.id) {
+                return;
+            }
+            reader.scopes = place.scopes;
+        }
+        if actor == author || told || channels.may_read(&within.id, &reader).await.is_err() {
             return;
         }
         if channels.inbox.tell(tell).await.is_ok() {

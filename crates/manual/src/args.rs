@@ -156,6 +156,8 @@ const TAKES_VALUE: &[&str] = &[
     "path",
     "without",
     "project",
+    "app",
+    "card",
     "environment",
     "workspace",
     "reach",
