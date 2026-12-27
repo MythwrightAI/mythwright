@@ -808,3 +808,51 @@ fn a_stage_that_takes_its_row_after_the_arrangement_also_checks_doing() {
         ]);
     assert_eq!(check.decides().last().unwrap(), "doing board.list");
 }
+
+fn failed_release_check(check: bool, pending: bool) -> Asked {
+    let mut data = json!({"card":"shop-1","moved":[]});
+    if check {
+        data["check"] = json!(true);
+        data["assignee"] = json!("agent:old");
+    }
+    let (who, again) = if pending {
+        (Value::Null, json!(["released", "Half done"]))
+    } else {
+        (json!("agent:old"), json!(["heard", "2"]))
+    };
+    let mut item = card("doing", json!({"taken":"ready","again":again}));
+    item["assignee"] = who;
+    asked("std/working", "resumed", event("stage.resumed", data)).with(json!({"pool":"shop/ready"})).done(
+        vec![ended("card", "board.get", item), failed("worker", "agent.released", "missing agents:read")],
+    )
+}
+
+#[test]
+fn failed_release_check_resumes_an_interrupted_round_as_in_version_25() {
+    let stage = failed_release_check(false, false);
+    let old = behaviours::shipped().find("std/working", Some("25")).unwrap();
+    let (_, mut view) = stage.view();
+    view.done.pop();
+    let decisions = stage.played();
+    assert_eq!(decisions.len(), 3);
+    for (action, with) in decisions {
+        let answer = old.next(&view.to_value()).unwrap();
+        let step = answer["do"].as_array().unwrap().last().unwrap();
+        let (key, does) = action.split_once(' ').unwrap();
+        assert_eq!(step["key"], key);
+        assert_eq!(step["do"], does);
+        assert_eq!(step["with"], with);
+        view.done.push(ended(key, does, json!({})));
+    }
+    assert_eq!(old.next(&view.to_value()).unwrap()["end"], "on");
+}
+
+#[test]
+fn failed_release_check_leaves_an_explicit_check_alone() {
+    assert!(failed_release_check(true, false).played().is_empty());
+}
+
+#[test]
+fn failed_release_check_leaves_a_released_card_alone() {
+    assert!(failed_release_check(false, true).played().is_empty());
+}

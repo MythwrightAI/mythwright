@@ -52,7 +52,11 @@ pub(super) fn recover(steps: &mut Steps, card: &Did, id: &str) -> Option<bool> {
     }
     let args = json!({"id":id, "role":row(steps,"role")});
     let state = steps.step("worker", "agent.released", args)?;
-    if !state.ok || state.at("/assignee") != card.at("/assignee") || state.holds("/stopped") {
+    if !state.ok {
+        // Resuming an interrupted round has never required agents:read.
+        return Some(checking || pending);
+    }
+    if state.at("/assignee") != card.at("/assignee") || state.holds("/stopped") {
         return Some(true);
     }
     if !pending && !state.holds("/released") {
