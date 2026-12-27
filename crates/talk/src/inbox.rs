@@ -255,7 +255,7 @@ pub struct Line {
     /// before this was kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
-    /// The project a notice is of, where it is of one.
+    /// The project a notice, or a line about an ask, is of, where it is of one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
     /// How many times it was told.
@@ -300,6 +300,8 @@ pub struct Tell {
     pub agent: Option<String>,
     /// Of a notice: its project and what hearing its event takes.
     pub noticed: Option<crate::noticing::Noticed>,
+    /// Of a line about an ask: its project, without which it is not told, and hidden (`Memory::delivers`).
+    pub project: Option<String>,
 }
 
 impl Tell {
@@ -318,6 +320,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 
@@ -352,6 +355,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }
@@ -412,6 +416,7 @@ pub(crate) fn passed_over(
     // A notice of what they may no longer read, or hear of.
     let Some(access) = memory.access(owner, held) else { return Ok(lines.iter().cloned().collect()) };
     let mut over = crate::noticing::passed_over(connection, &access, lines)?;
+    over.extend(access.asks_closed(connection, lines)?);
     if memory.records.get().is_some() {
         let mut of_record = connection.prepare(
             "SELECT place FROM inbox WHERE id = ?1 AND (kind IN ('commented', 'followed', 'given')
@@ -690,6 +695,7 @@ impl Inbox {
             return Ok(None);
         }
         let noticed = tell.noticed.clone().unwrap_or_default();
+        let project = tell.project.as_ref().or(noticed.project.as_ref());
         let parts = tell.parts.as_ref().map(serde_json::Value::to_string);
         let id = match there {
             // This very telling, done twice: told once, whatever raised
@@ -715,7 +721,7 @@ impl Inbox {
                         now,
                         parts,
                         tell.agent,
-                        noticed.project,
+                        project,
                         noticed.takes,
                         noticed.hears
                     ],
@@ -742,7 +748,7 @@ impl Inbox {
                         now,
                         parts,
                         tell.agent,
-                        noticed.project,
+                        project,
                         noticed.takes,
                         noticed.hears
                     ],

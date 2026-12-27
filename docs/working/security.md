@@ -615,6 +615,21 @@ gives nothing in a project not opened.
 - Whoever adds somebody to a channel they do not open is told so
   (`Channels::unopened_by`, `unopened` in the answer). It says one thing of the
   one person they named, and who opens what stays `admin`'s to list.
+- An ask is of its project before it is of any scope (`told::opened`): a
+  change of a record, a run that waits for a go-ahead and an agent's take.
+  Whoever does not open the project is not asked, and is answered as for an
+  ask that never was. A run's asks (`/api/asked?run=`) are then none.
+  An ask of no project, a run of the factory's own, is held by its scopes.
+- `POST /api/asked` names a record in its body, which the layer of the paths
+  does not see. So the row's own place is asked there first
+  (`told::opened::reads_row`), a page's and an agent request's among them,
+  and one not opened answers as a number nobody has. Whoever is told, shown,
+  approves or withdraws such an ask is asked the same. A change is not made
+  as an asker who no longer opens the place.
+- What names a project in a query or a body is not seen by the layer of the
+  paths, so its handler asks. Following a board, a library or a table, and
+  the notice kinds and choices of a project, ask it before any scope, and
+  answer as for a project that is not there.
 
 ## Elevated access: what the owner holds for minutes
 

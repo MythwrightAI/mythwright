@@ -62,6 +62,10 @@ impl Asks {
         only: Option<&str>,
         place: Value,
     ) -> Result<Value> {
+        // Before anything is looked for: one not opened is one that is not there.
+        if !by.opens(project) {
+            return Err(Error::not_found(format!("there is no project `{project}`")));
+        }
         let engine = self.engine()?;
         let found = engine.behaviour_found(Some(project), name, None).map_err(Error::not_found)?;
         let (version, source) =
@@ -142,13 +146,15 @@ impl Asks {
         Ok(answer)
     }
 
-    /// Who may decide `taking` asked by `asker`, as things stand: why not.
+    /// Who may decide `taking` of `project` asked by `asker`, as things
+    /// stand: why not.
     async fn may_take(
         &self,
         who: &Principal,
-        asker: &str,
+        (project, asker): (&str, &str),
         taking: &Taking,
     ) -> std::result::Result<(), String> {
+        crate::opened::there(who, project)?;
         let covers = match taking.person {
             true => false,
             false => {
@@ -201,22 +207,18 @@ impl Asks {
         }
         let mut named = Vec::new();
         for account in self.studio.identity.accounts().await? {
-            let them = account.principal();
-            if self.may_take(&them, &asker, &taking).await.is_ok() {
+            let them = self.studio.identity.principal_of(&account);
+            if self.may_take(&them, (project, &asker), &taking).await.is_ok() {
                 named.push(them.actor());
             }
         }
         if named.is_empty() {
+            // Naming nobody: who applied it may not open the project any more, which is not the asker's to know.
             let whose = match taking.person {
-                true => format!(
-                    "{}, who applied it, may not approve it (it takes `{}`)",
-                    taking.applier_name,
-                    taking::TAKES
-                ),
-                false => format!(
-                    "nobody here holds everything {} holds, which approving it takes",
-                    taking.applier_name
-                ),
+                true => format!("whoever applied it may not approve it now (it takes `{}`)", taking::TAKES),
+                false => {
+                    "nobody here holds everything whoever applied it holds, which approving it takes".into()
+                }
             };
             return Err(Error::denied(format!(
                 "taking {} onto version {} is not asked: {whose}",
@@ -293,6 +295,7 @@ impl Asks {
                 parts: Some(json!([{ "kind": "take", "project": ask.project, "ask": ask.id }])),
                 agent: None,
                 noticed: None,
+                project: ask.of_project(),
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -330,7 +333,7 @@ impl Asks {
             let decided = json!({ "by": "system", "name": "", "at": now, "why": "" });
             return self.close_take(&ask, standing, decided, Source::actor("system")).await;
         }
-        self.may_take(by, &ask.asker().actor(), &taking).await.map_err(Error::denied)?;
+        self.may_take(by, (&ask.project, &ask.asker().actor()), &taking).await.map_err(Error::denied)?;
         let decided =
             json!({ "by": actor(by), "person": by.actor(), "name": by.name, "at": now, "why": why.trim() });
         let source = Source::actor(actor(by));
@@ -467,7 +470,7 @@ impl Asks {
         let standing = taking::stands(ask.status(), ask.at, (&taking.version, &finds), self.journal.now_ms());
         let decided = ask.decided.clone().unwrap_or(Value::Null);
         let may = match standing {
-            Status::Waiting => self.may_take(who, &ask.asker().actor(), &taking).await,
+            Status::Waiting => self.may_take(who, (&ask.project, &ask.asker().actor()), &taking).await,
             other => Err(said_back(ask, other, decided["name"].as_str().unwrap_or_default())),
         };
         let instances: Vec<Value> = taking

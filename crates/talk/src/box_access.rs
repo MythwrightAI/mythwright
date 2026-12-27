@@ -56,6 +56,10 @@ impl Memory {
                 let project = tell.noticed.as_ref().and_then(|n| n.project.as_deref());
                 self.access(&tell.owner, &[]).is_some_and(|access| access.opens(project))
             }
+            // About an ask: what else is told says no project, and is told on purpose to whom it names.
+            Kind::Told if tell.project.is_some() => {
+                self.access(&tell.owner, &[]).is_some_and(|access| access.opens(tell.project.as_deref()))
+            }
             Kind::Named | Kind::Message | Kind::Decided => {
                 // Only a conversation is told by a line of its own kind.
                 let conversation = tell.kind == Kind::Message;
@@ -78,6 +82,29 @@ impl Access<'_> {
     pub fn opens_channel(&self, channel: &str, conversation: bool) -> bool {
         let known = self.journal.opens_channel(&self.who.opens, channel);
         known.unwrap_or(conversation)
+    }
+
+    /// Those of `lines` that are about an ask of a project the owner does not open now. A line told before lines said
+    /// their project says it in the part that shows the ask, which only a line about an ask begins with.
+    pub fn asks_closed(
+        &self,
+        connection: &rusqlite::Connection,
+        lines: &[String],
+    ) -> rusqlite::Result<Vec<String>> {
+        let mut asked = connection.prepare(
+            "SELECT CASE WHEN ifnull(project, '') <> '' THEN project
+                WHEN json_extract(parts, '$[0].kind') IN ('change', 'go', 'take')
+                THEN json_extract(parts, '$[0].project') END
+             FROM inbox WHERE id = ?1 AND kind = 'told'",
+        )?;
+        let mut closed = Vec::new();
+        for id in lines {
+            let project = journal::optional(asked.query_row([id], |row| row.get::<_, Option<String>>(0)))?;
+            if !self.opens(project.flatten().as_deref()) {
+                closed.push(id.clone());
+            }
+        }
+        Ok(closed)
     }
 
     pub fn reads_record(&self, record: &str) -> bool {

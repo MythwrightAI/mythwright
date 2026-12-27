@@ -88,6 +88,7 @@ impl Agents {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         let inbox = self.inner.studio.channels.inbox.clone();
         let _ = self.inner.journal.write(move |writing| inbox.tell_in(writing, &tell, now)).await;
@@ -319,6 +320,7 @@ impl Agents {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         };
         let inbox = self.inner.studio.channels.inbox.clone();
         let _ = self.inner.journal.write(move |writing| inbox.tell_in(writing, &tell, now)).await;

@@ -183,6 +183,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }

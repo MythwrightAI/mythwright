@@ -58,6 +58,10 @@ nothing, with why where you say. An ask whose record was changed since is
 stale, and one seven days old has expired: either makes nothing, and is
 asked again. Pressed twice, either is as it was decided.
 
+Whoever approves must open the project the ask is of (a page's own project
+or workspace, for a page), whatever they hold. To anybody else there is no
+such ask: they are not told of it, and naming it answers so.
+
 A run may wait for a person to let it go on (a step of `approval.ask`):
 that is an ask too, listed by `asked` among the rest, and `approve` lets
 the run go on and `decline` fails its step with why. It is decided by a

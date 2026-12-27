@@ -1244,6 +1244,14 @@ Notices and changes one follows usually go to Notifications. A followed page’s
 - A notice of a channel's event keeps no channel, only its project. One of a
   workspace's own channel is judged as it is told (`served::told::sees`) and
   is not hidden from somebody who leaves the workspace later.
+- A `told` line about an ask keeps its project too (`Tell::project`), and is
+  hidden and not told by the same check. Every other `told` line says no
+  project: a blueprint, an automation or a conductor tells whom it names on
+  purpose. A line about a page's ask keeps the page's own project. A line from
+  before this was kept is held to the project its first part says, where that
+  part is a `change`, a `go` or a `take`. Three kinds stay listed until they
+  are put away: an answer from before, which has no part; a page's ask from
+  before, which says the factory's own place; and one of a workspace's page.
 - Removing access hides the lines from lists, counts, saved items and
   changes. Marking everything read leaves them alone. Restoring access
   brings them back as they were, without changes made while away.
