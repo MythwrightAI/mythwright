@@ -172,12 +172,21 @@ Every error is answered with a status and one shape:
 | 400 | `invalid` | what was sent is not what the route takes |
 | 401 | `unauthenticated` | no credential, one that is withdrawn, or a signature that does not match |
 | 403 | `denied` | the credential does not hold what this takes |
-| 404 | `not_found` | there is no such thing, or none the credential may know of |
+| 403 | `inbox_closed` | the inbox owner asks directly and has lost access to the subject |
+| 404 | `not_found` | the item is missing or hidden. A key with `inbox:read` gets `not_found` for a line it cannot read |
 | 404 | `no_such_route` | the daemon has no such route |
 | 409 | `conflict` | it clashes with what is there now |
 | 413 | (a line of text) | more was sent than the route takes |
 | 503 | `unavailable` | it cannot be done now |
 | 500 | `internal` | a fault of the daemon's |
+
+When you read a line about a table you follow or ask for its changes,
+the new permissions apply as soon as you hear `collection.ensured` or
+`collection.forgotten`. If you lost access, `inbox_closed` says
+“What this line is about is no longer open to you.”
+
+A missing line, somebody else's line and a hidden channel message all
+answer `not_found`. A line you could never read gives nothing away.
 
 The message is a sentence for a person, and says what to do next where
 there is something to do. Show it as it is; go by `kind` and the status,

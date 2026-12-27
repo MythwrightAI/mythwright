@@ -680,13 +680,11 @@ impl Collections {
     ///
     /// Something said on a record that names somebody is told of here
     /// too ([`crate::named`]), in their box, once its line is written and
-    /// before where this has read to is kept. `tables` is every table as
-    /// it is read here, for what answers for such a line.
+    /// before where this has read to is kept.
     pub fn keep_history(
         &self,
         identity: Identity,
         channels: talk::Channels,
-        tables: crate::named::Declared,
         progress: tokio::sync::watch::Sender<Places>,
     ) -> tokio::task::AbortHandle {
         let _ = self.bot.set(channels.speaker.clone());
@@ -695,7 +693,6 @@ impl Collections {
             let journal: Journal = this.factory().clone();
             let mut follow = journal.follow_every(this.read_to().await, "");
             let mut declared = this.list(None).await.unwrap_or_default();
-            *tables.write().expect("declared lock") = declared.clone();
             let mut since = 0;
             progress.send_replace(follow.places().clone());
             loop {
@@ -719,11 +716,12 @@ impl Collections {
                 // Columns somebody added or changed are read too, so that a change of one is said with what it held.
                 let read_again = ["collection.ensured", crate::forgotten::FORGOTTEN, "collection.fields"];
                 if read_again.contains(&event.topic.as_str()) || grown {
-                    let now = this.list(None).await.unwrap_or_default();
+                    let Ok(now) = this.declarations().await else { continue };
                     // One whose history was just declared, or declared differently, is given what already happened.
                     // Words a start gave a table that lacked them (`crate::grown`) speak from then on:
                     // what they are of was said already, and a line keeps its words.
-                    for collection in now.iter().filter(|collection| !grown && !collection.history.is_empty())
+                    for collection in
+                        now.tables.iter().filter(|collection| !grown && !collection.history.is_empty())
                     {
                         let before = declared
                             .iter()
@@ -732,8 +730,7 @@ impl Collections {
                             let _ = this.recall(collection, follow.places(), &identity).await;
                         }
                     }
-                    declared = now;
-                    *tables.write().expect("declared lock") = declared.clone();
+                    declared = now.publish();
                 }
                 // Where it has read to is kept with the lines written for
                 // an event, in the write that keeps them, and the place

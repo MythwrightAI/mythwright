@@ -13,7 +13,8 @@
 //! with a table of cases; what they are handed is read by whoever asks
 //! (`agents::path`), and nothing is kept for either.
 //!
-//! What is expected is what the rules say as they are now, never a guess
+//! A review that left the card for a person is over for this stay.
+//! Beyond that, what is expected is what the rules say now, never a guess
 //! from what happened before: a card is shown going where a rule would
 //! send it, and a column no rule moves cards out of is said to wait for a
 //! person, who is expected to move it on to the board's next column. A
@@ -133,6 +134,8 @@ pub struct Ahead {
     /// The column it is in, the column a stage took it from to be worked,
     /// and whom it is given to.
     pub status: String,
+    /// The current stay has already ended in a decision to wait for a person.
+    pub left: bool,
     pub taken: String,
     pub assignee: String,
     /// How many times it was sent back, and how many more rounds than its
@@ -276,6 +279,15 @@ impl<'a> Walk<'a> {
             return;
         }
         let rule = self.rule_of(&at).map(|rule| (rule.ruled.clone(), rule.cells));
+        if first
+            && self.asked.left
+            && let Some((ruled, _)) = &rule
+            && ruled.does == "review"
+        {
+            let id = self.push(after, on, when, &at, Kind::Person, "left for a person to move on".into());
+            self.review_by_hand(&id, ruled);
+            return;
+        }
         if let Some((ruled, _)) = &rule
             && at.column != DOING
             && self.through(&at, after, on, &when, ruled)
@@ -472,6 +484,19 @@ impl<'a> Walk<'a> {
         rounds + self.asked.given - self.asked.sent
     }
 
+    /// The same way on whether nobody could review the card or the review
+    /// finished and left it here.
+    fn review_by_hand(&mut self, id: &str, ruled: &Ruled) {
+        let step = self.step(id);
+        step.main = true;
+        step.rule = ruled.id.clone();
+        let to = if ruled.pass.is_empty() { self.after(&ruled.column) } else { Some(ruled.pass.clone()) };
+        if let Some(next) = to {
+            let when = format!("a person moves it to {}", called(&next));
+            self.from(At { column: next, taken: String::new() }, id, On::Person, when, false);
+        }
+    }
+
     /// Where cards are looked over: by a council of the role, as the card's
     /// own policy over the row's says; on pass on to the row's `pass`, on
     /// fail back to its `fail`, or left for a person once it has been sent
@@ -506,15 +531,8 @@ impl<'a> Walk<'a> {
         };
         if let Some(says) = short {
             let id = self.push(after, on, when, &at, Kind::Person, says);
-            let step = self.step(&id);
-            step.main = true;
-            step.rule = ruled.id.clone();
-            step.who = ruled.role.clone();
-            let to = if ruled.pass.is_empty() { self.after(&ruled.column) } else { Some(ruled.pass.clone()) };
-            if let Some(next) = to {
-                let when = format!("a person moves it to {}", called(&next));
-                self.from(At { column: next, taken: String::new() }, &id, On::Person, when, false);
-            }
+            self.step(&id).who = ruled.role.clone();
+            self.review_by_hand(&id, ruled);
             return;
         }
         let who = match seats {

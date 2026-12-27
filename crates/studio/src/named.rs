@@ -7,7 +7,7 @@
 //! where it has read to ([`crate::history`]), so a comment is told of once
 //! wherever the daemon stops. What reading a record takes, and what was
 //! said on it as somebody may read it now, are answered here, of the
-//! tables the keeper holds in memory as they are declared ([`Declared`]).
+//! tables as their writers commit them ([`Declared`]).
 //!
 //! Whoever follows a page of a wiki is told of a change of it the same way
 //! ([`talk::followed`]): by the keeper of histories, as it writes the
@@ -28,12 +28,65 @@ use crate::collections::{Collection, Collections};
 pub use ::typed::models::notified;
 pub(crate) use ::typed::models::{followers, paged};
 
-/// Every table there is, as the keeper of histories last read them.
-pub type Declared = Arc<RwLock<Vec<Collection>>>;
+/// The inbox reads synchronously inside a factory write, even for tables in other journals.
+#[derive(Clone, Default)]
+pub(crate) struct Declared(Arc<RwLock<Current>>);
+
+#[derive(Default)]
+struct Current {
+    revision: u64,
+    tables: Vec<Collection>,
+}
+
+impl Declared {
+    pub(crate) fn replace(&self, table: Collection) {
+        let mut current = self.0.write().expect("declared lock");
+        current.revision += 1;
+        let key = (&table.project, &table.name);
+        match current.tables.binary_search_by(|t| (&t.project, &t.name).cmp(&key)) {
+            Ok(at) => current.tables[at] = table,
+            Err(at) => current.tables.insert(at, table),
+        }
+    }
+
+    pub(crate) fn forget(&self, project: &str) {
+        let mut current = self.0.write().expect("declared lock");
+        current.revision += 1;
+        current.tables.retain(|table| table.project != project);
+    }
+}
+
+/// A list held by the keeper while it replays newly declared histories.
+pub struct Declarations {
+    declared: Declared,
+    revision: u64,
+    pub(crate) tables: Vec<Collection>,
+}
+
+impl Collections {
+    /// Take the revision before reading even the first project's journal.
+    pub async fn declarations(&self) -> kernel::Result<Declarations> {
+        let revision = self.declared.0.read().expect("declared lock").revision;
+        Ok(Declarations { declared: self.declared.clone(), revision, tables: self.list(None).await? })
+    }
+}
+
+impl Declarations {
+    /// Keep the list for history replay. Only refresh the inbox if nobody
+    /// committed a newer declaration during the read or the replay.
+    pub fn publish(self) -> Vec<Collection> {
+        let mut current = self.declared.0.write().expect("declared lock");
+        if current.revision == self.revision {
+            current.revision += 1;
+            current.tables = self.tables.clone();
+        }
+        self.tables
+    }
+}
 
 /// The table that owns `record`, of those `declared` holds.
 fn owner(declared: &Declared, record: &str) -> Option<Collection> {
-    declared.read().expect("declared lock").iter().find(|table| table.owns(record)).cloned()
+    declared.0.read().expect("declared lock").tables.iter().find(|table| table.owns(record)).cloned()
 }
 
 /// What a comment on `record` of `collection` is, from its event, where
@@ -127,8 +180,12 @@ impl talk::commented::OnRecords for OnRecords {
     }
 
     fn table_takes(&self, project: &str, name: &str) -> Option<Vec<String>> {
-        let declared = self.declared.read().expect("declared lock");
-        declared.iter().find(|table| table.project == project && table.name == name).map(Collection::reading)
+        let declared = self.declared.0.read().expect("declared lock");
+        declared
+            .tables
+            .iter()
+            .find(|table| table.project == project && table.name == name)
+            .map(Collection::reading)
     }
 
     fn said(
