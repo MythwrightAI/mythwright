@@ -17,9 +17,14 @@ pub(crate) struct Access<'a> {
 impl Memory {
     pub(crate) fn access<'a>(&'a self, owner: &'a str, held: &[String]) -> Option<Access<'a>> {
         let journal = self.journal.get()?.upgrade()?;
-        let (kind, id) = owner.split_once(':')?;
+        // Only a person or an agent has a box (`inbox::owns`): anybody else, a conductor among them, opens none.
+        let (kind, id) = match owner.split_once(':')? {
+            ("user", id) => (PrincipalKind::User, id),
+            ("agent", id) => (PrincipalKind::Agent, id),
+            _ => return None,
+        };
         let who = Principal {
-            kind: if kind == "agent" { PrincipalKind::Agent } else { PrincipalKind::User },
+            kind,
             id: id.into(),
             name: id.into(),
             scopes: held.to_vec(),
