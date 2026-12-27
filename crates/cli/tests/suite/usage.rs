@@ -82,7 +82,7 @@ async fn the_first_run_story_from_a_terminal() {
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
     let alive = rig.run(&["processes"]).await.ok();
-    for one in ["std/fleet@40", "std/arrangement@24", "std/role@7", "std/working@25", "std/pool@11"] {
+    for one in ["std/fleet@40", "std/arrangement@24", "std/role@7", "std/working@26", "std/pool@11"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
             "{alive}"

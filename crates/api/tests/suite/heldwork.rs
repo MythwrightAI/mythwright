@@ -56,6 +56,8 @@ async fn a_projects_work_stopped_with_a_card_in_hand_is_kept_and_taken_up_once_a
     );
     assert!(now.get("said").is_none(), "std/pause did it: {now}");
     let ended = rig.event("project.held", |event| event.data["project"] == "shop").await;
+    let path = rig.read(&format!("/api/board/items/{id}/path")).await;
+    assert_eq!(path["now"]["holder"]["actor"], "agent:shop-worker-1");
     assert!(ended.data["ended"].to_string().contains("shop-worker-1's turn"), "{}", ended.data);
     assert_eq!(
         (turns(&rig, "shop-worker-1", "running").await, turns(&rig, "shop-worker-1", "queued").await),

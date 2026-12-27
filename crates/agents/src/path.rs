@@ -18,6 +18,7 @@ use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
 use crate::Agents;
+use crate::released::Keeps;
 
 /// The table of a board's rules, and the one of who is in each role.
 const STAGES: &str = "stages";
@@ -61,7 +62,9 @@ impl Agents {
         let assignee = card.card.assignee.clone().unwrap_or_default();
         let number = |name: &str| card.card.more.get(name).and_then(Value::as_i64).unwrap_or(0);
         let turns = self.turns_in(&spent::conversations(id), by).await?;
-        let now = self.now_on(id, &turns, &lines, &assignee).await?;
+        let keeps = self.keeps_card(&assignee).await?;
+        let current = if keeps == Keeps::Gone { "" } else { &assignee };
+        let now = self.now_on(id, &turns, &lines, current).await?;
         let answering = self.turns_in(&[format!("{}{id}", spent::ANSWERING)], by).await?;
         let plans = self.card_plans(id, &assignee, &lines, turns.iter().chain(&answering)).await?;
         let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
@@ -76,7 +79,8 @@ impl Agents {
             status: card.card.status.clone(),
             left: past.last().is_some_and(|stay| stay.column == card.card.status && stay.went == "left"),
             taken: card.card.more.get("taken").and_then(Value::as_str).unwrap_or_default().to_string(),
-            assignee,
+            assignee: current.to_string(),
+            stopped: keeps == Keeps::Stopped,
             sent: number("rounds"),
             given: card.card.given as i64,
             kinds: crate::assign::kinds_of(self, &card.card.more).await,

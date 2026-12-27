@@ -71,6 +71,15 @@ async fn needs_refresh(
     arrangement: &ProcessInfo,
 ) -> bool {
     let Some(project) = arrangement.project.as_deref() else { return false };
+    // Older working stages never look for cards whose worker went away.
+    // Reapply their arrangement so that its own rows and grants survive.
+    if instances.iter().any(|one| {
+        one.parent.as_ref() == Some(&arrangement.id)
+            && is(one, behaviours::working::NAME)
+            && one.behaviour.rsplit_once('@').is_some_and(|(_, v)| v.parse::<u32>().is_ok_and(|v| v < 26))
+    }) {
+        return true;
+    }
     for role in instances
         .iter()
         .filter(|one| one.parent.as_ref() == Some(&arrangement.id) && is(one, behaviours::role::NAME))
