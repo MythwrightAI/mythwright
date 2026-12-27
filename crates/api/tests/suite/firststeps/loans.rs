@@ -323,7 +323,8 @@ async fn upgrade_limits_an_old_fleet_and_tells_the_channel_how_to_release_it() {
     let db = if shop.exists() { shop } else { data.join("journal.db") };
     {
         let db = rusqlite::Connection::open(db).unwrap();
-        db.execute("DELETE FROM kv WHERE namespace='setup' AND key='limited_loans'", []).unwrap();
+        db.execute("INSERT INTO kv(namespace,key,value) VALUES('setup','limit_old_loans','true')", [])
+            .unwrap();
         let count=db.execute("WITH RECURSIVE tree(id) AS (SELECT ?1 UNION SELECT i.id FROM instances i JOIN tree t ON i.parent=t.id)
             UPDATE instances SET labels='{}',principal=?2 WHERE id IN tree",(&id,serde_json::to_string(&old).unwrap())).unwrap();
         assert!(count > 1);

@@ -411,11 +411,16 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   The process and the children it reapplies then run with that caller's
   rights. A failed update restores the previous holder and restriction.
 
-  Before resuming work on upgrade, the factory checks each journal once.
+  Before resuming work, the factory checks each journal that had live
+  processes when it was upgraded. It does this once. Journals created
+  after the upgrade skip this check.
   If a live project setup, usual setup row or guided interview recorded
   `blueprints:run` and its current holder lacks that right, the process
   and its live descendants are limited to shipped blueprints. A missing
-  key or account holds nothing. The check covers fallback definitions
+  key or account holds nothing. When a hub started a process on a linked
+  device, the device recorded a person it does not know. That person
+  counts as holding nothing, so the same limit applies. The command
+  above lifts it there too. The check covers fallback definitions
   and the versions unfinished handlers use. A project blueprint already
   running on the loan stops. The project channel names the blueprint
   and gives the command above for the highest surviving limited process.

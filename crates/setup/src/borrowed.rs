@@ -75,9 +75,9 @@ pub async fn withdraw(engine: &Engine, studio: &Studio) -> Result<()> {
 
 /// Only at the upgrade. A later loss of rights is not evidence of a loan.
 /// No conductor runs during this pass. Resolve holders outside the database
-/// thread, then change the whole journal and its marker in one transaction.
+/// thread, then consume the migration note and set limits in one transaction.
 async fn limit_old(journal: &journal::Journal, studio: &Studio, roots: &[String]) -> Result<()> {
-    if journal.kv_get("setup", "limited_loans").await?.is_some() {
+    if journal.kv_get("setup", "limit_old_loans").await?.is_none() {
         return Ok(());
     }
     let names = serde_json::json!(roots).to_string();
@@ -118,7 +118,7 @@ async fn limit_old(journal: &journal::Journal, studio: &Studio, roots: &[String]
     let limited = serde_json::json!(limited).to_string();
     journal.db().call(move |db|{
         let tx=journal::whole(db)?;
-        if tx.execute("INSERT OR IGNORE INTO kv(namespace,key,value) VALUES('setup','limited_loans','true')",[])?==0 {
+        if tx.execute("DELETE FROM kv WHERE namespace='setup' AND key='limit_old_loans'", [])? == 0 {
             return tx.commit();
         }
         tx.execute("WITH RECURSIVE tree(id) AS (

@@ -83,8 +83,7 @@ async fn a_run_in_hand_loses_the_loan_even_when_its_fleet_has_changed_hands() {
     engine.halted().await;
 }
 
-#[tokio::test]
-async fn old_loans_are_limited_once_in_one_write_before_resume() {
+async fn with_blueprint_key() -> (Engine, studio::Studio, Principal) {
     let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
     let studio =
@@ -102,8 +101,32 @@ async fn old_loans_are_limited_once_in_one_write_before_resume() {
         .issue(studio::CredentialKind::Key, &signed.account.id, "kept", Some(vec!["blueprints:run".into()]))
         .await
         .unwrap();
-    let mut owner = studio.identity.authenticate(&key).await.unwrap();
+    let owner = studio.identity.authenticate(&key).await.unwrap();
     assert!(owner.can("blueprints:run"));
+    (engine, studio, owner)
+}
+
+#[tokio::test]
+async fn a_new_journal_keeps_a_team_unlimited_after_its_key_is_revoked() {
+    let (engine, studio, owner) = with_blueprint_key().await;
+    let held = serde_json::to_string(&owner).unwrap();
+    engine.journal().db().call(move |db| {
+        db.execute("INSERT INTO instances (id,behaviour,revision,source,params,state,status,key,principal,created,updated)
+            VALUES ('team','std/fleet','one','','{}','{}','active','team',?1,1,1)", [held])?;
+        Ok(())
+    }).await.unwrap();
+    studio.identity.revoke(owner.key.as_ref().unwrap()).await.unwrap();
+    setup::borrowed::withdraw(&engine, &studio).await.unwrap();
+    assert!(!engine.process("team").await.unwrap().labels.contains_key("_shipped_only"));
+    engine.halt();
+    engine.halted().await;
+}
+
+#[tokio::test]
+async fn old_loans_are_limited_once_in_one_write_before_resume() {
+    let (engine, studio, mut owner) = with_blueprint_key().await;
+    let journal = engine.journal();
+    journal.kv_set("setup", "limit_old_loans", &serde_json::json!(true)).await.unwrap();
     let revoke = owner.key.clone().unwrap();
     let held = serde_json::to_string(&owner).unwrap();
     owner.key = Some("gone".into());
@@ -123,6 +146,7 @@ async fn old_loans_are_limited_once_in_one_write_before_resume() {
         db.execute_batch("CREATE TRIGGER interrupt BEFORE UPDATE OF labels ON instances WHEN NEW.id='stage' BEGIN SELECT RAISE(ABORT,'interrupted'); END;")
     }).await.unwrap();
     assert!(setup::borrowed::withdraw(&engine, &studio).await.is_err());
+    assert!(journal.kv_get("setup", "limit_old_loans").await.unwrap().is_some());
     journal
         .db()
         .call(|db| {
@@ -139,6 +163,7 @@ async fn old_loans_are_limited_once_in_one_write_before_resume() {
         .await
         .unwrap();
     setup::borrowed::withdraw(&engine, &studio).await.unwrap();
+    assert!(journal.kv_get("setup", "limit_old_loans").await.unwrap().is_none());
     journal.db().call(|db| {
         for id in ["fleet","stage","guided","kept"] {
             let limits = db.query_row("SELECT json_extract(i.labels,'$._shipped_only'),json_extract(i.previous,'$.labels._shipped_only'),v.shipped_only FROM instances i JOIN instance_versions v ON i.id=v.instance WHERE i.id=?1",[id],|r|Ok([r.get::<_,Option<String>>(0)?,r.get(1)?,r.get(2)?]))?;
