@@ -179,20 +179,7 @@ impl Agents {
         let member = actor.clone();
         let wrote = self.inner.journal.write(move |writing| {
             let within = writing.transaction();
-            if let Some(key) = writing.kept("agent.local.names", &gone)?
-                && let Some(key) = key.as_str()
-                && let Some(place) = writing.kept(crate::paired::KEYS, key)?
-                && let Some(project) = place["project"].as_str()
-                && let Some(mut team) = writing.kept(crate::paired::TEAM, project)?
-            {
-                writing.forget(crate::paired::KEYS, key)?;
-                if team["root"] == gone {
-                    team["root"] = serde_json::Value::Null;
-                    team["scopes"] = serde_json::Value::Null;
-                }
-                team["revision"] = serde_json::json!(team["revision"].as_u64().unwrap_or_default() + 1);
-                writing.keep(crate::paired::TEAM, project, &team)?;
-            }
+            studio::projects::local::end(writing, &gone)?;
             // A local request may never inherit a departed identity, even
             // when the project's own journal keeps the removal event.
             writing.keep("agent.local.names", &gone, &serde_json::Value::Null)?;

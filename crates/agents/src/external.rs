@@ -69,9 +69,9 @@ impl Agents {
     ///
     /// Whoever asks may add agents and gives nothing they do not hold,
     /// as for any agent. One that was stopped is in again. An invitation
-    /// that waited is withdrawn for this one; a credential the agent has
-    /// goes on working until this invitation is used, and is replaced
-    /// then.
+    /// that waited is withdrawn for this one. A local place key ends
+    /// immediately. An ordinary credential works until this invitation
+    /// is used and replaces it.
     pub async fn invite(&self, asked: Invite, by: &Principal) -> Result<Invitation> {
         by.require("agents:write")?;
         let name = kernel::text::slug(&asked.name);
@@ -160,7 +160,7 @@ impl Agents {
         let identity = &self.inner.studio.identity;
         let (invitation, expires) =
             identity.invite_to_enrol(CredentialKind::Agent, &name, &actor, asked.lasts).await?;
-        self.write_slot(slot.clone(), by).await?;
+        self.write_slot_with(slot.clone(), by, studio::projects::local::end).await?;
         identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         let topic = if existing.is_some() { "agent.slot.updated" } else { "agent.slot.created" };
         let mut said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });

@@ -6,8 +6,11 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-pub const TEAM: &str = "agent.local.team";
-pub const KEYS: &str = "agent.local.place";
+pub use studio::projects::local::{KEYS, TEAM};
+
+pub fn channel_scopes() -> Vec<String> {
+    vec!["channels:read".into(), "channels:write".into(), "inbox:read".into()]
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Place {
@@ -71,18 +74,37 @@ impl Agents {
         {
             return Err(denied());
         }
-        let team = self.team(&place.project).await?;
-        place.root = team["root"] == place.name;
-        if !place.root {
-            place.scopes = if place.card.is_some() {
-                vec!["board:read".into()]
-            } else {
-                vec!["channels:read".into(), "channels:write".into()]
-            };
+        let studio = &self.inner.studio;
+        studio.projects.get(&place.project).await.map_err(|_| denied())?;
+        if let Some(card) = &place.card
+            && studio.board.get(card).await.map_err(|_| denied())?.project != place.project
+        {
+            return Err(denied());
         }
+        let team = self.team(&place.project).await?;
+        let main = team["channel"].as_str().filter(|_| team["root"] == place.name);
+        let reader = studio::Channels::daemon("check the exact open channel of a local place");
+        for id in place
+            .channel
+            .as_deref()
+            .into_iter()
+            .chain(main.filter(|id| Some(*id) != place.channel.as_deref()))
+        {
+            let c = studio.channels.get(&reader, id).await.map_err(|_| denied())?;
+            if c.id != id || c.kept || c.project.as_ref() != Some(&place.project) {
+                return Err(denied());
+            }
+        }
+        place.root = team["root"] == place.name;
         if place.root {
             place.channel = team["channel"].as_str().map(String::from);
             place.scopes = serde_json::from_value(team["scopes"].clone()).map_err(|_| denied())?;
+        } else if place.card.is_none() {
+            // A former root keeps only the channel rights originally shown.
+            let channel = channel_scopes();
+            place.scopes.retain(|scope| channel.contains(scope));
+        } else {
+            place.scopes.retain(|scope| scope == "board:read");
         }
         place.revision = team["revision"].as_u64().unwrap_or_default();
         Ok(place)
@@ -93,7 +115,7 @@ impl Agents {
         &self,
         mut place: Place,
         digest: String,
-        actor: String,
+        by: &kernel::Principal,
         action: &'static str,
     ) -> Result<()> {
         let _held = self.inner.choosing.lock().await;
@@ -102,9 +124,51 @@ impl Agents {
         }
         let joined = place.name.clone();
         let journal = &self.inner.journal;
-        let (ok, _) = journal
-            .write_to_the_disk(move |writing| change(writing, &mut place, &digest, actor, action))
-            .await?;
+        let channels = &self.inner.studio.channels;
+        let identity = self.inner.studio.identity.clone();
+        let actor = by.actor();
+        let arrivals = channels.arrivals();
+        let mut leaving = None;
+        let mut turn = None;
+        if action == "leave" {
+            leaving = Some(channels.leaving(&format!("agent:{joined}")).await);
+        } else {
+            turn = Some(arrivals.membership_turn().lock_owned().await);
+        }
+        let left = leaving.as_ref().map(|l| l.left());
+        let result = journal
+            .write_to_the_disk(move |writing| {
+                change(writing, &mut place, &digest, actor, action, move |writing, place, actor| {
+                    if let Some(left) = left {
+                        crate::picking::stop_in(writing, &identity, &place.name)?;
+                        studio::Channels::leave_all(writing, &left)?;
+                    } else {
+                        if let Some(channel) = &place.channel
+                            && !arrivals.place_in(writing, channel, &place.project, &place.name, actor)?
+                        {
+                            return Ok(false);
+                        }
+                        if action == "join" {
+                            identity.membered().made_slot(
+                                writing,
+                                &place.name,
+                                Some(&place.project),
+                                &studio::membered::Whole::ProjectOnly,
+                                &Source::actor(actor),
+                            )?;
+                        }
+                    }
+                    Ok(true)
+                })
+            })
+            .await;
+        drop(turn);
+        if !matches!(result, Ok((true, _)))
+            && let Some(leaving) = leaving
+        {
+            channels.stayed(leaving);
+        }
+        let (ok, _) = result?;
         if !ok {
             return Err(Error::conflict("The team changed. Review the place and role again."));
         }
@@ -121,6 +185,7 @@ fn change(
     digest: &str,
     actor: String,
     action: &str,
+    membership: impl FnOnce(&mut journal::Writing<'_>, &Place, &str) -> rusqlite::Result<bool>,
 ) -> rusqlite::Result<bool> {
     let project = &place.project;
     let name = &place.name;
@@ -130,7 +195,11 @@ fn change(
     }
     let db = writing.transaction();
     let now = writing.ts();
-    let agent = format!("agent:{name}");
+    if !db
+        .query_row("SELECT EXISTS(SELECT 1 FROM projects WHERE id=?1)", [project], |r| r.get::<_, bool>(0))?
+    {
+        return Ok(false);
+    }
     let joining = action == "join";
     if joining {
         if taken(db, name)? || (place.root && place.revision != 0) {
@@ -147,21 +216,8 @@ fn change(
     {
         return Ok(false);
     }
-    if action != "leave"
-        && let Some(channel) = &place.channel
-    {
-        if !db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM channels WHERE id=?1 AND project=?2 AND kept=0)",
-            params![channel, project],
-            |r| r.get::<_, bool>(0),
-        )? {
-            return Ok(false);
-        }
-        db.execute(
-            "INSERT OR IGNORE INTO channel_members(channel,member,name,joined,listens)
-             VALUES(?1,?2,?3,?4,0)",
-            params![channel, agent, name, now],
-        )?;
+    if !membership(writing, place, &actor)? {
+        return Ok(false);
     }
     if joining {
         // No general credential and no ambient scopes. The place door alone
@@ -176,24 +232,20 @@ fn change(
         writing.keep("agent.local.names", name, &json!(digest))?;
     }
     if action == "leave" {
-        writing.forget(KEYS, digest)?;
-        db.execute("DELETE FROM channel_members WHERE member=?1", [&agent])?;
-        db.execute("UPDATE slots SET active=0 WHERE name=?1", [name])?;
-        if team["root"] == *name {
-            team["root"] = Value::Null;
-            team["scopes"] = Value::Null;
-        }
+        team = writing.kept(TEAM, project)?.ok_or(rusqlite::Error::QueryReturnedNoRows)?;
     } else if place.root {
         team["channel"] = json!(place.channel);
         team["root"] = json!(name);
         team["scopes"] = json!(place.scopes);
     }
-    team["revision"] = json!(place.revision + 1);
-    writing.keep(TEAM, project, &team)?;
+    if action != "leave" {
+        team["revision"] = json!(place.revision + 1);
+        writing.keep(TEAM, project, &team)?;
+    }
     // The event may go to the project's own journal after this commit.
     // Keep the authorization with the grant even across that boundary.
     writing.keep(
-        "agent.local.audit",
+        studio::projects::local::AUDIT,
         &format!("{project}/{}", place.revision + 1),
         &json!({
             "actor":actor, "action":action, "at":now, "place":place, "team":team

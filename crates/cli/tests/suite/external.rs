@@ -320,6 +320,7 @@ async fn local_join_uses_the_named_app_and_keeps_its_place_apart_from_the_sessio
     let preview = rig.run(&["agent", "review", &choice.to_string()]).await.ok();
     choice["place"] = serde_json::from_str::<Value>(&preview).unwrap()["place"].clone();
     assert_eq!(choice["place"]["root"], false);
+    assert!(choice["place"]["scopes"].as_array().unwrap().contains(&json!("inbox:read")));
     choice["action"] = json!("allow");
     rig.run(&["agent", "review", &choice.to_string()]).await.ok();
     let result = soon("the local claim", child.wait_with_output()).await.unwrap();

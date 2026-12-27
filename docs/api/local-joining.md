@@ -8,7 +8,9 @@ The command checks a fresh challenge against the installation secret and shows t
 
 ## What the app shows
 
-Use a person's session and the usual page key for `POST /api/agent/review`. An application key cannot approve. The same JSON can be sent with `mw agent review '<JSON>'`. These routes refuse forwarded requests.
+Use a person's session and the usual page key for `POST /api/agent/review`. An application key cannot approve. The same JSON can be sent with `mw agent review '<JSON>'`. The daemon refuses requests marked as forwarded. A silent tunnel or a silent proxy rewriting Host to the local address counts as local.
+
+A local program can ask to join, challenge the engine and use a place key without signing in. Nothing stops a program running as the person from pressing Allow with their sign-in.
 
 1. Send `{}` to list pending requests. With `wait: true` an empty list waits up to twenty seconds for a request. Show each code, age and the name and program as reported text. Show any refusal reason to the person alone.
 2. Send `{"action":"preview","asked":123,"code":"0123","project":"shop"}` with the actual timestamp and code. Default to the project in view, asking which when several are open. A channel or card can be selected by its own field. Show the returned place, role and actual permissions. The channel id identifies the exact channel. Recompute the preview after every change.
@@ -21,7 +23,7 @@ A first project join normally leads in the project's own open channel. A channel
 
 In Team, request `{"action":"team","project":"shop"}`. In a member's Details, offer **Make root agent** and show who will step down and what the new root may do. Send action `promote` with project, member name, the team's revision and the offered root scopes as `scopes`. The previous root retains its original membership. A stale decision needs a fresh review.
 
-Before anyone joins, a fleet's architect answers as usual. The root receives unaddressed project chat even while away. Offer to name the architect explicitly when available. The conductor runs no model and enforces the same rules for every agent.
+A fleet's architect keeps answering after a first card or channel join, until a root takes over. After that root leaves, unaddressed messages wait for a person's choice of successor. The root receives unaddressed project chat even while away. Offer to name the architect explicitly when available. The conductor runs no model and enforces the same rules for every agent.
 
 ## Using a place
 

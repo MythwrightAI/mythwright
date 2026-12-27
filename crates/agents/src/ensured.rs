@@ -467,6 +467,16 @@ impl Agents {
     /// A new one opens no more than `by`, who makes it (card 1517); what
     /// one that is there opens is not touched here.
     pub(crate) async fn write_slot(&self, row: Slot, by: &Principal) -> Result<()> {
+        self.write_slot_with(row, by, |_, _| Ok(())).await
+    }
+
+    /// A new invitation ends the old place in the slot write. Ordinary edits keep it.
+    pub(crate) async fn write_slot_with(
+        &self,
+        row: Slot,
+        by: &Principal,
+        also: impl FnOnce(&journal::Writing<'_>, &str) -> rusqlite::Result<()> + Send + 'static,
+    ) -> Result<()> {
         let (name, outside, outlives) = (row.name.clone(), row.external(), row.outlives);
         self.inner.queues.is(&name, kernel::queues::Order::kept(&row.order), row.active);
         let membered = self.inner.studio.identity.membered().clone();
@@ -541,7 +551,7 @@ impl Agents {
                         membered.name_on(writing, now, &member, &source)?;
                     }
                 }
-                Ok(())
+                also(writing, &row.name)
             })
             .await?;
         // Once its row says so: what answers whether an agent is of a

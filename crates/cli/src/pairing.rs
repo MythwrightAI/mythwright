@@ -95,7 +95,7 @@ pub async fn local(args: &Args) -> Result<(), String> {
     };
     let challenge = kernel::id::secret();
     let response = engine.post("/api/agent/local", json!({"challenge":challenge})).await?;
-    if response["answer"] != own.proves(&format!("local-engine/{challenge}")) {
+    if response["answer"] != own.proves_engine(&challenge) {
         return Err("The running engine does not match this app.".into());
     }
     if pin.exists() && read(&pin)? != id {

@@ -72,9 +72,8 @@ async fn request(
         return Err(Error::denied("Ask without a sign-in.").into());
     }
     if let Some(nonce) = word(&body, "challenge") {
-        return Ok(Json(
-            json!({"answer":crate::opened::proves(&app.place.data,&format!("local-engine/{nonce}"))?}),
-        ));
+        let own = gateway::own::Own::kept(&app.place.data).map_err(|e| Error::invalid(e.to_string()))?;
+        return Ok(Json(json!({"answer": own.proves_engine(&nonce)})));
     }
     let q = &app.pairing;
     let mut all = q.pending.lock().await;
@@ -109,7 +108,7 @@ async fn request(
             if prepare(&app, &who, &a.wish, &choice).await? != place {
                 return Err(stale());
             }
-            app.agents.change_team(place.clone(), proof, who.actor(), "join").await
+            app.agents.change_team(place.clone(), proof, &who, "join").await
         }
         .await;
         if result.is_err() {
@@ -164,7 +163,7 @@ async fn request(
 
 fn root_scopes(app: &App) -> Result<Vec<String>> {
     let holds = app.shaped.template_to_use("worker")?.holds;
-    let mut scopes = vec!["channels:read".into(), "channels:write".into()];
+    let mut scopes = agents::paired::channel_scopes();
     for scope in ["projects:read", "files:write", "board:read"] {
         if kernel::principal::covers(&holds, scope)
             || (scope == "files:write" && kernel::principal::covers(&holds, "projects:write"))
@@ -174,6 +173,14 @@ fn root_scopes(app: &App) -> Result<Vec<String>> {
     }
     Ok(scopes)
 }
+async fn card_in(app: &App, project: &str, id: &str, who: &Principal) -> Result<studio::board::Item> {
+    let item = app.studio.board.get(id).await?;
+    if item.project != project {
+        return Err(Error::not_found(format!("there is no card `{id}`")));
+    }
+    app.studio.board.seen_one(item, who).await
+}
+
 async fn prepare(app: &App, who: &Principal, wish: &Value, choice: &Value) -> Result<Place> {
     let name = required(wish, "name")?.to_owned();
     app.agents.fresh_name(&name).await?;
@@ -181,7 +188,11 @@ async fn prepare(app: &App, who: &Principal, wish: &Value, choice: &Value) -> Re
         Some(p) => p,
         None => {
             if let Some(card) = word(wish, "card") {
-                app.studio.board.get_for(&card, who).await?.project
+                let project = app.studio.board.get(&card).await?.project;
+                if !who.opens(&project) {
+                    return Err(Error::not_found(format!("there is no card `{card}`")));
+                }
+                project
             } else if let Some(channel) = word(wish, "channel") {
                 app.studio.channels.found(&channel, who).await?.project.ok_or_else(stale)?
             } else {
@@ -200,7 +211,8 @@ async fn prepare(app: &App, who: &Principal, wish: &Value, choice: &Value) -> Re
     // A narrower request can never become project consent through the picker.
     let root = revision == 0 && card.is_none() && channel.is_none();
     let (channel, scopes) = if let Some(id) = &card {
-        if channel.is_some() || app.studio.board.get_for(id, who).await?.project != project {
+        card_in(app, &project, id, who).await?;
+        if channel.is_some() {
             return Err(stale());
         }
         app.studio.collections.get(&project, studio::board::BOARD).await?.may_read(who)?;
@@ -210,10 +222,7 @@ async fn prepare(app: &App, who: &Principal, wish: &Value, choice: &Value) -> Re
         if c.project.as_ref() != Some(&project) || c.kept {
             return Err(Error::invalid("Choose an open channel of this project."));
         }
-        (
-            Some(c.id),
-            if root { root_scopes(app)? } else { vec!["channels:read".into(), "channels:write".into()] },
-        )
+        (Some(c.id), if root { root_scopes(app)? } else { agents::paired::channel_scopes() })
     };
     for s in &scopes {
         who.require(s)?;
@@ -286,7 +295,7 @@ async fn review(
         place.channel = Some(main.id);
         place.root = true;
         place.scopes = scopes;
-        app.agents.change_team(place, digest.into(), who.actor(), "promote").await?;
+        app.agents.change_team(place, digest.into(), &who, "promote").await?;
         return Ok(Json(app.agents.team(project).await?));
     }
     if action == "list" {
@@ -319,16 +328,16 @@ async fn review(
 
 async fn work(State(app): State<App>, came: Came, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     local(came)?;
-    let _held = app.pairing.pending.lock().await;
     let digest = Identity::shows(required(&body, "key")?);
     let place = app.agents.paired(&digest).await?;
-    let mut who = app.agents.principal_of(&app.agents.slot(&place.name).await?);
+    let slot = app.agents.slot(&place.name).await?;
+    let mut who = app.agents.principal_of(&slot);
     who.opens = kernel::Opens::project(&place.project);
     who.scopes = place.scopes.clone();
 
     let action = required(&body, "action")?;
     if action == "leave" {
-        app.agents.change_team(place, digest, who.actor(), "leave").await?;
+        app.agents.change_team(place, digest, &who, "leave").await?;
         return Ok(Json(json!({"left":true})));
     }
     app.agents.worked(&who);
@@ -344,10 +353,7 @@ async fn work(State(app): State<App>, came: Came, Json(body): Json<Value>) -> Ap
             return Err(Error::denied("This key opens only its approved card.").into());
         }
         app.studio.collections.get(project, studio::board::BOARD).await?.may_read(&who)?;
-        let item = app.studio.board.get_for(id, &who).await?;
-        if item.project != *project {
-            return Err(stale().into());
-        }
+        let item = card_in(&app, project, id, &who).await?;
         return Ok(Json(json!(item)));
     }
     if place.root && matches!(action, "read_file" | "write_file") {
@@ -395,11 +401,14 @@ async fn work(State(app): State<App>, came: Came, Json(body): Json<Value>) -> Ap
             ));
         }
         if action == "inbox" {
-            who.scopes.push("inbox:read".into());
-            let lines = channels.inbox.list(&who, false).await?;
+            who.require("inbox:read")?;
+            let (lines, _) = channels.inbox_of(&who, false).await?;
             let reader = channels.may_read(channel, &who).await?;
             let mut messages = Vec::new();
-            for line in lines.into_iter().filter(|l| l.place == *channel) {
+            for shown in
+                lines.into_iter().filter(|s| s.line.place == *channel && channelled::waiting::waits(&slot, s))
+            {
+                let line = shown.line;
                 if let Ok(m) = channels.message(&reader, &line.about).await
                     && m.channel == *channel
                 {

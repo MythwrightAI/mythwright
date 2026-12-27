@@ -224,6 +224,8 @@ impl Trash {
             self.forget_trashed_of(project).await?;
             self.forget_nights_of(project).await?;
             self.collections.forget_project(project).await?;
+            let id = project.to_string();
+            self.factory.write(move |w| studio::projects::local::gone(w, &id)).await?;
         }
         Ok(())
     }
@@ -595,6 +597,9 @@ impl Trash {
                 Some((project, name)) => tabled::forget_rows(writing, project, name)?,
                 None => Vec::new(),
             };
+            if row.kind == Kind::Channel {
+                studio::projects::local::destination(writing, "channel", &row.thing)?;
+            }
             trash::take_out(writing, &row, "trash.gone", &actor, why)?;
             Ok(attached)
         });
@@ -648,7 +653,10 @@ impl Trash {
     ) -> Result<(studio::Channel, Option<String>)> {
         by.require("admin")?;
         if self.kept().await.days == Some(0) {
-            return Ok((self.channels.remove(channel, by).await?, None));
+            let removed = self.channels.remove(channel, by).await?;
+            let id = removed.id.clone();
+            self.factory.write(move |w| studio::projects::local::destination(w, "channel", &id)).await?;
+            return Ok((removed, None));
         }
         let found = self.channels.may_find(channel, by).await?;
         let found = self.channels.get(&found, channel).await?;

@@ -392,9 +392,7 @@ impl Agents {
                         && !channel.kept
                         && let Some(project) = channel.project.as_deref()
                         && let Ok(team) = self.team(project).await
-                        && team["revision"] != 0
-                        && (team["channel"] == channel.id
-                            || team["channel"].is_null() && channel.name == project)
+                        && team["channel"] == channel.id
                         && listening
                             .iter()
                             .all(|n| projects.iter().any(|(name, p)| name == n && p == project))

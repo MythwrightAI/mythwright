@@ -199,16 +199,16 @@ fn add_in(
     (actor, name): (&str, &str),
     (by, by_name): (&str, &str),
     now: i64,
+    listens: bool,
 ) -> rusqlite::Result<bool> {
     let added = writing.transaction().execute(
-        "INSERT OR IGNORE INTO channel_members (channel, member, name, joined, listens) VALUES (?1, ?2, ?3, ?4, 1)",
-        params![channel.id, actor, name, now],
+        "INSERT OR IGNORE INTO channel_members (channel, member, name, joined, listens) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![channel.id, actor, name, now, listens],
     )?;
     if added == 0 {
         return Ok(false);
     }
-    let member =
-        crate::channels::Member { actor: actor.into(), name: name.into(), listens: true, manages: false };
+    let member = crate::channels::Member { actor: actor.into(), name: name.into(), listens, manages: false };
     let source = Source::actor(by).taking(channel.takes(&[actor]).as_deref());
     writing.say_here("channel.joined", source, joined_of(channel, &member))?;
     crate::inboxed::tell_joined(writing, inbox, channel, actor, now)?;
@@ -387,7 +387,7 @@ impl Channels {
         let wrote = self.journal.write(move |writing| {
             let them = (who.0.as_str(), who.1.as_str());
             if !row.asks_first {
-                add_in(writing, &inbox, &row, them, (&by_actor, &by_name), now)?;
+                add_in(writing, &inbox, &row, them, (&by_actor, &by_name), now, true)?;
                 return Ok(None);
             }
             let waiting = journal::optional(writing.transaction().query_row(
@@ -506,7 +506,7 @@ impl Channels {
             }
             if to == "accepted" {
                 let them = (invitation.invitee.as_str(), invitation.name.as_str());
-                add_in(writing, &inbox, &row, them, (&invitation.invitee, &invitation.name), now)?;
+                add_in(writing, &inbox, &row, them, (&invitation.invitee, &invitation.name), now, true)?;
             }
             let source = Source::actor(by_now.actor()).taking(row.takes(&[&invitation.invitee]).as_deref());
             let data =
@@ -539,6 +539,31 @@ pub struct Arrivals {
 }
 
 impl Arrivals {
+    /// Join an open channel under the membership turn held by the caller.
+    /// A local place hears addressed messages without becoming a listener.
+    pub fn place_in(
+        &self,
+        writing: &mut Writing<'_>,
+        id: &str,
+        project: &str,
+        name: &str,
+        by: &str,
+    ) -> rusqlite::Result<bool> {
+        let Some(channel) =
+            read_channels(writing.transaction(), "WHERE id=?1 AND project=?2 AND kept=0", &[id, project])?
+                .into_iter()
+                .next()
+        else {
+            return Ok(false);
+        };
+        let actor = format!("agent:{name}");
+        if add_in(writing, &self.inbox, &channel, (&actor, name), (by, by), writing.ts(), false)? {
+            let arrivals = Self { inbox: self.inbox.clone() };
+            writing.once_kept(move || arrivals.arrived(&actor, &[channel.id]));
+        }
+        Ok(true)
+    }
+
     /// The turn at changing who is in anything, for what changes it in
     /// another's write (`people::Arriving`): taken before that write, and
     /// kept until [`Arrivals::arrived`] is told.
@@ -569,7 +594,7 @@ impl Arrivals {
             };
             if channel.asks_first {
                 invite_in(writing, &self.inbox, &channel, (member, name), by, now)?;
-            } else if add_in(writing, &self.inbox, &channel, (member, name), by, now)? && channel.kept {
+            } else if add_in(writing, &self.inbox, &channel, (member, name), by, now, true)? && channel.kept {
                 kept.push(channel.id);
             }
         }

@@ -180,3 +180,231 @@ async fn a_forwarded_request_is_refused_and_restart_loses_only_unclaimed_reserva
     assert!(list["pending"][0]["refused"].is_string());
     assert_eq!(claim(&rig, &same["proof"]).await["status"], "waiting");
 }
+
+async fn delete(rig: &Rig, path: &str) -> Value {
+    let (status, value) = rig.call(Method::DELETE, path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{path} {value}");
+    value
+}
+
+#[tokio::test]
+async fn project_trash_closes_every_place_action_even_after_restore() {
+    let mut rig = shop().await;
+    let card = rig.send("/api/board/shop/items", json!({"title":"One"})).await;
+    let key = reserve(&rig, "fern", None, None).await;
+    assert_eq!(claim(&rig, &key).await["place"]["root"], true);
+    let gone = delete(&rig, "/api/projects/shop").await;
+    for restored in [false, true] {
+        if restored {
+            rig.restart().await;
+            rig.send(&format!("/api/trash/{}/restore", gone["trash"].as_str().unwrap()), json!({})).await;
+        }
+        for action in ["status", "card", "messages", "inbox", "post", "read_file", "write_file", "leave"] {
+            let body = json!({"key":key,"action":action,"card":card["id"],"path":"test.txt","content":"no","body":"no"});
+            let (status, value) = rig.call(Method::POST, PLACE, None, Some(body)).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{restored} {action} {value}");
+        }
+    }
+}
+
+async fn recreated(whole: bool, immediate: bool) {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    assert_eq!(claim(&rig, &key).await["place"]["root"], true);
+    if immediate {
+        rig.send("/api/system/trash", json!({"days":0})).await;
+    }
+    let gone = if whole {
+        rig.send("/api/projects/shop/remove", json!({})).await
+    } else {
+        delete(&rig, "/api/projects/shop").await
+    };
+    if !immediate {
+        assert!(gone["trash"].is_string());
+        rig.send("/api/system/trash", json!({"days":0})).await;
+    }
+    let app = &rig.node().app;
+    assert_eq!(app.agents.team("shop").await.unwrap(), json!({"revision":0}));
+    assert!(app.journal.kv_list("agent.local.audit").await.unwrap().is_empty());
+    assert!(app.agents.fresh_name("fern").await.is_err());
+    // The detached channel still belongs to its workspace.
+    delete(&rig, "/api/channels/shop").await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    rig.send("/api/channels", json!({"name":"shop","project":"shop"})).await;
+    let next = reserve(&rig, "moss", None, None).await;
+    assert_eq!(claim(&rig, &next).await["place"]["root"], true);
+}
+
+#[tokio::test]
+async fn emptied_project_starts_with_a_new_team() {
+    recreated(false, false).await;
+}
+#[tokio::test]
+async fn removed_project_starts_with_a_new_team() {
+    recreated(true, true).await;
+}
+#[tokio::test]
+async fn immediately_deleted_project_starts_with_a_new_team() {
+    recreated(false, true).await;
+}
+
+#[tokio::test]
+async fn another_projects_card_is_missing_at_preview_and_at_work() {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    claim(&rig, &key).await;
+    rig.send("/api/projects", json!({"name":"Yard","set_up":false})).await;
+    rig.board("yard").await;
+    let card = rig.send("/api/board/yard/items", json!({"title":"Private"})).await;
+    public(&rig, ASK, json!({"name":"moss","program":"Tool","project":"shop","card":card["id"]})).await;
+    let list = rig.send(REVIEW, json!({})).await;
+    let line = &list["pending"][0];
+    let preview = json!({"action":"preview","code":line["code"],"asked":line["asked"]});
+    let work = json!({"action":"card","key":key,"card":card["id"]});
+    let answers = || async {
+        (
+            rig.post(REVIEW, preview.clone()).await,
+            rig.call(Method::POST, PLACE, None, Some(work.clone())).await,
+        )
+    };
+    let foreign = answers().await;
+    delete(&rig, &format!("/api/board/items/{}", card["id"].as_str().unwrap())).await;
+    let missing = answers().await;
+    assert_eq!(missing.0.0, StatusCode::NOT_FOUND);
+    assert_eq!(missing.1.0, StatusCode::NOT_FOUND);
+    assert_eq!(foreign, missing);
+}
+
+#[tokio::test]
+async fn a_file_write_does_not_block_asking_or_review() {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    claim(&rig, &key).await;
+    let projects = &rig.node().app.studio.projects;
+    let write =
+        public(&rig, PLACE, json!({"action":"write_file","key":key,"path":"test.txt","content":"ok"}));
+    // A move closes the folder to writers before asking about running work.
+    // Report a use to cancel the move once both replies have arrived.
+    let closed = tokio::sync::Notify::new();
+    let mut checked = false;
+    let hold = async {
+        let result = projects
+            .move_to(
+                "shop",
+                &rig.dir.join("elsewhere"),
+                &kernel::Principal::system(),
+                || async {
+                    closed.notify_one();
+                    rig.event("agent.slot.working", |e| e.data["slot"] == "fern").await;
+                    let ask = public(&rig, ASK, json!({"name":"moss","program":"Tool"})).await;
+                    assert_eq!(rig.send(REVIEW, json!({})).await["pending"][0]["code"], ask["code"]);
+                    checked = true;
+                    vec!["held".into()]
+                },
+                None,
+            )
+            .await;
+        assert!(result.is_err() && checked, "{result:?}");
+    };
+    let start = async {
+        closed.notified().await;
+        write.await
+    };
+    crate::soon("asking during a held write", async { tokio::join!(hold, start) }).await;
+}
+
+#[tokio::test]
+async fn inbox_read_is_visible_before_consent_and_promotion() {
+    let rig = shop().await;
+    let card = rig.send("/api/board/shop/items", json!({"title":"One"})).await;
+    public(&rig, ASK, json!({"name":"fern","program":"Tool","project":"shop"})).await;
+    let list = rig.send(REVIEW, json!({})).await;
+    let line = &list["pending"][0];
+    let has = |v: &Value| v.as_array().unwrap().contains(&json!("inbox:read"));
+    for (channel, card, expected) in
+        [(None, None, true), (Some("side"), None, true), (None, card["id"].as_str(), false)]
+    {
+        let choice = json!({
+            "action":"preview", "code":line["code"], "asked":line["asked"],
+            "channel":channel, "card":card
+        });
+        let preview = rig.send(REVIEW, choice).await;
+        assert_eq!(has(&preview["place"]["scopes"]), expected);
+    }
+    let team = rig.send(REVIEW, json!({"action":"team","project":"shop"})).await;
+    assert!(has(&team["root_scopes"]));
+}
+
+#[tokio::test]
+async fn archived_messages_leave_the_place_inbox() {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    claim(&rig, &key).await;
+    let message = rig.send("/api/channels/shop/messages", json!({"body":"Who leads?"})).await;
+    rig.event("inbox.told", |e| e.data["owner"] == "agent:fern" && e.data["about"] == message["id"]).await;
+    let inbox = json!({"key":key,"action":"inbox"});
+    assert_eq!(public(&rig, PLACE, inbox.clone()).await["messages"][0]["id"], message["id"]);
+    rig.send("/api/channels/shop/archive", json!({})).await;
+    assert_eq!(public(&rig, PLACE, inbox).await["messages"], json!([]));
+}
+
+#[tokio::test]
+async fn membership_and_its_events_survive_restart() {
+    let mut rig = shop().await;
+    let key = reserve(&rig, "fern", Some("side"), None).await;
+    claim(&rig, &key).await;
+    for joined in [true, false] {
+        for restart in [false, true] {
+            if restart {
+                rig.restart().await;
+            }
+            let channel = rig.node().app.studio.channels.get(&crate::own(), "side").await.unwrap();
+            let member = channel.members.iter().find(|m| m.actor == "agent:fern");
+            assert_eq!(member.map(|m| m.listens), joined.then_some(false));
+            let topics = if joined { "channel.joined" } else { "channel.left" };
+            let events = rig.said(journal::EventQuery { topics: topics.into(), ..Default::default() }).await;
+            assert_eq!(events.iter().filter(|e| e.data["member"] == "agent:fern").count(), 1);
+        }
+        if joined {
+            public(&rig, PLACE, json!({"key":key,"action":"leave"})).await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_engine_never_answers_with_an_owner_proof() {
+    let rig = shop().await;
+    let asked = public(&rig, "/api/auth/once/asked", json!({})).await;
+    let nonce = asked["nonce"].as_str().unwrap();
+    let answer = public(&rig, ASK, json!({"challenge":nonce})).await;
+    let body = json!({"nonce":nonce,"proof":answer["answer"]});
+    assert_eq!(
+        rig.call(Method::POST, "/api/auth/once/proved", None, Some(body)).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    let old = api::opened::proves(&rig.dir.join("data"), &format!("local-engine/{nonce}")).unwrap();
+    assert_ne!(answer["answer"], old);
+}
+
+#[tokio::test]
+async fn a_card_without_a_project_does_not_disclose_a_hidden_project() {
+    let rig = Rig::new().await;
+    let grace = crate::opening::given_a(&rig).await;
+    let card = rig.send("/api/board/b/items", json!({"title":"Hidden"})).await;
+    let ask = json!({"name":"fern","program":"Tool","card":card["id"]});
+    public(&rig, ASK, ask).await;
+    let review = |body| rig.call(Method::POST, REVIEW, Some(&grace), Some(body));
+    let (status, list) = review(json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let line = &list["pending"][0];
+    let preview = json!({"action":"preview","code":line["code"],"asked":line["asked"]});
+    let mut explicit = preview.clone();
+    explicit["project"] = json!("b");
+    assert_eq!(review(explicit).await.0, StatusCode::FORBIDDEN);
+    let hidden = review(preview.clone()).await;
+    // The same id after deletion gives the exact missing-card response, including the id.
+    delete(&rig, &format!("/api/board/items/{}", card["id"].as_str().unwrap())).await;
+    let missing = review(preview).await;
+    assert_eq!(missing.0, StatusCode::NOT_FOUND);
+    assert_eq!(hidden, missing);
+}
