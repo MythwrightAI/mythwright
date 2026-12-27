@@ -489,6 +489,17 @@ gives nothing in a project not opened.
   open everything that is kept (`heldto::HELD`), so that a workspace made
   later takes it in only with them. Who opens less than an agent does not
   invite it again (`may_invite_again`).
+- A held agent given a workspace by hand gets that workspace and no later one
+  (card 1809). `Membered::made_workspace` leaves every agent with a held row
+  out of what `new_workspaces_open` gathers, and `heldto::joins` alone says
+  which come in: those whose maker does. One held to its project alone
+  follows nobody. An agent that makes a workspace is `whole` in it.
+- A group is gathered as a group, whoever is in it. So a held agent in a
+  group that is `whole` somewhere opens a later workspace through the group.
+- Before card 1809 a held agent given one workspace came into each made
+  after it. Those are not taken away, for nothing tells them from ones given
+  by hand. `mw member` lists who is in each workspace, and
+  `mw member take <workspace> agent:<name>` takes one back.
 - An agent from before that is left as it is: `GET /api/members/wider` and
   `agent wider` list those that open more than their maker.
 - `admin` changes it (`/api/members`, `/api/projects/{id}/members`,
