@@ -179,6 +179,10 @@ impl Agents {
         let member = actor.clone();
         let wrote = self.inner.journal.write(move |writing| {
             let within = writing.transaction();
+            studio::projects::local::end(writing, &gone)?;
+            // A local request may never inherit a departed identity, even
+            // when the project's own journal keeps the removal event.
+            writing.keep("agent.local.names", &gone, &serde_json::Value::Null)?;
             within.execute("DELETE FROM slots WHERE name = ?1", [&gone])?;
             // Each conversation its program remembered: the name, a `/`
             // and the conversation, and a name has no `/` in it.

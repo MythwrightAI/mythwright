@@ -133,8 +133,10 @@ impl crate::Collections {
     pub async fn forget_card_answers(&self, id: &str) -> Result<()> {
         let id = id.to_string();
         self.factory()
-            .db()
-            .call(move |db| db.execute("DELETE FROM card_decided WHERE card = ?1", [id]))
+            .write(move |writing| {
+                projects::local::destination(writing, "card", &id)?;
+                writing.transaction().execute("DELETE FROM card_decided WHERE card = ?1", [id])
+            })
             .await?;
         Ok(())
     }

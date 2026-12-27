@@ -484,8 +484,8 @@ gives nothing in a project not opened.
   A row naming somebody directly decides their reach over a group's. Every
   change is one write with its `identity.member.*` event, heard by `admin`,
   and says `withdrawn`, so that an open stream asks again.
-- An agent opens no more than whoever made it (card 1517). As it is made it
-  is `whole` where its maker is (`Opener::whole_of`, `people::heldto`), and where they do not
+- An agent opens no more than whoever made it (card 1517). An ordinary slot is
+  `whole` where its maker is (`Opener::whole_of`, `people::heldto`), and where they do not
   open everything that is kept (`heldto::HELD`), so that a workspace made
   later takes it in only with them. Who opens less than an agent does not
   invite it again (`may_invite_again`).
@@ -1052,6 +1052,14 @@ session. So whoever could have a command run could be the owner.
   found, what the setting adds and refuses, `wall = "off"` said by the
   owner and by a member, the owner's step where no wall can be held); the
   other suites hold no walls (`Walls::Open` in each rig).
+
+## Local place keys
+
+A signed-in person's Allow gives a local program a key for one project, channel or card. Only the local place route accepts it, outside ordinary sign-in. Like an invitation made in a person's session, it stands if that person's rights change.
+
+Allow names the agent on its project alone. It joins no workspace, including those created later, even when the owner approves. A later invitation keeps that limit.
+
+A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
 
 ## Keys
 

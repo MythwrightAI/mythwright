@@ -285,3 +285,47 @@ async fn a_person_and_an_agent_on_one_machine_never_use_each_others_credential()
     assert!(odd.code != 0 && odd.err.contains("a program cannot be called `external`"), "{}", odd.err);
     assert!(!rig.dir.join("never").exists(), "a daemon was started all the same");
 }
+
+/// An embedded app publishes just its running engine. The normal client
+/// has a person's session here, but a place request cannot carry it.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn local_join_uses_the_named_app_and_keeps_its_place_apart_from_the_session() {
+    use serde_json::{Value, json};
+    use tokio::io::{AsyncBufReadExt, BufReader};
+
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop", "--bare"]).await.ok();
+    rig.run(&["channel", "create", "plans", "--project", "shop"]).await.ok();
+    let engine = rig.dir.join("share/editor/engine");
+    std::fs::create_dir_all(&engine).unwrap();
+    std::os::unix::fs::symlink(rig.dir.join("data").canonicalize().unwrap(), engine.join("data")).unwrap();
+    let mut child = command_in(
+        &rig.dir,
+        &rig.url,
+        &["agent", "join", "--app", "editor", "--name", "fern", "--channel", "plans"],
+    )
+    .kill_on_drop(true)
+    .stderr(Stdio::piped())
+    .stdout(Stdio::piped())
+    .spawn()
+    .unwrap();
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let line = soon("the comparison code", lines.next_line()).await.unwrap().unwrap();
+    assert!(line.contains("Joining editor"), "{line}");
+    let waiting: Value = serde_json::from_str(&rig.run(&["agent", "review"]).await.ok()).unwrap();
+    let ask = &waiting["pending"][0];
+    assert!(line.contains(ask["code"].as_str().unwrap()));
+    let mut choice = json!({"action":"preview","code":ask["code"],"asked":ask["asked"]});
+    let preview = rig.run(&["agent", "review", &choice.to_string()]).await.ok();
+    choice["place"] = serde_json::from_str::<Value>(&preview).unwrap()["place"].clone();
+    assert_eq!(choice["place"]["root"], false);
+    assert!(choice["place"]["scopes"].as_array().unwrap().contains(&json!("inbox:read")));
+    choice["action"] = json!("allow");
+    rig.run(&["agent", "review", &choice.to_string()]).await.ok();
+    let result = soon("the local claim", child.wait_with_output()).await.unwrap();
+    assert!(result.status.success());
+    let status = rig.run(&["agent", "place", "--app", "editor", "--name", "fern"]).await.ok();
+    assert_eq!(serde_json::from_str::<Value>(&status).unwrap()["name"], "fern");
+    rig.run(&["whoami"]).await.ok();
+}

@@ -43,6 +43,7 @@ mod created;
 pub mod events;
 mod first;
 mod listed;
+pub mod local;
 mod made;
 pub mod moving;
 pub mod named;
@@ -478,6 +479,7 @@ impl Projects {
             }
             let moved = forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
             entry.map(|entry| crate::trashed::put_project(writing, entry, moved)).transpose()?;
+            local::trashed(writing, &lookup)?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;
             // And where it was drawn, and what was drawn under it is at the top (`under`).
             crate::under::forgotten(writing.transaction(), &lookup)?;

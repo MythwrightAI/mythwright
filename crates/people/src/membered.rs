@@ -12,7 +12,7 @@
 //! What is made after the upgrade is given its rows in the write that makes it (§4): a project's maker is named on
 //! it, and it opens to its workspace as the workspace's `new_projects_open` says; a workspace's maker is `whole` in
 //! it, and so is everybody `whole` somewhere where the factory's `new_workspaces_open` says so; a slot is named on
-//! its project and is `whole` in every workspace, as every slot is at the upgrade, where whoever made it opens
+//! its project alone for local approval. An ordinary slot is `whole` in every workspace where its maker opens
 //! everything. Made by anybody else it is `whole` only where its maker is, so that nobody gives an agent more than they
 //! open, and is let into a workspace made later only as its maker is (`crate::heldto`, card 1517): one there before that was
 //! so is left as it is. An account invited with nothing said is `whole` in every workspace.
@@ -587,9 +587,7 @@ impl Membered {
                 );
             }
         }
-        // Every slot is `whole` in every workspace, as it reads everything today (§4), whatever the factory says of
-        // what is made: one made before any workspace was is so in the first. One held to its maker is where they are,
-        // and where its maker is an agent held so too, as far up as that goes.
+        // Unrestricted slots join every workspace. Others follow their maker or stay on their project alone.
         heldto::joins(writing.transaction(), slots(writing.transaction())?, &mut whole)?;
         for member in whole {
             self.put_in(writing, workspace, &member, Reach::Whole, maker)?;
@@ -620,8 +618,7 @@ impl Membered {
         Ok(())
     }
 
-    /// A slot made: named on its project, and `whole` in every workspace, as every slot is at the upgrade, or only
-    /// where whoever makes it is (card 1517).
+    /// A slot is named on its project. Only ordinary slots follow their maker into workspaces.
     pub fn made_slot(
         &self,
         writing: &mut Writing<'_>,
@@ -634,15 +631,15 @@ impl Membered {
         if let Some(project) = project.filter(|project| !project.is_empty()) {
             self.name_on(writing, project, &member, by)?;
         }
-        let all = workspaces(writing.transaction())?;
         let into: Vec<String> = match whole {
+            Whole::ProjectOnly => return writing.keep(HELD, agent, &json!({"project_only": true})),
             Whole::Everywhere => {
                 writing.forget(HELD, agent)?;
-                all
+                workspaces(writing.transaction())?
             }
-            Whole::Where { workspaces, by } => {
+            Whole::Where { workspaces: allowed, by } => {
                 writing.keep(HELD, agent, &json!({ "by": by }))?;
-                all.into_iter().filter(|one| workspaces.contains(one)).collect()
+                workspaces(writing.transaction())?.into_iter().filter(|one| allowed.contains(one)).collect()
             }
         };
         for workspace in into {

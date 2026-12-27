@@ -6,18 +6,26 @@ use behaviour::{EventSpec, ValueType::*};
 pub fn events() -> Vec<EventSpec> {
     let slot =
         |topic: &str, summary: &str| EventSpec::new(topic, summary).field("slot", String, "the agent's name");
+    let membership = |topic: &str, summary: &str| {
+        slot(topic, summary)
+            .maybe("action", String, "a local join, promotion or departure")
+            .maybe("channel", String, "the approved channel")
+            .maybe("card", String, "the approved card")
+            .maybe("root", String, "the project's root agent after the change")
+            .maybe("revision", Int, "the team's revision after the change")
+    };
     let turn = |topic: &str, summary: &str| slot(topic, summary).field("turn", String, "the turn");
     let signin = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary).field("signin", String, "the sign-in's name")
     };
     let all = vec![
-        slot("agent.slot.created", "An agent was brought into the fleet.")
+        membership("agent.slot.created", "An agent was brought into the fleet.")
             .field("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it was brought up in")
             .maybe("wall", Bool, "whether its program works behind a wall")
             .maybe("program", String, "of an external agent, the program its invitation says it works with"),
-        slot("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
+        membership("agent.slot.updated", "An agent's slot was changed, or its program said which model it is.")
             .maybe("adapter", String, "what runs it")
             .maybe("project", String, "the project it works in")
             .maybe("role", String, "the role it is in")

@@ -343,8 +343,17 @@ impl Own {
     /// key is never sent, and what is sent says nothing of it and is
     /// good for nothing but that nonce.
     pub fn proves(&self, nonce: &str) -> String {
+        self.proof(OPENS, nonce)
+    }
+
+    /// The local engine answers a joining program, independently of owner sign-in.
+    pub fn proves_engine(&self, nonce: &str) -> String {
+        self.proof("the local engine answers a joining program", nonce)
+    }
+
+    fn proof(&self, purpose: &str, nonce: &str) -> String {
         let mut hash = Sha256::new();
-        hash.update(self.derive(OPENS));
+        hash.update(self.derive(purpose));
         hash.update(nonce.as_bytes());
         hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
     }

@@ -85,7 +85,7 @@ fn unread(shown: &Shown) -> bool {
 /// Whether a line waits for the agent whose slot is `slot`: unread, and of a kind its slot hears (`Slot::delivered`,
 /// card 1155, asked of the row as it is read for this asking, so a change holds from the next line told). The one
 /// place what waits is chosen, whole or a line alone.
-fn waits(slot: &Slot, shown: &Shown) -> bool {
+pub fn waits(slot: &Slot, shown: &Shown) -> bool {
     unread(shown) && slot.delivered(shown.line.kind.as_str())
 }
 
