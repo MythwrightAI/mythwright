@@ -377,6 +377,40 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Only the shipped `std/guided` and `std/guided-step` pair borrows rights
+  for an interview. A project or factory replacement, or another blueprint,
+  runs with the caller's rights alone, including `run:<name>` for each
+  blueprint started or `blueprints:run` for all.
+
+  The loan covers those two names, declaring the table (`projects:write`),
+  reading rows and files, reading and posting to the channel and telling
+  an external agent in its inbox. The runner checks each resolved version
+  again under the inherited `_shipped_only` label, including after restart.
+
+  Without the caller's own `projects:write`, `steps` must be new or last
+  declared by a shipped `std/guided` process of this project. Setup checks
+  the recorded process before starting. The declaration checks the exact
+  predecessor or the current process again in the database write.
+
+  Naming a `params.table` other than `steps` requires both `records:write`
+  and `projects:write` from the caller, since declaring it can change its columns.
+  Defaults alone take `records:write`. A channel other than the project's own
+  takes `channels:write`. Agent turns still require `agents:write`.
+
+  For `project.brief` and `team.apply`, setup checks `std/project` and
+  each selected row before creating anything. A replacement or custom
+  blueprint requires the caller's `run:<name>` or `blueprints:run` and
+  receives none of the extra scopes.
+
+  A loan carries `_shipped_only` through setup, each row and its children.
+  The factory keeps this limit when it refreshes a process as its recorded
+  holder, even when it forces the steps to run again at startup or after
+  a row changes. Only a person or key with its own `blueprints:run` and
+  the required rights can lift the limit by applying the process again
+  with `mw apply --instance <id> --force` or the equivalent process API.
+  The process and the children it reapplies then run with that caller's
+  rights. A failed update restores the previous holder and restriction.
+
   Applying a team requires the caller's own `agents:write` before the
   step borrows anything. The fleet and its arrangement require it too.
   Following settings files and application blueprints never grants it,

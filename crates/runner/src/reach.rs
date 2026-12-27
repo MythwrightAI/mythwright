@@ -38,6 +38,15 @@ pub(crate) fn retired(name: &str) -> String {
 }
 
 impl Engine {
+    /// An inherited restriction for processes that borrow authority only for shipped code.
+    pub const SHIPPED_ONLY: &'static str = "_shipped_only";
+
+    pub(crate) fn shipped_refusal(name: &str) -> Error {
+        Error::denied(format!(
+            "Only a shipped blueprint may run here, and `{name}` has been replaced. Start the process again as someone who may run `{name}`. For a running process, have someone with `blueprints:run` apply it again with `--force`."
+        ))
+    }
+
     /// The definition to apply for `request`, with the params it was asked
     /// with.
     pub(crate) async fn read(
@@ -59,6 +68,11 @@ impl Engine {
                 Error::not_found(said.unwrap_or_else(|| format!("there is no blueprint called `{name}`")))
             })?,
         };
+        // This restriction travels with calls across restarts. Check the actual version,
+        // since a local replacement may have been selected since the parent began.
+        if request.labels.contains_key(Self::SHIPPED_ONLY) && self.loaded_source(&source) {
+            return Err(Self::shipped_refusal(name));
+        }
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.
         let given = self.with_defaults(name, &shape.params, self.handed(&source, &request.params));

@@ -12,7 +12,10 @@
 //! This module knows nothing of boards. What a board does with a collection
 //! (columns, the order of cards, what moving one means) is in `board`.
 
+mod keeping;
 mod sharing;
+/// A restricted declaration may follow only the named predecessor or itself.
+pub const NEW_OR_MINE: &str = "new_or_mine:";
 
 use journal::{Journal, Prepared, optional};
 use kernel::{Error, Principal, Result, Source};
@@ -227,6 +230,20 @@ impl Collections {
         owner: Option<&str>,
         by: &Principal,
     ) -> Result<Collection> {
+        self.ensure_from(project, name, spec, owner, by, None).await
+    }
+
+    /// For an anew declaration, allow the verified previous process as well
+    /// as a retry by the declaring process itself.
+    pub async fn ensure_from(
+        &self,
+        project: &str,
+        name: &str,
+        spec: Spec,
+        owner: Option<&str>,
+        by: &Principal,
+        previous: Option<&str>,
+    ) -> Result<Collection> {
         by.require("projects:write")?;
         crate::factory::placed(&self.projects, project, spec.store, by).await?;
         let name = kernel::text::slug(name);
@@ -247,7 +264,11 @@ impl Collections {
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.
         // One kept from whoever asks is refused in words that say nothing of it.
-        if let Some(there) = guarded.as_ref().filter(|there| spec.anew && there.owner.as_deref() != owner) {
+        if let Some(there) = guarded.as_ref().filter(|there| {
+            spec.anew
+                && (there.owner.is_none()
+                    || (there.owner.as_deref() != owner && there.owner.as_deref() != previous))
+        }) {
             return Err(Error::conflict(match there.open_to(by) {
                 Ok(()) => format!(
                     "`{project}` has a table called `{name}` already{}: call this one something else",
@@ -359,7 +380,11 @@ impl Collections {
             history: spec.history,
             store: spec.store,
             at,
-            owner: owner.map(str::to_string).or_else(|| existing.as_ref().and_then(|c| c.owner.clone())),
+            owner: if spec.anew {
+                owner.map(str::to_owned)
+            } else {
+                owner.map(str::to_owned).or_else(|| existing.as_ref().and_then(|c| c.owner.clone()))
+            },
             // Named by the door that uses a type alone, and carried by every other declaration.
             of_type: declared_type
                 .as_ref()
@@ -377,7 +402,7 @@ impl Collections {
             updated: now,
             formers: Vec::new(),
         };
-        self.keep(&mut collection, declared_views).await?;
+        self.keep(&mut collection, declared_views, spec.anew, previous).await?;
         crate::closed::say_kept(&collection, &self.projects);
         // A number from before comes to a word of a choice now (`reworded`).
         self.reword(&collection, &reworded, by, through.as_deref()).await?;
@@ -389,58 +414,6 @@ impl Collections {
         });
         let _ = self.factory.emit("collection.ensured", Source::actor(by.actor()), data).await;
         Ok(collection)
-    }
-
-    /// Writes down what a collection is, as it was just declared. What
-    /// somebody chose for a field's column, and a column somebody added,
-    /// is theirs and not the declaration's, and is the row's own in this
-    /// write (`added::carry`).
-    async fn keep(&self, collection: &mut Collection, declared: Vec<View>) -> Result<()> {
-        let mut row = collection.clone();
-        (collection.fields, collection.shown, collection.views) = self
-            .rows(&collection.project)
-            .db()
-            .call(move |connection| {
-                crate::added::carry(connection, &mut row)?;
-                // The views somebody saved as they are now, read in this write: one saved, or a form's senders
-                // changed, since the table was read above is kept, not written over (card 926, F0).
-                let now: Option<String> = optional(connection.query_row(
-                    "SELECT views FROM collections WHERE project = ?1 AND name = ?2",
-                    [&row.project, &row.name],
-                    |found| found.get(0),
-                ))?;
-                if let Some(now) = now {
-                    let saved = serde_json::from_str::<Vec<View>>(&now).unwrap_or_default().into_iter();
-                    let saved = saved.filter(|view| view.saved && view.check(&row.fields).is_ok()).collect();
-                    row.views = typed::whose::kept_over(declared, saved);
-                }
-                connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"),
-                    params![
-                        row.project,
-                        row.name,
-                        serde_json::to_string(&row.fields).unwrap_or_default(),
-                        serde_json::to_string(&row.views).unwrap_or_default(),
-                        row.store.as_str(),
-                        row.owner,
-                        row.created,
-                        row.updated,
-                        serde_json::to_string(&row.history).unwrap_or_default(),
-                        row.at,
-                        row.model,
-                        row.takes,
-                        row.reads,
-                        row.steers,
-                        row.shown.kept(),
-                        row.fields_kept.kept(),
-                        row.of_type,
-                        row.type_version
-                    ],
-                )?;
-                Ok((row.fields, row.shown, row.views))
-            })
-            .await?;
-        Ok(())
     }
 
     /// Saves a view of a collection: a new one, which is its maker's

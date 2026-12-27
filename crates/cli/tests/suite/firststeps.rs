@@ -79,3 +79,32 @@ async fn a_project_key_needs_agents_write_to_apply_the_team() {
     assert!(applied.contains("applied: its team file is at version"), "{applied}");
     assert!(rig.run(&["record", "list", "shop", "agents"]).await.ok().contains("builder"));
 }
+
+#[tokio::test]
+async fn interview_permissions_from_the_terminal_allow_only_the_shipped_pair_on_projects_begin() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "brief", "Shop"]).await.ok();
+    let made = rig.run(&["key", "starter", "--scope", "projects:begin"]).await.ok();
+    let token = made.lines().next().unwrap();
+    let refused =
+        rig.run(&["project", "interview", "shop", "--blueprint", "std/board", "--token", token]).await;
+    assert_ne!(refused.code, 0);
+    assert!(refused.err.contains("run:std/board"), "{}", refused.err);
+    rig.run(&["apply", "std/guided", "--project", "shop", "--key", "seed", "--param", "project=shop"])
+        .await
+        .ok();
+    rig.run(&["record", "add", "shop", "steps", "title=Purpose", "rounds=1"]).await.ok();
+    let args = ["project", "interview", "shop", "--token", token];
+    assert!(rig.run(&args).await.ok().contains("begun, as you"));
+    assert!(rig.run(&args).await.ok().contains("begun already"));
+    crate::soon("the interview's gate", async {
+        loop {
+            let said = rig.run(&["read", "shop", "--json"]).await.ok();
+            if said.contains("Purpose") && said.contains("```decide") {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await;
+}

@@ -41,10 +41,14 @@ async fn step(
     if step == "team.apply"
         && let Some(id) = project.as_deref().map(str::trim).filter(|id| !id.is_empty() && who.opens(id))
     {
-        let held = setup::started::holding(&who, &step);
-        setup::started::needs_fleet(&app.engine, &app.studio, id, &held).await?;
+        setup::started::needs_fleet(&app.engine, &app.studio, id, &who).await?;
     }
-    let args = args.into_iter().collect();
+    if step == "project.brief" {
+        setup::started::may_brief(&app.engine, &who, &args).await?;
+    }
+    if step == "interview.start" {
+        setup::started::may_interview(&app.engine, &app.studio, &who, &args).await?;
+    }
     let done =
         app.engine.act(&step, project, who, args).await.map_err(|failed| Error::invalid(failed.message))?;
     Ok(Json(done))

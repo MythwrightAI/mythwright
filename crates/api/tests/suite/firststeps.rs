@@ -668,3 +668,194 @@ async fn restarting_strips_the_agent_permission_lent_to_an_old_fleet() {
     assert!(held.can("projects") && held.can("agents:read"));
     assert!(!held.can("agents:write"));
 }
+
+async fn seed_step(rig: &Rig, row: Value) {
+    let seed = json!({"blueprint":"std/guided","project":"shop","key":"seed","wait":true,
+            "params":{"project":"shop"}});
+    let seeded = rig.send("/api/apply", seed).await;
+    assert_eq!(seeded["finished"]["status"], "ok", "{seeded}");
+    crate::guided::step(rig, row).await;
+}
+
+async fn no_interview(rig: &Rig) {
+    let filter = runner::ProcessFilter {
+        project: Some("shop".into()),
+        roots_only: true,
+        limit: 1000,
+        ..Default::default()
+    };
+    let all = rig.node().app.engine.processes(filter).await.unwrap();
+    assert!(!all.iter().any(|one| one.key == "interview"));
+}
+
+#[tokio::test]
+async fn interview_permissions_follow_the_caller_for_other_blueprints_and_either_replacement() {
+    for name in ["survey", "std/guided", "std/guided-step"] {
+        let (mut rig, _) = rig().await;
+        briefed(&rig).await;
+        let source = r#"
+var meta = { name: "NAME", ends: ["done"], takes_more: true };
+function next(view) { return { end: "done", said: {went:"next"} }; }
+"#
+        .replace("NAME", name);
+        crate::replaced::load_for(&rig, "shop", &source).await;
+        let blueprint = if name == "survey" { name } else { "std/guided" };
+        let body = json!({"project":"shop","blueprint":blueprint});
+        let narrow = key(&rig, &["projects"]).await;
+        let (status, refused) = step(&rig, &narrow, "interview.start", body.clone()).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{name}: {refused}");
+        let run = format!("run:{blueprint}");
+        assert!(crate::held::said(&refused).contains(&run), "{refused}");
+        no_interview(&rig).await;
+
+        let mut scopes = vec!["projects", run.as_str()];
+        if name == "std/guided-step" {
+            let root_only = key(&rig, &scopes).await;
+            let (status, refused) = step(&rig, &root_only, "interview.start", body.clone()).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+            assert!(crate::held::said(&refused).contains("run:std/guided-step"), "{refused}");
+            no_interview(&rig).await;
+            scopes.extend(["run:std/guided-step", "records:read"]);
+            seed_step(&rig, json!({"title":"Purpose"})).await;
+        }
+        let allowed = key(&rig, &scopes).await;
+        let (status, started) = step(&rig, &allowed, "interview.start", body).await;
+        assert_eq!(status, StatusCode::OK, "{started}");
+        let id = started["instance"].as_str().unwrap();
+        let holder = rig.node().app.engine.process(id).await.unwrap().principal;
+        let mut actual = holder.scopes.clone();
+        actual.sort();
+        scopes.sort();
+        assert_eq!(actual, scopes, "{name}");
+        rig.restart().await;
+        assert_eq!(rig.node().app.engine.process(id).await.unwrap().principal, holder);
+    }
+}
+
+#[tokio::test]
+async fn interview_permissions_require_project_write_to_redeclare_another_table() {
+    let (rig, _) = rig().await;
+    briefed(&rig).await;
+    let declare = "blueprint: notes-table\nsteps:\n  notes: { do: collection.ensure, with: { name: notes, fields: { memo: { type: text } } } }\n";
+    let (status, why) = crate::held::applied(&rig, &rig.token, declare).await;
+    assert_eq!(status, "ok", "{why}");
+    let tables = &rig.node().app.studio.collections;
+    let before = tables.get("shop", "notes").await.unwrap();
+    assert!(before.steers.is_none());
+    let body = json!({"project":"shop","params":{"table":"notes"}});
+    let narrow = key(&rig, &["projects:begin", "records"]).await;
+    let (status, refused) = step(&rig, &narrow, "interview.start", body.clone()).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(crate::held::said(&refused).contains("projects:write"), "{refused}");
+    let after = tables.get("shop", "notes").await.unwrap();
+    assert_eq!(after.fields, before.fields);
+    assert_eq!(after.steers, before.steers);
+    no_interview(&rig).await;
+
+    let allowed = key(&rig, &["projects:begin", "records", "projects:write"]).await;
+    let (status, begun) = step(&rig, &allowed, "interview.start", body).await;
+    assert_eq!(status, StatusCode::OK, "{begun}");
+    assert_eq!(begun["started"], true, "{begun}");
+    assert_eq!(begun["found"], false, "{begun}");
+}
+
+#[tokio::test]
+async fn interview_permissions_for_the_table_defaults_and_channel_are_checked_before_starting() {
+    let (rig, _) = rig().await;
+    briefed(&rig).await;
+    rig.send("/api/channels", json!({"name":"lobby"})).await;
+    let narrow = key(&rig, &["projects"]).await;
+    let before = tables(&rig).await;
+    let messages = rig.count_of("channel.message").await;
+    for (body, needs) in [
+        (json!({"project":"shop","params":{"table":"other"}}), "records:write"),
+        (json!({"project":"shop","params":{"defaults":[{"title":"Other"}]}}), "records:write"),
+        (json!({"project":"shop","params":{"defaults":[]}}), "records:write"),
+        (json!({"project":"shop","channel":"lobby"}), "channels:write"),
+    ] {
+        let (status, refused) = step(&rig, &narrow, "interview.start", body).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        assert!(crate::held::said(&refused).contains(needs), "{refused}");
+        no_interview(&rig).await;
+    }
+    assert_eq!(tables(&rig).await, before);
+    assert_eq!(rig.count_of("channel.message").await, messages);
+}
+
+#[tokio::test]
+async fn interview_permissions_allow_one_shipped_interview_to_reach_its_gate_by_api_or_bot() {
+    for bot in [false, true] {
+        let (rig, _) = rig().await;
+        let page = briefed(&rig).await["page"].as_str().unwrap().to_owned();
+        crate::guidedout::walls(&rig).await;
+        let row = json!({"title":"Purpose","who":"walls","ends":format!("page:{page}"),"asks":"publish"});
+        seed_step(&rig, row).await;
+        if bot {
+            let holds = json!({"holds":["projects:begin"]});
+            let (status, held) =
+                rig.call(Method::PUT, "/api/system/speaker/holds", Some(&rig.token), Some(holds)).await;
+            assert_eq!(status, StatusCode::OK, "{held}");
+            for expected in ["is begun, as you", "is begun already"] {
+                let reply = told(&rig, "shop", "conductor:shop", "@conductor project interview").await;
+                assert!(reply.contains(expected), "{reply}");
+            }
+        } else {
+            let token = key(&rig, &["projects:begin"]).await;
+            let body = json!({"project":"shop","channel":"shop","params":{"table":"steps"}});
+            let (status, first) = step(&rig, &token, "interview.start", body.clone()).await;
+            assert_eq!(status, StatusCode::OK, "{first}");
+            let (_, again) = step(&rig, &token, "interview.start", body).await;
+            assert_eq!(again["found"], true, "{again}");
+            assert_eq!(first["instance"], again["instance"]);
+            let holder =
+                rig.node().app.engine.process(first["instance"].as_str().unwrap()).await.unwrap().principal;
+            for scope in ["blueprints:run", "records:write", "agents:read", "agents:write"] {
+                assert!(!holder.can(scope), "{scope}");
+            }
+        }
+        rig.event("inbox.told", |event| event.data["owner"] == "agent:walls").await;
+        let change = json!({"fields":{"body":"Sell shelves."}});
+        let (status, came) =
+            rig.call(Method::PATCH, &format!("/api/pages/{page}"), Some(&rig.token), Some(change)).await;
+        assert_eq!(status, StatusCode::OK, "{came}");
+        let gate = crate::guided::gate(&rig, 1).await;
+        assert!(gate.2.contains("Purpose") && gate.2.contains("passed its checks"), "{}", gate.2);
+
+        // A replacement loaded at the gate must not inherit the loan on the next call.
+        let current = done(&rig, "interview.start", json!({"project":"shop"})).await;
+        let id = current["instance"].as_str().unwrap();
+        let run = rig.node().app.engine.runs(id, 1).await.unwrap().remove(0);
+        crate::guided::step(&rig, json!({"title":"Next","order":2})).await;
+        let own = r#"var meta = {name:"std/guided-step",takes_more:true,ends:["next"]};
+function next(view) { return { end:"next", said:{went:"next"} }; }"#;
+        crate::replaced::load_for(&rig, "shop", own).await;
+        crate::guided::press(&rig, &gate, "Approve", None).await;
+        let ended = crate::guided::ended(&rig, &run.id).await;
+        assert_eq!(ended["status"], "failed", "{ended}");
+        assert!(ended.to_string().contains("has been replaced"), "{ended}");
+        assert!(ended.to_string().contains("Start the process again"), "{ended}");
+    }
+}
+
+#[tokio::test]
+async fn interview_permissions_each_cover_a_specific_guided_action_or_call() {
+    let (rig, _) = rig().await;
+    let engine = &rig.node().app.engine;
+    let mut caller = kernel::Principal::system();
+    caller.scopes = vec!["projects:begin".into()];
+    let held = setup::started::holding(&caller, "interview.start");
+    let mut needs = vec!["run:std/guided".to_owned(), "run:std/guided-step".to_owned()];
+    for action in ["collection.ensure", "rows.read", "channel.said", "channel.post", "inbox.tell", "fs.read"]
+    {
+        let registered = engine.registry().get(action).unwrap();
+        needs.push(registered.spec().capability.clone().unwrap());
+    }
+    for need in &needs {
+        assert!(held.can(need), "missing {need}");
+        let mut less = held.clone();
+        less.scopes.retain(|scope| scope != need);
+        assert!(!less.can(need), "{need} still held");
+    }
+    assert_eq!(held.scopes.len(), needs.len() + 1);
+}
+mod loans;

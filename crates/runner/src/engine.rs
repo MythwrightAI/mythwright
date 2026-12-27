@@ -32,7 +32,7 @@ use tokio::task::AbortHandle;
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
 use crate::delivery::Deliveries;
 use crate::trigger;
-use crate::update::Asker;
+use crate::update::{Again, Asker};
 
 pub(crate) use crate::profile::initial_state;
 pub use runs::applying::{Applied, Apply};
@@ -223,8 +223,18 @@ impl Live {
     /// together: what starts work takes both from here, so that no text is
     /// ever run with the authority of whoever applied another.
     pub fn acting(&self) -> (Arc<Shape>, Principal) {
+        let (shape, principal, _) = self.listening_as();
+        (shape, principal)
+    }
+
+    /// A retiring handler keeps the restriction of its own holder.
+    pub fn listening_as(&self) -> (Arc<Shape>, Principal, Option<String>) {
         let meta = self.meta.lock().expect("live lock");
-        (self.shape.lock().expect("live lock").clone(), meta.principal.clone())
+        (
+            self.shape.lock().expect("live lock").clone(),
+            meta.principal.clone(),
+            meta.labels.get(Engine::SHIPPED_ONLY).cloned(),
+        )
     }
 
     /// Puts a definition in force together with the authority of whoever
@@ -245,6 +255,9 @@ impl Live {
         meta.heard = definition.heard;
         // One written down before its authority was kept with it has the
         // instance's, which nothing but this ever changed.
+        if let Some(labels) = definition.labels {
+            meta.labels = labels;
+        }
         if let Some(principal) = definition.principal {
             meta.principal = principal;
         }
@@ -616,7 +629,11 @@ impl Engine {
 
     /// [`Engine::apply`]; `again` for an instance applied again as it
     /// is, which says when what is asked was read from it.
-    pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
+    pub(crate) fn apply_read(
+        &self,
+        request: Apply,
+        again: Option<(u64, Again)>,
+    ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
@@ -661,7 +678,7 @@ impl Engine {
         request: Apply,
         caller: Option<(Source, Asker)>,
         within: Option<String>,
-        again: Option<u64>,
+        again: Option<(u64, Again)>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             // What is applied runs with what its applier holds at rest, however they asked (`Principal::for_later`),
@@ -677,7 +694,7 @@ impl Engine {
             let person = caller.is_none() && within.is_none();
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
-            let at = again.unwrap_or_else(crate::update::mark);
+            let at = again.map_or_else(crate::update::mark, |(at, _)| at);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
             crate::asked::required(&read.shape, &request.principal)?;
             let project = request.project.as_deref();
@@ -709,7 +726,7 @@ impl Engine {
                     )));
                 }
                 self.held_naming(&request, within.as_deref(), &existing, caller.as_ref()).await?;
-                let read = (at, again.is_some(), read);
+                let read = (at, again.map(|(_, origin)| origin), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
             let crate::reach::Read { source, shape, params } = read;

@@ -255,7 +255,7 @@ pub fn documents(asked: Option<&[Row]>) -> bool {
 /// (by the name of each: its instance) and what it was not, a sentence
 /// for each (`left`).
 pub async fn give(engine: &Engine, project: &Project, who: &Principal, asked: &[Row]) -> Value {
-    set_up(engine, project, who, asked, false).await
+    set_up(engine, project, who, asked, false, None).await
 }
 
 /// Gives a project that is there already what was `asked`, as `who`: the
@@ -269,7 +269,7 @@ pub async fn give_later(engine: &Engine, project: &Project, who: &Principal, ask
     // every route says it in, where adding a project went on without.
     let on: Vec<Row> = asked.iter().filter(|row| row.on).cloned().collect();
     may_set_up(who, &on)?;
-    Ok(set_up(engine, project, who, asked, true).await)
+    Ok(set_up(engine, project, who, asked, true, None).await)
 }
 
 /// Refuses `who` setting a project up with `on`, the rows that are on, unless they may apply what does it
@@ -281,11 +281,64 @@ pub fn may_set_up(who: &Principal, on: &[Row]) -> Result<()> {
     crate::given::may_give(who, on)
 }
 
+/// Ask before creating anything. Never let a replacement use a loan,
+/// even when it has the name of a shipped setup row.
+pub(crate) fn check_loan(engine: &Engine, project: &str, caller: &Principal, rows: &[Row]) -> Result<()> {
+    for name in std::iter::once(PROJECT).chain(rows.iter().filter(|r| r.on).map(crate::given::given_as)) {
+        if !engine.ships_for(name, project) && !caller.may_apply(name) {
+            return Err(Error::denied(format!(
+                "To start `{name}`, {} needs `{}` or `blueprints:run`.",
+                caller.name,
+                kernel::principal::run_scope(name)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Preserve only the names of scopes to subtract when a row must run
+/// as the caller. This cannot add a scope, including on a resumed setup.
+fn loan(held: &Principal, caller: &Principal) -> Option<String> {
+    let extra: Vec<_> = held.scopes.iter().filter(|s| !caller.can(s)).map(String::as_str).collect();
+    (!extra.is_empty()).then(|| format!("setup:{}", extra.join(",")))
+}
+
+pub(crate) fn labels(limit: Option<&str>) -> behaviour::Labels {
+    limit
+        .map(|value| behaviour::Labels::from([(Engine::SHIPPED_ONLY.into(), value.into())]))
+        .unwrap_or_default()
+}
+
+pub(crate) async fn first(
+    engine: &Engine,
+    project: &Project,
+    held: &Principal,
+    caller: &Principal,
+    rows: &[Row],
+    later: bool,
+) -> Result<Value> {
+    check_loan(engine, &project.id, caller, rows)?;
+    if !engine.ships_for(PROJECT, &project.id) {
+        // A replacement controls its own steps, including which rows it applies.
+        return Ok(set_up(engine, project, caller, rows, later, None).await);
+    }
+    let limit = loan(held, caller);
+    let who = if limit.is_some() { held } else { caller };
+    Ok(set_up(engine, project, who, rows, later, limit.as_deref()).await)
+}
+
 /// Applies `std/project` for `project` as `who` with `rows`, and says
 /// what came of each as its run gave it out: by the name of each that was
 /// given, its instance; what it had already (`there`); and what was left
 /// out (`left`), each said only where there is any.
-async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row], later: bool) -> Value {
+async fn set_up(
+    engine: &Engine,
+    project: &Project,
+    who: &Principal,
+    rows: &[Row],
+    later: bool,
+    limit: Option<&str>,
+) -> Value {
     let id = &project.id;
     let on: Vec<Row> = rows.iter().filter(|row| row.on).cloned().collect();
     if on.is_empty() {
@@ -296,7 +349,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     if let Err(refused) = may_set_up(who, &on) {
         return json!({ "left": [setups::refused(&on, &refused.message, id, brand::CLI)] });
     }
-    let request = request(project, who, rows, later);
+    let request = request(project, who, rows, later, limit);
     let ran = async {
         let applied = engine.apply(request).await?;
         let Some(run) = applied.run else { return Ok(Value::Null) };
@@ -332,11 +385,11 @@ pub async fn begin(engine: &Engine, project: &Project, who: &Principal, rows: &[
         return Ok(());
     }
     may_set_up(who, &on)?;
-    engine.apply(request(project, who, rows, false)).await.map(|_| ())
+    engine.apply(request(project, who, rows, false, None)).await.map(|_| ())
 }
 
 /// What applies `std/project` for `project` as `who` with `rows`.
-fn request(project: &Project, who: &Principal, rows: &[Row], later: bool) -> Apply {
+fn request(project: &Project, who: &Principal, rows: &[Row], later: bool, limit: Option<&str>) -> Apply {
     // Every row, those not asked for off: what one that is asked for needs is said by its row.
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
@@ -352,7 +405,7 @@ fn request(project: &Project, who: &Principal, rows: &[Row], later: bool) -> App
         principal: who.clone(),
         // Asked again with the same rows, it is asked again: what is there is said to be.
         force: true,
-        labels: Default::default(),
+        labels: labels(limit),
         // Under no environment, as what it applies is (`given::apply`).
         environment: Some(String::new()),
     }

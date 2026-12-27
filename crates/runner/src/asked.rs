@@ -102,6 +102,11 @@ impl Engine {
         self.inner.behaviours.get().is_some_and(|behaviours| behaviours.loaded(name, version))
     }
 
+    /// Whether the project resolves this name to a shipped version.
+    pub fn ships_for(&self, name: &str, project: &str) -> bool {
+        self.behaviour_source_in(name, Some(project)).is_some_and(|source| !self.loaded_source(&source))
+    }
+
     /// The source a name finds for what begins in `project`: a behaviour of
     /// that name (`name@version`, or the name alone for the project's own,
     /// else the factory's current, else the latest that ships).

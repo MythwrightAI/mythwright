@@ -18,6 +18,7 @@
 //! nothing here moves, so the look finds nothing to bring; the note is
 //! kept and taken off as it always was, for a factory from before.
 
+use crate::update::Again;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -246,21 +247,21 @@ impl Engine {
     /// taken away. What is below it keeps what it runs, and is applied
     /// again on its own to take it.
     pub async fn apply_again(&self, id: &str, by: Principal, force: bool, take: bool) -> Result<Applied> {
-        self.apply_again_changed(id, by, (force, take), kernel::Fields::new()).await
+        self.again(id, by, (force, take), kernel::Fields::new(), None, Again::Factory).await
     }
 
-    /// The same, with the settings `changed` says changed, each over what
-    /// it was started with and the rest as they were: a setting of a
-    /// behaviour that stands, changed while it runs, as a child is too,
-    /// which what started it gave its settings.
-    pub async fn apply_again_changed(
+    /// Applies an instance again for an authenticated caller, overriding
+    /// only the settings in `changed`. Only this path can surrender a loan
+    /// on the caller's authority. For a refresh as the recorded holder
+    /// use [`Self::apply_again`], even when forcing the steps to run.
+    pub async fn apply_again_by_caller(
         &self,
         id: &str,
         by: Principal,
         (force, take): (bool, bool),
         changed: kernel::Fields,
     ) -> Result<Applied> {
-        self.again(id, by, (force, take), changed, None).await
+        self.again(id, by, (force, take), changed, None, Again::Caller).await
     }
 
     /// Applies the live instance `id` again as it is, for `by`, with the
@@ -268,7 +269,7 @@ impl Engine {
     /// take somebody approved of that version, which a version loaded in
     /// the meantime is not to stand in for.
     pub async fn apply_again_to(&self, id: &str, by: Principal, source: String) -> Result<Applied> {
-        self.again(id, by, (false, true), kernel::Fields::new(), Some(source)).await
+        self.again(id, by, (false, true), kernel::Fields::new(), Some(source), Again::Factory).await
     }
 
     async fn again(
@@ -278,6 +279,7 @@ impl Engine {
         (force, take): (bool, bool),
         changed: kernel::Fields,
         source: Option<String>,
+        origin: Again,
     ) -> Result<Applied> {
         let by = by.for_later();
         // Before anything is said of the instance: it needs what applying needs, of some blueprint; of its own
@@ -290,7 +292,7 @@ impl Engine {
         // Applied again by the conductor that keeps it.
         let conductor = self.of(process.project.as_deref()).await?;
         if !Arc::ptr_eq(&conductor.inner, &self.inner) {
-            return Box::pin(conductor.again(id, by, (force, take), changed, source)).await;
+            return Box::pin(conductor.again(id, by, (force, take), changed, source, origin)).await;
         }
         let (mut name, key) = (process.behaviour.clone(), process.key.clone());
         if take && let Some((bare, _)) = behaviour::of_source(&process.source) {
@@ -322,6 +324,10 @@ impl Engine {
                  was changed. Stop it and let what started it start it again."
             )));
         }
+        let mut labels = process.labels;
+        if origin == Again::Caller && force && by.can("blueprints:run") {
+            labels.remove(Self::SHIPPED_ONLY);
+        }
         let mut params = process.params;
         params.extend(changed);
         let request = Apply {
@@ -335,10 +341,10 @@ impl Engine {
             project: process.project,
             principal: by,
             force,
-            labels: process.labels,
+            labels,
             environment: (!process.environment.is_empty()).then_some(process.environment),
         };
-        self.apply_read(request, Some(at)).await
+        self.apply_read(request, Some((at, origin))).await
     }
 }
 

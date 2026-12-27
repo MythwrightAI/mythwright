@@ -165,7 +165,7 @@ fn listen(
     if fresh.is_none() {
         unfinished.append(&mut listening.left);
     }
-    let (shape, principal) = live.acting();
+    let (shape, principal, restriction) = live.listening_as();
     let cancel = live.work().child();
     let before = std::mem::take(&mut listening.heard);
     for heard in before.values() {
@@ -210,6 +210,7 @@ fn listen(
             live: live.clone(),
             shape: shape.clone(),
             principal: principal.clone(),
+            restriction: restriction.clone(),
             after,
             fresh,
             trigger,
@@ -281,12 +282,10 @@ pub(crate) const CHAIN_WITHIN_MS: i64 = 10_000;
 struct Handler {
     engine: Engine,
     live: Arc<Live>,
-    /// The text this handler is written in and the authority it was applied
-    /// with, as they were when it began to listen. Applying over the
-    /// instance ends this handler and starts the new text's; until it has
-    /// ended, what it does is still this text's, as whoever applied it.
+    /// Until retired, this handler acts under the authority it began with.
     shape: Arc<Shape>,
     principal: Principal,
+    restriction: Option<String>,
     trigger: Trigger,
     flow_id: String,
     cancel: Cancel,
@@ -808,7 +807,7 @@ impl Handler {
             event: event.into(),
             cancel: self.cancel.child(),
             generation: None,
-            labels: self.live.meta().labels,
+            labels: crate::labels::for_handler(&self.live, self.restriction.as_ref()),
             under: String::new(),
             anew: None,
             decided: Default::default(),

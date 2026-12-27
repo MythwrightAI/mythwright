@@ -66,7 +66,16 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let later = args.get("later").and_then(Value::as_bool).unwrap_or(false);
     may_give(cx.principal(), &rows)?;
     let project = studio.projects.get(project).await?;
-    Ok(give(cx.engine(), studio, &project, cx.principal(), &rows, later).await)
+    Ok(give(
+        cx.engine(),
+        studio,
+        &project,
+        cx.principal(),
+        &rows,
+        later,
+        cx.labels().get(Engine::SHIPPED_ONLY).map(String::as_str),
+    )
+    .await)
 }
 
 /// Gives `project` each of `rows` that is on, as `who`, and says what it
@@ -80,6 +89,7 @@ pub async fn give(
     who: &Principal,
     rows: &[Row],
     later: bool,
+    limit: Option<&str>,
 ) -> Value {
     let id = project.id.as_str();
     let on: Vec<&Row> = rows.iter().filter(|row| row.on).collect();
@@ -115,9 +125,24 @@ pub async fn give(
             }
             Came::Left(why) => left.push(why),
             Came::Give => {
+                let mut caller;
+                let (who, limit) = if let Some(extra) = limit.and_then(|v| v.strip_prefix("setup:"))
+                    && !engine.ships_for(given_as(row), id)
+                {
+                    caller = who.clone();
+                    caller.scopes.retain(|scope| !extra.split(',').any(|lent| lent == scope));
+                    // Only a row the caller could run independently may leave the restriction.
+                    if let Err(why) = caller.require_apply(given_as(row)) {
+                        left.push(setups::failed(row, id, &why.message, brand::CLI));
+                        continue;
+                    }
+                    (&caller, None)
+                } else {
+                    (who, limit)
+                };
                 let applied = match given_as(row) == FLEET_SHIPS {
-                    true => fleet(engine, studio, project, who, row).await,
-                    false => apply(engine, row, id, who).await.map(Ok),
+                    true => fleet(engine, studio, project, who, row, limit).await,
+                    false => apply(engine, row, id, who, limit).await.map(Ok),
                 };
                 match applied {
                     Ok(Ok(instance)) => {
@@ -201,6 +226,7 @@ async fn fleet(
     project: &Project,
     who: &Principal,
     row: &Row,
+    limit: Option<&str>,
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
     may_start(studio, id, who).await.map_err(|err| err.message)?;
@@ -231,7 +257,7 @@ async fn fleet(
             ships.told.push(told.to_string());
         }
     }
-    apply(engine, &ships, id, who).await.map(Ok)
+    apply(engine, &ships, id, who, limit).await.map(Ok)
 }
 
 /// Applies `row`'s behaviour to the project as `who`, handed what the row
@@ -242,6 +268,7 @@ async fn apply(
     row: &Row,
     project: &str,
     who: &Principal,
+    limit: Option<&str>,
 ) -> std::result::Result<String, String> {
     let behaviour = &row.behaviour;
     // What whoever asked set of it, and what it is told of the project:
@@ -261,7 +288,7 @@ async fn apply(
         project: Some(project.to_string()),
         principal: who.clone(),
         force: false,
-        labels: Default::default(),
+        labels: crate::usual::labels(limit),
         // What a project starts with looks after its tables, which are
         // the project's whatever it deploys to: under no environment, said
         // so, in a project that has some too (`environments::held::chosen`).
@@ -375,6 +402,6 @@ pub async fn fleet_for(
             row.told.push(told.to_string());
         }
     }
-    let instance = apply(engine, &row, &project.id, who).await.map_err(kernel::Error::conflict)?;
+    let instance = apply(engine, &row, &project.id, who, None).await.map_err(kernel::Error::conflict)?;
     Ok(json!({ "instance": instance, "there": false }))
 }

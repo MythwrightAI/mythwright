@@ -723,7 +723,7 @@ async fn process_apply(
             setup::given::may_start(&app.studio, project, &who).await?;
         }
     }
-    let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
+    let applied = app.engine.apply_again_by_caller(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run

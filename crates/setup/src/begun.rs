@@ -40,11 +40,16 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     .output("set_up", "what it was given, and what it was not, with why");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, ActionResult> {
         let studio = studio.clone();
-        Box::pin(async move { begin(&cx, &studio, &args).await })
+        Box::pin(async move { begin(&cx, &studio, &args, None).await })
     });
 }
 
-async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
+pub(crate) async fn begin(
+    cx: &runner::ActionCx,
+    studio: &Studio,
+    args: &Fields,
+    caller: Option<&kernel::Principal>,
+) -> ActionResult {
     let who = cx.principal();
     let name = args.get("name").and_then(Value::as_str).unwrap_or_default().trim().to_string();
     let asked =
@@ -58,13 +63,12 @@ async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionR
         true => None,
     };
     let rows = asked.unwrap_or_default();
-    let (project, given) = match found {
-        Some(project) => {
-            let given = usual::give_later(cx.engine(), &project, who, &rows)
-                .await
-                .map_err(|err| ActionError::new(err.message))?;
-            (project, given)
-        }
+    if let Some(caller) = caller {
+        usual::check_loan(cx.engine(), &kernel::text::slug(&name), caller, &rows)?;
+    }
+    let later = found.is_some();
+    let project = match found {
+        Some(project) => project,
         None => {
             let documents = usual::documents(Some(rows.as_slice()));
             // Nothing is marked owed: an action stopped before its end is asked again, and finds the project made.
@@ -74,8 +78,13 @@ async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionR
                 .create_given(&name, None, who, documents, None, given)
                 .await
                 .map_err(|err| ActionError::new(err.message))?;
-            (project.clone(), usual::give(cx.engine(), &project, who, &rows).await)
+            project
         }
+    };
+    let given = match caller {
+        Some(caller) => usual::first(cx.engine(), &project, who, caller, &rows, later).await?,
+        None if later => usual::give_later(cx.engine(), &project, who, &rows).await?,
+        None => usual::give(cx.engine(), &project, who, &rows).await,
     };
     Ok(json!({ "id": project.id, "name": project.name, "set_up": given }))
 }

@@ -540,8 +540,32 @@ registered by `setup::started` and done by the runner as whoever asks.
 | `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
 
 Applying a team also takes `agents:write` from whoever asked, before the
-step borrows anything or gives the project a fleet. An interview may
-name a blueprint, so it too never borrows permission to write agents.
+step borrows anything or gives the project a fleet.
+
+The interview borrows rights only when both `std/guided` and
+`std/guided-step` resolve to the versions that ship. Another blueprint
+or a replacement runs with the caller's rights alone. Each blueprint
+they start needs its own `run:<name>` or the caller's `blueprints:run`.
+
+Without `projects:write`, the interview can create `steps` or reuse one
+declared by a shipped `std/guided` process in this project. Older versions
+and columns added by hand are fine. If the declaring process cannot be
+verified, ask someone with `projects:write` to start the interview.
+
+For a `params.table` other than `steps`, the caller needs both
+`records:write` and `projects:write` because the interview declares that table.
+Any `params.defaults`, even an empty list, takes `records:write`.
+A different channel takes `channels:write` and an agent turn takes `agents:write`.
+
+A brief or a team can borrow rights only for shipped setup blueprints.
+Before making anything, the factory checks `std/project` and each selected
+row. A replacement or custom row runs as the caller and requires
+`run:<name>` or `blueprints:run` plus the rights its steps use.
+
+A fleet started with borrowed rights cannot call a custom stage. Someone
+with `blueprints:run` and the fleet's required rights can take it over
+with `mw apply --instance <id> --force`. The fleet and the children it
+applies then run with that person's rights, including after a restart.
 
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|

@@ -27,6 +27,14 @@ use crate::action::ActionError;
 use crate::engine::Engine;
 use crate::run::RunCx;
 
+pub(crate) fn for_handler(live: &crate::engine::Live, restriction: Option<&String>) -> Labels {
+    let mut labels = live.meta().labels;
+    if let Some(limit) = restriction {
+        labels.insert(Engine::SHIPPED_ONLY.into(), limit.clone());
+    }
+    labels
+}
+
 /// The labels everything under `step` carries: those the run is under,
 /// and the step's own, worked out in `scope`.
 pub(crate) fn under(cx: &RunCx, step: &Step, scope: &Fields) -> std::result::Result<Labels, ActionError> {
@@ -37,7 +45,7 @@ pub(crate) fn under(cx: &RunCx, step: &Step, scope: &Fields) -> std::result::Res
         let text = behaviour::labels::value(name, &filled)
             .map_err(|err| ActionError::new(format!("`labels` could not be filled in: {err}")))?;
         // One that comes out empty says nothing, and leaves what was there.
-        if !text.is_empty() {
+        if !text.is_empty() && name != Engine::SHIPPED_ONLY {
             carried.insert(name.clone(), text);
         }
     }
@@ -64,7 +72,12 @@ impl Engine {
     /// Gives an instance that is applied again the labels it is applied
     /// with this time, whether or not anything else about it changed: what
     /// it does from here on is measured with them.
-    pub(crate) async fn relabel(&self, existing: &mut ProcessInfo, labels: Labels) -> Result<()> {
+    pub(crate) async fn relabel(&self, existing: &mut ProcessInfo, mut labels: Labels) -> Result<()> {
+        // Repeating an apply can replace measurement labels while the original
+        // holder continues. Keep its restriction even if the asker omits it.
+        if let Some(value) = existing.labels.get(Self::SHIPPED_ONLY) {
+            labels.insert(Self::SHIPPED_ONLY.into(), value.clone());
+        }
         if existing.labels == labels {
             return Ok(());
         }

@@ -86,6 +86,13 @@ use crate::Apply;
 use crate::engine::{Applied, Engine, Live, initial_state};
 use crate::reach::Read;
 
+/// Only a caller applying an instance again supplies independent authority.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Again {
+    Factory,
+    Caller,
+}
+
 /// Who asks for an apply over an instance that is there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Asker {
@@ -116,6 +123,8 @@ pub(crate) struct How {
     /// A direct apply or a parent asking for its own child. A step
     /// finding an independent shared instance does not take it over.
     pub handover: bool,
+    /// Forced by a caller, or applied by its own parent (including an attachment).
+    pub may_release: bool,
     /// The step that asked, for a `spawn` ([`crate::carry::asked_by`]).
     pub step: Option<String>,
     /// For the look below: the text is the one the tree above it is held
@@ -216,7 +225,7 @@ impl Engine {
         &self,
         mut existing: ProcessInfo,
         mut request: Apply,
-        (at, as_it_is, mut read): (u64, bool, Read),
+        (at, again, mut read): (u64, Option<Again>, Read),
         (caller, asker): (Option<Source>, Asker),
         within: Option<String>,
     ) -> Result<Applied> {
@@ -236,7 +245,7 @@ impl Engine {
             }
             // Applied again as it is, it is asked with the params it
             // has now, and not those whoever asked read from it.
-            if as_it_is {
+            if again.is_some() {
                 request.params = existing.params.clone();
             }
             read = self.read(&request, caller.clone(), within.as_deref()).await?;
@@ -253,10 +262,21 @@ impl Engine {
         let Read { source, shape, params } = read;
         let revision = kernel::text::revision(&source);
         let (by, heard) = (Some(request.principal.clone()), crate::whose::taken());
-        let definition =
-            Definition { revision, source, params, principal: by, state: None, before: None, heard };
+        let definition = Definition {
+            revision,
+            source,
+            params,
+            labels: None,
+            principal: by,
+            state: None,
+            before: None,
+            heard,
+        };
         let handover = within.is_none() || request.parent.is_some();
-        let how = How { force: request.force, asker, handover, step, held: false };
+        let inherits = request.parent.is_some()
+            && (within.is_some() || matches!(asker, Asker::Call | Asker::Spawn { .. }));
+        let may_release = (again == Some(Again::Caller) && request.force) || inherits;
+        let how = How { force: request.force, asker, handover, may_release, step, held: false };
         match self.reapply(&mut turn, existing, shape, definition, request.labels.clone(), how).await {
             Ok(applied) => Ok(applied),
             Err(refused) => {
@@ -318,7 +338,7 @@ impl Engine {
         request: Apply,
         caller: Option<(Source, Asker)>,
         within: Option<String>,
-        again: Option<u64>,
+        again: Option<(u64, Again)>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             match self.apply_once(request.clone(), caller.clone(), within.clone(), again).await {
@@ -342,7 +362,7 @@ impl Engine {
         shape: Arc<Shape>,
         mut definition: Definition,
         labels: Labels,
-        How { force, asker, handover, step, held }: How,
+        How { force, asker, handover, may_release, step, held }: How,
     ) -> Result<Applied> {
         let asked = asker == Asker::Person;
         let by = definition.principal.clone().unwrap_or_else(|| existing.principal.clone());
@@ -362,6 +382,18 @@ impl Engine {
         if let Some(met) = self.meets(&existing, loaded) {
             return Err(met);
         }
+        // A forced handover may retire a loan. Reapply children reached by
+        // the new holder too, even when their parameters have not changed.
+        let restricted = existing.labels.contains_key(Self::SHIPPED_ONLY);
+        let release =
+            restricted && !labels.contains_key(Self::SHIPPED_ONLY) && by.can("blueprints:run") && may_release;
+        if restricted && !release && self.loaded_source(&definition.source) {
+            if loaded {
+                self.forget(&existing.id);
+            }
+            return Err(Self::shipped_refusal(&shape.name));
+        }
+        let force = force || release;
         let nothing =
             Applied { instance: existing.id.clone(), run: None, created: false, changed: false, took: None };
         // The look below asks with the params the instance has, which
@@ -505,7 +537,11 @@ impl Engine {
                 return Err(refused);
             }
         };
-        self.relabel(&mut existing, labels).await?;
+        if release || (force && labels.contains_key(Self::SHIPPED_ONLY)) {
+            definition.labels = Some(labels);
+        } else {
+            self.relabel(&mut existing, labels).await?;
+        }
         let during = match asker {
             Asker::Spawn { during } => during,
             _ => None,
@@ -626,6 +662,7 @@ impl Engine {
             return None;
         }
         *previous = Some(Definition {
+            labels: Some(existing.labels.clone()),
             revision: existing.revision.clone(),
             source: existing.source.clone(),
             params: existing.params.clone(),
@@ -669,6 +706,7 @@ impl Engine {
             return Ok(None);
         }
         let definition = Definition {
+            labels: None,
             revision: row.revision.clone(),
             source: row.source.clone(),
             params: row.params.clone(),
@@ -683,7 +721,14 @@ impl Engine {
         let shape = live.shape();
         let labels = row.labels.clone();
         let mut turn = Turn { live, loaded: false, applying };
-        let how = How { force: true, asker: Asker::Person, handover: true, step: None, held: false };
+        let how = How {
+            force: true,
+            asker: Asker::Person,
+            handover: true,
+            may_release: false,
+            step: None,
+            held: false,
+        };
         Ok(engine.reapply(&mut turn, row, shape, definition, labels, how).await?.run)
     }
 }

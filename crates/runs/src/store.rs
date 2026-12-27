@@ -140,14 +140,14 @@ pub struct ProcessInfo {
 /// A behaviour's text, the params it was applied with, and who applied it.
 #[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
 pub struct Definition {
+    /// When authority changes, its restrictions change and revert in the same write.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub labels: Option<Labels>,
     pub revision: String,
     pub source: String,
     pub params: Fields,
-    /// Whoever applied it, with what they held then: the authority the
-    /// text runs with. They are kept together so that going back to a
-    /// definition is going back to its authority too. `None` only in one
-    /// written down before this was kept, which runs with what its
-    /// instance has.
+    /// Whoever applied it. A definition kept before authority was recorded
+    /// uses the authority of its instance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub principal: Option<Principal>,
     /// The state to go back to with it, where going back to a definition
@@ -411,6 +411,7 @@ impl Store {
                 }
                 // Its first version is what it starts with.
                 let first = Definition {
+                    labels: None,
                     revision: info.revision.clone(),
                     source: info.source.clone(),
                     params: info.params.clone(),
@@ -821,7 +822,7 @@ impl Store {
                             previous = coalesce(json_set(?7, '$.before.below', json(?11)), previous),
                             principal = coalesce(?8, principal),
                             owes = CASE WHEN ?9 OR owes = 'below' THEN 'below' ELSE owes END,
-                            heard = ?10
+                            heard = ?10, labels = coalesce(?12, labels)
                      WHERE id = ?1 AND status IN ('starting', 'active')",
                     params![
                         id,
@@ -836,6 +837,10 @@ impl Store {
                         below,
                         definition.heard,
                         if kept { "true" } else { "false" },
+                        definition
+                            .labels
+                            .as_ref()
+                            .map(|labels| serde_json::to_string(labels).unwrap_or_default()),
                     ],
                 )?;
                 if written == 1 {
@@ -957,7 +962,7 @@ pub(crate) fn end_update(
                 error = ?5, updated = ?6, previous = NULL,
                 principal = coalesce(?7, principal), state = coalesce(?8, state),
                 owes = CASE WHEN owes = 'below' AND NOT ?10 THEN NULL ELSE owes END,
-                heard = ?9
+                heard = ?9, labels = coalesce(?11, labels)
          WHERE id = ?1 AND status IN ('starting', 'active')",
         params![
             id,
@@ -970,6 +975,7 @@ pub(crate) fn end_update(
             definition.state.map(|state| Value::Object(state).to_string()),
             definition.heard,
             kept,
+            definition.labels.as_ref().map(|labels| serde_json::to_string(labels).unwrap_or_default()),
         ],
     )
 }
