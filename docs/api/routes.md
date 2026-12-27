@@ -101,7 +101,7 @@ with the kind `elevate`.
 | `POST /api/terminals/{id}/close` | personal session with `shell` | End one of your terminals and its jobs. |
 | `GET /api/events` | signed in; each event what its topic takes | The stream of events: `since`, `topics`, or `Last-Event-ID`. |
 | `GET /api/events/recent` | signed in; each event what its topic takes | Events kept, newest first: `topics`, `instance`, `run`, `after`, `limit`. |
-| `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data. |
+| `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data, with the `project` it is of. One that names none is answered with `unplaced`, a sentence: only whoever opens every project hears it. |
 | `POST /in/{key}/{topic}` | a key in the address holding nothing but `emit:` scopes | The same, for a service that can only be given an address. |
 | `POST /in/{caller}` | the caller's signature | Says the caller's topic, for a request signed as its description says. |
 | `GET /api/callers` | `admin` | Lists the callers described. |

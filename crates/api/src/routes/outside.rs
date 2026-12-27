@@ -168,7 +168,21 @@ async fn say(
     if let Some(made) = made {
         said["operation"] = json!(made);
     }
+    if let Some(unplaced) = unplaced(app, &event) {
+        said["unplaced"] = json!(unplaced);
+    }
     Ok(Json(said))
+}
+
+/// What whoever said `event` is told where it names nothing it is of and is not one of the factory's own: only
+/// whoever opens every project hears it, so a pipeline set by somebody who opens one would stay empty and nothing
+/// would say why.
+fn unplaced(app: &App, event: &kernel::Event) -> Option<String> {
+    (app.journal.whose(event) == journal::Whose::Unknown).then(|| {
+        "it names no project, so only whoever opens every project is told of it, and only what they set up hears it: \
+         say which one it is of in what it carries, as `project`"
+            .to_string()
+    })
 }
 
 /// Whether `sayer` may say `topic`: a topic, not one only the system says, and one their credential holds

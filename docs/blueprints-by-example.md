@@ -138,9 +138,9 @@ function next(view) {
 ```sh
 mw blueprint load orders.js
 mw apply orders --project shop
-mw emit shop.paid order=o-17                 # said as you
+mw emit shop.paid project=shop order=o-17    # said as you, of the project
 mw key payments --scope emit:shop.paid       # a key that may say that one topic, and nothing else
-curl -X POST -H "Authorization: Bearer <key>" -d '{"order": "o-18"}' http://127.0.0.1:7700/api/emit/shop.paid
+curl -X POST -H "Authorization: Bearer <key>" -d '{"project": "shop", "order": "o-18"}' http://127.0.0.1:7700/api/emit/shop.paid
 ```
 
 Each time the event is sent, a card (*Pack order o-17*) is added to the

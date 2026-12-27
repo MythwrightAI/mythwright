@@ -161,3 +161,13 @@ async fn adding_somebody_to_a_channel_they_cannot_open_yet_says_so_in_the_termin
         assert_eq!(nell(&["inbox"]).await.ok().contains(&format!("#{channel}")), opened);
     }
 }
+
+#[tokio::test]
+async fn an_event_said_of_no_project_says_in_the_terminal_that_few_are_told_of_it() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "shop", "--bare"]).await.ok();
+    let of_none = rig.run(&["emit", "shop.paid", "order=o-17"]).await.ok();
+    assert!(of_none.starts_with("said shop.paid (") && of_none.contains("it names no project"), "{of_none}");
+    let of_shop = rig.run(&["emit", "shop.paid", "project=shop", "order=o-17"]).await.ok();
+    assert!(of_shop.starts_with("said shop.paid (") && !of_shop.contains("names no project"), "{of_shop}");
+}

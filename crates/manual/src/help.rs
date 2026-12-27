@@ -743,12 +743,12 @@ hears that topic then does, it does. What it carries is the pairs given, or the
 mapping after `--data`. A value that reads as a number, true or false is that.
 Say whose it is with `project=<project>`: whoever opens that project is told of
 it, and so is what they run. One that says none is told only to whoever opens
-every project.
+every project, and the answer says so.
 
 Whoever says it holds a key for the topic. `{cli} key payments --scope
 emit:shop.paid` makes a key that can say `shop.paid` and do nothing else, for a
-script (`{env}=<the key> {cli} emit shop.paid order=o-17`) or for another
-program: `POST /api/emit/shop.paid` with the key as a bearer token and the
+script (`{env}=<the key> {cli} emit shop.paid project=shop order=o-17`) or for
+another program: `POST /api/emit/shop.paid` with the key as a bearer token and the
 mapping as JSON. A service that can only be given an address to call is given
 `/in/<the key>/shop.paid`, which takes only a key that holds nothing but
 `emit:<topic>`. A service that signs what it sends needs no key in its address
