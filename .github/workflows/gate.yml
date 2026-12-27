@@ -19,6 +19,11 @@ name: gate
 
 on:
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Held to a nightly's bar and not a version's (decision 0020)
+        type: boolean
+        default: false
   pull_request:
   # The nightly calls it on the commit it is to package, and makes nothing
   # where it fails (`nightly.yml`). It says that it is a nightly, since
