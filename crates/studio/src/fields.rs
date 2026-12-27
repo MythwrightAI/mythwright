@@ -12,6 +12,18 @@ pub use ::typed::fields::*;
 
 use crate::collections::{Collection, Collections, Store};
 
+/// What giving a whole row takes, including the scopes given by an omitted list.
+pub(crate) fn may_give(
+    collection: &Collection,
+    data: &Map<String, Value>,
+    by: &kernel::Principal,
+) -> Result<()> {
+    let given = data.iter().filter(|(_, value)| {
+        !value.is_null() && value.as_str() != Some("") && !value.as_array().is_some_and(Vec::is_empty)
+    });
+    may_set(collection, data, given.map(|(name, value)| (name.as_str(), value, None)), by)
+}
+
 impl Collections {
     /// Says that each collection a `record` field of `name` is to point at
     /// is there: one the project already has, or `name` itself. This is

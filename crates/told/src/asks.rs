@@ -424,7 +424,7 @@ impl Asks {
         }
         by.require("records:write")?;
         match self.studio.records.checked(record, fields, by).await? {
-            Checking::Same(kept) => Ok(Came::Nothing(kept)),
+            Checking::Same(kept) => Ok(Came::Nothing(*kept)),
             Checking::Change(checked) => Ok(Came::Made(self.studio.records.write(*checked, by, None).await?)),
         }
     }

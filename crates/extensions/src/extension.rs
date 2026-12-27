@@ -932,7 +932,7 @@ impl Adapter for Packaged {
             // package allows it, so it is never in the process list and
             // cannot be taken for a flag.
             let mut running = crate::running::begin(&turn, &program, |command| {
-                command.args(extension.turn_args(&described));
+                command.args(extension.turn_args(&described, &*turn.progress));
                 command.envs(extension.turn_env(&described));
                 input.unwrap_or_default()
             })

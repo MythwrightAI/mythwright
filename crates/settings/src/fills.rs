@@ -571,7 +571,7 @@ impl Fills {
         let records = &self.studio.records;
         let turn = self.studio.collections.changing(&row.id).await;
         let written = match records.checked(&row.id, fields, by).await? {
-            studio::Checking::Same(record) => record,
+            studio::Checking::Same(record) => *record,
             studio::Checking::Change(checked) => {
                 let more = told.as_ref().map_or(Value::Null, |said| json!({ incomplete::SAID: said }));
                 records.write_also(*checked, by, None, (more, None)).await?

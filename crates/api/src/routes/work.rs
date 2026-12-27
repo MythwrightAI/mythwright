@@ -380,7 +380,7 @@ async fn fleet_init(
 ) -> ApiResult<Json<Value>> {
     who.require("projects:write")?;
     let project = app.studio.projects.get(&id).await?;
-    Ok(Json(setup::given::fleet_for(&app.engine, &project, &who).await?))
+    Ok(Json(setup::given::fleet_for(&app.engine, &app.studio, &project, &who).await?))
 }
 
 /// What each row a project may be set up with may be handed as the
@@ -492,6 +492,11 @@ pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) ->
     };
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
+    if kernel::text::unversioned(&name) == deciding::setups::FLEET_SHIPS
+        && let Some(id) = params.get("project").and_then(Value::as_str).or(project.as_deref())
+    {
+        setup::given::may_start(&app.studio, id, &who).await?;
+    }
     let request = Apply {
         supervisor: None,
         behaviour: name,
@@ -703,6 +708,21 @@ async fn process_apply(
     }
     let asks = who.clone();
     let changed = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
+    who.require_applying()?;
+    let process = app.engine.process(&id).await?;
+    if kernel::text::unversioned(&process.behaviour) == deciding::setups::FLEET_SHIPS {
+        who.require_apply(&process.behaviour)?;
+        // A changed parameter must not bypass the check on the original team.
+        let original = process.params.get("project").and_then(Value::as_str).or(process.project.as_deref());
+        if let Some(project) = original {
+            setup::given::may_start(&app.studio, project, &who).await?;
+        }
+        if let Some(project) = changed.get("project").and_then(Value::as_str)
+            && Some(project) != original
+        {
+            setup::given::may_start(&app.studio, project, &who).await?;
+        }
+    }
     let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")

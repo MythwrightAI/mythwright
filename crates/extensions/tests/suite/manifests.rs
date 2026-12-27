@@ -143,13 +143,27 @@ fn every_package_here_checks_and_reads_its_own_examples_as_it_says_it_should() {
             let mut turn = asked(permission, said("model"), said("session"), cli);
             turn.web = case["web"] == json!(true);
             turn.steps = case["steps"] == json!(true);
-            turn.commands = case["commands"]
-                .as_array()
-                .map(|said| said.iter().filter_map(Value::as_str).map(str::to_string).collect())
-                .unwrap_or_default();
+            let list = |key: &str| {
+                case[key]
+                    .as_array()
+                    .map(|said| said.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                    .unwrap_or_default()
+            };
+            turn.commands = list("commands");
+            turn.reads = list("reads");
+            turn.changes = list("changes");
             let expected: Vec<String> =
                 case["args"].as_array().unwrap().iter().map(|arg| filled(arg.as_str().unwrap())).collect();
+            let log = Arc::new(std::sync::Mutex::new(Vec::new()));
+            let recorded = log.clone();
+            turn.progress = Arc::new(move |line| recorded.lock().unwrap().push(line.to_string()));
             assert_eq!(extension.started_with(&turn), expected, "{name}, held to `{permission}`: {case}");
+            let log = log.lock().unwrap();
+            let omitted = list("omitted");
+            assert_eq!(log.len(), omitted.len(), "{name}: {case} {log:?}");
+            for (line, path) in log.iter().zip(omitted) {
+                assert!(line.contains(&path) && line.contains("because"), "{line}");
+            }
             // And the variables it is given beside what any program is,
             // where the case says: none where it says none.
             let env: Vec<(String, String)> = case["env"]
@@ -203,6 +217,8 @@ pub(crate) fn asked(
         web: false,
         steps: false,
         commands: Vec::new(),
+        reads: Vec::new(),
+        changes: Vec::new(),
         cancel: Cancel::new(),
         progress: Arc::new(|_: &str| {}),
         planned: Arc::new(|_: &[extensions::planned::Task]| {}),

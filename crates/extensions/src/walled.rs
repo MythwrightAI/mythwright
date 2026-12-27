@@ -48,15 +48,20 @@ pub struct Needs {
     /// what it is asked is all a message carries. A package that says
     /// none has agents told all of it ahead of every prompt.
     pub instructions: Option<String>,
+    /// Characters the program cannot take literally in a path rule.
+    pub rule_excludes: String,
 }
 
-const FIELDS: &[&str] = &["beside", "keeps", "signin", "instructions"];
+const FIELDS: &[&str] = &["beside", "keeps", "signin", "instructions", "rule_excludes"];
 
 impl Needs {
     /// Reads `agent.wall`, saying what is wrong with it.
     pub fn read(check: &mut Check, wall: &Value) -> Needs {
         let Some(map) = wall.as_object() else {
-            check.problem("agent.wall", "must be a map of `beside`, `keeps`, `signin` and `instructions`");
+            check.problem(
+                "agent.wall",
+                "must be a map of `beside`, `keeps`, `signin`, `instructions` and `rule_excludes`",
+            );
             return Needs::default();
         };
         for key in map.keys().filter(|key| !FIELDS.contains(&key.as_str())) {
@@ -105,7 +110,8 @@ impl Needs {
                 }
             },
         };
-        let needs = Needs { beside, keeps, signin, instructions };
+        let rule_excludes = check.text("agent.wall.rule_excludes", map.get("rule_excludes"), false);
+        let needs = Needs { beside, keeps, signin, instructions, rule_excludes };
         // A sign-in is of what the program keeps: shown where that is.
         let kept = |path: &str| needs.keeps.iter().any(|keeps| Path::new(path).starts_with(keeps));
         for stray in needs.signin.iter().filter(|path| !kept(path)) {
@@ -136,6 +142,9 @@ impl Needs {
 #[derive(Clone)]
 pub struct Behind {
     pub walls: Walls,
+    /// What the slot itself adds, apart from the program's own needs.
+    pub reads: Vec<PathBuf>,
+    pub changes: Vec<PathBuf>,
     pub shown: Shown,
     /// Folders of the program's own, from where its file is.
     pub beside: Vec<String>,

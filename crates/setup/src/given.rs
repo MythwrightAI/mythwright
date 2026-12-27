@@ -137,7 +137,14 @@ pub async fn give(
 /// (`run:<name>`) or any (`blueprints:run`): the refusal is the one applying it would say, said before anything
 /// is given.
 pub fn may_give(who: &Principal, rows: &[Row]) -> kernel::Result<()> {
-    rows.iter().filter(|row| row.on).try_for_each(|row| who.require_apply(given_as(row)))
+    rows.iter().filter(|row| row.on).try_for_each(|row| {
+        let name = given_as(row);
+        who.require_apply(name)?;
+        if kernel::text::unversioned(name) == FLEET_SHIPS {
+            who.require("agents:write")?;
+        }
+        Ok(())
+    })
 }
 
 /// Whether `project` has what `row` gives: its board where that is the
@@ -196,6 +203,7 @@ async fn fleet(
     row: &Row,
 ) -> std::result::Result<Fleet, String> {
     let id = &project.id;
+    may_start(studio, id, who).await.map_err(|err| err.message)?;
     // A folder that was already there may have come with a fleet behaviour
     // of its own. Whoever wrote the folder wrote it, and applying ours
     // beside it would be two fleets on one board. One that is word for word
@@ -301,9 +309,9 @@ pub fn fleet_lacks(engine: &Engine, who: &Principal) -> Vec<String> {
 /// starting it takes ([`fleet_lacks`]), and otherwise what they lack and
 /// what to do instead, in a sentence.
 pub fn fleet_up(engine: &Engine, studio: &Studio) -> agents::FleetUp {
-    let (weak, projects) = (engine.downgrade(), studio.projects.clone());
+    let (weak, studio) = (engine.downgrade(), studio.clone());
     std::sync::Arc::new(move |project: String, who: Principal| {
-        let (weak, projects) = (weak.clone(), projects.clone());
+        let (weak, studio) = (weak.clone(), studio.clone());
         Box::pin(async move {
             let engine = weak.upgrade().ok_or("the daemon is stopping")?;
             // What starting it takes, said whole, where one scope at a
@@ -320,17 +328,40 @@ pub fn fleet_up(engine: &Engine, studio: &Studio) -> agents::FleetUp {
                     cli = brand::CLI,
                 ));
             }
-            let project = projects.get(&project).await.map_err(|err| err.message)?;
-            let given = fleet_for(&engine, &project, &who).await.map_err(|err| err.message)?;
+            let project = studio.projects.get(&project).await.map_err(|err| err.message)?;
+            let given = fleet_for(&engine, &studio, &project, &who).await.map_err(|err| err.message)?;
             Ok(given["there"] == true)
         })
     })
 }
 
+/// Refuse before installing a fleet. Its declarations check again so a
+/// table supplied between this check and the first run cannot slip in.
+pub async fn may_start(studio: &Studio, project: &str, who: &Principal) -> kernel::Result<()> {
+    who.require("agents:write")?;
+    for name in ["agents", "stages", "segments", "actions"] {
+        if let Some(table) = studio.collections.find(project, name).await? {
+            if name == "agents" {
+                let rows = studio.records.list(project, name, who).await?;
+                studio.check_writers(&table, &rows, "agents:write", who).await?;
+            } else {
+                studio::guarded_rows(&table, "agents:write")?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Gives a project the fleet that ships, as whoever asks (`mw fleet init`):
 /// as setting the project up gives it, told its project and its channel,
 /// and nothing written into its folder. One it has already is what it has.
-pub async fn fleet_for(engine: &Engine, project: &Project, who: &Principal) -> kernel::Result<Value> {
+pub async fn fleet_for(
+    engine: &Engine,
+    studio: &Studio,
+    project: &Project,
+    who: &Principal,
+) -> kernel::Result<Value> {
+    may_start(studio, &project.id, who).await?;
     if let Some(instance) = alive(engine, FLEET_SHIPS, &project.id).await {
         return Ok(json!({ "instance": instance, "there": true }));
     }

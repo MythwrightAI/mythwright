@@ -64,6 +64,7 @@ fn record(number: i64, data: Value) -> Record {
         updated: 0,
         edited: 0,
         edited_by: None,
+        written_by: None,
         withheld: Default::default(),
     }
 }
@@ -417,4 +418,14 @@ fn what_changed_between_two_versions_is_said_a_row_at_a_time() {
         "version 3 changed `count` of `worker` in `agents` (user:ada)"
     );
     assert_eq!(settings::versions::since(&kept, 3), "");
+}
+
+#[test]
+fn applying_the_same_team_confirms_each_named_row_without_changing_cells() {
+    let mut collection = agents();
+    collection.takes = Some("agents:write".into());
+    let said = file::table_of(&collection, &rows());
+    let changes = file::changes(&said, &collection, &rows());
+    assert_eq!(changes.len(), 2);
+    assert!(changes.iter().all(|change| matches!(change, Change::Change { cells, .. } if cells.is_empty())));
 }

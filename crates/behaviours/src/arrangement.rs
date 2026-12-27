@@ -85,6 +85,7 @@ pub fn behaviour() -> Stands {
     let holds = ["fleet", "channels", "board", "agents", "blueprints", "shell", "records", "projects"];
     let meta = Meta {
         name: NAME.into(),
+        requires: vec!["agents:write".into()],
         version: VERSION.into(),
         description: DESCRIPTION.into(),
         takes: takes(&all),
@@ -135,6 +136,7 @@ fn agents_asked(steps: &Steps) -> Value {
     json!({
         "project": steps.about("project"),
         "collection": "agents",
+        "written_with": "agents:write",
         "had": kept_or(steps, "groups", json!([])),
         "once": "title",
         "adding": "count",

@@ -686,7 +686,7 @@ there, and what is left out says why.
 A new project's first steps are each one command, and the same asked of
 the factory's bot in a channel, of the API (`POST /api/begin/<step>`) or by
 a process such as an interview's gates. Each takes `projects:begin` and
-nothing more, and is done as you, credited to you:
+is done as you. Applying a team also takes `agents:write`.
 
   project brief      a project from a brief: its board, library and channel,
                      no team yet; `--brief` is its first page, `Brief`

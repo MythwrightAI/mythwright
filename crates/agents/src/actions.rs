@@ -701,6 +701,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             if let Some(said) = args.get("activates") {
                 crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
             }
+            agents.may_bring_now(&cx).await?;
             let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;
             if let Some(reports) = text(&args, "reports") {
                 agents.reports_in(&reports, &slot, cx.principal()).await?;
