@@ -51,8 +51,9 @@ async fn rename(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let workspaces = &app.studio.workspaces;
-    // Of one whoever asks may see, and of no other, which is not there for them (decision 0012, D8).
-    let id = workspaces.asked(&id, &who).await?.id;
+    // One whoever asks opens: one they are not shown is not there for them (decision 0012, D8), and one they are only
+    // shown is its people's to call something else.
+    let id = workspaces.asked_to_change(&id, &who).await?.id;
     let renamed = workspaces.rename(&id, required(&body, "name")?, &who).await?;
     Ok(Json(json!(workspaces.shown_to(renamed, &who).await?)))
 }
@@ -70,11 +71,12 @@ async fn remove(
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
     let body = body.map(|Json(body)| body).unwrap_or_default();
-    // Of one whoever asks may see, into one they may see (decision 0012, D8), each by its id, however it was named.
+    // One whoever asks opens, into one they open (decision 0012, D8), each by its id, however it was named; and both
+    // before anything of either is looked at. Only shown either, they are told so plainly.
     let workspaces = &app.studio.workspaces;
-    let id = workspaces.asked(&id, &who).await?.id;
+    let id = workspaces.asked_to_change(&id, &who).await?.id;
     let to = match text(&body, "to") {
-        Some(to) => Some(workspaces.asked(to, &who).await?.id),
+        Some(to) => opened(&app.studio, Goes::Project, Belongs::Workspace(to), &who).await?,
         None => None,
     };
     let gone = workspaces.remove(&id, to.as_deref(), &who).await?;

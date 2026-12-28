@@ -167,10 +167,10 @@ with the kind `elevate`.
 | `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`: those whoever asks is a member of, or opens a project in, with the projects they open (decision 0012). |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
-| `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |
-| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace; `to` says where what was in it goes, and who gains and loses each project by it is said (`identity.member.moved`). |
+| `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace whoever asks opens: `name`. |
+| `DELETE /api/workspaces/{id}` | `projects:write`; with `to`, `admin` and `channels:write` of each channel in it | Removes a workspace whoever asks opens; `to` says where what was in it goes, which they open too, and who gains and loses each project by it is said (`identity.member.moved`). |
 | `GET /api/workspaces/{id}/tree` | `projects:read` | The workspace's tree in the side panel, as whoever asks may see it: its folders, projects, channels and pages, with the nodes implied by what is in it in place. |
-| `POST /api/workspaces/{id}/tree` | `projects:write` | One operation on the tree, said as `op`: `folder` (a new one), `name` (a folder renamed), `move` (`nodes`, `into`, `before`), `link` (an `address`) or `unlink`; with `seen`, the implied nodes the page drew that it does not name; answered with the tree as whoever asks may see it. |
+| `POST /api/workspaces/{id}/tree` | `projects:write` | One operation on the tree of a workspace whoever asks opens, said as `op`: `folder` (a new one), `name` (a folder renamed), `move` (`nodes`, `into`, `before`), `link` (an `address`) or `unlink`; with `seen`, the implied nodes the page drew that it does not name; answered with the tree as whoever asks may see it. |
 | `GET /api/resources/{*address}` | what the address's kind takes to read: `records:read` (a page, a table, a record), `board:read` (the board), `channels:read`, `projects:read` (a project, its library, repository or a type), `agents:read`, `blueprints:read` (a process) | What an address names (`table:shop/notes`, `channel:general`), resolved for whoever asks: what it is and where it is opened; one kept from them is answered as nothing there, in the same words. |
 
 ### Files of this machine outside every project

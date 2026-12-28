@@ -2,7 +2,7 @@
 //! its maker and its workspace's default in the write that places it, a workspace made is given its members in the
 //! write that makes it, and a project moved, or a workspace removed into another, says who gains and loses each
 //! project, in the write that moves them. And what a workspace is to whoever asks for one ([`Workspaces::asked`],
-//! [`seen`]).
+//! [`seen`]), who may change it ([`Workspaces::asked_to_change`]), and what they are told of a name that is taken.
 
 use journal::Writing;
 use kernel::{Error, Principal, Result, Source};
@@ -20,6 +20,34 @@ impl Workspaces {
             return Err(Error::not_found(format!("there is no workspace `{said}`")));
         }
         self.shown_to(found, by).await
+    }
+
+    /// The workspace `said` names, as [`Workspaces::asked`] finds it, for somebody who is to change it itself: arrange
+    /// its tree, call it something else, take it away. Those are its people's to do. Whoever is only shown it, because
+    /// they open a project of it, is refused plainly: they know that it is there.
+    pub async fn asked_to_change(&self, said: &str, by: &Principal) -> Result<Workspace> {
+        let found = self.asked(said, by).await?;
+        if !by.opens.workspace_opened(&found.id) {
+            return Err(Error::denied(format!(
+                "you open a project of the workspace `{said}` and not the workspace itself, which its people arrange, \
+                 rename and remove: ask one of its people to let you in"
+            )));
+        }
+        Ok(found)
+    }
+
+    /// What calling a workspace `name` is refused with, where the one whose id is `other` reads the same. Names are the
+    /// whole factory's, so that one is taken has to be said; which has it, and what that one is called now, only to
+    /// whoever is shown it.
+    pub(crate) async fn taken(&self, name: &str, other: &str, by: &Principal) -> Error {
+        match self.asked(other, by).await {
+            Ok(other) => Error::conflict(format!(
+                "there is already a workspace called `{}`, and two would read the same: call this one something \
+                 other than `{name}`",
+                other.name
+            )),
+            Err(_) => Error::conflict(format!("`{name}` is taken: call this one something else")),
+        }
     }
 }
 

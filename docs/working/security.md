@@ -604,6 +604,16 @@ gives nothing in a project not opened.
   - One somebody is only shown, because they open a project of it, hands them
     nothing of its own: no page in its graph, and in its tree no folder in
     which they may see nothing, nor its links that are gone for good.
+  - Arranging, renaming and removing one is for whoever opens it
+    (`Workspaces::asked_to_change`). Whoever is only shown it is refused
+    plainly, before the operation is read, so that a folder they guess answers
+    as one there is not.
+  - A name is the whole factory's, so that one is taken is said to anybody.
+    Which workspace has it, and what that one is called now, is said only to
+    whoever is shown it.
+  - A link of its tree that is gone for good can be followed by nobody, and is
+    unlinked by whoever may arrange the tree. One that is there and hidden from
+    them is still nothing there.
   - Tests: `hiddenspaces.rs` in the API suite, `hidden.rs` in the suites of
     `studio`, `resources` and `analytics`, and `graphed.rs` in that of `topics`.
 - **A place named in a body** is not seen by that layer, so the route asks
@@ -618,6 +628,8 @@ gives nothing in a project not opened.
   - A project: `POST /api/projects` and `PUT /api/projects/{id}/workspace`, of
     the `workspace` each says. Moving one takes `admin`, which is asked first:
     whoever lacks it is told so, whatever workspace they name.
+  - What is in a workspace that is removed: `DELETE /api/workspaces/{id}`, of
+    `to`, once the workspace itself has been asked for (card 1872).
 - **What it answers.** A project or a workspace is to be opened, and one that
   is hidden is refused as one nobody has, in the words it was asked by. A
   workspace somebody sees only because they open a project of it is not opened

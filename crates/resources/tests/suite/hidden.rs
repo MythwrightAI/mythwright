@@ -1,7 +1,8 @@
 //! A workspace's tree, as whoever does not open the workspace reads and changes it (card 1872; decision 0012, D8 and
 //! D9): of one they are not shown, nothing is read or done, and it is refused as one nobody has; of one they are only
-//! shown, because they open a project of it, no folder is there in which they may see nothing; and for its own people
-//! and for whoever opens everything it is as it always was.
+//! shown, because they open a project of it, no folder is there in which they may see nothing, and they arrange nothing;
+//! and for its own people and for whoever opens everything it is as it always was, but that they may unlink a link that
+//! is gone for good.
 //!
 //! Grace is one of the people of `Front` (`front`), and opens `yard`, which is in `Back Office` (`back-office`); `till`
 //! is beside it there, which she does not open. `The Vault` (`the-vault`), with `shop`, she is not shown. Over a journal
@@ -233,14 +234,78 @@ async fn whoever_is_only_shown_a_workspace_is_handed_no_folder_in_which_they_may
         // What its links that are gone for good named is its people's to know.
         assert_eq!((&tree["workspace"], &tree["gone"]), (&json!("back-office"), &json!([])), "{tree}");
     }
-    // Nor is she by the answer to a change; a link put in a folder shows her that folder.
-    let link = json!({ "op": "link", "address": "project:yard", "into": "w3" });
-    let tree = rig.arrange("back-office", link, &grace()).await.unwrap();
-    assert_eq!(
-        drawn(&tree["items"]),
-        [&hers[..], &["  Layoffs", "    link:project:yard"]].concat(),
-        "{tree}"
-    );
+}
+
+#[tokio::test]
+async fn whoever_is_only_shown_a_workspace_arranges_nothing_of_it_and_a_folder_they_guess_answers_as_none() {
+    let rig = laid_out().await;
+    let was = rig.stands("back-office").await;
+    let mut told = Vec::new();
+    for said in ["back-office", "Back Office"] {
+        let mut answers = Vec::new();
+        for op in [
+            json!({ "op": "folder", "name": "Mine" }),
+            json!({ "op": "folder", "name": "Mine", "into": "w2" }),
+            json!({ "op": "link", "address": "project:yard" }),
+            json!({ "op": "move", "nodes": ["project:yard"] }),
+            // Folders she is not shown, each beside one there is not.
+            json!({ "op": "name", "folder": "w3", "name": "Known" }),
+            json!({ "op": "name", "folder": "w99", "name": "Known" }),
+            json!({ "op": "move", "nodes": ["w3"] }),
+            json!({ "op": "move", "nodes": ["w99"] }),
+            json!({ "op": "link", "address": "project:yard", "into": "w3" }),
+            json!({ "op": "link", "address": "project:yard", "into": "w99" }),
+            json!({ "op": "unlink", "link": "link:project:den" }),
+            json!({ "op": "unlink", "link": "link:project:attic" }),
+            // Wrong in itself, which is not said before she is asked.
+            json!({ "op": "folder", "name": " " }),
+            json!({ "op": "spin" }),
+        ] {
+            match rig.arrange(said, op.clone(), &grace()).await {
+                Err(refused) if refused.kind == ErrorKind::Denied => answers.push(refused.message),
+                other => told.push(format!("{said}, {op}: {other:?}")),
+            }
+        }
+        answers.dedup();
+        let shown = format!("you open a project of the workspace `{said}` and not the workspace itself");
+        for answer in &answers {
+            if answers.len() > 1 || !answer.starts_with(&shown) || !answer.contains("ask one of its people") {
+                told.push(format!("{said}: {answer}"));
+            }
+        }
+    }
+    assert!(told.is_empty(), "{told:#?}");
+    assert_eq!(rig.stands("back-office").await, was, "it is as it was, its `nth` too, and nothing is said");
+}
+
+#[tokio::test]
+async fn a_link_gone_for_good_is_unlinked_by_whoever_opens_the_workspace_and_no_other_they_may_not_follow() {
+    for who in [opening(&["yard"], &["back-office"]), ada()] {
+        let rig = laid_out().await;
+        let unlink = async |link: &str| {
+            let op = json!({ "op": "unlink", "link": link });
+            rig.arrange("Back Office", op, &who).await.map_err(|refused| (refused.kind, refused.message))
+        };
+        let nothing = |at: &str| Err((ErrorKind::NotFound, format!("there is nothing at `{at}`")));
+        let was = rig.stands("back-office").await;
+        // One the tree does not have, and what is no link of it.
+        assert_eq!(unlink("link:project:attic").await, nothing("project:attic"));
+        assert_eq!(unlink("project:den").await, nothing("project:den"));
+        if who.opens != Opens::Every {
+            // One that is there and hidden from them is no more told than one that is nowhere.
+            assert_eq!(unlink("link:project:shop").await, nothing("project:shop"));
+        }
+        assert_eq!(rig.stands("back-office").await, was);
+
+        let tree = unlink("link:project:den").await.unwrap();
+        assert_eq!((&tree["nth"], &tree["gone"]), (&json!(4), &json!([])), "{tree}");
+        let (kept, said) = rig.stands("back-office").await;
+        let kept = kept.unwrap().to_string();
+        assert!(!kept.contains("project:den") && kept.contains("link:project:shop"), "{kept}");
+        assert_eq!(said, was.1 + 1);
+        // Unlinked already, it is one the tree does not have.
+        assert_eq!(unlink("link:project:den").await, nothing("project:den"));
+    }
 }
 
 #[tokio::test]

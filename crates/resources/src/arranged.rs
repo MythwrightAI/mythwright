@@ -9,7 +9,10 @@
 //! it in an operation is refused in the words said of nothing there. Every folder is left in for whoever opens the
 //! workspace; whoever is only shown it, because they open a project of it, is handed none in which they may see
 //! nothing. A link whose resource is gone for good (not there for anybody, and not in the Trash) is told, by its key,
-//! to whoever opens the workspace and may arrange its tree, who may unlink it.
+//! to whoever opens the workspace and may arrange its tree, who may unlink it, though nobody can follow it.
+//!
+//! **Arranged by its people**, and by whoever opens everything: whoever is only shown the workspace is refused plainly
+//! (`Workspaces::asked_to_change`), whatever the operation, before it is read.
 
 use std::collections::HashSet;
 
@@ -147,8 +150,9 @@ impl Handles {
         by: &Principal,
     ) -> Result<Value> {
         by.require(WRITE)?;
-        // Before the operation is read, whose own refusals would tell a workspace that is there from one that is not.
-        let id = self.studio.workspaces.asked(workspace, by).await?.id;
+        // Before the operation is read, whose own refusals would tell a workspace that is there from one that is not,
+        // and a folder somebody only shown the workspace guessed from one there is not.
+        let id = self.studio.workspaces.asked_to_change(workspace, by).await?.id;
         let op = Op::read(op).map_err(Error::invalid)?;
         // An address that is none is said to be none, before anything is asked of what it names.
         if let Op::Link { address, .. } = &op {
@@ -162,7 +166,12 @@ impl Handles {
                 named.extend(std::iter::once(format!("link:{address}")).chain(at.before.clone()))
             }
             Op::Folder { at, .. } => named.extend(at.before.clone()),
-            Op::Unlink { link } => named.push(link.clone()),
+            // One that is gone for good can be followed by nobody, and is told to whoever may arrange the tree.
+            Op::Unlink { link } => {
+                if !self.gone_for_good(&self.kept(&id).await?).await?.contains(link) {
+                    named.push(link.clone());
+                }
+            }
             Op::Name { .. } => {}
         }
         for key in named.iter().filter(|key| !crate::tree::is_folder(key)) {
