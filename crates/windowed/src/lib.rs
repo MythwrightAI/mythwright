@@ -133,17 +133,21 @@ pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -
     )
 }
 
-/// The newest rows of a table kept here, at most `most`, the newest first.
+/// The newest rows of a table kept here, at most `most`, the newest first:
+/// those older than the row of number `before`, where one is given.
 pub fn newest(
     connection: &rusqlite::Connection,
     project: &str,
     table: &str,
+    before: Option<i64>,
     most: usize,
 ) -> rusqlite::Result<Vec<Record>> {
     let mut asked = connection.prepare_cached(&format!(
-        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 ORDER BY number DESC LIMIT ?3"
+        "SELECT {RECORD} FROM records WHERE project = ?1 AND collection = ?2 AND number < ?3
+         ORDER BY number DESC LIMIT ?4"
     ))?;
-    asked.query_map(rusqlite::params![project, table, most as i64], read_record)?.collect()
+    let before = before.unwrap_or(i64::MAX);
+    asked.query_map(rusqlite::params![project, table, before, most as i64], read_record)?.collect()
 }
 
 /// Where a window is read from, as it is asked.

@@ -722,6 +722,35 @@ async fn a_conversation_is_written_with_its_agents_in_it_or_not_at_all() {
 }
 
 #[tokio::test]
+async fn an_agent_of_a_project_somebody_does_not_open_is_written_to_by_them_as_one_nobody_has() {
+    let rig = Rig::holding(crate::kept::walls()).await;
+    joined(&rig).await;
+    let channels = &rig.studio.channels;
+    let made = channels.readable(&ada()).await.unwrap().len();
+    // From outside, and one this factory starts, which is otherwise asked what bringing it in takes.
+    for scopes in [&["channels", "inbox"][..], &["channels", "inbox", "agents"]] {
+        let grace = Principal { opens: kernel::Opens::project("yard"), ..person("Grace", scopes) };
+        let missing = rig.agents.converse("", "quince", &[], &["nobody".into()], &grace).await.unwrap_err();
+        assert_eq!(missing.kind, ErrorKind::NotFound);
+        for name in ["walls", "helper"] {
+            let hidden = rig.agents.converse("", "quince", &[], &[name.into()], &grace).await;
+            let hidden = hidden.expect_err(name);
+            assert_eq!(
+                (hidden.kind, hidden.message.replace(name, "nobody")),
+                (missing.kind, missing.message.clone())
+            );
+        }
+    }
+    assert_eq!(channels.readable(&ada()).await.unwrap().len(), made, "nothing is made");
+    let walls = rig.agents.slot("walls").await.unwrap().principal();
+    assert!(channels.inbox_of(&walls, false).await.unwrap().0.is_empty(), "and nothing is told");
+    // Whoever opens the project writes to it as before.
+    let grace =
+        Principal { opens: kernel::Opens::project("shop"), ..person("Grace", &["channels", "inbox"]) };
+    rig.agents.converse("", "quince", &[], &["walls".into()], &grace).await.unwrap();
+}
+
+#[tokio::test]
 async fn one_invited_and_told_nothing_holds_its_own_inbox_alone() {
     let rig = Rig::new().await;
     rig.agents.invite(named("gate"), &ada()).await.unwrap();

@@ -311,6 +311,8 @@ impl Asks {
         // First of all, in the words of a number nobody has: a page's number tells whoever does not open it nothing.
         reads_row(&collection, &kept, by, || Error::not_found(format!("there is no record `{record}`")))?;
         self.studio.collections.not_its_own(&collection, record, by).await?;
+        // Before whether it is so already is said: a list guessed whole would be confirmed.
+        self.studio.collections.names_only_seen(&collection, &fields, by).await?;
         let cells = approvals::changed(&kept.data, &fields);
         if cells.is_empty() {
             // Unknown cells are refused as a change of them would be.

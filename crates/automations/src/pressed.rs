@@ -91,6 +91,7 @@ impl Automations {
         Ok(json!({ "record": row.id, "field": field, "did": did }))
     }
 
+    /// Tells those of `to` who open the row's place, and says who was told: nobody, where none does.
     async fn told(
         &self,
         table: &Collection,
@@ -99,6 +100,10 @@ impl Automations {
         (to, says): (&[String], String),
         (by, notice): (&Principal, bool),
     ) -> Result<Value> {
+        let to = self.opening(table, row, to, by).await?;
+        if to.is_empty() {
+            return Ok(json!({ "told": to }));
+        }
         let rung = Noticed {
             project: Some(table.project.clone()),
             takes: table.reads.clone(),
@@ -112,7 +117,7 @@ impl Automations {
         // Each press is told: two presses are two lines.
         let at = self.studio.collections.journal_of(&table.project).now_ms();
         let telling = Telling {
-            to: to.to_vec(),
+            to,
             says,
             why: format!("{WHY}:{}:{field}", table.name),
             about,
@@ -163,9 +168,7 @@ impl Automations {
         by: &Principal,
     ) -> Result<Value> {
         let agent = agent.trim();
-        if self.studio.identity.holder(&format!("agent:{agent}")).await?.is_none() {
-            return Err(Error::not_found(format!("there is no agent called `{agent}`")));
-        }
+        self.asks(agent, by).await?;
         let body = format!(
             "@{agent} {words}\n\nThis is about the row `{}` ({}) of the table `{}`: `{} record show {}` reads it.",
             row.id,

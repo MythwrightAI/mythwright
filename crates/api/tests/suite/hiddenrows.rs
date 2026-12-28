@@ -269,4 +269,14 @@ async fn an_ask_of_a_card_that_waits_on_one_of_a_board_somebody_may_not_read_say
     assert_eq!(came["record"]["withheld"]["after"], 1, "{came}");
     let (_, owners) = rig.call(Method::POST, "/api/asked", Some(&rig.token), Some(body)).await;
     assert_eq!(owners["record"]["data"]["after"], json!([far]), "{owners}");
+
+    // Asked for just what it waits on, she is answered as of a card nobody has, and so has no guess confirmed.
+    let none = nobodys(&far);
+    let guesses = async |id: &str| {
+        let body = Some(json!({ "record": card, "set": { "after": [id] } }));
+        rig.call(Method::POST, "/api/asked", Some(&grace.token), body).await
+    };
+    let ((status, said), (missing, words)) = (guesses(&far).await, guesses(&none).await);
+    assert_eq!((status, said.to_string().replace(&far, &none)), (missing, words.to_string()));
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
 }

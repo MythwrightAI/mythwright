@@ -137,7 +137,13 @@ impl Collections {
 
     /// What naming `id` in `field` of `collection`, which names records of
     /// `of`, is refused with where there is no such record.
-    async fn not_there(&self, collection: &Collection, field: &Field, of: &str, id: &str) -> Result<Error> {
+    pub(crate) async fn not_there(
+        &self,
+        collection: &Collection,
+        field: &Field,
+        of: &str,
+        id: &str,
+    ) -> Result<Error> {
         let store = self.find(&collection.project, of).await?.map(|named| named.store);
         Ok(Error::invalid(format!(
             "`{id}` is not a record of `{of}`, which is what the `{}` of `{}` names. Give the id of one that is there, {}, or leave it empty",

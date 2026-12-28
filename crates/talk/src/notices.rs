@@ -742,7 +742,8 @@ impl Channels {
         let kind = checked(name, &asked, was.as_ref(), spec.as_ref(), &by.actor(), self.journal.now_ms())?;
         if OWN.contains(&name) && asked.whom.is_some() {
             // Somebody who cannot be told would be told nothing: said now, not as the line is lost.
-            let found = self.whom(by, &kind.whom).await?;
+            // Among everybody: a kind is the factory's, and takes `admin`.
+            let found = self.whom_of_all(by, &kind.whom).await?;
             if let Some(one) = found.passed.first() {
                 return Err(Error::invalid(format!(
                     "`{one}` has no inbox to be told `{name}` in: an agent the factory starts has none, one that \

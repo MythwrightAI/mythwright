@@ -82,8 +82,10 @@ impl Agents {
         let _held = self.inner.choosing.lock().await;
         let existing = self.find(&name).await?;
         match &existing {
+            // Before which sort it is: saying that one is started here says that it is there.
+            Some(slot) if !slot.shown_to(by) => return Err(crate::found::no_agent(&name)),
             Some(slot) if !slot.external() => return Err(Error::conflict(started(slot))),
-            Some(slot) => may_change(slot, by)?,
+            Some(_) => {}
             None => self.not_the_speakers(&name)?,
         }
         let scopes =
