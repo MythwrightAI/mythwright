@@ -11,8 +11,8 @@
 //!
 //! What is made after the upgrade is given its rows in the write that makes it (§4): a project's maker is named on
 //! it, and it opens to its workspace as the workspace's `new_projects_open` says; a workspace's maker is `whole` in
-//! it, and so is everybody `whole` somewhere where the factory's `new_workspaces_open` says so; a slot is named on
-//! its project alone for local approval. An ordinary slot is `whole` in every workspace where its maker opens
+//! it, and so is everybody `whole` somewhere, but an agent that is held, where the factory's `new_workspaces_open`
+//! says so; a slot is named on its project alone for local approval. An ordinary slot is `whole` in every workspace where its maker opens
 //! everything. Made by anybody else it is `whole` only where its maker is, so that nobody gives an agent more than they
 //! open, and is let into a workspace made later only as its maker is (`crate::heldto`, card 1517): one there before that was
 //! so is left as it is. An account invited with nothing said is `whole` in every workspace.
@@ -565,7 +565,8 @@ impl Membered {
         Ok(())
     }
 
-    /// A workspace made by `maker`: its maker `whole` in it, and where the factory says so, everybody `whole` somewhere.
+    /// A workspace made by `maker`: its maker `whole` in it, and where the factory says so, everybody `whole` somewhere
+    /// but an agent that is held, which comes in with its maker alone however it is `whole` elsewhere (card 1809).
     pub fn made_workspace(
         &self,
         writing: &mut Writing<'_>,
@@ -573,6 +574,7 @@ impl Membered {
         maker: &Source,
     ) -> rusqlite::Result<()> {
         let kept = self.kept();
+        let held = heldto::held(writing.transaction())?;
         let mut whole: BTreeSet<String> = BTreeSet::new();
         if let Some(actor) = maker.actor.as_deref().filter(|actor| is_member(actor)) {
             whole.insert(actor.to_string());
@@ -582,13 +584,13 @@ impl Membered {
                 whole.extend(
                     members
                         .iter()
-                        .filter(|(_, reach)| **reach == Reach::Whole)
+                        .filter(|(member, reach)| **reach == Reach::Whole && !heldto::is_held(&held, member))
                         .map(|(member, _)| member.clone()),
                 );
             }
         }
         // Unrestricted slots join every workspace. Others follow their maker or stay on their project alone.
-        heldto::joins(writing.transaction(), slots(writing.transaction())?, &mut whole)?;
+        heldto::joins(&held, slots(writing.transaction())?, &mut whole);
         for member in whole {
             self.put_in(writing, workspace, &member, Reach::Whole, maker)?;
         }

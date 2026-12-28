@@ -31,22 +31,25 @@ pub enum Whole {
     Where { workspaces: BTreeSet<String>, by: String },
 }
 
-/// A present row without a maker never matches a workspace member.
-fn held(connection: &rusqlite::Connection) -> rusqlite::Result<BTreeMap<String, Option<String>>> {
+/// Every agent that is held, by its name, and the maker it follows. A present row without a maker never matches a
+/// workspace member.
+pub(crate) type Held = BTreeMap<String, Option<String>>;
+
+pub(crate) fn held(connection: &rusqlite::Connection) -> rusqlite::Result<Held> {
     let mut asked =
         connection.prepare("SELECT key, json_extract(value, '$.by') FROM kv WHERE namespace = ?1")?;
     let all = asked.query_map([HELD], |row| Ok((row.get(0)?, row.get(1)?)))?;
     all.collect()
 }
 
+/// Whether `member` is an agent that is held: being `whole` in one workspace, given by hand, takes it into no other.
+pub(crate) fn is_held(held: &Held, member: &str) -> bool {
+    member.strip_prefix("agent:").is_some_and(|agent| held.contains_key(agent))
+}
+
 /// Start with unrestricted slots and follow chains of makers who join the workspace.
 /// A project-only slot has no maker, so the chain stops there.
-pub(crate) fn joins(
-    connection: &rusqlite::Connection,
-    slots: Vec<String>,
-    whole: &mut BTreeSet<String>,
-) -> rusqlite::Result<()> {
-    let held = held(connection)?;
+pub(crate) fn joins(held: &Held, slots: Vec<String>, whole: &mut BTreeSet<String>) {
     let (mut waits, free): (Vec<String>, Vec<String>) =
         slots.into_iter().partition(|slot| held.contains_key(slot));
     whole.extend(free.into_iter().map(|slot| format!("agent:{slot}")));
@@ -56,7 +59,7 @@ pub(crate) fn joins(
             .partition(|slot| matches!(held.get(slot), Some(Some(by)) if whole.contains(by)));
         waits = without;
         if with.is_empty() {
-            return Ok(());
+            return;
         }
         whole.extend(with.into_iter().map(|slot| format!("agent:{slot}")));
     }
