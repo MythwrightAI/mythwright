@@ -273,6 +273,7 @@ mod held;
 mod heldwork;
 mod helped;
 mod helpers;
+mod hiddenrows;
 mod hiddentests;
 mod histories;
 mod holding;

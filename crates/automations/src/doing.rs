@@ -69,6 +69,10 @@ impl Automations {
         if let Some(why) = self.wrong(&automation, &table, &makers).await? {
             return Ok(Err(why));
         }
+        // A row held to a place one of them does not open is as one deleted: what is done, they may do.
+        if makers.iter().any(|maker| !table.opens_row(&row.data, maker)) {
+            return Ok(Err("the row was deleted".into()));
+        }
         let Some(maker) = makers.into_iter().next() else { return Ok(Err("nobody wrote it".into())) };
         Ok(Ok(Due { act, automation, table, row, maker }))
     }
@@ -90,7 +94,7 @@ impl Automations {
         let Some(one) = due.automation.steps.get(step) else {
             return Err(ActionError::new("the automation was changed, and does this no more"));
         };
-        let words = self.filled(one.says().unwrap_or_default(), &due.table, &due.row).await;
+        let words = self.filled(one.says().unwrap_or_default(), &due.table, &due.row, &due.maker).await;
         match one {
             Step::Tell { to, .. } => self.tell(&due, step, to, words, false).await?,
             Step::Ring { to, .. } => self.tell(&due, step, to, words, true).await?,

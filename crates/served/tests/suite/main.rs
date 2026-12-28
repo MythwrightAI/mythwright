@@ -1,4 +1,6 @@
 //! Drive the two followers separately so every full project walk is accounted for.
+mod hiddenrows;
+
 use std::sync::Arc;
 
 use journal::{Db, Journal};

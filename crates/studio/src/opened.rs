@@ -30,6 +30,18 @@ impl Collections {
         }
     }
 
+    /// The same, asked only where the row itself is (decision 0012, D5): one
+    /// of a table kept private under a scope they do not hold is still
+    /// handed, for a door that says in its own words that it is kept
+    /// private, as that of what is attached to a record does.
+    pub async fn record_opened(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
+        let (table, record) = self.record(id).await?;
+        match by.opens.row_opened(&table.project, &table.name, &record.data) {
+            true => Ok((table, record)),
+            false => Err(Error::not_found(format!("there is no record `{id}`"))),
+        }
+    }
+
     /// The row `id` of `table`, where it has one and `by` opens it.
     pub async fn row_for(&self, table: &Collection, id: &str, by: &Principal) -> Result<Option<Record>> {
         if !table.owns(id) {

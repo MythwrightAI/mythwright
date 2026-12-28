@@ -212,11 +212,13 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "brand",
+ "journal",
  "kernel",
  "runner",
  "serde_json",
  "studio",
  "talk",
+ "tokio",
  "typed",
  "windowed",
 ]
@@ -2606,6 +2608,8 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "link",
+ "modules",
  "people",
  "received",
  "requested",

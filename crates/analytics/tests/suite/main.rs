@@ -4,6 +4,7 @@ mod costs;
 mod counts;
 mod everything;
 mod feeds;
+mod hiddenrows;
 mod kinded;
 mod views;
 

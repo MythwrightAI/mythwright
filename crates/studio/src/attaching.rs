@@ -206,13 +206,16 @@ impl Collections {
 
 impl Records {
     /// The record `id` and its table, for `by`, who is told nothing of
-    /// one where they may neither read nor change that kind of record.
+    /// one where they may neither read nor change that kind of record,
+    /// and is told that there is none where they do not open where it is:
+    /// something attached is named by an id of its own, which the layer
+    /// before the routes holds to no record.
     async fn found(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
         let read = ["board:read", "board:write", "records:read", "records:write"];
         if !read.iter().any(|scope| by.can(scope)) {
             by.require("records:read")?;
         }
-        self.collections.record(id).await
+        self.collections.record_opened(id, by).await
     }
 
     /// What is said of something attached, as what is said of its record is.

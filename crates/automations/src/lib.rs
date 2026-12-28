@@ -44,6 +44,9 @@ use windowed::acts;
 /// The blueprint that declares the table and does what is due.
 pub const BLUEPRINT: &str = "std/automations";
 
+/// How many of a table's newest rows an automation is offered to be tried on.
+const OFFERED: usize = 20;
+
 /// What this crate says, and the steps it adds.
 pub fn register(registry: &mut runner::Registry, studio: &Studio) {
     registry.emits(events::events());
@@ -464,7 +467,9 @@ impl Automations {
     /// What a record is called where `by` may read it, and its id otherwise.
     async fn record_called(&self, id: &str, by: &Principal) -> String {
         match self.studio.collections.record(id).await {
-            Ok((table, record)) if table.may_read(by).is_ok() => known_by(&table, &record),
+            Ok((table, record)) if table.may_read_row(id, &record.data, by).is_ok() => {
+                known_by(&table, &record)
+            }
             _ => id.to_string(),
         }
     }
@@ -472,6 +477,9 @@ impl Automations {
     /// What the automation `fields` say would do for a row of its table,
     /// the newest where `record` names none: whether it matches, what
     /// would be said, and the newest rows to choose among. Nothing is done.
+    /// A row `by` does not open is none of them (`Collection::opens_row`),
+    /// and what a card waits on of a board they may not read is not said
+    /// (`Collections::withheld`).
     pub async fn tried(
         &self,
         project: &str,
@@ -481,7 +489,8 @@ impl Automations {
     ) -> Result<Value> {
         let automation = self.checked(project, fields, by).await?;
         let table = self.table(project, &automation.table, by).await?;
-        let newest = self.newest(&table).await?;
+        let mut newest = self.newest(&table, by).await?;
+        self.studio.collections.withheld(&table, &mut newest, by).await?;
         let row = match record.filter(|id| !id.is_empty()) {
             Some(id) => newest.iter().find(|row| row.id == id).cloned().ok_or_else(|| {
                 Error::not_found(format!("`{id}` is none of the newest rows of `{}`", table.name))
@@ -496,7 +505,8 @@ impl Automations {
         let reader = windowed::window::filter::Reader::new(now, None, &me);
         let mut says = Vec::new();
         for step in &automation.steps {
-            says.push(json!({ "do": step, "says": self.filled(step.says().unwrap_or_default(), &table, &row).await }));
+            let words = self.filled(step.says().unwrap_or_default(), &table, &row, by).await;
+            says.push(json!({ "do": step, "says": words }));
         }
         let rows: Vec<Value> =
             newest.iter().map(|row| json!({ "id": row.id, "title": known_by(&table, row) })).collect();
@@ -506,15 +516,29 @@ impl Automations {
         }))
     }
 
-    /// The newest rows of a table, the newest first.
-    async fn newest(&self, table: &Collection) -> Result<Vec<Record>> {
+    /// The newest rows of a table that `by` opens, the newest first. Of one
+    /// whose rows are each held to their place, every row is asked, so
+    /// that newer ones they do not open neither show nor count.
+    async fn newest(&self, table: &Collection, by: &Principal) -> Result<Vec<Record>> {
         let (project, name) = (table.project.clone(), table.name.clone());
+        let most = if table.held_by_place(by) { i64::MAX as usize } else { OFFERED };
         let journal = self.studio.collections.journal_of(&table.project);
-        journal.db().call(move |connection| windowed::newest(connection, &project, &name, 20)).await
+        let read = journal.db().call(move |connection| windowed::newest(connection, &project, &name, most));
+        let mut newest = read.await?;
+        newest.retain(|row| table.opens_row(&row.data, by));
+        newest.truncate(OFFERED);
+        Ok(newest)
     }
 
-    /// `says` with each field of `row` it names between braces put in words.
-    pub(crate) async fn filled(&self, says: &str, table: &Collection, row: &Record) -> String {
+    /// `says` with each field of `row` it names between braces put in
+    /// words, as `by` may read what they name.
+    pub(crate) async fn filled(
+        &self,
+        says: &str,
+        table: &Collection,
+        row: &Record,
+        by: &Principal,
+    ) -> String {
         let mut said: BTreeMap<String, String> = BTreeMap::new();
         let data = typed::held::stamped(table, row);
         for word in plain::words(says) {
@@ -528,13 +552,15 @@ impl Automations {
                 true => Value::Null,
                 false => data.get(&name).cloned().unwrap_or(Value::Null),
             };
-            said.insert(word.to_string(), self.worded(kind, &value).await);
+            said.insert(word.to_string(), self.worded(kind, &value, by).await);
         }
         plain::filled(says, |word| said.get(word).cloned())
     }
 
-    /// One value as a person reads it: nothing for no value.
-    async fn worded(&self, kind: &str, value: &Value) -> String {
+    /// One value as a person reads it: nothing for no value. A record is
+    /// called by its name where it is kept private from nobody and `by` may
+    /// read it, and by its id otherwise.
+    async fn worded(&self, kind: &str, value: &Value, by: &Principal) -> String {
         let of = match value {
             Value::Null => return String::new(),
             Value::Array(all) => all.clone(),
@@ -545,7 +571,11 @@ impl Automations {
             words.push(match (kind, one.as_str()) {
                 ("actor", Some(actor)) => self.named(actor).await,
                 ("record" | "records", Some(id)) => match self.studio.collections.record(id).await {
-                    Ok((table, record)) if table.reads.is_none() => known_by(&table, &record),
+                    Ok((table, record))
+                        if table.reads.is_none() && table.may_read_row(id, &record.data, by).is_ok() =>
+                    {
+                        known_by(&table, &record)
+                    }
                     _ => id.to_string(),
                 },
                 ("time", _) => one.as_i64().map(kernel::clock::rfc3339).unwrap_or_default(),

@@ -178,6 +178,10 @@ pub async fn to_project(
     }
     // Said plainly before anything is written: a path that leads out of the project is no file of it.
     studio::docs::Doc::file(project, path)?;
+    // The project is named in the body, where the layer holds nobody to it: one they do not open is none there.
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")));
+    }
     studio.projects.get(project).await?;
     let bytes = tokio::fs::read(channels.attachments.path(&found.id))
         .await

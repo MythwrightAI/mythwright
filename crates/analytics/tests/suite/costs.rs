@@ -105,13 +105,13 @@ async fn what_a_long_history_costs_is_measured_where_asked() {
                 said.push(format!("a window {way}: {:.2} ms", began.elapsed().as_secs_f64() * 1000.0));
             }
             let began = Instant::now();
-            counted(connection, "shop-", Some(0), Some(rows * 1000), Some("done"))?;
+            counted(connection, "shop-", (Some(0), Some(rows * 1000)), Some("done"), None)?;
             said.push(format!(
                 "who did what over all of it: {:.0} ms",
                 began.elapsed().as_secs_f64() * 1000.0
             ));
             let began = Instant::now();
-            counted(connection, "shop-", Some(rows * 900), Some(rows * 1000), Some("done"))?;
+            counted(connection, "shop-", (Some(rows * 900), Some(rows * 1000)), Some("done"), None)?;
             said.push(format!(
                 "who did what over the last tenth: {:.0} ms",
                 began.elapsed().as_secs_f64() * 1000.0

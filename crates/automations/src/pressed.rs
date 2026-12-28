@@ -76,7 +76,7 @@ impl Automations {
             Step::Ask { .. } => self.studio.channels.may_write(&table.project, by).await.map(|_| ())?,
             other => self.may(other, &table, by).await?,
         }
-        let words = self.filled(step.says().unwrap_or_default(), &table, &row).await;
+        let words = self.filled(step.says().unwrap_or_default(), &table, &row, by).await;
         let did = match &step {
             Step::Tell { to, .. } => self.told(&table, &row, field, (to, words), (by, false)).await?,
             Step::Ring { to, .. } => self.told(&table, &row, field, (to, words), (by, true)).await?,

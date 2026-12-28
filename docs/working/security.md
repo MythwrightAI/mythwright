@@ -644,8 +644,17 @@ gives nothing in a project not opened.
   row's place and what its table is kept private under; the scope to read or
   to change it is asked beside it. Several rows done to at once
   (`studio::batch`) and a window about a row or of rows named (`around` and
-  `ids`, `studio::window`) are found so; not every route is yet
-  (mythwright-1850). Tests: the studio suite's `byplace.rs`, and `leaks.rs`.
+  `ids`, `studio::window`) are found so. No gate asks it of a route added
+  later yet (mythwright-1850). Tests: the studio suite's `byplace.rs`, and
+  `leaks.rs`.
+- **What is attached, named, counted or tried** goes by the same rule. A file
+  attached to a record is there where its record is
+  (`Collections::record_opened`), and a field that names a row takes none its
+  writer does not open. The rows that name a record, how many rows a table
+  has, a table's Analytics, everything's history and what an automation is
+  tried on leave out rows not opened. So does a row's address (`resources`).
+  Tests: `hiddenrows.rs` in the suites of `studio`, `analytics`,
+  `automations`, `resources`, `served`, `told` and `api`.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
