@@ -22,11 +22,18 @@ type Door = (Method, String, Value);
 const STAGE: &str = "yard-stages-1";
 const AGENT: &str = "yard-agents-1";
 
+/// `body` applied in the yard under one of its environments: a project that has some runs nothing under none.
+fn under_dev(mut body: Value) -> Value {
+    body["project"] = json!("yard");
+    body["environment"] = json!("dev");
+    body
+}
+
 /// `std/agent` or `std/role` applied in the yard under the key `called`, handed `activates`.
 fn brings(blueprint: &str, called: &str, activates: Value) -> Value {
     let word = if blueprint == "std/role" { "role" } else { "name" };
     let params = json!({ word: called, "adapter": "builtin", "activates": activates });
-    json!({ "blueprint": blueprint, "project": "yard", "key": called, "params": params, "wait": true })
+    under_dev(json!({ "blueprint": blueprint, "key": called, "params": params, "wait": true }))
 }
 
 /// A comparison of `std/role` in the yard whose one way hands `activates`.
@@ -48,7 +55,7 @@ fn doors(named: &str) -> Vec<Door> {
         format!("kind = \"board\"\nname = \"yard\"\n\n[[stages]]\ntitle = \"x\"\nmerges = \"{named}\"\n");
     vec![
         // Begun at once.
-        post("/api/apply", json!({ "blueprint": named, "project": "yard", "wait": true })),
+        post("/api/apply", under_dev(json!({ "blueprint": named, "wait": true }))),
         post("/api/apply", json!({ "blueprint": named })),
         post("/api/begin/interview.start", json!({ "project": "yard", "blueprint": named })),
         post("/api/projects/yard/starts", json!({ "names": [{ "name": "extra", "blueprint": named }] })),
@@ -64,10 +71,7 @@ fn doors(named: &str) -> Vec<Door> {
             json!({ "environment": "dev", "blueprint": named, "per": "order", "param": "flag" }),
         ),
         (Method::PUT, "/api/projects/yard/environments/dev/deploy".into(), json!({ "blueprint": named })),
-        post(
-            "/api/agents",
-            json!({ "name": "helper", "project": "yard", "params": { "activates": [named] } }),
-        ),
+        post("/api/agents", under_dev(json!({ "name": "helper", "params": { "activates": [named] } }))),
         // Handed to one that ships, which begins what it is handed (`activates`).
         post("/api/apply", brings("std/agent", "helped", json!([named]))),
         post("/api/apply", brings("std/role", "hand", json!(["usual", named]))),
@@ -99,17 +103,17 @@ async fn yard() -> (Rig, Person) {
     let (status, said) =
         rig.call(Method::PUT, "/api/projects/yard/flags/fast/dev", Some(&rig.token), Some(set)).await;
     assert_eq!(status, StatusCode::OK, "{said}");
-    let pipelines = json!({ "blueprint": "std/pipeline", "project": "yard", "params": { "project": "yard" }, "wait": true });
-    rig.send("/api/apply", pipelines).await;
+    let pipelines = json!({ "blueprint": "std/pipeline", "params": { "project": "yard" }, "wait": true });
+    rig.send("/api/apply", under_dev(pipelines)).await;
     let tables = "blueprint: tables-of-mine\nsteps:\n  \
         stages:\n    do: collection.ensure\n    with: { name: stages, fields: { title: { type: text }, \
         merges: { type: text }, review: { type: text }, routes: { type: text, takes: admin }, \
         proposal: { type: text, takes: \"agents:write\" } } }\n  \
-        segments:\n    do: collection.ensure\n    with: { name: segments, fields: { title: { type: text }, \
+        segments:\n    do: collection.ensure\n    with: { name: segments, fields: { title: { type: text, required: true }, \
         does: { type: text }, ready: { type: text } } }\n  \
         agents:\n    do: collection.ensure\n    with: { name: agents, fields: { title: { type: text }, \
         activates: { type: list, takes: admin } } }\n";
-    let made = rig.send("/api/apply", json!({ "source": tables, "project": "yard", "wait": true })).await;
+    let made = rig.send("/api/apply", under_dev(json!({ "source": tables, "wait": true }))).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     for (table, id) in [("stages", STAGE), ("agents", AGENT)] {
         let path = format!("/api/collections/yard/{table}/records");
@@ -161,6 +165,10 @@ async fn a_version_of_a_project_somebody_does_not_open_is_begun_by_no_door_and_a
             if let Some(word) = WORDS.iter().find(|word| said.contains(*word)) {
                 wrong.push(format!("{door}: says `{word}`: {said}"));
             }
+            // Refused for want of an environment, a door would say nothing of the version it was handed.
+            if said.contains("runs everything under") {
+                wrong.push(format!("{door}: was never asked about the version: {said}"));
+            }
             // Setting up answers what was left out, and every other door refuses.
             if status.is_success() && !door.contains("/starts") {
                 wrong.push(format!("{door}: was taken: {said}"));
@@ -202,7 +210,7 @@ async fn ones_own_version_one_that_ships_and_one_the_factory_keeps_are_begun_by_
     assert_eq!(status, StatusCode::OK, "{said}");
     rig.send("/api/blueprints", json!({ "source": text("bread", "all-1", "bread"), "file": "own.js" })).await;
     for (blueprint, word) in [("salad@hers-1", "hers"), ("bread@all-1", "bread")] {
-        let body = json!({ "blueprint": blueprint, "project": "yard", "wait": true });
+        let body = under_dev(json!({ "blueprint": blueprint, "wait": true }));
         let (status, applied) = rig.call(Method::POST, "/api/apply", Some(&grace.token), Some(body)).await;
         assert_eq!((status, &applied["finished"]["status"]), (StatusCode::OK, &json!("ok")), "{applied}");
         assert_eq!(applied["finished"]["outputs"]["word"], word, "{applied}");
@@ -226,8 +234,8 @@ async fn ones_own_version_one_that_ships_and_one_the_factory_keeps_are_begun_by_
     assert_eq!((status, &started["of"]), (StatusCode::OK, &json!(ships)), "{started}");
 
     // Ada opens every project, and begins the shop's there and elsewhere.
-    for project in ["shop", "yard"] {
-        let body = json!({ "blueprint": "recipe@soup-1", "project": project, "wait": true });
+    let soup = json!({ "blueprint": "recipe@soup-1", "project": "shop", "wait": true });
+    for body in [soup.clone(), under_dev(soup)] {
         let applied = rig.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["outputs"]["word"], "Zanzibar", "{applied}");
     }
@@ -438,7 +446,7 @@ async fn a_role_that_has_a_hidden_version_already_is_applied_again_with_another_
 
 #[tokio::test]
 async fn an_agent_that_activates_a_hidden_version_keeps_it_as_somebody_outside_changes_and_moves_it() {
-    let (rig, grace) = yard().await;
+    let (rig, grace) = shop_and_yard().await;
     minders(&rig).await;
     let nell = nell(&rig).await;
     rig.send("/api/projects", json!({ "name": "Attic", "set_up": false })).await;
@@ -448,7 +456,7 @@ async fn an_agent_that_activates_a_hidden_version_keeps_it_as_somebody_outside_c
     });
     let (status, said) = rig.call(Method::POST, "/api/agents", Some(&nell.token), Some(made)).await;
     assert_eq!(status, StatusCode::OK, "{said}");
-    let told = json!({ "name": "keeper", "instructions": "Look twice." });
+    let told = json!({ "name": "keeper", "project": "yard", "instructions": "Look twice." });
     let (status, said) = rig.call(Method::POST, "/api/agents", Some(&grace.token), Some(told)).await;
     assert_eq!(status, StatusCode::OK, "{said}");
     assert_eq!(activated(&rig, "keeper").await, ["minder@soup-1"]);
