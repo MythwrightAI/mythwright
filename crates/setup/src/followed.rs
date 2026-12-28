@@ -79,7 +79,7 @@ async fn needs_refresh(
     // rows and grants survive.
     let looks_since = [
         (behaviours::working::NAME, 27),
-        (behaviours::reviewing::NAME, 23),
+        (behaviours::reviewing::NAME, 24),
         (behaviours::planning::NAME, 10),
     ];
     let older = |one: &ProcessInfo| {
