@@ -2456,6 +2456,9 @@ An id does not say whose something in the Trash is where two projects have had i
     program's view with it: its sign-in, say.
   - Never by way of a link, which the agent may have put there and which may
     lead into the person's home. Never one with anything in it.
+  - Nothing tells such a file from an empty one of the same mode that a
+    program made there itself: that one is taken away too. No program with a
+    package here is known to keep one.
 - A folder a program is pointed at in place of its usual one is shown as the
   home is (`pointed_at` in `crates/agents/src/walled.rs`,
   `Shown::put_in_place_of`). It is one a variable names to the daemon, or one
