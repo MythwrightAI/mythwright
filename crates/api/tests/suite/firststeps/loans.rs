@@ -492,11 +492,33 @@ async fn all_limited(rig: &Rig, id: &str) {
 }
 
 /// Nothing alive under the fleet is limited, nor the fleet, once what the
-/// takeover applies again is.
+/// takeover applies again is. Left out is the role of a row that was taken
+/// away, with the agent that left: its arrangement names it no more, and it
+/// brings up nobody.
 async fn none_limited(rig: &Rig, id: &str) {
     let mut said = rig.follow("instance.*");
     crate::rig::soon("the limit to be off the fleet and all under it", async {
-        while tree(rig, id).await.iter().any(|one| one.labels.contains_key("_shipped_only")) {
+        loop {
+            let (mut gone, mut limited) = (Vec::new(), Vec::new());
+            // A parent comes before what is under it.
+            for one in tree(rig, id).await {
+                let under = one.parent.as_ref().is_some_and(|parent| gone.contains(parent));
+                if under || one.params.get("role") == Some(&json!("gone")) {
+                    let ran = kernel::text::unversioned(&one.behaviour);
+                    assert!(
+                        ["std/role", "std/agent", "std/agent-reactions"].contains(&ran),
+                        "{ran} {} under a row that was taken away",
+                        one.key
+                    );
+                    gone.push(one.id);
+                } else if one.labels.contains_key("_shipped_only") {
+                    limited.push(format!("{} {}", one.behaviour, one.key));
+                }
+            }
+            if limited.is_empty() {
+                break;
+            }
+            eprintln!("still limited: {limited:?}");
             said.next().await.unwrap();
         }
     })
@@ -509,7 +531,9 @@ async fn a_team_on_a_loan_never_activates_ones_own_blueprint_and_the_channel_say
     let (mut rig, _) = rig().await;
     briefed(&rig).await;
     crate::replaced::load_for(&rig, "shop", &own("mine")).await;
-    done(&rig, "team.propose", json!({"project":"shop","team":team("activates = [\"mine\"]\n")})).await;
+    // Called as nobody of the usual team is, which is up before the approved rows are laid over it.
+    let helper = team("activates = [\"mine\"]\n").replace("title = \"worker\"", "title = \"helper\"");
+    done(&rig, "team.propose", json!({"project":"shop","team":helper})).await;
     let starter = key(&rig, &STARTER).await;
     let (status, given) = step(&rig, &starter, "team.apply", json!({"project":"shop"})).await;
     assert_eq!(status, StatusCode::OK, "{given}");
@@ -525,7 +549,7 @@ async fn a_team_on_a_loan_never_activates_ones_own_blueprint_and_the_channel_say
             rig.restart().await;
         }
         assert!(processes(&rig, "mine").await.is_empty());
-        assert!(rig.node().app.agents.find("shop-worker-1").await.unwrap().is_none(), "set up for nothing");
+        assert!(rig.node().app.agents.find("shop-helper-1").await.unwrap().is_none(), "set up for nothing");
         all_limited(&rig, &id).await;
     }
 
@@ -535,6 +559,7 @@ async fn a_team_on_a_loan_never_activates_ones_own_blueprint_and_the_channel_say
     let mine = processes(&rig, "mine").await;
     let owner = actor(&rig).await;
     assert!(!mine.is_empty() && mine.iter().all(|one| owner == one.principal.actor()), "{mine:?}");
+    assert!(rig.node().app.agents.find("shop-helper-1").await.unwrap().is_some(), "the agent it names");
     none_limited(&rig, &id).await;
 }
 

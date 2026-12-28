@@ -21,6 +21,26 @@ pub(super) fn add(say: &mut impl FnMut(Meta, fn(&View) -> Value)) {
     custom.name = "test/custom".into();
     say(custom, listen);
     say(listener, listen);
+    // It calls each child its settings name, and stands.
+    let mut names = meta("test/names", &[], &["done"]);
+    names.takes = vec![setting("named", "list", json!([]))];
+    names.hears = vec![Hears { on: "loan.said".into(), ..Default::default() }];
+    say(names, |view| {
+        let named = view.about["named"].as_array().cloned().unwrap_or_default();
+        let calls = named.iter().filter_map(Value::as_str).map(|name| {
+            let with = json!({ "blueprint": "test/named", "as": name, "with": { "say": name } });
+            json!({ "key": name, "do": "call", "with": with, "must": true })
+        });
+        staged(view, &[calls.collect()], json!({ "end": "done" }))
+    });
+    // It marks that its steps ran, and stands.
+    let mut named = meta("test/named", &["test.mark"], &["done"]);
+    named.takes = vec![setting("say", "text", json!(""))];
+    named.hears = vec![Hears { on: "loan.said".into(), ..Default::default() }];
+    say(named, |view| {
+        let mark = json!({ "key": "mark", "do": "test.mark", "with": { "key": view.about["say"] } });
+        staged(view, &[vec![mark]], json!({ "end": "done" }))
+    });
     say(meta("test/measured", &[], &["done"]), |view| {
         if over(view, "count") {
             json!({"end":"done"})
@@ -110,6 +130,68 @@ async fn refusal_names_the_live_root_that_can_release_the_tree() {
         .unwrap();
     assert_eq!(rig.finished(&forced).await.status, RunStatus::Ok);
     assert!(!rig.instance(&id).await.labels.contains_key("_shipped_only"));
+}
+
+/// A child its parent no longer names, as the role of a row that was taken away.
+#[tokio::test]
+async fn a_takeover_leaves_the_limit_on_a_child_nothing_names_until_its_parent_names_it_again() {
+    let rig = Rig::new().await;
+    let borrowed = |named: Value| {
+        let mut request = rig.request(&source("test/names"), json!({ "named": named }));
+        request.principal.id = "borrower".into();
+        request.labels.insert("_shipped_only".into(), "loan".into());
+        request
+    };
+    let applied = rig.engine.apply(borrowed(json!(["a", "b"]))).await.unwrap();
+    assert_eq!(rig.finished(&applied).await.status, RunStatus::Ok);
+    let parent = applied.instance;
+    let children = rig.engine.processes(runner::ProcessFilter {
+        parent: Some(parent.clone()),
+        live_only: true,
+        limit: 10,
+        ..Default::default()
+    });
+    let children = children.await.unwrap();
+    let child = |key: &str| children.iter().find(|one| one.key == key).unwrap().id.clone();
+    let (a, b) = (child("a"), child("b"));
+    // Whether the parent, `a` and `b` are limited, and how often the steps of the two children ran.
+    let stand = async || {
+        let mut limited = Vec::new();
+        for id in [&parent, &a, &b] {
+            let now = rig.instance(id).await;
+            assert!(now.status.is_live(), "{now:?}");
+            limited.push(now.labels.contains_key("_shipped_only"));
+        }
+        (limited, [rig.shared.count("a"), rig.shared.count("b")])
+    };
+    assert_eq!(stand().await, (vec![true; 3], [1, 1]));
+
+    let fewer = rig.engine.apply(borrowed(json!(["a"]))).await.unwrap();
+    assert_eq!(
+        (fewer.instance.as_str(), rig.finished(&fewer).await.status),
+        (parent.as_str(), RunStatus::Ok)
+    );
+    let (limited, [_, ran]) = stand().await;
+    assert_eq!((limited, ran), (vec![true; 3], 1));
+
+    let taken = rig
+        .engine
+        .apply_again_by_caller(&parent, crate::user(), (true, false), Default::default())
+        .await
+        .unwrap();
+    assert_eq!(rig.finished(&taken).await.status, RunStatus::Ok);
+    let (limited, [_, ran]) = stand().await;
+    assert_eq!((limited, ran), (vec![false, false, true], 1));
+    assert_eq!(rig.instance(&b).await.principal.id, "borrower", "nothing changed hands but what was named");
+
+    let again = rig.apply(&source("test/names"), json!({ "named": ["a", "b"] })).await;
+    assert_eq!(
+        (again.instance.as_str(), rig.finished(&again).await.status),
+        (parent.as_str(), RunStatus::Ok)
+    );
+    let (limited, [_, ran]) = stand().await;
+    assert_eq!((limited, ran), (vec![false; 3], 2));
+    assert_eq!(rig.instance(&b).await.principal, crate::user());
 }
 
 #[tokio::test]
