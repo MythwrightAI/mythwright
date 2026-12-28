@@ -561,6 +561,16 @@ gives nothing in a project not opened.
   to already. The refusal does not name it.
   `Workspaces::place_channel` does not ask it: it asks only who may write in
   the channel. Tests in the API suite's `outsideplaces.rs`.
+- **A file being connected and an agent written to** are named in a query, a
+  body or by an instance's id, and their doors ask the same (card 1888).
+  `sources::Connects` answers for a project not opened as for one nobody has,
+  before it looks for the file, and for a connect of it as for an instance
+  nobody has (`Engine::process_for`). Whoever asked for a connect decides it
+  only while they open its project. `Agents::converse_on` writes to an agent
+  only where it is shown to whoever writes (`Slot::shown_to`). A handle is
+  looked for among those alone, so a name a hidden agent shares with a person
+  is the person's. Tests: `outside.rs` in `sources`, `external.rs` in `agents`,
+  and the API suite's `outsideconnects.rs`.
 - **Rows** (D2, D5). A table of a project not opened is answered as one
   that is not there (`Collection::open_to`). The pages are rows of the
   factory's own table at `@`, each held to its place: a window of them is
@@ -653,6 +663,10 @@ gives nothing in a project not opened.
   writer does not open. The rows that name a record, how many rows a table
   has, a table's Analytics, everything's history and what an automation is
   tried on leave out rows not opened. So does a row's address (`resources`).
+  An automation or a button tells of a row only those of its recipients who
+  open it (`Automations::opening`). An ask that names a card its asker may not
+  read is refused as one that names a card nobody has, before it is said
+  whether the row holds it already (`Collections::names_only_seen`).
   Tests: `hiddenrows.rs` in the suites of `studio`, `analytics`,
   `automations`, `resources`, `served`, `told` and `api`.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
@@ -1547,10 +1561,10 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such
   a run is whole only to whoever may also read the table it fills
-  (`settings::fills::reads_rounds`), or, for a file, whoever may read the
-  file and of them the person who asked and whoever may read records and
-  the table made of it (`sources::reads_whole`; a key of the asker that
-  may not read the file is not the asker): `Inner::tells_of` asks both, so a public
+  (`settings::fills::reads_rounds`), or, for a file, whoever opens its
+  project and may read the file, and of them the person who asked and whoever
+  may read records and the table made of it (`sources::reads_whole`; a key of
+  the asker that may not read the file is not the asker): `Inner::tells_of` asks both, so a public
   event that set a round off tells nobody what went into a private table.
   The Pipelines page (`/api/fills`) says a round's counts, what it left
   out and why it failed by the same two questions, and a connect is

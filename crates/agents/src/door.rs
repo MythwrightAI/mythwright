@@ -378,7 +378,8 @@ impl Agents {
     /// (`Channels::converse`). An agent this factory starts is in it
     /// under what holds one in any kept channel, asked before anything
     /// is made, and is brought in by whoever may change agents; one it
-    /// does not start is written to as a person is.
+    /// does not start is written to as a person is. One of a project `by`
+    /// does not open is not there for them (decision 0012).
     pub async fn converse(
         &self,
         subject: &str,
@@ -402,7 +403,9 @@ impl Agents {
         let _held = self.inner.choosing.lock().await;
         let mut brought = Vec::with_capacity(agents.len());
         for name in agents {
-            let slot = self.slot(name).await?;
+            // One of a project they do not open is one nobody has, before anything else is said of it.
+            let shown = self.find(name).await?.filter(|slot| slot.shown_to(by));
+            let slot = shown.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
             if !slot.external() {
                 by.require("agents:write")?;
             }

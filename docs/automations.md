@@ -48,7 +48,8 @@ Everything an automation does is done by the factory's bot, never as
 whoever wrote the row that set it off. It does only what everybody who
 wrote it (its table, when, if and then) may do themselves, asked as it is
 saved and again each time it acts. Nobody is told of a row they may not
-read. A table kept private, or kept outside the factory's database
+read: of a page, only those who open its place are told, and the others are
+passed over. A table kept private, or kept outside the factory's database
 (files, a library's documents, a store service), has no automations.
 
 Each acting is done once, wherever the daemon is stopped: nobody is told

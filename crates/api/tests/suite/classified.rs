@@ -148,7 +148,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/records", Door("D2: a record by its project, a page's by its place (D5)")),
     ("/api/collections", Door("D2: the tables, of the projects opened")),
     ("/api/fills", Door("D2: a table's pipelines, by its project")),
-    ("/api/connect", Door("D2: what smart connect proposes, by its table's project")),
+    (
+        "/api/connect",
+        Door(
+            "D1: the project named in the query or the body, or the one a connect is in, is one whoever asks opens, or it is not there, asked before anything of its files is said (`sources::Connects`; held by `outsideconnects::a_file_being_connected_in_a_project_somebody_does_not_open_is_not_there_for_them_at_any_door`)",
+        ),
+    ),
     ("/api/automations", Door("D2: a table's automations, by its project")),
     (
         "/api/asked",
@@ -168,7 +173,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
             "D4: a marked message by its channel, and D2: a marked comment by its record's project, a page's by its place (D5)",
         ),
     ),
-    ("/api/inbox", Door("D11: a line by what it is of")),
+    (
+        "/api/inbox",
+        Door(
+            "D11: a line by what it is of; D8: an agent a conversation is written to is one shown to whoever writes, or it is not there (`Agents::converse_on`; held by `outsideconnects::an_agent_of_a_project_somebody_does_not_open_is_written_to_as_one_nobody_has`)",
+        ),
+    ),
     ("/api/pages", Door("D5: a page by its place")),
     ("/api/code", Door("D5: a page's code by its place")),
     ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),

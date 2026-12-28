@@ -26,8 +26,9 @@ typed = { workspace = true }
 windowed = { workspace = true }
 
 [dev-dependencies]
-# What a studio is opened over, for an automation tried as somebody (`hiddenrows.rs`).
+# What a studio is opened over, for an automation tried as somebody, and done by a run (`hiddenrows.rs`).
 journal = { workspace = true }
+runs = { workspace = true }
 tokio = { workspace = true }
 
 [[test]]

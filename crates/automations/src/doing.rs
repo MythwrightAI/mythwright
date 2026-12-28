@@ -105,7 +105,12 @@ impl Automations {
         Ok(json!({}))
     }
 
+    /// Tells those of `to` who open the row's place; where none does, nobody is told, which is no failure.
     async fn tell(&self, due: &Due, step: usize, to: &[String], says: String, notice: bool) -> Result<()> {
+        let to = self.opening(&due.table, &due.row, to, &due.maker).await?;
+        if to.is_empty() {
+            return Ok(());
+        }
         let rung = Noticed {
             project: Some(due.table.project.clone()),
             takes: due.table.reads.clone(),
@@ -118,7 +123,7 @@ impl Automations {
             (true, false) => format!("record:{}", due.row.id),
         };
         let telling = Telling {
-            to: to.to_vec(),
+            to,
             says,
             why: format!("{WHY}:{}", due.automation.id),
             about,

@@ -225,6 +225,7 @@ mod msglong;
 mod nested;
 mod onestep;
 mod opening;
+mod outsideconnects;
 mod outsideplaces;
 mod ownhidden;
 mod ownwalled;

@@ -1576,7 +1576,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - It is created in one write (`Channels::converse` via `Agents::converse`,
   `POST /api/inbox/conversations`, `mw to`): channel row, members, first
   message and each recipient's line with their events, or nothing. Agents are
-  checked first as for any kept channel (`kept_out`). The usual channel and
+  checked first as for any kept channel (`kept_out`), and one of a project the
+  writer does not open is not there for them (`Slot::shown_to`). A reply to a
+  notice that names such an agent is a plain reply. The usual channel and
   message code is handed one write (`Channels::making`, `saying`).
 - Membership memory is filled before that write (and cleared if it fails), so
   the first message, emitted in the write, reaches members by memory. New

@@ -22,7 +22,8 @@
 //! step said it, a field set to what it is set to already is no change.
 //!
 //! **Nothing private goes out.** A table kept from some who may read the
-//! project has no automations, and nobody is told of a row they may not read.
+//! project has no automations, and nobody is told of a row they may not read:
+//! of a page, only those who open its place are ([`Automations::opening`]).
 
 pub mod actions;
 pub mod doing;
@@ -46,6 +47,10 @@ pub const BLUEPRINT: &str = "std/automations";
 
 /// How many of a table's newest rows an automation is offered to be tried on.
 const OFFERED: usize = 20;
+
+/// How many rows are read at once to find those, of a table whose rows are
+/// each held to a place whoever asks may not open.
+const WINDOW: usize = 100;
 
 /// What this crate says, and the steps it adds.
 pub fn register(registry: &mut runner::Registry, studio: &Studio) {
@@ -516,18 +521,49 @@ impl Automations {
         }))
     }
 
-    /// The newest rows of a table that `by` opens, the newest first. Of one
-    /// whose rows are each held to their place, every row is asked, so
-    /// that newer ones they do not open neither show nor count.
+    /// The newest rows of a table that `by` opens, the newest first. One
+    /// whose rows are each held to their place is read a window at a time
+    /// until there are enough, so that newer ones they do not open neither
+    /// show nor count, and the older ones are not read for nothing.
     async fn newest(&self, table: &Collection, by: &Principal) -> Result<Vec<Record>> {
-        let (project, name) = (table.project.clone(), table.name.clone());
-        let most = if table.held_by_place(by) { i64::MAX as usize } else { OFFERED };
+        let window = if table.held_by_place(by) { WINDOW } else { OFFERED };
         let journal = self.studio.collections.journal_of(&table.project);
-        let read = journal.db().call(move |connection| windowed::newest(connection, &project, &name, most));
-        let mut newest = read.await?;
-        newest.retain(|row| table.opens_row(&row.data, by));
-        newest.truncate(OFFERED);
-        Ok(newest)
+        let mut newest: Vec<Record> = Vec::new();
+        let mut before = None;
+        loop {
+            let (project, name) = (table.project.clone(), table.name.clone());
+            let read = journal
+                .db()
+                .call(move |connection| windowed::newest(connection, &project, &name, before, window))
+                .await?;
+            let last = read.len() < window;
+            before = read.last().map(|row| row.number);
+            newest.extend(read.into_iter().filter(|row| table.opens_row(&row.data, by)));
+            if last || newest.len() >= OFFERED {
+                newest.truncate(OFFERED);
+                return Ok(newest);
+            }
+        }
+    }
+
+    /// Of those `to` names who have an inbox, the ones who open the place
+    /// `row` of `table` is held to: nobody is told of a row they do not
+    /// open. Whether they may read the table was asked before (`may`).
+    pub(crate) async fn opening(
+        &self,
+        table: &Collection,
+        row: &Record,
+        to: &[String],
+        by: &Principal,
+    ) -> Result<Vec<String>> {
+        let mut opening = Vec::new();
+        for one in self.studio.channels.whom(by, to).await?.told {
+            let holder = self.studio.identity.holder(&one).await?;
+            if holder.is_some_and(|who| table.opens_row(&row.data, &who)) {
+                opening.push(one);
+            }
+        }
+        Ok(opening)
     }
 
     /// `says` with each field of `row` it names between braces put in
