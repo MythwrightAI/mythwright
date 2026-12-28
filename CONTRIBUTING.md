@@ -258,10 +258,12 @@ holds is said in `BUILT_IN` in `xtask/src/notices.rs`.
   every gate, with `size` and `budget` said but not failing it, which a
   version is held to (decision
   [0020](docs/decisions/0020-a-nightly-is-held-to-fewer-gates-than-a-version.md)).
+  A test that fails there is run once more; one that then passes is named
+  at the end, and needs a card.
 - **Each night** that `release` has moved, one pull request takes it to
   `main`. The hosted gate runs once on it, as a nightly's check (no
-  every-way plays, no desktop build), and it is merged with a merge
-  commit, so what landed that day reads as the commits it was.
+  every-way plays), and it is merged with a merge commit, so what landed
+  that day reads as the commits it was.
 - **Before a version is tagged**, the commit is held to everything:
   `cargo xtask check` with nothing held, on four processors; `cargo
   xtask ways`; the hosted gate asked for by hand on it (`gh workflow run
@@ -292,13 +294,16 @@ says how a person does, under *Which build*.
   `cargo xtask package --nightly 20261124`), which the program says where
   it says its version; there is no heading of `docs/releases.md` for a
   night, and the notes are written for the next pinned version.
+- **A night that fails** opens an issue, *The nightly wants a look*, or
+  is said on the one that is open. So is a night on which a test passed
+  only the second time. The next night that passes with none closes it.
 - **Dependencies.** `.github/workflows/dependencies.yml` checks what the
-  programs and the client are built of against what is known of it, on
-  each pull request from `release` to `main` and once a week on `main`:
-  the crates by `cargo deny` as `deny.toml` says (a known vulnerability
-  fails; an unmaintained or yanked crate is said; licences only those
-  THIRD-PARTY-NOTICES.md is written for; crates.io alone), and the
-  client's packages that ship by `npm audit`. A weekly run that fails
+  programs are built of against what is known of it, on each pull request
+  from `release` to `main` and once a week on `main`: the crates by
+  `cargo deny` as `deny.toml` says (a known vulnerability fails; an
+  unmaintained or yanked crate is said; licences only those
+  THIRD-PARTY-NOTICES.md is written for; crates.io alone). The client's
+  packages are checked in its own repository. A weekly run that fails
   opens an issue saying so. It is never run where a change is made: it
   downloads the tool and the advisories. An exception goes in
   `deny.toml` with its reason.
