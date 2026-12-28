@@ -736,7 +736,8 @@ ceilings, one test binary per crate) are at the end.
   (`workspaces::TREE`, which `Workspaces::remove` forgets in its write and
   `settle` sweeps) and changed one operation at a time in a write that
   says `workspace.arranged` (`events`), read as the reader may follow
-  each node, its links to what is gone for good told to whoever arranges
+  each node, once the workspace itself is asked (`Workspaces::asked`), its
+  links to what is gone for good told to whoever opens it and arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`crates/resources/tests/cases/treecases.json`).
   A project's ready-made insights (cards 949, 950; `insights`,

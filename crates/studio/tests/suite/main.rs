@@ -20,6 +20,7 @@ mod documents;
 mod earlier;
 mod first;
 mod forms;
+mod hidden;
 mod hues;
 mod inbox;
 mod inside;

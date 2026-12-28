@@ -814,7 +814,7 @@ async fn granted(
             "an invitation that names projects or a reach says the workspace they are of: `workspace`",
         ));
     };
-    let workspace = app.studio.workspaces.shown_to(app.studio.workspaces.get(workspace).await?, who).await?;
+    let workspace = app.studio.workspaces.asked(workspace, who).await?;
     for project in &projects {
         if !who.opens(project) || !workspace.projects.contains(project) {
             return Err(Error::not_found(format!("`{}` has no project `{project}`", workspace.id)));

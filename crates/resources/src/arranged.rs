@@ -3,10 +3,13 @@
 //! outline is (`outline`): the tree as it is read in the write that changes it, the operation applied to that, and
 //! `workspace.arranged` said there (`events`). A change that comes to what is kept writes and says nothing.
 //!
-//! **Read as the reader may see it**: each node is asked of G1's checks (`resolved`) as its address; what the reader
-//! may not follow is left out of what they are handed and kept, and naming it in an operation is refused in the words
-//! said of nothing there. Every folder is left in. A link whose resource is gone for good (not there for anybody, and
-//! not in the Trash) is told, by its key, to whoever may arrange the tree, who may unlink it.
+//! **Read as the reader may see it**: the workspace is asked first (`Workspaces::asked`), before anything is read or
+//! written, and is not there for whoever is not shown it (decision 0012, D8). Each node is asked of G1's checks
+//! (`resolved`) as its address; what the reader may not follow is left out of what they are handed and kept, and naming
+//! it in an operation is refused in the words said of nothing there. Every folder is left in for whoever opens the
+//! workspace; whoever is only shown it, because they open a project of it, is handed none in which they may see
+//! nothing. A link whose resource is gone for good (not there for anybody, and not in the Trash) is told, by its key,
+//! to whoever opens the workspace and may arrange its tree, who may unlink it.
 
 use std::collections::HashSet;
 
@@ -15,13 +18,13 @@ use kernel::topics::TOPICS;
 use kernel::{Error, ErrorKind, Principal, Result, Source};
 use serde_json::{Value, json};
 use studio::trash::rows;
-use studio::workspaces::TREE;
+use studio::workspaces::{TREE, Workspace};
 
 use crate::Handles;
 use crate::addresses::Address;
 use crate::events::ARRANGED;
 use crate::resolved::resolve;
-use crate::tree::{Applied, Op, Tree, apply, checked, drawn, link_of};
+use crate::tree::{Applied, Op, Tree, apply, checked, drawn, link_of, without_empty};
 
 /// What reading a tree takes, and changing one: what placing a project in a workspace takes.
 pub const READ: &str = "projects:read";
@@ -33,9 +36,9 @@ fn address_of(key: &str) -> Option<Address> {
 }
 
 impl Handles {
-    /// The implied nodes of `workspace`, in the order the panel draws them: its groups, its own pages, its own channels.
-    async fn implied(&self, workspace: &str) -> Result<Vec<String>> {
-        let found = self.studio.workspaces.get(workspace).await?;
+    /// The implied nodes of the workspace `found`, as whoever asks is shown it, in the order the panel draws them: its
+    /// groups, its own pages, its own channels.
+    async fn implied(&self, found: &Workspace) -> Result<Vec<String>> {
         // Its groups as the panel lists them, as they were made.
         let mut implied: Vec<String> = self
             .studio
@@ -92,13 +95,14 @@ impl Handles {
         }
     }
 
-    /// The tree of `workspace` as `by` may see it, the implied nodes in place, and, to whoever may arrange it, its links
-    /// gone for good.
+    /// The tree of `workspace` as `by` may see it, the implied nodes in place, and, to whoever opens it and may arrange
+    /// it, its links gone for good.
     pub async fn tree(&self, workspace: &str, by: &Principal) -> Result<Value> {
         by.require(READ)?;
-        let id = self.studio.workspaces.get(workspace).await?.id;
-        let kept = self.kept(&id).await?;
-        let implied = self.implied(&id).await?;
+        let found = self.studio.workspaces.asked(workspace, by).await?;
+        let opened = by.opens.workspace_opened(&found.id);
+        let kept = self.kept(&found.id).await?;
+        let implied = self.implied(&found).await?;
         let keys: Vec<String> = kept.things().into_iter().chain(implied.iter().cloned()).collect();
         let nowhere = self.drawn_nowhere(&keys, by).await;
         let mut may = HashSet::new();
@@ -109,10 +113,14 @@ impl Handles {
         }
         let shown = kept.kept_to(&|key| may.contains(key));
         let seen: Vec<String> = implied.into_iter().filter(|key| may.contains(key)).collect();
-        let items = drawn(&shown, &seen);
-        let gone = if by.can(WRITE) { self.gone_for_good(&kept).await? } else { Vec::new() };
+        // Of what is not there any more nobody can say whether whoever is only shown the workspace might have seen it.
+        let (items, gone) = match opened {
+            true if by.can(WRITE) => (drawn(&shown, &seen), self.gone_for_good(&kept).await?),
+            true => (drawn(&shown, &seen), Vec::new()),
+            false => (without_empty(drawn(&shown, &seen)), Vec::new()),
+        };
         Ok(json!({
-            "workspace": id,
+            "workspace": found.id,
             "nth": kept.nth,
             "items": items.iter().map(crate::tree::Node::to_value).collect::<Vec<_>>(),
             "gone": gone,
@@ -139,7 +147,8 @@ impl Handles {
         by: &Principal,
     ) -> Result<Value> {
         by.require(WRITE)?;
-        let id = self.studio.workspaces.get(workspace).await?.id;
+        // Before the operation is read, whose own refusals would tell a workspace that is there from one that is not.
+        let id = self.studio.workspaces.asked(workspace, by).await?.id;
         let op = Op::read(op).map_err(Error::invalid)?;
         // An address that is none is said to be none, before anything is asked of what it names.
         if let Op::Link { address, .. } = &op {

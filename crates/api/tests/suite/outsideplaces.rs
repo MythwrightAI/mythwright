@@ -17,14 +17,14 @@ use crate::kept::{Person, Told, person, reads_none, say};
 /// What Grace tries is called after this, so that whoever is told any of it is seen to be.
 const MARKED: &str = "Sloe";
 
-async fn does(rig: &Rig, token: &str, method: Method, path: &str, body: Value) -> Value {
+pub(crate) async fn does(rig: &Rig, token: &str, method: Method, path: &str, body: Value) -> Value {
     let (status, answer) = rig.call(method, path, Some(token), Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{path}: {answer}");
     answer
 }
 
 /// The two workspaces with a project in each, and Grace, who is let in to all but `back-office` and what is in it.
-async fn outside_the_shop(rig: &Rig) -> Person {
+pub(crate) async fn outside_the_shop(rig: &Rig) -> Person {
     for (workspace, id, project) in [("Front", "front", "Yard"), ("Back Office", "back-office", "Shop")] {
         assert_eq!(rig.send("/api/workspaces", json!({ "name": workspace })).await["id"], id);
         rig.send("/api/projects", json!({ "name": project, "workspace": id, "set_up": false })).await;
@@ -186,7 +186,7 @@ async fn whoever_opens_a_place_makes_a_channel_in_it_and_moves_one_into_it_as_th
 
 /// Mira, who is named on the project `yard` and is one of the people of no workspace: she is shown `front`, which it is
 /// in, with nothing of its own.
-async fn let_into_the_yard_alone(rig: &Rig) -> Person {
+pub(crate) async fn let_into_the_yard_alone(rig: &Rig) -> Person {
     let mira = person(rig, "Mira").await;
     let named = format!("/api/projects/yard/members/{}", mira.actor);
     let (status, said) = rig.call(Method::PUT, &named, Some(&rig.token), None).await;
@@ -367,7 +367,7 @@ async fn a_project_is_made_only_in_a_workspace_whoever_asks_opens_and_one_refuse
 }
 
 /// `who` holds `admin` from here on, given by the owner, and opens no more than they did.
-async fn manages(rig: &Rig, who: &Person) {
+pub(crate) async fn manages(rig: &Rig, who: &Person) {
     let given = format!("/api/accounts/{}/given/admin", who.actor.trim_start_matches("user:"));
     does(rig, &rig.token, Method::PUT, &given, json!({})).await;
     let (status, said) = rig.call(Method::GET, "/api/projects/shop", Some(&who.token), None).await;

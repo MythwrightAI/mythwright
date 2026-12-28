@@ -425,7 +425,8 @@ impl Workspaces {
             .await
     }
 
-    /// A workspace by its id, or by what it is called.
+    /// A workspace by its id, or by what it is called, whoever may see it:
+    /// a door somebody asks for one at asks [`Self::asked`] instead.
     pub async fn get(&self, id_or_name: &str) -> Result<Workspace> {
         let slug = kernel::text::slug(id_or_name);
         let found = self
@@ -826,13 +827,6 @@ impl Workspaces {
             workspace.channels.retain(|channel| !kept.contains(channel));
         }
         Ok(workspace)
-    }
-
-    /// The workspace a list of Settings is asked of (card 1058, decision 0019), as `by` is shown it: one they are not
-    /// shown, or that is not there, answered as not there (decision 0012).
-    pub async fn asked(&self, id: &str, by: &Principal) -> Result<Workspace> {
-        let found = self.get(id).await?;
-        self.shown_to(found, by).await
     }
 
     /// Every workspace as `by` is shown it ([`Self::shown_to`]).

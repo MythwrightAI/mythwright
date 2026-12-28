@@ -596,6 +596,16 @@ gives nothing in a project not opened.
   them, with those projects). Every route is classified by how it is held
   (`classified.rs` in the API suite), and a route added later fails there
   until it says so.
+- **A workspace somebody asks for** is found by `Workspaces::asked` and by
+  nothing else, before anything of it is read or changed (card 1872). One they
+  are not shown is refused as one nobody has, in the word it was asked by,
+  since its id beside its name would say that it is there. `Workspaces::get`
+  asks nobody, and is for what the daemon looks up itself.
+  - One somebody is only shown, because they open a project of it, hands them
+    nothing of its own: no page in its graph, and in its tree no folder in
+    which they may see nothing, nor its links that are gone for good.
+  - Tests: `hiddenspaces.rs` in the API suite, `hidden.rs` in the suites of
+    `studio`, `resources` and `analytics`, and `graphed.rs` in that of `topics`.
 - **A place named in a body** is not seen by that layer, so the route asks
   itself, before it makes or moves anything and before any other answer that
   could tell a hidden place from a missing one. All ask one question,
