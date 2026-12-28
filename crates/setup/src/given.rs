@@ -127,7 +127,7 @@ pub async fn give(
             Came::Give => {
                 let mut caller;
                 let (who, limit) = if let Some(extra) = limit.and_then(|v| v.strip_prefix("setup:"))
-                    && !engine.ships_for(given_as(row), id)
+                    && !engine.ships_for(given_as(row), Some(id))
                 {
                     caller = who.clone();
                     caller.scopes.retain(|scope| !extra.split(',').any(|lent| lent == scope));

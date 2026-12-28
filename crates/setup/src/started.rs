@@ -289,8 +289,8 @@ pub async fn may_interview(
             kernel::principal::run_scope(name)
         )))
     };
-    let guided = blueprint == INTERVIEW && engine.ships_for(INTERVIEW, &project);
-    let lend = guided && engine.ships_for("std/guided-step", &project);
+    let guided = blueprint == INTERVIEW && engine.ships_for(INTERVIEW, Some(&project));
+    let lend = guided && engine.ships_for("std/guided-step", Some(&project));
     if !lend {
         require(&blueprint)?;
         if guided {

@@ -400,7 +400,9 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   For `project.brief` and `team.apply`, setup checks `std/project` and
   each selected row before creating anything. A replacement or custom
   blueprint requires the caller's `run:<name>` or `blueprints:run` and
-  receives none of the extra scopes.
+  receives none of the extra scopes. A project the caller does not open
+  is not looked into: only the factory's own replacements are asked about,
+  so the answer does not tell which blueprints a hidden project has.
 
   A loan carries `_shipped_only` through setup, each row and its children.
   The factory keeps this limit when it refreshes a process as its recorded

@@ -282,8 +282,11 @@ pub fn may_set_up(who: &Principal, on: &[Row]) -> Result<()> {
 }
 
 /// Ask before creating anything. Never let a replacement use a loan,
-/// even when it has the name of a shipped setup row.
+/// even when it has the name of a shipped setup row. A project the caller
+/// does not open is not looked into, since a refusal would tell what it has:
+/// what is lent is decided by [`first`] and `given`, of the project itself.
 pub(crate) fn check_loan(engine: &Engine, project: &str, caller: &Principal, rows: &[Row]) -> Result<()> {
+    let project = caller.opens(project).then_some(project);
     for name in std::iter::once(PROJECT).chain(rows.iter().filter(|r| r.on).map(crate::given::given_as)) {
         if !engine.ships_for(name, project) && !caller.may_apply(name) {
             return Err(Error::denied(format!(
@@ -318,7 +321,7 @@ pub(crate) async fn first(
     later: bool,
 ) -> Result<Value> {
     check_loan(engine, &project.id, caller, rows)?;
-    if !engine.ships_for(PROJECT, &project.id) {
+    if !engine.ships_for(PROJECT, Some(&project.id)) {
         // A replacement controls its own steps, including which rows it applies.
         return Ok(set_up(engine, project, caller, rows, later, None).await);
     }

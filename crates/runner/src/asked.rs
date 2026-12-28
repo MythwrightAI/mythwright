@@ -102,9 +102,11 @@ impl Engine {
         self.inner.behaviours.get().is_some_and(|behaviours| behaviours.loaded(name, version))
     }
 
-    /// Whether the project resolves this name to a shipped version.
-    pub fn ships_for(&self, name: &str, project: &str) -> bool {
-        self.behaviour_source_in(name, Some(project)).is_some_and(|source| !self.loaded_source(&source))
+    /// Whether this name finds a shipped version for `project`, or for the
+    /// factory where none is said. What decides whom something runs as says
+    /// the project: with none, its own replacement is not seen.
+    pub fn ships_for(&self, name: &str, project: Option<&str>) -> bool {
+        self.behaviour_source_in(name, project).is_some_and(|source| !self.loaded_source(&source))
     }
 
     /// The source a name finds for what begins in `project`: a behaviour of

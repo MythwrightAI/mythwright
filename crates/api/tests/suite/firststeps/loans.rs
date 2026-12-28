@@ -86,6 +86,66 @@ async fn a_brief_lends_nothing_to_a_replacement_of_project_or_board() {
     }
 }
 
+/// A new project's brief for the name of one that is there, by a member who
+/// does not open it: the same answer whether or not that one has its own.
+#[tokio::test]
+async fn a_brief_does_not_tell_whether_a_hidden_project_has_its_own_blueprints() {
+    let (rig, _) = rig().await;
+    let grace = crate::following::grace(&rig).await;
+    for name in ["Yard", "Shop", "Store"] {
+        rig.send("/api/projects", json!({"name":name,"set_up":false})).await;
+    }
+    crate::following::membership(&rig, &grace, "yard", Method::PUT).await;
+    let small = crate::kept::key(&rig, &grace.token, &["projects:begin"]).await;
+    let ask = async |name: &str| step(&rig, &small, "project.brief", json!({"name":name,"anew":true})).await;
+    let replaced = ["std/project", "std/board", "std/docs"];
+    for blueprint in replaced {
+        crate::replaced::load_for(&rig, "shop", &own(blueprint)).await;
+        let (status, refused) = ask("Shop").await;
+        let (never, plain) = ask("Store").await;
+        assert!(!status.is_success(), "{refused}");
+        assert_eq!(status, never, "{blueprint}: {refused} {plain}");
+        let renamed = refused.to_string().replace("Shop", "Store").replace("shop", "store");
+        assert_eq!(renamed, plain.to_string(), "{blueprint}");
+        for said in [&refused, &plain] {
+            assert!(crate::held::said(said).contains("is taken"), "{said}");
+            assert!(!said.to_string().contains("run:"), "{said}");
+        }
+        crate::replaced::remove_for(&rig, "shop", blueprint).await;
+    }
+    for project in ["shop", "store"] {
+        for (_, begun) in crate::replaced::running(&rig, project).await {
+            assert!(!replaced.contains(&kernel::text::unversioned(&begun)), "{project}: {begun}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_brief_tells_whoever_opens_the_project_what_its_own_blueprint_needs() {
+    let (rig, _) = rig().await;
+    let grace = crate::following::grace(&rig).await;
+    rig.send("/api/projects", json!({"name":"Shop","set_up":false})).await;
+    crate::following::membership(&rig, &grace, "shop", Method::PUT).await;
+    crate::replaced::load_for(&rig, "shop", &own("std/board")).await;
+    let small = crate::kept::key(&rig, &grace.token, &["projects:begin"]).await;
+    let (status, refused) = step(&rig, &small, "project.brief", json!({"name":"Shop","anew":true})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(crate::held::said(&refused).contains("run:std/board"), "{refused}");
+    assert!(processes(&rig, "std/board").await.is_empty());
+}
+
+#[tokio::test]
+async fn a_brief_lends_nothing_to_what_the_factory_has_replaced_for_a_name_nobody_has() {
+    let (rig, _) = rig().await;
+    let grace = crate::following::grace(&rig).await;
+    rig.send("/api/blueprints", json!({"source":own("std/board")})).await;
+    let small = crate::kept::key(&rig, &grace.token, &["projects:begin"]).await;
+    let (status, refused) = step(&rig, &small, "project.brief", json!({"name":"Kiosk","anew":true})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(crate::held::said(&refused).contains("run:std/board"), "{refused}");
+    assert!(rig.node().app.studio.projects.get("kiosk").await.is_err());
+}
+
 #[tokio::test]
 async fn the_owners_setup_needs_permission_before_even_making_the_project() {
     let (rig, _) = rig().await;
