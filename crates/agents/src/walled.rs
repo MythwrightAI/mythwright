@@ -234,7 +234,7 @@ impl Agents {
                     shown.hide(&project.join(folder));
                 }
                 let repository = project.join(".git");
-                match repository.exists() {
+                match repository.symlink_metadata().is_ok() {
                     true => {
                         let lane = own_folder.then_some(&*folder);
                         let of_it = repository::show(&mut shown, git, &project, lane).filter(|_| !reading);

@@ -154,7 +154,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             {
                 cx.log('s', &said);
             }
-            let service =hosting.start_service(&name, cx.process(), cx.project(), spec, cwd).await?;
+            let service = hosting.start_service(&name, cx.process(), cx.project(), spec, cwd).await?;
             cx.hold(&format!("service:{name}")).await?;
             let info = service.info();
             Ok(

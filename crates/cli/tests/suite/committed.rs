@@ -47,6 +47,11 @@ async fn a_commit_is_shown_with_who_made_it_its_message_and_what_it_changed() {
     let root = rig.run(&["git", "show", "shop", &first]).await.ok();
     assert!(root.contains("parents: none, the first") && root.contains("README.md"), "{root}");
 
+    // Its branch follows none, and is said to be counted against the one of its name on the remote.
+    let stands = rig.run(&["project", "git", "shop"]).await.ok();
+    assert!(stands.contains("against origin/main: 0 ahead, 0 behind"), "{stands}");
+    assert!(!stands.contains("following"), "{stands}");
+
     let missing = rig.run(&["git", "show", "shop", "deadbeef"]).await;
     assert_ne!(missing.code, 0);
     assert!(missing.err.contains("has no commit `deadbeef`"), "{}", missing.err);

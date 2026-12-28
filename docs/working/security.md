@@ -1258,6 +1258,10 @@ session. So whoever could have a command run could be the owner.
   worktree in the place of what git goes by, no lane or build is made, no
   command of the project is started, and agents only read the project. Whoever
   is stopped is told what is in the way (`agents.md`, *Repositories and keys*).
+  - The same is so where a lane's `.git` file leads into the project, to a
+    repository that a program could have made there. One that leads anywhere
+    else than to the project's own repository is asked nothing by the daemon.
+    Your own git goes by it: look at that file before you use git in the lane.
   - To have the lanes on another disk, mount a folder of that disk at `.lanes`
     (`mount --bind`) instead of linking to it.
   - Where `.git/hooks` is a link, agents and commands only read the repository.
@@ -1265,8 +1269,9 @@ session. So whoever could have a command run could be the owner.
     change the project, whether by a link or by `core.hooksPath`.
 - **A person's own git is not told where the repository is,** as the daemon's
   is. `.git/commondir` says it, and is made and held as a program is started.
-  With it git passes over `core.worktree`; a repository that sets it is only
-  read behind a wall instead.
+  With it git passes over `core.worktree` and `core.bare`; a repository that
+  sets either, or whose settings cannot be read, is only read behind a wall
+  instead.
 - **A project whose folder is no repository of its own** has nothing there to
   hold, and its commands may make one, which the daemon then goes by. Make it
   yourself (`git init` in the project's folder) before its commands run. An

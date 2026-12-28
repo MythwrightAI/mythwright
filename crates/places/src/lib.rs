@@ -59,7 +59,9 @@
 //! leads, and so what git asked there would run. So an item whose place
 //! would be behind one is refused before anything else (`Place::of`), and
 //! so is every git asked in a worktree (`Place::git_in`): with a sentence
-//! that says what is there, and nothing taken away.
+//! that says what is there, and nothing taken away. The same goes for a
+//! worktree whose `.git` file leads to a repository that is not the one the
+//! project belongs to: git would go by the settings of that one.
 //!
 //! What a project's Git page shows of its repository as it stands, and
 //! being told that it may have changed, is here too ([`seen`]): it only
@@ -73,7 +75,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 
-use hosting::repository::{LANES, is_a_worktree, is_apart, lanes_of};
+use hosting::repository::{LANES, is_a_worktree, is_apart, is_folder, lanes_of};
 use kernel::git::BUILDS;
 use kernel::{Fields, git};
 use runner::{ActionCx, ActionError, ActionResult};
@@ -446,6 +448,10 @@ impl Place {
         let Ok(mut entries) = tokio::fs::read_dir(&kept).await else { return Ok(None) };
         while let Ok(Some(entry)) = entries.next_entry().await {
             let of = entry.path();
+            // Git makes no link there, and what one leads to is not this repository's to take away.
+            if !is_folder(&of) {
+                continue;
+            }
             let (at, locked) = (
                 tokio::fs::read_to_string(of.join("gitdir")).await,
                 tokio::fs::read_to_string(of.join("locked")).await,

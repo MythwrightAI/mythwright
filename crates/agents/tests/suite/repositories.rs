@@ -143,6 +143,30 @@ async fn a_repository_is_shown_as_far_as_an_agent_may_do_git_with_it_and_what_gi
     let said = words(&told);
     assert!(shows(&said, "--ro-bind", &repository) && !shows(&said, "--bind", &repository), "{said:#?}");
 
+    // Where the worktree leads git to another repository, git is not asked there for what it is told: reading or not.
+    let told_of = || std::fs::read_to_string(walled.here.join("args")).unwrap();
+    assert!(told_of().contains("lane/shop-1"), "{}", told_of());
+    let other = walled.here.join("other");
+    git(&project, &["clone", "--quiet", "--bare", ".", other.to_str().unwrap()]);
+    git(&other, &["config", "core.bare", "false"]);
+    git(&other, &["symbolic-ref", "HEAD", "refs/heads/led-away"]);
+    git(&other, &["update-ref", "refs/heads/led-away", "refs/heads/lane/shop-1"]);
+    std::fs::write(lane.join(".git"), format!("gitdir: {}\n", other.display())).unwrap();
+    assert_eq!(git(&lane, &["rev-parse", "--abbrev-ref", "HEAD"]), "led-away");
+    for (mode, word) in [("read", "write"), ("edit", "read"), ("edit", "commit")] {
+        let spec = SlotSpec {
+            name: "builder".into(),
+            git: Some(word.into()),
+            permission_mode: Some(mode.into()),
+            ..SlotSpec::default()
+        };
+        walled.rig.agents.ensure(spec, &ada()).await.unwrap();
+        walled.does("builder", "echo done", in_lane).await;
+        assert!(!told_of().contains("led-away"), "{mode}, {word}: {}", told_of());
+        let why = "`.lanes/shop-1/.git` leads git to";
+        assert_eq!(told_of().contains(why), word == "commit", "{mode}, {word}: {}", told_of());
+    }
+
     // And a word that is none of the four is refused where it is said.
     let wrong = SlotSpec { name: "builder".into(), git: Some("push".into()), ..SlotSpec::default() };
     let refused = walled.rig.agents.ensure(wrong, &ada()).await.unwrap_err();

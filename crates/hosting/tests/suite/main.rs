@@ -10,6 +10,7 @@ mod cleared;
 mod group;
 mod kept;
 mod later;
+mod led;
 mod memory;
 mod named;
 #[path = "../../../runs/tests/suite/plan.rs"]

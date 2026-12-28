@@ -52,6 +52,22 @@ fn asked_of_places() -> Vec<(&'static str, Value)> {
     ]
 }
 
+/// Those of them that are asked in the place of `shop-1` itself.
+fn asked_of_the_first() -> impl Iterator<Item = (&'static str, Value)> {
+    let all = asked_of_places().into_iter();
+    all.filter(|(action, with)| !matches!(*action, "place.take" | "place.gather") && with["item"] == "shop-1")
+}
+
+/// A repository of a program's own at `own`, made from the one in `dir`, whose settings have git make the file `ran`.
+fn a_programs_own(dir: &Path, own: &Path, ran: &Path) {
+    git(dir, &["clone", "--quiet", "--bare", ".", own.to_str().unwrap()]);
+    git(own, &["config", "core.bare", "false"]);
+    git(own, &["config", "diff.external", &format!("touch {}; true", ran.display())]);
+    git(own, &["config", "filter.led.clean", &format!("touch {}; cat", ran.display())]);
+    std::fs::create_dir_all(own.join("info")).unwrap();
+    std::fs::write(own.join("info/attributes"), "* filter=led\n").unwrap();
+}
+
 fn inside(folder: &Path) -> Vec<String> {
     let there = std::fs::read_dir(folder).into_iter().flatten().flatten();
     let mut names: Vec<String> = there.map(|entry| entry.file_name().into_string().unwrap()).collect();
@@ -104,12 +120,8 @@ async fn a_lane_with_a_link_in_the_place_of_what_git_goes_by_there_is_refused_an
     let dir = shop(&rig).await;
     let (at, _) = worked(&rig, &dir, "shop-1").await;
     std::fs::write(at.join("shop-1.md"), "changed\n").unwrap();
-    // A repository of a program's own, whose settings have git run something.
     let (own, ran) = (dir.join("own"), dir.join("ran"));
-    git(&dir, &["clone", "--quiet", "--bare", ".", "own"]);
-    git(&own, &["config", "core.bare", "false"]);
-    git(&own, &["config", "diff.external", &format!("touch {}; true", ran.display())]);
-    git(&own, &["config", "filter.led.clean", &format!("touch {}; cat", ran.display())]);
+    a_programs_own(&dir, &own, &ran);
     let part = dir.join(".git/worktrees/shop-1");
     let (says, common) = (dir.join("led"), dir.join("led-common"));
     std::fs::write(&says, format!("gitdir: {}\n", own.display())).unwrap();
@@ -121,10 +133,7 @@ async fn a_lane_with_a_link_in_the_place_of_what_git_goes_by_there_is_refused_an
         let kept = std::fs::read(&file).unwrap();
         std::fs::remove_file(&file).unwrap();
         symlink(led, &file).unwrap();
-        let of_it = |(action, with): &(&str, Value)| {
-            !matches!(*action, "place.take" | "place.gather") && with["item"] == "shop-1"
-        };
-        for (action, with) in asked_of_places().into_iter().filter(of_it) {
+        for (action, with) in asked_of_the_first() {
             let why = refused(&rig, action, with).await;
             assert!(why.contains(&format!("`{name}` is a link")), "{action}: {why}");
         }
@@ -330,4 +339,249 @@ async fn a_branch_that_follows_none_is_counted_against_the_one_of_its_name_on_a_
     commit(&dir, "more.md", "more\n", "More");
     git(&dir, &["push", "--quiet", "origin", "main"]);
     assert_eq!(stands(&dir).await, (origins("dev"), Some(1), Some(0)));
+}
+
+#[tokio::test]
+async fn a_lane_that_leads_git_to_a_repository_that_is_not_the_projects_is_refused_and_nothing_there_is_run()
+{
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    let (at, _) = worked(&rig, &dir, "shop-1").await;
+    std::fs::write(at.join("shop-1.md"), "changed\n").unwrap();
+    let ran = rig.dir.join("ran");
+    let stood = stands(&dir);
+    let (says, part) = (at.join(".git"), dir.join(".git/worktrees/shop-1"));
+    let kept = std::fs::read(&says).unwrap();
+    // In the project, outside it, and as a part that another repository has for a worktree.
+    let (within, outside) = (dir.join("own"), rig.dir.join("own"));
+    let anothers = outside.join("worktrees/shop-1");
+    a_programs_own(&dir, &within, &ran);
+    a_programs_own(&dir, &outside, &ran);
+    std::fs::create_dir_all(&anothers).unwrap();
+    for name in ["HEAD", "commondir", "gitdir", "index"] {
+        std::fs::copy(part.join(name), anothers.join(name)).unwrap();
+    }
+    for own in [&within, &outside, &anothers] {
+        // Git goes by it there, and does what its settings say.
+        std::fs::write(&says, format!("gitdir: {}\n", own.display())).unwrap();
+        git(&at, &["add", "shop-1.md"]);
+        assert!(ran.exists(), "{}: this shows nothing", own.display());
+        std::fs::remove_file(&ran).unwrap();
+        std::fs::write(at.join("shop-1.md"), format!("changed for {}\n", own.display())).unwrap();
+        for (action, with) in asked_of_the_first() {
+            let why = refused(&rig, action, with).await;
+            assert!(
+                why.contains(&format!("`.lanes/shop-1/.git` leads git to `{}`", own.display())),
+                "{action}: {why}"
+            );
+            assert!(why.contains("take it away, and the factory makes the folder"), "{action}: {why}");
+        }
+        let why = refused(&rig, "place.take", json!({ "item": "shop-4", "from": "shop-1" })).await;
+        assert!(why.contains("leads git to"), "{why}");
+        assert!(!ran.exists(), "{}: git ran what a program told it to", own.display());
+    }
+    std::fs::write(&says, &kept).unwrap();
+    assert_eq!(stands(&dir), stood);
+
+    // Its own part a link, in the project or out of it; or one that leads git elsewhere by itself.
+    for to in [dir.join("part"), rig.dir.join("part")] {
+        std::fs::rename(&part, &to).unwrap();
+        symlink(&to, &part).unwrap();
+        for (action, with) in asked_of_the_first() {
+            let why = refused(&rig, action, with).await;
+            assert!(why.contains("`.git/worktrees/shop-1` is a link"), "{action}: {why}");
+        }
+        std::fs::remove_file(&part).unwrap();
+        std::fs::rename(&to, &part).unwrap();
+    }
+    let common = std::fs::read(part.join("commondir")).unwrap();
+    std::fs::write(part.join("commondir"), format!("{}\n", outside.display())).unwrap();
+    for (action, with) in asked_of_the_first() {
+        let why = refused(&rig, action, with).await;
+        assert!(why.contains("`.git/worktrees/shop-1/commondir` leads git to the settings of"), "{why}");
+    }
+    assert!(!ran.exists());
+    std::fs::write(part.join("commondir"), common).unwrap();
+    assert_eq!(ask(&rig, "place.changed", json!({ "item": "shop-1" })).await["there"], true);
+    assert!(at.join("shop-1.md").exists());
+
+    // And so in a project that has no repository, where a program may have left such a lane.
+    std::fs::rename(dir.join(".git"), rig.dir.join("kept")).unwrap();
+    std::fs::write(&says, format!("gitdir: {}\n", within.display())).unwrap();
+    for (action, with) in asked_of_the_first() {
+        let why = refused(&rig, action, with).await;
+        assert!(why.contains("`.lanes/shop-1/.git` leads git to"), "{action}: {why}");
+    }
+    assert!(!ran.exists());
+}
+
+#[tokio::test]
+async fn a_lane_whose_part_of_the_repository_is_gone_is_answered_by_git_as_before() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    let (at, tip) = worked(&rig, &dir, "shop-1").await;
+    std::fs::remove_dir_all(dir.join(".git/worktrees/shop-1")).unwrap();
+    let why = refused(&rig, "place.make", json!({ "item": "shop-1" })).await;
+    assert!(
+        why.contains("its place .lanes/shop-1 could not be made") && why.contains("already exists"),
+        "{why}"
+    );
+    let changed = ask(&rig, "place.changed", json!({ "item": "shop-1" })).await;
+    assert_eq!((&changed["there"], &changed["dir"]), (&json!(false), &json!("")), "{changed}");
+    let cleared = ask(&rig, "place.clear", json!({ "item": "shop-1" })).await;
+    assert_eq!(cleared["came"], "branch_kept", "{cleared}");
+    assert_eq!(git(&dir, &["rev-parse", "lane/shop-1"]), tip);
+    // Its folder taken away, it is made again on its branch.
+    std::fs::remove_dir_all(&at).unwrap();
+    assert_eq!(ask(&rig, "place.make", json!({ "item": "shop-1" })).await["came"], "rejoined");
+    assert_eq!(git(&at, &["rev-parse", "HEAD"]), tip);
+}
+
+/// Has the shop be at `dir`, which is there already, with nothing of its own of a repository's.
+async fn shop_at(rig: &Rig, dir: &Path) -> PathBuf {
+    rig.studio.projects.create("Shop", Some(dir.to_path_buf()), &crate::ada()).await.unwrap();
+    assert!(dir.join(".git").is_file(), "it is itself a part of another");
+    dir.canonicalize().unwrap()
+}
+
+/// A card's place in `dir` is made, found, worked, merged and cleared; and so are a name of its own and a build.
+async fn worked_as_any(rig: &Rig, dir: &Path) {
+    let made = ask(rig, "place.make", json!({ "item": "shop-1", "branch": "feature/one" })).await;
+    assert_eq!((&made["came"], &made["dir"]), (&json!("fresh"), &json!(".lanes/shop-1")), "{made}");
+    let at = dir.join(".lanes/shop-1");
+    commit(&at, "work.md", "work\n", "Work");
+    std::fs::write(at.join("left.md"), "left\n").unwrap();
+    let found = ask(rig, "place.make", json!({ "item": "shop-1" })).await;
+    assert_eq!(found["came"], "there", "{found}");
+    ask(rig, "place.keep", json!({ "item": "shop-1", "dir": ".lanes/shop-1", "by": "worker" })).await;
+    let changed = ask(rig, "place.changed", json!({ "item": "shop-1" })).await;
+    assert!(changed["changed"].as_str().unwrap().contains("left.md"), "{changed}");
+    let merged = ask(rig, "place.merge", json!({ "item": "shop-1", "bring": true })).await;
+    assert_eq!(merged["came"], "merged", "{merged}");
+    assert!(dir.join("work.md").exists() && dir.join("left.md").exists());
+    let cleared = ask(rig, "place.clear", json!({ "item": "shop-1" })).await;
+    assert_eq!(
+        (&cleared["came"], &cleared["branch"]),
+        (&json!("cleared"), &json!("feature/one")),
+        "{cleared}"
+    );
+    assert!(!at.exists());
+    for _ in 0..2 {
+        let built = ask(rig, "place.checkout", json!({ "item": "dev", "commit": "HEAD" })).await;
+        assert_eq!(built["dir"], ".builds/dev", "{built}");
+    }
+    assert!(dir.join(".builds/dev/work.md").exists());
+}
+
+#[tokio::test]
+async fn a_project_that_is_itself_a_worktree_of_another_repository_has_its_cards_worked_as_any() {
+    let rig = Rig::new().await;
+    let whole = rig.dir.join("whole");
+    std::fs::create_dir(&whole).unwrap();
+    git(&whole, &["init", "--quiet", "-b", "main"]);
+    git(&whole, &["config", "user.name", "Ada"]);
+    git(&whole, &["config", "user.email", "ada@example.com"]);
+    commit(&whole, "LIST.md", "one\n", "Begin");
+    let dir = rig.dir.join("beside");
+    git(&whole, &["worktree", "add", "--quiet", "-b", "shop", dir.to_str().unwrap()]);
+    let dir = shop_at(&rig, &dir).await;
+    worked_as_any(&rig, &dir).await;
+    assert!(whole.join(".git/worktrees/dev").is_dir(), "its parts are where its own is");
+}
+
+#[tokio::test]
+async fn a_project_that_is_a_submodule_of_another_repository_has_its_cards_worked_as_any() {
+    let rig = Rig::new().await;
+    let (whole, from) = (rig.dir.join("whole"), rig.dir.join("from"));
+    for dir in [&whole, &from] {
+        std::fs::create_dir(dir).unwrap();
+        git(dir, &["init", "--quiet", "-b", "main"]);
+        commit(dir, "LIST.md", "one\n", "Begin");
+    }
+    let from = from.to_str().unwrap();
+    git(&whole, &["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", from, "shop"]);
+    let dir = whole.join("shop");
+    git(&dir, &["config", "user.name", "Ada"]);
+    git(&dir, &["config", "user.email", "ada@example.com"]);
+    let dir = shop_at(&rig, &dir).await;
+    worked_as_any(&rig, &dir).await;
+    assert!(whole.join(".git/modules/shop/worktrees/dev").is_dir(), "its parts are where its own is");
+}
+
+#[tokio::test]
+async fn a_project_that_is_a_folder_of_anothers_repository_has_its_cards_worked_and_a_lane_led_away_refused()
+{
+    let rig = Rig::new().await;
+    let whole = rig.dir.join("whole");
+    std::fs::create_dir_all(whole.join("shop")).unwrap();
+    git(&whole, &["init", "--quiet", "-b", "main"]);
+    commit(&whole, "shop/LIST.md", "one\n", "Begin");
+    let made = rig.studio.projects.create("Shop", Some(whole.join("shop")), &crate::ada()).await;
+    made.unwrap();
+    let dir = whole.join("shop").canonicalize().unwrap();
+    assert_eq!(ask(&rig, "place.make", json!({ "item": "shop-1" })).await["came"], "fresh");
+    assert_eq!(ask(&rig, "place.make", json!({ "item": "shop-1" })).await["came"], "there");
+    let (own, ran) = (rig.dir.join("own"), rig.dir.join("ran"));
+    a_programs_own(&whole, &own, &ran);
+    let says = dir.join(".lanes/shop-1/.git");
+    let kept = std::fs::read(&says).unwrap();
+    std::fs::write(&says, format!("gitdir: {}\n", own.display())).unwrap();
+    let why = refused(&rig, "place.changed", json!({ "item": "shop-1" })).await;
+    assert!(why.contains("`.lanes/shop-1/.git` leads git to"), "{why}");
+    std::fs::write(&says, kept).unwrap();
+    assert_eq!(ask(&rig, "place.clear", json!({ "item": "shop-1" })).await["came"], "cleared");
+}
+
+#[tokio::test]
+async fn what_a_branch_is_called_is_read_from_no_link_and_a_part_that_is_one_keeps_no_branch() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    worked(&rig, &dir, "shop-1").await;
+    git(&dir, &["branch", "theirs"]);
+    // A program that may change the project says there which branch the daemon deletes.
+    std::fs::write(dir.join("called"), "theirs\n").unwrap();
+    let names = dir.join(".git/lanes");
+    std::fs::create_dir_all(&names).unwrap();
+    symlink(dir.join("called"), names.join("shop-1")).unwrap();
+    // And that a rebase of the card's own is under way.
+    let rebase = rig.dir.join("part/rebase-merge");
+    std::fs::create_dir_all(&rebase).unwrap();
+    std::fs::write(rebase.join("head-name"), "refs/heads/lane/shop-1\n").unwrap();
+    symlink(rig.dir.join("part"), dir.join(".git/worktrees/led")).unwrap();
+    let cleared = ask(&rig, "place.clear", json!({ "item": "shop-1", "discard": true })).await;
+    assert_eq!(
+        (&cleared["came"], &cleared["branch"]),
+        (&json!("cleared"), &json!("lane/shop-1")),
+        "{cleared}"
+    );
+    let left = git(&dir, &["branch", "--format=%(refname:short)"]);
+    assert_eq!(left.lines().collect::<Vec<_>>(), ["main", "theirs"]);
+    assert!(dir.join("called").exists());
+
+    // Nor from a folder of names that is itself one.
+    std::fs::remove_dir_all(&names).unwrap();
+    std::fs::create_dir(dir.join("names")).unwrap();
+    std::fs::write(dir.join("names/shop-2"), "theirs\n").unwrap();
+    symlink(dir.join("names"), &names).unwrap();
+    let cleared = ask(&rig, "place.clear", json!({ "item": "shop-2", "discard": true })).await;
+    assert_eq!(cleared["branch"], "lane/shop-2", "{cleared}");
+    assert_eq!(git(&dir, &["branch", "--list", "theirs"]), "theirs");
+}
+
+#[tokio::test]
+async fn a_cards_branch_that_is_checked_out_in_the_projects_own_folder_is_not_deleted() {
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    let (_, tip) = worked(&rig, &dir, "shop-1").await;
+    git(&dir, &["worktree", "remove", ".lanes/shop-1"]);
+    git(&dir, &["checkout", "--quiet", "lane/shop-1"]);
+    for discard in [true, false] {
+        let cleared = ask(&rig, "place.clear", json!({ "item": "shop-1", "discard": discard })).await;
+        assert_eq!(cleared["came"], "untidied", "{cleared}");
+        assert!(cleared["why"].as_str().unwrap().contains(dir.to_str().unwrap()), "{cleared}");
+        assert_eq!(git(&dir, &["rev-parse", "lane/shop-1"]), tip);
+    }
+    git(&dir, &["checkout", "--quiet", "main"]);
+    let cleared = ask(&rig, "place.clear", json!({ "item": "shop-1", "discard": true })).await;
+    assert_eq!(cleared["came"], "cleared", "{cleared}");
 }

@@ -808,8 +808,8 @@ A fleet already under one environment cannot name another.
   - `.git/commondir` is made too, saying `.`: the repository is where it is.
     Without it a program could write one that leads a person's own git to
     settings of the program's (`leads_nowhere`). Git then passes over
-    `core.worktree`, so where the settings say that, none is made and the
-    repository is only read.
+    `core.worktree` and `core.bare` of `.git/config`. So where the settings say
+    either, or cannot be read, none is made and the repository is only read.
   - A `.git` folder with no repository in it is hidden, as none is.
 - **A link is never taken for what is to be there.** It stays in a folder the
   program may change, and whoever may change that says where it leads. So files
@@ -818,6 +818,10 @@ A fleet already under one environment cannot name another.
   - All of the project, where `.lanes`, `.builds` or `.git` is a link, a
     worktree's `.git`, `commondir`, `gitdir` or `config.worktree` is one, or
     something else in `.git` leads into the project (`none_leads_within`).
+    Nothing is made behind a `.git` that is a link.
+  - The same goes for what is in those folders. In `.git/lanes` and
+    `.git/worktrees` no link is let pass. In `remotes`, `branches` and `info`,
+    and in the place of a submodule's `config`, none that leads into the project.
   - The repository alone, where the list of worktrees cannot be held, or
     `hooks`, `config` or another of the names above is a link out of the project.
   - Hooks kept behind a link into the project are a person's to have there, as
@@ -829,6 +833,15 @@ A fleet already under one environment cannot name another.
 - **`places` asks git nothing through a link either** (`led`, from `Place::of`
   and `Place::git_in`, the one place its git is made). An action whose lane or
   build would be behind one fails with that sentence and takes nothing away.
+  - Nor in a lane or build whose `.git` file leads to anything but a worktree's
+    part of the project's own repository (`repository::is_a_worktree`): git
+    would go by the settings of another. That part must lead back there too.
+  - Which repository that is, is read as git finds it (`common_of`). A project
+    may itself be a worktree or a submodule of another repository, or a folder
+    in one, and its lanes' parts are then kept there.
+  - A part that is gone, and a lane with no `.git` yet, are left for git to
+    speak of. New code that asks git where a card is worked asks
+    `repository::may_be_asked` first, as `told::head` does.
 - `config` is one file, and git puts a new one in its place whenever it writes
   it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
   `branch -M`, `push -u`, `config` or branch that follows another.

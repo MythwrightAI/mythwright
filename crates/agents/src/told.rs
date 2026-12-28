@@ -37,11 +37,13 @@ pub(crate) struct Head {
 
 /// Where `dir` is, as git has it; nothing where it is not the top of a
 /// repository with a commit (a folder inside another's repository is not
-/// its own), or git cannot say. Asked once a turn, as the daemon asks git
+/// its own), or git cannot say; nor where a card's place leads git to
+/// another repository. Asked once a turn, as the daemon asks git
 /// everywhere (`kernel::git`), and never of the agent.
 pub(crate) async fn head(dir: &Path) -> Option<Head> {
     let dir = dir.to_path_buf();
     tokio::task::spawn_blocking(move || {
+        hosting::repository::may_be_asked(&dir).ok()?;
         let said = |args: &[&str]| {
             let out = kernel::git::git(&dir).args(args).stderr(std::process::Stdio::null()).output().ok()?;
             out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())

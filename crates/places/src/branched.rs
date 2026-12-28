@@ -18,7 +18,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use hosting::repository::{NAMES, names_of};
+use hosting::repository::{NAMES, is_file, is_folder, names_of};
 use kernel::Fields;
 use runner::ActionError;
 
@@ -38,9 +38,14 @@ pub(crate) fn key(item: &str) -> String {
 }
 
 /// The name written down for `item`'s branch in the repository whose own
-/// folder is `common`.
+/// folder is `common`. Read from a file alone, as it was written here: where
+/// a link leads is for whoever may write there to say, and the branch named
+/// is merged, sent and deleted.
 pub(crate) fn written(common: &Path, item: &str) -> Option<String> {
-    let said = is_a_name(item).then(|| std::fs::read_to_string(common.join(NAMES).join(item)).ok())??;
+    let names = common.join(NAMES);
+    let at = names.join(item);
+    let there = is_a_name(item) && is_folder(&names) && is_file(&at);
+    let said = there.then(|| std::fs::read_to_string(at).ok())??;
     Some(said.trim().to_string()).filter(|name| !name.is_empty())
 }
 
@@ -201,7 +206,8 @@ impl Place {
 /// repository whose own folder is `common` and whose own files are in
 /// `project`: git has that worktree on no branch meanwhile, says so to
 /// whoever asks where the branch is checked out, and deletes it for nobody.
-/// It is read where git keeps it, in the project's part and each worktree's.
+/// It is read where git keeps it, in the project's part and each worktree's,
+/// a link among those being none.
 fn under_way(common: &Path, project: &Path, branch: &str) -> Option<String> {
     let head = format!("refs/heads/{branch}");
     let says = |file: PathBuf| std::fs::read_to_string(file).unwrap_or_default();
@@ -215,7 +221,7 @@ fn under_way(common: &Path, project: &Path, branch: &str) -> Option<String> {
         return Some(project.display().to_string());
     }
     let parts = std::fs::read_dir(common.join("worktrees")).into_iter().flatten().flatten();
-    let part = parts.map(|part| part.path()).find(|part| has(part))?;
+    let part = parts.map(|part| part.path()).find(|part| is_folder(part) && has(part))?;
     let at = says(part.join("gitdir"));
     Some(at.trim().trim_end_matches("/.git").to_string())
 }
