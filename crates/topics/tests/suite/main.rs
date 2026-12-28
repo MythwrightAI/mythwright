@@ -3,8 +3,10 @@
 mod asked;
 mod blocks;
 mod context;
+mod graphed;
 mod kept;
 mod linked;
+mod outside;
 mod trashed;
 mod tree;
 

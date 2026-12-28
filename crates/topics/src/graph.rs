@@ -13,7 +13,9 @@
 //! name; a document whole, as a library is read.
 //!
 //! **It holds only what the reader may read**, asked of each thing as every
-//! route asks it: the pages where they may read records, each table where
+//! route asks it: the workspace first, which is not there for whoever is not
+//! shown it (`Workspaces::asked`); the pages where they may read records and
+//! open where each is, a project or the workspace itself; each table where
 //! they may read its records (a board's with `board:read`, a table kept
 //! private only with what it is kept under, `Collection::may_read`), and a
 //! document only where its file is not in a folder kept from them. An edge
@@ -68,7 +70,8 @@ impl Topics {
             )));
         }
         let started = Instant::now();
-        let space = self.studio.workspaces.get(named).await?;
+        // With the projects `by` opens alone, and as one that is not there where they are not shown it.
+        let space = self.studio.workspaces.asked(named, by).await?;
         let mut found = Graph::default();
         let mut drawing = Vec::new();
         if asked.wants("topic") && self.pages_of(&space, asked, by, &mut found).await? {
@@ -136,7 +139,12 @@ impl Topics {
                 continue;
             }
             let project = match Place::of(&cells) {
-                Some(Place::Workspace(workspace)) if workspace == space.id => None,
+                // The workspace's own are its people's, and no part of it to whoever is only shown it (D5).
+                Some(Place::Workspace(workspace))
+                    if workspace == space.id && by.opens.workspace_opened(&workspace) =>
+                {
+                    None
+                }
                 Some(Place::Project(project)) if space.projects.contains(&project) => Some(project),
                 _ => continue,
             };

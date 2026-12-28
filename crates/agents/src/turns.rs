@@ -665,7 +665,7 @@ impl Agents {
             )
             .into());
         }
-        let (mut again, mut retried) = (0, false);
+        let (mut again, mut retried, mut begun) = (0, false, 0);
         loop {
             // And under the sign-in it was held under: what a program keeps of a conversation is the account's it was
             // signed in with. And in a home of the same kind: what a program remembers of a conversation is in the
@@ -692,13 +692,15 @@ impl Agents {
                 None => None,
             };
             let holds = self.kept_is_held(&slot).await;
-            let behind = self.behind(
+            let mut behind = self.behind(
                 &slot,
                 &workdir,
                 handed.as_deref(),
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
+            let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
+            let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let (walled, git) = (behind.is_some(), behind.as_ref().map(|behind| behind.git));
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();
             env.extend(handed.iter().flat_map(|handed| handed.gains.clone()));
@@ -841,6 +843,14 @@ impl Agents {
                 reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))
             };
             usage.record(reply, cost, total.is_some() && resumed.is_some());
+            // Its wall refused the start for something that went just then: nothing was run, and it is started again.
+            if let Some(lost) = crate::again::lost(marked, &outcome) {
+                if let Some(drawn) = drawn {
+                    self.give_back(drawn).await;
+                }
+                self.start_again(turn, &lost, &mut begun, &cancel).await?;
+                continue;
+            }
             let mut failure = match outcome {
                 Ok(mut reply) => {
                     reply.text = unsaid(&reply.text);

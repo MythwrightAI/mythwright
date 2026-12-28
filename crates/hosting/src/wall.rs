@@ -25,6 +25,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
+pub mod refused;
+
 /// Where a system keeps the program that holds a wall. By where it is kept
 /// and not by looking along the daemon's path: what holds a wall must not
 /// be whatever was put first on somebody's path.
@@ -201,6 +203,9 @@ pub struct Shown {
     /// Whether it reaches no network: none of the device's, and not the
     /// daemon's own address.
     offline: bool,
+    /// Where it leaves a mark once it is whole, for whoever is to know
+    /// whether a program that ended had begun ([`Shown::marks`]).
+    mark: Option<PathBuf>,
 }
 
 /// The path as the system has it, links followed; as written, where there
@@ -212,7 +217,7 @@ fn real(path: &Path) -> PathBuf {
 impl Shown {
     /// A view for a program started in `work`, which is given nothing yet.
     pub fn starting_in(work: &Path) -> Shown {
-        Shown { work: real(work), given: Vec::new(), never: Vec::new(), offline: false }
+        Shown { work: real(work), ..Shown::default() }
     }
 
     /// A folder that no entry may show whole: one that is it, or holds
@@ -447,6 +452,7 @@ impl Walls {
                 }
             }
         }
+        args.extend(shown.mark.iter().flat_map(|folder| refused::told(folder)));
         args.extend(["--chdir".into(), shown.work.clone().into(), "--".into()]);
         Ok(args)
     }

@@ -141,7 +141,10 @@ pub const WIRED: &[(&str, &str)] = &[
         "project brief <name> [--brief TEXT]",
         "begin a project from a brief: its board, library and channel, no team yet",
     ),
-    ("project interview <project> [--blueprint NAME] [--agent NAME]", "start a project's interview"),
+    (
+        "project interview <project> [--blueprint NAME] [--agent NAME]",
+        "start a project's interview. Only the shipped guided pair borrows rights. Other blueprints need your run:<name> or blueprints:run and the rights their steps use",
+    ),
     (
         "project team <project> propose <file>",
         "propose a project's team from a file of it, as a draft that changes nothing",

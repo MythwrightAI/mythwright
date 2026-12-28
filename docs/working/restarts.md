@@ -272,6 +272,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   by that ticket, each thing once: a daemon stopped anywhere between the row
   and what was said of it takes the run up as any run, and nobody is told
   twice (`automations.rs` of the API suite stops one after each row).
+- A project's folder is made before its row. Who it is made for is written
+  down before that (`kv` `project.making`) and taken away in the write that
+  makes the row, so a making stopped between the two is finished as the same
+  maker asks again, and by nobody else (`projects::claimed`, card 1875;
+  `begun.rs` of the `projects` suite).
 - A project added is set up in the same request, after its row: what it is
   to be given, and as whom, is written with the row (`projects::SETUP_OWED`)
   and cleared once `std/project` is begun for it. A start finds a project

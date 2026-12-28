@@ -627,9 +627,15 @@ and its home folder. Its address is `project:<id>` (`{cli} help resource`).
 
 `project list --who` says who made each project, when, and through which
 door (the client, the command line, the API, the bot or a blueprint). A
-name that is a project's already is refused, saying which project has it.
+name that is a project's already is refused, saying which project has it to
+whoever opens that one. To the owner it also says which project was made over
+another of its name that is in the Trash, and what to do about it.
 
 `project forget` puts a project in the Trash and stops nothing it runs.
+Its name and its folder stay its own there, and make no other project: give
+it back (`{cli} trash restore <id>`) or delete it for good first (`{cli} trash
+forget <id>`). Its folder stays on the disk after that too, and a new project
+of the name takes it up only where whoever makes it holds `admin`.
 `project remove` takes all of it away: it stops what runs for it, takes its
 agents away, archives its channels and puts it in the Trash. `--look` says
 what would go and changes nothing. Given back from the Trash, its channels
@@ -693,6 +699,15 @@ is done as you. Applying a team also takes `agents:write`.
                      no team yet; `--brief` is its first page, `Brief`
   project interview  its interview started: `std/guided` unless `--blueprint`
                      names another, its steps worked by `--agent`
+                     Only the shipped `std/guided` and `std/guided-step` pair
+                     borrows rights. For another blueprint or a replacement,
+                     you need `run:<name>` for each blueprint or `blueprints:run`,
+                     plus what its steps use. The bot follows the same rule.
+                     A table other than `steps` takes both `records:write` and
+                     `projects:write`. Defaults alone take `records:write`.
+                     An existing `steps` needs `projects:write` unless a
+                     shipped `std/guided` process declared it.
+                     Another channel takes `channels:write`.
   project team       `propose <file>` writes the team a file of the project
                      says as a draft, which changes nothing; `apply` applies
                      it, giving the project a fleet where it has none
@@ -909,7 +924,11 @@ another, take managing the factory (`admin`) as well: who opens a project
 by being a member of its workspace changes with it, and is said. Removing
 one that holds channels of its own moves them, and takes what saying what
 each belongs to takes as well. Saying what a
-channel belongs to takes what changing a channel takes (`channels:write`)."
+channel belongs to takes what changing a channel takes (`channels:write`).
+
+Renaming, arranging and removing one is for its people. Somebody who only
+opens a project of it asks one of them to let them in; and what is in a
+workspace goes, as it is removed, only to one whoever removes it opens."
         ),
         // The first things anybody types have a file of their own.
         _ => return crate::help_first::topic(name),

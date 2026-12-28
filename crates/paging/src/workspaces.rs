@@ -9,6 +9,7 @@ use kernel::Error;
 use runner::ProcessFilter;
 use serde_json::{Value, json};
 use studio::Belongs;
+use studio::whereto::{Goes, opened};
 
 use crate::ApiResult;
 use crate::{App, Auth};
@@ -35,8 +36,7 @@ async fn listed(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
 
 async fn one(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("projects:read")?;
-    let workspaces = &app.studio.workspaces;
-    Ok(Json(json!(workspaces.shown_to(workspaces.get(&id).await?, &who).await?)))
+    Ok(Json(json!(app.studio.workspaces.asked(&id, &who).await?)))
 }
 
 async fn create(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
@@ -51,8 +51,9 @@ async fn rename(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let workspaces = &app.studio.workspaces;
-    // Of one whoever asks may see, and of no other, which is not there for them (decision 0012, D8).
-    workspaces.shown_to(workspaces.get(&id).await?, &who).await?;
+    // One whoever asks opens: one they are not shown is not there for them (decision 0012, D8), and one they are only
+    // shown is its people's to call something else.
+    let id = workspaces.asked_to_change(&id, &who).await?.id;
     let renamed = workspaces.rename(&id, required(&body, "name")?, &who).await?;
     Ok(Json(json!(workspaces.shown_to(renamed, &who).await?)))
 }
@@ -70,19 +71,15 @@ async fn remove(
     body: Option<Json<Value>>,
 ) -> ApiResult<Json<Value>> {
     let body = body.map(|Json(body)| body).unwrap_or_default();
-    let to = text(&body, "to");
-    // Of one whoever asks may see, into one they may see (decision 0012, D8).
+    // One whoever asks opens, into one they open (decision 0012, D8), each by its id, however it was named; and both
+    // before anything of either is looked at. Only shown either, they are told so plainly.
     let workspaces = &app.studio.workspaces;
-    workspaces.shown_to(workspaces.get(&id).await?, &who).await?;
-    if let Some(to) = to {
-        workspaces.shown_to(workspaces.get(to).await?, &who).await?;
-    }
-    let gone = app.studio.workspaces.remove(&id, to, &who).await?;
-    // By its id, however it was named.
-    let to = match to {
-        Some(to) => app.studio.workspaces.get(to).await.ok().map(|one| one.id),
+    let id = workspaces.asked_to_change(&id, &who).await?.id;
+    let to = match text(&body, "to") {
+        Some(to) => opened(&app.studio, Goes::Project, Belongs::Workspace(to), &who).await?,
         None => None,
     };
+    let gone = workspaces.remove(&id, to.as_deref(), &who).await?;
     Ok(Json(json!({
         "id": gone.id, "name": gone.name, "projects": gone.projects, "channels": gone.channels, "to": to,
     })))
@@ -96,15 +93,18 @@ async fn place_project(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    // What it takes, before any workspace is looked for: whoever lacks it learns of none (card 1854).
+    who.require("projects:write")?;
+    who.require("admin")?;
     let Some(asked) = body.get("workspace") else {
         return Err(Error::invalid("`workspace` is needed: the workspace it is to be in").into());
     };
-    // Into one whoever asks may see (decision 0012, D8).
-    if let Some(into) = asked.as_str() {
-        let workspaces = &app.studio.workspaces;
-        workspaces.shown_to(workspaces.get(into).await?, &who).await?;
-    }
-    let workspace = app.studio.workspaces.place_project(&id, asked.as_str(), &who).await?;
+    // Into one whoever asks opens, and not only one they are shown (decision 0012, D8).
+    let into = match asked.as_str() {
+        Some(into) => opened(&app.studio, Goes::Project, Belongs::Workspace(into), &who).await?,
+        None => None,
+    };
+    let workspace = app.studio.workspaces.place_project(&id, into.as_deref(), &who).await?;
     Ok(Json(json!({ "project": id, "workspace": workspace.id })))
 }
 

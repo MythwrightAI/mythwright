@@ -187,3 +187,44 @@ async fn how_many_records_a_table_has_follows_each_row_added_written_over_delete
     .unwrap();
     assert_eq!(again.collections.count(&table).await.unwrap(), 2);
 }
+
+#[tokio::test]
+async fn only_one_of_two_declarations_that_both_find_no_table_can_make_it_anew() {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let tables = &rig.studio.collections;
+    let by = ada();
+    let declare = |owner, fields, steers| {
+        let spec = Spec::read(&fields, &json!({}), None).unwrap().steering(steers).anew(true);
+        tables.ensure("shop", "notes", spec, Some(owner), &by)
+    };
+    // Each read is queued on the same database thread before either finishes checking.
+    let (first, second) = tokio::join!(
+        declare("one", fields(), None),
+        declare("two", json!({"memo":{"type":"text"}}), Some("agents"))
+    );
+    assert_ne!(first.is_ok(), second.is_ok(), "{first:?} {second:?}");
+    let made = first.or(second).unwrap();
+    let kept = tables.get("shop", "notes").await.unwrap();
+    assert_eq!(kept.owner, made.owner);
+    assert_eq!(kept.fields, made.fields);
+    assert_eq!(kept.steers, made.steers);
+}
+
+#[tokio::test]
+async fn a_strangers_table_keeps_its_columns_steering_and_rows() {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let before = declared(&rig, "notes", fields()).await.unwrap();
+    planted(&rig, "notes", 1).await;
+    let tables = &rig.studio.collections;
+    let spec = Spec::read(&json!({"memo":{"type":"text"}}), &json!({}), None)
+        .unwrap()
+        .steering(Some("agents"))
+        .anew(true);
+    assert!(tables.ensure("shop", "notes", spec, Some("other"), &ada()).await.is_err());
+    let kept = tables.get("shop", "notes").await.unwrap();
+    assert_eq!(kept.fields, before.fields);
+    assert_eq!(kept.steers, before.steers);
+    assert_eq!(tables.records(&kept).await.unwrap()[0].data["title"], "Row 1");
+}

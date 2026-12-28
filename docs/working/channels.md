@@ -685,7 +685,7 @@ value said as `null` (`usual`) is said no more.
   page, a table, a card, an agent), as them, each wait heard from where
   the one before it heard. `std/starter` is one step, `project.begin`
   (`setup::begun`): a project added and set up as adding one with
-  `set_up` does, called anew where its name is taken.
+  `set_up` does, and refused where its name is taken.
 
 ### What blueprints post
 
