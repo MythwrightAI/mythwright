@@ -41,7 +41,7 @@ writing anything. Then one of three things happens:
 |---|---|
 | Nothing | The change is made there and then, as any change by the asker is. No ask is kept. |
 | Only scopes (a cell that takes `shell`, a table that takes `admin`) | An ask is kept, unmade, and people who could make it are told. |
-| Anything else (a value that does not fit, a record that is not there, a table kept from the asker) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
+| Anything else (a value that does not fit, a record that is not there, a table kept from the asker, a version of a blueprint the asker has none of) | It is refused, in the same sentence the change itself would be refused with. Nothing is kept. |
 
 Rules for an ask:
 

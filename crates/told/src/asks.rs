@@ -325,6 +325,8 @@ impl Asks {
                 typed::fields::check_scopes(field, &cell.after)?;
             }
         }
+        // What a cell names is asked of whoever asks, before anybody else's rights are: refused as a write of theirs is.
+        self.may_begin(&collection, &cells, by).await?;
         let cells_json = cells_json(&cells);
         // Asked again with the same words (a turn begun again), it is the ask there is.
         let waiting =
@@ -425,6 +427,16 @@ impl Asks {
             .await?;
         self.tell(&ask).await?;
         Ok(Came::Asked(ask))
+    }
+
+    /// Refuses `cells` where one newly names a version of a blueprint that is
+    /// not there for `who` (`Collections::may_begin`).
+    async fn may_begin(&self, collection: &Collection, cells: &[Cell], who: &Principal) -> Result<()> {
+        let said = |of: fn(&Cell) -> &Value| -> Map<String, Value> {
+            cells.iter().map(|cell| (cell.name.clone(), of(cell).clone())).collect()
+        };
+        let (after, before) = (said(|cell| &cell.after), said(|cell| &cell.before));
+        self.studio.collections.may_begin(collection, &after, Some(&before), who).await
     }
 
     /// The change made by `by` with what `by` holds: under the record's
@@ -645,13 +657,22 @@ impl Asks {
                 asker.name, ask.record
             )));
         }
+        // Nor one that names a blueprint its asker has none of now, whether one is kept from them or there is none.
+        let cells = approvals::changed(&record.data, &fields);
+        if approve && self.may_begin(&collection, &cells, &asker).await.is_err() {
+            return Err(Error::conflict(format!(
+                "{} has no such blueprint as this names, and a change is made as whoever asked for it: make it \
+                 yourself, or decline this",
+                asker.name
+            )));
+        }
         let decided = json!({ "by": actor(by), "name": by.name, "at": now, "why": why.trim() });
         let source = Source::actor(actor(by)).taking(collection.reads.as_deref());
         if !approve {
             return self.close(&ask, Status::Declined, decided, source).await;
         }
         // What it asks for is so already, and nothing is made.
-        if approvals::changed(&record.data, &fields).is_empty() {
+        if cells.is_empty() {
             return self.close(&ask, Status::Approved, decided, source).await;
         }
         let more = json!({ "approved_by": actor(by), "asked": ask.id });

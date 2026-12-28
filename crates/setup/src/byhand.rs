@@ -548,7 +548,10 @@ async fn applied(
     environment: String,
     who: &Principal,
 ) -> Result<()> {
-    let applied = engine.apply(request(name, params, project, environment, who)).await?;
+    // Found here and given: what it is newly to activate was asked of whoever says it (`add`), and what it activates
+    // already goes with it to another project or environment, where nothing of it is there yet to go by.
+    let source = engine.source_named(TEXT, project.as_deref()).await;
+    let applied = engine.apply(Apply { source, ..request(name, params, project, environment, who) }).await?;
     let Some(run) = applied.run else { return Ok(()) };
     let finished = engine.wait_run(&run).await?;
     if finished.status == RunStatus::Ok {

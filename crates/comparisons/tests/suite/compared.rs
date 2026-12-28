@@ -378,7 +378,18 @@ async fn a_hidden_version_a_way_hands_to_a_setting_that_names_blueprints_is_one_
     // One hidden from nobody is handed, and whoever opens the shop hands the shop's.
     rig.compared.compare(crews("open", "test/work@1"), &grace).await.unwrap();
     rig.compared.end_comparison("open", None).await.unwrap();
-    rig.compared.compare(crews("crews", "test/my-work@1"), &opening(&["shop", "yard"])).await.unwrap();
+    let asked = Compare { asked: true, ..crews("crews", "test/my-work@1") };
+    let kept = rig.compared.compare(asked, &opening(&["shop", "yard"])).await.unwrap();
+    // The way that is kept goes on as somebody else asks again and adds one; the one added is asked of them.
+    let adding = |begins: &str| {
+        let with = json!({ "begins": [begins] }).as_object().unwrap().clone();
+        let ways = vec![kept.ways[0].clone(), Way { with, ..way("b") }];
+        Compare { asked: true, ways, ..crews("crews", "test/my-work@1") }
+    };
+    let refused = rig.compared.compare(adding("test/my-work@1"), &grace).await.unwrap_err();
+    assert_eq!(refused.message, hidden.message);
+    let grown = rig.compared.compare(adding("test/work@1"), &grace).await.unwrap();
+    assert_eq!(grown.ways.len(), 2);
 }
 
 pub(crate) fn count(name: &str, topic: &str, by: &[&str]) -> Counted {

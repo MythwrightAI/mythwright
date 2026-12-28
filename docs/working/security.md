@@ -1541,6 +1541,23 @@ An id does not say whose something in the Trash is where two projects have had i
   hidden version and one nobody has are refused alike. A new cell that
   names a blueprint to begin says `offers: blueprints`, or is added to
   that list.
+- A setting may name blueprints too, which what takes it begins and asks
+  nobody: `activates` of `std/agent` and `std/role`. Such a setting says
+  `offers: "blueprints"` (`Setting::offers`), and each version named in it
+  is asked of whoever hands it, before anything is made
+  (`Engine::may_name_in`). A comparison's way asks the same of its `with`.
+  A name the instance has in that setting already goes on. A setting that
+  names a blueprint and does not say so is not asked (card 1892).
+- A change somebody asks for and another approves is written as whoever
+  asked, so what its cells name is asked of the asker twice: as it is
+  asked, before anybody else's rights are (`told::Asks::ask`), and as it
+  is approved (`Asks::decide`). A check of the row as the approver answers
+  for the approver alone. Refused at the approval, the ask goes on waiting
+  and can be declined.
+- A settings file heard changed is applied as whoever follows the files
+  (`settings::followed`), and so are the versions its rows name. Nobody
+  can say who saved the file: whoever turns following on answers for
+  everybody who can write in the folder.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
@@ -1548,7 +1565,8 @@ An id does not say whose something in the Trash is where two projects have had i
   nothing. Neither is a `call`: it finds every version kept, by what its
   text names, and runs with the rights of whoever applied the caller.
   Tests: the API suite's `ownbegun.rs`, and the small suites of `runner`
-  (`named.rs`), `comparisons`, `modules` and `studio` (`begins.rs`).
+  (`named.rs`), `comparisons`, `modules`, `studio` (`begins.rs`) and
+  `told` (`names.rs`).
 
 ## A block's hidden tests
 

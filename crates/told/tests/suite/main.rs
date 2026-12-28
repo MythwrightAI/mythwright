@@ -2,8 +2,11 @@
 
 mod asks;
 mod decided;
+mod names;
 mod opened;
 mod ownturn;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 mod refusals;
 
 use std::path::PathBuf;

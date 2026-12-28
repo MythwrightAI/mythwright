@@ -344,6 +344,9 @@ impl Comparisons {
                     way.name
                 )));
             }
+            // What it hands may name blueprints too, which are begun as whoever compares. Only a new way
+            // comes here: one that is kept is asked again, given another share or a rule with no word of this.
+            self.engine.may_name_in(&text, seen, &way.with, None, by).await?;
             // Held to the version it found as it began, whatever is loaded since.
             if way.behaviour.is_some() {
                 way.version = behaviour::of_source(&text).map(|(_, version)| version.to_string());

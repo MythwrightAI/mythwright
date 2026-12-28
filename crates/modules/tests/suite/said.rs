@@ -15,6 +15,8 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
             { "name": "quiet", "kind": "flag", "default": false },
             { "name": "roles", "kind": "list", "default": ["reviewer"] },
             { "name": "into", "kind": "table" },
+            { "name": "begins", "kind": "list", "default": [], "offers": "blueprints" },
+            { "name": "plain", "offers": null },
         ],
         "hears": [
             { "name": "moved", "on": "card.moved", "where": { "to": "review" }, "turn": "card" },
@@ -34,6 +36,9 @@ fn a_meta_is_read_with_its_settings_what_it_hears_and_its_cases_and_written_back
     assert_eq!(meta.takes[0].sentence, "how many review it");
     assert_eq!(meta.takes[1].kind, "text");
     assert_eq!(meta.takes[4].default, None);
+    // One that says it names blueprints has the versions in it asked of whoever hands it (card 1865).
+    let named: Vec<bool> = meta.takes.iter().map(|setting| setting.names_blueprints()).collect();
+    assert_eq!(named, [false, false, false, false, false, true, false]);
     assert_eq!(meta.hears[0].matches["to"], json!("review"));
     assert_eq!(meta.hears[0].turn.as_deref(), Some("card"));
     // Its handler is called what it says, and the rest by their places.
@@ -119,6 +124,10 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
             "is a number and its default \"3\" is not one",
         ),
         (json!({ "name": "x", "takes": [{ "name": "a" }, { "name": "a" }] }), "names the setting `a` twice"),
+        (
+            json!({ "name": "x", "takes": [{ "name": "a", "offers": "models" }] }),
+            "its setting `a` offers \"models\", which is none; one is blueprints",
+        ),
         (
             json!({ "name": "x", "hears": [{ "on": "card.moved", "where": { "to": { "in": [1] } } }] }),
             "a field is held only equal to one plain value",

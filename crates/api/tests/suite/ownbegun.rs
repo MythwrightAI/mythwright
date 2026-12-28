@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 use crate::filled::BUILDS;
-use crate::kept::{Person, asked, reads_none};
+use crate::kept::{Person, asked, key, person, reads_none};
 use crate::ownhidden::{SHIPS, shop_and_yard, text};
 
 /// What no answer to Grace says of the shop's.
@@ -16,6 +16,24 @@ const WORDS: &[&str] = &["shop", "Zanzibar", "soup-1", "own-1", "own-2"];
 
 /// A door: how it is called, and what it asks.
 type Door = (Method, String, Value);
+
+/// The rows of the yard that are there already: a stage, whose `routes` takes what Ada alone holds and whose
+/// `proposal` what a member does, and an agent's, whose `activates` takes what Ada alone holds.
+const STAGE: &str = "yard-stages-1";
+const AGENT: &str = "yard-agents-1";
+
+/// `std/agent` or `std/role` applied in the yard under the key `called`, handed `activates`.
+fn brings(blueprint: &str, called: &str, activates: Value) -> Value {
+    let word = if blueprint == "std/role" { "role" } else { "name" };
+    let params = json!({ word: called, "adapter": "builtin", "activates": activates });
+    json!({ "blueprint": blueprint, "project": "yard", "key": called, "params": params, "wait": true })
+}
+
+/// A comparison of `std/role` in the yard whose one way hands `activates`.
+fn handing(activates: Value) -> Value {
+    let way = json!({ "name": "a", "with": { "activates": activates } });
+    json!({ "name": "handing", "project": "yard", "of": "std/role", "ways": [way] })
+}
 
 /// Every door that takes a name, for `named`, a name with its version.
 fn doors(named: &str) -> Vec<Door> {
@@ -50,6 +68,13 @@ fn doors(named: &str) -> Vec<Door> {
             "/api/agents",
             json!({ "name": "helper", "project": "yard", "params": { "activates": [named] } }),
         ),
+        // Handed to one that ships, which begins what it is handed (`activates`).
+        post("/api/apply", brings("std/agent", "helped", json!([named]))),
+        post("/api/apply", brings("std/role", "hand", json!(["usual", named]))),
+        post("/api/comparisons", handing(json!([named]))),
+        // Asked for, where the cell takes what Grace does not hold: another would approve it, and it is written as hers.
+        post("/api/asked", json!({ "record": STAGE, "set": { "routes": named }, "why": "it is due" })),
+        post("/api/asked", json!({ "record": AGENT, "set": { "activates": [named] }, "why": "it is due" })),
         // Written in a row, which is begun when its time comes.
         add("triggers", json!({ "pipeline": named, "on": "hand" })),
         add("stages", json!({ "title": "x", "merges": named })),
@@ -78,11 +103,19 @@ async fn yard() -> (Rig, Person) {
     rig.send("/api/apply", pipelines).await;
     let tables = "blueprint: tables-of-mine\nsteps:\n  \
         stages:\n    do: collection.ensure\n    with: { name: stages, fields: { title: { type: text }, \
-        merges: { type: text }, review: { type: text } } }\n  \
+        merges: { type: text }, review: { type: text }, routes: { type: text, takes: admin }, \
+        proposal: { type: text, takes: \"agents:write\" } } }\n  \
         segments:\n    do: collection.ensure\n    with: { name: segments, fields: { title: { type: text }, \
-        does: { type: text }, ready: { type: text } } }\n";
+        does: { type: text }, ready: { type: text } } }\n  \
+        agents:\n    do: collection.ensure\n    with: { name: agents, fields: { title: { type: text }, \
+        activates: { type: list, takes: admin } } }\n";
     let made = rig.send("/api/apply", json!({ "source": tables, "project": "yard", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
+    for (table, id) in [("stages", STAGE), ("agents", AGENT)] {
+        let path = format!("/api/collections/yard/{table}/records");
+        let row = rig.send(&path, json!({ "fields": { "title": "held" } })).await;
+        assert_eq!(row["id"], id, "{row}");
+    }
     let id = grace.actor.trim_start_matches("user:");
     let (status, said) =
         rig.call(Method::PUT, &format!("/api/accounts/{id}/given/shell"), Some(&rig.token), None).await;
@@ -139,11 +172,15 @@ async fn a_version_of_a_project_somebody_does_not_open_is_begun_by_no_door_and_a
     let begun = begun(&rig).await;
     let theirs = |one: &&String| one.starts_with("recipe") || one.contains("@own-");
     assert_eq!(begun.iter().find(theirs), None, "{begun:?}");
-    for table in ["triggers", "stages", "segments"] {
-        assert_eq!(rows(&rig, table).await, json!([]), "nothing was written in `{table}`");
+    for (table, held) in [("triggers", 0), ("stages", 1), ("segments", 0), ("agents", 1)] {
+        let rows = rows(&rig, table).await;
+        assert_eq!(rows.as_array().unwrap().len(), held, "nothing was written in `{table}`: {rows}");
     }
     let compared = rig.read("/api/comparisons").await;
     assert_eq!(compared["comparisons"], json!([]), "nothing is compared");
+    assert_eq!(rig.read("/api/asked").await["asked"], json!([]), "nothing is asked of Ada");
+    let agents = rig.read("/api/agents").await.to_string();
+    reads_none("of the agents there are", &agents, &["\"helped\"", "\"hand-1\"", "\"helper\""]);
 }
 
 #[tokio::test]
@@ -255,6 +292,221 @@ async fn a_type_or_a_setup_that_names_a_hidden_version_begins_nothing_and_shows_
     rig.call(Method::PUT, "/api/setups/hers", Some(&rig.token), Some(rows)).await;
     let shown = rig.read("/api/starts?setup=hers").await;
     assert_eq!(shown["starts"][0]["params"][0]["name"], "zest", "{shown}");
+}
+
+/// A text an agent may activate, under `name` at `version`: it stands for its agent, and does nothing.
+fn minding(name: &str, version: &str) -> String {
+    format!(
+        "var meta = {{ name: \"{name}\", version: \"{version}\", ends: [\"on\"], \
+         takes: [{{ name: \"slot\", kind: \"text\" }}], hears: [{{ name: \"begun\", on: \"agent.turn.started\", \
+         scope: \"fleet\", where: {{ slot: \"${{params.slot}}\" }} }}] }};\n\
+         function next(view) {{ return {{ end: \"on\" }}; }}\n"
+    )
+}
+
+/// Loads `minder@soup-1` for the shop, `minder@hers-1` for the yard and `minder@all-1` for everybody.
+async fn minders(rig: &Rig) {
+    for (version, project) in [("soup-1", json!("shop")), ("hers-1", json!("yard")), ("all-1", Value::Null)] {
+        let mut body = json!({ "source": minding("minder", version), "file": "own.js" });
+        if !project.is_null() {
+            body["project"] = project;
+        }
+        rig.send("/api/blueprints", body).await;
+    }
+}
+
+/// Makes `who` a member of `project`, or takes them off it.
+async fn member(rig: &Rig, how: Method, project: &str, who: &Person) {
+    let path = format!("/api/projects/{project}/members/{}", who.actor);
+    let (status, said) = rig.call(how, &path, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{path}: {said}");
+}
+
+/// Nell, a member as Grace is, who opens both projects.
+async fn nell(rig: &Rig) -> Person {
+    let nell = person(rig, "Nell").await;
+    for project in ["shop", "yard"] {
+        member(rig, Method::PUT, project, &nell).await;
+    }
+    nell
+}
+
+/// What `token` is answered as it applies `body`, whose run is to end well.
+async fn applied(rig: &Rig, token: &str, body: Value) -> Value {
+    let (status, applied) = rig.call(Method::POST, "/api/apply", Some(token), Some(body)).await;
+    assert_eq!((status, &applied["finished"]["status"]), (StatusCode::OK, &json!("ok")), "{applied}");
+    applied
+}
+
+/// The blueprints running for the agent `name` now, by what its list calls each, sorted.
+async fn activated(rig: &Rig, name: &str) -> Vec<String> {
+    let all = rig.read("/api/agents").await;
+    let found = all["agents"].as_array().unwrap().iter().find(|agent| agent["name"] == name);
+    let agent = found.unwrap_or_else(|| panic!("no agent {name}: {all}"));
+    let running = agent["activates"]["running"].as_array().unwrap_or_else(|| panic!("{agent}")).iter();
+    let mut names: Vec<String> = running.map(|one| one["blueprint"].as_str().unwrap().to_string()).collect();
+    names.sort();
+    names
+}
+
+/// What asking `token` to have `cell` of `record` say `named` is answered.
+async fn asks(rig: &Rig, token: &str, record: &str, cell: &str, named: &str) -> (StatusCode, Value) {
+    let body = json!({ "record": record, "set": { cell: named }, "why": "it is due" });
+    rig.call(Method::POST, "/api/asked", Some(token), Some(body)).await
+}
+
+#[tokio::test]
+async fn an_ask_that_names_a_hidden_version_is_refused_as_one_nobody_has_whoever_could_approve_it() {
+    let (rig, grace) = yard().await;
+    // Hers, holding what writes a record and not what the cell takes.
+    let narrow = key(&rig, &grace.token, &["projects", "records"]).await;
+    let mut other = None;
+    // With Ada alone, who opens everything; then with Nell beside, who opens both projects and holds what it takes.
+    for beside in [false, true] {
+        if beside {
+            other = Some(nell(&rig).await);
+        }
+        let (status, hidden) = asks(&rig, &narrow, STAGE, "proposal", "recipe@soup-1").await;
+        let (nobodys, none) = asks(&rig, &narrow, STAGE, "proposal", "recipe@soup-9").await;
+        assert_eq!((status, nobodys), (StatusCode::BAD_REQUEST, StatusCode::BAD_REQUEST), "{hidden} {none}");
+        assert_eq!(hidden.to_string().replace("soup-1", "soup-9"), none.to_string());
+        reads_none("of an ask", &hidden.to_string(), &["shop", "Zanzibar"]);
+        assert_eq!(rig.read("/api/asked").await["asked"], json!([]), "nothing is kept");
+    }
+    // One that is there for her is asked for, approved by who holds it, and written as hers.
+    rig.send(
+        "/api/blueprints",
+        json!({ "source": text("salad", "hers-1", "hers"), "file": "own.js", "project": "yard" }),
+    )
+    .await;
+    let (status, came) = asks(&rig, &narrow, STAGE, "proposal", "salad@hers-1").await;
+    assert_eq!((status, &came["came"]), (StatusCode::OK, &json!("asked")), "{came}");
+    let path = format!("/api/asked/{}/approve", came["ask"]["ask"].as_str().unwrap());
+    let (status, said) = rig.call(Method::POST, &path, Some(&other.unwrap().token), None).await;
+    assert_eq!((status, &said["status"]), (StatusCode::OK, &json!("approved")), "{said}");
+    let row = rig.read(&format!("/api/records/{STAGE}")).await;
+    assert_eq!(row["data"]["proposal"], "salad@hers-1", "{row}");
+}
+
+#[tokio::test]
+async fn an_ask_kept_from_before_for_a_version_its_asker_does_not_have_is_not_approved_and_can_be_declined() {
+    let (rig, grace) = yard().await;
+    let narrow = key(&rig, &grace.token, &["projects", "records"]).await;
+    // Kept while she opened the shop: as one is from a program that asked nobody.
+    member(&rig, Method::PUT, "shop", &grace).await;
+    let (status, came) = asks(&rig, &narrow, STAGE, "proposal", "recipe@soup-1").await;
+    assert_eq!((status, &came["came"]), (StatusCode::OK, &json!("asked")), "{came}");
+    member(&rig, Method::DELETE, "shop", &grace).await;
+
+    let path = format!("/api/asked/{}", came["ask"]["ask"].as_str().unwrap());
+    let approve = format!("{path}/approve");
+    let (status, refused) = rig.call(Method::POST, &approve, Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    reads_none("of an approval", &refused.to_string(), &["recipe", "soup-1", "shop", "Zanzibar"]);
+    let row = rig.read(&format!("/api/records/{STAGE}")).await;
+    assert_eq!(row["data"]["proposal"], Value::Null, "{row}");
+    assert_eq!(rig.read(&path).await["status"], "waiting");
+    let decline = format!("{path}/decline");
+    let (status, said) = rig.call(Method::POST, &decline, Some(&rig.token), None).await;
+    assert_eq!((status, &said["status"]), (StatusCode::OK, &json!("declined")), "{said}");
+}
+
+#[tokio::test]
+async fn a_role_that_has_a_hidden_version_already_is_applied_again_with_another_count_by_somebody_outside() {
+    let (rig, grace) = yard().await;
+    minders(&rig).await;
+    let nell = nell(&rig).await;
+    let role = |count: u64, activates: Value| {
+        let mut asked = brings("std/role", "hand", activates);
+        asked["params"]["count"] = json!(count);
+        asked
+    };
+    applied(&rig, &nell.token, role(1, json!(["minder@soup-1"]))).await;
+    assert_eq!(activated(&rig, "hand-1").await, ["minder@soup-1"]);
+    let again = applied(&rig, &grace.token, role(2, json!(["minder@soup-1"]))).await;
+    assert_eq!(again["created"], json!(false), "{again}");
+    for name in ["hand-1", "hand-2"] {
+        assert_eq!(activated(&rig, name).await, ["minder@soup-1"], "{name}");
+    }
+    // Taken out, it is not hers to put back.
+    applied(&rig, &grace.token, role(2, json!(["minder@hers-1"]))).await;
+    let back = role(2, json!(["minder@soup-1"]));
+    let (status, refused) = rig.call(Method::POST, "/api/apply", Some(&grace.token), Some(back)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert_eq!(activated(&rig, "hand-1").await, ["minder@hers-1"]);
+}
+
+#[tokio::test]
+async fn an_agent_that_activates_a_hidden_version_keeps_it_as_somebody_outside_changes_and_moves_it() {
+    let (rig, grace) = yard().await;
+    minders(&rig).await;
+    let nell = nell(&rig).await;
+    rig.send("/api/projects", json!({ "name": "Attic", "set_up": false })).await;
+    member(&rig, Method::PUT, "attic", &grace).await;
+    let made = json!({
+        "name": "keeper", "project": "yard", "adapter": "builtin", "params": { "activates": ["minder@soup-1"] },
+    });
+    let (status, said) = rig.call(Method::POST, "/api/agents", Some(&nell.token), Some(made)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let told = json!({ "name": "keeper", "instructions": "Look twice." });
+    let (status, said) = rig.call(Method::POST, "/api/agents", Some(&grace.token), Some(told)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert_eq!(activated(&rig, "keeper").await, ["minder@soup-1"]);
+    // Moved, it is applied anew in the other project, where nothing of it is there to go by.
+    let moved = json!({ "project": "attic" });
+    let (status, said) = rig.call(Method::PATCH, "/api/agents/keeper", Some(&grace.token), Some(moved)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    assert_eq!(activated(&rig, "keeper").await, ["minder@soup-1"]);
+}
+
+#[tokio::test]
+async fn ones_own_version_one_for_everybody_and_the_usual_are_taken_by_each_door_that_hands_them_on() {
+    let (rig, grace) = yard().await;
+    minders(&rig).await;
+    let narrow = key(&rig, &grace.token, &["projects", "records"]).await;
+    let ada = rig.token.clone();
+    for (at, (named, token)) in [
+        ("minder@hers-1", &grace.token),
+        ("minder@all-1", &grace.token),
+        ("usual", &grace.token),
+        ("minder@soup-1", &ada),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let runs = if named == "usual" { "std/agent-reactions" } else { named };
+        let (agent, role) = (format!("helped-{at}"), format!("hand{at}"));
+        applied(&rig, token, brings("std/agent", &agent, json!([named]))).await;
+        assert_eq!(activated(&rig, &agent).await, [runs]);
+        applied(&rig, token, brings("std/role", &role, json!([named]))).await;
+        assert_eq!(activated(&rig, &format!("{role}-1")).await, [runs]);
+        // One comparison at a time says how a role is started there.
+        let mut compared = handing(json!([named]));
+        compared["name"] = json!(format!("handing-{at}"));
+        let (status, said) = rig.call(Method::POST, "/api/comparisons", Some(token), Some(compared)).await;
+        assert_eq!(status, StatusCode::OK, "{named}: {said}");
+        rig.send(&format!("/api/comparisons/handing-{at}/end"), json!({})).await;
+        // Ada may write the cell herself, so she asks for nothing.
+        let asker = if token == &ada { token } else { &narrow };
+        let (status, came) = asks(&rig, asker, STAGE, "proposal", named).await;
+        assert_eq!(status, StatusCode::OK, "{named}: {came}");
+    }
+}
+
+#[tokio::test]
+async fn a_fleet_whose_row_names_a_version_of_its_own_project_brings_its_agents_up_and_after_a_restart() {
+    let (mut rig, _at) = crate::fleets::rig().await;
+    crate::fleets::shop(&rig, json!({})).await;
+    let minder = json!({ "source": minding("minder", "soup-1"), "file": "own.js", "project": "shop" });
+    rig.send("/api/blueprints", minder).await;
+    crate::fleets::change(&rig, "agents", "worker", json!({ "activates": ["minder@soup-1"] })).await;
+    assert_eq!(activated(&rig, "shop-worker-1").await, ["minder@soup-1"]);
+    rig.restart().await;
+    assert_eq!(activated(&rig, "shop-worker-1").await, ["minder@soup-1"]);
+    crate::fleets::change(&rig, "agents", "worker", json!({ "count": 2 })).await;
+    for name in ["shop-worker-1", "shop-worker-2"] {
+        assert_eq!(activated(&rig, name).await, ["minder@soup-1"], "{name}");
+    }
 }
 
 /// A blueprint that stands, and says so each time it is stirred.

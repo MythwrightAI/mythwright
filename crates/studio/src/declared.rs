@@ -91,8 +91,10 @@ impl crate::Collections {
     /// it (decision 0012). Whoever opens every project may write one that is
     /// not loaded yet, as anybody may a name alone: nothing is kept from
     /// them, and the work says what it did not find. A row given back from
-    /// the Trash was written before, and is not asked again.
-    pub(crate) async fn may_begin(
+    /// the Trash was written before, and is not asked again. Where a change
+    /// is asked for and another makes it (`told::Asks`), it is asked of
+    /// whoever asks: a check of the row as the other answers for them alone.
+    pub async fn may_begin(
         &self,
         collection: &Collection,
         data: &Map<String, Value>,
