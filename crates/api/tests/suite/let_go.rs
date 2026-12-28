@@ -246,7 +246,7 @@ async fn left_by_its_only_worker() -> (Rig, Held, String) {
 #[tokio::test]
 async fn a_card_put_back_in_ready_with_its_only_worker_stopped_is_left_for_a_person_and_said_to_be() {
     let (rig, _held, id) = left_by_its_only_worker().await;
-    move_card(&rig, &id, "backlog", None).await;
+    move_card(&rig, &id, "draft", None).await;
     let mark = rig.mark();
     move_card(&rig, &id, "ready", Some("Go on from where it was left.")).await;
     left_to_nobody(&rig, &id, mark).await;
@@ -255,7 +255,7 @@ async fn a_card_put_back_in_ready_with_its_only_worker_stopped_is_left_for_a_per
 #[tokio::test]
 async fn a_card_given_to_nobody_and_put_back_in_ready_with_its_only_worker_stopped_is_left_for_a_person() {
     let (rig, _held, id) = left_by_its_only_worker().await;
-    move_card(&rig, &id, "backlog", None).await;
+    move_card(&rig, &id, "draft", None).await;
     let nobody = json!({ "assignee": null });
     let (status, body) =
         rig.call(Method::PATCH, &format!("/api/board/items/{id}"), Some(&rig.token), Some(nobody)).await;
