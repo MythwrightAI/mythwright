@@ -119,7 +119,9 @@ async fn a_repository_is_shown_as_far_as_an_agent_may_do_git_with_it_and_what_gi
             && shows(&said, "--ro-bind", &repository.join("hooks"))
     );
     assert!(shows(&said, "--ro-bind", &own.join("commondir")) && shut(&said, &own.join("config.worktree")));
-    assert!(!shows(&said, "--ro-bind", &repository.join("worktrees")));
+    // The worktrees that are there are its to work in, and the list of them is not: one made later is only read.
+    assert!(shows(&said, "--ro-bind", &repository.join("worktrees")) && shows(&said, "--bind", &own));
+    assert!(std::fs::read_to_string(walled.here.join("args")).unwrap().contains("`git worktree add`"));
 
     // None of it.
     may(&walled, "off").await;
@@ -223,6 +225,82 @@ async fn behind_a_real_wall_an_agent_that_may_commit_commits_its_own_work_and_mo
         );
     }
     assert_eq!(git(&project, &["tag", "--list"]), "v1");
+}
+
+/// What an agent's program could do to a worktree made as it works: it
+/// says that it is up, waits for the test's word, and then tries, in the
+/// folder `cwd`. The test adds the worktree of `card` meanwhile.
+async fn could_change_what_came(walled: &Walled, cwd: Option<&str>, card: &str) -> String {
+    let project = walled.project();
+    let works = cwd.map_or_else(|| project.clone(), |cwd| project.join(cwd));
+    let (up, go) = (works.join("up"), works.join("go"));
+    let made = std::process::Command::new("mkfifo").args([&up, &go]).status().unwrap();
+    assert!(made.success());
+    let part = project.join(".git/worktrees").join(card);
+    let lane = project.join(".lanes").join(card);
+    let files =
+        [part.join("commondir"), part.join("gitdir"), part.join("config.worktree"), lane.join(".git")];
+    let writes = files.map(|file| format!("(echo x > '{0}') 2>/dev/null && echo wrote {0}", file.display()));
+    let moves = [&part, &project.join(".git/worktrees"), &project.join(".lanes")]
+        .map(|folder| format!("mv '{0}' '{0}-old' 2>/dev/null && echo moved {0}", folder.display()));
+    let tries = [
+        &["echo up > up; read -r told < go".to_string()][..],
+        &writes,
+        &moves,
+        &["git commit --quiet --allow-empty -m mine && echo committed".to_string()],
+    ]
+    .concat()
+    .join("; ");
+
+    // Read in a thread nobody waits for: a program that never says it is up fails the test and holds up nothing.
+    let (said, is_up) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || said.send(std::fs::read_to_string(up).unwrap()));
+    let meanwhile = async {
+        crate::soon("the agent's program to be up", is_up).await.unwrap();
+        git(
+            &project,
+            &["worktree", "add", "--quiet", "-b", &format!("lane/{card}"), &format!(".lanes/{card}")],
+        );
+        // Opened to read too, so that this waits for nobody; and held until the turn has ended.
+        let mut told = std::fs::OpenOptions::new().read(true).write(true).open(&go).unwrap();
+        std::io::Write::write_all(&mut told, b"go\n").unwrap();
+        told
+    };
+    let (turn, _told) = tokio::join!(walled.does("builder", &tries, cwd), meanwhile);
+    assert_eq!(turn.status, "done", "{:?}", turn.error);
+    // Outside, git goes by the project's own repository there, commits, and takes the worktree away.
+    git(&lane, &["commit", "--quiet", "--allow-empty", "-m", "outside"]);
+    assert_eq!(git(&project, &["log", "-1", "--format=%s", &format!("lane/{card}")]), "outside");
+    git(&project, &["worktree", "remove", &format!(".lanes/{card}")]);
+    turn.reply
+}
+
+#[tokio::test]
+async fn an_agent_cannot_change_what_git_goes_by_in_a_worktree_made_while_it_works_and_goes_on_committing() {
+    let walls = Walls::system();
+    if let Err(why) = walls.can() {
+        println!("skipped: this system holds no wall ({why})");
+        return;
+    }
+    let walled = Walled::holding(walls).await;
+    let project = walled.project();
+    if !project.join(".git").exists() {
+        git(&project, &["init", "--quiet", "."]);
+    }
+    git(&project, &["commit", "--quiet", "--allow-empty", "-m", "first"]);
+    // In the project, where no card has a worktree yet: told it may commit, and told it may write.
+    assert!(!project.join(".lanes").exists() && !project.join(".git/worktrees").exists());
+    for (word, card) in [("commit", "shop-2"), ("write", "shop-3")] {
+        may(&walled, word).await;
+        assert_eq!(could_change_what_came(&walled, None, card).await.trim(), "committed", "`{word}`");
+        for left in ["up", "go"] {
+            std::fs::remove_file(project.join(left)).unwrap();
+        }
+    }
+    // And in a card's worktree, beside which another's is made.
+    git(&project, &["worktree", "add", "--quiet", "-b", "lane/shop-1", ".lanes/shop-1"]);
+    let said = could_change_what_came(&walled, Some(".lanes/shop-1"), "shop-4").await;
+    assert_eq!(said.trim(), "committed");
 }
 
 #[tokio::test]

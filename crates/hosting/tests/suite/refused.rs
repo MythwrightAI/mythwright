@@ -20,7 +20,7 @@ use crate::plan::{plan, step as decided};
 use crate::{Rig, step};
 
 /// Walls the system holds, or nothing where it holds none.
-fn held() -> Option<Walls> {
+pub(crate) fn held() -> Option<Walls> {
     let walls = Walls::system();
     match walls.can() {
         Ok(()) => Some(walls),
@@ -32,17 +32,17 @@ fn held() -> Option<Walls> {
 }
 
 /// A project of a test's own, a repository with a worktree for each of `lanes`.
-struct Project(PathBuf);
+pub(crate) struct Project(pub(crate) PathBuf);
 
 impl Project {
-    fn with(lanes: &[&str]) -> Project {
+    pub(crate) fn with(lanes: &[&str]) -> Project {
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("refused-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&dir).unwrap();
         Project::at(&dir, lanes)
     }
 
-    fn at(dir: &Path, lanes: &[&str]) -> Project {
+    pub(crate) fn at(dir: &Path, lanes: &[&str]) -> Project {
         let project = Project(dir.canonicalize().unwrap());
         project.git(&["init", "--quiet"]);
         let ada = ["-c", "user.name=Ada", "-c", "user.email=ada@example.invalid"];
@@ -58,13 +58,13 @@ impl Project {
         kernel::git::git(&self.0).args(args).output().unwrap()
     }
 
-    fn git(&self, args: &[&str]) -> String {
+    pub(crate) fn git(&self, args: &[&str]) -> String {
         let ran = self.asked(args);
         assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
         String::from_utf8_lossy(&ran.stdout).into_owned()
     }
 
-    fn part(&self, lane: &str) -> PathBuf {
+    pub(crate) fn part(&self, lane: &str) -> PathBuf {
         self.0.join(".git/worktrees").join(lane)
     }
 
@@ -228,28 +228,32 @@ fn a_program_that_began_and_says_what_the_holder_would_is_never_taken_for_one_th
 }
 
 #[test]
-fn passing_over_what_went_would_put_an_empty_part_of_it_back_in_the_repository() {
+fn passing_over_what_went_would_start_nothing_and_puts_no_empty_part_of_it_back() {
     let Some(walls) = held() else { return };
     let project = Project::with(&["shop-1", "shop-2"]);
     let (shown, _marked) = project.planned("shop-1");
     let args = walls.behind(&shown).unwrap();
     project.git(&["worktree", "remove", "--force", ".lanes/shop-2"]);
-    // The same wall, told to pass over what is not there: why it is not told so.
+    // The same wall, told to pass over what is not there. The holder makes the folders of what it is to shut
+    // (`config.worktree`), and did so here while the folder of the parts could be changed: an empty part was left, whose
+    // name was then taken. That folder is only read now, so there it cannot; and it starts nothing either way.
     let passes: Vec<OsString> = args
         .iter()
-        .map(|word| if word == "--ro-bind" { "--ro-bind-try".into() } else { word.clone() })
+        .map(|word| match word.to_str() {
+            Some("--ro-bind") => "--ro-bind-try".into(),
+            Some("--bind") => "--bind-try".into(),
+            _ => word.clone(),
+        })
         .collect();
     let (code, said) = start(&passes, "exit 0");
-    assert_eq!(code, Some(0), "{said}");
-    let left: Vec<_> =
-        std::fs::read_dir(project.part("shop-2")).unwrap().map(|file| file.unwrap().file_name()).collect();
-    assert_eq!(left, ["config.worktree"]);
-    // Git passes over a part with no `gitdir` in what it lists, and does not stop at it; but the name is taken, and the
-    // same card's worktree made again is another's in git's list, until somebody has git prune it.
+    assert_eq!(code, Some(1), "{said}");
+    assert!(said.contains("Read-only file system"), "{said}");
+    assert!(!project.part("shop-2").exists());
+    // The same card's worktree made again has its own name in git's list.
     assert_eq!(project.git(&["worktree", "list"]).lines().count(), 2);
     project.git(&["worktree", "add", "--quiet", "--detach", ".lanes/shop-2", "HEAD"]);
     let says = std::fs::read_to_string(project.0.join(".lanes/shop-2/.git")).unwrap();
-    assert_ne!(Path::new(says.trim().strip_prefix("gitdir: ").unwrap()), project.part("shop-2"));
+    assert_eq!(Path::new(says.trim().strip_prefix("gitdir: ").unwrap()), project.part("shop-2"));
 }
 
 #[test]

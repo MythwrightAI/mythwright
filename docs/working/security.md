@@ -1098,18 +1098,22 @@ session. So whoever could have a command run could be the owner.
   credential; the step's project folder to change (or, for a step of no
   project, its home), its repository with `config`, `hooks` and `modules`
   to read only (the daemon's git and the owner's terminal run what is
-  there with no wall), and each card worktree's `.git` file to read; a
-  home of its own (`<data>/run/homes/<actor>`) where the home of whoever
-  runs the daemon is, which is where a build's caches go (`~/.npm`,
-  `~/.cache`); nothing of the data folder, that home or the settings
-  home, which `Shown::never` refuses to show whole. What a table of the
-  project keeps private from them is hidden, in the project and each
-  worktree, and the repository then is not there, as for an agent. It
-  inherits nothing of the daemon's environment but `wall::INHERITED`, and
-  is told its home. The network is the device's, as before. A toolchain
-  is shown to read so that nothing a step writes reaches what the owner's
-  own builds run (a crate's source in `~/.cargo/registry`): a build that
-  fetches something new fails there until the setting shows where it goes.
+  there with no wall), and each card worktree that is there as it starts to
+  change but for its `.git` file. `.lanes` and `.git/worktrees` themselves
+  are only read, so a worktree made while the command runs is too, with all
+  that git goes by in it (card 1883; `agents.md`, *Repositories and keys*,
+  says what is not held yet); a home of its own
+  (`<data>/run/homes/<actor>`) where the home of whoever runs the daemon
+  is, which is where a build's caches go (`~/.npm`, `~/.cache`); nothing
+  of the data folder, that home or the settings home, which
+  `Shown::never` refuses to show whole. What a table of the project keeps
+  private from them is hidden, in the project and each worktree, and the
+  repository then is not there, as for an agent. It inherits nothing of
+  the daemon's environment but `wall::INHERITED`, and is told its home. The
+  network is the device's, as before. A toolchain is shown to read so that
+  nothing a step writes reaches what the owner's own builds run (a crate's
+  source in `~/.cargo/registry`): a build that fetches something new fails
+  there until the setting shows where it goes.
 - **The project's setting** (`kernel::fenced`, the one row of its table
   `command-wall`, model `command-wall` in `typed::models`, given beside
   the board by `setup::fenced::follow_boards`, mirrored in its `commands`

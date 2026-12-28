@@ -213,7 +213,11 @@ impl Agents {
                     work(&mut shown, &folder);
                 } else {
                     work(&mut shown, &project);
-                    // The folders other cards are worked in are theirs.
+                    // The folders other cards are worked in are theirs,
+                    // the first of them too, which may be made as it works.
+                    if !reading && project.join(".git").exists() {
+                        crate::repository::lanes_of(&project);
+                    }
                     shown.read(&project.join(".lanes"));
                 }
                 // What another piece of work on the same item is done

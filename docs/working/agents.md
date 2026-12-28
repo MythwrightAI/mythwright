@@ -775,9 +775,27 @@ A fleet already under one environment cannot name another.
   what git would run or obey stays read-only (`config`, `hooks`,
   `config.worktree`, a worktree's `commondir`, `gitdir` and `.git` file),
   because the daemon's next `git` runs with no wall. New such files go in
-  `as_it_is` or `part_as_it_is`. `std/lane-round` still commits what an agent
-  left uncommitted. A merge an agent's work needs is begun for it outside the wall
-  and ended by that commit (`place.merge` with `bring`, `fleet.md`).
+  `as_it_is` or `part_as_it_is`.
+- That holds for a worktree made while the program runs too. A wall says what
+  is so of a folder as it is planned, so the folder is held and not each file
+  in it: `.git/worktrees` is only read, and each worktree's part that is there
+  is given back on top of it. For a command `.lanes` is held the same way
+  (`repository::show_lanes`), so a lane made later is there to read.
+  - `git worktree add`, `remove` and `prune` are refused behind a wall. The
+    daemon does those (`places`), and the program's brief says so.
+  - What is laid on a folder or a file goes when somebody outside takes that
+    away or puts another in its place. Git takes `.git/worktrees` away with the
+    last worktree, so `.git/worktrees/.kept` stays in it. It is a folder with a
+    `locked` file and no `gitdir`: git does not list it and does not prune it.
+  - `.lanes` is made, with its `.gitignore`, before a wall that would let one be
+    made is planned.
+  - Not held yet: `config`, once a git outside has written it anew. Git puts a
+    new file in its place, and `branch -D` does so each time, so a program that
+    was running can change it from then on. Nor `hooks` and `modules` where the
+    repository has none as the wall is planned, nor `.builds/<env>/.git`.
+- `std/lane-round` still commits what an agent left uncommitted. A merge an
+  agent's work needs is begun for it outside the wall and ended by that commit
+  (`place.merge` with `bring`, `fleet.md`).
 - A wall names each worktree's files when it is planned and is held a moment
   later. One taken away in between makes the holder refuse the start, before it
   lays or runs anything. The start is then made again with a new plan, up to
@@ -792,10 +810,11 @@ A fleet already under one environment cannot name another.
   - A service is planned anew at each start, so its own `restart` serves it. A
     service told `never`, a health check, a terminal and `mw agent try` still
     fail with the holder's line.
-- Never pass over a missing path instead (`--ro-bind-try`). Shutting
-  `config.worktree` would then make `.git/worktrees/<card>` again, with that one
-  empty file in it. For the same reason a worktree already half taken away as the
-  wall is planned is shown whole to be read.
+- Never pass over a missing path instead (`--ro-bind-try`). What was to be held
+  would then not be, and the program would start all the same. Shutting
+  `config.worktree` has the holder make the folder it is in, which it can no
+  longer do in `.git/worktrees`, and it starts nothing. A worktree already half
+  taken away as the wall is planned is shown whole to be read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such

@@ -25,7 +25,9 @@
 //!   read, the toolchains found as the factory started, what the project's
 //!   setting adds (`kernel::fenced`: folders to read and to change), the
 //!   project's folder to change (its repository but what git would run,
-//!   which the daemon and the owner's terminal run with no wall), a home of
+//!   which the daemon and the owner's terminal run with no wall, and the
+//!   cards' worktrees that are there as it starts; one made later it
+//!   reads), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
 //!   device's, as today.
@@ -353,10 +355,7 @@ impl Hosting {
         if base.join(".git").exists() {
             let git = if fenced.hidden.is_empty() { Git::Write } else { Git::Off };
             repository::show(&mut shown, git, base, None);
-            let lanes = std::fs::read_dir(base.join(".lanes")).into_iter().flatten().flatten();
-            for lane in lanes {
-                shown.read(&lane.path().join(".git"));
-            }
+            repository::show_lanes(&mut shown, base);
         }
         for folder in &fenced.hidden {
             shown.hide(folder);

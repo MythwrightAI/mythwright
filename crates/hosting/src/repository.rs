@@ -19,7 +19,9 @@
 //!   the worktree's own state, new objects, and the branch it is on with
 //!   those named beside it; the project's own branch is not its to move.
 //!   In the project itself it is the branches, and nothing else.
-//! - `write`: all of it, but what git would run.
+//! - `write`: all of it, but what git would run. The list of worktrees is
+//!   not its to add to or take from: what git would run in one that is made
+//!   while the program works is held only by all of the list being held.
 //!
 //! An agent that part of its project is kept from (`studio::closed`) has
 //! no repository whatever the word, where the repository holds anything
@@ -109,6 +111,86 @@ fn part_as_it_is(shown: &mut Shown, own: &Path) {
     shown.shut(&own.join("config.worktree"));
 }
 
+/// What is kept in the folder of the worktrees' parts beside them, and is
+/// no worktree's: a name git gives none.
+const KEPT: &str = ".kept";
+
+/// Says in it that it stays: git takes away none that has this file.
+const STAYS: &str = "This is no worktree. It keeps the folder it is in there when the last worktree goes, so that what \
+                     is shown of that folder behind a wall stays shown as it is.\n";
+
+/// Whether `path` is a folder, and not a link to one: whoever may change
+/// what is around a link says where it leads.
+fn is_folder(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|there| there.is_dir())
+}
+
+/// The folder a repository keeps its worktrees' parts in, there whether it
+/// has a worktree or not, and there for good. What a wall says of a folder
+/// goes when the folder does, and git takes this one away with the last
+/// worktree and makes it again with the next: that one would be the
+/// program's to change. Nothing, where it cannot be so.
+fn parts_of(repository: &Path) -> Option<PathBuf> {
+    let parts = repository.join("worktrees");
+    let kept = parts.join(KEPT);
+    let there = || is_folder(&parts) && is_folder(&kept) && kept.join("locked").is_file();
+    // A git that is taking the folder away just now, or what is unfinished
+    // in it, may do so between the two: then they are made again.
+    let make = || a_folder(&parts).and_then(|()| stays(&kept, "locked", STAYS));
+    (0..8).any(|_| there() || (make().is_ok() && there())).then_some(parts)
+}
+
+/// Makes the folder `at`, where it is not there: an error, where something
+/// else is, a link to a folder too.
+fn a_folder(at: &Path) -> std::io::Result<()> {
+    std::fs::create_dir(at).or_else(|err| if is_folder(at) { Ok(()) } else { Err(err) })
+}
+
+/// Makes `folder` with the file `name` in it saying `says`. The daemon
+/// writes it with no wall, so a link somebody left there is not followed.
+fn stays(folder: &Path, name: &str, says: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    a_folder(folder)?;
+    let new = std::fs::OpenOptions::new().write(true).create_new(true).open(folder.join(name));
+    match new {
+        Ok(mut file) => file.write_all(says.as_bytes()),
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
+/// The folder of `project` that its cards' worktrees are in, there whether
+/// a card has one or not, with the list that has git pass over it
+/// (`places` writes the same one): a wall can hold only what is there as
+/// it is planned. Nothing, where there is no such folder of its own.
+pub fn lanes_of(project: &Path) -> Option<PathBuf> {
+    let lanes = project.join(".lanes");
+    // Without its list the folder is held all the same.
+    let _ = stays(&lanes, ".gitignore", "*\n");
+    is_folder(&lanes).then_some(lanes)
+}
+
+/// Shows the lanes of `project`, a repository, to a program that may change
+/// all of the project: each that is there is its to change, but for the
+/// file that says where its repository is. One made later is in the folder
+/// that is only read, that file with it.
+pub(crate) fn show_lanes(shown: &mut Shown, project: &Path) {
+    let held = lanes_of(project);
+    if let Some(lanes) = &held {
+        shown.read(lanes);
+    }
+    for lane in std::fs::read_dir(project.join(".lanes")).into_iter().flatten().flatten() {
+        let lane = lane.path();
+        let says = lane.join(".git");
+        // One with no such file yet is being made: the file, once there,
+        // would be the program's to change.
+        if held.is_some() && is_folder(&lane) && says.exists() {
+            shown.change(&lane);
+        }
+        shown.read(&says);
+    }
+}
+
 /// Shows `project`'s repository to a program that may do `git` with it,
 /// working in the project or in `lane`, a card's worktree of it. Where
 /// there is no repository nothing is shown, and whoever asks says whether
@@ -143,6 +225,10 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
             }
         }
         (Git::Commit, false, None) => {
+            // Where the worktrees' folder cannot be held, all of it is only read.
+            if parts_of(&repository).is_none() {
+                return shown.read(&repository);
+            }
             shown.change(&repository);
             as_it_is(shown, &repository);
             for kept in ["worktrees", "refs/tags", "refs/remotes", "packed-refs", "info"] {
@@ -150,6 +236,7 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
             }
         }
         (Git::Write, _, _) => {
+            let Some(parts) = parts_of(&repository) else { return shown.read(&repository) };
             shown.change(&repository);
             as_it_is(shown, &repository);
             // A sibling build can be removed and replaced between planning
@@ -161,21 +248,27 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
                 .as_deref()
                 .and_then(|root| shown.work().ancestors().find(|dir| dir.parent() == Some(root)));
             if let Some(own) = build.and_then(|dir| own_part(dir, &repository)) {
-                shown.private(&repository.join("worktrees"));
+                shown.private(&parts);
                 shown.change(&own);
                 part_as_it_is(shown, &own);
                 return;
             }
-            let parts = std::fs::read_dir(repository.join("worktrees")).into_iter().flatten().flatten();
-            for part in parts.map(|part| part.path()) {
+            // The folder itself is only read, so that the part of a
+            // worktree made while the program runs is too, and each part
+            // that is there now is given back on top of it.
+            shown.read(&parts);
+            let there = std::fs::read_dir(&parts).into_iter().flatten().flatten().map(|part| part.path());
+            for part in there.filter(|part| is_folder(part) && !part.ends_with(KEPT)) {
                 // One that is half made, or half taken away, is only read,
                 // whole. Nothing else here would refuse the start once it
                 // is gone, and its settings alone, shut, would have the
                 // wall's holder make its folder again, with an empty file
                 // in it and nothing that says whose it is.
-                match part.join("commondir").exists() && part.join("gitdir").exists() {
-                    true => part_as_it_is(shown, &part),
-                    false => shown.read(&part),
+                if part.join("commondir").exists() && part.join("gitdir").exists() {
+                    shown.change(&part);
+                    part_as_it_is(shown, &part);
+                } else {
+                    shown.read(&part);
                 }
             }
         }
