@@ -292,8 +292,9 @@ impl Asks {
     /// kept and told to whoever could make it, the person `to` names
     /// where they could (an account's id, name or email); anything else
     /// is refused as the change would be. `place` is where it was asked
-    /// from (`channel`, `thread`), for telling what came of it.
-    pub async fn ask(
+    /// from (`channel`, `thread`), for telling what came of it. The record
+    /// is whole: [`Asks::ask`] hands it as `by` may read it.
+    pub(crate) async fn asked(
         &self,
         by: &Principal,
         record: &str,
@@ -549,7 +550,9 @@ impl Asks {
     /// them: told twice, a line is told once (`said_by`).
     async fn tell(&self, ask: &Ask) -> Result<()> {
         let says = approvals::told(&ask.asker().name, &ask.record, &ask.collection, &cells_of(&ask.cells));
-        let project = self.project_of(ask).await?;
+        let (project, beside) = self.held_to(ask).await?;
+        let mut parts = vec![json!({ "kind": "change", "project": ask.project, "ask": ask.id })];
+        parts.extend(beside);
         for owner in &ask.named {
             let tell = Tell {
                 owner: owner.clone(),
@@ -560,7 +563,7 @@ impl Asks {
                 why: why_of(ask),
                 says: Some(says.clone()),
                 said_by: Some(ask.id.clone()),
-                parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
+                parts: Some(json!(parts)),
                 agent: None,
                 noticed: None,
                 project: project.clone(),
@@ -632,7 +635,7 @@ impl Asks {
         }
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
-        self.may_make(&collection, &record, &fields, by).await?;
+        self.may_decide(&collection, &record, &fields, by).await?;
         // A change is made as whoever asked, opening what their rows say now (decision 0012): what they no longer open
         // is not made as them.
         let asker =
@@ -841,6 +844,7 @@ impl Asks {
             },
         };
         if !posted {
+            let (project, beside) = self.held_to(ask).await?;
             let tell = Tell {
                 owner: asker.actor(),
                 kind: Kind::Told,
@@ -850,10 +854,10 @@ impl Asks {
                 why: why_of(ask),
                 says: Some(sentence),
                 said_by: Some(format!("{}:{}", ask.id, ask.status)),
-                parts: None,
+                parts: Some(beside).filter(|beside| !beside.is_empty()).map(Value::Array),
                 agent: None,
                 noticed: None,
-                project: self.project_of(ask).await?,
+                project,
             };
             channels.inbox.tell(tell).await?;
         }

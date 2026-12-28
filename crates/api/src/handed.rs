@@ -47,6 +47,12 @@
 //! holds every scope there is and opens everything, elevated now: the
 //! owner, who is told so while they are not.
 //!
+//! And each event a run keeps, what set it off and what it waited for, is
+//! handed out as an event is read out of the journal: one kept by a
+//! program from before that names a project's file, or a channel's
+//! document, is handed without where it is (`runs::handed::retold`,
+//! `studio::attachments::unnamed`), to everybody. The row is not written.
+//!
 //! What is not held here is what any other behaviour does with what it
 //! heard: an instance's state, what it started and with which params,
 //! and what its own events say (an `emit` step, an action's) are its
@@ -61,7 +67,7 @@ use talk::kept::EVERYTHING;
 
 use crate::state::Inner;
 
-use runs::handed::{ONCE_ELEVATED, Places, handed, unread, whole_for};
+use runs::handed::{ONCE_ELEVATED, Places, handed, retold, unread, whole_for};
 
 /// What has been asked of one reader's reading the places runs acted in,
 /// so that a list of runs asks of each place once.
@@ -252,8 +258,12 @@ fn logged(app: &Inner, handed: &mut Value) {
     }
 }
 
-fn hand(app: &Inner, who: &Principal, run: RunInfo, all: bool, once: Option<String>) -> Value {
+fn hand(app: &Inner, who: &Principal, mut run: RunInfo, all: bool, once: Option<String>) -> Value {
     let (whole, finished) = (all && app.told_of(who, &run), run.finished);
+    if whole {
+        // As the event routes read an event out, for every reader: what a program from before kept of it is not told.
+        retold(&mut run, |event| studio::attachments::unnamed(&event.topic, &event.data));
+    }
     let mut handed = handed(run, whole);
     if let Some(once) = once.filter(|_| !whole) {
         handed[ONCE_ELEVATED] = json!(once);

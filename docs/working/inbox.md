@@ -1247,11 +1247,17 @@ Notices and changes one follows usually go to Notifications. A followed page’s
 - A `told` line about an ask keeps its project too (`Tell::project`), and is
   hidden and not told by the same check. Every other `told` line says no
   project: a blueprint, an automation or a conductor tells whom it names on
-  purpose. A line about a page's ask keeps the page's own project. A line from
-  before this was kept is held to the project its first part says, where that
-  part is a `change`, a `go` or a `take`. Three kinds stay listed until they
-  are put away: an answer from before, which has no part; a page's ask from
-  before, which says the factory's own place; and one of a workspace's page.
+  purpose. A line about a page's ask keeps the page's own project, and one about
+  an agent's request the agent's project (`Asks::held_to`).
+- A line says one project. What else its row's place says (a workspace, or the
+  other project an agent was asked in) is kept among its parts, as a part of
+  kind `held`. The line is there only for whoever opens that too
+  (`kernel::parts::opened`), and such a part is never handed out.
+- A line about an ask from before its project was kept is held to the project
+  its first part says, where that part is a `change`, a `go` or a `take`. Four
+  kinds told before stay listed until they are put away: an answer with no
+  part, and an ask of a page, of a workspace's page or of an agent's request
+  that says the factory's own place.
 - Removing access hides the lines from lists, counts, saved items and
   changes. Marking everything read leaves them alone. Restoring access
   brings them back as they were, without changes made while away.

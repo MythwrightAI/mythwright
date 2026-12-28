@@ -259,7 +259,13 @@ async fn message_post(
     // What a file of a project it names is now, as whoever posted it may read it.
     let mut answered = [message];
     served::attachments::seen_all(&app.studio, &who, &mut answered).await;
-    Ok(Json(json!(answered[0])))
+    let [message] = &answered;
+    let mut said = json!(message);
+    // Said to whoever posts and to nobody after: not everybody who reads this opens the file's project.
+    if app.agents.kept_from_some(&message.channel, &message.attachments).await {
+        said["kept_from_some"] = json!(true);
+    }
+    Ok(Json(said))
 }
 
 /// What a channel offers its agents of discussions, as whoever reads it

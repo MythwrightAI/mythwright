@@ -94,6 +94,25 @@ impl Agents {
         }
     }
 
+    /// Only the last attempt's sign-in matters here. A retry may have
+    /// drawn a different one from the pool.
+    pub(crate) fn renewal_error(&self, slot: &Slot, held: Option<&str>, message: &str) -> String {
+        let adapter = &slot.adapter;
+        if let Some(name) = held {
+            return format!(
+                "{message}. The factory's `{adapter}` sign-in `{name}` failed. Run `{} help signin` \
+                 to see how to replace it.",
+                brand::CLI
+            );
+        }
+        let package = self.extension(adapter);
+        let program = package.as_ref().map_or(adapter.as_str(), |package| package.program.as_str());
+        format!(
+            "{message}. The person running the daemon must sign in again for `{adapter}`. \
+             Run `{program}` as that person, sign in, then retry the turn."
+        )
+    }
+
     /// Says on the turn, and on the card its conversation is about, that
     /// it is tried again.
     async fn said_again(&self, turn: &TurnInfo, mut data: Value) {

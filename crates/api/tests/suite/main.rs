@@ -275,6 +275,7 @@ mod held;
 mod heldwork;
 mod helped;
 mod helpers;
+mod hiddenrows;
 mod hiddentests;
 mod histories;
 mod holding;
@@ -386,6 +387,7 @@ mod pooled;
 #[path = "../../../hosting/standin/ports.rs"]
 mod ports;
 mod posted;
+mod postedkept;
 mod posting;
 mod presence;
 mod pressed;

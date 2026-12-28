@@ -103,6 +103,14 @@ impl Collections {
                     field.name, collection.name, refused.message
                 ))
             })?;
+            // A row held to a place they do not open is refused as one that is not there.
+            if named.held_by_place(by) {
+                for id in now.iter().filter(|id| !before.contains(id)) {
+                    if self.row_for(&named, id, by).await?.is_none() {
+                        return Err(self.not_there(collection, field, of, id).await?);
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -152,12 +160,12 @@ impl Collections {
             ))
         };
         by.require("records:read").map_err(|_| refused())?;
-        let (of, _) = self.record(id).await.map_err(|_| refused())?;
+        let (of, page) = self.record(id).await.map_err(|_| refused())?;
         let wiki = kernel::place::is_factory(&of.project) && of.name == kernel::topics::TOPICS;
         if !wiki && of.store != Store::Documents {
             return Err(refused());
         }
-        of.may_read(by).map_err(|_| refused())?;
+        of.may_read_row(id, &page.data, by).map_err(|_| refused())?;
         if of.store == Store::Documents {
             by.require("projects:read").map_err(|_| refused())?;
             let path = crate::documents::path_of(&of, id).ok_or_else(refused)?;

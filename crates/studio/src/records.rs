@@ -736,7 +736,8 @@ impl Records {
     }
 
     /// The rows of a project's table whose relation `field` names the record
-    /// `id`, for whoever may read that table (card 851).
+    /// `id`, for whoever may read that table (card 851), each a row they
+    /// may read.
     pub async fn naming(
         &self,
         project: &str,
@@ -751,6 +752,7 @@ impl Records {
         let collection = self.collections.get(project, table).await?;
         collection.may_read(by)?;
         let mut records = self.collections.naming(&collection, field, id).await?;
+        records.retain(|record| collection.may_read_row(&record.id, &record.data, by).is_ok());
         self.collections.withheld(&collection, &mut records, by).await?;
         Ok(records)
     }

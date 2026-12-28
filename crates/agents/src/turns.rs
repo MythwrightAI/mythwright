@@ -878,9 +878,7 @@ impl Agents {
                 }
                 if retried {
                     if matches!(met.0, extensions::retried::Cause::Renewal) {
-                        failure
-                            .message
-                            .push_str(". A person must sign in again before this agent can continue.");
+                        failure.message = self.renewal_error(&slot, held.as_deref(), &failure.message);
                     }
                     return Err(failure);
                 }

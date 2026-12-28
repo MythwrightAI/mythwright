@@ -1,7 +1,8 @@
 //! What a loaded behaviour's meta must be, read with a sentence for each
 //! way it is wrong, and the words a kind of kept text goes by.
 
-use behaviour::Kind;
+use behaviour::{Kind, Loads, Meta};
+use modules::Loader;
 use serde_json::{Value, json};
 
 #[test]
@@ -178,6 +179,59 @@ fn a_meta_that_is_not_one_is_refused_with_what_is_wrong_in_it() {
     for (said, says) in cases {
         let refused = modules::said::meta(said).unwrap_err();
         assert!(refused.contains(says), "{said}: {refused}");
+    }
+}
+
+#[test]
+fn whatever_ships_in_rust_can_be_loaded_as_a_projects_own_with_all_it_says_of_itself() {
+    // A project's own is begun from what the one that ships says: a field only the program's could say would
+    // leave a project unable to have its own copy.
+    let mut wrong = Vec::new();
+    for one in behaviours::shipped().all() {
+        let meta = one.meta();
+        let named = behaviour::named(&meta.name, &meta.version);
+        match Loader::new().load(Kind::Script, &modules::forked::start(meta, "mw")) {
+            Ok(own) => {
+                let (own, ships) = (told_of(own.meta()), told_of(meta));
+                for (field, says) in ships.as_object().unwrap() {
+                    if own[field] != *says {
+                        wrong.push(format!("{named}: `{field}` is {says}, and its copy's is {}", own[field]));
+                    }
+                }
+            }
+            Err(why) => wrong.push(format!("{named}: {why}")),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What a meta says that a copy of it is to say too: all of it, but for what a text of one's own says for itself,
+/// and `when` of what it hears, which a script cannot say yet.
+fn told_of(meta: &Meta) -> Value {
+    let mut meta = Meta { version: String::new(), cases: Vec::new(), ..meta.clone() };
+    for heard in &mut meta.hears {
+        heard.when = None;
+    }
+    modules::said::meta_json(&meta)
+}
+
+#[test]
+fn whether_it_is_asked_as_it_is_given_its_settings_anew_is_true_or_false_and_nothing_else() {
+    let said = |asked: Value| {
+        modules::said::meta(&json!({ "name": "stage", "carried": true, "asked_as_carried": asked }))
+    };
+    assert!(said(json!(true)).unwrap().asked_as_carried);
+    assert!(!said(json!(false)).unwrap().asked_as_carried);
+    assert!(!modules::said::meta(&json!({ "name": "stage" })).unwrap().asked_as_carried);
+    let why = said(json!("yes")).unwrap_err();
+    assert_eq!(why, "its `asked_as_carried` is \"yes\", where it is `true` or `false`");
+}
+
+#[test]
+fn a_refusal_of_a_field_names_the_fields_there_are() {
+    let why = modules::said::meta(&json!({ "name": "x", "colour": "red" })).unwrap_err();
+    for field in ["name", "process_name", "steps", "carried", "asked_as_carried", "labels"] {
+        assert!(why.contains(field), "`{field}` is not in: {why}");
     }
 }
 

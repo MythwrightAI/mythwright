@@ -23,6 +23,7 @@ mod earlier;
 mod first;
 mod forms;
 mod hidden;
+mod hiddenrows;
 mod hues;
 mod inbox;
 mod inside;

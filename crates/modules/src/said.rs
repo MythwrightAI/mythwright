@@ -47,6 +47,7 @@ const FIELDS: &[&str] = &[
     "takes_more",
     "uses",
     "carried",
+    "asked_as_carried",
     "labels",
     "process_name",
     "steps",
@@ -467,10 +468,10 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         return Err(format!("its meta is {value}, where it is an object that says its name"));
     };
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
+        let (last, all) = FIELDS.split_last().expect("a meta says something");
         return Err(format!(
-            "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, requires, one_at_a_time, stops, held, goes_on, keeps_nothing, env, on_fail, takes_more, uses, description, \
-             carried and labels"
+            "its meta says `{field}`, which a meta does not: it says {} and {last}",
+            all.join(", ")
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -529,6 +530,9 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "uses": attached(value.get("uses"))?,
         "description": sentence("description", value.get("description"))?,
         "carried": flag("carried", value.get("carried"))?,
+        // Whether it is asked, shown what it was, as it is given its settings anew: the stages that ship say so, and
+        // a project's own copy of one is to be asked as they are (card 1857).
+        "asked_as_carried": flag("asked_as_carried", value.get("asked_as_carried"))?,
         // What each of its processes is labelled (`pipeline`), to be found by and listed so (card 858).
         "labels": names("label", value.get("labels"))?,
         // What each of its processes is called where a person sees it (`${params.pipeline}`, card 901).

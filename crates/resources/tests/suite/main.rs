@@ -3,5 +3,6 @@
 
 mod addresses;
 mod hidden;
+mod hiddenrows;
 mod trees;
 mod typed;

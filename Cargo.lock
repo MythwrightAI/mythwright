@@ -212,11 +212,13 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "brand",
+ "journal",
  "kernel",
  "runner",
  "serde_json",
  "studio",
  "talk",
+ "tokio",
  "typed",
  "windowed",
 ]
@@ -322,8 +324,11 @@ version = "0.5.3"
 dependencies = [
  "behaviour",
  "deciding",
+ "journal",
  "kernel",
+ "runner",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -2018,6 +2023,7 @@ name = "modules"
 version = "0.5.3"
 dependencies = [
  "behaviour",
+ "behaviours",
  "design",
  "journal",
  "kernel",
