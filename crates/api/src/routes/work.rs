@@ -3,7 +3,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, ErrorKind};
 use runner::{Apply, ProcessFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -836,10 +836,11 @@ async fn step_log(
     Path((run, step)): Path<(String, String)>,
     Query(query): Query<LogQuery>,
 ) -> ApiResult<Json<Value>> {
-    // Only an unrestricted reader can read a log with no surviving run.
+    // Only an unrestricted reader can read a log with no surviving run. One
+    // whose run is there and cannot be read just now is nobody's to read.
     let of = match app.engine.run_for(&run, &who).await {
         Ok(one) => Some(one),
-        Err(_) if who.opens.every() => None,
+        Err(gone) if gone.kind == ErrorKind::NotFound && who.opens.every() => None,
         Err(err) => return Err(err.into()),
     };
     who.require("blueprints:read")?;
@@ -849,7 +850,7 @@ async fn step_log(
     if let Some(of) = &of
         && !app.tells_of(&who, of).await
     {
-        return Err(Error::not_found(format!("there is no run `{run}`")).into());
+        return Err(app.keeps_logs(&who, of).await.into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));
     let lines = match query.tail {

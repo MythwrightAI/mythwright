@@ -38,6 +38,8 @@ mod meta;
 pub(crate) mod meets;
 // What a run's own decisions do.
 pub(crate) mod steps;
+// What a wait says that could not test what it heard.
+mod untested;
 // What a behaviour waits for.
 mod waits;
 // What a wait hears of the step decided beside it.
@@ -73,6 +75,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     meets::behaviours(shipped);
     steps::behaviours(shipped);
     stopped::behaviours(shipped);
+    untested::behaviours(shipped);
     waits::behaviours(shipped);
     whose::behaviours(shipped);
     turns::behaviours(shipped);

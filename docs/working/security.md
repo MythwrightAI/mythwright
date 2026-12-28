@@ -1590,7 +1590,8 @@ A turn that is not there for somebody is not theirs to stop. `POST /api/turns/{i
   (`App::may_hear`), beside the questions above; anybody else is handed it as
   a run kept from them. One that timed out heard nothing and is kept from
   nobody by it. An event that cannot be read is not taken for nothing heard:
-  its run is kept from everybody.
+  its run is kept from everybody, the owner elevated too (`Places::unread`).
+  Its words are in the steps, and nothing says whose they are.
   - `runs::handed::places` finds what was heard: by the step's action, in
     each output of a `wait` done for a list, and among the decisions done for
     each of a list (`each`), where it goes by what only a wait gives. Another
@@ -1600,6 +1601,31 @@ A turn that is not there for somebody is not theirs to stop. `POST /api/turns/{i
   - What a blueprint hands on by its own words (its outputs, an event, a
     message, a row) is its applier's to have said, and so is what a wait for
     children (`ended`) gives of theirs. `toldwaited.rs` plays it.
+  - A wait whose `where` cannot be tested of what it heard fails, and keeps
+    no event by which its reader could be asked (card 1855). So its error
+    names the event, by topic and number, and quotes neither the expression's
+    own error, which may hold a word of it, nor the `where`.
+- **A run whose steps cannot be read** (card 1855). A packed run whose part
+  of the archive does not read back says neither where it acted nor what it
+  heard. That is never taken for nothing (`Places::why`): it is kept from
+  everybody, its owner too, and its logs with it.
+  - Whoever may read the project's runs still reads why
+    (`archived.unread`), alone and in a list. One such run marks itself
+    alone, and the rest of the list is answered.
+  - What is left of it (what it came to, why it failed, its logs) is shown to
+    a person's session that is elevated now, holds every scope there is and
+    opens everything (`Principal::holds_all`). Every scope, since which
+    private tables it touched cannot be read either. What set it off is
+    still asked.
+  - That is the owner alone. A member may be given `elevated:read`, and opens
+    no more by it. A key, an agent and a read asked inside another
+    (`/together`) are never elevated.
+  - What is left may hold words a step heard from somebody's own inbox, which
+    elevation does not open otherwise. Nothing can tell once the steps cannot
+    be read.
+  - To the owner at rest the run says so in `once_elevated`, and its logs are
+    refused in the elevate kind.
+  - Nothing is deleted: once its part reads again, so does the run, whole.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST
