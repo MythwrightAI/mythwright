@@ -378,7 +378,8 @@ impl Agents {
             }
             data["project"] = json!(item.project);
             data["card"] = json!(id);
-            data["stay"] = json!(stay(&self.inner.studio.collections.history(&id).await?));
+            // The plan keeps the stay it was said in: read before the line of its being given, that is the one before.
+            data["stay"] = json!(stay(&self.inner.studio.record_history(&id).await?));
         }
         write(journal, key, data, None, change, "agent").await
     }

@@ -157,7 +157,12 @@ impl Agents {
         let card = studio.board.get(id).await?;
         studio.collections.record(id).await?.0.may_read(by)?;
         let columns = studio.board.columns(&card.project).await?;
-        let lines = studio.collections.history(id).await?;
+        // Asked as the card comes to Done, and kept: so its last move is waited for. Where the history cannot catch
+        // up, what is written is said, since a card that is done must not have its step fail for this.
+        let lines = match studio.record_history(id).await {
+            Ok(lines) => lines,
+            Err(_) => studio.collections.history(id).await?,
+        };
         let said: Vec<Said> = lines
             .iter()
             .map(|line| Said {

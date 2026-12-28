@@ -56,7 +56,8 @@ impl Agents {
             *roles.entry(role).or_default() += count;
         }
         let fields = tried(&card.card.data(), over).map_err(Error::invalid)?;
-        let lines = studio.collections.history(id).await?;
+        // A move's line is written a moment after the move: unwaited for, the new column came with the old holder.
+        let lines = studio.record_history(id).await?;
         let said: Vec<Said> = lines
             .iter()
             .map(|line| Said {
