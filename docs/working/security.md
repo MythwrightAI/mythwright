@@ -605,7 +605,9 @@ gives nothing in a project not opened.
   - A page: `POST /api/pages` and `POST /api/pages/{id}/place`. The keeper of
     the pages asks it (`Topics::place_said`), so a blueprint's `page.make` is
     held by it too.
-  - A project: `POST /api/projects`, of the `workspace` it says.
+  - A project: `POST /api/projects` and `PUT /api/projects/{id}/workspace`, of
+    the `workspace` each says. Moving one takes `admin`, which is asked first:
+    whoever lacks it is told so, whatever workspace they name.
 - **What it answers.** A project or a workspace is to be opened, and one that
   is hidden is refused as one nobody has, in the words it was asked by. A
   workspace somebody sees only because they open a project of it is not opened

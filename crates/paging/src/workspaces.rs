@@ -9,6 +9,7 @@ use kernel::Error;
 use runner::ProcessFilter;
 use serde_json::{Value, json};
 use studio::Belongs;
+use studio::whereto::{Goes, opened};
 
 use crate::ApiResult;
 use crate::{App, Auth};
@@ -96,15 +97,18 @@ async fn place_project(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    // What it takes, before any workspace is looked for: whoever lacks it learns of none (card 1854).
+    who.require("projects:write")?;
+    who.require("admin")?;
     let Some(asked) = body.get("workspace") else {
         return Err(Error::invalid("`workspace` is needed: the workspace it is to be in").into());
     };
-    // Into one whoever asks may see (decision 0012, D8).
-    if let Some(into) = asked.as_str() {
-        let workspaces = &app.studio.workspaces;
-        workspaces.shown_to(workspaces.get(into).await?, &who).await?;
-    }
-    let workspace = app.studio.workspaces.place_project(&id, asked.as_str(), &who).await?;
+    // Into one whoever asks opens, and not only one they are shown (decision 0012, D8).
+    let into = match asked.as_str() {
+        Some(into) => opened(&app.studio, Goes::Project, Belongs::Workspace(into), &who).await?,
+        None => None,
+    };
+    let workspace = app.studio.workspaces.place_project(&id, into.as_deref(), &who).await?;
     Ok(Json(json!({ "project": id, "workspace": workspace.id })))
 }
 

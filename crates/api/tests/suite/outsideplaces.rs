@@ -2,7 +2,7 @@
 //! that it exists (card 1847; decision 0012, D1 and D8). Four routes name where a channel goes in their body, where the
 //! layer that holds a project in a path does not look: making a channel, saying what one belongs to, opening a
 //! conversation as a channel, and opening a channel to make an extension in. The same of a page, made or moved, and of
-//! a project made (card 1854).
+//! a project, made or moved (card 1854).
 //!
 //! Grace opens the project `yard` and is one of the people of `front`, the workspace it is in. `shop`, in the workspace
 //! `Back Office` (`back-office`), she does not open. Mira opens `yard` and no workspace: she is shown that `front` is
@@ -363,6 +363,71 @@ async fn a_project_is_made_only_in_a_workspace_whoever_asks_opens_and_one_refuse
         let body = json!({ "name": name, "workspace": said, "set_up": false });
         let made = does(&rig, token, Method::POST, door, body).await;
         assert_eq!(made["workspace"], into, "{made}");
+    }
+}
+
+/// `who` holds `admin` from here on, given by the owner, and opens no more than they did.
+async fn manages(rig: &Rig, who: &Person) {
+    let given = format!("/api/accounts/{}/given/admin", who.actor.trim_start_matches("user:"));
+    does(rig, &rig.token, Method::PUT, &given, json!({})).await;
+    let (status, said) = rig.call(Method::GET, "/api/projects/shop", Some(&who.token), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+}
+
+#[tokio::test]
+async fn whoever_does_not_manage_the_factory_moves_no_project_and_is_told_so_whatever_workspace_they_name() {
+    let rig = Rig::new().await;
+    let grace = outside_the_shop(&rig).await;
+    let was = all(&rig).await;
+    let mut answers = Vec::new();
+    // One she opens, one hidden from her and one nobody has, by id and by name.
+    for workspace in ["front", "Front", "back-office", "Back Office", "attic", "The Attic"] {
+        let body = Some(json!({ "workspace": workspace }));
+        let path = "/api/projects/yard/workspace";
+        let (status, refused) = rig.call(Method::PUT, path, Some(&grace.token), body).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{workspace}: {refused}");
+        assert!(refused["error"]["message"].as_str().unwrap().contains("admin"), "{workspace}: {refused}");
+        answers.push(refused);
+    }
+    assert!(answers.iter().all(|answer| *answer == answers[0]), "{answers:?}");
+    assert_eq!(all(&rig).await, was, "nothing is moved");
+}
+
+#[tokio::test]
+async fn whoever_manages_the_factory_moves_a_project_only_into_a_workspace_they_open() {
+    let rig = Rig::new().await;
+    let grace = outside_the_shop(&rig).await;
+    let mira = let_into_the_yard_alone(&rig).await;
+    // One more project both open, in the usual workspace: Mira is shown `front` for the yard, and moves this one.
+    rig.send("/api/projects", json!({ "name": "Mill", "set_up": false })).await;
+    let named = format!("/api/projects/mill/members/{}", mira.actor);
+    does(&rig, &rig.token, Method::PUT, &named, json!({})).await;
+    let moves = "/api/projects/mill/workspace";
+    manages(&rig, &grace).await;
+    manages(&rig, &mira).await;
+    let was = all(&rig).await;
+
+    // Only shown to Mira, who opens a project of it: refused plainly.
+    for said in ["front", "Front"] {
+        let body = Some(json!({ "workspace": said }));
+        let (status, refused) = rig.call(Method::PUT, moves, Some(&mira.token), body).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{said}: {refused}");
+        let words = refused["error"]["message"].as_str().unwrap();
+        assert!(words.contains("say a `workspace` you are one of the people of"), "{said}: {words}");
+    }
+    // Hidden from whoever asks: not there, in the words it was asked by.
+    for (kind, places) in HIDDEN.into_iter().filter(|(kind, _)| *kind == "workspace") {
+        for who in [&grace, &mira] {
+            answered_alike(&rig, &who.token, (Method::PUT, moves), &json!({}), kind, places).await;
+        }
+    }
+    assert_eq!(all(&rig).await, was, "nothing is moved");
+
+    // Grace is one of the people of `front`, and the owner opens everything.
+    for (token, said, into) in [(&grace.token, "Front", "front"), (&rig.token, "Back Office", "back-office")]
+    {
+        let moved = does(&rig, token, Method::PUT, moves, json!({ "workspace": said })).await;
+        assert_eq!(moved["workspace"], into, "{moved}");
     }
 }
 
