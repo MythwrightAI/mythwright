@@ -314,6 +314,9 @@ pub(crate) async fn ask(
         Some(channel) => Some(agents.inner.studio.channels.writable(channel, cx.principal()).await?),
         None => None,
     };
+    // Kept by its id, whatever the step called it: once it has gone, another may be made under its name, and that one's
+    // readers are not who this was asked before, nor is its answer theirs.
+    let channel = into.as_ref().map(|(_, found)| found.id.clone());
     let (name, slot_up) = (slot.name.clone(), slot.active && !slot.leaving);
     let request = TurnRequest {
         slot: slot.name.clone(),
@@ -393,7 +396,7 @@ pub(crate) async fn ask(
     // One outside is told in its box, once whichever asking it is (`crate::seated`).
     if outside {
         let card = args.get("about").and_then(|about| about.get("card")).and_then(Value::as_str);
-        let place = card.map(str::to_string).or_else(|| text(args, "channel")).unwrap_or_default();
+        let place = card.map(str::to_string).or_else(|| into.map(|(_, found)| found.id)).unwrap_or_default();
         let work = text(args, "work");
         let told = crate::seated::Told {
             place,

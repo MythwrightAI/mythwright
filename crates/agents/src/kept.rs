@@ -158,6 +158,13 @@ impl Shown {
 /// The leave somebody has for each channel asked about so far: none, where they do not read it.
 pub(crate) type Leave = HashMap<String, Option<studio::Reader>>;
 
+/// Whether `leave` holds leave for the channel whose id is `channel`, which is what a turn may be there by. A turn from
+/// before a step's kept the id may keep the channel's name, and a name is whatever channel has it now: that opens
+/// nothing.
+fn reads_by_id(leave: &Leave, channel: &str) -> bool {
+    leave.get(channel).and_then(Option::as_ref).is_some_and(|reader| reader.channel() == Some(channel))
+}
+
 /// Whether a turn is there for somebody who opens `opens` and reads the channels `reads` says:
 ///
 /// - a project's, where they open that project now;
@@ -205,7 +212,7 @@ impl Agents {
             self.ask_leave(channel, by, leave).await;
         }
         let agent = Shown::of(agent.filter(|agent| turn.nth > agent.since), by);
-        opened(whose, agent, &by.opens, |channel| leave.get(channel).is_some_and(Option::is_some))
+        opened(whose, agent, &by.opens, |channel| reads_by_id(leave, channel))
     }
 
     /// Why `slot`'s program works with no wall, where it does: its own
@@ -632,8 +639,8 @@ impl Agents {
                 self.ask_leave(&channel, by, &mut leave).await;
             }
         }
-        let read = leave.iter().filter(|(_, reader)| reader.is_some());
-        let read: HashSet<String> = read.map(|(channel, _)| channel.clone()).collect();
+        let read = leave.keys().filter(|channel| reads_by_id(&leave, channel));
+        let read: HashSet<String> = read.cloned().collect();
         let opens = by.opens.clone();
         let is = move |whose: Asked<'_>| opened(whose, standing, &opens, |channel| read.contains(channel));
         let turns = self.turns_where(slot, limit, since, is).await?;

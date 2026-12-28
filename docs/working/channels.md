@@ -243,7 +243,7 @@ Moving to another project or to none ends the local key permanently. An invitati
   which reads the row first (`archived::refused` says how to restore). The bot
   is checked before joining by posting (`post_speaker`). Decisions made
   without the database (`enqueue_chosen`, `dispatch`) use
-  `Channels::is_archived`, kept in memory by id and name.
+  `Channels::archived_name`, kept in memory by id and name.
 - Nothing in one waits unread: its inbox lines open it but are not counted or
   raised (`unread_of`, `tell_in`; client `count`, `channelsWait`).
 - Archiving changes no access. Whoever may write may archive; refused while

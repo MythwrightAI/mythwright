@@ -1067,7 +1067,7 @@ A route that changes, stops or tries an agent asks for the right first (`agents:
 
 Each of an agent's turns is shown only to whoever opens the project it was asked for, also once the agent was moved or taken away, and to anybody else it is not there (`agents::kept::opened`). Its list of turns, what it has in hand, what it is at (`working`) and stopping a turn all ask that. An agent not shown to whoever asks is to its list of turns as a name nobody has.
 
-A turn of no project goes by the channel it was asked in: it is there for whoever reads that channel, and once the channel is gone, for whoever opens every project. One asked in no channel goes by its agent, and once that is gone it takes opening every project. One of a channel kept to its members also goes by its agent, and is without its words to somebody who does not read the channel.
+A turn of no project goes by the channel it was asked in: it is there for whoever reads that channel, and once the channel is gone, for whoever opens every project. That is asked by the channel's id, which a turn keeps: an older turn that keeps a name is there only for whoever opens every project, since another channel may have the name by now. One asked in no channel goes by its agent, and once that is gone it takes opening every project. One of a channel kept to its members also goes by its agent, and is without its words to somebody who does not read the channel.
 
 A turn that is not there for somebody is not theirs to stop. `POST /api/turns/{id}/stop` answers "there is no turn", as for an id nobody has, before it says anything of rights or of the turn having ended.
 

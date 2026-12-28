@@ -5,12 +5,14 @@
 
 use std::collections::BTreeSet;
 
-use agents::{Invite, SlotSpec, TurnRequest};
+use agents::{Invite, SlotSpec, TurnInfo, TurnRequest};
 use kernel::{Error, ErrorKind, Opens, Principal};
+use runner::Apply;
 use serde_json::json;
 
 use crate::kept::said;
 use crate::placed::{asked, ended, project, roamer};
+use crate::plan::{plan, tolerated};
 use crate::{Rig, ada};
 
 /// Somebody who holds what a person is given and opens `projects` alone.
@@ -324,6 +326,119 @@ async fn what_an_agent_of_no_project_was_asked_in_a_workspaces_channel_is_there_
     rig.studio.channels.remove(&lounge, &ada()).await.unwrap();
     assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, Vec::<String>::new());
     assert_eq!(shown(&rig, "roamer", &ada()).await, all);
+}
+
+/// Takes `lounge` away and makes another channel of its name in the workspace `den`: the new one's id.
+async fn remade(rig: &Rig, lounge: &str) -> String {
+    rig.studio.channels.remove(lounge, &ada()).await.unwrap();
+    rig.studio.workspaces.create("Den", &ada()).await.unwrap();
+    let made = rig.studio.channels.create("lounge", None, "", &ada()).await.unwrap().id;
+    assert_ne!(made, lounge);
+    rig.studio.workspaces.place_channel(&made, studio::Belongs::Workspace("den"), &ada()).await.unwrap();
+    made
+}
+
+/// The turn a step of no project is given that asks `prompt` of `roamer` and names `lounge` by its name.
+async fn asked_by_name(rig: &Rig, step: &str, prompt: &str) -> TurnInfo {
+    let task = json!({ "slot": "roamer", "channel": "lounge", "prompt": prompt });
+    let asks = plan(step, &[], vec![tolerated("ask", "agent.task", task)], json!({}));
+    let name = asks.named();
+    rig.planned.add(asks);
+    let mut queued = rig.from_now("agent.turn.queued");
+    rig.engine.apply(Apply::new(name, ada())).await.unwrap();
+    crate::soon("the step to ask", queued.next()).await.unwrap();
+    let turns = rig.agents.turns("roamer", 10).await.unwrap();
+    turns.into_iter().find(|turn| turn.prompt.contains(prompt)).unwrap()
+}
+
+/// That `at`, which `roamer` has in hand, and `waits`, asked in a `lounge` that has gone, are not there for who opens
+/// the workspace of another channel of the name, and are for whoever opens every project.
+async fn not_there_by_name(rig: &Rig, at: &str, waits: &str) {
+    let workspaces = BTreeSet::from(["den".to_string()]);
+    let den = Principal { opens: Opens::Only { projects: BTreeSet::new(), workspaces }, ..in_the_lab() };
+    assert!(rig.studio.channels.may_read("lounge", &den).await.is_ok(), "they read the new one");
+    let itself = rig.agents.slot("roamer").await.unwrap().principal();
+    let list = json!({ "action": "set", "lines": ["Count the quince"] });
+    rig.agents.say_working(&itself, list).await.unwrap();
+    assert_eq!(shown(rig, "roamer", &den).await, Vec::<String>::new());
+    assert_eq!(hand(rig, "roamer", &den).await, (None, Vec::new()));
+    assert_eq!(lists(rig, "roamer", &den).await, 0);
+    let nobodys = refused(rig, "turn_none", &den, true).await;
+    for id in [at, waits] {
+        assert_eq!(refused(rig, id, &den, true).await, nobodys);
+    }
+    assert_eq!(shown(rig, "roamer", &ada()).await, [waits, at]);
+    assert_eq!(hand(rig, "roamer", &ada()).await, (Some(at.to_string()), vec![waits.to_string()]));
+    assert_eq!(lists(rig, "roamer", &ada()).await, 1);
+}
+
+#[tokio::test]
+async fn a_turn_a_step_asked_in_a_channel_by_its_name_is_that_channels_and_never_a_later_one_of_the_names() {
+    let rig = both().await;
+    let lounge = lounge(&rig).await;
+    let at = asked_by_name(&rig, "first", "Count. [gate:held]").await;
+    rig.fake.saw(1).await;
+    let waits = asked_by_name(&rig, "second", "And the medlar.").await;
+    for turn in [&at, &waits] {
+        assert_eq!(turn.channel.as_deref(), Some(lounge.as_str()), "kept by its id");
+    }
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, [waits.id.clone(), at.id.clone()]);
+    let other = remade(&rig, &lounge).await;
+    not_there_by_name(&rig, &at.id, &waits.id).await;
+    // Nor is what either answers said in the later one.
+    rig.fake.open("held");
+    for turn in [&at, &waits] {
+        assert_eq!(ended(&rig, &turn.id).await.status, "done");
+    }
+    assert_eq!(rig.studio.channels.messages(&crate::own(), &other, None, 10).await.unwrap(), []);
+}
+
+#[tokio::test]
+async fn a_turn_from_before_that_keeps_its_channels_name_is_there_by_that_name_for_nobody() {
+    let rig = both().await;
+    let first = lounge(&rig).await;
+    // As a step's was kept: by the word the step said.
+    let at = rig.agents.enqueue(asked_in("lounge", "Count. [gate:held]")).await.unwrap();
+    rig.fake.saw(1).await;
+    let waits = rig.agents.enqueue(asked_in("lounge", "And the medlar.")).await.unwrap();
+    // Not even while the channel it was is there still, for nothing says that it is that one.
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, Vec::<String>::new());
+    remade(&rig, &first).await;
+    not_there_by_name(&rig, &at, &waits).await;
+    rig.fake.open("held");
+    ended(&rig, &waits).await;
+}
+
+#[tokio::test]
+async fn a_turn_from_before_that_keeps_its_channels_name_is_given_the_id_as_the_channel_is_renamed() {
+    let rig = both().await;
+    let lounge = lounge(&rig).await;
+    let id = rig.agents.enqueue(asked_in("lounge", "count the quince")).await.unwrap();
+    ended(&rig, &id).await;
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, Vec::<String>::new());
+    rig.agents.rename_channel(&lounge, "parlour", &ada()).await.unwrap();
+    assert_eq!(rig.agents.turn(&id).await.unwrap().channel, Some(lounge));
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, [id]);
+}
+
+#[tokio::test]
+async fn a_projects_turn_from_before_that_keeps_its_channels_name_shows_what_its_message_said_as_before() {
+    let rig = both().await;
+    helper(&rig, "shop").await;
+    rig.studio.channels.create("shop", Some("shop"), "", &ada()).await.unwrap();
+    let message = rig.studio.channels.post("shop", &ada(), "how much quince?", None).await.unwrap();
+    let from_before = TurnRequest {
+        channel: Some("shop".into()),
+        reply_to: Some(message.id),
+        ..asked("helper", None, "count the quince")
+    };
+    let id = rig.agents.enqueue(from_before).await.unwrap();
+    ended(&rig, &id).await;
+    for by in [opening(&["shop"]), ada()] {
+        let turns = rig.agents.turns_for("helper", 50, &by).await.unwrap();
+        assert_eq!(turns[0].channel.as_deref(), Some("shop"));
+        assert_eq!(turns[0].asked.as_deref(), Some("how much quince?"));
+    }
 }
 
 #[tokio::test]

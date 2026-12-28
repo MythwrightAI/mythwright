@@ -147,15 +147,12 @@ impl Agents {
         }
         // No turn is queued that would answer in an archived channel: nothing is said there. Asked of memory, and of
         // nothing where no channel is archived.
-        if let Some(channel) =
-            request.channel.as_deref().filter(|named| self.inner.studio.channels.is_archived(named))
-        {
+        let archived = |named: &str| self.inner.studio.channels.archived_name(named);
+        if let Some(channel) = request.channel.as_deref().and_then(archived) {
             return Err(Error::conflict(format!(
-                "#{} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
-                 gives it back first (`{} channel unarchive {}`)",
-                channel.trim_start_matches('#'),
-                brand::CLI,
-                channel.trim_start_matches('#')
+                "#{channel} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
+                 gives it back first (`{} channel unarchive {channel}`)",
+                brand::CLI
             )));
         }
         // A turn of a channel kept to its members is its members' agent's to take, behind a wall: asked of nothing
