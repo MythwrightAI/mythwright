@@ -22,6 +22,10 @@ const KEEP_LINES: usize = 40;
 pub(crate) const CLI_ARG: &str =
     "arguments for this program's own command line, run without a shell: what `$FACTORY_CLI` is to a script";
 
+/// What `cwd` means, said the same of a step and of a service.
+pub(crate) const CWD_ARG: &str = "directory to run in, relative to the project: one in the project's folder, or one \
+                                  that the project's setting `command-wall` shows its commands";
+
 pub(crate) struct Shell {
     spec: ActionSpec,
     hosting: Hosting,
@@ -37,7 +41,7 @@ impl Shell {
             .arg("run", T::String, crate::script::RUN_ARG)
             .arg("cmd", T::List, "a program and its arguments, run without a shell")
             .arg("cli", T::List, CLI_ARG)
-            .arg("cwd", T::String, "directory to run in, relative to the project")
+            .arg("cwd", T::String, CWD_ARG)
             .arg("env", T::Object, "extra environment variables")
             .arg("clear_env", T::Bool, "start from an almost empty environment")
             .arg("output_bytes", T::Int, "bytes to keep per command output file (default 16 MiB), oldest lines left out first")
@@ -175,9 +179,7 @@ pub(crate) fn launch_from(
         }
         _ => return Err(ActionError::new("give one of `run`, `cmd` and `cli`, not more")),
     };
-    // A walled step of no project works in its home: the daemon's own
-    // folder is nobody's to be shown.
-    let base = crate::fenced::working(fenced, cx.workdir(), cx.project());
+    let base = crate::fenced::working(fenced, cx.workdir(), cx);
     let cwd = match args.get("cwd").and_then(Value::as_str) {
         Some(relative) => base.join(relative),
         None => base.clone(),

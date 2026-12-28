@@ -270,6 +270,14 @@ file ({cli} help settings):
   changes = [\"~/.cargo/registry\"]     shown to change
   wall = \"off\"                        the owner's own run with no wall
 
+A command works in its project's folder. A step or a service that says
+another (`cwd`) works in one inside the project, or in one that this setting
+names: under `changes` to change it, under `reads` only to read it. Anywhere
+else, by a link or `..` too, it is not started, and says which folder that
+was. Add the folder to the setting to have it work there; one in the data
+folder, where the projects the factory made are kept, cannot be added. A
+step of no project works in a home of its own.
+
 A folder is written from the top or from `~`. Showing more, or no wall,
 takes `shell`; `wall = \"off\"` counts only where the owner said it, and
 then only for the owner's own commands, each of whose logs says it ran

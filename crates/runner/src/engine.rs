@@ -424,11 +424,15 @@ impl Engine {
     /// The directory work for `project` happens in: the project's own, or
     /// the conductor's current directory when there is no project.
     pub fn workdir(&self, project: Option<&str>) -> std::path::PathBuf {
-        let workdirs = self.inner.workdirs.lock().expect("engine lock").clone();
-        workdirs
-            .and_then(|resolve| resolve(project))
+        self.workdir_of(project)
             .or_else(|| std::env::current_dir().ok())
             .unwrap_or_else(|| std::path::PathBuf::from("."))
+    }
+
+    /// The project's own alone: nothing where this device has no such project.
+    pub fn workdir_of(&self, project: Option<&str>) -> Option<std::path::PathBuf> {
+        let workdirs = self.inner.workdirs.lock().expect("engine lock").clone();
+        workdirs.and_then(|resolve| resolve(project))
     }
 
     /// Runs one action here for a step on another device, and returns how
