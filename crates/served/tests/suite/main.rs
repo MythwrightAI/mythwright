@@ -9,6 +9,9 @@ use kernel::{ManualClock, Principal};
 use serde_json::json;
 use studio::{Store, Studio, collections::Spec};
 
+mod sitetitles;
+mod unopened;
+
 #[tokio::test]
 async fn declarations_walk_only_the_project_whose_libraries_changed() {
     let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();

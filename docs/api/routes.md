@@ -601,10 +601,10 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | Route | Scope | What it does |
 |---|---|---|
 | `GET /api/code` | signed in | Whether running blocks is on: while it is off, `off` with the sentence that says how it is turned on; while on, the `package`, each runner (`languages`, `tool`, `ready`, `why`, `gpu`), the `limits`, the `wall`, the `gpu`'s name, and what the asker `allowed` once. |
-| `GET /api/code/runs` | reading the page | The last run of each block of `?page=` (`topic:<id>`, `file:<project>:<path>`), as its project keeps them for the asker. |
-| `POST /api/code/run` | `extensions:<package>`, and reading the page | Runs a block behind the wall: `page`, `block`, `code` and `language` where it is written now, `tests` (the hidden tests its fence names where it is written now), `allow`, `seconds`. Its `run`, or what is to be asked first (`asks`, `said`); a run with hidden tests says how they went (`outcome.tests`: `passed`, `total`, `failed`). |
-| `GET /api/code/tests` | changing the page | The hidden tests of `?page=`'s blocks, each by its name, with who kept them and when. |
-| `PUT /api/code/tests` | changing the page | Keeps a block's hidden tests beside its page: `page`, `name` (as its fence says `tests=<name>`), `tests`; empty `tests` takes them away. Says `code.tests`, with nothing of what they are. |
+| `GET /api/code/runs` | reading the page, and opening its project | The last run of each block of `?page=` (`topic:<id>`, `file:<project>:<path>`), as its project keeps them for the asker. Here and in the three below, a document of a project one does not open is answered as one of a project that is not there. |
+| `POST /api/code/run` | `extensions:<package>`, reading the page, and opening its project | Runs a block behind the wall: `page`, `block`, `code` and `language` where it is written now, `tests` (the hidden tests its fence names where it is written now), `allow`, `seconds`. Its `run`, or what is to be asked first (`asks`, `said`); a run with hidden tests says how they went (`outcome.tests`: `passed`, `total`, `failed`). |
+| `GET /api/code/tests` | changing the page, and opening its project | The hidden tests of `?page=`'s blocks, each by its name, with who kept them and when. |
+| `PUT /api/code/tests` | changing the page, and opening its project | Keeps a block's hidden tests beside its page: `page`, `name` (as its fence says `tests=<name>`), `tests`; empty `tests` takes them away. Says `code.tests`, with nothing of what they are. |
 | `GET /api/code/projects/{project}` | `projects:read` | Whether the project keeps runs for `all` who read it or for who ran each (`own`). |
 | `PUT /api/code/projects/{project}` | `projects:write` | Sets that: `shown`. |
 
@@ -885,13 +885,13 @@ These are pages a browser opens by their address, not for a service.
 | `GET /library/{project}/{name}` | none: it only sends on | Sends the browser on to the library's address with `/` at its end. |
 | `GET /library/{project}/{name}/` | `records:read`, the table's own | A library's front page. |
 | `GET /library/{project}/{name}/{*path}` | `records:read`, the table's own | A page of a library, or a file beside its pages. |
-| `POST /api/mockups/way` | `records:read`, the table's own | Opens a way in to a mockup for a while: `id`; its `path`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`). |
-| `GET /mockups/{id}` | `records:read`, the table's own | Opens a way in and sends the browser there. |
+| `POST /api/mockups/way` | `records:read`, opening the project, the table's own | Opens a way in to a mockup for a while (one that whoever asks may not read is answered as one that is not there): `id`; its `path`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`). |
+| `GET /mockups/{id}` | `records:read`, opening the project, the table's own | Opens a way in and sends the browser there. |
 | `GET /mockups/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /mockups/in/{name}/` | none: the way in, for as long as it lasts | A mockup's page, in a sandbox. |
 | `GET /mockups/in/{name}/{*path}` | none: the way in | A file of the mockup's folder, in a sandbox. |
-| `POST /api/livepages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, its `address`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`), by which a page shown longer asks for a new one. |
-| `GET /pages/{project}/{*path}` | `projects:read`, and what a table keeps private | A page's own address: opens a way in and sends the browser to the page under it. |
+| `POST /api/livepages/way` | `projects:read`, opening the project, and what a table keeps private | Opens a way in to a project's pages for a while (a project that whoever asks does not open is answered as one that is not there): `project`, `path` (an `.html` file); the page's `path` under it, its `address`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`), by which a page shown longer asks for a new one. |
+| `GET /pages/{project}/{*path}` | `projects:read`, opening the project, and what a table keeps private | A page's own address: opens a way in and sends the browser to the page under it. |
 | `GET /pages/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |
 | `GET /pages/in/{name}/{*path}` | none: the way in | A file of the project, held to what its reader may read and what the project lists, in a sandbox. |
@@ -904,9 +904,9 @@ These are pages a browser opens by their address, not for a service.
 | `POST /api/projects/{id}/design/versions` | `projects:write` | Names the design as it is a version (`name`), every file of it kept whole; refused where one is called that already. |
 | `GET /api/projects/{id}/design/versions/{name}` | `projects:read`, and what a table keeps private | A version, every file of it whole (`files`, by path). |
 | `POST /api/projects/{id}/design/versions/{name}/restore` | `projects:write` | Puts the design back as the version has it: what it is now named a version first (`before`), the files written back and checked as any write is, those it had not put in the Trash (`removed`), and what it comes to named a version (`version`). |
-| `POST /api/sites/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's site drawn live for a while: `project`; its `path`, and its `address`. Its forms are kept as records of their tables, as whoever opened it. |
-| `GET /sites/{project}` | `projects:read`, and what a table keeps private | A site's own address: opens a way in to it and sends the browser there. |
+| `POST /api/sites/way` | `projects:read`, opening the project, and what a table keeps private | Opens a way in to a project's site drawn live for a while (a project that whoever asks does not open is answered as one that is not there): `project`; its `path`, and its `address`. Its forms are kept as records of their tables, as whoever opened it. |
+| `GET /sites/{project}` | `projects:read`, opening the project, and what a table keeps private | A site's own address: opens a way in to it and sends the browser there. |
 | `GET /sites/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /sites/in/{name}/` | none: the way in, for as long as it lasts | The site's page at `/`, drawn from the design as it is now and the records its reader may read, in a sandbox whose forms may post to the way in alone. |
-| `GET /sites/in/{name}/{*path}` | none: the way in | The site's page at that route (a route asked without its `/` sent on to it), `site.css`, or a picture under `assets/`, drawn as `/` is. |
+| `GET /sites/in/{name}/{*path}` | none: the way in | The site's page at that route (a route asked without its `/` sent on to it), `site.css`, or a picture under `assets/`, drawn as `/` is; or a file run in a frame or drawn as a model (`_frames/<project>/…`, `assets/_files/<project>/…`), of a project its reader opens. |
 | `POST /sites/in/{name}/{*path}` | none: the way in, as its reader | A form sent (`_forms/<screen>/<form>?back=<route>`): held to its fields and kept as a new record of its table, then back to its page; refused, a page saying why in its sentences. |

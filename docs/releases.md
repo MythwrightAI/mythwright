@@ -12,6 +12,12 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- **Security.** A live page, a project's site and the code of a project's
+  document are handed only to those who open the project. Anybody else, an
+  agent of another project among them, is answered as for a project that is
+  not there. Up to now, whoever could read the files of one project could
+  read those of another this way. A site, live or published, also no longer
+  shows the title of a page that whoever draws or publishes it does not open.
 - A card's path says why the card waits as a field, `waits`: work stopped,
   other cards, an empty role, its turn or a person, with who, which and
   since when. A stopped project is no longer said to lack a worker
