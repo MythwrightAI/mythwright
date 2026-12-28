@@ -11,7 +11,7 @@ impl Engine {
     /// Where the steps of each of `runs` acted, by run: of those handed with their steps, from them; of a packed run,
     /// from it read whole; of the rest, from what the conductor that keeps each instance has written of them (one
     /// read an instance) and holds not yet written. A packed run that cannot be read, or has gone since it was
-    /// listed, is `unread` and says why, and the others are answered as they are.
+    /// listed, says why (`Places::why`), and the others are answered as they are.
     pub async fn places(&self, runs: &[RunInfo]) -> kernel::Result<HashMap<String, Places>> {
         let mut found = HashMap::new();
         let mut asked: BTreeMap<&str, Vec<&RunInfo>> = BTreeMap::new();
@@ -22,7 +22,7 @@ impl Engine {
             } else if run.archived.is_some() {
                 let acted = match self.run(&run.id).await {
                     Ok(whole) => places(&whole),
-                    Err(err) => Places { unread: true, why: Some(err.message), ..Places::default() },
+                    Err(err) => Places { why: Some(err.message), ..Places::default() },
                 };
                 found.insert(run.id.clone(), acted);
             } else {

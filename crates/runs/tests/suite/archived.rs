@@ -192,11 +192,12 @@ async fn a_run_whose_part_cannot_be_read_is_not_taken_for_one_that_acted_nowhere
         let reason = run.archived.as_ref().unwrap().unread.clone();
         assert!(reason.is_some() && run.steps.is_empty(), "{what}: {run:?}");
         let places = runs::handed::places(&run);
-        assert!(places.unread, "{what}: {places:?}");
         assert_eq!(places.why, reason, "{what}: it says why, as the run does");
+        assert!(!places.unread, "{what}: which is an event that cannot be read, and no other: {places:?}");
         assert!(places.channels.is_empty() && places.tables.is_empty() && places.heard.is_empty());
     }
     std::fs::write(&file, &bytes).unwrap();
     let run = store.run(&ids[RUNS - 1]).await.unwrap().unwrap();
-    assert_eq!((run.steps.len(), runs::handed::places(&run).unread), (2, false), "{run:?}");
+    let places = runs::handed::places(&run);
+    assert_eq!((run.steps.len(), places.unread, places.why), (2, false, None), "{run:?}");
 }

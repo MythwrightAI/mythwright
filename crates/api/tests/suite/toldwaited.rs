@@ -11,7 +11,8 @@
 //!
 //! And the two ways past that (card 1855): a wait that could not test what
 //! it heard, whose error says no word of it; and a run whose part of the
-//! archive cannot be read, kept from everybody but the owner, elevated.
+//! archive cannot be read, kept from everybody but the owner, elevated. A
+//! run that reads, of a step that heard what does not, is kept from them too.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -324,6 +325,69 @@ async fn a_run_whose_part_cannot_be_read_is_kept_from_everybody_but_the_owner_el
     let one = Heard { what: "the mended run", word: Some("greengage"), run, instance, whole_to };
     for (name, token) in [("Ada", &ada), ("Grace", &grace.token)] {
         read(&rig, token, &one, true, name).await;
+    }
+}
+
+/// Makes the event that the step `answer` of `run` heard one that cannot be read as an event, its words as they were.
+async fn torn(rig: &Rig, run: &str) {
+    let mut rows = 0;
+    for journal in rig.node().app.journal.every() {
+        let run = run.to_string();
+        let tear = "UPDATE steps SET output = json_remove(output, '$.event.seq')
+                    WHERE run = ?1 AND step = 'answer' AND json_extract(output, '$.event.seq') IS NOT NULL";
+        rows += journal.db().call(move |connection| connection.execute(tear, [run])).await.unwrap();
+    }
+    assert_eq!(rows, 1, "the step's row is written, with the event it heard");
+}
+
+#[tokio::test]
+async fn a_run_of_a_step_that_heard_what_cannot_be_read_is_kept_from_everybody_the_owner_elevated_too() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/blueprints", json!({ "source": HEARS, "file": "hears.js" })).await;
+    let grace = person(&rig, "Grace").await;
+    let yard = rig.send("/api/channels", json!({ "name": "yard", "project": "shop" })).await;
+    let yard = yard["id"].as_str().unwrap().to_string();
+    let hears = json!({ "topic": "channel.message", "where": format!("event.data.channel == '{yard}'") });
+    let (instance, run) = waits(&rig, "torn", hears).await;
+    say(&rig, &rig.token, &yard, json!({ "body": "a greengage" })).await;
+    over(&rig, &run).await;
+
+    // Said in an open channel, it is read by both until what was heard cannot be.
+    let ada = rig.token.clone();
+    let whole_to: &[&str] = &["Ada", "Grace"];
+    let one = Heard { what: "the run", word: Some("greengage"), run, instance, whole_to };
+    for (name, token) in [("Ada", &ada), ("Grace", &grace.token)] {
+        read(&rig, token, &one, true, name).await;
+    }
+    torn(&rig, &one.run).await;
+
+    let log = format!("/api/runs/{}/steps/noted/log", one.run);
+    for when in ["as it ended", "packed away"] {
+        if when == "packed away" {
+            assert!(packed(&rig, "shop").await.runs >= 1);
+        }
+        read(&rig, &grace.token, &one, false, &format!("Grace, {when}")).await;
+        for elevated in [false, true] {
+            if elevated {
+                crate::kept::elevated(&rig).await;
+            }
+            let of = format!("Ada, elevated: {elevated}, {when}");
+            for path in ways(&one.run, &one.instance) {
+                let (status, answer) = rig.unelevated(Method::GET, &path, None).await;
+                assert_eq!(status, StatusCode::OK, "{of}, at {path}: {answer}");
+                assert!(!answer.to_string().contains("greengage"), "{of}, at {path}: {answer}");
+                let shown = shown(&answer, &one.run);
+                assert_eq!(shown["kept_from"], true, "{of}, at {path}: {shown}");
+                // Confirming it is her would show her no more, so nothing says it would.
+                assert!(shown.get("once_elevated").is_none(), "{of}, at {path}: {shown}");
+            }
+            let (status, refused) = rig.unelevated(Method::GET, &log, None).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{of}: {refused}");
+            assert!(!refused.to_string().contains("greengage"), "{of}: {refused}");
+        }
+        let (status, ended) = rig.call(Method::DELETE, "/api/me/elevate", Some(&ada), None).await;
+        assert_eq!(status, StatusCode::OK, "{ended}");
     }
 }
 

@@ -37,7 +37,8 @@
 //! And a run whose steps waited for something and heard it (`wait` with an
 //! `event`, card 1845) keeps that event whole, heard as whoever applied it:
 //! it is whole only to whoever may be told each, asked as what set a run
-//! off is ([`Inner::may_hear`]).
+//! off is ([`Inner::may_hear`]). One that cannot be read keeps the run from
+//! everybody, elevated or not, since nothing says whose words it holds.
 //!
 //! And a run whose steps cannot be read back from its project's archive
 //! (`runs::handed::unread`, card 1855) says neither where it acted nor
@@ -76,7 +77,7 @@ struct Asked {
     instances: HashMap<String, (bool, String)>,
 }
 
-/// Whether `who` is shown what is left of a run something of which cannot be read (`Places::unread`): a person's own
+/// Whether `who` is shown what is left of a run whose steps cannot be read back (`Places::why`): a person's own
 /// session, elevated now, that holds every scope there is and opens everything, since which channels and tables it was
 /// of cannot be asked. Being the owner is not enough, and a key, an agent or a request asked inside another is never
 /// elevated.
@@ -107,15 +108,13 @@ impl Inner {
     /// What is said to `who`, whom `run` is kept from, where its steps cannot be read back and `who` is shown what is
     /// left of it once elevated: nothing to anybody else. `asked` is of `who` as they are once elevated.
     async fn once_elevated(&self, who: &Principal, run: &RunInfo, asked: &mut Asked) -> Option<String> {
-        if unread(run).is_none() || !who.holds_back(EVERYTHING) {
-            return None;
-        }
+        let why = unread(run).filter(|_| who.holds_back(EVERYTHING))?;
         let once = Principal {
             scopes: [who.scopes.clone(), who.held_back.clone()].concat(),
             held_back: Vec::new(),
             ..who.clone()
         };
-        let left = Places { unread: true, ..Places::default() };
+        let left = Places { why: Some(why.to_string()), ..Places::default() };
         let shown = self.told_of(&once, run) && self.reads_all_of(&once, run, left, asked).await;
         shown.then(|| {
             format!(
@@ -159,8 +158,9 @@ impl Inner {
 
     /// Whether `who` may be told all that a run's steps waited for and heard, and reads every channel kept to its
     /// members and every table kept private that they acted in (`places`), `project` being its instance's. What
-    /// cannot be read is not taken for a place open to all, nor for nothing heard: only one who reads whatever it may
-    /// have been goes on past it ([`reads_what_is_left`]), and is asked all the rest.
+    /// cannot be read is not taken for a place open to all, nor for nothing heard. An event that cannot be read keeps
+    /// the run from everybody, whoever asks: its words are in the steps, and may be of somebody's own inbox. Steps
+    /// that cannot be read back keep it from whoever is not shown what is left ([`reads_what_is_left`]).
     async fn reads_places_of(
         &self,
         who: &Principal,
@@ -168,10 +168,10 @@ impl Inner {
         project: &str,
         asked: &mut Asked,
     ) -> bool {
-        if places.unread && !reads_what_is_left(who) {
+        if places.unread || !places.heard.iter().all(|event| self.may_hear(who, event)) {
             return false;
         }
-        if !places.heard.iter().all(|event| self.may_hear(who, event)) {
+        if places.why.is_some() && !reads_what_is_left(who) {
             return false;
         }
         let channels = &self.studio.channels;

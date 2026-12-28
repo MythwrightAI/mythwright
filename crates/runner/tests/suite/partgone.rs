@@ -1,9 +1,10 @@
 //! Where the steps of a list of runs acted, one of whose parts in the
-//! archive cannot be read (card 1855): that run alone is `unread`, with
-//! why, and the rest of the list is answered as it is. So is one that has
-//! gone since the list was read.
+//! archive cannot be read (card 1855): that run alone says why, and the
+//! rest of the list is answered as it is. So does one that has gone since
+//! the list was read. Neither is `unread`, which is an event a step heard.
 
 use runner::{RunInfo, RunStatus};
+use runs::handed::Places;
 use serde_json::json;
 
 use crate::Rig;
@@ -18,7 +19,7 @@ async fn pack(rig: &Rig) {
 }
 
 #[tokio::test]
-async fn a_run_whose_part_cannot_be_read_is_unread_alone_in_a_list_and_the_others_are_answered() {
+async fn a_run_whose_part_cannot_be_read_alone_says_why_in_a_list_and_the_others_are_answered() {
     let rig = Rig::on_a_file().await;
     let mut ids = Vec::new();
     for word in ["cut", "whole", "gone"] {
@@ -44,18 +45,22 @@ async fn a_run_whose_part_cannot_be_read_is_unread_alone_in_a_list_and_the_other
 
     let places = rig.engine.places(&listed).await.expect("one broken part does not take the list down");
     assert_eq!(places.len(), 4);
-    let why = |id: &str| places[id].unread.then(|| places[id].why.clone().expect("it says why"));
-    assert!(why(&ids[0]).unwrap().contains("could not be read"), "{places:?}");
-    assert!(why("run_gone").unwrap().contains("there is no run"), "{places:?}");
+    for (id, says) in [(ids[0].as_str(), "could not be read"), ("run_gone", "there is no run")] {
+        let Places { unread, why, .. } = &places[id];
+        assert!(why.as_ref().expect("it says why").contains(says), "{id}: {places:?}");
+        assert!(!unread, "{id}: no event it heard was found that cannot be read: {places:?}");
+    }
     for id in [&ids[1], &ids[3]] {
-        assert_eq!(places[id.as_str()], runs::handed::Places::default(), "{id}: {places:?}");
+        assert_eq!(places[id.as_str()], Places::default(), "{id}: {places:?}");
     }
 
     // Read alone it says the same; and its part mended, it is read whole again.
     let alone = rig.engine.run(&ids[0]).await.unwrap();
-    assert!(alone.steps.is_empty() && runs::handed::places(&alone).unread, "{alone:?}");
+    assert!(alone.steps.is_empty(), "{alone:?}");
+    assert_eq!(runs::handed::places(&alone), places[&ids[0]], "{alone:?}");
     std::fs::write(&file, &bytes).unwrap();
     let mended = rig.engine.run(&ids[0]).await.unwrap();
-    assert!(!mended.steps.is_empty() && !runs::handed::places(&mended).unread, "{mended:?}");
-    assert!(!rig.engine.places(&listed).await.unwrap()[&ids[0]].unread);
+    assert!(!mended.steps.is_empty(), "{mended:?}");
+    assert_eq!(runs::handed::places(&mended), Places::default(), "{mended:?}");
+    assert_eq!(rig.engine.places(&listed).await.unwrap()[&ids[0]], Places::default());
 }
