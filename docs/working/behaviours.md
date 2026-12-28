@@ -3035,7 +3035,9 @@ version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
 than what runs now, which. `GET /api/blueprints/{name}?project=p` says
-`finds` too, and each kept version the projects that run it.
+`finds` too, and each kept version the projects that run it, of those
+whoever asks opens ([security.md](security.md) says which versions are
+there for whom).
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
 behaviour can be changed in JavaScript without one). A copy of

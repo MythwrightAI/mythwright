@@ -226,6 +226,7 @@ mod nested;
 mod onestep;
 mod opening;
 mod outsideplaces;
+mod ownhidden;
 mod ownwalled;
 mod pairing;
 mod projectmade;
