@@ -266,6 +266,7 @@ const READERS: &[(&str, usize, &str)] = &[
          scope's area",
     ),
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
+    ("crates/people/src/heldto.rs", 1, NO_AGENT),
     ("crates/people/src/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/people/src/membered.rs",
