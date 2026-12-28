@@ -346,7 +346,10 @@ async fn a_run_that_kept_a_message_from_before_is_handed_with_it_whole_and_witho
                         None => Some(&read),
                     };
                     let shown = shown.unwrap_or_else(|| panic!("{path}, {when}, the run is there: {read}"));
-                    assert!(shown.get("kept_from").is_none(), "{path}, {when}: {shown}");
+                    // A packed run's row keeps what set it off without its data, so a list cannot ask which channel it
+                    // was said in, and says the run is kept from its reader: only read alone is it known.
+                    let unknown = when == "packed away" && run == &set_off && !path.ends_with(run.as_str());
+                    assert!(unknown || shown.get("kept_from").is_none(), "{path}, {when}: {shown}");
                     // Read alone it has all it kept: a list has no steps, and of a packed run no more of its event
                     // than that there was one.
                     if path.ends_with(run.as_str()) {
