@@ -55,6 +55,7 @@ pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
         label: String::new(),
         choices: Vec::new(),
         optional: false,
+        offers: None,
     }
 }
 
@@ -339,6 +340,8 @@ pub fn behaviours() -> Shipped {
     crate::plays::behaviours(&mut shipped);
     crate::spared::behaviours(&mut shipped);
     crate::holders::behaviours(&mut shipped);
+    crate::named::behaviours(&mut shipped);
+    crate::partgone::behaviours(&mut shipped);
     shipped
 }
 
@@ -351,7 +354,7 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
 pub fn install(engine: &Engine) {
-    let found: Arc<dyn Behaviours> = Arc::new(loans::WithLocal(behaviours()));
+    let found: Arc<dyn Behaviours> = Arc::new(crate::named::Kept(loans::WithLocal(behaviours())));
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);

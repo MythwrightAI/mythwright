@@ -77,8 +77,7 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     // What each activates beyond the hard rules, as its slot says and as runs now (decision 0026, card 1204).
     let activating = agents::Agents::activating_of(&live);
     // Of the projects whoever asks opens: one of no project is the factory's (decision 0012, D8).
-    let shown: Vec<agents::Slot> =
-        app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)).collect();
+    let shown = app.agents.slots_for(&who).await?;
     // What each is at and what waits for it, for a page that opened after it began: each file that keeps turns asked
     // once for all of them, not once for each (card 1319).
     let mut hands = app.agents.at_hand_of_each(&shown.iter().collect::<Vec<_>>(), &who).await?;
@@ -318,10 +317,8 @@ async fn extension_remove(
 /// nobody's, by the same line, so that nobody learns by asking that it is there. Asked once the right to change agents
 /// is (`agents:write`), and before anything is said of the agent.
 async fn visible_slot(app: &App, who: &kernel::Principal, name: &str) -> kernel::Result<agents::Slot> {
-    let found = app.agents.find(&kernel::text::slug(name)).await?;
-    found
-        .filter(|slot| slot.shown_to(who))
-        .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+    let found = app.agents.find_for(&kernel::text::slug(name), who).await?;
+    found.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
 }
 
 /// The agent of the name `name`, for `who` to add by it, where there is one: a name nobody has is one to be made.

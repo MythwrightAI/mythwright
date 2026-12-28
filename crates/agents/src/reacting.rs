@@ -94,6 +94,12 @@ pub fn named(said: Option<&Value>) -> Result<Vec<String>> {
 /// name here. Asked before the agent is set up, so that nothing of it is
 /// changed for a list that would fail (card 1204).
 ///
+/// `names` is who says the list and what the agent's said until now, where
+/// somebody does: a version that is not there for them is no blueprint
+/// here either, but for one the agent activates already. A step that
+/// brings an agent up says nobody: its list is a row's, asked of whoever
+/// wrote it.
+///
 /// `limited` is the instance that brings the agent up and the agent's name,
 /// where that instance runs what ships alone, on rights it was lent
 /// ([`Engine::SHIPPED_ONLY`]): a blueprint somebody loaded is then refused
@@ -104,13 +110,17 @@ pub async fn may_activate(
     project: Option<&str>,
     said: Option<&Value>,
     limited: Option<(&str, &str)>,
+    names: Option<(&Principal, Option<&Value>)>,
 ) -> Result<()> {
+    let had = names.map(|(_, had)| named(had)).transpose()?.unwrap_or_default();
     let there = match limited {
         Some((under, slot)) => activated_under(engine, under, slot).await?,
         None => BTreeMap::new(),
     };
     for name in activated(said)? {
-        let Some(found) = engine.source_named(&name, project).await else {
+        let hidden = names.is_some_and(|(who, _)| !had.contains(&name) && engine.hides(&name, who));
+        let found = if hidden { None } else { engine.source_named(&name, project).await };
+        let Some(found) = found else {
             return Err(Error::invalid(format!(
                 "`activates` names `{name}`, which is no blueprint here: `{cli} blueprint list` says which there are, \
                  `{USUAL}` is those that ship for every agent, and `{NONE}` alone is nothing",

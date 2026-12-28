@@ -50,6 +50,7 @@ use crate::records::{COMMENTED, Records};
 use ::typed::held::{columns_of, stamped};
 
 /// What a view comes to, as the table is now.
+#[derive(Clone)]
 struct Viewed {
     columns: Vec<Column>,
     held: Vec<Held>,
@@ -196,6 +197,8 @@ impl Collections {
             .db()
             .call(move |connection| read_window(connection, &shape, way, gather, &from, limit, COMMENTED))
             .await?;
+        // How many rows were gone through to find these says how many there are that they do not open: it is not said.
+        let looked = if table.held_by_place(by) { read.rows.len() as u64 } else { read.looked };
         Ok(Answer {
             rows: read
                 .rows
@@ -204,7 +207,7 @@ impl Collections {
                 .collect(),
             after: read.after.map(|place| cursor(&viewed.mark, &place)),
             before: read.before.map(|place| cursor(&viewed.mark, &place)),
-            looked: read.looked,
+            looked,
             short: read.short,
             rank: read.rank,
             whole_read: None,
@@ -390,7 +393,17 @@ impl Collections {
             })
             .collect();
         let group = viewed.group.clone().filter(|_| asked.band.is_none());
-        let of = self.count(table).await? as u64;
+        // Of a table whose rows are each held to their place, how many it has is how many of them they open.
+        let held = table.held_by_place(by);
+        let (of, all) = match held {
+            false => (self.count(table).await? as u64, true),
+            true => {
+                let held = table.placed(&viewed.columns, by)?;
+                let every = Viewed { held, find: None, ..viewed.clone() };
+                let (counting, whole) = self.counting(table, &every, (None, None), &[]).await?;
+                (counting.count, whole)
+            }
+        };
         let figured: Vec<Column> = figures.iter().map(|(column, _)| column.clone()).collect();
         // Bands that follow the sort are put in order by their rows, which the indexes do not say (card 1195).
         let sorted =
@@ -411,7 +424,9 @@ impl Collections {
                         counting.tallies.get(at).and_then(|tally| tally.figure(&column.kind, which))
                     })
                     .collect();
-                let looked = if whole { of } else { counting.looked };
+                // While neither is through, how many rows were gone through says nothing of those they do not open.
+                let whole = whole && all;
+                let looked = if whole || held { of } else { counting.looked };
                 (counting.count, counting.bands, counting.firsts, said, whole, looked)
             }
         };

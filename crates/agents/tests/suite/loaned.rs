@@ -65,6 +65,7 @@ fn noted(name: &str, version: &str) -> Arc<dyn Behaviour> {
         label: String::new(),
         choices: Vec::new(),
         optional: false,
+        offers: None,
     };
     Arc::new(Noted(Meta {
         name: name.into(),

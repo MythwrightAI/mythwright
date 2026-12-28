@@ -3,6 +3,7 @@
 mod actions;
 mod apart;
 mod archived;
+mod attaching;
 #[path = "../../../hosting/tests/suite/behind.rs"]
 pub mod behind;
 mod branches;
@@ -19,6 +20,7 @@ mod exact;
 mod extensions;
 mod external;
 mod filed;
+mod found;
 mod gitted;
 mod given;
 mod homes;
@@ -34,11 +36,13 @@ mod picked;
 mod placed;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
+mod postedfiles;
 mod present;
 mod real;
 mod refused;
 mod reinstalled;
 mod removed;
+mod renewed;
 mod repositories;
 mod seats;
 mod seen;

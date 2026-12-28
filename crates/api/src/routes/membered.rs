@@ -271,26 +271,27 @@ async fn changed(
             Error::invalid("say who: an agent by its name, or a person by their handle or email").into()
         );
     }
-    let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-    let accounts = app.studio.identity.accounts().await?;
-    let actor = people::handle::assignee(&word, &agents, &accounts).map_err(Error::invalid)?;
+    let actor = app.agents.somebody(&word, &who).await?;
     let card = app.studio.board.get(&id).await?;
     let on = members::read(&card.card.members);
     let taken = body.get("remove").and_then(Value::as_bool).unwrap_or(false);
-    // Brought on, it is somebody there is: an agent of this factory or a person with an account.
+    // Brought on, it is somebody there is: an agent whoever asks is shown, or a person with an account.
     if !taken && members::of(&on, &actor).is_none() {
-        match actor.split_once(':') {
-            Some(("agent", name)) if agents.iter().any(|one| one == name) => {}
-            Some(("user", account)) if accounts.iter().any(|one| one.id == account) => {}
-            _ => return Err(Error::invalid(format!("`{word}` is nobody here who can be on a card")).into()),
+        let there = match actor.split_once(':') {
+            Some(("agent", name)) => app.agents.find_for(name, &who).await?.is_some(),
+            Some(("user", account)) => app.studio.identity.account(account).await.is_ok(),
+            _ => false,
+        };
+        if !there {
+            return Err(Error::invalid(format!("`{word}` is nobody here who can be on a card")).into());
         }
     }
     let set = body.get("set").and_then(Value::as_object).cloned().unwrap_or_default();
-    // A model is one its program offers, where its package has said which.
+    // A model is one its program offers, where its package has said which: said only of an agent they are shown.
     if let (Some(model), Some(name)) = (
         set.get("model").and_then(Value::as_str).filter(|model| !model.is_empty()),
         actor.strip_prefix("agent:"),
-    ) && let Ok(slot) = app.agents.slot(name).await
+    ) && let Ok(slot) = app.agents.slot_for(name, &who).await
         && app.agents.knows_models(&slot.adapter)
     {
         let offered = app.agents.models(&slot.adapter, false).await?;

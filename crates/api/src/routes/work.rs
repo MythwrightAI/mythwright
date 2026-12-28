@@ -410,7 +410,7 @@ async fn starts_settings(
         Some(setup) => crate::usual::of_setup(&app.engine, &setup).await?,
         None => crate::usual::the_usual(&app.engine).await?,
     };
-    Ok(Json(crate::usual::settings(&app.engine, &rows)))
+    Ok(Json(crate::usual::settings(&app.engine, &rows, &who)))
 }
 
 #[derive(Deserialize)]

@@ -16,7 +16,7 @@ async fn stop(rig: &Rig, name: &str) {
         rig.call(Method::DELETE, &format!("/api/agents/{name}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     rig.event("run.finished", move |e| {
-        e.seq > after && e.data["flow"] == "on.go" && e.data["blueprint"] == "std/working@26"
+        e.seq > after && e.data["flow"] == "on.go" && e.data["blueprint"] == "std/working@27"
     })
     .await;
 }
@@ -181,7 +181,7 @@ pub(crate) async fn upgrade() {
     let row = crate::fleets::row(&rig, "stages", "work").await;
     let file = rig.kept_in("shop");
     rig.stop().await;
-    let edit = "behaviour = replace(behaviour, '@26', '@25'), source = replace(source, '@26', '@25')";
+    let edit = "behaviour = replace(behaviour, '@27', '@25'), source = replace(source, '@27', '@25')";
     assert_eq!(crate::upgraded::left_as(&rig, &format!("working-{row}"), edit), 1);
     let db = rusqlite::Connection::open(file).unwrap();
     assert_eq!(
@@ -195,6 +195,89 @@ pub(crate) async fn upgrade() {
     held.work();
     moved(&rig, &id, "review", 0).await;
     assert_eq!(held.asked("work"), 2);
+}
+
+/// Stops an agent that has no turn in hand, as a person does.
+async fn stop_idle(rig: &Rig, name: &str) {
+    let (status, body) =
+        rig.call(Method::DELETE, &format!("/api/agents/{name}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+/// Waits until the card, given again after `mark` with nobody there to take it, is left for a person, and holds
+/// what is said of that: once, on its path, and with no run of the stage that works cards failed.
+async fn left_to_nobody(rig: &Rig, id: &str, mark: u64) {
+    let of_the_stage = |event: &kernel::Event| {
+        event.data["blueprint"].as_str().is_some_and(|name| name.starts_with("std/working@"))
+    };
+    let left = tokio::select! {
+        biased;
+        failed = rig.event("run.failed", |event| of_the_stage(event)) => panic!("{}", failed.data),
+        left = rig.event("card.left", |event| event.seq > mark && event.data["card"] == id) => left,
+    };
+    assert_eq!(left.data["as"], "nobody", "{}", left.data);
+    rig.event("run.finished", |event| {
+        event.seq > left.seq && of_the_stage(event) && event.data["flow"] == "on.go"
+    })
+    .await;
+    let since =
+        |topics: &str| journal::EventQuery { topics: topics.into(), after: mark, ..Default::default() };
+    let said = rig.said(since("card.left")).await;
+    assert_eq!(said.iter().filter(|event| event.data["card"] == id).count(), 1, "said once");
+    let all = journal::EventQuery { topics: "run.failed".into(), ..Default::default() };
+    let failed: Vec<Value> =
+        rig.said(all).await.into_iter().filter(|event| of_the_stage(event)).map(|event| event.data).collect();
+    assert!(failed.is_empty(), "{failed:?}");
+    let shown = path(rig, id).await;
+    let stay = shown["past"].as_array().unwrap().last().unwrap();
+    assert_eq!((&stay["column"], &stay["went"]), (&json!("doing"), &json!("left")), "{shown}");
+}
+
+/// A card whose only worker was stopped by hand as it worked it, so that it was left once.
+async fn left_by_its_only_worker() -> (Rig, Held, String) {
+    let (rig, mut held) = rig().await;
+    shop(&rig, json!({"reviewers":0})).await;
+    let (id, _) = in_hand(&rig, &mut held).await;
+    stop(&rig, "shop-worker-1").await;
+    rig.event("card.left", |event| event.data["card"] == id.as_str()).await;
+    (rig, held, id)
+}
+
+#[tokio::test]
+async fn a_card_put_back_in_ready_with_its_only_worker_stopped_is_left_for_a_person_and_said_to_be() {
+    let (rig, _held, id) = left_by_its_only_worker().await;
+    move_card(&rig, &id, "draft", None).await;
+    let mark = rig.mark();
+    move_card(&rig, &id, "ready", Some("Go on from where it was left.")).await;
+    left_to_nobody(&rig, &id, mark).await;
+}
+
+#[tokio::test]
+async fn a_card_given_to_nobody_and_put_back_in_ready_with_its_only_worker_stopped_is_left_for_a_person() {
+    let (rig, _held, id) = left_by_its_only_worker().await;
+    move_card(&rig, &id, "draft", None).await;
+    let nobody = json!({ "assignee": null });
+    let (status, body) =
+        rig.call(Method::PATCH, &format!("/api/board/items/{id}"), Some(&rig.token), Some(nobody)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let mark = rig.mark();
+    move_card(&rig, &id, "ready", Some("Go on from where it was left.")).await;
+    left_to_nobody(&rig, &id, mark).await;
+}
+
+#[tokio::test]
+async fn a_card_answered_in_doing_with_its_only_worker_stopped_is_left_for_a_person_and_said_to_be() {
+    let asks = ["swallow", "say", "Which total: with tax, or without?", "say", "DECISION: ask"];
+    let (rig, _) = crate::rows::rig_whose_worker(&asks).await;
+    shop(&rig, json!({"reviewers":0})).await;
+    let id = add(&rig, "Add a total", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    let asked = rig.event("card.asked", |event| event.data["card"] == id.as_str()).await.seq;
+    crate::lanes::at_rest(&rig, asked).await;
+    stop_idle(&rig, "shop-worker-1").await;
+    let mark = rig.mark();
+    rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "Without tax." })).await;
+    left_to_nobody(&rig, &id, mark).await;
 }
 
 #[tokio::test]

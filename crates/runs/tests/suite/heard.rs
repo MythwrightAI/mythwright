@@ -6,8 +6,8 @@
 //! the same.
 
 use kernel::{Event, Source};
-use runs::handed::{Places, places, places_of};
-use runs::{StepInfo, StepStatus};
+use runs::handed::{Places, places, places_of, retold};
+use runs::{RunInfo, StepInfo, StepStatus};
 use serde_json::{Value, json};
 
 use crate::{instance, kept, put, run, step};
@@ -39,7 +39,7 @@ type Case = (&'static str, Option<&'static str>, Value, Option<&'static [&'stati
 
 fn cases() -> Vec<Case> {
     let torn =
-        json!({ "timed_out": false, "event": { "topic": "channel.message", "data": { "body": "quince" } } });
+        json!({ "timed_out": false, "event": { "topic": "channel.message", "data": { "body": "bullace" } } });
     vec![
         ("a wait that heard", Some("wait"), heard("quince"), Some(&["quince"])),
         ("a wait that timed out", Some("wait"), gave_up(), Some(&[])),
@@ -63,6 +63,12 @@ fn cases() -> Vec<Case> {
             Some("each"),
             json!([{ "said": heard("quince"), "noted": { "seq": 3 } }, { "said": gave_up() }, { "said": heard("sloe") }]),
             Some(&["quince", "sloe"]),
+        ),
+        (
+            "waits under keys that a path into what was given has to escape",
+            Some("each"),
+            json!([{ "a/b": heard("quince"), "a~1b": heard("medlar") }]),
+            Some(&["quince", "medlar"]),
         ),
         (
             "the same, failed after the wait: what its item gave",
@@ -114,6 +120,64 @@ fn what_a_wait_heard_is_among_a_runs_places_with_its_data_and_one_that_cannot_be
     }
 }
 
+/// What `gave` is with `word` said in place of what each of `heard` said, in the order they come in it.
+fn said_anew(gave: &Value, heard: &[&str]) -> Value {
+    let text = heard.iter().fold(gave.to_string(), |text, word| {
+        text.replace(&format!(r#""body":"{word}""#), &format!(r#""body":"{word} told""#))
+    });
+    serde_json::from_str(&text).unwrap()
+}
+
+/// Has each event `run` keeps told as its body and `told`, and says which were asked about, in order.
+fn retell(run: &mut RunInfo) -> Vec<String> {
+    let asked = std::cell::RefCell::new(Vec::new());
+    retold(run, |event| {
+        let body = event.data["body"].as_str().unwrap().to_string();
+        let mut data = event.data.clone();
+        data["body"] = json!(format!("{body} told"));
+        asked.borrow_mut().push(body);
+        Some(data)
+    });
+    asked.into_inner()
+}
+
+#[test]
+fn each_event_a_wait_gave_is_told_anew_once_and_nothing_else_a_step_gave_is_touched() {
+    for (at, (what, does, gave, expected)) in cases().into_iter().enumerate() {
+        let before = RunInfo { steps: vec![as_step(at, does, &gave)], ..run("run-1", "one") };
+        let mut after = before.clone();
+        let mut asked = retell(&mut after);
+        // Of a list with one that cannot be read, that one is left as it is and the others are told.
+        let heard: &[&str] = expected.unwrap_or(if gave.is_array() { &["quince"] } else { &[] });
+        asked.sort();
+        let mut each = heard.to_vec();
+        each.sort();
+        assert_eq!(asked, each, "{what}");
+        assert_eq!(after.steps[0].output, said_anew(&gave, heard), "{what}");
+        // And what tells nothing anew leaves the run as it was.
+        let mut same = before.clone();
+        retold(&mut same, |_| None);
+        assert_eq!(json!(same), json!(before), "{what}");
+    }
+}
+
+#[test]
+fn the_event_that_set_a_run_off_is_told_anew_where_one_did() {
+    let set_off = json!({
+        "seq": 7, "topic": "channel.message", "source": said("quince").source, "data": said("quince").data,
+    });
+    let mut told = RunInfo { event: set_off.clone(), ..run("run-1", "one") };
+    assert_eq!(retell(&mut told), ["quince"]);
+    let mut expected = set_off;
+    expected["data"]["body"] = json!("quince told");
+    assert_eq!(told.event, expected);
+    // The run of an instance's own steps was set off by nothing.
+    let mut own = run("run-1", "one");
+    let before = json!(own);
+    assert!(retell(&mut own).is_empty());
+    assert_eq!(json!(own), before);
+}
+
 #[test]
 fn a_wait_that_failed_after_it_heard_or_was_passed_over_is_read_by_what_it_gave() {
     for status in [StepStatus::Failed, StepStatus::Cancelled] {
@@ -138,7 +202,7 @@ async fn what_a_list_of_runs_says_was_heard_is_what_each_run_read_whole_says() {
     let listed = store.acted_in(ids.clone()).await.unwrap();
     for (id, (what, _, _, expected)) in ids.iter().zip(cases()) {
         let whole = places(&store.run(id).await.unwrap().unwrap());
-        let of_the_list = places_of(listed.iter().filter(|step| step.run == *id));
+        let of_the_list = places_of(&listed[id]);
         assert_eq!(of_the_list, whole, "{what}");
         assert_eq!((whole.unread, &whole.why), (expected.is_none(), &None), "{what}");
         assert!(expected.is_none_or(|expected| words(&whole) == expected), "{what}: {whole:?}");
@@ -164,7 +228,7 @@ async fn a_list_of_runs_reads_no_more_of_what_any_other_step_gave_than_the_names
     }
     let read = store.acted_in(rows.iter().map(|(id, ..)| id.to_string()).collect()).await.unwrap();
     assert_eq!(read.len(), rows.len());
-    for step in read {
+    for step in read.into_values().flatten() {
         assert!(!step.output.to_string().contains("quince"), "{}: {}", step.run, step.output);
     }
 }

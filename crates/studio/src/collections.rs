@@ -838,6 +838,7 @@ impl Collections {
             by,
         )?;
         self.check_row(collection, &mut data, None, by).await?;
+        self.may_begin(collection, &data, None, by).await?;
         self.pointed(collection, &data, None).await?;
         if collection.store == Store::Documents {
             return self.add_document(collection, data, by, say).await;

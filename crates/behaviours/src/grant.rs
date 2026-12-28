@@ -182,7 +182,11 @@ pub(super) fn go(steps: &mut Steps, recheck: bool, recover: bool) -> Option<()> 
         && by.is_empty()
     {
         if on_card && !channel.is_empty() {
-            steps.step("told", "channel.post", json!({ "channel": channel, "body": says }))?;
+            // A card given again had which giving this is written down as `told` above, and a name is one decision.
+            // Where that was not decided this keeps the name it always had: a round may be in hand as the program is
+            // changed, and what comes after it finds what was done.
+            let told = if mine { "told" } else { "left_told" };
+            steps.step(told, "channel.post", json!({ "channel": channel, "body": says }))?;
         }
         saying = None;
     }

@@ -457,13 +457,13 @@ impl Settings {
         let tables = self.tables(project, kind).await?;
         let collections: Vec<Collection> = tables.iter().map(|(collection, _)| collection.clone()).collect();
         let read = file::read(kind, &text, &collections).map_err(|wrong| not_applied(&path, &wrong))?;
+        let said_now = self.rows_now(project, kind, &tables).await;
         if let Some(engine) = &self.engine {
-            let wrong = crate::named::unnamed(engine, project, &read);
+            let wrong = crate::named::unnamed(engine, &read, &said_now, by);
             if !wrong.is_empty() {
                 return Err(not_applied(&path, &wrong));
             }
         }
-        let said_now = self.rows_now(project, kind, &tables).await;
         let kept = self.kept(project, kind).await?;
         if !over && let Some(kept) = &kept {
             let from = read.version.unwrap_or(0);

@@ -10,7 +10,9 @@
 //! What a project runs of its own is asked by the project, and whoever
 //! hands it out asks first that it is opened (`api`'s `routes::behaved`).
 //! What the factory finds for itself, for a run or as it starts, asks
-//! nothing of this (`None`).
+//! nothing of this (`None`). Where somebody names a version to begin it,
+//! or writes it down to be begun, the runner asks it of them
+//! (`Engine::hides`, by [`Behaviours::hidden_from`]).
 
 use std::sync::Arc;
 
@@ -51,6 +53,11 @@ impl Rows {
     /// `version` of `name`, where it is there for `who`.
     pub(crate) fn there(&self, name: &str, version: &str, who: Option<&Principal>) -> Option<&Version> {
         self.versions.get(&key(name, version)).filter(|row| self.known(row, who))
+    }
+
+    /// Whether `version` of `name` is kept, and not there for `who`.
+    pub(crate) fn hides(&self, name: &str, version: &str, who: &Principal) -> bool {
+        self.versions.get(&key(name, version)).is_some_and(|row| !self.known(row, Some(who)))
     }
 
     /// Why `name` (at `version`, or its current one) is not found, as `who`

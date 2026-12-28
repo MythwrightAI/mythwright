@@ -162,14 +162,15 @@ pub fn listed(rows: &[Row]) -> Value {
 /// (what each is, what it is unless said, the choices it has), less what
 /// it is told of the project. A row of the project's own fleet text from
 /// before is the fleet that ships. One that is no behaviour is handed
-/// nothing to set.
-pub fn settings(engine: &Engine, rows: &[Row]) -> Value {
+/// nothing to set, and so is a version that is not there for `who`.
+pub fn settings(engine: &Engine, rows: &[Row], who: &Principal) -> Value {
     let one = |row: &Row| {
         let named = match row.behaviour.as_str() {
             setups::FLEET => setups::FLEET_SHIPS,
             behaviour => behaviour,
         };
-        let read = engine.behaviour_meta(named).and_then(|meta| {
+        let there = (!engine.hides(named, who)).then(|| engine.behaviour_meta(named)).flatten();
+        let read = there.and_then(|meta| {
             engine.behaviour_checked(&format!("{}{}", behaviour::SOURCE, meta.named()))?.ok()
         });
         let params: Vec<Value> = read

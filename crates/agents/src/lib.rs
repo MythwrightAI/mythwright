@@ -58,6 +58,7 @@ pub mod events;
 pub mod external;
 mod filed;
 pub mod forgotten;
+mod found;
 mod given;
 mod grace;
 mod heard;
@@ -280,6 +281,7 @@ impl Agents {
         let asked = hand.clone();
         studio.channels.asked_with(Arc::new(move |channel, actor| asked.has(channel, actor)));
         studio::assigned::install(&journal, &studio);
+        found::install(&studio);
         // And which agents are started by nobody here, each of a kept
         // channel it is in as a person is: asked the same way.
         let outside = journal.db().call(|connection| {
@@ -695,7 +697,7 @@ impl Agents {
     }
 
     pub async fn slot(&self, name: &str) -> Result<Slot> {
-        self.find(name).await?.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))
+        self.find(name).await?.ok_or_else(|| found::no_agent(name))
     }
 
     pub async fn slots(&self) -> Result<Vec<Slot>> {

@@ -544,13 +544,9 @@ async fn item_change(
     }
     // `"assignee": null` or `""` clears it; leaving it out keeps it. A
     // bare word is an agent by its name or a person by their handle or
-    // email, and refused where it is nobody's.
+    // email, and refused where it is nobody's, or an agent's they are not shown.
     let assignee = match body.get("assignee").map(|value| value.as_str().filter(|who| !who.is_empty())) {
-        Some(Some(word)) => {
-            let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-            let accounts = app.studio.identity.accounts().await?;
-            Some(Some(studio::handle::assignee(word, &agents, &accounts).map_err(Error::invalid)?))
-        }
+        Some(Some(word)) => Some(Some(app.agents.somebody(word, &who).await?)),
         said => said.map(|_| None),
     };
     // The commit whoever moves it looked at (`seen`), and where its branch is; and whether that is what `seen` says.

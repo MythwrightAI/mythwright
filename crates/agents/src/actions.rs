@@ -710,7 +710,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 let slot = kernel::text::slug(&spec.name);
                 let limited = cx.labels().contains_key(runner::Engine::SHIPPED_ONLY);
                 let limited = limited.then(|| (cx.process(), slot.as_str()));
-                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), limited).await?;
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), limited, None).await?;
             }
             agents.may_bring_now(&cx).await?;
             let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;

@@ -206,13 +206,16 @@ impl Collections {
 
 impl Records {
     /// The record `id` and its table, for `by`, who is told nothing of
-    /// one where they may neither read nor change that kind of record.
+    /// one where they may neither read nor change that kind of record,
+    /// and is told that there is none where they do not open where it is:
+    /// something attached is named by an id of its own, which the layer
+    /// before the routes holds to no record.
     async fn found(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
         let read = ["board:read", "board:write", "records:read", "records:write"];
         if !read.iter().any(|scope| by.can(scope)) {
             by.require("records:read")?;
         }
-        self.collections.record(id).await
+        self.collections.record_opened(id, by).await
     }
 
     /// What is said of something attached, as what is said of its record is.
@@ -248,6 +251,17 @@ impl Records {
         self.attach_log(id, (name, media), bytes, by, through, Notes::default()).await
     }
 
+    /// The record `id` and its table, where `by` may attach something to it
+    /// now: what is asked before anything is read of the file that is to be
+    /// attached, so that a record they are not shown is refused as one that
+    /// is not there, whatever file they name.
+    pub async fn may_attach(&self, id: &str, by: &Principal) -> Result<(Collection, Record)> {
+        let (collection, record) = self.found(id, by).await?;
+        collection.may_change(by)?;
+        ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        Ok((collection, record))
+    }
+
     pub async fn attach_log(
         &self,
         id: &str,
@@ -257,9 +271,7 @@ impl Records {
         through: Option<&Through>,
         notes: Notes,
     ) -> Result<Attached> {
-        let (collection, record) = self.found(id, by).await?;
-        collection.may_change(by)?;
-        ::typed::models::not_held(&collection, &record.id, &record.data)?;
+        let (collection, record) = self.may_attach(id, by).await?;
         if bytes.is_empty() {
             return Err(Error::invalid("there is nothing in that file to attach"));
         }

@@ -205,7 +205,8 @@ impl Settings {
             let request = Apply {
                 supervisor: None,
                 behaviour: fleet.behaviour.clone(),
-                source: None,
+                // The version it runs, whoever says where it reports.
+                source: engine.source_written(&fleet.behaviour, Some(project)).await,
                 params,
                 key: Some(fleet.key.clone()),
                 parent: fleet.parent.clone(),

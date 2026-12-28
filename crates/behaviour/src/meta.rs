@@ -224,6 +224,23 @@ pub struct Setting {
     /// required).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
+    /// What it names, where it names something there is, one of [`OFFERS`], in the word a table's field says it by:
+    /// `blueprints`, which are begun by what it is handed to. A version said in it is asked for whoever applies it
+    /// (`Engine::may_name_in`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offers: Option<String>,
+}
+
+/// What a setting, or a field of a table, may say it names (`offers`).
+pub const OFFERS: &[&str] = &[BLUEPRINTS];
+/// Blueprints, each by its name or by its name and version.
+pub const BLUEPRINTS: &str = "blueprints";
+
+impl Setting {
+    /// Whether it names blueprints to be begun.
+    pub fn names_blueprints(&self) -> bool {
+        self.offers.as_deref() == Some(BLUEPRINTS)
+    }
 }
 
 /// Something a behaviour that stands is begun for: a run of it each time

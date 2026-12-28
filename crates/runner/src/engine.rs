@@ -678,6 +678,10 @@ impl Engine {
             };
             // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
+            // A version is asked for whoever names it; one applied again as it is was found already.
+            if person && again.is_none() {
+                self.may_name(&request)?;
+            }
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
             let at = again.map_or_else(crate::update::mark, |(at, _)| at);
@@ -696,6 +700,9 @@ impl Engine {
                 self.inner.store.live_process_by_key(request.parent.as_deref(), &key, project).await?;
             if let Some(one) = &existing {
                 self.may_act_on(one, &request.principal)?;
+            }
+            if person {
+                self.may_hand(&request, &read, existing.as_ref()).await?;
             }
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();

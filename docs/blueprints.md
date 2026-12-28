@@ -220,6 +220,7 @@ saying which.
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
 | `held`, `goes_on` | What is done as its project's work is stopped, and as it goes on again (`project stop`), written as `stops` is. |
 | `carried` | `true`: applied again with other settings, it takes them where it stands, keeps what it keeps and its runs, and is not begun again. |
+| `asked_as_carried` | `true`, beside `carried`: it is asked as it takes them, with `view.by` as `on_update` and what it had as `view.was` (its `params`, `state` and `version`). |
 | `labels` | What each of its processes is labelled, to be found by (`mw processes --label`; below). |
 | `process_name` | What each of its processes is called where a person sees it (below). |
 | `cases` | Views and the answer each must give, run as it is loaded. |

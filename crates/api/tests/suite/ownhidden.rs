@@ -11,12 +11,12 @@ use crate::kept::{Person, asked, person, reads_none};
 use crate::replaced::finds;
 
 /// The name that ships that the shop has its own of.
-const SHIPS: &str = "std/lane-round";
+pub(crate) const SHIPS: &str = "std/lane-round";
 /// What is said as a blueprint is loaded, switched or taken away.
 const CHANGED: &str = "blueprint.loaded,blueprint.current,blueprint.removed";
 
 /// A text under `name` at `version` that ends at once, saying `word`.
-fn text(name: &str, version: &str, word: &str) -> String {
+pub(crate) fn text(name: &str, version: &str, word: &str) -> String {
     format!(
         "var meta = {{ name: \"{name}\", version: \"{version}\", ends: [\"on\"] }};\n\
          function next(view) {{ return {{ end: \"on\", said: {{ word: \"{word}\" }} }}; }}\n"
@@ -28,7 +28,7 @@ fn path(name: &str, rest: &str) -> String {
 }
 
 /// The factory with `shop` and `yard`, the shop's own loaded by its owner, and Grace, who opens `yard`.
-async fn shop_and_yard() -> (Rig, Person) {
+pub(crate) async fn shop_and_yard() -> (Rig, Person) {
     let rig = Rig::new().await;
     let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     for name in ["Shop", "Yard"] {

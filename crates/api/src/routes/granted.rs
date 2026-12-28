@@ -110,7 +110,7 @@ async fn give(
     let channels = &app.studio.channels;
     let reader = channels.may_write(channel, &who).await?;
     let found = channels.get(&reader, channel).await?;
-    app.agents.slot(agent).await?;
+    app.agents.slot_for(agent, &who).await?;
     let agent_actor = format!("agent:{agent}");
     if !found.members.iter().any(|member| member.actor == agent_actor) {
         return Err(Error::invalid(format!(

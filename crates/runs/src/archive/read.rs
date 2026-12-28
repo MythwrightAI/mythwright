@@ -55,16 +55,17 @@ impl Store {
     }
 
     /// A packed run with its steps and its event's data, read from the
-    /// member its row names; `run` is its row as it was read.
-    pub(crate) async fn unpacked(&self, mut run: RunInfo, project: String) -> Result<RunInfo> {
+    /// member its row names; `run` is its row as it was read. Nothing where
+    /// it has been deleted since: its row alone, handed on, would say that it
+    /// did nothing, and nothing of whose the event was that set it off.
+    pub(crate) async fn unpacked(&self, mut run: RunInfo, project: String) -> Result<Option<RunInfo>> {
         let archive = Archive::of(&self.journal);
         let mut missing: Option<String> = None;
         for _ in 0..TRIES {
-            let Some(archived) = run.archived.clone() else { return Ok(run) };
+            let Some(archived) = run.archived.clone() else { return Ok(Some(run)) };
             let (Some(place), Some(folder)) = (Place::read(&archived.place), archive.folder(&project)) else {
-                return Ok(self
-                    .unread(run, &project, "the archive it names is not one this factory keeps")
-                    .await);
+                let why = "the archive it names is not one this factory keeps";
+                return Ok(Some(self.unread(run, &project, why).await));
             };
             archive.held_at("read.member").await;
             let (asked, id) = (place.clone(), run.id.clone());
@@ -74,24 +75,25 @@ impl Store {
             match read {
                 Ok(Some(line)) => {
                     whole(&mut run, line);
-                    return Ok(run);
+                    return Ok(Some(run));
                 }
-                Ok(None) => return Ok(self.unread(run, &project, "its part holds no line of it").await),
+                Ok(None) => {
+                    return Ok(Some(self.unread(run, &project, "its part holds no line of it").await));
+                }
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
                     if missing.as_deref() == Some(archived.place.as_str()) {
-                        return Ok(self.unread(run, &project, "its part is not in the archive").await);
+                        return Ok(Some(self.unread(run, &project, "its part is not in the archive").await));
                     }
                     missing = Some(archived.place);
-                    // Written again meanwhile: what the row names now.
+                    // Written again meanwhile: what the row names now, where there still is one.
                     match self.row_and_project(&run.id).await? {
                         Some((again, _)) => run = again,
-                        None => return Ok(run),
+                        None => return Ok(None),
                     }
                 }
                 Err(err) => {
-                    return Ok(self
-                        .unread(run, &project, &format!("its part could not be read: {err}"))
-                        .await);
+                    let why = format!("its part could not be read: {err}");
+                    return Ok(Some(self.unread(run, &project, &why).await));
                 }
             }
         }

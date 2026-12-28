@@ -12,10 +12,22 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- **Security.** A live page, a project's site and the code of a project's
+  document are handed only to those who open the project. Anybody else, an
+  agent of another project among them, is answered as for a project that is
+  not there. Up to now, whoever could read the files of one project could
+  read those of another this way. A site, live or published, also no longer
+  shows the title of a page that whoever draws or publishes it does not open.
 - A card's path says why the card waits as a field, `waits`: work stopped,
   other cards, an empty role, its turn or a person, with who, which and
   since when. A stopped project is no longer said to lack a worker
   (*Why a card waits* in [the guide to the fleet](fleet.md)).
+- **Security.** A project's file posted in a channel is read only by those who
+  open that project, one posted before this release too. To anybody else it is
+  `kept`, with its name alone; `mw post --attach <file> --copy` hands a copy to
+  everybody who reads the channel. The events of a channel no longer say a
+  file's project and path, nor which document was added to it or taken away,
+  and a run that kept such an event is shown without them.
 
 ## 0.5.3: toward headless, and processes a person guides
 

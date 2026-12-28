@@ -160,6 +160,7 @@ impl Analytics {
             record: asked.get("record").filter(|record| !record.is_empty()).cloned(),
             since: time_of(asked.get("since"), now, "since")?,
             until: time_of(asked.get("until"), now, "until")?,
+            placed: history::Placed::of(&table, by),
         };
         if let Some(who) = asked.get("by").filter(|who| !who.is_empty()) {
             held.by = Some(self.actor_of(who, by).await);
@@ -240,9 +241,12 @@ impl Analytics {
             matches!(table.store, studio::Store::Documents | studio::Store::Mockups),
         );
         let (project_, name_) = (project.to_string(), name.to_string());
+        let placed = history::Placed::of(&table, by);
         let read = self.studio.collections.journal_of(project).db().call(move |connection| {
-            let views = viewed::read(connection, &project_, &name_, since, until, offset, &hidden)?;
-            let counts = counted::counted(connection, &history, Some(since), Some(until), ending.as_deref())?;
+            let (placed, span) = (placed.as_ref(), (Some(since), Some(until)));
+            let views =
+                viewed::read(connection, (&project_, &name_), (since, until, offset), &hidden, placed)?;
+            let counts = counted::counted(connection, &history, span, ending.as_deref(), placed)?;
             Ok((views, counts))
         });
         let ((viewers, days), mut counts) = read.await?;
@@ -350,7 +354,9 @@ impl Analytics {
     }
 
     /// Keeps that the client showed `by` the table `collection` of
-    /// `project`, or its record `record`, where they may read it.
+    /// `project`, or its record `record`, where they may read it. Of a row
+    /// held to a place they do not open, as of one nobody has, nothing is
+    /// kept, and they are answered as ever: which it is is not said.
     pub async fn shown(
         &self,
         by: &Principal,
@@ -358,7 +364,13 @@ impl Analytics {
         collection: &str,
         record: Option<&str>,
     ) -> Result<()> {
-        self.table(project, collection, by).await?;
+        let table = self.table(project, collection, by).await?;
+        if table.held_by_place(by)
+            && let Some(id) = record.filter(|id| !id.is_empty())
+            && self.studio.collections.row_for(&table, id, by).await?.is_none()
+        {
+            return Ok(());
+        }
         self.viewed(by, project, collection, record).await;
         Ok(())
     }

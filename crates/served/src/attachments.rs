@@ -6,22 +6,30 @@
 //! have it (`from`, the whole path as their system has it: the command
 //! line says it of a file it is handed). Where that is a file of the
 //! channel's project (of a channel that is no project's, of the project
-//! whose folder holds it), which whoever attaches may read, and the bytes
-//! they sent are what that file holds as the daemon reads it, nothing is
-//! kept beside the database: the attachment names the file by its project
-//! and path (`talk::attachments::Posted`). Anything else is kept as a copy,
-//! as it always was. The bytes are held to the file so that a path that
+//! whose folder holds it), which whoever attaches opens and may read, and
+//! the bytes they sent are what that file holds as the daemon reads it,
+//! nothing is kept beside the database: the attachment names the file by
+//! its project and path (`talk::attachments::Posted`). Anything else is
+//! kept as a copy, as it always was, a file of a project they do not open
+//! among it: they had its bytes, and what it becomes is not theirs to
+//! read. The bytes are held to the file so that a path that
 //! only reads the same on another device names nothing of this one's.
 //!
 //! **Read as whoever reads.** What such a file is now, and how big, is
 //! read when the message is read and as the reader may read that file
-//! ([`seen`]): `there` with its size, `gone`, or `kept` from them, which
-//! hands them nothing of the file but what the message says (its name and
-//! where it is). One that is gone says where it went, where that is the
+//! ([`seen`], by `studio::posted::standing`): `there` with its size,
+//! `gone`, or `kept` from them. Whether they open its project is asked
+//! first (decision 0012): to somebody who does not, the attachment says its
+//! own name and that it is kept from them, and nothing of the project, the
+//! path or the size. One that is gone says where it went, where that is the
 //! Trash and they could read it there (`Projects::in_trash`): its row
-//! there, and whether they may give it back. Its bytes are handed through the same question a
-//! project's file always asks, `projects:read` and
+//! there, and whether they may give it back. Its bytes are handed through
+//! the same questions: the project opened, `projects:read` and
 //! `Projects::may_read_path`.
+//!
+//! **Whoever posts is told** where not everybody who reads the channel will
+//! read the file (`Agents::kept_from_some`): that there is somebody, and never
+//! who. A copy is how a file is handed to them all.
 //!
 //! **A copy made a file of a project** (`POST /attachments/{id}/project`):
 //! written among the project's files through the door that writes a new
@@ -47,12 +55,13 @@ use axum::http::header::{
 };
 use axum::response::{IntoResponse, Response};
 use kernel::{Error, Principal, Result};
+use studio::posted::standing;
 use studio::{Attachment, Channel, Message, Posted, Studio};
 
 /// The file of `project` and its path that `from` is, where it is one of
 /// `channel`'s project (or of a channel that is no project's, the project
-/// whose folder holds it, the deepest), `who` may read it, and what it
-/// holds is `bytes`.
+/// whose folder holds it, the deepest), `who` opens that project and may
+/// read the file, and what it holds is `bytes`.
 pub async fn recognised(
     studio: &Studio,
     who: &Principal,
@@ -86,35 +95,26 @@ pub async fn recognised(
         found = Some((project, path));
     }
     let (project, path) = found?;
+    // Asked of the project whose the file is, and not before of each: one of a project they do not open, in a folder
+    // of one they do, is no file of the wider one to name either.
+    if !who.opens(&project) {
+        return None;
+    }
     studio.projects.may_read_path(&project, &path, who).await.ok()?;
     let there = studio.projects.read_bytes(&project, &path).await.ok()?;
     (there == bytes).then_some((project, path))
 }
 
-/// What the file a posted one names is now, as `who` may read it: its
-/// state and, where it is there, its size. Nothing is read of one they
-/// may not read.
-async fn standing(studio: &Studio, who: &Principal, file: &Posted) -> (&'static str, u64) {
-    let projects = &studio.projects;
-    if who.require("projects:read").is_err() {
-        return ("kept", 0);
-    }
-    if projects.dir_of(&file.project).is_none() {
-        return ("gone", 0);
-    }
-    if projects.may_read_path(&file.project, &file.path, who).await.is_err() {
-        return ("kept", 0);
-    }
-    match projects.stat(&file.project, &file.path).await {
-        Ok(entry) if !entry.dir => ("there", entry.size),
-        _ => ("gone", 0),
-    }
-}
-
 /// Says of something attached that names a file what that file is now,
-/// as `who` may read it. A copy is as it is.
+/// as `who` may read it: to somebody who does not open its project, that it
+/// is kept from them, and neither which project nor where. A copy is as it
+/// is.
 pub async fn seen(studio: &Studio, who: &Principal, attachment: &mut Attachment) {
     let Some(file) = attachment.file.as_mut() else { return };
+    if !who.opens(&file.project) {
+        (*file, attachment.size) = (Posted::withheld(), 0);
+        return;
+    }
     let (state, size) = standing(studio, who, file).await;
     file.state = Some(state);
     attachment.size = size;
@@ -138,9 +138,16 @@ pub async fn seen_all(studio: &Studio, who: &Principal, messages: &mut [Message]
 
 /// What the file something attached names holds, for `who`: refused as
 /// reading that project's file is refused them, and said to be gone where
-/// it is.
+/// it is. Somebody who does not open its project is told no more than that
+/// it is kept from them, whether it is there or not.
 pub async fn bytes_of(studio: &Studio, who: &Principal, found: &Attachment) -> Result<Vec<u8>> {
     let file = found.file.as_ref().expect("a file of a project");
+    if !who.opens(&file.project) {
+        return Err(Error::denied(format!(
+            "`{}` is a file of a project you do not open, so it is kept from you: whoever posted it can post a copy",
+            found.name
+        )));
+    }
     who.require("projects:read")?;
     let projects = &studio.projects;
     let gone = || Error::not_found(format!("`{}` of `{}` is no longer there", file.path, file.project));
@@ -170,14 +177,15 @@ pub async fn to_project(
     who.require("projects:write")?;
     let path = path.trim().trim_start_matches('/');
     let (found, _) = channels.attachment_in(&reader, id).await?;
-    if let Some(file) = &found.file {
-        return Err(Error::conflict(format!(
-            "`{}` is the file `{}` of `{}` already, and is not added to a project again",
-            found.name, file.path, file.project
-        )));
+    if found.file.is_some() {
+        return Err(talk::posted::already(&found, who));
     }
     // Said plainly before anything is written: a path that leads out of the project is no file of it.
     studio::docs::Doc::file(project, path)?;
+    // The project is named in the body, where the layer holds nobody to it: one they do not open is none there.
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")));
+    }
     studio.projects.get(project).await?;
     let bytes = tokio::fs::read(channels.attachments.path(&found.id))
         .await

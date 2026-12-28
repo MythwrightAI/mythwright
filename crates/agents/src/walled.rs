@@ -307,7 +307,7 @@ impl Agents {
                 };
                 for kept in shared {
                     if let Some(home) = &home {
-                        shown.change(&home.join(kept));
+                        shown.share_in(home, Path::new(kept));
                     }
                 }
                 // And what whoever runs the daemon told its program by.

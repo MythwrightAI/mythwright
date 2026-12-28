@@ -180,6 +180,7 @@ impl Records {
         crate::fields::stamp(&collection, &mut data, &named, by, true)?;
         crate::fields::may_give(&collection, &data, by)?;
         self.collections.check_row(&collection, &mut data, None, by).await?;
+        self.collections.may_begin(&collection, &data, None, by).await?;
         self.collections.pointed(&collection, &data, None).await?;
         let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),

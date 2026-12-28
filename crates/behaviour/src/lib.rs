@@ -40,7 +40,9 @@ pub mod whose;
 
 use std::sync::Arc;
 
-pub use meta::{Case, Hears, Meta, Poll, Setting, Stop, Use, not_here, requires_well, requires_wrong};
+pub use meta::{
+    BLUEPRINTS, Case, Hears, Meta, OFFERS, Poll, Setting, Stop, Use, not_here, requires_well, requires_wrong,
+};
 pub use read::{Answer, Decision, OWN, read, read_within};
 pub use shipped::{Among, Shipped};
 pub use view::{Done, DoneStatus, View};
@@ -131,6 +133,15 @@ pub trait Behaviours: Send + Sync {
         let _ = (name, version);
         false
     }
+
+    /// Whether `version` of `name` is one somebody loaded that is not there
+    /// for `who` (decision 0012): kept for projects they do not open, and by
+    /// the factory for nobody else. Asked where somebody names a version;
+    /// what the factory finds for itself asks nothing of it.
+    fn hidden_from(&self, name: &str, version: &str, who: &kernel::Principal) -> bool {
+        let _ = (name, version, who);
+        false
+    }
 }
 
 /// What a kept text is loaded as.
@@ -167,4 +178,16 @@ pub fn of_source(source: &str) -> Option<(&str, &str)> {
 pub fn split(named: &str) -> Option<(&str, &str)> {
     let (name, version) = named.rsplit_once('@')?;
     (!name.is_empty() && !version.is_empty()).then_some((name, version))
+}
+
+/// The names a cell or a setting that names blueprints says: each of a
+/// list, or of one line with commas between, trimmed. Read in one place,
+/// so that what is asked of whoever says them is what is begun.
+pub fn names_in(value: &serde_json::Value) -> Vec<String> {
+    let words = match value {
+        serde_json::Value::Null => Vec::new(),
+        serde_json::Value::Array(each) => each.iter().map(kernel::text::display).collect(),
+        one => kernel::text::display(one).split(',').map(str::to_string).collect(),
+    };
+    words.into_iter().map(|word| word.trim().to_string()).filter(|word| !word.is_empty()).collect()
 }
