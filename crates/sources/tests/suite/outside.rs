@@ -36,6 +36,7 @@ impl Connecting {
             label: String::new(),
             choices: Vec::new(),
             optional: false,
+            offers: None,
         };
         Connecting(Meta {
             name: BLUEPRINT.into(),
