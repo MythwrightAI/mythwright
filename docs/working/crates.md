@@ -762,7 +762,9 @@ ceilings, one test binary per crate) are at the end.
   router whole (`routes::channels`), behind the layer that puts who is
   asking on the request for `resources` (`resources::Caller`); a refusal
   is `resources::Refused`. `trashed` is the Trash as every route that
-  deletes asks it, `api`'s own included. The API suite plays its routes.
+  deletes asks it, `api`'s own included. `opened` is what a route asks of the
+  project or workspace a channel is to go to, `paging`'s too, and its cases
+  are the crate's own suite. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
   own secrets and feature flags, out of `api` likewise (`routes::environs`);
