@@ -28,6 +28,11 @@ next release's notes when that is made.
   everybody who reads the channel. The events of a channel no longer say a
   file's project and path, nor which document was added to it or taken away,
   and a run that kept such an event is shown without them.
+- A project's commands, services and terminals can no longer make a git
+  repository at the top of a project that has none, as an agent already
+  could not. A person makes it once, with `git init` in the project's
+  folder, in a terminal of the machine. In a folder inside the project a
+  command still makes or clones what it likes.
 
 ## 0.5.3: toward headless, and processes a person guides
 
