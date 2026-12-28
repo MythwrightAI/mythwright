@@ -466,6 +466,7 @@ agent:                      # optional: a package brings an agent, actions, blue
   wall:                     # optional: what its program needs behind a wall
     keeps: [".example"]     # what it keeps in the home of whoever runs it
     signin: [".example/auth"] # of that, what is its sign-in and no conversation
+    reads: [".example/settings.json"] # of that, what it may read and never change
     instructions: ".example/INSTRUCTIONS.md"  # the file it reads as its own standing instructions
 
 actions:                    # optional: ways its program is run, each under a name
@@ -987,6 +988,7 @@ says what else its program cannot do without:
     beside: ["../.."]
     keeps: [".example", ".example.json"]
     signin: [".example/auth"]
+    reads: [".example/settings.json"]
     instructions: ".example/INSTRUCTIONS.md"
 ```
 
@@ -1007,8 +1009,8 @@ not there is not shown.
   `signin`, is shown all of these, writable. Its sign-in cannot be told
   apart from the rest. So it has no home of its own, is in no private
   channel, and is told what it is ahead of what it is asked.
-- Any other agent is shown only its sign-in (`signin`, below). The rest is
-  its own home's.
+- Any other agent is shown only its sign-in (`signin`, below), writable, and
+  what it may only read (`reads`). The rest is its own home's.
 - An agent that uses a sign-in the factory holds is shown none of them. It
   has the folders it was handed, which is the point of handing one.
 
@@ -1020,13 +1022,17 @@ asked or answered. It is one of `keeps`, or a folder or file within one
 containing `..`, or outside what `keeps` lists is refused when the package
 is read.
 
+Name here what the program has to write to renew its sign-in, and nothing
+else. Its settings go under `reads`, even where they say how it signs in.
+Whatever is named here, an agent can change for the person's own program too.
+
 Every turn behind a wall runs in a home of its own. An agent has its
 ordinary home, plus one for each private channel (kept to its members) it
 is asked in. So what it keeps of one is seen by no turn asked anywhere
 else ([architecture.md](architecture.md), *Identity*).
 
 In each of these homes, an agent signed in as the daemon's user is shown
-only its sign-in, writable, where it is. The folder it is in is created in
+its sign-in, writable, where it is. The folder it is in is created in
 that home. For a symbolic link, each turn shows the current target at the
 name the package gives, even if that home has an older file there.
 
@@ -1035,26 +1041,75 @@ that leads to the factory's own data, to the settings of whoever runs it,
 or to a folder that holds either or the whole home is refused. The turn
 then ends with a sentence that names the link, and is not tried again.
 
-The rest of what the program keeps (settings, history,
-conversations) belongs to that home. So a sign-in renewed in one home is
-the one every other home reads, and the program sees nothing else of that
-user's. A sign-in that is not there is not shown, and that is no error.
+The rest of what the program keeps (its history, its conversations, and
+settings that `reads` does not name) belongs to that home. So a sign-in
+renewed in one home is the one every other home reads, and the program sees
+nothing else of that user's. A sign-in that is not there is not shown, and
+that is no error.
 
 **A package that says no `signin` has agents that are in no private
 channel** while they sign in as the daemon's user. Its program keeps its
 sign-in beside what it is asked, which every agent signed in that way is
-shown.
+shown. It is shown the program's settings with it, writable. If they can name
+a command to run, such an agent can have the person's own program run one
+with no wall. Hand it a key the factory holds, and it is shown none of them.
 
 Name a folder where the program keeps its sign-in in one. A file shown on
 its own can be written in place, but no other file can be put in its place
 from behind the wall. Many programs renew a sign-in that way.
 
+#### `reads`
+
+Of what the program keeps, what it needs to read and must never change: its
+settings above all. It is written as `signin` is, and refused for the same
+reasons. One path cannot be under both.
+
+The person's own program goes by the same settings, with no wall around it.
+Such files can often name a command to run: a hook, a program to notify, a
+tool server. An agent that could write there could have that command run as
+the person. So settings never go under `signin`.
+
+| What it is | Where it goes |
+|---|---|
+| A file or folder the program writes to renew its sign-in | `signin` |
+| Settings, or an id the program was given once | `reads` |
+| History, conversations, caches | Neither: each home has its own |
+
+An agent signed in as the daemon's user is shown these in each of its homes,
+where they are, at the name the package gives. A link is followed, and
+refused, as one of a sign-in is. A file that is not there is not shown, and a
+file of that name the program then makes is that home's own.
+
+A program that tries to write one is told that it cannot. Check that yours
+goes on when that happens. If it does not, name the file nowhere: each home
+then has one of its own.
+
+**A folder that is shown whole** is shown writable, but for what `reads` names
+in it. There are three such folders:
+
+- what `keeps` lists, for a package with no `signin`;
+- a folder a variable named to the daemon as it started, one that the
+  package's own `signin` lists;
+- a folder the factory hands out as a sign-in.
+
+In such a folder:
+
+- An agent can still make a file `reads` names while there is none. The
+  person's own program then goes by it. Make it yourself first.
+- One that is a link, or in a folder that is a link, ends the turn with a
+  sentence: another could be put in the link's place. Put the file itself there.
+- Settings that `reads` does not name can be changed.
+
+A package from before `reads`, with settings under `signin`, goes on as it
+was: they are writable. Move them. A shipped package installed before is put
+right by `mw package update <name>`.
+
 #### `instructions`
 
 The file the program reads as its own standing instructions in every
 project, written relative to the home (`.example/INSTRUCTIONS.md`). A path
-written from the top, containing `..`, or inside its sign-in is refused
-when the package is read.
+written from the top, containing `..`, or inside what `signin` or `reads`
+lists is refused when the package is read.
 
 Before each turn, the factory writes into this file what the agent is and
 how it stands:
@@ -1902,6 +1957,12 @@ in `examples/starts.json`. It is a list of cases, each a turn and the
 
 There is a case for each mode its program can be held to, and the tests
 check every one. So a dropped or reworded flag shows.
+
+It says too what an agent is shown of what the person's own program keeps,
+in `examples/shown.json`: the paths of `agent.wall` under `signin`, which
+it may change, and under `reads`, which it may not. The tests hold the
+manifest to that list, and ask for one of every package that brings an
+agent. Look at each file before you list it.
 
 A package that brings blueprints shows what they do in the same folder,
 with two kinds of file:

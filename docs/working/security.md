@@ -2238,6 +2238,29 @@ An id does not say whose something in the Trash is where two projects have had i
   - A home kept inside the data folder, as a test's is, counts as a home.
   - The turn ends with a sentence that names the link and where it leads.
     Nothing was started, and it is not tried again.
+- The settings of the person's own program are only read behind a wall
+  (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
+  and the person's own starts of the program go by them with no wall. A
+  package names nothing under `signin` but what a sign-in is renewed in.
+  - In a home of an agent's own, the file is bound there to be read. What an
+    agent makes at that name some other way is its own home's.
+  - In a folder shown whole, the file is covered where it is
+    (`Shown::only_read_in`). Each folder on the way to it is bound over
+    itself (`Shown::ways_to_what_is_read`): a folder that only holds
+    something bound can be renamed, and one that is bound itself cannot.
+  - A link on that way ends the turn. The wall covers what a link leads to,
+    never the link, which an agent could replace. It could also make one
+    itself, at a name that is not there yet, to be shown what it leads to.
+- An agent shown a folder whole can do this, and nothing here stops it:
+  - Which it is: one on a package that names no `signin`, one of a daemon
+    started with a variable that names the folder, and one handed a folder.
+  - It can change any settings there that `reads` does not name, and make
+    one that `reads` names while there is none. The person's own program
+    then goes by it, and so does every agent shown the same folder.
+  - It can put words there that another agent finds.
+- What an agent is given to change stays so. Settings that are a link into a
+  project it works on, or into a folder its slot adds under `changes`, are
+  changed there, at their own place.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the

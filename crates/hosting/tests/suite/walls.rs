@@ -191,6 +191,73 @@ fn a_shared_link_shows_nothing_that_is_never_shown_and_an_ordinary_one_still_wor
 }
 
 #[test]
+fn an_entry_only_read_in_a_folder_to_change_is_held_there_with_each_folder_on_the_way_to_it() {
+    let dir = scratch("only-read");
+    let (home, own, work) = (dir.join("home"), dir.join("slots/one/home"), dir.join("work"));
+    let tool = home.join(".tool");
+    put(&tool.join("settings"), "its settings");
+    put(&tool.join("deep/er/settings"), "more of them");
+    for folder in [&own, &work] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let walls = stand_in(&dir);
+    let starting = || {
+        let mut shown = Shown::starting_in(&work);
+        shown.never(&home);
+        shown.put(&own, &home);
+        shown
+    };
+
+    // In a home of its own only the entry is shown, to be read: what else
+    // is made in the folder it is in there is that home's.
+    let mut shown = starting();
+    shown.share_in_to_read(&home, Path::new(".tool/deep/er/settings"));
+    shown.share_in_to_read(&home, Path::new(".tool/not-there"));
+    let args = walls.behind(&shown).unwrap();
+    assert!(told(&args, "--ro-bind", &tool.join("deep/er/settings")).is_some(), "{args:?}");
+    assert!(told(&args, "--bind", &tool.join("deep")).is_none(), "{args:?}");
+    assert!(!args.iter().any(|word| word.to_string_lossy().contains("not-there")), "{args:?}");
+
+    // Where the folder itself is shown to be changed, each folder on the way
+    // is shown over itself, before what is in it, so that none is renamed.
+    let mut of_a_home = starting();
+    of_a_home.share_in(&home, Path::new(".tool"));
+    of_a_home.share_in_to_read(&home, Path::new(".tool/deep/er/settings"));
+    let mut named = starting();
+    named.change(&tool);
+    named.only_read_in(&tool, Path::new("deep/er/settings"));
+    named.only_read_in(&tool, Path::new("not-there"));
+    for shown in [of_a_home, named] {
+        let args = walls.behind(&shown).unwrap();
+        let at = |how: &str, what: &Path| told(&args, how, what).unwrap_or_else(|| panic!("{args:?}"));
+        let places = [&tool, &tool.join("deep"), &tool.join("deep/er")].map(|folder| at("--bind", folder));
+        assert!(
+            places.is_sorted() && places[2] < at("--ro-bind", &tool.join("deep/er/settings")),
+            "{args:?}"
+        );
+        assert!(!args.iter().any(|word| word.to_string_lossy().contains("not-there")), "{args:?}");
+    }
+
+    // A link there, or on the way there, could be replaced: it is refused.
+    std::os::unix::fs::symlink(tool.join("settings"), tool.join("linked")).unwrap();
+    std::os::unix::fs::symlink(tool.join("deep"), tool.join("aside")).unwrap();
+    for (entry, link) in [("linked", "linked"), ("aside/er/settings", "aside")] {
+        let mut shown = starting();
+        shown.change(&tool);
+        shown.only_read_in(&tool, Path::new(entry));
+        let why = walls.behind(&shown).unwrap_err();
+        assert!(why.contains(&format!("`{}` is a link", tool.join(link).display())), "{why}");
+        // In a home of the program's own the same link is followed.
+        let mut shown = starting();
+        shown.share_in_to_read(&home, &Path::new(".tool").join(entry));
+        let args = walls.behind(&shown).unwrap();
+        let leads_to = tool.join(entry).canonicalize().unwrap();
+        assert!(place(&args, &[Path::new("--ro-bind"), &leads_to, &tool.join(entry)]).is_some(), "{args:?}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_shared_link_never_shows_the_settings_of_whoever_runs_the_daemon() {
     // Where the settings are is one thing for the whole process, so the
     // test is played by one of its own that is told a folder made here.

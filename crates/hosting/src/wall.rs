@@ -211,6 +211,12 @@ pub struct Shown {
     given: Vec<Given>,
     /// Those of them that are entries of a home, each held to where it leads.
     shared: Vec<Shared>,
+    /// Where those of them are that are read and never changed, whatever
+    /// the folder they are in may be ([`Shown::ways_to_what_is_read`]).
+    only_read: Vec<PathBuf>,
+    /// Where a home of the program's own is shown in place of another's
+    /// ([`Shown::put`]): what is in it is that program's to do with.
+    own: Vec<PathBuf>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
@@ -307,6 +313,7 @@ impl Shown {
     /// program's own, where the home of whoever runs the daemon is.
     pub fn put(&mut self, own: &Path, at: &Path) {
         self.given.push(Given { at: real(at), from: Some(real(own)), access: Access::Change });
+        self.own.push(real(at));
     }
 
     /// Share one entry under a home replaced by `put`. Follow links on
@@ -315,12 +322,81 @@ impl Shown {
     /// Where it leads is not said by whoever named the entry, so one that
     /// leads to what is never shown is refused when the wall is made.
     pub fn share_in(&mut self, home: &Path, relative: &Path) {
+        self.share(home, relative, Access::Change);
+    }
+
+    /// The same, to be read and never changed: the settings of a program
+    /// that whoever runs the daemon starts themselves, with no wall, and
+    /// that goes by them there. Also where a folder it is in is shown to
+    /// be changed.
+    pub fn share_in_to_read(&mut self, home: &Path, relative: &Path) {
+        if self.share(home, relative, Access::Read) {
+            self.only_read.push(real(home).join(relative));
+        }
+    }
+
+    fn share(&mut self, home: &Path, relative: &Path, access: Access) -> bool {
         let home = real(home);
         let at = home.join(relative);
-        if let Ok(from) = kernel::whole::whole(&at) {
-            self.given.push(Given { at: at.clone(), from: Some(from.clone()), access: Access::Change });
-            self.shared.push(Shared { home, at, from });
+        let Ok(from) = kernel::whole::whole(&at) else { return false };
+        self.given.push(Given { at: at.clone(), from: Some(from.clone()), access });
+        self.shared.push(Shared { home, at, from });
+        true
+    }
+
+    /// The entry `relative` of `folder`, which is shown to be changed, is
+    /// only read there. One that is not there is left out, and can be made.
+    pub fn only_read_in(&mut self, folder: &Path, relative: &Path) {
+        let at = real(folder).join(relative);
+        if at.exists() {
+            self.given.push(Given { at: at.clone(), from: None, access: Access::Read });
+            self.only_read.push(at);
         }
+    }
+
+    /// What holds an entry that is only read where the folder it is in may
+    /// be changed: each folder on the way to it, shown over itself. The
+    /// system refuses to rename or take away what something is bound over,
+    /// and not a folder that only holds such a thing: with that renamed,
+    /// another could be made in its place with other settings in it. A
+    /// link on the way cannot be held at all, since what is bound is what
+    /// it leads to and the link itself could be replaced: that is refused,
+    /// in a sentence. In a home of the program's own none of it is needed:
+    /// what it puts in the entry's place there is its own.
+    fn ways_to_what_is_read(&self) -> Result<Vec<Given>, String> {
+        let mut ways = Vec::new();
+        for at in &self.only_read {
+            let holds = |given: &&Given| given.at != *at && at.starts_with(&given.at);
+            // The nearest, and of several there the stricter: what holds.
+            let nearest = self.given.iter().filter(holds);
+            let Some(nearest) = nearest.max_by_key(|given| (given.at.components().count(), given.access))
+            else {
+                continue;
+            };
+            let changed = matches!(nearest.access, Access::Change | Access::LaneGit);
+            if !changed || self.own.contains(&nearest.at) {
+                continue;
+            }
+            let mut there = nearest.at.clone();
+            let mut here = nearest.from.clone().unwrap_or_else(|| nearest.at.clone());
+            for part in at.strip_prefix(&nearest.at).unwrap_or(at).components() {
+                there.push(part);
+                here.push(part);
+                if here.is_symlink() {
+                    return Err(format!(
+                        "`{}` cannot be kept from being changed behind a wall: `{}` is a link, in a folder that \
+                         is shown to be changed, where another could be put in its place. Put the file or the \
+                         folder itself there, and no link to it",
+                        at.display(),
+                        here.display()
+                    ));
+                }
+                if there != *at {
+                    ways.push(Given { at: there.clone(), from: Some(here.clone()), access: Access::Change });
+                }
+            }
+        }
+        Ok(ways)
     }
 
     /// Why an entry of a home cannot be shown, where one leads to what is
@@ -444,6 +520,7 @@ impl Walls {
         if let Some(why) = shown.leads_to_what_is_never() {
             return Err(why);
         }
+        let ways = shown.ways_to_what_is_read()?;
         let mut args: Vec<OsString> = vec![holder.into()];
         let mut say = |words: &[&str]| args.extend(words.iter().map(OsString::from));
         // A view of its own of processes and names, and of nothing else the
@@ -467,6 +544,7 @@ impl Walls {
         if lookup.is_file() && !lookup.starts_with("/etc") {
             all.push(Given { at: lookup, from: None, access: Access::Read });
         }
+        all.extend(ways);
         all.extend(shown.given.iter().cloned());
         // A settings folder chosen by the caller can be anywhere, including
         // under a folder the agent may read. Omit binds from inside it and

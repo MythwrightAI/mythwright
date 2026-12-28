@@ -25,6 +25,7 @@ mod keys;
 mod leaving;
 mod loaned;
 mod moved;
+mod onlyread;
 mod outlives;
 mod path;
 mod picked;

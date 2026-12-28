@@ -129,9 +129,22 @@ agent:
   # own databases) is that home's own. One that draws a sign-in the
   # factory holds is shown none of it. Written from the names of what the
   # program keeps on Linux (2026-11-19); it has not been tried with the
-  # program in a home laid out so. A file that is shown is written where
-  # it is, and cannot have another file put in its place from behind the
-  # wall: if the program renews its sign-in that way, it will fail to
+  # program in a home laid out so.
+  #
+  # The sign-in it may change, to renew it. The other two it may only read
+  # (`reads`): its settings can name commands for the program to run
+  # (`notify`, tool servers), and the person's own starts of it go by the
+  # same file with no wall. That a turn does not write `config.toml` as a
+  # rule is known by the file's date alone: last written on 2026-12-17,
+  # with many turns ended well since (looked at on 2026-12-28). Not known
+  # here: what a turn does where it tries to and is refused, and whether
+  # the program opens `installation_id` to be written as it starts, which
+  # would fail. If it does, that line is taken out of `reads` and put
+  # nowhere: each home then has an id of its own.
+  #
+  # The sign-in's file is written where it is, and cannot have another file
+  # put in its place from behind the wall: if the program renews its sign-in
+  # that way, it will fail to
   # renew it from any of an agent's homes, and its turns fail as those of
   # a program that is not signed in, until whoever runs the daemon renews
   # it by running the program themselves. An agent handed a key the
@@ -152,7 +165,8 @@ agent:
   wall:
     beside: ["../.."]
     keeps: [".codex"]
-    signin: [".codex/auth.json", ".codex/config.toml", ".codex/installation_id"]
+    signin: [".codex/auth.json"]
+    reads: [".codex/config.toml", ".codex/installation_id"]
     instructions: ".codex/AGENTS.md"
 
   # The same list its own model picker shows, for the account it is signed

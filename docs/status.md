@@ -235,6 +235,9 @@ anywhere, and started again* and *Identity*.
   channel's home, is still to be tried ([extensions.md](extensions.md), *`wall`*).
 - A sign-in that is one file cannot be renewed by replacing the file from
   behind the wall, so turns there fail until it is renewed elsewhere.
+- An agent shown the whole folder a program keeps things in can change settings
+  its package does not name, and the person's own program goes by them
+  ([extensions.md](extensions.md), *`reads`*). `cursor-agent` is so, unless handed a key.
 - What an agent writes where it works is the project's, whatever channel
   asked. Its sign-in is shared between homes, so a program could leave words there.
 - Nobody outside a kept channel is told its agent has a turn there: the

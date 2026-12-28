@@ -54,7 +54,7 @@ impl Extension {
             reach["permissions"] = json!(self.permissions());
             reach["modes"] = json!(self.modes());
             reach["commands"] = json!(self.commands());
-            reach["wall"] = json!({"beside":self.wall.beside,"keeps":self.wall.keeps,"signin":self.wall.signin,"instructions":self.wall.instructions});
+            reach["wall"] = json!({"beside":self.wall.beside,"keeps":self.wall.keeps,"signin":self.wall.signin,"reads":self.wall.reads,"instructions":self.wall.instructions});
             reach["signin"] = json!(self.signin.as_ref().map(|hand| hand.variables()));
         }
         reach

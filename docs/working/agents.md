@@ -626,6 +626,14 @@ A fleet already under one environment cannot name another.
   is checked as the wall is made (`security.md`, *Other rules*).
   `Agents::renewal_error` names the sign-in drawn on the last attempt or
   tells the daemon's user which program to run to sign in again.
+- Settings of the program are declared apart from the sign-in
+  (`agent.wall.reads`) and shown to read (`Shown::share_in_to_read`), or, in a
+  folder shown whole, covered there (`Shown::only_read_in`,
+  `Needs::reads_within`). Why, and what holds it, is in `security.md`, *Other
+  rules*. Played behind the system's wall by the agents suite's `onlyread.rs`;
+  each shipped package lists what it names under both in its
+  `examples/shown.json`, which the extensions suite asks for and holds it to,
+  so a new package is looked at.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for

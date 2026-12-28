@@ -26,6 +26,10 @@
 //!   program keeps is that home's own. One whose sign-in its package
 //!   cannot tell from the rest is shown all of what it keeps there, as
 //!   one place, and has no home of its own (`crate::kept::Theirs`);
+//! - its program's settings, to read, where its package names them
+//!   (`agent.wall.reads`): the person's own starts of the program go by the
+//!   same files with no wall, and such a file can name commands to run. In
+//!   a folder that is shown whole they are only read there too;
 //! - and what its slot adds, to read (`reads`) and to change (`changes`).
 //!
 //! What a table of its project keeps private (`reads`, `studio::closed`)
@@ -274,6 +278,10 @@ impl Agents {
             Some(handed) => {
                 for folder in &handed.folders {
                     shown.change(folder);
+                    // One that is not its own is every such agent's.
+                    if *folder != own {
+                        needs.reads_within().for_each(|read| shown.only_read_in(folder, read));
+                    }
                 }
             }
             None => {
@@ -293,6 +301,13 @@ impl Agents {
                         shown.share_in(home, Path::new(kept));
                     }
                 }
+                // Its settings are only read, either way: the person's own
+                // starts of the program go by them with no wall.
+                for read in &needs.reads {
+                    if let Some(home) = &home {
+                        shown.share_in_to_read(home, Path::new(read));
+                    }
+                }
                 // And what whoever runs the daemon told its program by.
                 inherits = package
                     .iter()
@@ -306,6 +321,7 @@ impl Agents {
                     let folder = PathBuf::from(folder);
                     if folder.is_absolute() && folder.is_dir() {
                         shown.change(&folder);
+                        needs.reads_within().for_each(|read| shown.only_read_in(&folder, read));
                     }
                 }
             }
