@@ -28,6 +28,26 @@ next release's notes when that is made.
   everybody who reads the channel. The events of a channel no longer say a
   file's project and path, nor which document was added to it or taken away,
   and a run that kept such an event is shown without them.
+- **Security: an agent behind its wall can no longer change the settings of
+  your own program.** Such settings can name commands, which your program then
+  ran with no wall. It was open for agents signed in as whoever runs the
+  daemon. It was open too in a folder that `mw signin` hands out, or that a
+  variable named to the daemon (such as `CLAUDE_CONFIG_DIR`). Settings are now
+  only read, and the sign-in is still renewed
+  ([extensions.md](extensions.md), *`reads`*).
+  - **A factory that is upgraded stays open until its packages are taken
+    again**: `mw package update claude`, and the same for `codex`, `grok` and
+    `kimi`, whichever you have.
+  - `cursor-agent` is still open, unless it is handed a key: its package does
+    not say what its sign-in is.
+  - In a folder handed out or named by a variable, an agent begins each
+    conversation anew once, and keeps its own from then on. It no longer sees
+    what else is in that folder.
+  - There, as in a home, a sign-in can be written in place and not be replaced
+    by another file. A program that renews it by replacing it has to be signed
+    in again outside the factory.
+  - A package of your own that names `reads` needs `signin` too.
+  - Each `codex` agent has an installation id of its own, and no longer yours.
 
 ## 0.5.3: toward headless, and processes a person guides
 

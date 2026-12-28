@@ -2415,6 +2415,51 @@ An id does not say whose something in the Trash is where two projects have had i
   - A home kept inside the data folder, as a test's is, counts as a home.
   - The turn ends with a sentence that names the link and where it leads.
     Nothing was started, and it is not tried again.
+- The settings of the person's own program are only read behind a wall
+  (`agent.wall.reads`, `Shown::share_in_to_read`). They can name commands,
+  and the person's own starts of the program go by them with no wall. A
+  package names nothing under `signin` but what a sign-in is renewed in.
+  - In a home of an agent's own, the file is bound there to be read. What an
+    agent makes at that name some other way is its own home's.
+  - In a folder a slot adds under `changes`, the file is covered where it is.
+    Each folder on the way to it is bound over itself
+    (`Shown::ways_to_what_is_read`): a folder that only holds something bound
+    can be renamed, and one that is bound itself cannot. One that is not
+    there yet can be made.
+  - A link on that way ends the turn. The wall covers what a link leads to,
+    never the link, which an agent could replace. It could also make one
+    itself, at a name that is not there yet, to be shown what it leads to.
+- To lay a file over an agent's own home, the wall's holder makes an empty one
+  there that nobody may write (0444), and leaves it. Before a program is
+  started, each one that nothing is laid on this time is taken away
+  (`crates/agents/src/cleared.rs`), or the program could not make its own.
+  - Never while a program of that agent is at work in that home, a turn taken
+    up or a try included. What is laid on the file would go from that
+    program's view with it: its sign-in, say.
+  - Never by way of a link, which the agent may have put there and which may
+    lead into the person's home. Never one with anything in it.
+- A folder a program is pointed at in place of its usual one is shown as the
+  home is (`pointed_at` in `crates/agents/src/walled.rs`,
+  `Shown::put_in_place_of`). It is one a variable names to the daemon, or one
+  handed out as a sign-in.
+  - At its path is a folder of the agent's home, and in that only the real
+    one's sign-in, to change, and its settings, to read. So no file an agent
+    makes there is found by the person's program or by another agent.
+  - The agent may put a link where that folder of its home is. Bound from the
+    device, it would show whatever it leads to. So a link on the way is taken
+    away before each start (`folder_in`). Whatever else is bound from an
+    agent's home needs the same.
+  - Being in the home is no reason to refuse where a link there leads, as for
+    the home itself (`Shown::leads_to_what_is_never`).
+- Only an agent on a package that names no `signin`, or whose `signin` is the
+  whole folder, is shown such a folder whole. Nothing here stops it from
+  changing the program's settings, which the person's own program then goes
+  by, or from leaving words there that another agent finds. A package that
+  names `reads` and no `signin` is refused, since that could not be held; so
+  is one whose `reads` lies in a folder its `signin` names.
+- What an agent is given to change stays so. Settings that are a link into a
+  project it works on, or into a folder its slot adds under `changes`, are
+  changed there, at their own place.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the

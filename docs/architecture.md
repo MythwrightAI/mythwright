@@ -658,6 +658,7 @@ making: this says what to show, and the system shows it.
 | A home of its own (`<data>/slots/<name>/home`) | To change | It finds what its program keeps, and nothing of anybody else's. |
 | Its credential and the `mw` program | To read | It acts on the factory by asking, as itself. |
 | What it signs in with | To change | Only what its package says is its sign-in (`agent.wall.signin`), shared across its homes. |
+| Its program's settings | To read | What its package names (`agent.wall.reads`). The person's own program goes by them with no wall. |
 | The keys it is handed (`secrets`) | In its environment | Secrets the factory keeps, each under a variable (`agents::keys`), scrubbed from what is written down. |
 | What its slot adds (`reads`, `changes`) | To read, to change | A toolchain, a cache. A file named like a credential is left out unless named. |
 | What a table keeps private | Not at all, unless the slot holds the scope | Its folder, every copy in a worktree, and the repository where it holds any of it. |

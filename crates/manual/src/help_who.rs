@@ -158,12 +158,13 @@ behind a wall, and of this device it is shown:
   its credential and this command                  to read: it acts on the factory by asking it
   what its program signs in with                   the sign-in it draws, or what its package
       says is its sign-in in the home, where it is (`{cli} help packages`)
+  its program's settings in that home              to read, where its package names them
 
 It inherits nothing else of the daemon's environment. The network is the
 device's: it reaches the daemon, and whatever else this device reaches.
 
-What its program keeps of what it is asked (its settings, its history,
-its conversations) is that home's own, and in a channel kept to its
+What its program keeps of what it is asked (its history, its
+conversations) is that home's own, and in a channel kept to its
 members it has another home of its own for that channel, laid out the same
 way, so that what it keeps of what it was asked there is found by no piece
 of work asked anywhere else. Its sign-in goes with it: a key or a token the
@@ -171,16 +172,24 @@ factory holds is handed to it each time (`{cli} help signin`), and one
 that signs in as whoever runs the daemon is shown, in each of its homes,
 only what its package says is its sign-in (`agent.wall.signin` in its
 manifest: a folder or a file of what its program keeps; `{cli} help
-extensions`). Where its package names the file its program reads as its
-own standing instructions, what the agent is and how it stands is written
-there before each piece of work. An agent whose package says no sign-in,
-which signs in as whoever runs the daemon, is shown what its program keeps
-in that person's home whole, keeps what it is asked beside its sign-in,
-where every agent signed in that way finds it, and is told what it is
-ahead of what it is asked: it is in no kept channel, and neither is an
-agent with no wall. A package installed before it said so says it once
-the one that came with this installation is taken (`{cli} package update
-<name>`). `{cli} agent try <name> --channel <kept channel>` starts its
+extensions`) and, to read and never to change, its settings
+(`agent.wall.reads`): the person's own program goes by the same settings
+with no wall. A folder its program is told to use in place of its usual
+one (a sign-in that is a folder, or a variable the daemon was started with)
+is shown the same way: at its path is a folder of the agent's own, with
+the sign-in and the settings of the real one in it, and nothing else the
+agent writes there reaches the real one. Where its package names the file
+its program reads as its own standing instructions, what the agent is and
+how it stands is written there before each piece of work.
+
+Only an agent whose package says no sign-in is shown such a folder whole.
+Signed in as whoever runs the daemon, it is shown all its program keeps in
+that person's home, keeps what it is asked beside its sign-in, where every
+agent signed in that way finds it, may change the program's settings there,
+and is told what it is ahead of what it is asked: it is in no kept channel,
+and neither is an agent with no wall. A package installed before it said so
+says it once the one that came with this installation is taken (`{cli}
+package update <name>`). `{cli} agent try <name> --channel <kept channel>` starts its
 program as a piece of work asked there would, in the home it has for that
 channel, and asks it nothing: whether it starts and is signed in there.
 
@@ -372,10 +381,11 @@ can be given one (`agent.signin` in its manifest; `{cli} help packages`).
 In a channel kept to its members an agent's program has a home of its own
 for that channel (`{cli} help wall`). A key or a token is a value it is
 handed and keeps nowhere, so an agent that draws one is at home in any such
-channel. A folder is where its program keeps everything it is asked, beside
-its sign-in, for every agent that is handed the folder: an agent that may be
-handed one is in no kept channel. Tell it to draw a key or a token by its
-name, and no folder."
+channel. A folder is a place on this device, shared by every agent that is
+handed it: an agent that may be handed one is in no kept channel. Tell it to
+draw a key or a token by its name, and no folder. Behind a wall an agent
+changes nothing in such a folder but the sign-in in it, where the package
+says which that is (`{cli} help wall`)."
         ),
         "device" | "devices" => format!(
             "{cli} device list | invite <name> [--expires 3d] [--at http://host:port]... | remove <name>

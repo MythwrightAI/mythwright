@@ -23,16 +23,34 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 /// The home a conversation was held in, as what its program remembered of
-/// it says: one of the agent's own, or the one that is shown it from the
-/// home of whoever runs the daemon.
-pub const OWN: &str = "own";
-pub const THEIRS: &str = "theirs";
+/// it says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Home {
+    /// One of the agent's own.
+    Own,
+    /// The one that is shown it from the home of whoever runs the daemon.
+    Theirs,
+    /// One of the agent's own, under a sign-in that is a folder: shown in
+    /// that folder's place. A program from before was shown the folder
+    /// itself and kept `own` for it, so what it held is told from what is
+    /// held here, and is begun again.
+    InPlace,
+}
+
+impl Home {
+    fn word(self) -> &'static str {
+        match self {
+            Home::Own => "own",
+            Home::Theirs => "theirs",
+            Home::InPlace => "in place",
+        }
+    }
+}
 
 /// What is kept of a conversation `program` remembered, held in `at`.
-pub fn keeping(session: &str, program: &str, signin: Option<&str>, own_home: bool, at: &Path) -> Value {
-    let home = if own_home { OWN } else { THEIRS };
+pub fn keeping(session: &str, program: &str, signin: Option<&str>, home: Home, at: &Path) -> Value {
     let mut kept =
-        json!({ "session": session, "program": program, "home": home, "at": at.to_string_lossy() });
+        json!({ "session": session, "program": program, "home": home.word(), "at": at.to_string_lossy() });
     if let Some(signin) = signin {
         kept["signin"] = json!(signin);
     }
@@ -40,8 +58,8 @@ pub fn keeping(session: &str, program: &str, signin: Option<&str>, own_home: boo
 }
 
 /// What its program remembered of a conversation, as it was kept: its
-/// handle on it, the sign-in it was held under, and whether it was held in
-/// a home of the agent's own. What a program from before kept says
+/// handle on it, the sign-in it was held under, and the home it was held
+/// in. What a program from before kept says
 /// nothing of the home: one held under a sign-in the factory handed, or
 /// of a kept channel (`of_kept`), was in a home of the agent's own, and
 /// any other in the one shown it from the home of whoever runs the
@@ -55,20 +73,22 @@ pub fn remembered(
     of_kept: bool,
     at: &Path,
     program: &str,
-) -> (Option<String>, Option<String>, Option<bool>) {
+) -> (Option<String>, Option<String>, Option<Home>) {
+    let either = |own: bool| if own { Home::Own } else { Home::Theirs };
     match kept {
         None => (None, None, None),
-        Some(Value::String(session)) => (Some(session.clone()), None, Some(of_kept)),
+        Some(Value::String(session)) => (Some(session.clone()), None, Some(either(of_kept))),
         Some(kept) => {
             let signin = kept["signin"].as_str().map(str::to_string);
-            let own = match kept["home"].as_str() {
-                Some(home) => home == OWN,
-                None => signin.is_some() || of_kept,
+            let held_in = match kept["home"].as_str() {
+                Some(home) if home == Home::InPlace.word() => Home::InPlace,
+                Some(home) => either(home == Home::Own.word()),
+                None => either(signin.is_some() || of_kept),
             };
             let elsewhere = kept["at"].as_str().is_some_and(|held| Path::new(held) != at)
                 || kept["program"].as_str().is_some_and(|held| held != program);
             let session = kept["session"].as_str().filter(|_| !elsewhere).map(str::to_string);
-            (session, signin, Some(own))
+            (session, signin, Some(held_in))
         }
     }
 }

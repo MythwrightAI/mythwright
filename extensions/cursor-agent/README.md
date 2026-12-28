@@ -80,6 +80,10 @@ Build's installer also puts a program called `agent` on the path (in
   its sign-in is not known, so this package says no `wall.signin`: an
   agent on it signs in as whoever runs the daemon, has no home of its own,
   and is in no private channel, until that is known.
+- **What such an agent can do.** It may change the program's settings too,
+  and the person's own starts go by those with no wall: it can have the
+  person's own program run a command of its choosing. Hand it a key
+  (`CURSOR_API_KEY`, above) and it is shown none of them.
 
 ## What to check first
 
