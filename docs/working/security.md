@@ -429,6 +429,14 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   goes on with the version that ships where somebody loads their own of its
   name. Lifting the limit lifts it from what is activated as well.
 
+  A step under the limit begins no project, team or interview. The steps
+  `project.begin`, `project.brief`, `interview.start`, `team.propose`,
+  `team.apply` and `workspace.set_up` are refused there before anything is
+  read or written (`begun::not_lent`), since what they begin would keep the
+  lent rights and lose the limit. The refusal says how the limit is lifted.
+  `build.start` is let through: it moves cards and begins nothing itself.
+  Somebody who asks at a door is under no limit.
+
   Before resuming work, the factory checks each journal that had live
   processes when it was upgraded. It does this once. Journals created
   after the upgrade skip this check.

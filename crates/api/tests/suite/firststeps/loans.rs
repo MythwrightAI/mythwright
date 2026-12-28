@@ -538,6 +538,78 @@ async fn a_team_on_a_loan_never_activates_ones_own_blueprint_and_the_channel_say
     none_limited(&rig, &id).await;
 }
 
+/// The projects there are, by their ids.
+async fn projects(rig: &Rig) -> Vec<String> {
+    let all = rig.read("/api/projects").await;
+    all["projects"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
+}
+
+/// `std/starter` ships, so an agent on a loan may name it. It takes no `slot`, which what an agent activates is
+/// handed, and is refused for that; were it not, `project.begin` is refused, as the next test plays.
+#[tokio::test]
+async fn a_team_on_a_loan_that_activates_the_starter_begins_no_second_project() {
+    let (mut rig, _) = rig().await;
+    briefed(&rig).await;
+    let before = projects(&rig).await;
+    done(&rig, "team.propose", json!({"project":"shop","team":team("activates = [\"std/starter\"]\n")}))
+        .await;
+    let starter = key(&rig, &STARTER).await;
+    let (status, given) = step(&rig, &starter, "team.apply", json!({"project":"shop"})).await;
+    assert_eq!(status, StatusCode::OK, "{given}");
+    let id = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
+    rig.event("instance.failed", |e| {
+        e.data["error"].as_str().is_some_and(|why| why.contains("activating `std/starter`"))
+    })
+    .await;
+    for again in [false, true] {
+        if again {
+            rig.restart().await;
+        }
+        assert_eq!(projects(&rig).await, before);
+        all_limited(&rig, &id).await;
+    }
+}
+
+#[tokio::test]
+async fn a_starter_under_a_fleet_on_a_loan_begins_no_project_and_the_channel_says_how_the_fleet_is_taken_over()
+ {
+    let (mut rig, _) = rig().await;
+    let id = restricted_fleet(&rig).await;
+    let before = projects(&rig).await;
+    let command = format!("apply --process {id} --force");
+    for again in [false, true] {
+        if again {
+            rig.restart().await;
+        }
+        let mark = rig.mark();
+        let engine = &rig.node().app.engine;
+        // As a step of the fleet's own would start it: as its holder, with what that was lent, and with its limit.
+        let fleet = engine.process(&id).await.unwrap();
+        let applied = engine
+            .apply(runner::Apply {
+                project: Some("shop".into()),
+                parent: Some(id.clone()),
+                key: Some(format!("starter-{again}")),
+                labels: fleet.labels.clone(),
+                ..runner::Apply::new("std/starter", fleet.principal.clone())
+            })
+            .await
+            .unwrap();
+        let run = engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+        let why = run.outputs["why"].as_str().unwrap_or_else(|| panic!("{:?} {:?}", run.outputs, run.error));
+        for said in ["`project.begin`", "borrowed rights", &command] {
+            assert!(why.contains(said), "no `{said}` in: {why}");
+        }
+        rig.event("channel.message", |e| {
+            let body = e.data["body"].as_str().unwrap_or_default();
+            e.seq > mark && body.contains("`project.begin`") && body.contains(&command)
+        })
+        .await;
+        assert_eq!(projects(&rig).await, before);
+        all_limited(&rig, &id).await;
+    }
+}
+
 /// Grace, given shell by the owner, so that a key of hers may start a fleet.
 async fn grace_who_starts(rig: &Rig) -> crate::kept::Person {
     let grace = crate::following::grace(rig).await;

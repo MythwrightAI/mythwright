@@ -578,6 +578,8 @@ A fleet started with borrowed rights cannot call a custom stage. Someone
 with `blueprints:run` and the fleet's required rights can take it over
 with `mw apply --process <id> --force`. The fleet and the children it
 applies then run with that person's rights, including after a restart.
+Until then none of its steps begins a project, a team or an interview:
+each of these steps but `build.start` is refused there (security.md).
 
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|
