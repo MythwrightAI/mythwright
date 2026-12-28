@@ -18,6 +18,11 @@
 //! else. What is of a project that is not there is not listed: it is
 //! given back with its project. Runs deleted after the days a project
 //! keeps them are its owner's alone (`deleted`).
+//!
+//! Where two projects have had one id, made so before an id in the Trash
+//! was kept from new projects, what is of the removed one is there for
+//! whoever opens everything alone, and whichever of the two goes for good
+//! takes nothing with it that the other is kept by (`projects::Twice`).
 
 mod attached;
 pub mod deleted;
@@ -29,9 +34,10 @@ pub use tabled::writer_holds;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};
-use kernel::{Error, Principal, Result};
+use kernel::{Error, ErrorKind, Principal, Result};
 use serde_json::json;
 use studio::board::BOARD;
+use studio::projects::Twice;
 use studio::trash::{self, Kind, Trashed};
 use studio::{Channels, Collections, Projects, Records, Studio, Workspaces};
 
@@ -65,6 +71,17 @@ impl Only {
         let place = if self.workspace.is_some() { "the Trash of this workspace" } else { "the Trash" };
         Error::not_found(format!("there is nothing in {place} called `{id}`{what}"))
     }
+}
+
+/// What is said to whoever gives back a project of an id that another in the Trash has too.
+fn two_had(project: &str) -> String {
+    format!(
+        "Two projects had the id `{project}`, and what is kept under it is the two's together: its cards, tables, runs \
+         and secrets, and its files where the folder was one. See who opens it (`{cli} project list --who`), take away \
+         whoever should not, and change its secrets. The other is in the Trash still, and cannot be given back beside \
+         it",
+        cli = brand::CLI
+    )
 }
 
 /// Takes a folder of the Trash away; what cannot be is left for the next
@@ -177,8 +194,17 @@ impl Trash {
     /// factory deletes at once, by whoever forgot it. Kept while it is in
     /// the Trash, so that it is given back whole. What its instances kept
     /// goes with its instances.
+    ///
+    /// Where a project has the id still, or another in the Trash does,
+    /// none of it goes: it is that one's as much, and nothing tells the
+    /// two's apart (`projects::Twice`).
     pub async fn project_gone(&self, project: &str) -> Result<()> {
         use runs::beside::{KEPT, Whose, project_of};
+        // Nothing is made or given back under the id while what is kept there goes.
+        let _going = self.projects.hold(project);
+        if self.projects.dir_of(project).is_some() || self.projects.twice().await?.is_kept(project, "") {
+            return Ok(());
+        }
         let own = self.factory.of(Some(project));
         let journals =
             if own.name() == self.factory.name() { vec![own] } else { vec![own, self.factory.clone()] };
@@ -207,26 +233,23 @@ impl Trash {
             secrets.forget_project(project)?;
         }
         // And its own behaviours, what runs for it, its agents, the files attached to its
-        // records, what of it is in the Trash and its tables, where they are still there: a
-        // project of its name made since has them, and they are left alone.
-        if self.projects.dir_of(project).is_none() {
-            let _ = std::fs::remove_dir_all(self.projects.place_of(project));
-            // Its archive of runs, kept until now as its journal was.
-            runs::archive::Archive::of(&self.factory).forget(project).await?;
-            // And its captured exports (O6), kept until now as its rows were.
-            if let Some(data) = self.factory.data_folder() {
-                received::archived::Captures::under(&data).forget(project)?;
-            }
-            if let Some(also) = &self.also {
-                also(project.to_string()).await?;
-            }
-            self.collections.forget_project_attached(project).await?;
-            self.forget_trashed_of(project).await?;
-            self.forget_nights_of(project).await?;
-            self.collections.forget_project(project).await?;
-            let id = project.to_string();
-            self.factory.write(move |w| studio::projects::local::gone(w, &id)).await?;
+        // records, what of it is in the Trash and its tables.
+        let _ = std::fs::remove_dir_all(self.projects.place_of(project));
+        // Its archive of runs, kept until now as its journal was.
+        runs::archive::Archive::of(&self.factory).forget(project).await?;
+        // And its captured exports (O6), kept until now as its rows were.
+        if let Some(data) = self.factory.data_folder() {
+            received::archived::Captures::under(&data).forget(project)?;
         }
+        if let Some(also) = &self.also {
+            also(project.to_string()).await?;
+        }
+        self.collections.forget_project_attached(project).await?;
+        self.forget_trashed_of(project).await?;
+        self.forget_nights_of(project).await?;
+        self.collections.forget_project(project).await?;
+        let id = project.to_string();
+        self.factory.write(move |w| studio::projects::local::gone(w, &id)).await?;
         Ok(())
     }
 
@@ -262,7 +285,11 @@ impl Trash {
     }
 
     /// Whether `by` could read what `entry` is of, as things stand.
-    fn sees(&self, entry: &Trashed, by: &Principal) -> bool {
+    fn sees(&self, entry: &Trashed, twice: &Twice, by: &Principal) -> bool {
+        // Who opens its project is asked by its id, which says nothing where two projects have had it.
+        if twice.others(entry) && !by.opens.every() {
+            return false;
+        }
         // What is of a project whoever asks does not open is not there for them (decision 0012, D10); a page deleted
         // from the factory's own place says no place any more, and is listed only to whoever opens everything.
         if !entry.project.is_empty()
@@ -347,10 +374,11 @@ impl Trash {
     /// What is in the Trash that `by` could read, the latest first.
     pub async fn list(&self, by: &Principal) -> Result<Vec<Trashed>> {
         let days = self.kept().await.days;
+        let twice = self.projects.twice().await?;
         let mut found = Vec::new();
         for journal in self.factory.every_records() {
             for mut entry in trash::rows(&journal, None).await? {
-                if !self.sees(&entry, by) {
+                if !self.sees(&entry, &twice, by) {
                     continue;
                 }
                 entry.goes = goes(entry.at, studio::expired::kept_days(&entry.kept, days));
@@ -371,9 +399,10 @@ impl Trash {
         if let Some(found) = self.night(id, by).await? {
             return Ok(found);
         }
+        let twice = self.projects.twice().await?;
         for journal in self.factory.every_records() {
             if let Some(entry) = trash::rows(&journal, Some(id.to_string())).await?.pop()
-                && (by.kind == kernel::PrincipalKind::System || self.sees(&entry, by))
+                && (by.kind == kernel::PrincipalKind::System || self.sees(&entry, &twice, by))
             {
                 return Ok((journal, entry));
             }
@@ -478,7 +507,9 @@ impl Trash {
                 back
             }
             Kind::Project => {
+                let two = self.projects.twice().await?.of(&entry.thing).len() > 1;
                 self.projects.restore_project(&entry, by).await?;
+                said = two.then(|| two_had(&entry.thing));
                 entry.thing.clone()
             }
             Kind::Table => {
@@ -527,8 +558,11 @@ impl Trash {
     pub async fn forget(&self, id: &str, by: &Principal) -> Result<Trashed> {
         let (journal, entry) = self.find(id, by).await?;
         self.could_delete(&entry, by).await?;
-        // What goes with it, where it goes: a project made since under its name keeps all of it.
-        if entry.kind == Kind::Project && self.projects.dir_of(&entry.thing).is_none() {
+        // What goes with it, where it goes: another project of its id, there or in the Trash, keeps all of it.
+        if entry.kind == Kind::Project
+            && self.projects.dir_of(&entry.thing).is_none()
+            && !self.projects.twice().await?.is_kept(&entry.thing, &entry.id)
+        {
             self.may_take_down(&entry.thing, by).await?;
         }
         // For good: what cannot be put back is done elevated, asked last, so
@@ -542,6 +576,17 @@ impl Trash {
         if entry.kind == Kind::Runs {
             return self.erase(journal, entry).await;
         }
+        // From before its entry goes until all that is kept of it has: no project is made or given back under its id
+        // in between.
+        let _going = match entry.kind {
+            Kind::Project => Some(self.projects.hold(&entry.thing).ok_or_else(|| {
+                Error::conflict(format!(
+                    "`{}` is being given back or deleted for good just now: ask again in a moment",
+                    entry.thing
+                ))
+            })?),
+            _ => None,
+        };
         // What a channel left: what is attached to it, by what the Trash
         // keeps of it, which a listing does not read.
         // And what went in with a record (the pages under a page), which go with it for good.
@@ -677,8 +722,12 @@ impl Trash {
             for entry in trash::rows(&journal, None).await? {
                 // Rows past their keep stay their own days, where the factory's keep is not shorter.
                 if kernel::trash::due(entry.at, studio::expired::kept_days(&entry.kept, days), now) {
-                    self.gone(&journal, &entry, &Principal::system(), "days").await?;
-                    gone += 1;
+                    match self.gone(&journal, &entry, &Principal::system(), "days").await {
+                        Ok(()) => gone += 1,
+                        // A project being given back, or deleted by somebody, this very moment: left to them.
+                        Err(busy) if entry.kind == Kind::Project && busy.kind == ErrorKind::Conflict => {}
+                        Err(err) => return Err(err),
+                    }
                 }
             }
         }

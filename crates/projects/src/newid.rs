@@ -100,19 +100,7 @@ impl Projects {
         }
         // A project forgotten into the Trash under that id would be given back onto this one's rows.
         let sought = to.to_string();
-        let trashed: Option<i64> = self
-            .journal
-            .db()
-            .call(move |connection| {
-                optional(connection.query_row(
-                    "SELECT 1 FROM trash WHERE kind = 'project' AND thing = ?1",
-                    [&sought],
-                    |row| row.get(0),
-                ))
-            })
-            .await
-            .unwrap_or(None);
-        if trashed.is_some() {
+        if self.journal.db().call(move |connection| claimed::kept_under(connection, &sought)).await? {
             return Err(Error::conflict(format!(
                 "a project `{to}` is in the Trash, to be given back under that id: say another id, or empty it from \
                  the Trash first"

@@ -69,7 +69,8 @@ mw page list
 
 - **Where it goes.** With nowhere said, a page is the usual workspace's.
   `--workspace <id>` names another, and `--project <name>` puts it in a
-  project.
+  project. It has to be one you open: somebody who is not in the usual
+  workspace says where.
 - **How it is named afterwards.** By its title, whatever its capitals, or by
   the id `mw page list` prints (`@-topics-3`).
 - **Discussion.** A page has none unless `--discussion` or a status says so;

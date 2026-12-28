@@ -140,7 +140,7 @@ async fn open_as_channel(
                 (None, Some(workspace)) => studio::Belongs::Workspace(workspace),
                 (None, None) => studio::Belongs::Nothing,
             };
-            crate::unsaid(stays, &who)?;
+            studio::whereto::unsaid(studio::whereto::Goes::Channel, stays, &who)?;
         }
         belongs => {
             // One whoever asks does not open is not there for them.

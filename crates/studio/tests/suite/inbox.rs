@@ -153,6 +153,46 @@ async fn the_keepers_older_list_cannot_reopen_a_table() {
     assert!(rig.studio.channels.changes_of(&nell, &id).await.is_err());
 }
 
+/// Two declare one table, and both find none. The first is still asking the
+/// store that is to keep it when the second makes the table, so it passes
+/// every check but the one made as it is written: refused there, it leaves
+/// what the inbox goes by alone.
+#[tokio::test]
+async fn a_declaration_refused_as_it_is_written_leaves_who_may_read_the_table_as_it_was() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    for closed in [false, true] {
+        let (rig, nell, _) = followed().await;
+        let (tables, by) = (&rig.studio.collections, ada());
+        let store = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = format!("http://{}", store.local_addr().unwrap());
+        let spec = |kept: &str, closed: bool| {
+            Spec::read(&json!({"title":{"type":"text"}}), &json!(null), Some(kept))
+                .unwrap()
+                .read_by(closed.then_some("private:stock"))
+                .unwrap()
+                .anew(true)
+        };
+        let slower = spec("service", !closed).kept_at(Some(&at));
+        let slower = tables.ensure("shop", "notes", slower, Some("one"), &by);
+        let quicker = async {
+            let (mut asked, _) = store.accept().await.unwrap();
+            assert!(asked.read(&mut [0; 4096]).await.unwrap() > 0);
+            tables.ensure("shop", "notes", spec("local", closed), Some("two"), &by).await.unwrap();
+            let answer = "HTTP/1.1 200 OK\r\nContent-Length: 14\r\nConnection: close\r\n\r\n{\"records\":[]}";
+            asked.write_all(answer.as_bytes()).await.unwrap();
+        };
+        let (refused, ()) = tokio::join!(slower, quicker);
+        let refused = refused.unwrap_err();
+        assert!(refused.message.contains("was declared by someone else"), "{refused}");
+        let kept = tables.get("shop", "notes").await.unwrap();
+        assert_eq!((kept.owner.as_deref(), kept.reads.is_some()), (Some("two"), closed));
+        let inbox = &rig.studio.channels.inbox;
+        let line = talk::inbox::Tell::commented(&nell.actor(), "shop-notes-1", 1, &ada().actor());
+        let line = inbox.tell(line).await.unwrap().unwrap();
+        assert_eq!(inbox.one(&nell, &line.id).await.is_ok(), !closed);
+    }
+}
+
 /// The three kinds whose delivery requires read access. Use the same
 /// record for the page line so one declaration closes all three together.
 async fn lines_for_nell() -> (Rig, Principal, [String; 3]) {

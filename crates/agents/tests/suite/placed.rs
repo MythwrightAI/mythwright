@@ -15,7 +15,7 @@ use crate::{Rig, ada, soon};
 
 /// The project `name` in the workspace `studio`, with a card's worktree in it, and its folder. An agent made after
 /// the workspace is `whole` in it, and so opens the project (decision 0012).
-async fn project(rig: &Rig, name: &str) -> PathBuf {
+pub(crate) async fn project(rig: &Rig, name: &str) -> PathBuf {
     if rig.studio.workspaces.get("studio").await.is_err() {
         rig.studio.workspaces.create("Studio", &ada()).await.unwrap();
     }
@@ -28,7 +28,12 @@ async fn project(rig: &Rig, name: &str) -> PathBuf {
 
 /// An agent of no project in the role `worker`, working where `works` says,
 /// or as a new one does where it says nothing; in `channel`, where said.
-async fn roamer(rig: &Rig, name: &str, works: Option<&str>, channel: Option<&str>) -> agents::Slot {
+pub(crate) async fn roamer(
+    rig: &Rig,
+    name: &str,
+    works: Option<&str>,
+    channel: Option<&str>,
+) -> agents::Slot {
     let spec = SlotSpec {
         name: name.into(),
         adapter: Some("fake".into()),
@@ -41,7 +46,7 @@ async fn roamer(rig: &Rig, name: &str, works: Option<&str>, channel: Option<&str
 }
 
 /// Work asked of `slot` about something of `place`, as whoever asks says it.
-fn asked(slot: &str, place: Option<&str>, prompt: &str) -> TurnRequest {
+pub(crate) fn asked(slot: &str, place: Option<&str>, prompt: &str) -> TurnRequest {
     TurnRequest {
         slot: slot.into(),
         kind: "task".into(),
@@ -53,7 +58,7 @@ fn asked(slot: &str, place: Option<&str>, prompt: &str) -> TurnRequest {
 }
 
 /// The turn `id`, once it has ended.
-async fn ended(rig: &Rig, id: &str) -> TurnInfo {
+pub(crate) async fn ended(rig: &Rig, id: &str) -> TurnInfo {
     soon("the turn to end", rig.agents.wait(id)).await.unwrap()
 }
 

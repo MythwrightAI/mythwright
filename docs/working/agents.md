@@ -336,6 +336,13 @@ the stand-in program (`crates/hosting/standin`).
   given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
   so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
   start activates nothing: it reacts itself, through `mw react`.
+- **Under a loan's limit** (`_shipped_only`, security.md). What is activated is given the labels of what brings
+  the agent up, as a `spawn` gives them, so the limit goes down with it (`Agents::activate`). A blueprint somebody
+  loaded is refused by `may_activate` before the slot is touched, and an agent at work stays as it was. One that
+  runs what ships goes on with that version where somebody loads their own of its name (`reacting::goes_on`).
+  At a start, `activate_owed` applies again whatever lacks the limit its parent has. What ships and is activated
+  there begins no project, team or interview: those steps are refused under the limit (`begun::not_lent`). Played by
+  the agents suite's `loaned.rs`, the setup suite's `limited.rs` and the API suite's `firststeps::loans`.
 - **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
   (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
   `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's
@@ -543,7 +550,9 @@ A fleet already under one environment cannot name another.
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
   more; nobody else (403, saying who may). An agent not shown to whoever
-  asks (decision 0012) has no turn there for them (404). An agent holds no
+  asks (decision 0012) has no turn there for them (404), and neither is one
+  asked in a project they do not open or a channel they do not read
+  (`crate::kept::opened`). An agent holds no
   `agents:write` by default, so calls off only what it asked. A card's or a
   page's comment asking an agent is not read for who asked: there it is
   whoever may stop the agent. The client offers it on the same terms, for a
