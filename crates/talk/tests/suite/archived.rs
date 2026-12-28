@@ -46,6 +46,7 @@ async fn an_archived_channel_is_read_as_before_and_nothing_is_said_there_until_i
     assert!(
         channels.is_archived("general") && channels.is_archived(&open.id) && channels.is_archived("#general")
     );
+    assert_eq!(channels.archived_name(&open.id).as_deref(), Some("general"));
 
     // Read and found as before, by whoever read it.
     assert!(channels.may_read("general", &otto).await.is_ok());

@@ -12,6 +12,8 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
+use crate::filed::NTH;
+use crate::kept::Asked;
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
@@ -145,15 +147,12 @@ impl Agents {
         }
         // No turn is queued that would answer in an archived channel: nothing is said there. Asked of memory, and of
         // nothing where no channel is archived.
-        if let Some(channel) =
-            request.channel.as_deref().filter(|named| self.inner.studio.channels.is_archived(named))
-        {
+        let archived = |named: &str| self.inner.studio.channels.archived_name(named);
+        if let Some(channel) = request.channel.as_deref().and_then(archived) {
             return Err(Error::conflict(format!(
-                "#{} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
-                 gives it back first (`{} channel unarchive {}`)",
-                channel.trim_start_matches('#'),
-                brand::CLI,
-                channel.trim_start_matches('#')
+                "#{channel} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
+                 gives it back first (`{} channel unarchive {channel}`)",
+                brand::CLI
             )));
         }
         // A turn of a channel kept to its members is its members' agent's to take, behind a wall: asked of nothing
@@ -223,19 +222,45 @@ impl Agents {
     /// A slot's turns, newest first: from each file that holds any of
     /// them, put together by which turn of all each is.
     pub async fn turns(&self, slot: &str, limit: usize) -> Result<Vec<TurnInfo>> {
-        let lookup = slot.to_string();
-        let asked = move |connection: &mut rusqlite::Connection| {
-            let mut statement = connection.prepare_cached(&format!(
-                "SELECT {TURN} FROM turns WHERE slot = ?1 ORDER BY rowid DESC LIMIT {limit}"
-            ))?;
-            let rows = statement.query_map([&lookup], read_turn)?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()
-        };
-        let mut turns: Vec<TurnInfo> =
-            self.of_each(self.may_hold(slot), asked).await?.into_iter().flatten().collect();
         // What an agent of the name that was taken away was asked is not this one's work (`crate::removed`).
         let since = self.since(slot).await;
-        turns.retain(|turn| turn.nth > since);
+        self.turns_where(slot, limit, since, |_| true).await
+    }
+
+    /// The last `limit` turns of `slot` that come after `since` and `is` says are there, by where each row says it was
+    /// asked ([`Asked`]), newest first. Asked as each file is read, so that those left out take no place among the `limit`:
+    /// which rows they are first, by the little that says it, and then those whole.
+    pub(crate) async fn turns_where(
+        &self,
+        slot: &str,
+        limit: usize,
+        since: i64,
+        is: impl Fn(Asked<'_>) -> bool + Clone + Send + 'static,
+    ) -> Result<Vec<TurnInfo>> {
+        let lookup = slot.to_string();
+        let asked = move |connection: &mut rusqlite::Connection| {
+            let mut which = connection.prepare_cached(&format!(
+                "SELECT rowid, {NTH}, project, channel, kept FROM turns WHERE slot = ?1 ORDER BY rowid DESC"
+            ))?;
+            let mut rows = which.query([&lookup])?;
+            let mut chosen: Vec<i64> = Vec::new();
+            while chosen.len() < limit
+                && let Some(row) = rows.next()?
+            {
+                let says = |at: usize| row.get::<_, Option<String>>(at);
+                let (project, channel, kept) = (says(2)?, says(3)?, says(4)?);
+                let whose =
+                    Asked { project: project.as_deref(), channel: channel.as_deref(), kept: kept.as_deref() };
+                if row.get::<_, i64>(1)? > since && is(whose) {
+                    chosen.push(row.get(0)?);
+                }
+            }
+            let mut whole =
+                connection.prepare_cached(&format!("SELECT {TURN} FROM turns WHERE rowid = ?1"))?;
+            chosen.into_iter().map(|row| whole.query_row([row], read_turn)).collect()
+        };
+        let found: Vec<Vec<TurnInfo>> = self.of_each(self.may_hold(slot), asked).await?;
+        let mut turns: Vec<TurnInfo> = found.into_iter().flatten().collect();
         turns.sort_by_key(|turn| std::cmp::Reverse(turn.nth));
         turns.truncate(limit);
         Ok(turns)

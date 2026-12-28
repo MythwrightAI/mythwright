@@ -543,7 +543,9 @@ A fleet already under one environment cannot name another.
   /api/agents/{name}` takes), or whoever wrote the channel message the turn
   answers and still reads that channel, who needs `agents:read` and nothing
   more; nobody else (403, saying who may). An agent not shown to whoever
-  asks (decision 0012) has no turn there for them (404). An agent holds no
+  asks (decision 0012) has no turn there for them (404), and neither is one
+  asked in a project they do not open or a channel they do not read
+  (`crate::kept::opened`). An agent holds no
   `agents:write` by default, so calls off only what it asked. A card's or a
   page's comment asking an agent is not read for who asked: there it is
   whoever may stop the agent. The client offers it on the same terms, for a
