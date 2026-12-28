@@ -14,6 +14,7 @@ use std::path::{Component, Path, PathBuf};
 
 use hosting::repository::Git;
 use hosting::{Shown, Walls};
+use kernel::remembered::Home;
 pub use kernel::walled::folders;
 use kernel::{Error, Result};
 use serde_json::Value;
@@ -46,8 +47,10 @@ pub struct Needs {
     /// settings above all, written and held to `keeps` as `signin` is. The
     /// person's own starts of the program go by the same files with no
     /// wall, and such a file can name commands to run. Shown where it is,
-    /// to be read, in every home of an agent's own, and only read in a
-    /// folder that is shown whole ([`Needs::reads_within`]).
+    /// to be read, in every home of an agent's own, and in a folder of its
+    /// own that is shown in place of one its program is pointed at
+    /// ([`Needs::folder`]). Said only beside a sign-in: with none said the
+    /// whole of what the program keeps is shown to be changed.
     pub reads: Vec<String>,
     /// The file its program reads as its own standing instructions,
     /// written from its home (`.tool/INSTRUCTIONS.md`): where the factory
@@ -149,6 +152,16 @@ impl Needs {
                 );
             }
         }
+        // With no sign-in said, all the program keeps is shown to be changed,
+        // and a file in it that is not there yet could be made: only read
+        // would be a promise that is not held.
+        if needs.signin.is_empty() && !needs.reads.is_empty() {
+            check.problem(
+                "agent.wall.reads",
+                "needs `signin` beside it: say too what of `keeps` is the program's sign-in. With none said, an \
+                 agent is shown all the program keeps, to change, and nothing there can be held to being read",
+            );
+        }
         // A sign-in that could only be read could never be renewed.
         for both in
             needs.reads.iter().filter(|read| needs.signin.iter().any(|at| Path::new(at) == Path::new(read)))
@@ -163,12 +176,33 @@ impl Needs {
         needs
     }
 
-    /// What is only read, from a folder the program keeps its things in, in
-    /// place of the one its package names: a folder a variable or a sign-in
-    /// of the factory's points it at has in it what the usual one has.
+    /// The folder its program keeps its sign-in in, written from the home:
+    /// what a folder a variable or a sign-in of the factory's points it at
+    /// is in place of, with in it what this one has. `None` where the
+    /// package says no sign-in, or that the whole folder is one: what is in
+    /// such a folder cannot then be told from the sign-in.
+    pub fn folder(&self) -> Option<&Path> {
+        let held = |signin: &str| {
+            let keeps = self.keeps.iter().map(Path::new).find(|keeps| Path::new(signin).starts_with(keeps));
+            keeps.filter(|keeps| *keeps != Path::new(signin))
+        };
+        let folder = self.signin.iter().find_map(|signin| held(signin))?;
+        (!self.signin.iter().any(|signin| Path::new(signin) == folder)).then_some(folder)
+    }
+
+    /// Its sign-in, from the top of such a folder.
+    pub fn signin_within(&self) -> impl Iterator<Item = &Path> {
+        self.within(&self.signin)
+    }
+
+    /// And what is only read, from there.
     pub fn reads_within(&self) -> impl Iterator<Item = &Path> {
-        self.reads.iter().filter_map(|read| {
-            let within = self.keeps.iter().find_map(|keeps| Path::new(read).strip_prefix(keeps).ok())?;
+        self.within(&self.reads)
+    }
+
+    fn within<'a>(&'a self, listed: &'a [String]) -> impl Iterator<Item = &'a Path> {
+        listed.iter().filter_map(|path| {
+            let within = self.keeps.iter().find_map(|keeps| Path::new(path).strip_prefix(keeps).ok())?;
             (!within.as_os_str().is_empty()).then_some(within)
         })
     }
@@ -205,11 +239,13 @@ pub struct Behind {
     /// (the home of whoever runs the daemon is shown there, or a folder
     /// its program is pointed at in place of its home).
     pub instructions: Option<PathBuf>,
-    /// Whether what its program keeps of what it is asked is kept in the
-    /// home of its own it is shown, and not in what is shown there from
-    /// the home of whoever runs the daemon: what it remembers of a
+    /// Where its program keeps what it is asked: what it remembers of a
     /// conversation is carried on only in a home of the same kind.
-    pub own_home: bool,
+    pub held_in: Home,
+    /// Whether it is shown a folder of its own in place of one its program
+    /// is pointed at ([`Needs::folder`]). A program from before showed that
+    /// one whole, so what a turn it began keeps is there and not here.
+    pub in_place: bool,
 }
 
 /// Where something a slot was told of is: written from the top, or from

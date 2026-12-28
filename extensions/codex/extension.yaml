@@ -127,9 +127,10 @@ agent:
   # each home of its own (its ordinary one, and each kept channel's), and
   # the rest of what the program keeps (its sessions, their history, its
   # own databases) is that home's own. One that draws a sign-in the
-  # factory holds is shown none of it. Written from the names of what the
-  # program keeps on Linux (2026-11-19); it has not been tried with the
-  # program in a home laid out so.
+  # factory holds is shown none of it; handed a folder, it is shown those
+  # three files of that one, in a folder of its own. Written from the names
+  # of what the program keeps on Linux (2026-11-19); it has not been tried
+  # with the program in a home laid out so.
   #
   # The sign-in it may change, to renew it. The other two it may only read
   # (`reads`): its settings can name commands for the program to run

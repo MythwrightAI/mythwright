@@ -214,8 +214,9 @@ pub struct Shown {
     /// Where those of them are that are read and never changed, whatever
     /// the folder they are in may be ([`Shown::ways_to_what_is_read`]).
     only_read: Vec<PathBuf>,
-    /// Where a home of the program's own is shown in place of another's
-    /// ([`Shown::put`]): what is in it is that program's to do with.
+    /// Where a home or a folder of the program's own is shown in place of
+    /// another's ([`Shown::put`], [`Shown::put_in_place_of`]): what is in it
+    /// is that program's to do with.
     own: Vec<PathBuf>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
@@ -316,6 +317,18 @@ impl Shown {
         self.own.push(real(at));
     }
 
+    /// The same for a folder besides the home that a program is pointed at:
+    /// `own` is shown there, and of what is really there only what is then
+    /// shared in ([`Shown::share_in`]). A folder that is, or holds, one that
+    /// is never shown whole is refused as it is anywhere, when the wall is
+    /// made: covered, it would take the home's own place.
+    pub fn put_in_place_of(&mut self, own: &Path, folder: &Path) {
+        match self.holds_what_is_never(&real(folder)) {
+            true => self.change(folder),
+            false => self.put(own, folder),
+        }
+    }
+
     /// Share one entry under a home replaced by `put`. Follow links on
     /// the device for the source only. The replacement home need not
     /// have those links and may have an old file at the original name.
@@ -344,18 +357,10 @@ impl Shown {
         true
     }
 
-    /// The entry `relative` of `folder`, which is shown to be changed, is
-    /// only read there. One that is not there is left out, and can be made.
-    pub fn only_read_in(&mut self, folder: &Path, relative: &Path) {
-        let at = real(folder).join(relative);
-        if at.exists() {
-            self.given.push(Given { at: at.clone(), from: None, access: Access::Read });
-            self.only_read.push(at);
-        }
-    }
-
-    /// What holds an entry that is only read where the folder it is in may
-    /// be changed: each folder on the way to it, shown over itself. The
+    /// What holds an entry that is only read where the folder it is in is
+    /// shown to be changed as it is on the device (one that was added for
+    /// the program, or a sign-in that is a folder with the entry in it):
+    /// each folder on the way to it, shown over itself. The
     /// system refuses to rename or take away what something is bound over,
     /// and not a folder that only holds such a thing: with that renamed,
     /// another could be made in its place with other settings in it. A
@@ -374,7 +379,8 @@ impl Shown {
                 continue;
             };
             let changed = matches!(nearest.access, Access::Change | Access::LaneGit);
-            if !changed || self.own.contains(&nearest.at) {
+            // What was added at the very place of one of its own is over it.
+            if !changed || (nearest.from.is_some() && self.own.contains(&nearest.at)) {
                 continue;
             }
             let mut there = nearest.at.clone();
@@ -399,23 +405,32 @@ impl Shown {
         Ok(ways)
     }
 
-    /// Why an entry of a home cannot be shown, where one leads to what is
-    /// never shown: to a folder that is never shown whole or to one that
-    /// holds it, as with any other; and to anything in the factory's own
-    /// data or in the settings of whoever runs the daemon. Being in the
-    /// home is no reason, since that is where a sign-in ordinarily is. As
+    /// Why an entry of a home, or of a folder a program is pointed at, cannot
+    /// be shown, where one leads to what is never shown: to a folder that is
+    /// never shown whole or to one that holds it, as with any other; and to
+    /// anything in the factory's own data or in the settings of whoever runs
+    /// the daemon. Being in the home is no reason, whichever of these the
+    /// entry is of, since that is where a sign-in ordinarily is. As
     /// everywhere here the nearer holds: a home that is itself kept in the
     /// data (a factory that is its own test) is a home, and not the data.
     fn leads_to_what_is_never(&self) -> Option<String> {
         let settings = real(&brand::config_dir());
         let shared = self.shared.iter().find(|Shared { home, from, .. }| {
-            let apart = self.never.iter().filter(|never| *never != home).chain([&settings]);
+            // Where this program has its own in place of what is there: the
+            // home, and each folder it is pointed at.
+            let replaced = || self.own.iter().chain([home]);
             let within = |never: &PathBuf| {
-                from.starts_with(never) && !(home.starts_with(never) && from.starts_with(home))
+                from.starts_with(never)
+                    && !replaced().any(|place| place.starts_with(never) && from.starts_with(place))
             };
             self.holds_what_is_never(from)
                 || settings.starts_with(from)
-                || apart.filter(|never| !never.as_os_str().is_empty()).any(within)
+                || self
+                    .never
+                    .iter()
+                    .chain([&settings])
+                    .filter(|never| !never.as_os_str().is_empty())
+                    .any(within)
         })?;
         Some(format!(
             "`{}` cannot be shown behind a wall: it leads to `{}`, which is, holds or is in a folder that is never \

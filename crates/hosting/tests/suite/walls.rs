@@ -223,14 +223,24 @@ fn an_entry_only_read_in_a_folder_to_change_is_held_there_with_each_folder_on_th
     let mut of_a_home = starting();
     of_a_home.share_in(&home, Path::new(".tool"));
     of_a_home.share_in_to_read(&home, Path::new(".tool/deep/er/settings"));
-    let mut named = starting();
-    named.change(&tool);
-    named.only_read_in(&tool, Path::new("deep/er/settings"));
-    named.only_read_in(&tool, Path::new("not-there"));
-    for shown in [of_a_home, named] {
+    let mut added = starting();
+    added.share_in_to_read(&home, Path::new(".tool/deep/er/settings"));
+    added.share_in_to_read(&home, Path::new(".tool/not-there"));
+    added.change(&tool);
+    // Also where one of the program's own is shown at that very place, and
+    // the folder that was added is over it.
+    let mut over = starting();
+    over.put_in_place_of(&own.join(".tool"), &tool);
+    over.share_in_to_read(&tool, Path::new("deep/er/settings"));
+    over.change(&tool);
+    for shown in [of_a_home, added, over] {
         let args = walls.behind(&shown).unwrap();
         let at = |how: &str, what: &Path| told(&args, how, what).unwrap_or_else(|| panic!("{args:?}"));
-        let places = [&tool, &tool.join("deep"), &tool.join("deep/er")].map(|folder| at("--bind", folder));
+        // What holds is what is bound last at a place.
+        let last = place(&args, &[Path::new("--bind"), &tool, &tool]).unwrap_or_else(|| panic!("{args:?}"));
+        let own = place(&args, &[Path::new("--bind"), &own.join(".tool"), &tool]);
+        assert!(own.is_none_or(|own| own < last), "{args:?}");
+        let places = [last, at("--bind", &tool.join("deep")), at("--bind", &tool.join("deep/er"))];
         assert!(
             places.is_sorted() && places[2] < at("--ro-bind", &tool.join("deep/er/settings")),
             "{args:?}"
@@ -244,7 +254,7 @@ fn an_entry_only_read_in_a_folder_to_change_is_held_there_with_each_folder_on_th
     for (entry, link) in [("linked", "linked"), ("aside/er/settings", "aside")] {
         let mut shown = starting();
         shown.change(&tool);
-        shown.only_read_in(&tool, Path::new(entry));
+        shown.share_in_to_read(&home, &Path::new(".tool").join(entry));
         let why = walls.behind(&shown).unwrap_err();
         assert!(why.contains(&format!("`{}` is a link", tool.join(link).display())), "{why}");
         // In a home of the program's own the same link is followed.
@@ -253,6 +263,64 @@ fn an_entry_only_read_in_a_folder_to_change_is_held_there_with_each_folder_on_th
         let args = walls.behind(&shown).unwrap();
         let leads_to = tool.join(entry).canonicalize().unwrap();
         assert!(place(&args, &[Path::new("--ro-bind"), &leads_to, &tool.join(entry)]).is_some(), "{args:?}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_folder_a_program_is_pointed_at_is_its_own_there_and_a_link_in_it_is_followed_as_one_in_the_home_is() {
+    let dir = scratch("in-place");
+    let home = dir.join("home");
+    // The data where it ordinarily is, and each place such a folder may be:
+    // in the home, outside it and in the data.
+    let data = home.join("share/factory");
+    let own = data.join("slots/one/home");
+    put(&data.join("tls/secret"), "a stand-in for the factory's own");
+    put(&home.join("elsewhere/sign-in"), "a stand-in for a sign-in");
+    put(&home.join(".tool/history"), "what the person asked");
+    std::fs::create_dir_all(own.join(".tool")).unwrap();
+    std::fs::create_dir_all(dir.join("work")).unwrap();
+    let walls = stand_in(&dir);
+    let starting = || {
+        let mut shown = Shown::starting_in(&dir.join("work"));
+        shown.never(&data);
+        shown.never(&home);
+        shown.put(&own, &home);
+        shown
+    };
+    for folder in [home.join(".tool"), dir.join("outside/tool"), data.join("signins/team")] {
+        put(&folder.join("settings"), "its settings");
+        let name = folder.join("sign-in");
+        let shown = |target: &Path| {
+            let _ = std::fs::remove_file(&name);
+            std::os::unix::fs::symlink(target, &name).unwrap();
+            let mut shown = starting();
+            shown.put_in_place_of(&own.join(".tool"), &folder);
+            shown.share_in(&folder, Path::new("sign-in"));
+            shown.share_in_to_read(&folder, Path::new("settings"));
+            shown.share_in_to_read(&folder, Path::new("not-there"));
+            walls.behind(&shown)
+        };
+        let target = home.join("elsewhere/sign-in");
+        let args = shown(&target).unwrap();
+        assert!(place(&args, &[Path::new("--bind"), &own.join(".tool"), &folder]).is_some(), "{args:?}");
+        assert!(place(&args, &[Path::new("--bind"), &folder, &folder]).is_none(), "{args:?}");
+        assert!(place(&args, &[Path::new("--bind"), &target, &name]).is_some(), "{args:?}");
+        assert!(told(&args, "--ro-bind", &folder.join("settings")).is_some(), "{args:?}");
+        assert!(!args.iter().any(|word| word.to_string_lossy().contains("not-there")), "{args:?}");
+        for target in [&data, &data.join("tls/secret"), &home.join("share"), &home, Path::new("/")] {
+            let why = shown(target).expect_err(&target.to_string_lossy());
+            for part in [&name, target] {
+                assert!(why.contains(&format!("`{}`", part.display())), "{why}");
+            }
+        }
+    }
+    // One that is the home, or holds it or the data, is no such folder.
+    for folder in [&home, &home.join("share"), &dir] {
+        let mut shown = starting();
+        shown.put_in_place_of(&own.join(".tool"), folder);
+        let why = walls.behind(&shown).unwrap_err();
+        assert!(why.contains(&format!("`{}` cannot be shown", folder.display())), "{why}");
     }
     std::fs::remove_dir_all(dir).unwrap();
 }

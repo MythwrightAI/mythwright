@@ -1011,8 +1011,9 @@ not there is not shown.
   channel, and is told what it is ahead of what it is asked.
 - Any other agent is shown only its sign-in (`signin`, below), writable, and
   what it may only read (`reads`). The rest is its own home's.
-- An agent that uses a sign-in the factory holds is shown none of them. It
-  has the folders it was handed, which is the point of handing one.
+- An agent that uses a sign-in the factory holds is shown none of them. A
+  folder it was handed is shown as *A folder in place of the usual one*
+  says, below.
 
 #### `signin`
 
@@ -1064,6 +1065,9 @@ Of what the program keeps, what it needs to read and must never change: its
 settings above all. It is written as `signin` is, and refused for the same
 reasons. One path cannot be under both.
 
+It needs `signin` beside it, and is refused alone. A package that says no
+sign-in has its folder shown whole, where nothing can be held to being read.
+
 The person's own program goes by the same settings, with no wall around it.
 Such files can often name a command to run: a hook, a program to notify, a
 tool server. An agent that could write there could have that command run as
@@ -1084,21 +1088,31 @@ A program that tries to write one is told that it cannot. Check that yours
 goes on when that happens. If it does not, name the file nowhere: each home
 then has one of its own.
 
-**A folder that is shown whole** is shown writable, but for what `reads` names
-in it. There are three such folders:
+**A folder in place of the usual one.** A program can be pointed at another
+folder than the one in the home. The factory hands one out as a sign-in, or a
+variable that the package's `agent.signin` lists named one to the daemon as it
+started. Behind a wall such a folder is laid out as the home is:
 
-- what `keeps` lists, for a package with no `signin`;
-- a folder a variable named to the daemon as it started, one that the
-  package's own `signin` lists;
-- a folder the factory hands out as a sign-in.
+- At its path the agent is shown a folder of its own, writable: the one the
+  program would use in the agent's own home (`.example`). What it keeps there
+  is there again in its next turn.
+- In it, from the real folder, is what `signin` names, writable, and what
+  `reads` names, to read. Each is looked for at the same place in that folder
+  as in the usual one. Links are followed and refused as in the home.
+- Nothing else of the real folder is shown, and nothing else the agent writes
+  reaches it. A file `reads` names that is not there yet is not made there.
 
-In such a folder:
+**Only a package with no `signin` has a folder shown whole**, writable. That is
+all `keeps` lists, and any folder it is pointed at. The same goes for a package
+whose `signin` is the whole folder. Such an agent can change every setting
+there, and the person's own program then goes by it.
 
-- An agent can still make a file `reads` names while there is none. The
-  person's own program then goes by it. Make it yourself first.
+**A folder an agent was given to change** (`changes`) may hold what `reads`
+names. It is writable, but for those files:
+
+- One that is not there yet can still be made. Make it yourself first.
 - One that is a link, or in a folder that is a link, ends the turn with a
   sentence: another could be put in the link's place. Put the file itself there.
-- Settings that `reads` does not name can be changed.
 
 A package from before `reads`, with settings under `signin`, goes on as it
 was: they are writable. Move them. A shipped package installed before is put

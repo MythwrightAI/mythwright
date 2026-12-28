@@ -31,6 +31,20 @@ fn what_is_only_read_is_said_apart_from_the_sign_in_and_held_to_what_the_program
     // From a folder the program is pointed at in place of its usual one.
     let within: Vec<&Path> = told.wall.reads_within().collect();
     assert_eq!(within, [Path::new("settings"), Path::new("deep/hooks")]);
+    assert_eq!(told.wall.signin_within().collect::<Vec<_>>(), [Path::new("auth")]);
+    assert_eq!(told.wall.folder(), Some(Path::new(".sample")));
+    // The usual one is the one its sign-in is in, and is none where that is
+    // the whole of it, or nothing is said to be.
+    for (signin, folder) in [
+        ("\".sample.json\", \".config/sample/auth\"", Some(".config/sample")),
+        ("\".sample\"", None),
+        ("\".sample/auth\", \".sample\"", None),
+        ("", None),
+    ] {
+        let keeps = "keeps: [\".sample.json\", \".sample\", \".config/sample\"]";
+        let told = said(&format!("    {keeps}\n    signin: [{signin}]\n")).unwrap();
+        assert_eq!(told.wall.folder(), folder.map(Path::new), "{signin}");
+    }
     // Whoever looks at a package is shown it, and so at what an update changes.
     assert_eq!(told.reach()["wall"]["reads"], serde_json::json!(told.wall.reads));
     assert!(said("    keeps: [\".sample\"]\n").unwrap().wall.reads.is_empty(), "one that says none has none");
@@ -47,6 +61,13 @@ fn what_is_only_read_is_said_apart_from_the_sign_in_and_held_to_what_the_program
         let refused = said(&format!("{keeps}    reads: {reads}\n")).err().expect(reads);
         assert!(refused.contains("agent.wall.reads") && refused.contains(why), "{reads}: {refused}");
     }
+    // With no sign-in said the folder is shown whole, where nothing can be
+    // held to being read: it is asked for.
+    let refused = said("    keeps: [\".sample\"]\n    reads: [\".sample/settings\"]\n").err().unwrap();
+    assert!(
+        refused.contains("agent.wall.reads") && refused.contains("needs `signin` beside it"),
+        "{refused}"
+    );
     // Nor is what the factory writes for each turn something it only reads.
     let refused =
         said(&format!("{keeps}    reads: [\".sample/own\"]\n    instructions: \".sample/own/told.md\"\n"));

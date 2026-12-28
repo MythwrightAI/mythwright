@@ -31,7 +31,7 @@ factory's for each piece of work, as `extension.yaml` says under `signin`:
 | Kind | How the program is handed it |
 |---|---|
 | `key` | `CODEX_API_KEY`, which `codex exec` reads |
-| `folder` | `CODEX_HOME`: a folder the program was signed in with (`CODEX_HOME=<folder> codex login`). It keeps and renews its sign-in there, and its conversations and settings |
+| `folder` | `CODEX_HOME`: a folder the program was signed in with (`CODEX_HOME=<folder> codex login`). It renews its sign-in there and reads its settings; behind a wall its conversations are kept in the agent's own home (*A home of its own*) |
 
 There is no `token`: the program has no long-lived token of a subscription
 to be handed. With a key, `CODEX_HOME` is a folder of the slot's own
@@ -91,9 +91,11 @@ program opens `installation_id` to be written as it starts. If it cannot
 start without that, take the line out of `wall.reads` and put it nowhere:
 each home then has an id of its own.
 
-Where the daemon is started with `CODEX_HOME`, the whole of that folder is
-shown, to be changed, but for those two files in it. An agent can still make
-one there while there is none.
+Where the daemon is started with `CODEX_HOME`, or the agent is handed a
+`folder`, that folder is shown the same way. At its path is the agent's own
+`.codex`, with `auth.json` of the real folder in it, to change, and
+`config.toml` and `installation_id`, to read. Nothing else the agent writes
+there reaches the real folder, and nothing else in that one is shown to it.
 
 ## In a channel kept to its members
 

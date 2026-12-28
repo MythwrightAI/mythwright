@@ -61,7 +61,7 @@ factory's for each piece of work, as `extension.yaml` says under `signin`:
 |---|---|
 | `key` | `ANTHROPIC_API_KEY` |
 | `token` | `CLAUDE_CODE_OAUTH_TOKEN`: what `claude setup-token` prints, for a subscription |
-| `folder` | `CLAUDE_CONFIG_DIR`: a folder the program was signed in with (`CLAUDE_CONFIG_DIR=<folder> claude`, then `/login`). It keeps and renews its sign-in there, and its conversations |
+| `folder` | `CLAUDE_CONFIG_DIR`: a folder the program was signed in with (`CLAUDE_CONFIG_DIR=<folder> claude`, then `/login`). It renews its sign-in there; behind a wall its conversations are kept in the agent's own home (*A home of its own*) |
 
 With a key or a token, `CLAUDE_CONFIG_DIR` is a folder of the slot's own
 (`<data>/slots/<slot>/home`), so that the sign-in under the home of whoever
@@ -118,9 +118,12 @@ A turn does not write the settings as a rule: that is known by the file's
 date alone, older than many turns that ended well (2026-12-28). What a turn
 does where it tries to and is refused is not known here.
 
-Where the daemon is started with `CLAUDE_CONFIG_DIR`, the whole of that
-folder is shown, to be changed, but for `settings.json` in it. An agent can
-still make that file there while there is none.
+Where the daemon is started with `CLAUDE_CONFIG_DIR`, or the agent is handed
+a `folder`, that folder is shown the same way. At its path is the agent's own
+`.claude`, with `.credentials.json` of the real folder in it, to change, and
+`settings.json`, to read. Nothing else the agent writes there reaches the real
+folder, and nothing else in that one is shown to it: no memory file, and no
+`.claude.json` if the program keeps one there (not looked at here).
 
 ## In a channel kept to its members
 
