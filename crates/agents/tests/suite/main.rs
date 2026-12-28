@@ -36,6 +36,7 @@ mod real;
 mod refused;
 mod reinstalled;
 mod removed;
+mod renewed;
 mod repositories;
 mod seats;
 mod seen;

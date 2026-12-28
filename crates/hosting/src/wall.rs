@@ -187,6 +187,18 @@ struct Given {
     access: Access,
 }
 
+/// An entry of a home that another home is shown in place of
+/// ([`Shown::share_in`]).
+#[derive(Clone, Debug)]
+struct Shared {
+    /// The home it is an entry of.
+    home: PathBuf,
+    /// The name it has there, and behind the wall.
+    at: PathBuf,
+    /// Where that leads, every link followed.
+    from: PathBuf,
+}
+
 /// What a program behind a wall is shown, besides the system.
 ///
 /// What is said of a folder holds for everything in it that nothing
@@ -197,6 +209,8 @@ pub struct Shown {
     /// The folder it is started in.
     work: PathBuf,
     given: Vec<Given>,
+    /// Those of them that are entries of a home, each held to where it leads.
+    shared: Vec<Shared>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
@@ -298,11 +312,42 @@ impl Shown {
     /// Share one entry under a home replaced by `put`. Follow links on
     /// the device for the source only. The replacement home need not
     /// have those links and may have an old file at the original name.
+    /// Where it leads is not said by whoever named the entry, so one that
+    /// leads to what is never shown is refused when the wall is made.
     pub fn share_in(&mut self, home: &Path, relative: &Path) {
-        let at = real(home).join(relative);
+        let home = real(home);
+        let at = home.join(relative);
         if let Ok(from) = kernel::whole::whole(&at) {
-            self.given.push(Given { at, from: Some(from), access: Access::Change });
+            self.given.push(Given { at: at.clone(), from: Some(from.clone()), access: Access::Change });
+            self.shared.push(Shared { home, at, from });
         }
+    }
+
+    /// Why an entry of a home cannot be shown, where one leads to what is
+    /// never shown: to a folder that is never shown whole or to one that
+    /// holds it, as with any other; and to anything in the factory's own
+    /// data or in the settings of whoever runs the daemon. Being in the
+    /// home is no reason, since that is where a sign-in ordinarily is. As
+    /// everywhere here the nearer holds: a home that is itself kept in the
+    /// data (a factory that is its own test) is a home, and not the data.
+    fn leads_to_what_is_never(&self) -> Option<String> {
+        let settings = real(&brand::config_dir());
+        let shared = self.shared.iter().find(|Shared { home, from, .. }| {
+            let apart = self.never.iter().filter(|never| *never != home).chain([&settings]);
+            let within = |never: &PathBuf| {
+                from.starts_with(never) && !(home.starts_with(never) && from.starts_with(home))
+            };
+            self.holds_what_is_never(from)
+                || settings.starts_with(from)
+                || apart.filter(|never| !never.as_os_str().is_empty()).any(within)
+        })?;
+        Some(format!(
+            "`{}` cannot be shown behind a wall: it leads to `{}`, which is, holds or is in a folder that is never \
+             shown (the factory's own data, the settings of whoever runs the daemon, the whole of their home). Have \
+             it lead to a file or folder of its own, kept anywhere else",
+            shared.at.display(),
+            shared.from.display()
+        ))
     }
 
     fn give(&mut self, path: &Path, access: Access) {
@@ -395,6 +440,9 @@ impl Walls {
                     given.at.display()
                 ));
             }
+        }
+        if let Some(why) = shown.leads_to_what_is_never() {
+            return Err(why);
         }
         let mut args: Vec<OsString> = vec![holder.into()];
         let mut say = |words: &[&str]| args.extend(words.iter().map(OsString::from));

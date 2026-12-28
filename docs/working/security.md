@@ -2225,6 +2225,19 @@ An id does not say whose something in the Trash is where two projects have had i
   only a folder it wrote (`.exported` lists it); `studio::site::put` never
   deletes anything not on that list, and a test that writes into an
   exported folder expects the next export to be refused.
+- An agent signed in as whoever runs the daemon is shown, of their home, the
+  entries its package names as its sign-in, to change (`Shown::share_in`).
+  An entry that is a link is shown as what it leads to, looked up anew at
+  each start. Whoever named the entry did not say where that is, so it is
+  checked as the wall is made (`Shown::leads_to_what_is_never`):
+  - Refused: what is, holds or is in the factory's data folder or the
+    settings home; and what is or holds the home.
+  - Shown: any other file or folder, in the home or outside it. A link to
+    another program's credential in the home is shown: whoever may write in
+    that home is trusted with it.
+  - A home kept inside the data folder, as a test's is, counts as a home.
+  - The turn ends with a sentence that names the link and where it leads.
+    Nothing was started, and it is not tried again.
 - A page's block of code (`ran`) runs as whoever asked, behind a wall
   that reaches no network (`Shown::offline`: not the daemon either) and
   shows neither the factory's data nor the home of whoever runs the

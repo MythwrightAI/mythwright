@@ -485,6 +485,10 @@ async fn expiring(walls: Walls) -> Walled {
     crate::program(
         &walled.here.join("program"),
         r#"#!/bin/sh
+if [ "$1" = models ]; then
+    printf '{"models":[{"key":"quick"},{"key":"careful"}]}\n'
+    exit 0
+fi
 cat >/dev/null
 if grep -qx renewed "$HOME/.standin/credentials"; then
     echo '{"text":"signed in"}'
@@ -513,6 +517,35 @@ async fn a_linked_sign_in_is_shown_at_the_name_the_program_reads() {
             args[0] == "--bind" && Path::new(&args[1]) == target && Path::new(&args[2]) == name
         })
     );
+}
+
+#[tokio::test]
+async fn a_sign_in_that_leads_to_the_factorys_own_data_ends_the_turn_with_a_sentence_and_no_second_try() {
+    let (walls, told) = stand_in();
+    let walled = expiring(walls).await;
+    // What this rig keeps as the factory's data is its whole folder, and
+    // the home of whoever runs it is a folder in there.
+    let data = &walled.rig.dir;
+    let secret = data.join("tls/secret");
+    std::fs::create_dir_all(secret.parent().unwrap()).unwrap();
+    std::fs::write(&secret, "renewed").unwrap();
+    let name = walled.home.join(".standin/credentials");
+    for target in [data.as_path(), &secret, data.parent().unwrap()] {
+        std::fs::remove_file(&name).unwrap();
+        std::os::unix::fs::symlink(target, &name).unwrap();
+        let turn = does(&walled, None, "check").await.unwrap();
+        assert_eq!(turn.status, "failed", "{} was shown: {:?}", target.display(), turn.reply);
+        let why = turn.error.unwrap();
+        for part in [&name, target] {
+            assert!(why.contains(&format!("`{}`", part.display())), "{why}");
+        }
+        assert!(why.contains("never shown"), "{why}");
+        assert!(!why.contains("sign in again"), "signing in again mends nothing: {why}");
+    }
+    // What holds the wall was tried, and never told to start its program.
+    let program = walled.here.join("program").to_string_lossy().into_owned();
+    assert!(!words(&told).contains(&program), "{:#?}", words(&told));
+    assert!(walled.rig.events("agent.turn.again").await.is_empty());
 }
 
 #[tokio::test]

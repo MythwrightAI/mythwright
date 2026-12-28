@@ -1030,6 +1030,11 @@ only its sign-in, writable, where it is. The folder it is in is created in
 that home. For a symbolic link, each turn shows the current target at the
 name the package gives, even if that home has an older file there.
 
+A link may lead to a file elsewhere in that user's home, or outside it. One
+that leads to the factory's own data, to the settings of whoever runs it,
+or to a folder that holds either or the whole home is refused. The turn
+then ends with a sentence that names the link, and is not tried again.
+
 The rest of what the program keeps (settings, history,
 conversations) belongs to that home. So a sign-in renewed in one home is
 the one every other home reads, and the program sees nothing else of that
