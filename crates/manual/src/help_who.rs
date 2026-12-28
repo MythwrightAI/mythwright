@@ -924,7 +924,11 @@ another, take managing the factory (`admin`) as well: who opens a project
 by being a member of its workspace changes with it, and is said. Removing
 one that holds channels of its own moves them, and takes what saying what
 each belongs to takes as well. Saying what a
-channel belongs to takes what changing a channel takes (`channels:write`)."
+channel belongs to takes what changing a channel takes (`channels:write`).
+
+Renaming, arranging and removing one is for its people. Somebody who only
+opens a project of it asks one of them to let them in; and what is in a
+workspace goes, as it is removed, only to one whoever removes it opens."
         ),
         // The first things anybody types have a file of their own.
         _ => return crate::help_first::topic(name),

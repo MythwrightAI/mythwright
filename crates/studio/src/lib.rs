@@ -83,6 +83,7 @@ mod together;
 pub mod trash;
 pub use ::typed::typedrule;
 mod unsaid;
+pub mod whereto;
 pub mod whole;
 pub mod window;
 pub mod withheld;

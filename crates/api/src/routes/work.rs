@@ -90,12 +90,14 @@ async fn project_create(
     }
     let documents = crate::usual::documents(asked.as_deref());
     // And the workspace it is to be in, where one was said: a project is
-    // not made for one there is not. With none said it is in the usual
-    // one. Either way its place is written with its row.
+    // not made for one there is not, nor for one whoever asks does not
+    // open (card 1854). With none said it is in the usual one. Either way
+    // its place is written with its row.
     let workspace = match text(&body, "workspace") {
         Some(workspace) => {
             who.require("projects:write")?;
-            Some(app.studio.workspaces.get(workspace).await?.id)
+            let said = studio::Belongs::Workspace(workspace);
+            studio::whereto::opened(&app.studio, studio::whereto::Goes::Project, said, &who).await?
         }
         None => None,
     };

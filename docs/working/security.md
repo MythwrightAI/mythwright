@@ -607,20 +607,51 @@ gives nothing in a project not opened.
   them, with those projects). Every route is classified by how it is held
   (`classified.rs` in the API suite), and a route added later fails there
   until it says so.
+- **A workspace somebody asks for** is found by `Workspaces::asked` and by
+  nothing else, before anything of it is read or changed (card 1872). One they
+  are not shown is refused as one nobody has, in the word it was asked by,
+  since its id beside its name would say that it is there. `Workspaces::get`
+  asks nobody, and is for what the daemon looks up itself.
+  - One somebody is only shown, because they open a project of it, hands them
+    nothing of its own: no page in its graph, and in its tree no folder in
+    which they may see nothing, nor its links that are gone for good.
+  - Arranging, renaming and removing one is for whoever opens it
+    (`Workspaces::asked_to_change`). Whoever is only shown it is refused
+    plainly, before the operation is read, so that a folder they guess answers
+    as one there is not.
+  - A name is the whole factory's, so that one is taken is said to anybody.
+    Which workspace has it, and what that one is called now, is said only to
+    whoever is shown it.
+  - A link of its tree that is gone for good can be followed by nobody, and is
+    unlinked by whoever may arrange the tree. One that is there and hidden from
+    them is still nothing there.
+  - Tests: `hiddenspaces.rs` in the API suite, `hidden.rs` in the suites of
+    `studio`, `resources` and `analytics`, and `graphed.rs` in that of `topics`.
 - **A place named in a body** is not seen by that layer, so the route asks
   itself, before it makes or moves anything and before any other answer that
-  could tell a hidden place from a missing one. The four routes that say where
-  a channel goes ask `channelled::opened` (card 1847): `POST /api/channels`,
-  `PUT /api/channels/{id}/belongs`, `POST /api/inbox/conversations/{id}/channel`
-  and `POST /api/packages/create`. A project or a workspace is to be opened,
-  and one that is hidden is refused as one nobody has, in the words it was
-  asked by. A workspace somebody sees only because they open a project of it is
-  not opened (`Opens::workspace_opened`): it is refused plainly, since they know
-  it is there. With no place said, the same is asked of where the channel would
-  go (`channelled::unsaid`): the usual workspace, or what a conversation belongs
-  to already. The refusal does not name it.
-  `Workspaces::place_channel` does not ask it: it asks only who may write in
-  the channel. Tests in the API suite's `outsideplaces.rs`.
+  could tell a hidden place from a missing one. All ask one question,
+  `studio::whereto::opened` (cards 1847 and 1854).
+  - A channel: `POST /api/channels`, `PUT /api/channels/{id}/belongs`,
+    `POST /api/inbox/conversations/{id}/channel` and `POST /api/packages/create`.
+  - A page: `POST /api/pages` and `POST /api/pages/{id}/place`. The keeper of
+    the pages asks it (`Topics::place_said`), so a blueprint's `page.make` is
+    held by it too.
+  - A project: `POST /api/projects` and `PUT /api/projects/{id}/workspace`, of
+    the `workspace` each says. Moving one takes `admin`, which is asked first:
+    whoever lacks it is told so, whatever workspace they name.
+  - What is in a workspace that is removed: `DELETE /api/workspaces/{id}`, of
+    `to`, once the workspace itself has been asked for (card 1872).
+- **What it answers.** A project or a workspace is to be opened, and one that
+  is hidden is refused as one nobody has, in the words it was asked by. A
+  workspace somebody sees only because they open a project of it is not opened
+  (`Opens::workspace_opened`): it is refused plainly, since they know it is there.
+- **With no place said**, the same is asked of where a channel or a page would
+  go (`whereto::unsaid`): the usual workspace, or what a conversation belongs
+  to already. The refusal does not name it. A project with no workspace said
+  is not asked: it goes to the usual one, whoever makes it.
+- `Workspaces::place_channel` does not ask it: it asks only who may write in
+  the channel. Tests in the API suite's `outsideplaces.rs`, and in the suites
+  of `studio` (`whereto.rs`) and `topics` (`outside.rs`).
 - **Rows** (D2, D5). A table of a project not opened is answered as one
   that is not there (`Collection::open_to`). The pages are rows of the
   factory's own table at `@`, each held to its place: a window of them is

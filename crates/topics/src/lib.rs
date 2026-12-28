@@ -72,7 +72,8 @@ use serde_json::{Map, Value, json};
 use studio::collections::Say;
 use studio::models::Topic;
 use studio::records::Checking;
-use studio::{Collection, Record, Studio};
+use studio::whereto::{self, Goes};
+use studio::{Belongs, Collection, Record, Studio};
 
 pub use narrowed::Narrowed;
 
@@ -180,21 +181,32 @@ impl Topics {
         self.studio.collections.get(FACTORY, TOPICS).await
     }
 
-    /// The place a topic is to be: the one said, held to being there, or
-    /// the usual workspace where nothing is.
-    async fn place_said(&self, workspace: Option<&str>, project: Option<&str>) -> Result<Place> {
-        match (workspace.filter(|said| !said.is_empty()), project.filter(|said| !said.is_empty())) {
-            (Some(_), Some(_)) => Err(Error::invalid(
-                "a page is a workspace's or a project's, and not both: say `workspace` or `project`",
+    /// The place a topic is to be: the one said, held to `by` opening it, or
+    /// the usual workspace where nothing is, held to the same
+    /// (`studio::whereto`): asked before anything is made or moved.
+    async fn place_said(
+        &self,
+        workspace: Option<&str>,
+        project: Option<&str>,
+        by: &Principal,
+    ) -> Result<Place> {
+        let belongs =
+            match (workspace.filter(|said| !said.is_empty()), project.filter(|said| !said.is_empty())) {
+                (Some(_), Some(_)) => {
+                    return Err(Error::invalid(
+                        "a page is a workspace's or a project's, and not both: say `workspace` or `project`",
+                    ));
+                }
+                (Some(workspace), None) => Belongs::Workspace(workspace),
+                (None, Some(project)) => Belongs::Project(project),
+                (None, None) => Belongs::Nothing,
+            };
+        match (belongs, whereto::opened(&self.studio, Goes::Page, belongs, by).await?) {
+            (Belongs::Project(_), Some(project)) => Ok(Place::Project(project)),
+            (_, Some(workspace)) => Ok(Place::Workspace(workspace)),
+            (_, None) => Err(Error::invalid(
+                "this factory has no workspace for a page to be in yet: its owner registers first",
             )),
-            (Some(workspace), None) => Ok(Place::Workspace(self.studio.workspaces.get(workspace).await?.id)),
-            (None, Some(project)) => Ok(Place::Project(self.studio.projects.get(project).await?.id)),
-            (None, None) => match self.studio.workspaces.usual().await? {
-                Some(usual) => Ok(Place::Workspace(usual)),
-                None => Err(Error::invalid(
-                    "this factory has no workspace for a page to be in yet: its owner registers first",
-                )),
-            },
         }
     }
 
@@ -226,7 +238,7 @@ impl Topics {
         by.require("records:write")?;
         let title = kernel::topics::titled(title).map_err(Error::invalid)?;
         let status = kernel::topics::made_status(made.0).map_err(Error::invalid)?;
-        let place = self.place_said(workspace, project).await?;
+        let place = self.place_said(workspace, project, by).await?;
         let table = self.table(by).await?;
         table.may_change(by)?;
         make_in(self, &table, (title, body, status, made.1), (place, None), more, by).await
