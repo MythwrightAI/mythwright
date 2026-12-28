@@ -16,7 +16,7 @@ async fn stop(rig: &Rig, name: &str) {
         rig.call(Method::DELETE, &format!("/api/agents/{name}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     rig.event("run.finished", move |e| {
-        e.seq > after && e.data["flow"] == "on.go" && e.data["blueprint"] == "std/working@26"
+        e.seq > after && e.data["flow"] == "on.go" && e.data["blueprint"] == "std/working@27"
     })
     .await;
 }
@@ -181,7 +181,7 @@ pub(crate) async fn upgrade() {
     let row = crate::fleets::row(&rig, "stages", "work").await;
     let file = rig.kept_in("shop");
     rig.stop().await;
-    let edit = "behaviour = replace(behaviour, '@26', '@25'), source = replace(source, '@26', '@25')";
+    let edit = "behaviour = replace(behaviour, '@27', '@25'), source = replace(source, '@27', '@25')";
     assert_eq!(crate::upgraded::left_as(&rig, &format!("working-{row}"), edit), 1);
     let db = rusqlite::Connection::open(file).unwrap();
     assert_eq!(

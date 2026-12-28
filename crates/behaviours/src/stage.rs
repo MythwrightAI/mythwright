@@ -21,7 +21,7 @@
 use behaviour::{Hears, Meta, Setting};
 use serde_json::{Map, Value, json};
 
-use crate::stepped::{Did, Steps, shown, takes};
+use crate::stepped::{Did, Steps, shown, takes, truthy};
 
 /// One of what a stage hears: the text's handler, by its name.
 pub struct Handler {
@@ -300,6 +300,34 @@ pub fn take(
     set.insert("row".into(), Value::Object(changed.now.clone()));
     steps.must("row", "set", Value::Object(set))?;
     Some(true)
+}
+
+/// What a stage does as it is given its row anew, before it listens again
+/// (`on_update`): with somebody in its role, or where which cards it is for
+/// changed, it notes that its column is owed a look (`catch_up`), which the
+/// first of its runs that hears of it makes, once.
+///
+/// The row as the stage last took it says nothing of what it was in
+/// between. A role that emptied and was filled again before the stage took
+/// in the 0 left it as it was, and a card due meanwhile, asked about beside
+/// the stage's line or ahead of what takes the row in, found nobody and was
+/// lost. Whoever read the 0 read it before the 1 was given, and this is
+/// asked after that: so the look it owes comes after every such card, and
+/// finds it. What is owed already stays owed.
+pub fn carried(steps: &mut Steps) -> Option<()> {
+    let is_for = changed(steps).is_some_and(|row| row.moved("only") || row.moved("skip"));
+    let owed = over(&row(steps, "agents"), 0) || is_for;
+    if owed && !truthy(&kept(steps, "catch_up")) {
+        steps.must("owes", "set", json!({ "catch_up": true }))?;
+    }
+    Some(())
+}
+
+/// Whether the row the stage is handed is still to be taken in (`updated`):
+/// a look owed waits for that, since what is taken in with the row is what
+/// lets a card that was left be owed something again.
+pub fn row_waits(steps: &Steps) -> bool {
+    changed(steps).is_some()
 }
 
 /// The stage's look at its column (`std/due`): each card in it is said to

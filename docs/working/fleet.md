@@ -397,6 +397,23 @@ its own worktree.
   `listening`) calls `std/due` in its own run, never by emitting an event
   for another handler, which would queue behind whatever the stage is
   doing.
+- **A stage given its row with somebody in its role owes its column a
+  look**, whatever of the row changed. It notes that as it is carried over
+  (`carried` in `stage.rs`, asked as `on_update`), and the first of its runs
+  that hears it is active makes the look, once.
+- The row it kept cannot say that a look is due. A role emptied and filled
+  again at once leaves the row as it was, and a card due in between found
+  nobody. Whoever read the 0 read it before the 1 was given, so a look owed
+  from then on finds that card.
+- Another look begins nothing twice. Planning keeps `had`, reviewing keeps
+  the review under way, and a pool keeps one asking by a card's name.
+- **What a look costs.** One `board.list` of the column, and for each card
+  waiting there one event and one short run. Where cards are worked, those
+  in `doing` are listed too. A card's own way costs nothing more, and a
+  daemon started again makes no look for this.
+- This is so from `std/working` 27, `std/reviewing` 23 and `std/planning`
+  10. A fleet with an older stage is arranged again as the daemon starts
+  (`needs_refresh` of `setup::followed`), which carries its stages over.
 - **A handler's place moves for what was addressed to it**, and a handler
   replacing one of its name carries on from that place with its `for:`
   recomputed. So a stage whose row is given another column is handed every
@@ -480,7 +497,7 @@ its own worktree.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 26, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
+- **Versions.** `std/working` 27, `std/reviewing` 23, `std/planning` 10 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
@@ -975,6 +992,11 @@ channel says what its agents are held to (`docs/working/channels.md`,
   kept with the limit it was left under (`most`); a row whose `rounds`
   changes drops those entries (`on_update` of `std/reviewing`), and its
   look at the column has each looked at, or left, by the new limit.
+- A card that waits for a person because nobody, or too few, could review
+  it is kept with what that was judged under (`under` of `review.owed`:
+  how many there are, how many look, how many must approve). Due again with
+  somebody in the role and those counts changed, it is asked about anew. A
+  card left for a person for another reason stays theirs.
 
 ## Blocks a stage calls to decide
 

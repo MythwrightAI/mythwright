@@ -28,7 +28,7 @@ pub const NAME: &str = "std/reviewing";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where cards are reviewed, and sent on or back as the review comes out.";
-pub const VERSION: &str = "22";
+pub const VERSION: &str = "23";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `seated` (how \
@@ -69,29 +69,43 @@ fn heard_by() -> Vec<Handler> {
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["review.owed", "review.over", "review.decided", "segments.next"]);
-    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
+    let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
+    meta.asked_as_carried = true;
+    Stands { meta, next }
 }
 
 /// The same under the versions it shipped at before: before it merged
 /// with what the row's `merges` names, which the text then took (18),
 /// before a card's own review policy (19), and before a card it is not for
-/// passed through (20), and before what the rows lay before a review was gone
-/// through where nobody of the fleet reviews (21). A stage begun under any of
-/// them goes on, with what it keeps, under what it is now.
-pub fn was() -> [Stands; 4] {
-    ["18", "19", "20", "21"].map(|version| {
+/// passed through (20), before what the rows lay before a review was gone
+/// through where nobody of the fleet reviews (21), and before it looked at its
+/// column each time it is given its row with somebody there (22). A stage begun
+/// under any of them goes on, with what it keeps, under what it is now, but
+/// that it looks as it did then.
+pub fn was() -> [Stands; 5] {
+    ["18", "19", "20", "21", "22"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
+        was.meta.asked_as_carried = false;
+        was.next = |view| decide(view, false);
         was
     })
 }
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    decide(view, true)
+}
+
+/// The same, where `again` says that it looks at its column each time it is
+/// given its row with somebody in its role ([`stage::carried`]), and holds a
+/// card that waits for a person to what it was judged under.
+fn decide(view: &View, again: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => steps.must("begun", "set", json!({ "catch_up": true, "row": steps.about("row") })).map(|_| ()),
-        "updated" => updated(&mut steps),
+        "on_update" if again => stage::carried(&mut steps),
+        "updated" => updated(&mut steps, again),
         "looked" => looked(&mut steps),
         "came" => came(&mut steps),
         "pressed" => pressed(&mut steps),
@@ -99,9 +113,11 @@ pub fn next(view: &View) -> Value {
             let is = heard(&steps, "/data/id").clone();
             steps.must("dropped", "drop", json!({ "from": "reviewing", "by": "card", "is": is })).map(|_| ())
         }
+        // The row given is taken in first: `updated` looks with it.
+        "first" | "staffed" if again && stage::row_waits(&steps) => Some(()),
         "first" => first(&mut steps),
         "staffed" => staffed(&mut steps),
-        "due" => due(&mut steps),
+        "due" => due(&mut steps, again),
         "rule" => rule(&mut steps),
         "ended" => over(&mut steps),
         "decided" => decided(&mut steps),
@@ -155,14 +171,14 @@ fn retold(steps: &mut Steps) -> Option<()> {
     councils::retake(steps, &id, &cells, false)
 }
 
-fn updated(steps: &mut Steps) -> Option<()> {
+fn updated(steps: &mut Steps, again: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taking(steps)? {
+    if taking(steps, again)? {
         catch_up(steps)?;
     }
     Some(())
@@ -171,8 +187,9 @@ fn updated(steps: &mut Steps) -> Option<()> {
 /// What the text's `on_update` did: what its row said before of how cards
 /// are looked at is said beside what it says now (`stage.taken`); a card
 /// that waited for a person to review it, or was left under the limit it
-/// had, is due again; and the column is looked at again.
-fn taking(steps: &mut Steps) -> Option<bool> {
+/// had, is due again; and the column is looked at again. A stage that looks
+/// `again` noted that it owes the look as it was given the row.
+fn taking(steps: &mut Steps, again: bool) -> Option<bool> {
     stage::take(steps, |steps, changed| {
         let (project, staffed) = (steps.text("project"), changed.staffed());
         let now = &changed.now;
@@ -220,6 +237,9 @@ fn taking(steps: &mut Steps) -> Option<bool> {
         if staffed && changed.moved("rounds") {
             let most = json!({ "from": "reviewing", "by": "most", "is": changed.cell("rounds").0 });
             steps.must("row-most", "drop", most)?;
+        }
+        if again {
+            return Some(Map::new());
         }
         // Which cards it is for: a card waiting here it is no longer for passes through.
         let again = staffed || changed.moved("only") || changed.moved("skip");
@@ -393,9 +413,30 @@ fn catch_up(steps: &mut Steps) -> Option<()> {
     stage::look(steps, "look", true)
 }
 
+/// What is kept of the cards here, for one that is due: without the word
+/// that `id` waits for a person, where somebody is in the role and that was
+/// judged under another count of them, of seats or of approvals than `own`
+/// says now (`under`, as `review.owed` gave it). It may have been kept after
+/// the marks were dropped as the row was taken in, by a run that had read the
+/// row as it was before; so it is weighed here, in the card's own turn, which
+/// comes after that run's. One judged under what is so now stands, as where
+/// too few are there to look: it is not said again at each look.
+fn still_kept(steps: &Steps, id: &str, own: &Map<String, Value>) -> Value {
+    let count = |cell: &str| own.get(cell).and_then(Value::as_i64).unwrap_or(0);
+    let now = deciding::reviews::under(count("agents"), count("seats"), count("needed"));
+    let staffed = stage::over(&row(steps, "agents"), 0);
+    let mut kept = list(steps, "reviewing");
+    if let Some(entries) = kept.as_array_mut() {
+        entries.retain(|entry| {
+            !staffed || shown(&entry["card"]) != id || entry["person"] != true || entry["under"] == now
+        });
+    }
+    kept
+}
+
 /// A card here is due a review, where there is anyone to give it: with
 /// nobody in the role it waits for a person.
-fn due(steps: &mut Steps) -> Option<()> {
+fn due(steps: &mut Steps, again: bool) -> Option<()> {
     let (project, column, channel) =
         (steps.text("project"), row_text(steps, "column"), steps.text("channel"));
     let id = heard_text(steps, "/data/card");
@@ -427,7 +468,7 @@ fn due(steps: &mut Steps) -> Option<()> {
         "rounds": card.or("/more/rounds", json!(0)),
         "given": card.or("/given", json!(0)),
         "back": list(steps, "back"),
-        "kept": list(steps, "reviewing"),
+        "kept": if again { still_kept(steps, &id, &own) } else { list(steps, "reviewing") },
         "said": heard(steps, "/data"),
         "own": own,
         "rows": steps.about("segments"),
@@ -452,7 +493,7 @@ fn due(steps: &mut Steps) -> Option<()> {
         steps.must("enough", "channel.post", json!({ "channel": channel, "body": owed.at("/said") }))?;
     }
     if came == "left" || (came == "person" && !person_first) {
-        waits_or_left(steps, &id, &came, &owed)?;
+        waits_or_left(steps, &id, &came, &owed, again)?;
     }
     if came == "left" {
         let said = json!({
@@ -508,7 +549,7 @@ fn due(steps: &mut Steps) -> Option<()> {
     }
     let begins = !lists || listed.failed || listed.at("/begins").is_null() || listed.holds("/begins");
     if person_first && begins && !listed.failed {
-        return waits_or_left(steps, &id, &came, &owed);
+        return waits_or_left(steps, &id, &came, &owed, again);
     }
     if came != "review" || !begins || listed.failed {
         return Some(());
@@ -578,9 +619,14 @@ fn due(steps: &mut Steps) -> Option<()> {
 }
 
 /// A card nobody of the fleet is to look at, or that was sent back as often as is allowed: kept as left, so that it
-/// is owed nothing more here, and, waiting for a person, said to wait and why.
-fn waits_or_left(steps: &mut Steps, id: &str, came: &str, owed: &Did) -> Option<()> {
-    let what = json!({ "card": id, "review": "", "person": came == "person", "most": row(steps, "rounds") });
+/// is owed nothing more here, and, waiting for a person, said to wait and why. What that was judged under is kept
+/// with it (`again`), as it was judged: the row may have changed since (`still_kept`).
+fn waits_or_left(steps: &mut Steps, id: &str, came: &str, owed: &Did, again: bool) -> Option<()> {
+    let mut what =
+        json!({ "card": id, "review": "", "person": came == "person", "most": row(steps, "rounds") });
+    if again && came == "person" {
+        what["under"] = owed.at("/under").clone();
+    }
     steps.must("left", "keep", json!({ "in": "reviewing", "by": "card", "what": what }))?;
     if came == "person" {
         let said = json!({
