@@ -62,6 +62,8 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         // The program it works with, a word of the person's (card 1346).
         program: text(&body, "program").map(str::to_string),
     };
+    // Whether one of that name may be seen, before its groups are counted in what is asked of them below.
+    super::agented::visible_if_there(&app, &who, &asked.name).await?;
     // In the groups said and its template's (card 1065), asked before it is made.
     let groups =
         super::grouped::at_the_door(&app, &body, &asked.name, asked.project.as_deref(), &who).await?;

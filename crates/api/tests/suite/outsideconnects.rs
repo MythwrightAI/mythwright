@@ -156,7 +156,9 @@ async fn an_agent_of_a_project_somebody_does_not_open_is_written_to_as_one_nobod
     assert!(members.contains(&person.actor) && !members.contains("agent:walls"), "{members}");
     assert_eq!(inbox(&rig, &agent).await, json!([]));
 
-    // Whoever opens the project writes to it as before.
+    // Whoever opens the project writes to it as before. The agent opens no more than its project first: nobody is named
+    // on a project whose agent opens more than they do.
+    rig.send("/api/agents/walls/narrow", json!({})).await;
     membership(&rig, &grace, "b", Method::PUT).await;
     let to = json!({ "to": ["agent:walls"], "text": "who hangs the gate?" });
     let (status, written) = answered(&rig, &grace, Method::POST, conversations, Some(to)).await;
@@ -269,7 +271,15 @@ async fn yard(rig: &Rig, grace: &Person) -> (String, String) {
     rig.send("/api/projects/a/environments", json!({ "name": "prod" })).await;
     rig.send("/api/channels", json!({ "name": "a-talk", "project": "a" })).await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/channels/general/agents", json!({ "name": "roamer" })).await;
+    // Each agent holds something: one that holds nothing is nobody to tell to anybody, its own project's people too.
+    let holds = json!({ "scopes": ["records:read"] });
+    let roamer = json!({ "name": "roamer", "scopes": holds["scopes"] });
+    rig.send("/api/channels/general/agents", roamer).await;
+    for name in ["builder-a", "builder-b"] {
+        let path = format!("/api/agents/{name}");
+        let (status, said) = rig.call(Method::PATCH, &path, Some(&rig.token), Some(holds.clone())).await;
+        assert_eq!((status, &said["scopes"]), (StatusCode::OK, &holds["scopes"]), "{said}");
+    }
     let card = rig.send("/api/board/a/items", json!({ "title": "Sheds" })).await;
     let page = json!({ "title": "Sheds", "body": "A shed keeps the rain off.", "project": "a" });
     let page = rig.send("/api/pages", page).await;
@@ -293,7 +303,7 @@ async fn an_agent_somebody_is_not_shown_is_a_name_nobody_has_at_every_door_that_
                 .into_iter()
                 .map(|(does, at, body)| (does, at, Some(body)))
                 .collect();
-            all.push((Method::GET, format!("/api/marked?emoji=eyes&by={name}"), None));
+            all.push((Method::GET, format!("/api/reactions?emoji=⏳&by={name}"), None));
             all.push((Method::GET, format!("/api/notes/{name}"), None));
             all.push((Method::DELETE, format!("/api/notes/{name}"), None));
             all
@@ -331,9 +341,11 @@ async fn an_agent_somebody_is_shown_is_found_at_every_door_and_the_owner_finds_t
     let grace = grace(&rig).await;
     walls(&rig).await;
     let (card, page) = yard(&rig, &grace).await;
-    let owner = Person { token: rig.token.clone(), actor: String::new() };
+    let owner = Person { token: rig.token.clone(), actor: "the owner".into() };
     // An agent of her own project and one of no project, and to the owner those of every project. A door may refuse one
-    // for what it is (it has no inbox, it is not in the channel), and never as a name nobody has.
+    // for what it is (it has no inbox, it is not in the channel), and never as a name nobody has. Every door that does
+    // is said, and not the first alone.
+    let mut lost: Vec<String> = Vec::new();
     for (who, name) in [
         (&grace, "builder-a"),
         (&grace, "roamer"),
@@ -343,14 +355,22 @@ async fn an_agent_somebody_is_shown_is_found_at_every_door_and_the_owner_finds_t
     ] {
         for (method, path, body) in doors(name, &card, &page) {
             let (status, said) = answered(&rig, who, method, &path, Some(body.clone())).await;
-            assert!(!is_nobody(&said), "{name} at {path} {body}: {status} {said}");
+            if is_nobody(&said) {
+                lost.push(format!("{} asks {path} {body}\n  `{name}`: {status} {said}", who.actor));
+            }
         }
-        let path = format!("/api/marked?emoji=eyes&by={name}");
+        let path = format!("/api/reactions?emoji=⏳&by={name}");
         let (status, marked) = answered(&rig, who, Method::GET, &path, None).await;
-        assert_eq!(status, StatusCode::OK, "{name}: {marked}");
-        let (status, note) = answered(&rig, who, Method::GET, &format!("/api/notes/{name}"), None).await;
-        assert_eq!((status, &note["member"]), (StatusCode::OK, &json!(format!("agent:{name}"))));
+        if status != StatusCode::OK {
+            lost.push(format!("{} asks {path}: {status} {marked}", who.actor));
+        }
+        let path = format!("/api/notes/{name}");
+        let (status, note) = answered(&rig, who, Method::GET, &path, None).await;
+        if status != StatusCode::OK || note["member"] != format!("agent:{name}") {
+            lost.push(format!("{} asks {path}: {status} {note}", who.actor));
+        }
     }
+    assert!(lost.is_empty(), "{} doors lose an agent that is shown:\n{}", lost.len(), lost.join("\n"));
     // A word that is nobody's is answered to each with those they are shown.
     let at = format!("/api/board/items/{card}");
     let gives = || Some(json!({ "assignee": "nobody" }));
@@ -432,7 +452,8 @@ async fn a_button_that_names_an_agent_whoever_presses_it_is_not_shown_reaches_no
     let rig = Rig::new().await;
     let grace = grace(&rig).await;
     let agent = walls(&rig).await;
-    rig.send("/api/channels", json!({ "name": "a-talk", "project": "a" })).await;
+    // Where an ask is posted: the channel called after the project, which is asked for before the agent is.
+    rig.send("/api/channels", json!({ "name": "a", "project": "a" })).await;
     let params = json!({ "name": "notes", "layout": "table" });
     let table = json!({ "blueprint": "std/table", "project": "a", "key": "table-notes", "params": params, "wait": true });
     assert_eq!(rig.send("/api/apply", table).await["finished"]["status"], "ok");
@@ -446,12 +467,21 @@ async fn a_button_that_names_an_agent_whoever_presses_it_is_not_shown_reaches_no
     }
     let row = rig.send("/api/collections/a/notes/records", json!({ "fields": { "title": "Sheds" } })).await;
     let row = row["id"].as_str().unwrap();
+    let press = |field: &str| format!("/api/records/{row}/press/{field}");
+    let mut reached: Vec<String> = Vec::new();
     for field in ["tell", "ask"] {
-        let path = format!("/api/records/{row}/press/{field}");
-        let (status, said) = answered(&rig, &grace, Method::POST, &path, Some(json!({}))).await;
-        assert!(status.is_client_error() && is_nobody(&said), "{field}: {status} {said}");
+        let (status, said) = answered(&rig, &grace, Method::POST, &press(field), Some(json!({}))).await;
+        if !status.is_client_error() || !is_nobody(&said) {
+            reached.push(format!("{field}: {status} {said}"));
+        }
     }
+    assert!(reached.is_empty(), "{}", reached.join("\n"));
     assert_eq!(inbox(&rig, &agent).await, json!([]), "nothing reaches it");
-    let talk = rig.read("/api/channels/a-talk/messages").await;
+    let talk = rig.read("/api/channels/a/messages").await;
     assert!(!talk.to_string().contains(WORD), "{talk}");
+
+    // Pressed by the owner the same button gets as far as the agent: what refused Grace is whom it names.
+    rig.send(&press("ask"), json!({})).await;
+    let talk = rig.read("/api/channels/a/messages").await;
+    assert!(talk.to_string().contains(WORD), "{talk}");
 }

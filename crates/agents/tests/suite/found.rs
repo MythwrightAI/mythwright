@@ -193,3 +193,44 @@ async fn an_agent_somebody_is_not_shown_is_brought_into_no_channel_by_them() {
     within.sort_unstable();
     assert_eq!(within, SHOWN);
 }
+
+/// What inviting the agent `name` from outside, again or for the first time, comes to for `by`.
+async fn asked_in(rig: &Rig, name: &str, by: &Principal) -> kernel::Result<String> {
+    let asked = Invite { name: name.into(), ..Invite::default() };
+    rig.agents.invite(asked, by).await.map(|invited| invited.agent.name)
+}
+
+#[tokio::test]
+async fn inviting_by_the_name_of_an_agent_somebody_is_not_shown_says_nothing_of_which_sort_it_is() {
+    let (rig, grace) = played().await;
+    let identity = &rig.studio.identity;
+    let again = Invite { name: "walls".into(), ..Invite::default() };
+    let invitation = rig.agents.invite(again, &ada()).await.unwrap().invitation;
+    let key = rig.agents.join(&invitation).await.unwrap().token;
+    let before = rig.agents.slots().await.unwrap();
+
+    // One this factory starts, and those from outside: each in the words of a name nobody has.
+    let missing = rig.agents.slot_for("nobody", &grace).await.unwrap_err();
+    for name in HIDDEN {
+        let refused = asked_in(&rig, name, &grace).await.expect_err(name);
+        assert_eq!(as_nobody(refused, name), (missing.kind, missing.message.clone()), "{name}");
+    }
+    assert_eq!(rig.agents.slots().await.unwrap(), before, "none of them is changed");
+    assert_eq!(identity.authenticate(&key).await.unwrap().actor(), "agent:walls", "nor is its key");
+
+    // One of her own project is said to be what it is, one from outside is invited again, and a free name is taken.
+    let started = asked_in(&rig, "digger", &grace).await.unwrap_err();
+    assert_eq!(started.kind, ErrorKind::Conflict);
+    assert!(started.message.starts_with("`digger` is an agent this factory starts"), "{}", started.message);
+    assert_eq!(asked_in(&rig, "fern", &grace).await.unwrap(), "fern");
+    assert_eq!(asked_in(&rig, "mason", &grace).await.unwrap(), "mason");
+
+    // The owner is shown them all, and is answered of each as before.
+    for name in ["helper", "digger"] {
+        let started = asked_in(&rig, name, &ada()).await.unwrap_err();
+        assert!(started.message.contains("is an agent this factory starts"), "{}", started.message);
+    }
+    for name in ["walls", "fern", "tiler"] {
+        assert_eq!(asked_in(&rig, name, &ada()).await.unwrap(), name);
+    }
+}
