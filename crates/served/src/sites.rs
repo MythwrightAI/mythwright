@@ -62,10 +62,11 @@ pub const FOLDER: &str = "site";
 /// What the action that publishes a site is called.
 pub const PUBLISH: &str = "design.publish";
 
-/// The design of `project` as its site is drawn from it, as `who` may read it.
+/// The design of `project` as its site is drawn from it, as `who`, who opens the project, may read it.
 pub async fn design_of(studio: &Studio, project: &str, who: &Principal) -> Result<Design> {
     who.require("projects:read")?;
     let projects = &studio.projects;
+    projects.dir_for(project, who)?;
     projects.may_read_path(project, design::FOLDER, who).await?;
     let mut site = projects.read(project, design::site::FILE).await.map_err(|_| {
         Error::not_found(format!(

@@ -56,8 +56,8 @@ pub fn under(name: &str, path: &str) -> String {
     format!("{}{}", Kind::Page.into(name), written(path.trim_matches('/')))
 }
 
-/// A way in to a project's pages, for `who`, who may read the page at
-/// `path`: the way in's name, and when it runs out. Where `holds` is the
+/// A way in to a project's pages, for `who`, who opens the project and may
+/// read the page at `path`: the way in's name, and when it runs out. Where `holds` is the
 /// address of a page under one of theirs that has not run out, that one is
 /// kept on ([`Ways::kept_on`]), so that the page shown under it is not drawn
 /// again from its start.
@@ -70,6 +70,8 @@ pub async fn open(
     now: i64,
 ) -> Result<(String, i64)> {
     who.require("projects:read")?;
+    // Before what is wrong with the path, so that no path tells a project not opened from one that is not there.
+    let dir = studio.projects.dir_for(project, who)?;
     let path = path.trim_matches('/');
     if !is_page(path) {
         return Err(Error::invalid(format!(
@@ -77,10 +79,6 @@ pub async fn open(
         )));
     }
     listed(path)?;
-    let dir = studio
-        .projects
-        .dir_of(project)
-        .ok_or_else(|| Error::not_found(format!("there is no project `{project}`")))?;
     studio.projects.may_read_path(project, path, who).await?;
     let asked = path.to_string();
     tokio::task::spawn_blocking(move || -> Result<()> {

@@ -2088,6 +2088,22 @@ An id does not say whose something in the Trash is where two projects have had i
   It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
   and, in a browser, by the classic client's `scripts/livepages.mjs` (the page's own
   `fetch('/api/me')` is refused before it is sent).
+- **A live page, a site and a page's code ask who opens the project first**
+  (decision 0012, mythwright-1900). The project is named in a body, a query
+  or an address outside `/api`, where the layer before the routes
+  (`api::doors`) does not see it, and `Projects::may_read_path` never asks.
+  So `served::pages::open`, `served::sites::design_of` and `Ran::page` ask
+  `Projects::dir_for` before anything is read, written or looked for. A
+  project not opened is answered as one that is not there. A file a site
+  runs in a frame or draws as a model is asked the same of its own project
+  (`sitetopics::framed`), and a mockup is found as any row is
+  (`Collections::record_for`).
+- **A way in already open may last out its hour** (`ways::LASTS_MS`). It
+  holds its reader as they were when it was opened, so somebody taken out of
+  the project may read through it, and send a live site's forms, until then.
+  Asked to be kept on, it is
+  asked for as a new one is, and refused. Tests: `unopened.rs` in the suites
+  of `served` and `ran`, and the API suite's `liveopened.rs`.
 - The program's own model viewer (`_app/model/index.html`, card 910, C8)
   is the one page under a way in whose policy differs from a frame's
   (`ways::policy_viewer`): framed by anything, as a frame's page is, and

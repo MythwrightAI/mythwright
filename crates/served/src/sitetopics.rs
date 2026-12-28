@@ -166,10 +166,12 @@ pub async fn attached(studio: &Studio, id: &str, who: &Principal) -> Option<Vec<
     tokio::fs::read(file).await.ok()
 }
 
-/// A file of `project` a page run among a topic's words is made of, where `who` may read it there.
+/// A file of `project` a page run among a topic's words is made of, where `who` opens the project and may read it
+/// there: whoever holds a site's way in names any project and path, whatever the site draws.
 pub async fn framed(studio: &Studio, project: &str, path: &str, who: &Principal) -> Option<Vec<u8>> {
     listed(path).ok()?;
     who.require("projects:read").ok()?;
+    studio.projects.dir_for(project, who).ok()?;
     studio.projects.may_read_path(project, path, who).await.ok()?;
     studio.projects.read_bytes(project, path).await.ok()
 }
