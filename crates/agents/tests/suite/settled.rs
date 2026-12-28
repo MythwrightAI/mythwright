@@ -22,26 +22,43 @@ use crate::gitted::git;
 /// program that may write the repository, begun in the shop itself.
 struct Held {
     settings: PathBuf,
-    were: String,
-    /// Open since then: a file that another was put in the place of has no name left.
-    file: std::fs::File,
+    kept: Vec<Kept>,
     ran: PathBuf,
     program: Option<Program>,
 }
 
+/// A file of settings: what was in it, and it open since then. One that another was put in the place of has no name
+/// left.
+struct Kept {
+    at: PathBuf,
+    were: String,
+    file: std::fs::File,
+}
+
+impl Kept {
+    fn from_now(at: PathBuf) -> Kept {
+        Kept { were: std::fs::read_to_string(&at).unwrap(), file: std::fs::File::open(&at).unwrap(), at }
+    }
+
+    fn still(&self, what: &str) {
+        let at = self.at.display();
+        assert_eq!(std::fs::read_to_string(&self.at).unwrap(), self.were, "{what}: {at}");
+        assert_eq!(self.file.metadata().unwrap().nlink(), 1, "{what}: another was put in the place of {at}");
+    }
+}
+
 impl Held {
     fn from_now(dir: &Path) -> Held {
+        // And settings of each worktree's own, as git keeps them where it is told to: the project's here.
+        git(dir, &["config", "extensions.worktreeConfig", "true"]);
+        git(dir, &["config", "--worktree", "shop.own", "yes"]);
         let settings = dir.join(".git/config");
         let walls = Walls::system();
         let program = match walls.can() {
             Ok(()) => {
-                repository::lanes_of(dir);
-                repository::builds_of(dir);
                 let mut shown = Shown::starting_in(dir);
-                shown.change(dir);
-                shown.read(&dir.join(".lanes"));
-                shown.read(&dir.join(".builds"));
-                repository::show(&mut shown, Git::Write, dir, None);
+                assert_eq!(repository::show_whole(&mut shown, dir), None);
+                assert_eq!(repository::show(&mut shown, Git::Write, dir, None), None);
                 Some(Program::behind(&walls, &shown))
             }
             Err(why) => {
@@ -49,9 +66,14 @@ impl Held {
                 None
             }
         };
-        let (were, file) =
-            (std::fs::read_to_string(&settings).unwrap(), std::fs::File::open(&settings).unwrap());
-        Held { ran: dir.join("ran"), settings, were, file, program }
+        let kept = [settings.clone(), dir.join(".git/config.worktree")].map(Kept::from_now).into();
+        Held { ran: dir.join("ran"), settings, kept, program }
+    }
+
+    /// Looks after the settings of the worktree of `item` too, from now on.
+    fn and_of(&mut self, item: &str) {
+        let part = self.settings.with_file_name("worktrees").join(item);
+        self.kept.push(Kept::from_now(part.join("config.worktree")));
     }
 
     /// After `what`, they are the same file with the same in it, and the
@@ -65,12 +87,10 @@ impl Held {
             );
             assert_ne!(program.tells(&runs).0, 0, "{what}: the program wrote the settings");
             let dir = self.settings.parent().unwrap();
-            let all =
-                ["config", "hooks", "modules", "lanes"].iter().flat_map(|name| changes(&dir.join(name)));
-            program.cannot(&all.collect::<Vec<_>>());
+            let names = ["config", "config.worktree", "commondir", "hooks", "modules", "lanes"];
+            program.cannot(&names.iter().flat_map(|name| changes(&dir.join(name))).collect::<Vec<_>>());
         }
-        assert_eq!(std::fs::read_to_string(&self.settings).unwrap(), self.were, "{what}");
-        assert_eq!(self.file.metadata().unwrap().nlink(), 1, "{what}: another file was put in their place");
+        self.kept.iter().for_each(|kept| kept.still(what));
         git(self.settings.parent().unwrap().parent().unwrap(), &["status", "--porcelain"]);
         assert!(!self.ran.exists(), "{what}: git ran, with no wall, what a program behind one told it to");
     }
@@ -103,11 +123,19 @@ async fn a_card_worked_merged_and_cleared_leaves_the_settings_as_a_running_progr
         held.still("place.make");
         let at = dir.join(made["dir"].as_str().unwrap());
         assert_eq!(git(&at, &["rev-parse", "--abbrev-ref", "HEAD"]), called);
-        commit(&at, &format!("{item}.md"), "work\n", "Work");
+        held.and_of(item);
+        std::fs::write(at.join(format!("{item}.md")), "work\n").unwrap();
+        let left = json!({ "item": item, "dir": made["dir"], "by": "worker" });
+        assert_eq!(ask(&rig, "place.keep", left).await["committed"], true);
+        held.still("place.keep");
+        // The project's own branch moves on, so that the work is replayed on it, in its place.
+        git(&dir, &["commit", "--quiet", "--allow-empty", "-m", "Meanwhile"]);
         // Whatever is said by then, it is the branch it was begun on.
-        let came = ask(&rig, "place.merge", json!({ "item": item, "bring": true })).await;
+        let came = ask(&rig, "place.merge", json!({ "item": item, "as": "rebase", "bring": true })).await;
         assert_eq!(came["came"], "merged", "{came}");
         held.still("place.merge");
+        // Its place goes, and its own settings with it.
+        held.kept.pop();
         let cleared = ask(&rig, "place.clear", json!({ "item": item })).await;
         assert_eq!((&cleared["came"], &cleared["branch"]), (&json!("cleared"), &json!(called)), "{cleared}");
         assert_eq!(branches(&dir), ["main"]);

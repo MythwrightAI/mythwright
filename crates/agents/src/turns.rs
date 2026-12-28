@@ -676,7 +676,7 @@ impl Agents {
             );
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
-            let (walled, git) = (behind.is_some(), behind.as_ref().map(|behind| behind.git));
+            let walled = behind.is_some();
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();
             env.extend(handed.iter().flat_map(|handed| handed.gains.clone()));
             // And the keys its slot says it is handed, read now.
@@ -694,12 +694,14 @@ impl Agents {
             // What it is and how it stands, as its standing instructions where its home has the file its program
             // reads them from.
             // Where it works as git has it, for one shown its repository: what it would otherwise ask git.
-            let head = match git {
-                Some(git) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
+            // Not where something leads git elsewhere: it is asked with no wall.
+            let may = behind.as_ref().map(|behind| (behind.git, behind.unheld.as_ref()));
+            let head = match may {
+                Some((git, None)) if git != crate::repository::Git::Off => crate::told::head(&workdir).await,
                 _ => None,
             };
             let brief =
-                self.preamble(&slot, turn.cwd.as_deref(), git, head.as_ref(), &holds_keys, &docs).await;
+                self.preamble(&slot, turn.cwd.as_deref(), may, head.as_ref(), &holds_keys, &docs).await;
             let instructions = behind.as_ref().and_then(|behind| behind.instructions.clone());
             let briefing = crate::told::Briefing {
                 home: &home_of_its_own,

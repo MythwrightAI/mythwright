@@ -171,6 +171,9 @@ pub(crate) struct Held {
     /// The mark its wall leaves once it is whole, where it was asked for
     /// one ([`crate::wall::refused`]).
     pub marked: Option<Arc<Marked>>,
+    /// What it may only read that a command otherwise may change, and why:
+    /// for its log.
+    pub said: Option<String>,
 }
 
 impl Held {
@@ -352,11 +355,22 @@ impl Hosting {
         // git with no wall, and so does the owner's terminal. None, where
         // part of the project is kept from whoever it is run for: its
         // history would show what is hidden, as it would to an agent.
-        if base.join(".git").exists() {
+        // Where what git goes by there cannot be held, it is not started, or
+        // told that the repository is only read: a build that fails with
+        // nothing but the system's words for it says nobody what to do.
+        let mut said = None;
+        if base.join(".git").symlink_metadata().is_ok() {
             let git = if fenced.hidden.is_empty() { Git::Write } else { Git::Off };
-            repository::show(&mut shown, git, base, None);
-            repository::show_lanes(&mut shown, base);
-            repository::show_builds(&mut shown, base);
+            let unheld = match repository::show_worktrees(&mut shown, base) {
+                Ok(()) => repository::show(&mut shown, git, base, None),
+                Err(unheld) => Some(unheld),
+            };
+            if let Some(unheld) = unheld {
+                if unheld.stops() {
+                    return Err(format!("A command run for {} is not started: {}", fenced.whose, unheld.why));
+                }
+                said = Some(format!("{} is only there to read: {}", unheld.only.words(), unheld.why));
+            }
         }
         for folder in &fenced.hidden {
             shown.hide(folder);
@@ -369,7 +383,7 @@ impl Hosting {
                 fenced.whose
             )
         })?;
-        Ok(Held { args, home, told, marked })
+        Ok(Held { args, home, told, marked, said })
     }
 
     /// What a service walled by `fenced` is started behind, in `cwd`, with

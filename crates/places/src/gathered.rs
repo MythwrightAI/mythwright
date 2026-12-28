@@ -121,7 +121,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     if !it.ask(project, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?.ok() {
         return came("none", &[], &[], &nothing, "", "");
     }
-    it.ignored().await;
+    it.ignored()?;
     // All of it is done in the item's own place, on its own branch.
     let _turn = it.own_turn().await?;
     if let Some(kept) = it.half_made(&place).await? {

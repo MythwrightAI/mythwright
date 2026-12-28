@@ -399,12 +399,38 @@ pub struct Head {
     pub branch: Option<String>,
     /// The commit it is at, whole; none in a repository with no commit yet.
     pub commit: Option<String>,
-    /// The branch it follows, as `origin/main`, where it follows one.
+    /// The branch it follows, as `origin/main`, where it follows one; or
+    /// the one of its name that a remote has ([`held_against`]).
     pub upstream: Option<String>,
     /// How many commits it has that the one it follows has not, and the
     /// other way round, where git said.
     pub ahead: Option<u32>,
     pub behind: Option<u32>,
+}
+
+/// The remote's branch that the branch of `head` is held against where it
+/// follows none: the one of its name on `origin`, or else on the first of
+/// `remotes` that has one, as it was last fetched or pushed. A card's branch
+/// follows none, since what a branch follows is written in the settings
+/// (`places`), and is pushed all the same.
+pub fn held_against<'a>(head: &Head, branches: &'a [Branch], remotes: &[Remote]) -> Option<&'a Branch> {
+    let (None, Some(_), Some(name)) = (&head.upstream, &head.commit, &head.branch) else { return None };
+    let of = |remote: &str| {
+        let theirs = format!("refs/remotes/{remote}/{name}");
+        branches.iter().find(|branch| branch.refname == theirs)
+    };
+    let names = || remotes.iter().map(|remote| remote.name.as_str());
+    names().filter(|name| *name == "origin").chain(names()).find_map(of)
+}
+
+/// What git is asked for how many commits each of two has that the other
+/// has not; `<one>...<other>` is put after it. Read by [`apart`].
+pub const APART: &[&str] = &["rev-list", "--left-right", "--count", "--end-of-options"];
+
+/// The two numbers git answered [`APART`] with: the first one's, and the other's.
+pub fn apart(said: &str) -> Option<(u32, u32)> {
+    let mut counts = said.split_whitespace().map(|count| count.parse().ok());
+    Some((counts.next()??, counts.next()??))
 }
 
 /// A path that is changed in the working tree, or in what is staged.

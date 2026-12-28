@@ -61,6 +61,7 @@ impl Hosting {
         token: &Path,
     ) -> Result<Terminal, String> {
         let Open { base, cwd, program, rows, columns, .. } = open;
+        let mut said = None;
         let mut command = Command::new(program);
         command.args([wrapped::WRAPS, FLAG]);
         let path = std::env::var("PATH").unwrap_or_default();
@@ -89,6 +90,7 @@ impl Hosting {
             let held = self.held_with(&fenced, &base, &cwd, &path, &[token, program, &bin], None)?;
             held.dress(&mut command);
             command.args(held.args);
+            said = held.said;
         } else {
             proc::clean(&mut command);
             if let Some(home) = self.inner.apart.get().and_then(|apart| apart.home.as_ref()) {
@@ -98,6 +100,10 @@ impl Hosting {
         let path = std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&path)))
             .map_err(|err| format!("The terminal could not set its path: {err}"))?;
         let shell = std::env::var_os("SHELL").filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/sh".into());
+        // Said in the terminal itself, before its shell is there.
+        if let Some(said) = said {
+            command.args(["/bin/sh", "-c", "printf '%s\\n\\n' \"$0\"; exec \"$@\"", &said]);
+        }
         command
             .current_dir(cwd)
             .arg(&shell)

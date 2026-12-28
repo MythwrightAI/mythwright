@@ -11,14 +11,14 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use hosting::repository::{self, Git};
+use hosting::repository::{self, Git, Only, Unheld};
 use hosting::{Shown, Walls};
 use runner::Apply;
 use serde_json::json;
 
 use crate::behind::{Program, changes};
 use crate::plan::{plan, step as decided};
-use crate::refused::{Project, held};
+use crate::refused::{Project, command, held};
 use crate::{Rig, line, step};
 
 pub(crate) const ADA: [&str; 4] = ["-c", "user.name=Ada", "-c", "user.email=ada@example.invalid"];
@@ -69,17 +69,23 @@ fn commit(project: &Project, at: &str) {
 
 /// The wall of an agent that may do `git`, working in `work` of the project.
 pub(crate) fn wall(project: &Project, git: Git, work: &Path) -> Shown {
+    planned(project, git, work).0
+}
+
+/// The same, with what of it is only read against that, and why.
+pub(crate) fn planned(project: &Project, git: Git, work: &Path) -> (Shown, Option<Unheld>) {
     let own = work != project.0;
     let mut shown = Shown::starting_in(work);
-    shown.change(work);
-    if own {
+    let whole = if own {
         shown.read(&project.0);
+        shown.change(work);
+        None
     } else {
-        repository::lanes_of(&project.0);
-        shown.read(&project.0.join(".lanes"));
-    }
-    repository::show(&mut shown, git, &project.0, own.then_some(work));
-    shown
+        repository::show_whole(&mut shown, &project.0)
+    };
+    let git = if whole.is_some() { git.min(Git::Read) } else { git };
+    let of_it = repository::show(&mut shown, git, &project.0, own.then_some(work));
+    (shown, whole.or(of_it))
 }
 
 /// A repository of the program's own, at `own` in the folder it works in,
@@ -300,4 +306,128 @@ async fn a_command_cannot_change_what_git_goes_by_in_a_lane_a_card_is_given_whil
     assert_eq!(project.git(&["-C", &third, "log", "-1", "--format=%s"]).trim(), "outside");
     ["shop-1", "shop-2", "shop-3"].iter().for_each(|at| remove(&project, at));
     assert_eq!(project.git(&["worktree", "list"]).lines().count(), 1);
+}
+
+/// Has `what` be at `path` before a program is started, where a folder is to be.
+fn puts(what: &str, path: &Path, elsewhere: &Path) {
+    match what {
+        "a link" => std::os::unix::fs::symlink(elsewhere, path).unwrap(),
+        "a link to nothing" => std::os::unix::fs::symlink(elsewhere.join("nothing"), path).unwrap(),
+        _ => std::fs::write(path, "in the way\n").unwrap(),
+    }
+}
+
+/// Every way to change what is at `at`, and to have a folder or a link of the program's own there.
+fn put_there(at: &Path) -> Vec<(String, String)> {
+    let at_is = at.display();
+    let made = format!("rm -f '{at_is}'; mkdir '{at_is}' && test ! -L '{at_is}'");
+    let led = format!("mkdir -p /tmp/own && ln -sfn /tmp/own '{at_is}'");
+    let mut ways = changes(at);
+    // Written, a link is as it was: what it leads to is another matter.
+    ways.retain(|(how, _)| !(at.is_symlink() && how.ends_with(" written")));
+    [ways, vec![("a folder of its own".into(), made), ("a link of its own".into(), led)]].concat()
+}
+
+#[tokio::test]
+async fn a_link_or_a_file_where_worktrees_are_made_is_no_programs_to_replace_and_whoever_is_stopped_is_told_why()
+ {
+    let Some(walls) = held() else { return };
+    let rig = Rig::holding(Walls::system()).await;
+    let shop = Project::at(&rig.dir, &[]);
+    with_a_file(&shop);
+    for name in [".lanes", ".builds"] {
+        for what in ["a link", "a link to nothing", "a file"] {
+            let elsewhere = Project::with(&[]);
+            std::fs::write(elsewhere.0.join("secret"), "theirs\n").unwrap();
+            let before = std::fs::read_dir(&elsewhere.0).unwrap().count();
+            let is = if what == "a file" { "a file" } else { "a link" };
+            let says =
+                format!("`{name}` in the project is {is}, and has to be a folder of the project's own");
+
+            let project = project(&[]);
+            let at = project.0.join(name);
+            puts(what, &at, &elsewhere.0);
+            let (shown, unheld) = planned(&project, Git::Write, &project.0);
+            let mut program = Program::behind(&walls, &shown);
+            program.cannot(&put_there(&at));
+            program.cannot(&[
+                ("the project written".into(), "echo x > written".into()),
+                ("behind it".into(), format!("cat '{}/secret'", at.display())),
+            ]);
+            let unheld = unheld.unwrap_or_else(|| panic!("{name}, {what}: nobody is told"));
+            assert_eq!(unheld.only, Only::Project);
+            assert!(unheld.why.starts_with(&says), "{}", unheld.why);
+
+            // A command is not started, and its step says why.
+            let at = shop.0.join(name);
+            let _ = std::fs::remove_dir_all(&at);
+            puts(what, &at, &elsewhere.0);
+            let run = command(&rig, json!({ "run": "echo began > began" })).await;
+            let why = step(&run, "one").error.clone().unwrap_or_default();
+            assert!(why.contains("is not started") && why.contains(&says), "{name}, {what}: {why}");
+            assert!(!shop.0.join("began").exists());
+            std::fs::remove_file(&at).unwrap();
+
+            // Nothing was made behind it, and what was there is left.
+            assert_eq!(std::fs::read_dir(&elsewhere.0).unwrap().count(), before, "{name}, {what}");
+        }
+    }
+    // With none in the way both are made, and the command is started.
+    let run = command(&rig, json!({ "run": "echo began > began" })).await;
+    assert_eq!(step(&run, "one").error, None);
+    assert!([".lanes", ".builds"].iter().all(|name| shop.0.join(name).is_dir()));
+}
+
+/// Moves the file `at` to `led`, in the project, and puts a link to it in its place, as a program once could.
+fn behind_a_link(at: &Path, led: &Path) {
+    std::fs::rename(at, led).unwrap();
+    std::os::unix::fs::symlink(led, at).unwrap();
+}
+
+#[tokio::test]
+async fn a_link_in_the_place_of_a_file_git_goes_by_in_a_worktree_is_not_taken_for_the_file() {
+    let Some(walls) = held() else { return };
+    let rig = Rig::holding(Walls::system()).await;
+    let shop = Project::at(&rig.dir, &[]);
+    with_a_file(&shop);
+    add(&shop, "shop-1");
+    let files = |project: &Project| {
+        let part = project.part("shop-1");
+        let kept = project.part(".kept/locked");
+        [lane(project, "shop-1").join(".git"), part.join("commondir"), part.join("gitdir"), kept]
+    };
+    for nth in 0..4 {
+        let project = project(&["shop-1"]);
+        planned(&project, Git::Write, &project.0);
+        let (at, led) = (files(&project)[nth].clone(), project.0.join("led"));
+        let name = at.strip_prefix(&project.0).unwrap().display().to_string();
+        behind_a_link(&at, &led);
+        for work in [project.0.clone(), lane(&project, "shop-1")] {
+            let (shown, unheld) = planned(&project, Git::Write, &work);
+            let mut program = Program::behind(&walls, &shown);
+            program.cannot(&put_there(&at));
+            // Nor what it leads to, which is as good: git outside goes by that. What keeps the list there says nothing.
+            if nth < 3 {
+                program.cannot(&goes_by(&project, "shop-1"));
+                program.cannot(&changes(&led));
+            }
+            let why = unheld.unwrap_or_else(|| panic!("{name}: nobody is told")).why;
+            assert!(
+                why.starts_with(&format!("`{name}` is a link, and has to be a file of its own")),
+                "{why}"
+            );
+        }
+        assert_eq!(std::fs::read_link(&at).unwrap(), led);
+
+        let (at, led) = (files(&shop)[nth].clone(), shop.0.join("led"));
+        behind_a_link(&at, &led);
+        let run = command(&rig, json!({ "run": "echo began > began" })).await;
+        let why = step(&run, "one").error.clone().unwrap_or_default();
+        assert!(why.contains(&format!("is not started: `{name}` is a link")), "{name}: {why}");
+        assert!(!shop.0.join("began").exists());
+        // Put right, it is started, and writes where it could.
+        std::fs::rename(&led, &at).unwrap();
+        let run = command(&rig, json!({ "run": "echo built > .lanes/shop-1/built" })).await;
+        assert_eq!(step(&run, "one").error, None, "{name}");
+    }
 }

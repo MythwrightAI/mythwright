@@ -1136,13 +1136,27 @@ session. So whoever could have a command run could be the owner.
 - **A repository's settings are held until somebody outside writes them.**
   Nothing the daemon asks of git does. A person's own `git config`, `git push
   -u` or `git branch -d` there puts a new `.git/config` in place of the one
-  the wall holds.
+  the wall holds. `git config --worktree` does the same with `config.worktree`.
   - From then on, what is already running in that project may change the
     settings: an agent whose `git` is `write`, or `commit` in the project
     itself, and any command or service. The next start of each holds them again.
   - So change a repository's settings while nothing of its project runs. If
     something did run, start it again, and read `git config --local --list`
     before you go on.
+- **What git goes by is held only where it is a folder or a file of the
+  project's own.** Where `.lanes` or `.builds` is a link, or a link is in a
+  worktree in the place of what git goes by, no lane or build is made, no
+  command of the project is started, and agents only read the project. Whoever
+  is stopped is told what is in the way (`agents.md`, *Repositories and keys*).
+  - To have the lanes on another disk, mount a folder of that disk at `.lanes`
+    (`mount --bind`) instead of linking to it.
+  - Where `.git/hooks` is a link, agents and commands only read the repository.
+    Hooks you keep in the project itself are any program's to change that may
+    change the project, whether by a link or by `core.hooksPath`.
+- **A person's own git is not told where the repository is,** as the daemon's
+  is. `.git/commondir` says it, and is made and held as a program is started.
+  With it git passes over `core.worktree`; a repository that sets it is only
+  read behind a wall instead.
 - **A project whose folder is no repository of its own** has nothing there to
   hold, and its commands may make one, which the daemon then goes by. Make it
   yourself (`git init` in the project's folder) before its commands run. An

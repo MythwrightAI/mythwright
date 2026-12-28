@@ -190,6 +190,9 @@ pub(crate) fn launch_from(
         .map(|fenced| hosting.held_with(fenced, &base, &cwd, &path, &[], Some(&hosting.wall_mark(tag))))
         .transpose()
         .map_err(ActionError::new)?;
+    if let Some(said) = walled.as_ref().and_then(|held| held.said.as_ref()) {
+        cx.log('s', said);
+    }
     let output_bytes = match args.get("output_bytes") {
         None => crate::proc::TRUNCATE_AT,
         Some(value) => value

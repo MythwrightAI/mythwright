@@ -64,6 +64,16 @@ impl Project {
         String::from_utf8_lossy(&ran.stdout).into_owned()
     }
 
+    /// Git as a person asks it in a terminal of their own: told neither where the repository is nor to run no
+    /// hooks, as the daemon's is.
+    pub(crate) fn theirs(&self, args: &[&str]) -> String {
+        let hooks = format!("core.hooksPath={}", self.0.join(".git/hooks").display());
+        let mut git = kernel::git::git(&self.0);
+        let ran = git.env_remove("GIT_COMMON_DIR").args(["-c", &hooks]).args(args).output().unwrap();
+        assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
+        String::from_utf8_lossy(&ran.stdout).into_owned()
+    }
+
     pub(crate) fn part(&self, lane: &str) -> PathBuf {
         self.0.join(".git/worktrees").join(lane)
     }
@@ -102,7 +112,7 @@ async fn between(here: &Path) -> Rig {
 }
 
 /// Runs `with` as a step of the project whose folder the rig's is.
-async fn command(rig: &Rig, with: Value) -> RunInfo {
+pub(crate) async fn command(rig: &Rig, with: Value) -> RunInfo {
     let plan = plan("sh", &[], vec![decided("one", "shell", with)], json!({}));
     let asked = rig.request(plan, json!({}));
     let applied = rig.engine.apply(Apply { project: Some("shop".into()), ..asked }).await.unwrap();

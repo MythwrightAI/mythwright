@@ -122,8 +122,17 @@ pub async fn seen(dir: &Path, of: Option<&str>) -> Result<Seen, Error> {
         answered(dir, git::BRANCHES, &[]),
         answered(dir, git::REMOTES, &[]),
     )?;
-    let (status, branches, remotes) =
+    let (mut status, branches, remotes) =
         (git::status(&status), git::branches(&branches), git::remotes(&remotes));
+    // Git counts only against what a branch follows, which a card's never does.
+    if let Some(theirs) = git::held_against(&status.head, &branches, &remotes) {
+        let between = format!("{}...{}", status.head.commit.as_deref().unwrap_or("HEAD"), theirs.commit);
+        let (counted, said, _) = asked(dir, git::APART, &[&between]).await?;
+        if let Some((ahead, behind)) = git::apart(&said).filter(|_| counted) {
+            status.head.upstream = Some(theirs.name.clone());
+            (status.head.ahead, status.head.behind) = (Some(ahead), Some(behind));
+        }
+    }
     let of = match of {
         None | Some("") | Some("HEAD") => "HEAD".to_string(),
         Some(named) => match branches.iter().find(|branch| branch.refname == named) {

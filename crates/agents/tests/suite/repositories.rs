@@ -341,6 +341,36 @@ async fn an_agent_shown_its_repository_is_told_the_branch_and_commit_it_works_at
 }
 
 #[tokio::test]
+async fn an_agent_that_only_reads_after_all_since_a_link_is_in_the_way_is_told_so_and_why() {
+    let (walls, _) = stand_in();
+    let walled = Walled::holding(walls).await;
+    let project = walled.project();
+    with_a_lane(&project);
+    may(&walled, "write").await;
+    let told = || std::fs::read_to_string(walled.here.join("args")).unwrap();
+    walled.does("builder", "echo done", None).await;
+    assert!(!told().contains("whatever else you were told"), "{}", told());
+
+    // Hooks behind a link: the repository alone.
+    let (hooks, elsewhere) = (project.join(".git/hooks"), walled.here.join("elsewhere"));
+    std::fs::create_dir(&elsewhere).unwrap();
+    std::fs::remove_dir_all(&hooks).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &hooks).unwrap();
+    walled.does("builder", "echo done", None).await;
+    let says = "For now the project's repository is only there for you to read, whatever else you were told: \
+                `.git/hooks` is a link, and has to be a folder of its own";
+    assert!(told().contains(says), "{}", told());
+
+    // And the lanes: all of the project.
+    std::fs::rename(project.join(".lanes"), elsewhere.join("lanes")).unwrap();
+    std::os::unix::fs::symlink(elsewhere.join("lanes"), project.join(".lanes")).unwrap();
+    walled.does("builder", "echo done", None).await;
+    let says = "For now all of the project is only there for you to read, whatever else you were told: `.lanes` in \
+                the project is a link, and has to be a folder of the project's own";
+    assert!(told().contains(says), "{}", told());
+}
+
+#[tokio::test]
 async fn an_edit_program_can_include_the_lanes_commit_folders_in_its_own_sandbox() {
     let walls = Walls::system();
     if let Err(why) = walls.can() {

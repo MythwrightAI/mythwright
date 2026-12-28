@@ -695,6 +695,7 @@ A fleet already under one environment cannot name another.
 | `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/git/unheld.md` | what it may only read against that word, and why (`hosting::repository::Unheld`) | `what` `why` |
 | `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
@@ -784,8 +785,8 @@ A fleet already under one environment cannot name another.
   is so of a folder as it is planned, so the folder is held and not each file
   in it: `.git/worktrees` is only read, and each worktree's part that is there
   is given back on top of it. For a command `.lanes` and `.builds` are held the
-  same way (`repository::show_lanes`, `show_builds`), so a lane or a build made
-  later is there to read. One that works in a build changes that build alone.
+  same way (`repository::show_worktrees`), so a lane or a build made later is
+  there to read. One that works in a build changes that build alone.
   - `git worktree add`, `remove` and `prune` are refused behind a wall. The
     daemon does those (`places`), and the program's brief says so.
   - What is laid on a folder or a file goes when somebody outside takes that
@@ -794,18 +795,49 @@ A fleet already under one environment cannot name another.
     `locked` file and no `gitdir`: git does not list it and does not prune it.
   - What is to be held is made first where it is not there: `.lanes` and
     `.builds` with their `.gitignore`, and the folders above in `.git`, empty
-    (`repository::holds`). Where one of those in `.git` is a link, or `config`
-    is, all of the repository is only read; a link in place of `hooks` alone is
-    let be.
+    (`repository::holds`).
+  - `.git/commondir` is made too, saying `.`: the repository is where it is.
+    Without it a program could write one that leads a person's own git to
+    settings of the program's (`leads_nowhere`). Git then passes over
+    `core.worktree`, so where the settings say that, none is made and the
+    repository is only read.
   - A `.git` folder with no repository in it is hidden, as none is.
+- **A link is never taken for what is to be there.** It stays in a folder the
+  program may change, and whoever may change that says where it leads. So files
+  and folders are asked for with `symlink_metadata`, and what is around a link
+  is only read (`repository::Unheld`: what is only read, and why).
+  - All of the project, where `.lanes`, `.builds` or `.git` is a link, a
+    worktree's `.git`, `commondir`, `gitdir` or `config.worktree` is one, or
+    something else in `.git` leads into the project (`none_leads_within`).
+  - The repository alone, where the list of worktrees cannot be held, or
+    `hooks`, `config` or another of the names above is a link out of the project.
+  - Hooks kept behind a link into the project are a person's to have there, as
+    with `core.hooksPath`: what they say is any program's to write that may
+    change the project. The daemon's git runs none.
+  - An agent is told so in its brief (`brief/git/unheld.md`). A command or a
+    service is not started, and its error says why; where the repository alone
+    is only read it is started, and its log says why.
+- **`places` asks git nothing through a link either** (`led`, from `Place::of`
+  and `Place::git_in`, the one place its git is made). An action whose lane or
+  build would be behind one fails with that sentence and takes nothing away.
 - `config` is one file, and git puts a new one in its place whenever it writes
   it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
   `branch -M`, `push -u`, `config` or branch that follows another.
   - `Place::drop_branch` and `rename_branch` stand in for the first two. The
     agents suite's `settled.rs` holds each action of `places` to it.
-  - A person's own `git config` still puts a new file there. An agent that is
-    running with `git: write`, or a command, can change it until it ends;
-    `security.md` says what to do.
+  - `drop_branch` is told the commit the branch was looked at, and git deletes
+    it only there. It writes nothing before. It refuses a branch a worktree has,
+    or is rebasing or bisecting: of those two git's `worktreepath` says nothing,
+    so they are read in each worktree's part (`branched::under_way`).
+  - A card's branch follows none, so git does not count it against the remote's.
+    The Git page does, by reading (`kernel::git::held_against`).
+  - `config.worktree` is such a file too, in `.git` and in each worktree's part.
+    Nothing the daemon asks of git writes one that is there; `settled.rs` holds
+    that as well.
+  - A person's own `git config` still puts a new file there, and their `git
+    config --worktree` a new `config.worktree`, of the project or of the lane
+    they are in. An agent that is running with `git: write`, or a command, can
+    change it until it ends; `security.md` says what to do.
 - `std/lane-round` still commits what an agent left uncommitted. A merge an
   agent's work needs is begun for it outside the wall and ended by that commit
   (`place.merge` with `bring`, `fleet.md`).

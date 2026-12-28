@@ -187,7 +187,7 @@ impl Agents {
         &self,
         slot: &Slot,
         cwd: Option<&str>,
-        git: Option<crate::repository::Git>,
+        git: Option<(crate::repository::Git, Option<&crate::repository::Unheld>)>,
         head: Option<&Head>,
         keys: &[String],
         docs: &str,
@@ -223,8 +223,13 @@ impl Agents {
         // word, and the words for each are the file's.
         // And, shown the repository, where it works as git has it: a branch or none, and the commit.
         let wall = match git {
-            Some(git) => {
+            Some((git, unheld)) => {
                 let mut said = tell(prompts::git(git), &[]);
+                // What it may only read all the same, and why: it would otherwise meet the system's words for it.
+                if let Some(unheld) = unheld {
+                    let with = [("what", unheld.only.words()), ("why", unheld.why.as_str())];
+                    said = format!("{} {}", said.trim_end(), tell(&prompts::GIT_UNHELD, &with).trim());
+                }
                 let at = match head {
                     Some(Head { branch: Some(branch), tip }) => {
                         tell(&prompts::GIT_ON, &[("branch", branch.as_str()), ("tip", tip.as_str())])

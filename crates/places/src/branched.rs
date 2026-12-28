@@ -16,13 +16,13 @@
 //! and is to be forgotten is said over, in the item's file.
 
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use hosting::repository::{NAMES, names_of};
 use kernel::Fields;
 use runner::ActionError;
 
-use super::{BRANCHES, Place, is_a_name, text};
+use super::{BRANCHES, Place, Said, is_a_name, text};
 
 /// What a file is called here until it is whole: no item's.
 const UNFINISHED: &str = ".unfinished-";
@@ -136,49 +136,86 @@ impl Place {
         }
     }
 
-    /// Deletes the branch `branch`, whatever is on it, as `git branch -D`
-    /// does and with nothing written in the repository's settings: what
-    /// that takes out of them (what the branch follows) is left where
-    /// somebody else wrote it. A branch that is checked out in a worktree,
-    /// or being worked on there, is refused as git refuses it; and so is
-    /// one that was moved on meanwhile.
-    pub(super) async fn drop_branch(&self, branch: &str) -> Result<super::Said, ActionError> {
+    /// Deletes the branch `branch`, which was at `tip` as whoever asks looked
+    /// at it, whatever is on it, as `git branch -D` does and with nothing
+    /// written in the repository's settings: what that takes out of them
+    /// (what the branch follows) is left where somebody else wrote it. One
+    /// that a worktree has is refused as git refuses it, and one that was
+    /// given a commit since is refused and keeps it: git compares `tip` as
+    /// it deletes, and nothing is written before.
+    pub(super) async fn drop_branch(&self, branch: &str, tip: &str) -> Result<Said, ActionError> {
         let head = format!("refs/heads/{branch}");
         let _list = self.list().await?;
-        let tip = self.ask(&self.project, &["rev-parse", "--verify", "--quiet", &head]).await?;
-        if !tip.ok() {
-            return Ok(tip);
+        // `update-ref` does not ask whether a worktree has it.
+        let on = self.ask(&self.project, &["for-each-ref", "--format=%(worktreepath)", &head]).await?;
+        if !on.ok() {
+            return Ok(on);
         }
-        let tip = tip.out.trim();
-        // Put where it is, which git does with none that a worktree has: `update-ref` does not ask.
-        let free = self.ask(&self.project, &["branch", "--quiet", "--no-track", "-f", branch, tip]).await?;
-        if !free.ok() {
-            return Ok(free);
+        let on = Some(on.out.trim().to_string()).filter(|at| !at.is_empty());
+        let has = match on {
+            Some(at) => Some(at),
+            None => self.common().await?.and_then(|common| under_way(&common, &self.project, branch)),
+        };
+        if let Some(at) = has {
+            let err = format!("cannot delete branch '{branch}' used by worktree at '{at}'");
+            self.note(&err);
+            return Ok(Said { code: Some(1), out: String::new(), err });
         }
         self.ask(&self.project, &["update-ref", "-d", &head, tip]).await
     }
 
     /// Has the branch `from`, checked out at `at`, be called `to`, whatever
     /// branch was called so, as `git branch -M` does and with nothing
-    /// written in the settings. Cut off anywhere, it is asked again.
-    pub(super) async fn rename_branch(
-        &self,
-        at: &Path,
-        from: &str,
-        to: &str,
-    ) -> Result<super::Said, ActionError> {
+    /// written in the settings. Cut off anywhere, it is asked again. A row's
+    /// template may give two pieces of work one name: there is then no other
+    /// branch to delete, and it is done.
+    pub(super) async fn rename_branch(&self, at: &Path, from: &str, to: &str) -> Result<Said, ActionError> {
+        let head = format!("refs/heads/{from}");
+        let was = self.ask(&self.project, &["rev-parse", "--verify", "--quiet", &head]).await?;
+        if !was.ok() {
+            return Ok(was);
+        }
+        let tip = was.out.trim();
         let on = self.ask(at, &["symbolic-ref", "--short", "--quiet", "HEAD"]).await?;
         if on.out.trim() != to {
-            let tip = format!("refs/heads/{from}");
-            let made = self.listed(&["branch", "--quiet", "--no-track", "-f", to, &tip]).await?;
-            if !made.ok() {
-                return Ok(made);
+            if from != to {
+                let made = self.listed(&["branch", "--quiet", "--no-track", "-f", to, tip]).await?;
+                if !made.ok() {
+                    return Ok(made);
+                }
             }
             let moved = self.ask(at, &["symbolic-ref", "HEAD", &format!("refs/heads/{to}")]).await?;
             if !moved.ok() {
                 return Ok(moved);
             }
         }
-        self.drop_branch(from).await
+        if from == to {
+            self.note(&format!("its branch is called {to} already"));
+            return Ok(was);
+        }
+        self.drop_branch(from, tip).await
     }
+}
+
+/// Where the branch `branch` is being rebased or bisected, in the
+/// repository whose own folder is `common` and whose own files are in
+/// `project`: git has that worktree on no branch meanwhile, says so to
+/// whoever asks where the branch is checked out, and deletes it for nobody.
+/// It is read where git keeps it, in the project's part and each worktree's.
+fn under_way(common: &Path, project: &Path, branch: &str) -> Option<String> {
+    let head = format!("refs/heads/{branch}");
+    let says = |file: PathBuf| std::fs::read_to_string(file).unwrap_or_default();
+    let has = |part: &Path| {
+        ["rebase-merge/head-name", "rebase-apply/head-name"].iter().any(|of| says(part.join(of)).trim() == head)
+            // The branches moved along with it (`--update-refs`), each a line of three.
+            || says(part.join("rebase-merge/update-refs")).lines().step_by(3).any(|line| line.trim() == head)
+            || [branch, &head].contains(&says(part.join("BISECT_START")).trim())
+    };
+    if has(common) {
+        return Some(project.display().to_string());
+    }
+    let parts = std::fs::read_dir(common.join("worktrees")).into_iter().flatten().flatten();
+    let part = parts.map(|part| part.path()).find(|part| has(part))?;
+    let at = says(part.join("gitdir"));
+    Some(at.trim().trim_end_matches("/.git").to_string())
 }

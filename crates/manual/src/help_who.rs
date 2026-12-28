@@ -197,8 +197,13 @@ What it may do with the project's repository is said of the agent, with
 
 Whichever it is, the repository's settings and hooks are not the agent's to
 change: git runs them for whoever asks next, and the factory asks with no
-wall. For the same reason the factory's own git runs no hooks at all. To
-send anything to a remote an agent also needs what the remote takes: a key
+wall. For the same reason the factory's own git runs no hooks at all. They
+are held only where they are the project's own: where `.lanes`, `.builds` or
+`.git/hooks` is a link, more is only there to read, and whoever is stopped by
+that is told what is in the way. To have the lanes on another disk, mount a
+folder of it at `.lanes` (`mount --bind`) instead of linking to it.
+
+To send anything to a remote an agent also needs what the remote takes: a key
 of the remote's own, kept by the factory and handed to the agent
 (`--secret REMOTE_TOKEN=remote-bot`; `{cli} help secret`). What that key allows
 is the remote's to say, and holds whatever is said here. The fleet sends a

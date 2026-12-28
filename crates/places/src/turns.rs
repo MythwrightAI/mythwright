@@ -140,8 +140,10 @@ impl Place {
         };
         let added = self.added(place, branch).await?;
         if !added.ok() {
-            if matches!(onto, Onto::New { .. }) {
-                self.drop_branch(branch).await?;
+            if matches!(onto, Onto::New { .. })
+                && let Some(tip) = self.tip_of(branch).await?
+            {
+                self.drop_branch(branch, &tip).await?;
             }
             return Ok(added);
         }
