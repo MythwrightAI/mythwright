@@ -3,7 +3,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, ErrorKind};
 use runner::{Apply, ProcessFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -819,12 +819,17 @@ async fn step_log(
     who.require("blueprints:read")?;
     // What a step printed is of what set its run off, as what it gave
     // is: kept from whoever may not be told that, in the words for a run
-    // that is not there. A log with no run to ask is read as it was.
-    let of = app.engine.run(&run).await.ok();
+    // that is not there. A log with no run to ask is read as it was; one
+    // whose run is there and cannot be read just now is not.
+    let of = match app.engine.run(&run).await {
+        Ok(of) => Some(of),
+        Err(gone) if gone.kind == ErrorKind::NotFound => None,
+        Err(unread) => return Err(unread.into()),
+    };
     if let Some(of) = &of
         && !app.tells_of(&who, of).await
     {
-        return Err(Error::not_found(format!("there is no run `{run}`")).into());
+        return Err(app.keeps_logs(&who, of).await.into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));
     let lines = match query.tail {

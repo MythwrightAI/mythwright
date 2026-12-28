@@ -8,6 +8,10 @@
 //! by every way a run is read: alone, listed, on its process's page, and by
 //! its steps' logs; as it ended, after the daemon started again, and once
 //! the run is packed away.
+//!
+//! And the two ways past that (card 1855): a wait that could not test what
+//! it heard, whose error says no word of it; and a run whose part of the
+//! archive cannot be read, kept from everybody but the owner, elevated.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -146,6 +150,180 @@ async fn a_run_that_waited_for_what_its_reader_may_not_hear_is_kept_from_them_by
                 read(&rig, token, one, one.whole_to.contains(&name), &of).await;
             }
         }
+    }
+}
+
+/// Calls `hears` with what it is told to wait for, and fails as it does.
+const ASKS_FOR_IT: &str = r#"
+var meta = {
+  name: "asks-for-it",
+  takes: [{ name: "topic", kind: "text" }, { name: "where", kind: "text", default: "" }],
+  ends: ["heard"],
+};
+function next(view) {
+  var with_ = { blueprint: "hears", as: "kid", with: view.about || {} };
+  var steps = [{ key: "child", do: "call", must: true, with: with_ }];
+  var over = (view.done || []).some(function (one) { return one.key === "child" && one.status !== "in hand"; });
+  return over ? { end: "heard" } : { do: steps };
+}
+"#;
+
+/// Every way a run of `instance` is read, but its steps' logs.
+fn ways(run: &str, instance: &str) -> [String; 5] {
+    [
+        format!("/api/runs/{run}"),
+        format!("/api/runs?instance={instance}"),
+        "/api/runs?project=shop&limit=100".to_string(),
+        "/api/runs?limit=100".to_string(),
+        format!("/api/processes/{instance}"),
+    ]
+}
+
+/// The run `run` in what one of [`ways`] answered.
+fn shown(answer: &Value, run: &str) -> Value {
+    match answer["runs"].as_array() {
+        Some(runs) => runs.iter().find(|one| one["id"] == run).cloned(),
+        None => Some(answer.clone()),
+    }
+    .unwrap_or_else(|| panic!("the run is there: {answer}"))
+}
+
+#[tokio::test]
+async fn a_wait_that_could_not_test_a_message_of_a_kept_channel_fails_and_says_no_word_of_it_to_anybody() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    for (source, file) in [(HEARS, "hears.js"), (ASKS_FOR_IT, "asks-for-it.js")] {
+        rig.send("/api/blueprints", json!({ "source": source, "file": file })).await;
+    }
+    // Grace opens the shop and may read its runs, and is not in the channel.
+    let grace = person(&rig, "Grace").await;
+    let few = rig.send("/api/channels", json!({ "name": "Few", "project": "shop", "kept": true })).await;
+    let few = few["id"].as_str().unwrap().to_string();
+    let mut told = crate::kept::Told::of(&rig, &grace.token).await;
+
+    let filter = format!("event.data.channel == '{few}' && int(event.data.body) > 3");
+    let params = json!({ "topic": "channel.message", "where": filter });
+    let body = json!({ "blueprint": "asks-for-it", "project": "shop", "params": params });
+    let applied = rig.send("/api/apply", body).await;
+    let (caller, run) = (applied["instance"].as_str().unwrap(), applied["run"].as_str().unwrap());
+    let waiting = rig.event("step.waiting", |event| event.source.step.as_deref() == Some("answer")).await;
+    let (kid, kids) = (waiting.source.instance.clone().unwrap(), waiting.source.run.clone().unwrap());
+    say(&rig, &rig.token, &few, json!({ "body": "Zanzibar" })).await;
+    over(&rig, &kids).await;
+    over(&rig, run).await;
+
+    for (name, token) in [("Ada", &rig.token), ("Grace", &grace.token)] {
+        for (instance, run, step) in [(kid.as_str(), kids.as_str(), "answer"), (caller, run, "child")] {
+            for path in ways(run, instance) {
+                let (status, answer) = rig.call(Method::GET, &path, Some(token), None).await;
+                assert_eq!(status, StatusCode::OK, "{name}, at {path}: {answer}");
+                assert!(!answer.to_string().contains("Zanzibar"), "{name}, at {path}: {answer}");
+                // Which wait failed, and on what, is still said.
+                let one = shown(&answer, run);
+                assert_eq!(one["status"], "failed", "{name}, at {path}: {one}");
+                let error = one["error"].as_str().unwrap_or_default();
+                assert!(error.contains("`channel.message`, number "), "{name}, at {path}: {one}");
+            }
+            let path = format!("/api/runs/{run}/steps/{step}/log");
+            let (status, log) = rig.call(Method::GET, &path, Some(token), None).await;
+            assert_eq!(status, StatusCode::OK, "{name}, at {path}: {log}");
+            assert!(!log.to_string().contains("Zanzibar"), "{name}, at {path}: {log}");
+        }
+    }
+    // Nor as it was said: Grace heard the step fail, and no word of why it did but which event it was.
+    rig.send("/api/emit/shop.after", json!({ "project": "shop" })).await;
+    told.until("shop.after").await;
+    assert!(told.heard.contains("step.failed"), "{}", told.heard);
+    assert!(!told.heard.contains("Zanzibar"), "{}", told.heard);
+}
+
+#[tokio::test]
+async fn a_run_whose_part_cannot_be_read_is_kept_from_everybody_but_the_owner_elevated_until_it_is_mended() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    rig.send("/api/blueprints", json!({ "source": HEARS, "file": "hears.js" })).await;
+    let grace = person(&rig, "Grace").await;
+    let yard = rig.send("/api/channels", json!({ "name": "yard", "project": "shop" })).await;
+    let yard = yard["id"].as_str().unwrap().to_string();
+    let hears = json!({ "topic": "channel.message", "where": format!("event.data.channel == '{yard}'") });
+    let (instance, run) = waits(&rig, "broken", hears.clone()).await;
+    say(&rig, &rig.token, &yard, json!({ "body": "a greengage" })).await;
+    over(&rig, &run).await;
+    assert!(packed(&rig, "shop").await.runs >= 1);
+    // And one that reads well, listed beside it.
+    let (_, good) = waits(&rig, "good", hears).await;
+    say(&rig, &rig.token, &yard, json!({ "body": "a damson" })).await;
+    over(&rig, &good).await;
+
+    let parts = crate::packed::parts(&rig.dir);
+    let (part, _) = parts.into_iter().find(|(_, text)| text.contains(&run)).expect("the run's part");
+    let bytes = std::fs::read(&part).unwrap();
+    std::fs::write(&part, &bytes[..12]).unwrap();
+
+    let ada = rig.token.clone();
+    let key = crate::kept::key(&rig, &ada, &["blueprints:read", "channels:read"]).await;
+    let log = format!("/api/runs/{run}/steps/noted/log");
+    let kept = async |name: &str, token: &str, told_how: bool| {
+        for path in ways(&run, &instance) {
+            let (status, answer) = rig.call(Method::GET, &path, Some(token), None).await;
+            assert_eq!(status, StatusCode::OK, "{name}, at {path}: {answer}");
+            assert!(!answer.to_string().contains("greengage"), "{name}, at {path}: {answer}");
+            let one = shown(&answer, &run);
+            assert_eq!(one["kept_from"], true, "{name}, at {path}: {one}");
+            let why = one["archived"]["unread"].as_str().unwrap_or_default();
+            assert!(why.contains("its part"), "{name} is told why, at {path}: {one}");
+            let how = one["once_elevated"].as_str().unwrap_or_default();
+            assert_eq!(how.contains("Confirm it's you"), told_how, "{name}, at {path}: {one}");
+            if path.ends_with("limit=100") {
+                let good = shown(&answer, &good);
+                assert!(good.get("kept_from").is_none(), "{name}, at {path}: {good}");
+                assert!(good.to_string().contains("damson"), "{name}, at {path}: {good}");
+            }
+        }
+    };
+    for (name, token, told_how) in
+        [("Grace", &grace.token, false), ("Ada", &ada, true), ("a key of Ada's", &key, false)]
+    {
+        kept(name, token, told_how).await;
+    }
+    for (name, token) in [("Grace", &grace.token), ("a key of Ada's", &key)] {
+        let (status, refused) = rig.call(Method::GET, &log, Some(token), None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{name}: {refused}");
+        assert!(refused.to_string().contains("its part"), "{name} is told why: {refused}");
+    }
+    let (status, refused) = rig.unelevated(Method::GET, &log, None).await;
+    assert_eq!((status, refused["error"]["kind"].as_str()), (StatusCode::FORBIDDEN, Some("elevate")));
+    assert!(refused.to_string().contains("its part"), "{refused}");
+
+    // Elevated, she reads what is left of it, with why it is no more; a key of hers does not, nor what is asked for
+    // her inside another request.
+    crate::kept::elevated(&rig).await;
+    for path in ways(&run, &instance) {
+        let (status, answer) = rig.unelevated(Method::GET, &path, None).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {answer}");
+        let one = shown(&answer, &run);
+        assert!(one.get("kept_from").is_none() && one.get("once_elevated").is_none(), "{path}: {one}");
+        assert!(one["outputs"].to_string().contains("greengage"), "{path}: {one}");
+        assert!(one["archived"]["unread"].as_str().unwrap().contains("its part"), "{path}: {one}");
+    }
+    let (status, printed) = rig.unelevated(Method::GET, &log, None).await;
+    assert_eq!(status, StatusCode::OK, "{printed}");
+    assert!(printed.to_string().contains("greengage"), "{printed}");
+    kept("a key of Ada's, elevated", &key, false).await;
+    let inside = format!("/api/together?get=/runs/{run}&get=/runs/{run}/steps/noted/log");
+    let (_, inside) = rig.unelevated(Method::GET, &inside, None).await;
+    assert_eq!(inside["answers"][0]["body"]["kept_from"], true, "{inside}");
+    assert_eq!(inside["answers"][1]["status"], 403, "{inside}");
+    assert!(!inside.to_string().contains("greengage"), "{inside}");
+
+    // Mended, it is read whole by whoever read it before, elevated or not.
+    std::fs::write(&part, &bytes).unwrap();
+    let (status, ended) = rig.call(Method::DELETE, "/api/me/elevate", Some(&ada), None).await;
+    assert_eq!(status, StatusCode::OK, "{ended}");
+    let whole_to: &[&str] = &["Ada", "Grace"];
+    let one = Heard { what: "the mended run", word: Some("greengage"), run, instance, whole_to };
+    for (name, token) in [("Ada", &ada), ("Grace", &grace.token)] {
+        read(&rig, token, &one, true, name).await;
     }
 }
 

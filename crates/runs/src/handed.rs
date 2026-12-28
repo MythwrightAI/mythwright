@@ -19,6 +19,10 @@
 //! members or a row of a table kept private among them. It was heard as
 //! whoever applied the blueprint, so each is asked of the run's reader as
 //! what set the run off is.
+//!
+//! A packed run whose part cannot be read back says neither where it acted
+//! nor what it heard ([`unread`], card 1855): that is never taken for
+//! nothing ([`Places::unread`]).
 
 use std::collections::BTreeSet;
 
@@ -29,6 +33,10 @@ use crate::{RunInfo, StepInfo, StepStatus};
 
 /// What a run says where something of it is kept from whoever reads it.
 pub const KEPT_FROM: &str = "kept_from";
+
+/// What a run kept from somebody says to them where confirming who they
+/// are shows what is left of it (card 1855): the sentence that says so.
+pub const ONCE_ELEVATED: &str = "once_elevated";
 
 /// What `run` keeps as the event that set it off, as far as who may be
 /// told of it goes: its topic and where it came from. Nothing for a run
@@ -100,9 +108,14 @@ pub struct Places {
     /// Each event a step waited for and was handed, with its data, by which
     /// it is known whose it is (`journal::Journal::whose`).
     pub heard: Vec<Event>,
-    /// Whether a step heard something that cannot be read as an event: not
-    /// taken for nothing heard, so nobody is told it.
+    /// Whether something of where they acted and what they heard cannot be
+    /// read: a step heard what is no event, or the run is packed and its
+    /// part does not read back (card 1855). Not taken for acting nowhere,
+    /// nor for nothing heard: the run is kept from everybody but the owner,
+    /// elevated (`api::handed`).
     pub unread: bool,
+    /// Why, where it is the run's own steps that could not be read back.
+    pub why: Option<String>,
 }
 
 impl Places {
@@ -149,8 +162,19 @@ impl Places {
 /// or once it has ended where it acted, `received::ACTED_IN`) and the
 /// table of a row it gave (`project` and `collection` beside an `id`), and
 /// the channel of a message it said (`channel` beside an `id`). And what each waited for and heard.
+///
+/// Of a packed run whose part cannot be read there is nothing to go by: it is `unread`, and says why.
 pub fn places(run: &RunInfo) -> Places {
-    places_of(&run.steps)
+    let places = places_of(&run.steps);
+    match unread(run) {
+        Some(why) => Places { unread: true, why: Some(why.to_string()), ..places },
+        None => places,
+    }
+}
+
+/// Why the steps of `run` could not be read back from its project's archive, where they could not.
+pub fn unread(run: &RunInfo) -> Option<&str> {
+    run.archived.as_ref().and_then(|archived| archived.unread.as_deref())
 }
 
 /// The same, of `steps`.

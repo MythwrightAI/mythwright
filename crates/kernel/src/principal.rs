@@ -632,6 +632,13 @@ impl Principal {
         covers(&self.scopes, scope)
     }
 
+    /// Whether it holds every scope there is now ([`SCOPES`]), those held only while elevated among them, and opens
+    /// everything: for what cannot be asked about, as which places a run acted in whose steps cannot be read back.
+    /// A table is kept private under a scope its declarer holds, whichever that is, so each is asked.
+    pub fn holds_all(&self) -> bool {
+        self.opens.every() && SCOPES.iter().all(|(scope, _)| self.can(scope))
+    }
+
     /// Whether this principal may apply the blueprint `name`: it holds [`APPLIES`], which is every one's, or
     /// [`run_scope`] of it, which is that one's. What the blueprint's steps take and what it `requires` is asked
     /// beside this, of whatever applies it.
