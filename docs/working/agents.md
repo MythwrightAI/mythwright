@@ -575,6 +575,9 @@ A fleet already under one environment cannot name another.
   `agent.retry.renewal` phrases uses the same single retry, even after the
   file rule's startup window. The new process reads the sign-in again.
   A second renewal failure asks a person to sign in again (card 1706).
+- A start the wall refused, for something taken away just then, is made again
+  at once. No package names that, and it leaves the one try above unused.
+  *Repositories and keys* says how it is told apart.
 
 ## Walls, homes and what an agent is told
 
@@ -784,6 +787,24 @@ A fleet already under one environment cannot name another.
   `as_it_is` or `part_as_it_is`. `std/lane-round` still commits what an agent
   left uncommitted. A merge an agent's work needs is begun for it outside the wall
   and ended by that commit (`place.merge` with `bring`, `fleet.md`).
+- A wall names each worktree's files when it is planned and is held a moment
+  later. One taken away in between makes the holder refuse the start, before it
+  lays or runs anything. The start is then made again with a new plan, up to
+  three times (`hosting::wall::refused::AGAIN`) and with no wait.
+  - It is done only where the program certainly never began. The last thing the
+    holder lays is a mark, a folder in the daemon's `run/walls`
+    (`Shown::marks`), so no mark means nothing was run.
+  - `Marked::refused` also asks that the holder's one line is all there is, and
+    that it names a path this plan showed and that is gone now.
+  - An agent's turn says so as `agent.turn.again` with `gone` true, and `file`
+    names what went. A command of a blueprint says it in its step's log.
+  - A service is planned anew at each start, so its own `restart` serves it. A
+    service told `never`, a health check, a terminal and `mw agent try` still
+    fail with the holder's line.
+- Never pass over a missing path instead (`--ro-bind-try`). Shutting
+  `config.worktree` would then make `.git/worktrees/<card>` again, with that one
+  empty file in it. For the same reason a worktree already half taken away as the
+  wall is planned is shown whole to be read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such

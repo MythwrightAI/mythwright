@@ -167,8 +167,16 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
                 return;
             }
             let parts = std::fs::read_dir(repository.join("worktrees")).into_iter().flatten().flatten();
-            for part in parts {
-                part_as_it_is(shown, &part.path());
+            for part in parts.map(|part| part.path()) {
+                // One that is half made, or half taken away, is only read,
+                // whole. Nothing else here would refuse the start once it
+                // is gone, and its settings alone, shut, would have the
+                // wall's holder make its folder again, with an empty file
+                // in it and nothing that says whose it is.
+                match part.join("commondir").exists() && part.join("gitdir").exists() {
+                    true => part_as_it_is(shown, &part),
+                    false => shown.read(&part),
+                }
             }
         }
     }

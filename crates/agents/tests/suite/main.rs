@@ -33,6 +33,7 @@ mod placed;
 pub mod plan;
 mod present;
 mod real;
+mod refused;
 mod reinstalled;
 mod removed;
 mod repositories;
