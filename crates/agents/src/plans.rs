@@ -293,7 +293,8 @@ impl Agents {
     /// first, and one of a project `who` does not open is answered as a name that is nobody's, by the same line, so
     /// that nobody learns by asking that it is there.
     pub async fn working(&self, name: &str, who: &Principal) -> Result<Value> {
-        if who.actor() != format!("agent:{name}") {
+        let itself = who.actor() == format!("agent:{name}");
+        if !itself {
             who.require("agents:read")?;
         }
         let slot = self.slot_for(name, who).await?;
