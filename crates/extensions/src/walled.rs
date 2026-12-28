@@ -162,16 +162,25 @@ impl Needs {
                  agent is shown all the program keeps, to change, and nothing there can be held to being read",
             );
         }
-        // A sign-in that could only be read could never be renewed.
-        for both in
-            needs.reads.iter().filter(|read| needs.signin.iter().any(|at| Path::new(at) == Path::new(read)))
-        {
-            check.problem(
-                "agent.wall.reads",
-                format!(
-                    "`{both}` is under `signin` too, which the program may change: name it under one of them"
+        // A sign-in that could only be read could never be renewed; and in
+        // one that is a folder, shown whole to be changed, a file that is not
+        // there yet could be made.
+        for read in &needs.reads {
+            let Some(signin) = needs.signin.iter().find(|signin| Path::new(read).starts_with(signin)) else {
+                continue;
+            };
+            let why = match Path::new(read) == Path::new(signin) {
+                true => {
+                    format!(
+                        "`{read}` is under `signin` too, which the program may change: name it under one of them"
+                    )
+                }
+                false => format!(
+                    "`{read}` is in `{signin}`, which is under `signin` and is shown whole, to change: nothing in it \
+                     can be held to being read. Name under `signin` only what the program renews its sign-in in"
                 ),
-            );
+            };
+            check.problem("agent.wall.reads", why);
         }
         needs
     }

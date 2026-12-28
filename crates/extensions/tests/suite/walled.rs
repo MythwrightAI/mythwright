@@ -61,6 +61,16 @@ fn what_is_only_read_is_said_apart_from_the_sign_in_and_held_to_what_the_program
         let refused = said(&format!("{keeps}    reads: {reads}\n")).err().expect(reads);
         assert!(refused.contains("agent.wall.reads") && refused.contains(why), "{reads}: {refused}");
     }
+    // Nor in a sign-in that is a folder, which is shown whole.
+    for reads in [".sample/auth/settings", ".sample/auth/deep/settings"] {
+        let refused = said(&format!("{keeps}    reads: [\"{reads}\"]\n")).err().expect(reads);
+        let why = format!("`{reads}` is in `.sample/auth`, which is under `signin` and is shown whole");
+        assert!(refused.contains("agent.wall.reads") && refused.contains(&why), "{refused}");
+    }
+    assert!(
+        said(&format!("{keeps}    reads: [\".sample/auth-settings\"]\n")).is_ok(),
+        "one called alike is not"
+    );
     // With no sign-in said the folder is shown whole, where nothing can be
     // held to being read: it is asked for.
     let refused = said("    keeps: [\".sample\"]\n    reads: [\".sample/settings\"]\n").err().unwrap();

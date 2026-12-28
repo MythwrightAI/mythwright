@@ -700,6 +700,7 @@ impl Agents {
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
+            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_ref(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let (walled, git) = (behind.is_some(), behind.as_ref().map(|behind| behind.git));
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();

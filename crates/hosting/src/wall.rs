@@ -235,6 +235,22 @@ fn real(path: &Path) -> PathBuf {
     kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
+/// Whether `path` is what the holder of a wall made to lay a file on, in a
+/// folder that had none of the name, and left there: an empty file that
+/// nobody may write (0444). A link to one is not.
+#[cfg(unix)]
+pub fn left_behind(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.symlink_metadata()
+        .is_ok_and(|meta| meta.is_file() && meta.len() == 0 && meta.permissions().mode() & 0o7777 == 0o444)
+}
+
+/// Nothing holds a wall there, and nothing is left.
+#[cfg(not(unix))]
+pub fn left_behind(_: &Path) -> bool {
+    false
+}
+
 impl Shown {
     /// A view for a program started in `work`, which is given nothing yet.
     pub fn starting_in(work: &Path) -> Shown {
@@ -357,10 +373,21 @@ impl Shown {
         true
     }
 
+    /// Whether something is shown over `file` of this device, wherever in the
+    /// view it is seen: in a home of the program's own, at the name it has
+    /// where that home is shown.
+    pub fn lays_on(&self, file: &Path) -> bool {
+        let file = real(file);
+        let mut seen = self.given.iter().filter_map(|given| {
+            let within = file.strip_prefix(given.from.as_ref().unwrap_or(&given.at)).ok()?;
+            Some(given.at.join(within))
+        });
+        seen.any(|seen| self.given.iter().any(|over| over.at == seen))
+    }
+
     /// What holds an entry that is only read where the folder it is in is
-    /// shown to be changed as it is on the device (one that was added for
-    /// the program, or a sign-in that is a folder with the entry in it):
-    /// each folder on the way to it, shown over itself. The
+    /// shown to be changed as it is on the device, one that was added for
+    /// the program: each folder on the way to it, shown over itself. The
     /// system refuses to rename or take away what something is bound over,
     /// and not a folder that only holds such a thing: with that renamed,
     /// another could be made in its place with other settings in it. A

@@ -70,32 +70,33 @@ asked what its instructions are.
 Behind a wall every turn of an agent is in a home of the agent's own
 (`<data>/slots/<agent>/home`), and one that signs in as whoever runs the
 daemon is shown there, of what the program keeps in that person's home,
-only three files, where they are:
+only two files, where they are:
 
 - its sign-in, `.codex/auth.json`, which it may change, to renew it
   (`wall.signin`);
-- the settings, `.codex/config.toml`, and which installation it is,
-  `.codex/installation_id`, which it may only read (`wall.reads`). The
-  settings can name commands for the program to run, and the person's own
-  starts of it go by the same file with no wall.
+- the settings, `.codex/config.toml`, which it may only read
+  (`wall.reads`). They can name commands for the program to run, and the
+  person's own starts of it go by the same file with no wall.
 
 Everything else the program keeps under `.codex` (its history, its
 conversations) is that home's own: it sees nothing else of that person's,
 and what it remembered of a conversation held in their home before is not
 carried on, so each agent begins its conversations afresh once.
 
+Which installation it is, `.codex/installation_id`, is that home's own too.
+The program opens this file to be written as it starts, and ends at once
+where it may only read it. In a new home it makes one of its own. Both were
+seen with the program itself on 2026-12-28.
+
 A turn does not write `config.toml` as a rule: that is known by the file's
 date alone, older than many turns that ended well (2026-12-28). Not known
-here: what a turn does where it tries to and is refused, and whether the
-program opens `installation_id` to be written as it starts. If it cannot
-start without that, take the line out of `wall.reads` and put it nowhere:
-each home then has an id of its own.
+here: what a turn does where it tries to and is refused.
 
 Where the daemon is started with `CODEX_HOME`, or the agent is handed a
 `folder`, that folder is shown the same way. At its path is the agent's own
 `.codex`, with `auth.json` of the real folder in it, to change, and
-`config.toml` and `installation_id`, to read. Nothing else the agent writes
-there reaches the real folder, and nothing else in that one is shown to it.
+`config.toml`, to read. Nothing else the agent writes there reaches the real
+folder, and nothing else in that one is shown to it.
 
 ## In a channel kept to its members
 
@@ -104,8 +105,8 @@ own for it behind its wall, so that what its program keeps of what it was
 asked there is found by no turn asked anywhere else
 ([docs/architecture.md](../../docs/architecture.md), *Identity*). An agent
 that signs in as whoever runs the daemon is shown, in that home, the same
-three files as in its ordinary one: `.codex/auth.json`, to change, and
-`.codex/config.toml` and `.codex/installation_id`, to read.
+two files as in its ordinary one: `.codex/auth.json`, to change, and
+`.codex/config.toml`, to read.
 Everything else the program keeps under `.codex` is then that home's own.
 
 **None of this has been run against the program.** It is written from the

@@ -35,6 +35,7 @@ next release's notes when that is made.
     by another file. A program that renews it by replacing it has to be signed
     in again outside the factory.
   - A package of your own that names `reads` needs `signin` too.
+  - Each `codex` agent has an installation id of its own, and no longer yours.
 
 ## 0.5.3: toward headless, and processes a person guides
 

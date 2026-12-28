@@ -2252,6 +2252,15 @@ An id does not say whose something in the Trash is where two projects have had i
   - A link on that way ends the turn. The wall covers what a link leads to,
     never the link, which an agent could replace. It could also make one
     itself, at a name that is not there yet, to be shown what it leads to.
+- To lay a file over an agent's own home, the wall's holder makes an empty one
+  there that nobody may write (0444), and leaves it. Before a program is
+  started, each one that nothing is laid on this time is taken away
+  (`crates/agents/src/cleared.rs`), or the program could not make its own.
+  - Never while a program of that agent is at work in that home, a turn taken
+    up or a try included. What is laid on the file would go from that
+    program's view with it: its sign-in, say.
+  - Never by way of a link, which the agent may have put there and which may
+    lead into the person's home. Never one with anything in it.
 - A folder a program is pointed at in place of its usual one is shown as the
   home is (`pointed_at` in `crates/agents/src/walled.rs`,
   `Shown::put_in_place_of`). It is one a variable names to the daemon, or one
@@ -2269,7 +2278,8 @@ An id does not say whose something in the Trash is where two projects have had i
   whole folder, is shown such a folder whole. Nothing here stops it from
   changing the program's settings, which the person's own program then goes
   by, or from leaving words there that another agent finds. A package that
-  names `reads` and no `signin` is refused, since that could not be held.
+  names `reads` and no `signin` is refused, since that could not be held; so
+  is one whose `reads` lies in a folder its `signin` names.
 - What an agent is given to change stays so. Settings that are a link into a
   project it works on, or into a folder its slot adds under `changes`, are
   changed there, at their own place.

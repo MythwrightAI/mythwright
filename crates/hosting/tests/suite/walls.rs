@@ -326,6 +326,47 @@ fn a_folder_a_program_is_pointed_at_is_its_own_there_and_a_link_in_it_is_followe
 }
 
 #[test]
+fn what_is_laid_on_a_file_of_a_home_is_known_wherever_that_home_is_shown() {
+    let dir = scratch("laid-on");
+    let (home, own, tool) = (dir.join("home"), dir.join("slots/one/home"), dir.join("outside/tool"));
+    put(&home.join(".tool/sign-in"), "a stand-in for a sign-in");
+    put(&tool.join("settings"), "its settings");
+    for file in ["sign-in", "settings", "neither"] {
+        put(&own.join(".tool").join(file), "");
+    }
+    std::fs::create_dir_all(dir.join("work")).unwrap();
+    let mut shown = Shown::starting_in(&dir.join("work"));
+    shown.put(&own, &home);
+    shown.change(&own);
+    shown.share_in(&home, Path::new(".tool/sign-in"));
+    let laid = |shown: &Shown| {
+        ["sign-in", "settings", "neither"].map(|file| shown.lays_on(&own.join(".tool").join(file)))
+    };
+    assert_eq!(laid(&shown), [true, false, false]);
+    // Its folder is shown in place of another besides, with a file of that one.
+    shown.put_in_place_of(&own.join(".tool"), &tool);
+    shown.share_in_to_read(&tool, Path::new("settings"));
+    assert_eq!(laid(&shown), [true, true, false]);
+
+    // And what a holder makes to lay one on is told from what anybody else does.
+    use std::os::unix::fs::PermissionsExt;
+    let file = own.join(".tool/neither");
+    let of_mode = |mode| std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
+    for (mode, left) in [(0o644, false), (0o400, false), (0o555, false), (0o444, true)] {
+        of_mode(mode);
+        assert_eq!(hosting::wall::left_behind(&file), left, "{mode:o}");
+    }
+    let link = own.join(".tool/link");
+    std::os::unix::fs::symlink(&file, &link).unwrap();
+    assert!(!hosting::wall::left_behind(&link) && !hosting::wall::left_behind(&own.join("not-there")));
+    of_mode(0o644);
+    std::fs::write(&file, "something").unwrap();
+    of_mode(0o444);
+    assert!(!hosting::wall::left_behind(&file));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn a_shared_link_never_shows_the_settings_of_whoever_runs_the_daemon() {
     // Where the settings are is one thing for the whole process, so the
     // test is played by one of its own that is told a folder made here.

@@ -60,7 +60,7 @@ fn tries_to_change(file: &str) -> String {
 const REFUSED: &[&str] =
     &["written: refused", "added to: refused", "replaced: refused", "linked: refused", "taken away: refused"];
 
-fn said(turn: &TurnInfo, expected: &[&str]) {
+pub(crate) fn said(turn: &TurnInfo, expected: &[&str]) {
     assert_eq!(turn.status, "done", "{:?}", turn.error);
     for expected in expected {
         let there = turn.reply.lines().any(|line| line.trim() == *expected);
@@ -68,7 +68,7 @@ fn said(turn: &TurnInfo, expected: &[&str]) {
     }
 }
 
-fn read(path: &Path) -> String {
+pub(crate) fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_default()
 }
 
@@ -242,30 +242,37 @@ async fn only_its_sign_in_reaches(walled: &Walled, folder: &Path, was: serde_jso
     assert_eq!((second.status, second.reply), ("done".to_string(), first.reply), "{:?}", second.error);
 }
 
+/// The folder the daemon is told to have its program keep its things in, for
+/// the test called `test`. What the daemon was started with is one thing for
+/// the whole process, so the test is played by one of its own that is told a
+/// folder: here, where there is none, it has been played once this returns.
+pub(crate) fn named_to_the_daemon(test: &str) -> Option<PathBuf> {
+    const NAMES_IT: &str = "STANDIN_FOLDER";
+    if let Some(folder) = std::env::var_os(NAMES_IT) {
+        return Some(PathBuf::from(folder));
+    }
+    let folder = a_folder();
+    let played = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([test, "--exact", "--nocapture"])
+        .env(NAMES_IT, &folder)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&played.stdout);
+    let failed = String::from_utf8_lossy(&played.stderr);
+    assert!(played.status.success() && said.contains("1 passed"), "{said}\n{failed}");
+    std::fs::remove_dir_all(folder).unwrap();
+    None
+}
+
 #[tokio::test]
 async fn behind_a_real_wall_only_a_sign_in_reaches_a_folder_named_to_the_daemon() {
-    // What the daemon was started with is one thing for the whole process,
-    // so the test is played by one of its own that is told a folder.
     const NAME: &str = "onlyread::behind_a_real_wall_only_a_sign_in_reaches_a_folder_named_to_the_daemon";
-    const NAMES_IT: &str = "STANDIN_FOLDER";
     let walls = Walls::system();
     if let Err(why) = walls.can() {
         println!("skipped: this system holds no wall ({why})");
         return;
     }
-    let Some(folder) = std::env::var_os(NAMES_IT).map(PathBuf::from) else {
-        let folder = a_folder();
-        let played = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([NAME, "--exact", "--nocapture"])
-            .env(NAMES_IT, &folder)
-            .output()
-            .unwrap();
-        let said = String::from_utf8_lossy(&played.stdout);
-        let failed = String::from_utf8_lossy(&played.stderr);
-        assert!(played.status.success() && said.contains("1 passed"), "{said}\n{failed}");
-        std::fs::remove_dir_all(folder).unwrap();
-        return;
-    };
+    let Some(folder) = named_to_the_daemon(NAME) else { return };
     let walled = Walled::holding(walls).await;
     walled.package_says(TOLD_APART).await;
     walled.rig.agent("sibling", "standin").await;

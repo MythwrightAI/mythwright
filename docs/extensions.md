@@ -1067,6 +1067,7 @@ reasons. One path cannot be under both.
 
 It needs `signin` beside it, and is refused alone. A package that says no
 sign-in has its folder shown whole, where nothing can be held to being read.
+Nor can anything in a folder that `signin` names: a path in one is refused too.
 
 The person's own program goes by the same settings, with no wall around it.
 Such files can often name a command to run: a hook, a program to notify, a
@@ -1076,8 +1077,9 @@ the person. So settings never go under `signin`.
 | What it is | Where it goes |
 |---|---|
 | A file or folder the program writes to renew its sign-in | `signin` |
-| Settings, or an id the program was given once | `reads` |
+| Settings the program only reads | `reads` |
 | History, conversations, caches | Neither: each home has its own |
+| A file it opens to write as it starts, such as an id | Neither: each home has its own |
 
 An agent signed in as the daemon's user is shown these in each of its homes,
 where they are, at the name the package gives. A link is followed, and
@@ -1085,8 +1087,10 @@ refused, as one of a sign-in is. A file that is not there is not shown, and a
 file of that name the program then makes is that home's own.
 
 A program that tries to write one is told that it cannot. Check that yours
-goes on when that happens. If it does not, name the file nowhere: each home
-then has one of its own.
+goes on when that happens: `codex` ended at once over the id of its
+installation. If yours does not go on, name the file nowhere: each home then
+has one of its own. In a home that was shown it before, the wall left an empty
+file nobody may write. The factory takes that away before the next start.
 
 **A folder in place of the usual one.** A program can be pointed at another
 folder than the one in the home. The factory hands one out as a sign-in, or a
