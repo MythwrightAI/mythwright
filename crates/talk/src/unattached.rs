@@ -175,9 +175,6 @@ impl Channels {
         if let Some(title) = &channel.title {
             data["title"] = json!(title);
         }
-        if let Some(file) = &found.file {
-            (data["project"], data["path"]) = (json!(file.project), json!(file.path));
-        }
         if let Some(trashed) = &trashed {
             data["trash"] = json!(trashed.id);
         }

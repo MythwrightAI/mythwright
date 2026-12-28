@@ -60,6 +60,7 @@ mod opened;
 // offered under the name it had here.
 pub use ::pages::made as pages;
 pub use commented::Talker;
+pub mod posted;
 pub mod pressed;
 pub mod records;
 mod replied;

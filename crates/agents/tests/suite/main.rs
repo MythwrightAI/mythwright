@@ -30,6 +30,7 @@ mod picked;
 mod placed;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
+mod postedfiles;
 mod present;
 mod real;
 mod reinstalled;

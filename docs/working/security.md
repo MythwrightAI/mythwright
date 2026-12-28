@@ -655,6 +655,15 @@ gives nothing in a project not opened.
   tried on leave out rows not opened. So does a row's address (`resources`).
   Tests: `hiddenrows.rs` in the suites of `studio`, `analytics`,
   `automations`, `resources`, `served`, `told` and `api`.
+- **A project's file a message names, or a channel keeps to hand**, is read by
+  exactly those who could read it in the project. `Projects::may_read_path`
+  asks only whether a folder is kept from somebody, never whether they open
+  the project. Code that takes a project from anything but the path of a route
+  under `/api` asks `who.opens(project)` first (mythwright-1889). Somebody who
+  does not open it is told `kept` and the file's own name; a copy is how a file
+  is handed to everybody (*Attachments* in [channels.md](channels.md)). Tests:
+  `postedfiles.rs` in the suites of `talk`, `agents` and `served`, and the API
+  suite's `postedkept.rs`.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is

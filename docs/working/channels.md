@@ -1182,26 +1182,43 @@ value said as `null` (`usual`) is said no more.
   the poster sends its whole path (`from` of
   `POST /api/channels/{id}/attachments`; `mw post --attach` unless `--copy`);
   where it is a file of the channel's project (or of the deepest project
-  holding it, for a channel of no project), readable by them
-  (`Projects::may_read_path`), and the bytes match, the attachment names it by
-  project and path (`served::attachments::recognised`,
-  `Attachments::add_file`). Anything else is a copy.
+  holding it, for a channel of no project), a project they open and a file
+  they may read (`Projects::may_read_path`), and the bytes match, the
+  attachment names it by project and path (`served::attachments::recognised`,
+  `Attachments::add_file`). Anything else is a copy, a file of a project the
+  poster does not open among it.
+- **Naming a file hands over a place, and who may go there is the project's
+  to say** (decision 0012, mythwright-1889). A reader who does not open the
+  project is handed the file's own name and `file: {"state": "kept"}`: no
+  project, path or size, and not whether it is still there. The message
+  itself stays whole. A copy (`--copy`) is everybody's who reads the channel.
 - What it is now is read with the message, as the reader may read that file
-  (`served::attachments::seen`, `GET /api/attachments/{id}/seen`): `file.state` is `there`
+  (`served::attachments::seen` by `studio::posted::standing`,
+  `GET /api/attachments/{id}/seen`): `file.state` is `there`
   with its size, `gone`, or `kept`. Its bytes go through a project file's
   checks (`GET /api/attachments/{id}`, `/view`). `talk` knows no project files.
+- Whoever posts one where somebody who can read the channel does not open its
+  project is answered `kept_from_some: true` (`Agents::kept_from_some`), which
+  `mw post` says in a sentence naming `--copy`. Who they are is never said.
+- An event is said once to everybody who hears the channel, so none names the
+  file's place: an attachment in `channel.message` says `of_project: true`, and
+  `channel.attachment.placed` and `.removed` say the `file_name`. Whoever wants
+  more reads the attachment again. An event kept from before is handed out
+  without them (`talk::attachments::unnamed`).
 - An agent is told such an attachment as the file with the command that reads
-  it (`heard.rs`), and a copy by `mw attachment <id> --out <file>`, never by a
+  it, or that it is kept from it, each agent as itself (`Agents::files_told`);
+  and a copy by `mw attachment <id> --out <file>`, never by a
   device or data-folder path.
 - A copy becomes a project file (`POST /api/attachments/{id}/project`):
   `Projects::write_new`, then one write with `channel.attachment.placed`
   (`Channels::placed_file`), then the copy is removed; the message names the
-  file from then on.
+  file from then on, and it is kept from readers who do not open that project.
 - Client: a chip (`views/attached.tsx` over the classic client's `src/posted.ts`) opening in the
   Tools panel's Docs tab (`showDoc`); Add to project… for whoever `mayPlace`;
   pages follow `channel.attachment.placed` (`placedFile`).
 - New code handing out messages calls `served::attachments::seen_all`; new code serving
-  bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
+  bytes calls `served::attachments::bytes_of`. Checked by `postedfiles.rs`
+  (served, talk and agents), `postedkept.rs`, `posted.rs`, `threads.rs`,
   the classic client's `scripts/posted.mjs`.
 
 ### Many files at once, and what a draft never sent leaves (card 1184)
@@ -1321,6 +1338,11 @@ value said as `null` (`usual`) is said no more.
   (`agents::docs`: `docs_seen`, `may_add_doc`): `there`, `gone`, or `kept`;
   never left out. An agent asked in the channel is told those it may read, by
   title, place and command, never contents (`Agents::docs_told`).
+- An entry of a project the viewer does not open is `kept`, with no title,
+  project or path, whether or not it is there. In place of its `doc` it says
+  what it is listed as (`Kept::listed`), which `DELETE …/docs?doc=` takes too.
+  Adding one is refused as one that is not there. `channel.docs` says that the
+  list changed and not which entry.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (the classic client's `src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.

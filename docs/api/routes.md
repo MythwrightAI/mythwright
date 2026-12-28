@@ -618,14 +618,14 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `PATCH /api/channels/{id}` | `channels:write`, a manager of it or `admin` | Renames a channel (`name`), says what it is for (`topic`), or whether a person added is asked first (`asks_first`, card 278). |
 | `DELETE /api/channels/{id}` | `admin` | Puts a channel in the Trash; `force` though something running posts there. |
 | `GET /api/channels/{id}/messages` | `channels:read`, members | Messages, oldest first: `before`, `limit`, `thread`. |
-| `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. An agent under a grant names it in `x-grant` and says words alone, for whoever gave it (`for`, `for_name`, `grant` on the message; decision 0029). |
+| `POST /api/channels/{id}/messages` | `channels:write`, members | Says something: `body`, `attachments`, `thread`, `reply_to`, `mark`. An agent under a grant names it in `x-grant` and says words alone, for whoever gave it (`for`, `for_name`, `grant` on the message; decision 0029). Its answer says `kept_from_some` where a project's file goes with it and somebody who can read the channel does not open that project. |
 | `POST /api/channels/{id}/attachments` | `channels:write`, members; `projects:read` with `from` | Sends a file for a message to come: the request's bytes, `name`. |
 | `DELETE /api/channels/{id}/attachments/{attachment}` | `channels:write`, whoever sent it | Lets go of a file sent for a message never sent, and of what is kept of it: taken out of a draft (card 1184). |
 | `GET /api/attachments/{id}` | `channels:read`, members (or what the record or file it is of takes) | An attachment's file. |
 | `GET /api/attachments/{id}/marks` | reading the record | Head (`says`), `total`, `marks` with first, last and why, numbered `lines`, `folds` with first and count, and `comments` by line. With `?lines=440-450`, only those lines. |
 | `POST /api/attachments/{id}/marks` | uploader or changing the record | Give `lines` as a string and `why` to mark, or `remove: true` to unmark. |
 | `GET /api/attachments/{id}/view` | as the file | An attached page, shown in a sandbox. |
-| `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there. |
+| `GET /api/attachments/{id}/seen` | `channels:read`, members | What an attachment is, and whether the project file it names is still there; `kept`, and nothing of where it is, for whoever does not open the project. |
 | `POST /api/attachments/{id}/project` | `channels:write`, members, `projects:write` | Keeps an attachment as a project's file: `project`, `path`. |
 | `DELETE /api/messages/{message}/attachments/{id}` | `channels:write`, whoever said the message or manages the channel | Takes an attachment off a message, which keeps saying so: a project's file stays, a copy goes to the Trash. |
 | `GET /api/messages/{message}/reactions` | `channels:read`, and reading its channel | The message's reactions (`reactions`: each `emoji` with `by`, who put it there, as `actor` and `name`, in the order they did), as it is read with the message. |
@@ -663,7 +663,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/channels/{id}/running` | `channels:read`, members, `blueprints:read` | The running instances that post in a channel. |
 | `GET /api/channels/{id}/discussing` | `channels:read`, members | How a channel's discussions go, and those going. |
 | `POST /api/channels/{id}/discussions/{root}/end` | `channels:write`, members | Ends a discussion, and stops its run. |
-| `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, those one may read. |
+| `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, each as one may read it: of a project one does not open, `kept` and a `doc` that names nothing. |
 | `POST /api/channels/{id}/docs` | `channels:read`, `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
 | `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`. |
 | `GET /api/channels/{id}/pins` | `channels:read`, members | The tabs and messages a channel pins to its Tools panel for everybody in it, those one may read what each shows of: `key`, `tab`, `by`, `by_name`, `added`; a pinned message (`{"kind": "message", "id": …}`) with the `message` as it reads now. |

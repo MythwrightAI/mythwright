@@ -113,11 +113,11 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "channel.docs",
             "A document was added to what a channel keeps to hand, or taken from it: a library's record or a \
-             project's file, the same for everybody in the channel.",
+             project's file, the same for everybody in the channel. Which it was is not said: whoever reads the \
+             channel reads its documents again, each as they may read it.",
         )
         .field("channel", String, "the channel's id")
         .field("name", String, "its name: for one kept to its members, its own id")
-        .field("doc", String, "the document: a library's record by its id, or a project's file as `<project>/<path>`")
         .field("did", String, "`added` or `removed`")
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
@@ -165,14 +165,13 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "channel.attachment.placed",
             "Something attached to a message as a copy was written among a project's files, and the message names \
-             that file from then on.",
+             that file from then on. Which project's, and where, is not said: whoever opens the project reads it \
+             in the message.",
         )
         .field("channel", String, "the channel's id")
         .field("name", String, "its name: for one kept to its members, its own id")
         .field("message", String, "the message that carries it")
         .field("attachment", String, "what is attached")
-        .field("project", String, "the project whose file it is now")
-        .field("path", String, "its file, from the top of the project")
         .field("file_name", String, "what the file is called")
         .field("by", String, "who did it, as an actor")
         .field("by_name", String, "who did it, by name")
@@ -189,8 +188,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("file_name", String, "what it is called")
         .field("by", String, "who took it off, as an actor")
         .field("by_name", String, "who took it off, by name")
-        .maybe("project", String, "for a file of a project, the project, whose file stays")
-        .maybe("path", String, "for a file of a project, its file")
         .maybe("trash", String, "for a copy kept in the Trash, what it is there")
         .maybe("title", String, "what the channel is called, where it is kept to its members"),
         EventSpec::new(
@@ -279,7 +276,12 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("reply_to", String, "the message it answers")
             .maybe("thread", String, "the message whose thread it is in")
             .maybe("model", String, "the model that wrote it, for an agent's")
-            .maybe("attachments", List, "the files that came with it")
+            .maybe(
+                "attachments",
+                List,
+                "the files that came with it: each `id`, `name`, `media` and `size`, and `of_project` for one that is \
+                 a project's file, read by its id as whoever asks may read it",
+            )
             .field("mentions", List, "who it names with `@`")
             .maybe("for", String, "whom an agent said it for under a grant (decision 0029), as an actor: the person who gave it")
             .maybe("for_name", String, "that person, by name")
