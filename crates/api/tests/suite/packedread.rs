@@ -14,7 +14,7 @@ use crate::watched::its_text_gone;
 
 /// Every run of `project` that has ended packed, whatever its days: as a night does once they are older than the
 /// project keeps them whole.
-async fn packed(rig: &Rig, project: &str) -> runs::archive::Packed {
+pub(crate) async fn packed(rig: &Rig, project: &str) -> runs::archive::Packed {
     let journal = rig.node().app.journal.clone();
     let (archive, cut) = (runs::archive::Archive::of(&journal), journal.now_ms() + 2 * 86_400_000);
     archive.pack(&journal.of(Some(project)), (project, &runs::archive::Days::utc()), cut, None).await.unwrap()

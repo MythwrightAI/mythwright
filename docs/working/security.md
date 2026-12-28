@@ -1546,6 +1546,22 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   blueprint of anybody's own (`balloted.rs`). A channel named to a step
   by its name is known by the message the step says it said there, which
   gives its channel's id (`channel.post`, found again after a stop too).
+- **A run, by what its steps waited for** (card 1845). A `wait` with an
+  `event` gives the whole event it heard, heard as whoever applied the
+  blueprint. So a run is whole only to whoever may be told each such event
+  (`App::may_hear`), beside the questions above; anybody else is handed it as
+  a run kept from them. One that timed out heard nothing and is kept from
+  nobody by it. An event that cannot be read is not taken for nothing heard:
+  its run is kept from everybody.
+  - `runs::handed::places` finds what was heard: by the step's action, in
+    each output of a `wait` done for a list, and among the decisions done for
+    each of a list (`each`), where it goes by what only a wait gives. Another
+    action's own field called `event` is that action's word, and is not asked.
+  - A list of runs reads what such a step gave whole, and of any other step
+    still only the names of its places (`Store::acted_in`).
+  - What a blueprint hands on by its own words (its outputs, an event, a
+    message, a row) is its applier's to have said, and so is what a wait for
+    children (`ended`) gives of theirs. `toldwaited.rs` plays it.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST

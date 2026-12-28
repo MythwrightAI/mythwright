@@ -542,6 +542,7 @@ mod toldgiven;
 mod toldinhand;
 mod toldruns;
 mod toldtabs;
+mod toldwaited;
 mod toolstabs;
 mod topiccovers;
 mod topicicons;
