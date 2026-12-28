@@ -55,6 +55,7 @@ mod synced;
 mod takes;
 mod trashed;
 mod tried;
+mod whereto;
 mod whose;
 mod windowed;
 mod workspaces;

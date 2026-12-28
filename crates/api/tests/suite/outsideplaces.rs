@@ -1,7 +1,8 @@
 //! Nobody makes a channel in a project or a workspace they do not open, or moves one into it, and nobody learns there
 //! that it exists (card 1847; decision 0012, D1 and D8). Four routes name where a channel goes in their body, where the
 //! layer that holds a project in a path does not look: making a channel, saying what one belongs to, opening a
-//! conversation as a channel, and opening a channel to make an extension in.
+//! conversation as a channel, and opening a channel to make an extension in. The same of a page, made or moved, and of
+//! a project made (card 1854).
 //!
 //! Grace opens the project `yard` and is one of the people of `front`, the workspace it is in. `shop`, in the workspace
 //! `Back Office` (`back-office`), she does not open. Mira opens `yard` and no workspace: she is shown that `front` is
@@ -252,6 +253,141 @@ async fn whoever_is_only_shown_a_workspace_puts_no_channel_in_it_and_with_its_pr
     let opened = does(&rig, token, Method::POST, &opening, yard).await;
     assert_eq!(opened["channel"]["project"], "yard", "{opened}");
     assert_eq!(opened["channel"].get("conversation"), None, "{opened}");
+}
+
+/// A page made by the owner, whose first sets pages up, and one `who` makes in the project they open: its id.
+async fn a_page_of(rig: &Rig, who: &Person) -> String {
+    rig.send("/api/pages", json!({ "title": "Ledger", "project": "shop" })).await;
+    let page = json!({ "title": "Hers", "project": "yard" });
+    does(rig, &who.token, Method::POST, "/api/pages", page).await["id"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn a_place_somebody_does_not_open_is_not_there_for_them_to_make_a_page_in_or_to_move_one_into() {
+    let rig = Rig::new().await;
+    let grace = outside_the_shop(&rig).await;
+    let nell = person(&rig, "Nell").await;
+    let place = format!("/api/pages/{}/place", a_page_of(&rig, &grace).await);
+    rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
+    let was = rig.read("/api/pages").await;
+    let mut to_nell = Told::of(&rig, &nell.token).await;
+
+    let page = json!({ "title": format!("{MARKED} plans"), "body": "her words" });
+    for (kind, places) in HIDDEN {
+        answered_alike(&rig, &grace.token, (Method::POST, "/api/pages"), &page, kind, places).await;
+        answered_alike(&rig, &grace.token, (Method::POST, &place), &json!({}), kind, places).await;
+    }
+    assert_eq!(rig.read("/api/pages").await, was, "nothing is made, moved or renumbered");
+    say(&rig, &rig.token, "shop-talk", json!({ "body": "marker-one" })).await;
+    to_nell.until("marker-one").await;
+    reads_none("by Nell", &to_nell.heard, &[MARKED, "topic.placed", "topic.moved"]);
+
+    // In what she opens, each is as it was; and in any place for who opens everything.
+    let usual = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    let theirs =
+        [("project", "yard", "yard"), ("workspace", "Front", "front"), ("workspace", &usual, &usual)];
+    let hidden = [("project", "shop", "shop"), ("workspace", "Back Office", "back-office")];
+    for (token, places) in
+        [(&grace.token, theirs.to_vec()), (&rig.token, [&theirs[..], &hidden[..]].concat())]
+    {
+        for (kind, said, id) in places {
+            let mut body = json!({ "title": "Plans" });
+            body[kind] = json!(said);
+            let made = does(&rig, token, Method::POST, "/api/pages", body).await;
+            assert_eq!(made["data"][kind], id, "{made}");
+            let moved = does(&rig, token, Method::POST, &place, json!({ kind: said })).await;
+            assert_eq!(moved["data"][kind], id, "{moved}");
+        }
+        let made = does(&rig, token, Method::POST, "/api/pages", json!({ "title": "Loose" })).await;
+        assert_eq!(made["data"]["workspace"], json!(usual), "{made}");
+    }
+}
+
+#[tokio::test]
+async fn whoever_is_only_shown_a_workspace_puts_no_page_in_it_and_says_where_one_goes() {
+    let rig = Rig::new().await;
+    outside_the_shop(&rig).await;
+    let mira = let_into_the_yard_alone(&rig).await;
+    let place = format!("/api/pages/{}/place", a_page_of(&rig, &mira).await);
+    let was = rig.read("/api/pages").await;
+    for (path, said) in [
+        ("/api/pages", json!("front")),
+        ("/api/pages", json!("Front")),
+        ("/api/pages", Value::Null),
+        (place.as_str(), json!("front")),
+        (place.as_str(), json!("Front")),
+    ] {
+        let body = json!({ "title": "Sloe plans", "workspace": said });
+        let (status, refused) = rig.call(Method::POST, path, Some(&mira.token), Some(body)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path} in {said}: {refused}");
+        let words = refused["error"]["message"].as_str().unwrap();
+        assert!(words.contains("say a `project`"), "{path} in {said}: {words}");
+    }
+    assert_eq!(rig.read("/api/pages").await, was);
+}
+
+#[tokio::test]
+async fn a_project_is_made_only_in_a_workspace_whoever_asks_opens_and_one_refused_leaves_no_folder() {
+    let rig = Rig::new().await;
+    let grace = outside_the_shop(&rig).await;
+    let mira = let_into_the_yard_alone(&rig).await;
+    let was = rig.read("/api/projects").await;
+    let folder = std::path::PathBuf::from(was["projects_folder"].as_str().unwrap()).join("sloe");
+    let door = "/api/projects";
+    // `Shop` is a name that is taken, which is not said before the workspace is asked.
+    for name in [MARKED, "Shop"] {
+        let body = json!({ "name": name, "set_up": false });
+        for (kind, places) in HIDDEN.into_iter().filter(|(kind, _)| *kind == "workspace") {
+            answered_alike(&rig, &grace.token, (Method::POST, door), &body, kind, places).await;
+        }
+        for said in ["front", "Front"] {
+            let mut body = body.clone();
+            body["workspace"] = json!(said);
+            let (status, refused) = rig.call(Method::POST, door, Some(&mira.token), Some(body)).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{said}: {refused}");
+            let words = refused["error"]["message"].as_str().unwrap();
+            assert!(words.contains("say a `workspace` you are one of the people of"), "{words}");
+        }
+    }
+    assert_eq!(rig.read("/api/projects").await, was);
+    assert!(!folder.exists(), "{}", folder.display());
+
+    // Where they open it, it is made there; and with none said it goes to the usual one, whoever makes it.
+    let usual = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    for (token, name, said, into) in [
+        (&grace.token, "Barn", json!("Front"), "front"),
+        (&rig.token, "Loft", json!("Back Office"), "back-office"),
+        (&grace.token, "Shed", Value::Null, &usual),
+        (&mira.token, "Coop", Value::Null, &usual),
+    ] {
+        let body = json!({ "name": name, "workspace": said, "set_up": false });
+        let made = does(&rig, token, Method::POST, door, body).await;
+        assert_eq!(made["workspace"], into, "{made}");
+    }
+}
+
+/// Begun by one who is in the workspace it goes to, by one who is in none, and by a key of theirs that may do only
+/// that: each opens the project they have just made, so its first page is theirs to make.
+#[tokio::test]
+async fn a_project_begun_from_its_brief_has_its_page_whoever_begins_it() {
+    let (rig, _) = crate::fleets::rig().await;
+    let grace = outside_the_shop(&rig).await;
+    let mira = let_into_the_yard_alone(&rig).await;
+    // The first page of all sets pages up, which is the owner's to do.
+    rig.send("/api/pages", json!({ "title": "Ledger", "project": "shop" })).await;
+    let narrow = crate::kept::key(&rig, &mira.token, &["projects:begin"]).await;
+    for (token, reads, name) in [
+        (&grace.token, &grace.token, "Barn"),
+        (&mira.token, &mira.token, "Coop"),
+        (&narrow, &mira.token, "Loft"),
+    ] {
+        let body = json!({ "name": name, "brief": "A place for shelves." });
+        let begun = does(&rig, token, Method::POST, "/api/begin/project.brief", body).await;
+        let path = format!("/api/pages/{}", begun["page"].as_str().unwrap_or_else(|| panic!("{begun}")));
+        let (status, page) = rig.call(Method::GET, &path, Some(reads), None).await;
+        assert_eq!(status, StatusCode::OK, "{name}: {page}");
+        assert_eq!(page["page"]["data"]["project"], begun["id"], "{page}");
+    }
 }
 
 #[tokio::test]

@@ -388,6 +388,8 @@ ceilings, one test binary per crate) are at the end.
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
+  Whether whoever asks opens the place a channel, a page or a project is to
+  go to is `whereto`'s, asked by every crate above that is told one.
   The board is a file for each thing it does (`board/adding.rs`,
   `changing.rs`, `moving.rs`, `legacy.rs`; pressing is `pressed.rs`). What a behaviour can do with
   them as actions is `acting`'s.
@@ -763,8 +765,9 @@ ceilings, one test binary per crate) are at the end.
   asking on the request for `resources` (`resources::Caller`); a refusal
   is `resources::Refused`. `trashed` is the Trash as every route that
   deletes asks it, `api`'s own included. `opened` is what a route asks of the
-  project or workspace a channel is to go to, `paging`'s too, and its cases
-  are the crate's own suite. The API suite plays its routes.
+  project or workspace a channel is to go to, `paging`'s too: the studio's
+  question (`studio::whereto`), and what a channel is told is the crate's own
+  suite. The API suite plays its routes.
 - **`deployed`** (card 954): the routes of a project's environments, their
   variables, secrets, rules, members, builders and deploys, the factory's
   own secrets and feature flags, out of `api` likewise (`routes::environs`);
