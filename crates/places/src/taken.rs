@@ -60,8 +60,14 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
             "{from} has no place to give: there is no branch {their_branch}"
         )));
     };
-    // Moved, and stopped before its branch was renamed: only that is left.
-    if here.as_deref() != Some(theirs_at.as_str()) {
+    let theirs_there = it.ask(&project.join(&theirs), &["rev-parse", "--show-prefix"]).await?.ok();
+    // Moved, and stopped before its branch was renamed, or before the name it had was gone: only that is left.
+    let at_theirs = here.as_deref() == Some(theirs_at.as_str());
+    let renaming = !theirs_there
+        && here.as_deref() == Some(branch.as_str())
+        && it.does(project, &["rev-parse", &branch]).await?.out
+            == it.does(project, &["rev-parse", &their_branch]).await?.out;
+    if !at_theirs && !renaming {
         if here.is_some() {
             // The item's own worktree goes; what was never committed in it
             // is the only copy there is, and is not thrown away.
@@ -97,7 +103,6 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
                 return Err(ActionError::new(has.why()));
             }
         }
-        let theirs_there = it.ask(&project.join(&theirs), &["rev-parse", "--show-prefix"]).await?.ok();
         let moved = match theirs_there {
             true => it.listed(&["worktree", "move", &theirs, &place]).await?,
             // The other's work is on its branch alone: the item is given a
@@ -108,7 +113,7 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
             return Err(ActionError::new(format!("{theirs} could not be made {place} ({})", moved.words())));
         }
     }
-    let renamed = it.listed(&["branch", "-M", &their_branch, &branch]).await?;
+    let renamed = it.rename_branch(&project.join(&place), &their_branch, &branch).await?;
     if !renamed.ok() {
         return Err(ActionError::new(format!(
             "{their_branch} could not be renamed {branch} ({})",

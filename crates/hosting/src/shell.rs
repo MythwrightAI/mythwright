@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::Hosting;
 use crate::proc::{KillOnDrop, Launch, Proc, Tail};
 use crate::wall::refused;
+use crate::without::{KEPT, Without};
 
 /// Lines of each stream kept for the step's output; the step log rotates separately.
 const KEEP_LINES: usize = 40;
@@ -82,8 +83,13 @@ impl Action for Shell {
                 let proc = launch.start()?;
                 hosting.owns(proc.pid, step_owner(&cx));
                 // From here on a restart can find the process again.
-                cx.checkpoint(proc.saved()).await?;
-                let ended = follow(cx.clone(), args.clone(), proc, &hosting).await;
+                let without = launch.walled.as_ref().and_then(|held| held.without.clone());
+                let mut saved = proc.saved();
+                if let Some(without) = &without {
+                    saved[KEPT] = json!(without.0.to_string_lossy());
+                }
+                cx.checkpoint(saved).await?;
+                let ended = follow(cx.clone(), args.clone(), proc, &hosting, without).await;
                 // Its wall refused the start for something that went just then: nothing was run.
                 let Some(lost) = lost(&launch, &ended) else { return ended };
                 if again == refused::AGAIN {
@@ -112,7 +118,7 @@ impl Action for Shell {
             cx.log('s', &format!("picked up process {} after a restart", proc.pid));
             hosting.owns(proc.pid, step_owner(&cx));
             let mark = hosting.wall_mark(&tag(&cx));
-            let ended = follow(cx, args, proc, &hosting).await;
+            let ended = follow(cx, args, proc, &hosting, Without::kept(&saved)).await;
             // What the daemon that started it would have taken away.
             let _ = std::fs::remove_dir_all(mark);
             ended
@@ -190,6 +196,9 @@ pub(crate) fn launch_from(
         .map(|fenced| hosting.held_with(fenced, &base, &cwd, &path, &[], Some(&hosting.wall_mark(tag))))
         .transpose()
         .map_err(ActionError::new)?;
+    if let Some(said) = walled.as_ref().and_then(|held| held.said.as_ref()) {
+        cx.log('s', said);
+    }
     let output_bytes = match args.get("output_bytes") {
         None => crate::proc::TRUNCATE_AT,
         Some(value) => value
@@ -216,8 +225,15 @@ pub(crate) fn launch_from(
     })
 }
 
-/// Follows a process to its end, relaying its output to the step's log.
-async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -> ActionResult {
+/// Follows a process to its end, relaying its output to the step's log. One
+/// of a project `without` a repository that failed for that has its log say so.
+async fn follow(
+    cx: ActionCx,
+    args: Fields,
+    mut proc: Proc,
+    hosting: &Hosting,
+    without: Option<Without>,
+) -> ActionResult {
     let watch = hosting.watch();
     let started = cx.clock().now_ms();
     // How long it may run: a limit of the command's own, unlike a step's `timeout`, so that what it printed until it
@@ -241,9 +257,12 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     let mut guard = KillOnDrop::new(proc.pid, cx.engine().clone());
     let mut tails = [Tail::command(&proc.out, 'o'), Tail::command(&proc.err, 'e')];
     let mut kept: [VecDeque<String>; 2] = [VecDeque::new(), VecDeque::new()];
+    // What it said of the repository its project has not, to be told where it then fails.
+    let mut met = false;
     let mut relay = |tails: &mut [Tail; 2], flush: bool| {
         for (tail, kept) in tails.iter_mut().zip(kept.iter_mut()) {
             tail.read(flush, &mut |stream, line, fresh| {
+                met = met || without.as_ref().is_some_and(|without| without.met(line));
                 if fresh {
                     cx.log(stream, line);
                 }
@@ -337,6 +356,9 @@ async fn follow(cx: ActionCx, args: Fields, mut proc: Proc, hosting: &Hosting) -
     };
     if let Some(said) = memory {
         why.push_str(&format!(". {said}"));
+    }
+    if let Some(without) = without.filter(|_| met) {
+        cx.log('s', &without.says());
     }
     Err(ActionError::new(why).with_data(data))
 }

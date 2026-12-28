@@ -48,6 +48,7 @@ pub mod unsaid;
 mod waited;
 pub mod wall;
 mod watch;
+mod without;
 pub mod wrapped;
 
 use std::collections::HashMap;

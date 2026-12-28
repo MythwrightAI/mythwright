@@ -12,6 +12,12 @@ from those headings.
 What is on the line since 0.5.3 and in no release yet. It becomes the
 next release's notes when that is made.
 
+- **Security.** A live page, a project's site and the code of a project's
+  document are handed only to those who open the project. Anybody else, an
+  agent of another project among them, is answered as for a project that is
+  not there. Up to now, whoever could read the files of one project could
+  read those of another this way. A site, live or published, also no longer
+  shows the title of a page that whoever draws or publishes it does not open.
 - A card's path says why the card waits as a field, `waits`: work stopped,
   other cards, an empty role, its turn or a person, with who, which and
   since when. A stopped project is no longer said to lack a worker
@@ -33,6 +39,31 @@ next release's notes when that is made.
   such a number from a row. Load that version in the project that uses it:
   `mw blueprint load <name> <file> --project <project>`. What is running
   already goes on.
+- **Security: an agent behind its wall can no longer change the settings of
+  your own program.** Such settings can name commands, which your program then
+  ran with no wall. It was open for agents signed in as whoever runs the
+  daemon. It was open too in a folder that `mw signin` hands out, or that a
+  variable named to the daemon (such as `CLAUDE_CONFIG_DIR`). Settings are now
+  only read, and the sign-in is still renewed
+  ([extensions.md](extensions.md), *`reads`*).
+  - **A factory that is upgraded stays open until its packages are taken
+    again**: `mw package update claude`, and the same for `codex`, `grok` and
+    `kimi`, whichever you have.
+  - `cursor-agent` is still open, unless it is handed a key: its package does
+    not say what its sign-in is.
+  - In a folder handed out or named by a variable, an agent begins each
+    conversation anew once, and keeps its own from then on. It no longer sees
+    what else is in that folder.
+  - There, as in a home, a sign-in can be written in place and not be replaced
+    by another file. A program that renews it by replacing it has to be signed
+    in again outside the factory.
+  - A package of your own that names `reads` needs `signin` too.
+  - Each `codex` agent has an installation id of its own, and no longer yours.
+- A project's commands, services and terminals can no longer make a git
+  repository at the top of a project that has none, as an agent already
+  could not. A person makes it once, with `git init` in the project's
+  folder, in a terminal of the machine. In a folder inside the project a
+  command still makes or clones what it likes.
 
 ## 0.5.3: toward headless, and processes a person guides
 

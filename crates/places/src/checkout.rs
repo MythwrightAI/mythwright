@@ -15,7 +15,7 @@ use kernel::git::BUILDS;
 use runner::{ActionError, ActionResult};
 use serde_json::json;
 
-use super::{Place, text};
+use super::{Place, led, text};
 
 /// The branch or commit `commit` checked out, detached, at `.builds/<item>`; what was there before taken away first.
 pub(super) async fn checkout(it: &Place, args: &Fields) -> ActionResult {
@@ -35,6 +35,8 @@ pub(super) async fn checkout(it: &Place, args: &Fields) -> ActionResult {
         ));
     }
     let at = format!("{BUILDS}/{}", it.item);
+    // The folder is what a wall holds, so that nobody else puts anything in the checkout before it is filled.
+    hosting::repository::builds_of(project).map_err(ActionError::new)?;
     let _turn = it.turn().await?;
     let here = detached(it, &at, &commit).await?;
     let head = it.ask(&here, &["rev-parse", "HEAD"]).await?;
@@ -45,6 +47,8 @@ pub(super) async fn checkout(it: &Place, args: &Fields) -> ActionResult {
 /// there; the folder it is in. Asked in the repository's turn.
 pub(super) async fn detached(it: &Place, at: &str, commit: &str) -> Result<PathBuf, ActionError> {
     let project = &it.project;
+    // Git goes by where `at` leads, and would take away the worktree a link there leads to.
+    led(project, at)?;
     // What git knows of worktrees whose folders are gone, and the one checked out here before, taken away.
     it.listed(&["worktree", "prune"]).await?;
     let _ = it.listed(&["worktree", "remove", "--force", at]).await?;

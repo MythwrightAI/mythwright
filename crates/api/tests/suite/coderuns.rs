@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 
 /// A factory offered the packages kept beside the application, holding the system's walls.
-async fn factory() -> Rig {
+pub(crate) async fn factory() -> Rig {
     let rig = Rig::with("api-code", |config, _| {
         config.walls = None;
         config.packages_dir = Some(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../extensions")));
@@ -37,7 +37,7 @@ pub(crate) async fn runners_package(rig: &Rig, list: &str) -> Option<String> {
 }
 
 /// Turns running blocks on, as Settings and `code on` do: its status.
-async fn turned_on(rig: &Rig) -> Value {
+pub(crate) async fn turned_on(rig: &Rig) -> Value {
     let name = runners_package(rig, "offered").await.expect("a package that says runners is offered");
     rig.send("/api/packages", json!({ "name": name })).await;
     rig.read("/api/code").await

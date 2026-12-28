@@ -266,6 +266,9 @@ pub struct Channels {
     /// What says who a word after an `@` names among the people
     /// ([`Channels::names_with`]).
     pub(crate) naming: Arc<std::sync::OnceLock<Arc<crate::inboxed::Naming>>>,
+    /// What says whether an agent is kept from somebody who names it
+    /// ([`Channels::hides_with`]).
+    pub(crate) hides: Arc<std::sync::OnceLock<Arc<crate::telling::Hides>>>,
     /// What reads which cards a column of a board holds, for a told
     /// line's part to keep ([`Channels::columns_with`]).
     pub(crate) columns: Arc<std::sync::OnceLock<Arc<crate::telling::Columns>>>,
@@ -434,6 +437,7 @@ impl Channels {
             placing,
             inbox,
             naming,
+            hides: Arc::default(),
             columns,
             place,
             discussed,

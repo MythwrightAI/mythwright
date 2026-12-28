@@ -25,7 +25,10 @@
 //!   read, the toolchains found as the factory started, what the project's
 //!   setting adds (`kernel::fenced`: folders to read and to change), the
 //!   project's folder to change (its repository but what git would run,
-//!   which the daemon and the owner's terminal run with no wall), a home of
+//!   which the daemon and the owner's terminal run with no wall, and the
+//!   worktrees of cards and builds that are there as it starts, or its own
+//!   build's alone; one made later it reads; and none can be made where it
+//!   has none, `crate::without`), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
 //!   device's, as today.
@@ -50,6 +53,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::repository::{self, Git};
 use crate::wall::refused::Marked;
+use crate::without::Without;
 use crate::{Hosting, Shown, Walls};
 
 /// What no command walled here is shown, whatever it is given: where the
@@ -169,9 +173,23 @@ pub(crate) struct Held {
     /// The mark its wall leaves once it is whole, where it was asked for
     /// one ([`crate::wall::refused`]).
     pub marked: Option<Arc<Marked>>,
+    /// What it may only read that a command otherwise may change, and why:
+    /// for its log.
+    pub said: Option<String>,
+    /// The project it is of, where that has no repository and it can make none.
+    pub without: Option<Without>,
 }
 
 impl Held {
+    /// All that is said of it as it is started, for what nobody waits for the
+    /// end of (a service, a terminal): a command is told only once it failed
+    /// for having no repository (`crate::shell`).
+    pub fn says(&self) -> Option<String> {
+        let without = self.without.as_ref().map(Without::says);
+        let said: Vec<String> = [self.said.clone(), without].into_iter().flatten().collect();
+        (!said.is_empty()).then(|| said.join(". "))
+    }
+
     /// The environment of what is started behind it: nothing of the
     /// daemon's but what every program behind a wall inherits, its home
     /// its own, and where its toolchains are.
@@ -350,12 +368,30 @@ impl Hosting {
         // git with no wall, and so does the owner's terminal. None, where
         // part of the project is kept from whoever it is run for: its
         // history would show what is hidden, as it would to an agent.
-        if base.join(".git").exists() {
+        // Where what git goes by there cannot be held, it is not started, or
+        // told that the repository is only read: a build that fails with
+        // nothing but the system's words for it says nobody what to do.
+        let mut said = None;
+        // A project that has none is given none by its commands. What works
+        // in a home of its own is no project's, and makes there what it likes.
+        let none = repository::has_none(base);
+        let without = (none && base != fenced.home).then(|| Without(base.to_path_buf()));
+        if without.is_some() {
+            let unheld = repository::show_none(&mut shown, base);
+            said =
+                unheld.map(|unheld| format!("{} is only there to read: {}", unheld.only.words(), unheld.why));
+        }
+        if !none {
             let git = if fenced.hidden.is_empty() { Git::Write } else { Git::Off };
-            repository::show(&mut shown, git, base, None);
-            let lanes = std::fs::read_dir(base.join(".lanes")).into_iter().flatten().flatten();
-            for lane in lanes {
-                shown.read(&lane.path().join(".git"));
+            let unheld = match repository::show_worktrees(&mut shown, base) {
+                Ok(()) => repository::show(&mut shown, git, base, None),
+                Err(unheld) => Some(unheld),
+            };
+            if let Some(unheld) = unheld {
+                if unheld.stops() {
+                    return Err(format!("A command run for {} is not started: {}", fenced.whose, unheld.why));
+                }
+                said = Some(format!("{} is only there to read: {}", unheld.only.words(), unheld.why));
             }
         }
         for folder in &fenced.hidden {
@@ -369,7 +405,7 @@ impl Hosting {
                 fenced.whose
             )
         })?;
-        Ok(Held { args, home, told, marked })
+        Ok(Held { args, home, told, marked, said, without })
     }
 
     /// What a service walled by `fenced` is started behind, in `cwd`, with

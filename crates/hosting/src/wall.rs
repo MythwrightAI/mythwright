@@ -211,6 +211,13 @@ pub struct Shown {
     given: Vec<Given>,
     /// Those of them that are entries of a home, each held to where it leads.
     shared: Vec<Shared>,
+    /// Where those of them are that are read and never changed, whatever
+    /// the folder they are in may be ([`Shown::ways_to_what_is_read`]).
+    only_read: Vec<PathBuf>,
+    /// Where a home or a folder of the program's own is shown in place of
+    /// another's ([`Shown::put`], [`Shown::put_in_place_of`]): what is in it
+    /// is that program's to do with.
+    own: Vec<PathBuf>,
     /// Folders that are never shown whole: the home of whoever runs the
     /// daemon, the factory's own data.
     never: Vec<PathBuf>,
@@ -226,6 +233,22 @@ pub struct Shown {
 /// is nothing there to follow.
 fn real(path: &Path) -> PathBuf {
     kernel::whole::whole(path).unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// Whether `path` is what the holder of a wall made to lay a file on, in a
+/// folder that had none of the name, and left there: an empty file that
+/// nobody may write (0444). A link to one is not.
+#[cfg(unix)]
+pub fn left_behind(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.symlink_metadata()
+        .is_ok_and(|meta| meta.is_file() && meta.len() == 0 && meta.permissions().mode() & 0o7777 == 0o444)
+}
+
+/// Nothing holds a wall there, and nothing is left.
+#[cfg(not(unix))]
+pub fn left_behind(_: &Path) -> bool {
+    false
 }
 
 impl Shown {
@@ -307,6 +330,19 @@ impl Shown {
     /// program's own, where the home of whoever runs the daemon is.
     pub fn put(&mut self, own: &Path, at: &Path) {
         self.given.push(Given { at: real(at), from: Some(real(own)), access: Access::Change });
+        self.own.push(real(at));
+    }
+
+    /// The same for a folder besides the home that a program is pointed at:
+    /// `own` is shown there, and of what is really there only what is then
+    /// shared in ([`Shown::share_in`]). A folder that is, or holds, one that
+    /// is never shown whole is refused as it is anywhere, when the wall is
+    /// made: covered, it would take the home's own place.
+    pub fn put_in_place_of(&mut self, own: &Path, folder: &Path) {
+        match self.holds_what_is_never(&real(folder)) {
+            true => self.change(folder),
+            false => self.put(own, folder),
+        }
     }
 
     /// Share one entry under a home replaced by `put`. Follow links on
@@ -315,31 +351,113 @@ impl Shown {
     /// Where it leads is not said by whoever named the entry, so one that
     /// leads to what is never shown is refused when the wall is made.
     pub fn share_in(&mut self, home: &Path, relative: &Path) {
-        let home = real(home);
-        let at = home.join(relative);
-        if let Ok(from) = kernel::whole::whole(&at) {
-            self.given.push(Given { at: at.clone(), from: Some(from.clone()), access: Access::Change });
-            self.shared.push(Shared { home, at, from });
+        self.share(home, relative, Access::Change);
+    }
+
+    /// The same, to be read and never changed: the settings of a program
+    /// that whoever runs the daemon starts themselves, with no wall, and
+    /// that goes by them there. Also where a folder it is in is shown to
+    /// be changed.
+    pub fn share_in_to_read(&mut self, home: &Path, relative: &Path) {
+        if self.share(home, relative, Access::Read) {
+            self.only_read.push(real(home).join(relative));
         }
     }
 
-    /// Why an entry of a home cannot be shown, where one leads to what is
-    /// never shown: to a folder that is never shown whole or to one that
-    /// holds it, as with any other; and to anything in the factory's own
-    /// data or in the settings of whoever runs the daemon. Being in the
-    /// home is no reason, since that is where a sign-in ordinarily is. As
+    fn share(&mut self, home: &Path, relative: &Path, access: Access) -> bool {
+        let home = real(home);
+        let at = home.join(relative);
+        let Ok(from) = kernel::whole::whole(&at) else { return false };
+        self.given.push(Given { at: at.clone(), from: Some(from.clone()), access });
+        self.shared.push(Shared { home, at, from });
+        true
+    }
+
+    /// Whether something is shown over `file` of this device, wherever in the
+    /// view it is seen: in a home of the program's own, at the name it has
+    /// where that home is shown.
+    pub fn lays_on(&self, file: &Path) -> bool {
+        let file = real(file);
+        let mut seen = self.given.iter().filter_map(|given| {
+            let within = file.strip_prefix(given.from.as_ref().unwrap_or(&given.at)).ok()?;
+            Some(given.at.join(within))
+        });
+        seen.any(|seen| self.given.iter().any(|over| over.at == seen))
+    }
+
+    /// What holds an entry that is only read where the folder it is in is
+    /// shown to be changed as it is on the device, one that was added for
+    /// the program: each folder on the way to it, shown over itself. The
+    /// system refuses to rename or take away what something is bound over,
+    /// and not a folder that only holds such a thing: with that renamed,
+    /// another could be made in its place with other settings in it. A
+    /// link on the way cannot be held at all, since what is bound is what
+    /// it leads to and the link itself could be replaced: that is refused,
+    /// in a sentence. In a home of the program's own none of it is needed:
+    /// what it puts in the entry's place there is its own.
+    fn ways_to_what_is_read(&self) -> Result<Vec<Given>, String> {
+        let mut ways = Vec::new();
+        for at in &self.only_read {
+            let holds = |given: &&Given| given.at != *at && at.starts_with(&given.at);
+            // The nearest, and of several there the stricter: what holds.
+            let nearest = self.given.iter().filter(holds);
+            let Some(nearest) = nearest.max_by_key(|given| (given.at.components().count(), given.access))
+            else {
+                continue;
+            };
+            let changed = matches!(nearest.access, Access::Change | Access::LaneGit);
+            // What was added at the very place of one of its own is over it.
+            if !changed || (nearest.from.is_some() && self.own.contains(&nearest.at)) {
+                continue;
+            }
+            let mut there = nearest.at.clone();
+            let mut here = nearest.from.clone().unwrap_or_else(|| nearest.at.clone());
+            for part in at.strip_prefix(&nearest.at).unwrap_or(at).components() {
+                there.push(part);
+                here.push(part);
+                if here.is_symlink() {
+                    return Err(format!(
+                        "`{}` cannot be kept from being changed behind a wall: `{}` is a link, in a folder that \
+                         is shown to be changed, where another could be put in its place. Put the file or the \
+                         folder itself there, and no link to it",
+                        at.display(),
+                        here.display()
+                    ));
+                }
+                if there != *at {
+                    ways.push(Given { at: there.clone(), from: Some(here.clone()), access: Access::Change });
+                }
+            }
+        }
+        Ok(ways)
+    }
+
+    /// Why an entry of a home, or of a folder a program is pointed at, cannot
+    /// be shown, where one leads to what is never shown: to a folder that is
+    /// never shown whole or to one that holds it, as with any other; and to
+    /// anything in the factory's own data or in the settings of whoever runs
+    /// the daemon. Being in the home is no reason, whichever of these the
+    /// entry is of, since that is where a sign-in ordinarily is. As
     /// everywhere here the nearer holds: a home that is itself kept in the
     /// data (a factory that is its own test) is a home, and not the data.
     fn leads_to_what_is_never(&self) -> Option<String> {
         let settings = real(&brand::config_dir());
         let shared = self.shared.iter().find(|Shared { home, from, .. }| {
-            let apart = self.never.iter().filter(|never| *never != home).chain([&settings]);
+            // Where this program has its own in place of what is there: the
+            // home, and each folder it is pointed at.
+            let replaced = || self.own.iter().chain([home]);
             let within = |never: &PathBuf| {
-                from.starts_with(never) && !(home.starts_with(never) && from.starts_with(home))
+                from.starts_with(never)
+                    && !replaced().any(|place| place.starts_with(never) && from.starts_with(place))
             };
             self.holds_what_is_never(from)
                 || settings.starts_with(from)
-                || apart.filter(|never| !never.as_os_str().is_empty()).any(within)
+                || self
+                    .never
+                    .iter()
+                    .chain([&settings])
+                    .filter(|never| !never.as_os_str().is_empty())
+                    .any(within)
         })?;
         Some(format!(
             "`{}` cannot be shown behind a wall: it leads to `{}`, which is, holds or is in a folder that is never \
@@ -444,6 +562,7 @@ impl Walls {
         if let Some(why) = shown.leads_to_what_is_never() {
             return Err(why);
         }
+        let ways = shown.ways_to_what_is_read()?;
         let mut args: Vec<OsString> = vec![holder.into()];
         let mut say = |words: &[&str]| args.extend(words.iter().map(OsString::from));
         // A view of its own of processes and names, and of nothing else the
@@ -467,6 +586,7 @@ impl Walls {
         if lookup.is_file() && !lookup.starts_with("/etc") {
             all.push(Given { at: lookup, from: None, access: Access::Read });
         }
+        all.extend(ways);
         all.extend(shown.given.iter().cloned());
         // A settings folder chosen by the caller can be anywhere, including
         // under a folder the agent may read. Omit binds from inside it and

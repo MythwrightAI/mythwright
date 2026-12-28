@@ -49,7 +49,7 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
             _ => refused,
         })?;
     // Asked before anything is made: one that does not run here, or is stopping, would not hear what it is told.
-    let slot = app.agents.slot(agent).await?;
+    let slot = app.agents.slot_for(agent, &who).await?;
     if !slot.active || slot.leaving || slot.external() {
         return Err(Error::invalid(format!(
             "`{agent}` is not running in this factory, and would not hear what it is asked: choose an agent that is \

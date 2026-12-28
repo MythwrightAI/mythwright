@@ -5,9 +5,12 @@
 //! line that says the thing it needs has happened.
 
 mod apart;
+mod behind;
 mod cleared;
 mod group;
 mod kept;
+mod later;
+mod led;
 mod memory;
 mod named;
 #[path = "../../../runs/tests/suite/plan.rs"]
@@ -20,6 +23,7 @@ mod routing;
 mod script;
 mod secrets;
 mod services;
+mod settled;
 mod shares;
 mod shell;
 mod spawned;
@@ -28,6 +32,7 @@ mod tested;
 mod volumes;
 mod walls;
 mod watch;
+mod without;
 mod wrapped;
 
 use std::path::PathBuf;

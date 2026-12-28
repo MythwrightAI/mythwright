@@ -297,11 +297,7 @@ impl Agents {
         if !itself {
             who.require("agents:read")?;
         }
-        let slot = self
-            .find(name)
-            .await?
-            .filter(|slot| itself || slot.shown_to(who))
-            .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
+        let slot = self.slot_for(name, who).await?;
         let after = self.working_after().await?;
         let (mut plans, mut leave) = (Vec::new(), Leave::new());
         for t in self.planning(&slot).await {

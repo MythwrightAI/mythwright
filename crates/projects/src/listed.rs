@@ -9,7 +9,7 @@ impl Projects {
     /// A project as it was read, saying whose its folder is.
     fn whose(made: &Path, mut project: Project) -> Project {
         project.folder = Self::folder_of(made, Path::new(&project.path));
-        project.repository = Path::new(&project.path).join(".git").exists();
+        project.repository = kernel::git::is_repository(Path::new(&project.path));
         project
     }
 

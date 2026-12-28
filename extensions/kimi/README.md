@@ -37,10 +37,17 @@ nothing anywhere.
 
 - **A home of its own.** Behind its wall every turn of an agent is in a
   home of the agent's own (its ordinary one, and one for each channel kept
-  to its members it is in), and it is shown in each only what
-  `extension.yaml` says is its sign-in (`wall.signin`): the folders
-  `.kimi-code/credentials` and `.kimi-code/oauth`, and the files
-  `.kimi-code/config.toml`, `.kimi-code/device_id` and `.kimi-code/region`.
+  to its members it is in). It is shown in each its sign-in, to change
+  (`wall.signin`): the folders `.kimi-code/credentials` and
+  `.kimi-code/oauth`. And it is shown what the program is set up with, only
+  to read (`wall.reads`), since the person's own starts go by it with no
+  wall: the files `.kimi-code/config.toml`, `.kimi-code/device_id` and
+  `.kimi-code/region`. Whether a turn ever writes one of them is not known.
+  Codex failed on just such a file: it opens the id of its installation to
+  be written as it starts, and ended at once where it could only read it
+  (2026-12-28). If this program does the same with `device_id` or `region`,
+  take that line out of `wall.reads` and put it nowhere: each home then has
+  one of its own.
   Its sessions and their history are then that home's own, so a session it
   held in the home of whoever runs the daemon before is not carried on, and
   each conversation is begun afresh once. Written from the names of what the

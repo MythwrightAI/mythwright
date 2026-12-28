@@ -1,27 +1,33 @@
 //! An automation tried on the pages, which are rows of the factory's own place each held to a place of its own (card
 //! 1850; decision 0012, D5): it is tried on, and offers to be tried on, only those whoever tries it opens; and its
-//! words call by its name only a row they may read. Grace opens `yard` and not `shop`.
+//! words call by its name only a row they may read. One that acts tells of a page only those who open its place (card
+//! 1888). Grace opens `yard` and not `shop`.
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use automations::Automations;
-use journal::{Db, Journal};
+use journal::{Db, EventQuery, Journal, Logs};
 use kernel::place::FACTORY;
 use kernel::topics::TOPICS;
 use kernel::{ErrorKind, ManualClock, Principal, Result};
+use runner::{Apply, Engine, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::collections::Spec;
 use studio::{Collection, Studio};
 
+use crate::plan;
+
 /// What only a row Grace does not open says.
 const WORD: &str = "Zanzibar";
 
-struct Rig {
-    studio: Studio,
-    ada: Principal,
-    grace: Principal,
-    dir: PathBuf,
+pub(crate) struct Rig {
+    pub(crate) studio: Studio,
+    pub(crate) journal: Journal,
+    pub(crate) ada: Principal,
+    pub(crate) grace: Principal,
+    pub(crate) dir: PathBuf,
 }
 
 impl Drop for Rig {
@@ -32,14 +38,13 @@ impl Drop for Rig {
 }
 
 impl Rig {
-    async fn new() -> Rig {
+    pub(crate) async fn new() -> Rig {
         let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("automations-{}", &kernel::id::secret()[..12]));
         std::fs::create_dir_all(&dir).unwrap();
-        let studio = Studio::open(journal, Db::memory().unwrap(), dir.join("projects"), dir.join("attached"))
-            .await
-            .unwrap();
+        let (projects, attached) = (dir.join("projects"), dir.join("attached"));
+        let studio = Studio::open(journal.clone(), Db::memory().unwrap(), projects, attached).await.unwrap();
         let identity = &studio.identity;
         let ada = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
         let ada = ada.account.principal();
@@ -53,10 +58,29 @@ impl Rig {
         identity.name_member("yard", &grace.principal().actor(), &ada).await.unwrap();
         let grace = identity.principal_of(&grace);
         assert!(grace.opens("yard") && !grace.opens("shop"));
-        Rig { studio, ada, grace, dir }
+        Rig { studio, journal, ada, grace, dir }
     }
 
-    async fn table(&self, project: &str, name: &str, fields: Value) -> Collection {
+    /// Counts what every database does from here on, by its own steps.
+    async fn counted(&self) -> Arc<AtomicU64> {
+        let done = Arc::new(AtomicU64::new(0));
+        for db in self.journal.dbs() {
+            let counting = done.clone();
+            let told = db.call(move |connection| {
+                connection.progress_handler(
+                    1,
+                    Some(move || {
+                        counting.fetch_add(1, Ordering::SeqCst);
+                        false
+                    }),
+                )
+            });
+            told.await.unwrap();
+        }
+        done
+    }
+
+    pub(crate) async fn table(&self, project: &str, name: &str, fields: Value) -> Collection {
         let spec = Spec::read(&fields, &Value::Null, None).unwrap();
         self.studio.collections.ensure(project, name, spec, None, &self.ada).await.unwrap()
     }
@@ -66,7 +90,7 @@ impl Rig {
         self.table(FACTORY, TOPICS, json!({ "title": text, "project": text, "workspace": text })).await
     }
 
-    async fn row(&self, table: &Collection, said: Value) -> String {
+    pub(crate) async fn row(&self, table: &Collection, said: Value) -> String {
         self.studio.collections.add(table, cells(said), 1.0, &self.ada).await.unwrap().id
     }
 
@@ -84,7 +108,7 @@ impl Rig {
     }
 }
 
-fn cells(said: Value) -> Map<String, Value> {
+pub(crate) fn cells(said: Value) -> Map<String, Value> {
     said.as_object().unwrap().clone()
 }
 
@@ -130,6 +154,119 @@ async fn an_automation_of_the_pages_is_tried_on_those_alone_whose_place_is_opene
     // The owner is offered the newest twenty of all.
     let tried = rig.tried(at, "{Title}!", None, &rig.ada).await.unwrap();
     assert_eq!((offered(&tried).len(), &tried["row"]["id"]), (20, &json!(newest)));
+}
+
+#[tokio::test]
+async fn the_newest_rows_somebody_opens_are_found_without_reading_every_page_there_is() {
+    let rig = Rig::new().await;
+    let pages = rig.pages().await;
+    let at = (FACTORY, TOPICS);
+    let many = async |count: usize| {
+        for _ in 0..count {
+            rig.row(&pages, json!({ "title": WORD, "project": "shop" })).await;
+        }
+    };
+    let mut hers = Vec::new();
+    let mut costs = Vec::new();
+    let spent = rig.counted().await;
+    // As many pages older than hers each time, and twenty of hers the newest.
+    for _ in 0..3 {
+        many(300).await;
+        hers.clear();
+        for _ in 0..20 {
+            hers.insert(0, rig.row(&pages, json!({ "title": "Sheds", "project": "yard" })).await);
+        }
+        let before = spent.load(Ordering::SeqCst);
+        let tried = rig.tried(at, "{Title}!", None, &rig.grace).await.unwrap();
+        costs.push(spent.load(Ordering::SeqCst) - before);
+        assert_eq!(offered(&tried), hers);
+    }
+    println!("steps of an automation tried beside 300, 600 and 900 older pages: {costs:?}");
+    assert!(costs[2] < costs[0] + costs[0] / 4, "it grows with the pages there are: {costs:?}");
+    // And however many she does not open are newer, hers are the ones offered, in their order.
+    many(250).await;
+    let tried = rig.tried(at, "{Title}!", None, &rig.grace).await.unwrap();
+    assert_eq!(offered(&tried), hers);
+}
+
+/// What `who` was told, each line's words, by their letters.
+pub(crate) async fn told(rig: &Rig, who: &Principal) -> Vec<String> {
+    let lines = rig.studio.channels.inbox.list(who, true).await.unwrap();
+    let mut said: Vec<String> = lines.into_iter().map(|line| line.says.unwrap_or_default()).collect();
+    said.sort_unstable();
+    said
+}
+
+#[tokio::test]
+async fn a_button_pressed_for_a_page_tells_only_those_who_open_its_place() {
+    let rig = Rig::new().await;
+    let text = json!({ "type": "text" });
+    let to = [rig.ada.actor(), rig.grace.actor()];
+    let tells = json!({ "label": "Tell", "do": { "do": "tell", "to": to, "says": "Look at {Title}" } });
+    let fields = json!({
+        "title": text, "project": text, "workspace": text, "tells": { "type": "button", "button": tells },
+    });
+    let pages = rig.table(FACTORY, TOPICS, fields).await;
+    let automations = Automations::new(rig.studio.clone());
+    for (title, project, whom) in [(WORD, "shop", &to[..1]), ("Sheds", "yard", &to[..])] {
+        let page = rig.row(&pages, json!({ "title": title, "project": project })).await;
+        let did = automations.press(&page, "tells", 1, &rig.ada).await.unwrap();
+        assert_eq!(did["did"]["told"], json!(whom), "{title}");
+    }
+    assert_eq!(told(&rig, &rig.ada).await, ["Look at Sheds".to_string(), format!("Look at {WORD}")]);
+    assert_eq!(told(&rig, &rig.grace).await, ["Look at Sheds"]);
+}
+
+#[tokio::test]
+async fn an_automation_that_acts_tells_of_a_page_only_those_who_open_its_place() {
+    let rig = Rig::new().await;
+    rig.pages().await;
+    // As `std/automations` declares it; the model gives it the rest.
+    let text = json!({ "type": "text", "required": true });
+    let fields = json!({ "title": text, "table": text, "then": text,
+        "when": { "type": "choice", "of": ["matches", "added", "changed"] } });
+    let mut spec = Spec::read(&fields, &Value::Null, None).unwrap();
+    spec.model = Some("automation".into());
+    rig.studio.collections.ensure(FACTORY, "automations", spec, None, &rig.ada).await.unwrap();
+    // Told as a line that waits, and as a notice.
+    let to = [rig.ada.actor(), rig.grace.actor()];
+    let then = json!([
+        { "do": "tell", "to": to, "says": "Told: {Title}" }, { "do": "ring", "to": to, "says": "Rung: {Title}" },
+    ]);
+    let news =
+        json!({ "title": "News", "table": TOPICS, "when": "added", "then": then.to_string(), "on": true });
+    rig.studio.records.add(FACTORY, "automations", cells(news), &rig.ada, None).await.unwrap();
+
+    let mut registry = Registry::new();
+    automations::register(&mut registry, &rig.studio);
+    let logs = Logs::new(rig.dir.join("logs"));
+    let engine = Engine::new(rig.journal.clone(), logs, registry).await.unwrap();
+    let planned = Arc::new(plan::Planned::default());
+    engine.set_behaviours(planned.clone());
+    // What `std/automations` decides of one that does two things.
+    let doing = |step: i64| json!({ "act": "${params.act}", "step": step, "project": FACTORY });
+    let steps =
+        vec![plan::step("first", "automation.do", doing(0)), plan::step("second", "automation.do", doing(1))];
+    let plan = plan::plan("acts", &["act"], steps, json!({}));
+    planned.add(plan.clone());
+    for page in [json!({ "title": WORD, "project": "shop" }), json!({ "title": "Sheds", "project": "yard" })]
+    {
+        rig.studio.records.add(FACTORY, TOPICS, cells(page), &rig.ada, None).await.unwrap();
+    }
+    let query = EventQuery { topics: "automation.due".into(), limit: 10, ..Default::default() };
+    let due = rig.journal.read(query).await.unwrap();
+    assert_eq!(due.len(), 2, "{due:?}");
+    for one in &due {
+        let params = kernel::fields(json!({ "act": one.data["act"] }));
+        let applied = engine.apply(Apply { params, ..Apply::new(plan.named(), rig.ada.clone()) }).await;
+        let run = engine.wait_run(&applied.unwrap().run.unwrap()).await.unwrap();
+        // One left out is no failure of it: the others are told.
+        assert_eq!(run.status, RunStatus::Ok, "{:?}", run.error);
+    }
+    engine.halt();
+    let all = ["Rung: Sheds", &format!("Rung: {WORD}"), "Told: Sheds", &format!("Told: {WORD}")];
+    assert_eq!(told(&rig, &rig.ada).await, all);
+    assert_eq!(told(&rig, &rig.grace).await, ["Rung: Sheds", "Told: Sheds"]);
 }
 
 #[tokio::test]
