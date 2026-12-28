@@ -10,6 +10,7 @@ use runner::{Engine, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Rig;
+mod loans;
 
 /// A behaviour of this suite: what it says of itself, and its `next`.
 pub(crate) struct Rule {
@@ -302,6 +303,13 @@ pub fn behaviours() -> Shipped {
         scope: None,
         ..Hears::default()
     }];
+    let mut parent = meta("test/parent", &[], &["done"]);
+    parent.hears = standing.hears.clone();
+    parent.takes = standing.takes.clone();
+    said(parent, |view| match gave(view, "child") {
+        Some(_) => json!({"end":"done"}),
+        None => json!({"do":[{"key":"child","do":"call","with":{"blueprint":"test/stands","as":"kid"}}]}),
+    });
     said(standing, stands);
     let mut carrying = meta("test/carried", &["test.sleep"], &["done"]);
     carrying.hears = vec![Hears { on: "ping.said".into(), ..Hears::default() }];
@@ -313,6 +321,7 @@ pub fn behaviours() -> Shipped {
     let mut poked = meta("test/pokes", &["test.durable", "test.mark"], &["done"]);
     poked.hears = vec![Hears { on: "poke.said".into(), ..Hears::default() }];
     said(poked, pokes);
+    loans::add(&mut said);
     said(meta("test/gated", &["test.gate"], &["done"]), gated);
     said(meta("test/nonsense", &[], &["done"]), nonsense);
     let mut marking = meta("test/marks", &["test.mark"], &["done"]);
@@ -329,6 +338,7 @@ pub fn behaviours() -> Shipped {
     said(forgets_held, gated);
     crate::plays::behaviours(&mut shipped);
     crate::spared::behaviours(&mut shipped);
+    crate::holders::behaviours(&mut shipped);
     shipped
 }
 
@@ -341,7 +351,7 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
 pub fn install(engine: &Engine) {
-    let found: Arc<dyn Behaviours> = Arc::new(behaviours());
+    let found: Arc<dyn Behaviours> = Arc::new(loans::WithLocal(behaviours()));
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);
@@ -629,4 +639,69 @@ async fn what_is_said_while_a_handler_takes_up_its_run_after_a_restart_is_waited
     rig.open("taken-up");
     rig.soon("what heard the poke to have done with it", handled).await;
     assert_eq!((rig.shared.count("first"), rig.shared.count("second")), (1, 1));
+}
+
+#[tokio::test]
+async fn a_restriction_survives_a_failed_handover_and_only_an_authorized_force_releases_it() {
+    let mut rig = Rig::new().await;
+    let mut request = rig.request(&source("test/stands"), json!({"to":"me"}));
+    request.labels.insert("_shipped_only".into(), "true".into());
+    let first = rig.engine.apply(request).await.unwrap();
+    assert_eq!(rig.finished(&first).await.status, RunStatus::Ok);
+    let id = &first.instance;
+    let mut narrow = crate::user();
+    narrow.scopes = vec!["run:test/stands".into()];
+    let forced = rig
+        .engine
+        .apply_again_by_caller(id, narrow.clone(), (true, false), Default::default())
+        .await
+        .unwrap();
+    assert_eq!(rig.finished(&forced).await.status, RunStatus::Ok);
+    assert!(rig.instance(id).await.labels.contains_key("_shipped_only"));
+    let changed = kernel::fields(json!({"throws":true}));
+    let tried = rig.engine.apply_again_by_caller(id, crate::user(), (true, false), changed).await.unwrap();
+    assert_eq!(rig.finished(&tried).await.status, RunStatus::Failed);
+    rig.restart().await;
+    let kept = rig.instance(id).await;
+    assert_eq!(kept.principal, narrow);
+    assert!(kept.labels.contains_key("_shipped_only"));
+    let forced =
+        rig.engine.apply_again_by_caller(id, crate::user(), (true, false), Default::default()).await.unwrap();
+    assert_eq!(rig.finished(&forced).await.status, RunStatus::Ok);
+    rig.restart().await;
+    let now = rig.instance(id).await;
+    assert_eq!(now.principal, crate::user());
+    assert!(!now.labels.contains_key("_shipped_only"));
+}
+
+#[tokio::test]
+async fn a_forced_refresh_as_the_recorded_holder_keeps_the_tree_restricted() {
+    let rig = Rig::new().await;
+    let mut request = rig.request(&source("test/parent"), json!({"to":"me"}));
+    request.principal.scopes = vec!["projects:begin".into(), "blueprints:run".into()];
+    request.labels.insert("_shipped_only".into(), "blueprints:run".into());
+    let first = rig.engine.apply(request.clone()).await.unwrap();
+    assert_eq!(rig.finished(&first).await.status, RunStatus::Ok);
+    let id = &first.instance;
+    let child = rig
+        .engine
+        .processes(Default::default())
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.parent.as_ref() == Some(id))
+        .unwrap();
+    assert!(child.labels.contains_key("_shipped_only"));
+    let recorded = rig.instance(id).await.principal;
+    let refreshed = rig.engine.apply_again(id, recorded, true, false).await.unwrap();
+    assert_eq!(rig.finished(&refreshed).await.status, RunStatus::Ok);
+    assert!(rig.instance(id).await.labels.contains_key("_shipped_only"));
+    assert!(rig.instance(&child.id).await.labels.contains_key("_shipped_only"));
+
+    request.force = true;
+    request.labels.clear();
+    let repeated = rig.engine.apply(request).await.unwrap();
+    assert_eq!(rig.finished(&repeated).await.status, RunStatus::Ok);
+    assert!(rig.instance(id).await.labels.contains_key("_shipped_only"));
+    assert!(rig.instance(&child.id).await.labels.contains_key("_shipped_only"));
 }

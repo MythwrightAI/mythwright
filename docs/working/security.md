@@ -377,6 +377,66 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Only the shipped `std/guided` and `std/guided-step` pair borrows rights
+  for an interview. A project or factory replacement, or another blueprint,
+  runs with the caller's rights alone, including `run:<name>` for each
+  blueprint started or `blueprints:run` for all.
+
+  The loan covers those two names, declaring the table (`projects:write`),
+  reading rows and files, reading and posting to the channel and telling
+  an external agent in its inbox. The runner checks each resolved version
+  again under the inherited `_shipped_only` label, including after restart.
+
+  Without the caller's own `projects:write`, `steps` must be new or last
+  declared by a shipped `std/guided` process of this project. Setup checks
+  the recorded process before starting. The declaration checks the exact
+  predecessor or the current process again in the database write.
+
+  Naming a `params.table` other than `steps` requires both `records:write`
+  and `projects:write` from the caller, since declaring it can change its columns.
+  Defaults alone take `records:write`. A channel other than the project's own
+  takes `channels:write`. Agent turns still require `agents:write`.
+
+  For `project.brief` and `team.apply`, setup checks `std/project` and
+  each selected row before creating anything. A replacement or custom
+  blueprint requires the caller's `run:<name>` or `blueprints:run` and
+  receives none of the extra scopes. A project the caller does not open
+  is not looked into: only the factory's own replacements are asked about,
+  so the answer does not tell which blueprints a hidden project has.
+
+  A brief, and `project.begin`, go on only in a project the caller opens.
+  A hidden project of the name counts as not found, so making a new one is
+  refused as for any taken name, with `anew` or without. What the step
+  lends is scopes, never what is opened. The one exception is the project
+  this very asking made before it was stopped: its row names this caller
+  (a key by its id) and this door, and its maker opens it now. Being a
+  member now is not enough alone, since a key held to one project would
+  then pass by its person's others.
+
+  A loan carries `_shipped_only` through setup, each row and its children.
+  The factory keeps this limit when it refreshes a process as its recorded
+  holder, even when it forces the steps to run again at startup or after
+  a row changes. Only a person or key with its own `blueprints:run` and
+  the required rights can lift the limit by applying the process again
+  with `mw apply --process <id> --force` or the equivalent process API.
+  The process and the children it reapplies then run with that caller's
+  rights. A failed update restores the previous holder and restriction.
+
+  Before resuming work, the factory checks each journal that had live
+  processes when it was upgraded. It does this once. Journals created
+  after the upgrade skip this check.
+  If a live project setup, usual setup row or guided interview recorded
+  `blueprints:run` and its current holder lacks that right, the process
+  and its live descendants are limited to shipped blueprints. A missing
+  key or account holds nothing. When a hub started a process on a linked
+  device, the device recorded a person it does not know. That person
+  counts as holding nothing, so the same limit applies. The command
+  above lifts it there too. The check covers fallback definitions
+  and the versions unfinished handlers use. A project blueprint already
+  running on the loan stops. The project channel names the blueprint
+  and gives the command above for the highest surviving limited process.
+  If that process ended, start it anew with the required rights.
+
   Applying a team requires the caller's own `agents:write` before the
   step borrows anything. The fleet and its arrangement require it too.
   Following settings files and application blueprints never grants it,
@@ -459,6 +519,26 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   asked and nothing is given to it. Nothing an agent does with its own
   credential reaches either; something new said for an agent goes through
   them only where somebody who could say it there asked for it.
+- **What an agent may have the factory's bot say.** An agent without
+  `channels:write` has it say one thing: what came of an ask, in
+  `told_back`'s fixed sentence (`crates/told/src/asks.rs`), naming the agent,
+  which gives it a turn.
+  - *Where*: only the channel and thread of the turn it asked in. They are
+    read from the turn's row (`Agents::asking_in`), never from what it says,
+    and kept as `own` in the ask's place (`channelled::asked::place_of`).
+    Another channel or thread takes `channels:write`, refused before
+    anything is kept.
+  - *When*: as things stand when the ask is approved, declined or expired
+    (`told::whence`, `Channels::may_be_told`). The agent can act, is in the
+    channel and opens its project, and the channel is not archived.
+    Otherwise its inbox is told.
+  - *Not for what it takes back itself, nor for an ask that went stale*,
+    whoever changed the record: its inbox is told. It could otherwise give
+    itself turns, by asking and then taking back or changing the record. The
+    turns the bot's words begin in a channel are held to so many an hour
+    besides (`Agents::may_start`).
+  - Tests: `ownturn.rs` (`told`), `toldback.rs` (`talk`), `askedinturn.rs`
+    (API).
 - An agent never changes its own slot, even within what it holds
   (`agents::own`). Its own route refuses it before anything is read
   (`own::not_its_own` in `ensure`, `give`, `move_to` and an invitation),
@@ -472,7 +552,7 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
 
 ## Who opens which project
 
-Decision 0008 (card 934). Beside what a principal may do (its scopes) is
+Decision 0012 (card 934). Beside what a principal may do (its scopes) is
 what it may do it to: `Principal.opens`, `Every` or `Only { projects,
 workspaces }` (`kernel::Opens`). Membership gives nobody a scope; a scope
 gives nothing in a project not opened.
@@ -549,6 +629,68 @@ gives nothing in a project not opened.
   and a workspace's own page to its place (`Rows::row_opened`). The leak
   suite (`leaks.rs`) asks every route classified as handing out rows, as a
   member given one project, of another's card and page.
+- **Processes and runs** (D7). Starting a process takes opening its project
+  and holding what applying its blueprint requires. Applying over one takes
+  opening the running process’s own project, whatever the new parameters say.
+  That check comes before asking another person to approve a take.
+  Stopping or labelling takes the same opening and `blueprints:run`.
+- Reading a process, its versions, steps, runs or logs takes that opening
+  and `blueprints:read`. Runs and logs also keep their checks on what the
+  run heard and did. Lists omit unopened projects before limiting the results.
+  A process with no project keeps the same scope checks without a membership check.
+- Reading a service log takes `fleet:read`. Service names can be reused.
+  Each new line records its project, or that the service belongs to the factory.
+  Only readers who open every project can see older lines without that information
+  or a log whose service is gone.
+- The runner checks the caller too. A recorded applier is asked for with
+  what they open now (`Engine::recorded_now`, `Engine::holder_now`), never
+  with what was recorded of them. That holds for what a process calls,
+  starts, attaches and stops, and when following a change.
+  Use `Engine::stop_by` for a caller’s stop.
+  The engine’s own teardown and withdrawal of a key can still end work
+  after the applier has lost access.
+- A handler or a `wait` hears by the same rule (`Engine::hears`): a project
+  its applier was given since is heard, and one they were taken off is not,
+  whatever scope it names. What was said meanwhile is not heard later.
+  Where that is the process's own project it would go quiet with no step to
+  fail, so the first event it is kept from says so once, as the first step
+  does (`instance.unopened`). A step or an event that finds the project open
+  again forgets it, so losing it another time is said another time. One given
+  back and lost with nothing heard or stepped between is not.
+- A project named in `params.project` must also be open to the applier.
+  Initial setup adds only the newly created project to the caller's reach.
+  Comparison names are shared across the factory. A name already taken
+  cannot be used again, even where the existing comparison is hidden.
+- On a linked device the gateway limits a command to the scopes the device
+  allowed and marks its principal as coming from the hub. The process
+  keeps that mark and the projects the command opens across restarts.
+  Processes started by a hub before this upgrade were saved as local people.
+  The device cannot distinguish them from a removed local account. Where
+  the hub actor has no local membership, start those processes again from
+  the hub to record their origin.
+  A local account with no membership record opens nothing, including
+  after removal. A missing account never establishes hub authority.
+- **Events and history** (D6). Event streams and recent events check each
+  event and omit unopened projects from the cursor. What an event is of
+  is read in one place (`Journal::whose`). An event of a channel is asked
+  for as its channel is now, project's or workspace's, from memory
+  (`journal::channels`); an agent's turn that answers in one is asked for
+  as its project and its channel both. An event that says no project,
+  channel or workspace is its process's project's, or the factory's own
+  where `journal::FACTORYS` lists it with its reason. One kept to those who
+  are of something (`member:`, somebody's inbox among them) is told to them;
+  a line of what is said in a channel only while they open the channel, but
+  for an invitation to it.
+  What is not listed is told only to whoever opens everything
+  (`channeltold.rs` holds every described event to this). Nothing kept is
+  written again for it: an event from before is asked for as it is read.
+  History checks each
+  table and limits the factory’s pages to places the reader opens.
+  When a returning reader now opens a journal their cursor omitted,
+  the stream asks them to refresh everything once (`behind` with `all`).
+  Recent events report `behind: true` for the same cursor. The next
+  cursor includes the journal. A number alone carries no membership history.
+  A reader granted access while connected hears new events immediately.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
@@ -558,12 +700,37 @@ gives nothing in a project not opened.
   opened resolves to nothing, a page's by its place (`resources`). The
   Trash lists nothing of a project not opened, and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
-  everything; a pin of a project not opened is not there. A project notice goes only
-  to whoever opens its project (`served::told`).
+  everything; a pin of a project not opened is not there. A told line, or
+  a notice, of a project or a channel is told only to whoever opens it
+  (`served::told`).
 - The inbox and following ask what their owner opens now, even for an
   external agent's box (`talk::box_access`, `Journal::opens_now`). A scope
   alone gives no access to a project's lines, change lists or follow titles.
-  The leak suite asks the inbox and following again after project access ends.
+  A channel's lines and follows are asked for by its project or its workspace.
+  The leak suite asks a project's channel, a workspace's own channel, the
+  inbox and the Trash, and the inbox and following again after project
+  access ends.
+- A channel of no project and no workspace is there only for whoever opens
+  everything (`journal::Placed`, `kept::own_there`). A factory with no owner yet
+  has such channels; `Workspaces::settle` places them once it has one.
+- Whoever adds somebody to a channel they do not open is told so
+  (`Channels::unopened_by`, `unopened` in the answer). It says one thing of the
+  one person they named, and who opens what stays `admin`'s to list.
+- An ask is of its project before it is of any scope (`told::opened`): a
+  change of a record, a run that waits for a go-ahead and an agent's take.
+  Whoever does not open the project is not asked, and is answered as for an
+  ask that never was. A run's asks (`/api/asked?run=`) are then none.
+  An ask of no project, a run of the factory's own, is held by its scopes.
+- `POST /api/asked` names a record in its body, which the layer of the paths
+  does not see. So the row's own place is asked there first
+  (`told::opened::reads_row`), a page's and an agent request's among them,
+  and one not opened answers as a number nobody has. Whoever is told, shown,
+  approves or withdraws such an ask is asked the same. A change is not made
+  as an asker who no longer opens the place.
+- What names a project in a query or a body is not seen by the layer of the
+  paths, so its handler asks. Following a board, a library or a table, and
+  the notice kinds and choices of a project, ask it before any scope, and
+  answer as for a project that is not there.
 
 ## Elevated access: what the owner holds for minutes
 
@@ -1082,7 +1249,13 @@ A signed-in person's Allow gives a local program a key for one project, channel 
 
 Allow names the agent on its project alone. It joins no workspace, including those created later, even when the owner approves. A later invitation keeps that limit.
 
-A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
+A new invitation, stopping or removing the agent, its own `leave`, or putting its project in the Trash ends the key permanently. Moving it to another project or to none ends the key in the same write, even if it later returns. Trashing its channel or card suspends the key until restoration. Deleting either for good ends the key.
+
+Only the agent itself, or whoever may change agents and opens its project, changes, moves, stops, removes or invites again an agent from outside. Anybody else is answered as for a name that is nobody's. What changes its slot or ends its place asks it under the routes, holding the turn at choosing (`agents::external::may_change`), and a new door that does so asks it there. `hears`, `role`, `program` and `grace` are asked at the route alone. The factory stopping or forgetting an agent by itself asks nothing (`Agents::deactivate`, `forget_project`).
+
+A route that changes, stops or tries an agent asks for the right first (`agents:write`), and then whether the agent may be seen (`visible_slot` in `agented.rs`). One that is hidden and one that is not there are refused by the same line. In any other order the status, or a sentence said on the way, tells somebody that a hidden agent exists. Reading what an agent is at (`working`) or its turns goes the same way for every agent; the turns of a hidden one are an empty list, as a missing one's are.
+
+The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id}/agents`) ask the right first too, and then whether an agent of that name may be seen (`visible_if_there`, beside `visible_slot`). Only then do they ask about its project and groups, since those refusals name projects and people. A hidden agent's name is refused as not found, where a name nobody has is added. So adding still says that a name is taken, since names are the whole factory's, and says nothing else of the agent. `setup::byhand::add` asks both again, for whoever else calls it.
 
 ## Keys
 

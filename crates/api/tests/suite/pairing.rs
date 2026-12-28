@@ -408,3 +408,338 @@ async fn a_card_without_a_project_does_not_disclose_a_hidden_project() {
     assert_eq!(missing.0, StatusCode::NOT_FOUND);
     assert_eq!(hidden, missing);
 }
+
+/// `fern` leads `shop`, `yard` is beside it, and Grace may change agents and manages the factory, and opens `opens`
+/// alone: her session, and fern's key.
+async fn apart(opens: &str) -> (Rig, String, Value) {
+    let rig = shop().await;
+    let key = reserve(&rig, "fern", None, None).await;
+    assert_eq!(claim(&rig, &key).await["place"]["root"], true);
+    rig.send("/api/projects", json!({"name":"Yard","set_up":false})).await;
+    rig.send("/api/channels", json!({"name":"yard","project":"yard"})).await;
+    let grace = crate::kept::person(&rig, "Grace").await;
+    let home = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
+    let (me, id) = (&grace.actor, grace.actor.trim_start_matches("user:"));
+    for (path, body) in [
+        (format!("/api/workspaces/{home}/members/{me}"), Some(json!({"reach":"named"}))),
+        (format!("/api/projects/{opens}/members/{me}"), None),
+        (format!("/api/accounts/{id}/given/admin"), None),
+    ] {
+        let (status, said) = rig.call(Method::PUT, &path, Some(&rig.token), body).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    (rig, grace.token, key)
+}
+
+/// `fern` as the owner sees it listed.
+async fn listed(rig: &Rig) -> Value {
+    let all = rig.read("/api/agents").await;
+    all["agents"].as_array().unwrap().iter().find(|agent| agent["name"] == "fern").unwrap().clone()
+}
+
+/// That Grace, who does not open `shop`, asks `path` of fern and is answered as for a name that is nobody's, with
+/// fern's key, its place and its slot as they were.
+async fn shut(method: Method, path: &str, body: Option<Value>) {
+    let (rig, grace, key) = apart("yard").await;
+    let before = listed(&rig).await;
+    let (status, said) = rig.call(method, path, Some(&grace), body).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{path}: {said}");
+    assert_eq!(said["error"]["message"], "there is no agent called `fern`", "{path}");
+    let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+    assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{path}: {place}");
+    let team = rig.send(REVIEW, json!({"action":"team","project":"shop"})).await;
+    assert_eq!(team["team"]["root"], "fern", "{path}: {team}");
+    let after = listed(&rig).await;
+    for kept in ["project", "scopes", "active", "leaving", "updated"] {
+        assert_eq!(after[kept], before[kept], "{path}: {kept}");
+    }
+}
+
+#[tokio::test]
+async fn adding_an_agent_by_its_name_takes_none_from_a_project_not_opened() {
+    shut(Method::POST, "/api/agents", Some(json!({"name":"fern","project":"yard"}))).await;
+}
+
+#[tokio::test]
+async fn bringing_an_agent_into_a_channel_takes_none_from_a_project_not_opened() {
+    shut(Method::POST, "/api/channels/yard/agents", Some(json!({"name":"fern"}))).await;
+}
+
+#[tokio::test]
+async fn stopping_an_agent_ends_none_in_a_project_not_opened() {
+    for path in ["/api/agents/fern", "/api/agents/fern?idle=true"] {
+        shut(Method::DELETE, path, None).await;
+    }
+}
+
+#[tokio::test]
+async fn giving_and_moving_an_agent_changes_none_in_a_project_not_opened() {
+    let both = json!({"scopes":["channels:read"],"project":"yard"});
+    shut(Method::PATCH, "/api/agents/fern", Some(both)).await;
+}
+
+#[tokio::test]
+async fn an_agent_moved_to_a_project_not_opened_is_given_nothing_either() {
+    let (rig, grace, key) = apart("shop").await;
+    let both = json!({"scopes":["channels:read"],"project":"yard"});
+    let (status, said) = rig.call(Method::PATCH, "/api/agents/fern", Some(&grace), Some(both)).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{said}");
+    assert_eq!(said["error"]["message"], "there is no project `yard`");
+    let fern = listed(&rig).await;
+    assert_eq!((&fern["scopes"], &fern["project"]), (&json!([]), &json!("shop")), "{fern}");
+    assert_eq!(public(&rig, PLACE, json!({"key":key,"action":"status"})).await["root"], true);
+}
+
+#[tokio::test]
+async fn taking_an_agent_away_takes_none_from_a_project_not_opened() {
+    for method in [Method::GET, Method::POST] {
+        let body = (method == Method::POST).then(|| json!({}));
+        shut(method, "/api/agents/fern/remove", body).await;
+    }
+}
+
+#[tokio::test]
+async fn inviting_an_agent_again_ends_none_in_a_project_not_opened() {
+    shut(Method::POST, "/api/agent/invite", Some(json!({"name":"fern"}))).await;
+}
+
+/// The scopes of a key that reads agents and may not change them.
+const READS: [&str; 3] = ["agents:read", "projects:read", "channels"];
+
+/// Where `path` (its `{}` the agent's name) answers of `hidden` otherwise than of a name nobody has, status and every
+/// word, the name put aside; or as neither should be answered. Asked by each of `askers`, with the status they are to
+/// get, and under names as they are kept and with a capital.
+async fn tells(
+    rig: &Rig,
+    hidden: &str,
+    (method, path, body): (Method, &str, Option<Value>),
+    askers: &[(&str, StatusCode)],
+) -> Vec<String> {
+    let mut told = Vec::new();
+    let capital = format!("{}{}", hidden[..1].to_uppercase(), &hidden[1..]);
+    for (there, missing) in [(hidden, "nobody"), (&capital, "Nobody")] {
+        for (token, expected) in askers {
+            let ask = async |name: &str| {
+                let path = path.replace("{}", name);
+                let (status, said) = rig.call(method.clone(), &path, Some(token), body.clone()).await;
+                (status, said.to_string().replace(name, "<name>"))
+            };
+            let (of_hidden, of_missing) = (ask(there).await, ask(missing).await);
+            if of_hidden != of_missing || of_missing.0 != *expected {
+                told.push(format!("{method} {path} {body:?} of {there}: {of_hidden:?}, and {of_missing:?}"));
+            }
+        }
+    }
+    told
+}
+
+/// Asks `doors` of fern, by Grace, who opens `yard` alone, and by a key of hers that may not change agents.
+async fn tell_nobody(doors: Vec<(Method, &str, Option<Value>)>) {
+    let (rig, grace, _) = apart("yard").await;
+    let reads = crate::kept::key(&rig, &grace, &READS).await;
+    let askers = [(grace.as_str(), StatusCode::NOT_FOUND), (reads.as_str(), StatusCode::FORBIDDEN)];
+    let mut told = Vec::new();
+    for door in doors {
+        told.extend(tells(&rig, "fern", door, &askers).await);
+    }
+    assert!(told.is_empty(), "these tell a hidden agent from one that is not there: {told:#?}");
+}
+
+#[tokio::test]
+async fn changing_a_hidden_agent_is_answered_as_changing_one_that_is_not_there() {
+    let changes = [
+        json!({"role":"reviewer"}),
+        json!({"program":"tool"}),
+        json!({"project":"yard"}),
+        json!({"scopes":["channels:read"]}),
+        json!({"hears":["named"]}),
+        json!({"grace":"30s"}),
+    ];
+    tell_nobody(changes.map(|body| (Method::PATCH, "/api/agents/{}", Some(body))).to_vec()).await;
+}
+
+#[tokio::test]
+async fn stopping_a_hidden_agent_within_a_project_is_answered_as_stopping_one_that_is_not_there() {
+    let within = ["yard", "shop", "nowhere"].map(|project| format!("/api/agents/{{}}?within={project}"));
+    tell_nobody(within.iter().map(|path| (Method::DELETE, path.as_str(), None)).collect()).await;
+}
+
+#[tokio::test]
+async fn trying_a_hidden_agent_is_answered_as_trying_one_that_is_not_there() {
+    tell_nobody(vec![(Method::POST, "/api/agents/{}/try", Some(json!({})))]).await;
+}
+
+#[tokio::test]
+async fn a_hidden_agent_told_what_to_activate_is_answered_as_when_told_nothing() {
+    let (rig, grace, _) = apart("yard").await;
+    let reads = crate::kept::key(&rig, &grace, &READS).await;
+    let mut told = Vec::new();
+    for path in ["/api/agents", "/api/channels/yard/agents"] {
+        for name in ["fern", "Fern"] {
+            for (token, expected) in [(&grace, StatusCode::NOT_FOUND), (&reads, StatusCode::FORBIDDEN)] {
+                let plain = json!({"name":name,"project":"yard"});
+                let mut activates = plain.clone();
+                activates["params"] = json!({"activates":["std/working"]});
+                let without = rig.call(Method::POST, path, Some(token), Some(plain)).await;
+                let with = rig.call(Method::POST, path, Some(token), Some(activates)).await;
+                if with != without || without.0 != expected {
+                    told.push(format!("{path} of {name}: {with:?}, and {without:?}"));
+                }
+            }
+        }
+    }
+    assert!(told.is_empty(), "these tell that a hidden agent is from outside: {told:#?}");
+}
+
+/// `helper`, which the factory starts, works in `shop` beside fern, and has been asked something there.
+async fn helped(rig: &Rig) {
+    rig.send("/api/channels/side/agents", json!({"name":"helper"})).await;
+    rig.send("/api/channels/side/messages", json!({"body":"@helper What comes next?"})).await;
+    rig.event("agent.turn.queued", |event| event.data["slot"] == "helper").await;
+    assert_eq!(rig.read("/api/agents/helper/turns").await["turns"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn what_a_hidden_agent_is_at_and_its_turns_are_read_as_of_one_that_is_not_there() {
+    let (rig, grace, _) = apart("yard").await;
+    helped(&rig).await;
+    let channels = crate::kept::key(&rig, &grace, &["channels:read"]).await;
+    let agents = crate::kept::key(&rig, &grace, &["agents:read"]).await;
+    let mut told = Vec::new();
+    for hidden in ["fern", "helper"] {
+        let working = [(grace.as_str(), StatusCode::NOT_FOUND), (channels.as_str(), StatusCode::FORBIDDEN)];
+        told.extend(tells(&rig, hidden, (Method::GET, "/api/agents/{}/working", None), &working).await);
+        let turns = [
+            (grace.as_str(), StatusCode::OK),
+            (channels.as_str(), StatusCode::FORBIDDEN),
+            (agents.as_str(), StatusCode::FORBIDDEN),
+        ];
+        told.extend(tells(&rig, hidden, (Method::GET, "/api/agents/{}/turns", None), &turns).await);
+    }
+    assert!(told.is_empty(), "these tell a hidden agent from one that is not there: {told:#?}");
+}
+
+#[tokio::test]
+async fn whoever_opens_its_project_is_still_told_why_an_outside_agent_is_not_so_changed() {
+    let (rig, grace, key) = apart("shop").await;
+    let activates = json!({"name":"fern","project":"shop","params":{"activates":["std/working"]}});
+    for (method, path, body, why) in [
+        (Method::DELETE, "/api/agents/fern?within=yard", None, "not one of `yard`'s agents"),
+        (Method::POST, "/api/agents/fern/try", Some(json!({})), "is an external agent"),
+        (Method::POST, "/api/agents", Some(activates.clone()), "is an external agent"),
+        (Method::POST, "/api/channels/shop/agents", Some(activates), "is an external agent"),
+    ] {
+        let (status, said) = rig.call(method, path, Some(&grace), body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}: {said}");
+        assert!(said["error"]["message"].as_str().unwrap().contains(why), "{path}: {said}");
+    }
+    for path in ["/api/agents/fern/working", "/api/agents/fern/turns"] {
+        assert_eq!(rig.call(Method::GET, path, Some(&grace), None).await.0, StatusCode::OK, "{path}");
+    }
+    assert_eq!(public(&rig, PLACE, json!({"key":key,"action":"status"})).await["root"], true);
+}
+
+/// Grace, who manages the factory, elevated, as whoever puts an agent in a group is; and two groups: `crew`, which
+/// nobody is in, and `leads`, which fern is in and which holds what Grace does not.
+async fn grouped(rig: &Rig, grace: &str) {
+    let (_, me) = rig.call(Method::GET, "/api/me", Some(grace), None).await;
+    let id = me["actor"].as_str().unwrap().trim_start_matches("user:").to_string();
+    let given = format!("/api/accounts/{id}/given/elevated:grant");
+    for (method, path, token, body) in [
+        (Method::PUT, given.as_str(), rig.token.as_str(), None),
+        (Method::POST, "/api/me/elevate", grace, Some(json!({"password":"correct horse"}))),
+    ] {
+        let (status, said) = rig.call(method, path, Some(token), body).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {said}");
+    }
+    rig.send("/api/groups", json!({"name":"crew","holds":["search"]})).await;
+    rig.send("/api/groups", json!({"name":"leads","holds":["environments:secrets"]})).await;
+    rig.send("/api/groups/leads/members", json!({"who":"agent:fern"})).await;
+}
+
+/// What the two routes that add an agent are asked of `name`: each with no group said, and with each of two.
+fn addings(name: &str) -> Vec<(&'static str, Value)> {
+    let mut all = Vec::new();
+    for (path, project) in
+        [("/api/agents", Some("yard")), ("/api/agents", None), ("/api/channels/yard/agents", None)]
+    {
+        for groups in [None, Some("crew"), Some("leads")] {
+            let mut body = json!({"name":name});
+            if let Some(project) = project {
+                body["project"] = json!(project);
+            }
+            if let Some(group) = groups {
+                body["groups"] = json!([group]);
+            }
+            all.push((path, body));
+        }
+    }
+    all
+}
+
+#[tokio::test]
+async fn adding_a_hidden_agent_with_groups_or_without_says_nothing_of_it_but_that_there_is_none() {
+    let (rig, grace, key) = apart("yard").await;
+    grouped(&rig, &grace).await;
+    let (fern, groups) = (listed(&rig).await, rig.read("/api/groups").await);
+    let mut told = Vec::new();
+    for (path, body) in addings("fern").into_iter().chain(addings("Fern")) {
+        let (status, said) = rig.call(Method::POST, path, Some(&grace), Some(body.clone())).await;
+        // The one sentence whole: no project, group or person is in it.
+        if status != StatusCode::NOT_FOUND || said["error"]["message"] != "there is no agent called `fern`" {
+            told.push(format!("{path} {body}: {status} {said}"));
+        }
+    }
+    assert!(told.is_empty(), "these tell more of a hidden agent: {told:#?}");
+    let after = listed(&rig).await;
+    for kept in ["project", "scopes", "active", "leaving", "updated"] {
+        assert_eq!(after[kept], fern[kept], "{kept}");
+    }
+    assert_eq!(rig.read("/api/groups").await, groups);
+    let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+    assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{place}");
+    // It was fern that was refused, and not the group: a name nobody has is added with it.
+    let newer = json!({"name":"newer","project":"yard","groups":["crew"]});
+    let (status, added) = rig.call(Method::POST, "/api/agents", Some(&grace), Some(newer)).await;
+    assert_eq!(status, StatusCode::OK, "{added}");
+}
+
+#[tokio::test]
+async fn whoever_may_not_change_agents_is_told_that_first_of_a_hidden_agent_and_of_a_name_nobody_has() {
+    let (rig, grace, _) = apart("yard").await;
+    grouped(&rig, &grace).await;
+    let reads = crate::kept::key(&rig, &grace, &READS).await;
+    // A project they do not open, too, which they were told of before the right was asked.
+    let asks = |name: &str| {
+        let mut all = addings(name);
+        all.push(("/api/agents", json!({"name":name,"project":"shop"})));
+        all
+    };
+    let mut told = Vec::new();
+    for ((path, hidden), (_, missing)) in asks("fern").into_iter().zip(asks("nobody")) {
+        let of_hidden = rig.call(Method::POST, path, Some(&reads), Some(hidden.clone())).await;
+        let of_missing = rig.call(Method::POST, path, Some(&reads), Some(missing)).await;
+        let why = of_missing.1["error"]["message"].as_str().unwrap_or_default();
+        let right_first = of_missing.0 == StatusCode::FORBIDDEN && why.contains("needs `agents:write`");
+        if of_hidden != of_missing || !right_first {
+            told.push(format!("{path} {hidden}: {of_hidden:?}, and {of_missing:?}"));
+        }
+    }
+    assert!(told.is_empty(), "these ask something else before the right: {told:#?}");
+}
+
+#[tokio::test]
+async fn whoever_opens_its_project_still_adds_their_own_agent_again_with_groups() {
+    for path in ["/api/agents", "/api/channels/shop/agents"] {
+        let (rig, grace, key) = apart("shop").await;
+        grouped(&rig, &grace).await;
+        let again = json!({"name":"fern","project":"shop","groups":["crew","leads"]});
+        let (status, added) = rig.call(Method::POST, path, Some(&grace), Some(again)).await;
+        assert_eq!(status, StatusCode::OK, "{path}: {added}");
+        for group in rig.read("/api/groups").await["groups"].as_array().unwrap() {
+            assert_eq!(group["members"], json!(["agent:fern"]), "{path}: {group}");
+        }
+        let place = public(&rig, PLACE, json!({"key":key,"action":"status"})).await;
+        assert_eq!((&place["root"], &place["project"]), (&json!(true), &json!("shop")), "{path}: {place}");
+    }
+}

@@ -101,7 +101,7 @@ with the kind `elevate`.
 | `POST /api/terminals/{id}/close` | personal session with `shell` | End one of your terminals and its jobs. |
 | `GET /api/events` | signed in; each event what its topic takes | The stream of events: `since`, `topics`, or `Last-Event-ID`. |
 | `GET /api/events/recent` | signed in; each event what its topic takes | Events kept, newest first: `topics`, `instance`, `run`, `after`, `limit`. |
-| `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data. |
+| `POST /api/emit/{topic}` | `emit:<topic>` | Says an event of a blueprint's own topic; the body is its data, with the `project` it is of. One that names none is answered with `unplaced`, a sentence: only whoever opens every project hears it. |
 | `POST /in/{key}/{topic}` | a key in the address holding nothing but `emit:` scopes | The same, for a service that can only be given an address. |
 | `POST /in/{caller}` | the caller's signature | Says the caller's topic, for a request signed as its description says. |
 | `GET /api/callers` | `admin` | Lists the callers described. |
@@ -214,7 +214,7 @@ link that leads out of its folder are refused, saying why.
 | `POST /api/board/items/{id}/decide` | reading the card and `board:write` | Send `block` with `choice` (words or number), `comment` or both. The author gets a line and the factory says `board.item.decided`. |
 | `GET /api/board/items/{id}/review` | `board:read` | What a card's review is under (`seats`, `needed`, `picks`, `seating`, `decides`), each field with where it came from: the card's own, its column's, or the default; where a person who passes it moves it (`pass`) and whether that merges its branch (`by_hand`: `merge` or `leave`), how many agents its stage's role has (`reviewers`, the external agents of the project in the role among them), and whether it waits on a person where it is (`person`: in the column the stage reviews, with nobody of the role or no seat to look at it). |
 | `GET /api/board/items/{id}/asks` | `board:read` | Where what the card's worker asks or reports for a person goes (`asks_first`, `asks_wait`, `asks_then`, `asks_lead`), each field with where it came from (the card's own, the row of the stage that works it, or the default) and why a word it says was passed over (`wrong`); the stage (`stage`, `column`), the sentence it comes to (`says`), and who leads the card now (`lead`, `lead_is`: `follows` or `given`). |
-| `GET /api/board/items/{id}/path` | `board:read` | Where a card has been (`past`: each stay in a column, how it came and went, who held it, its round of the cost, and the agents' `turns` taken there as `cost` lays a turn out, those answering what was said on it with the stay they were asked in) and where it is expected to go (`expected`: steps from where it is, each with the step it follows, its edge `on` and `when`, its `kind` and what it `says`, with `kind` `person` where the current review left it for a person), from its history, the board's rules and its own settings; its review policy and asks given in the query are tried over it, and nothing is written. What is being done with it now (`now`: its turns not over, each `turn`, `slot`, what it `does`, whether `waiting` and how many are `ahead`, `since` and the `last` thing it reported; and its current `holder` with the last thing they said on it, or `null` after hand-back); and how long it took (`times`: `came`, `added`, `done`, `spent` in each column, `since` it came where it is, `back`, `reached`, `rounds`, `worked`). |
+| `GET /api/board/items/{id}/path` | `board:read` | Where a card has been (`past`: each stay in a column, how it came and went, who held it, its round of the cost, and the agents' `turns` taken there as `cost` lays a turn out, those answering what was said on it with the stay they were asked in) and where it is expected to go (`expected`: steps from where it is, each with the step it follows, its edge `on` and `when`, its `kind` and what it `says`, with `kind` `person` where the current review left it for a person) and why it waits now (`waits`: `null`, or `for`, one word of `stopped`, `agent_stopped`, `person` (with what for, `to`: `answer`, `own`, `move`, `press`), `rule`, `paused`, `agent`, `to_be_given`, `role`, `worker`, `seats`, `no_places`, `cards` and `turn`, with who, which and since when beside it, as *Why a card waits* in the guide to the fleet lists them; the first step says the same in words), from its history, the board's rules and its own settings; its review policy and asks given in the query are tried over it, and nothing is written. What is being done with it now (`now`: its turns not over, each `turn`, `slot`, what it `does`, whether `waiting` and how many are `ahead`, `since` and the `last` thing it reported; and its current `holder` with the last thing they said on it, or `null` after hand-back); and how long it took (`times`: `came`, `added`, `done`, `spent` in each column, `since` it came where it is, `back`, `reached`, `rounds`, `worked`). |
 | `GET /api/board/items/{id}/turns/{turn}/log` | `board:read`, the table's own | What the program of one of the card's turns printed as it worked, a line each (`lines`: `line`, `ts`, `stream`, `text`), from the line after `after`; refused for a turn of a channel kept to members the reader does not read. |
 | `GET /api/board/items/{id}/talking` | `board:read` | Which agents follow what is said on the card (`following`), whether its board has an agent named on a card follow it (`follows`), and whether it is in its finished column (`done`, `finished_in`). |
 | `GET /api/board/items/{id}/members` | `board:read` | Everyone on the card (`members`), each with `actor`, `name`, `kind` (`agent` or `person`), `marks` (`assignee`, `holding`, `seated`, `answering`, `reviewer`, `commented`, `following`, `member`), what the card says of them (`own`: `role`, `follows`, `may`, `model`, `turns`, `cost`, `notify`), what applies and where from (`applies`), and the models its program offers where known (`models`); and whether the reader may change them (`may_change`). With `count=true`, only how many they are (`count`). |
@@ -255,11 +255,11 @@ routes.
 | `PUT /api/collections/{project}/{name}/by-hand` | `columns`, `records:write`, the table's own | Says whether people write the table's rows (`by_hand`): `false`, and the client offers nothing that writes one and every door that writes a record refuses one but from what keeps it, or mended with `?override=true`; `true` again, refused for a table its blueprint declares `by_hand: false`. Not of a board, a library or mockups. |
 | `DELETE /api/collections/{project}/{name}` | `projects:write`, `records:write`, `columns`, the table's own | Removes a table, a library or mockups into the Trash whole: its rows with what is kept of each, its columns and views, a library's documents out of the project's folder; `trash` and `kept` as any delete answers. Refused, saying what to do first, for the board, a table of the project's settings, a model's, one a pipeline that is on fills, one whose blueprint declares `by_hand: false` and runs, and one another table names. Given back whole by `POST /api/trash/{id}/restore`. |
 | `GET /api/collections/{project}/{name}/views` | as reading its records | The views the asker sees, each with its `visibility` (`shared`, or `private`: its `owner`'s alone), and what the asker changed of each and keeps to themselves (`drafts`, each as the view would be). Nobody is handed another's private view, nor its name, by any route; an agent never sees one. |
-| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view: `name`, `kind`, `by`, `hides`, `group`, `only`, `was`; for a board, what each column shows of its cards (`lanes`: a map from a column to its `only`, its `text` and its `sort`, `placed`, `newest`, `priority` or `due`). A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
+| `POST /api/collections/{project}/{name}/views` | `records:write` (`board:write` for the board), the table's own | Saves a view, sent whole: its `name`, its `kind`, its `filter` and the rest *What a view says* lists, below. A name a view does not have is refused (400), and nothing is saved. A new one is the asker's alone (`private`) until shared; one renamed (`was`) keeps who sees it. A name only somebody else's private view has is made free (`Mine 2`). |
 | `DELETE /api/collections/{project}/{name}/views/{view}` | as saving one | Removes a saved view the asker sees, never the last one everybody sees. |
 | `POST /api/collections/{project}/{name}/views/{view}/share` | as saving one | Shares one's own private view with everybody who may read the table. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/share` | view owner, as saving one | Makes the view private again, keeping its name and settings. |
-| `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said as saving one says it, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
+| `PUT /api/collections/{project}/{name}/views/{view}/draft` | as reading its records, a person | Keeps the view as the asker changed it, said and refused as saving one is, theirs alone until saved for everybody: it follows them to every browser, and their rows of it are read so. Followed by `drafted.kept`, heard by them alone. |
 | `DELETE /api/collections/{project}/{name}/views/{view}/draft` | as reading its records | Reset: forgets what the asker changed of the view. |
 | `POST /api/collections/{project}/{name}/views/{view}/draft/save` | as saving one | Save for everyone: writes the view as the asker changed it, as any save of it, and forgets their draft. |
 | `GET /api/forms/{project}/{table}/{form}` | a person in a session whom the form lets in, as at a send | Reads the shared form `{form}`: `project`, `table`, `form`, `title`, `lead`, `thanks`, `questions` (each its `field`, `ask`, `help`, `required` and its field's `kind`, and for a choice what can be chosen, `of`), `limit`, and `left` where the limit is each person's; nothing else of the table. To whoever may change the table, besides: `broken`, why it cannot be sent, and `lapsed`, where whoever let its senders in may no longer change the table. Every miss is the send's one 404 and one sentence, a broken form to anybody else among them. |
@@ -282,11 +282,74 @@ routes.
 | `POST /api/records/{id}/attachments` | `records:write` (`board:write` for a card), the table's own | Attaches the request’s bytes under `name`, its type from `Content-Type`. Optional query fields are `says` and `marks` (a JSON array of `line=reason` strings). |
 | `DELETE /api/records/{id}/attachments/{attachment}` | as attaching | Puts an attachment in the Trash. |
 | `GET /api/asked` | signed in (each ask as its record reads) | What one asked for and what waits for one's decision; `run` for a run's. |
-| `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with `channel` | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`. |
+| `POST /api/asked` | `records:read` (`board:read` for a card); `channels:write` with a `channel` or `thread` other than the asking agent's own turn's | Changes a record, or asks somebody who may: `record`, `set`, `why`, `to`; `channel` and `thread` say where to be told, for an agent its turn's unless said. |
 | `GET /api/asked/{id}` | as its record reads (`blueprints:read` for a run's) | One ask, and whether whoever asks may decide it. |
 | `POST /api/asked/{id}/approve` | a person other than the asker, who could make the change and may be shown the ask; `blueprints:run` and `blueprints:read` for a run's | Approves an ask: the change is made, or the run goes on. |
 | `POST /api/asked/{id}/decline` | as approving | Declines an ask; `why`. |
 | `POST /api/asked/{id}/withdraw` | whoever asked, who may be shown it | Withdraws one's own ask. |
+
+### What a view says
+
+A view is sent whole to `POST …/views` and to `PUT …/views/{view}/draft`:
+what is left out, or sent as `null`, is not said. This one shows what is
+due by today and is either urgent or of more than five points:
+
+```json
+{
+  "name": "Due",
+  "kind": "table",
+  "filter": [
+    { "field": "due", "is": "on_or_before", "value": "today" },
+    { "any": [
+      { "field": "labels", "is": "any", "value": ["urgent"] },
+      { "field": "points", "is": "gt", "value": 5 }
+    ] }
+  ],
+  "sorts": [{ "field": "due" }, { "field": "points", "down": true }]
+}
+```
+
+| Name | What it says |
+|---|---|
+| `filter` | The conditions a row meets to be shown, all of them. Each has a `field`, what it `is` to be, and the `value` it is given. |
+| `any`, `all` | In `filter`, a group in place of a condition: any one of its list holds, or all do. Groups go three deep. |
+| `name`, `was` | What it is called, and, where it is renamed, what it was called until now. |
+| `kind` | How it is laid out: `table` (the usual), `board`, `list`, `gallery`, `calendar`, `order`, `study`, `chart`, `graph` or `form`. |
+| `by` | The column it goes by: a board's columns, a calendar's day, what comes before in an order, a study's answer. |
+| `group` | The column its rows are gathered by. |
+| `done` | For an order, the choice whose last value says a row is done. |
+| `sorts` | The columns its rows are sorted by, one after another: each a `field`, and `down` for the greatest first. |
+| `sort` | The order where `sorts` says none: `placed`, `newest`, `priority` or `due`. |
+| `hides`, `columns`, `stamps` | The columns left out, the order of the rest, and which of `created`, `created_by`, `edited` and `edited_by` it shows. |
+| `widths`, `figures` | A map from a column to its width in pixels, and one to the figure at its foot (`sum`). |
+| `freezes`, `unheaded` | For a table, the column it is frozen up to, and the columns with no heading. |
+| `pages` | How many rows a page shows, 200 at most; 0 for no pages. |
+| `lanes` | For a board, a map from a column to what it shows: `only`, words in its cards (`text`), and its `sort`. |
+| `colours` | Rules in order, each a condition with a `colour`, and the `cell` it colours where it is not the row. |
+| `chart` | What it draws: `kind`, `x`, `y`, `time`, `colour`, `count`, `log`, `order`, `x_from`, `x_to`, `y_from` and `y_to`. |
+| `form` | What it asks: `title`, `lead`, `questions`, `thanks`, and a `limit` (`count`, `per`, `each`). A question has a `field`, `ask`, `help` and `required`. |
+| `only` | The older way to filter, below. |
+
+A name that is none of these is refused with a sentence that says which it
+is, where, and what the names are. So is one in a condition, a sort, a
+board's column, a form, its questions or its limit. A chart or a colour
+rule with one is refused with how it is written.
+
+**What it is handed out with is taken back.** A view may be sent as it was
+read. Its `saved`, `visibility` and `owner`, and its form's `id`, `senders`
+and `granted_by`, are the daemon's to say: they are taken, and change
+nothing.
+
+**`only` is the older of two filters.** It is a map from a column to the
+things a row holds one of, as in `{ "labels": ["ui", "docs"] }`. It is
+still kept, and a row meets it and `filter` both. A view that has it is
+handed out with it, never with `filter` in its place, so a client reads
+both.
+
+To move a view over, send each column of its `only` as a condition of
+`filter`, with `only` as `null`: `{ "field": "labels", "is": "any",
+"value": ["ui", "docs"] }`. For `created` and `edited` the condition is
+`since`, with the longest span named.
 
 ### Settings files
 
@@ -485,7 +548,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. |
+| `GET /api/agents` | `agents:read` | The agents, with what each runs on and the programs there are. One with turns not over says the one in hand (`working`) and those queued (`waiting`, in order): each its `turn`, `kind`, `channel`, `thread`, `reply_to`, `created`, `started` and `card`. `card` is the card the turn is on, and `null` for one about no card. Follow `agent.turn.queued`, `.started` and `.finished`, which say the same `card`. |
 | `POST /api/agents` | `agents:write`, each scope it gives (never `elevated:*`); more for what it lets the agent do, and `elevated:grant` for no wall or a place of the device shown to it | Adds an agent or says it again: `name`, `adapter`, `model`, `project`, `channel`, `scopes`, and a `template` to start from, which what else is said goes over. A new agent told no `scopes` and no template holds nothing. Its `project` is one whoever asks opens; one of no project is `whole` in every workspace, and is made only by whoever opens all that does (decision 0012). |
 | `PATCH /api/agents/{name}` | `agents:write`, and each scope it gives | Changes what an agent holds (`scopes`) or its `project`; with both, the move is asked before anything is given. Of an external agent, also `hears` (the kinds of line of its inbox it is delivered) and `role` (the role a seat of a review or a council is given it by), `program` (the program it works with, a word; empty for none known), and `grace` (how long it stays connected after its last stream closes, as `30s`; `null` for the usual). |
 | `DELETE /api/agents/{name}` | `agents:write` | Stops an agent now, or once its work is done (`idle=true`); `within`. |
@@ -577,7 +640,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/emoji/{name}` | `emoji:read` | One's picture, as itself (a PNG, GIF, WebP or SVG), inert opened by itself; fetched by a page's own address with `by`. |
 | `POST /api/emoji` | `emoji:write` | Adds one called `name` (said in the address, `?name=`) (2 to 32 lower-case letters, digits, `-` and `_`, never a built-in's), the picture the body, 256 KB at most and told by its bytes. Said as `emoji.added`. |
 | `DELETE /api/emoji/{name}` | `emoji:write`, and having added it or `admin` | Removes one into the Trash (`trash`, `kept`), where its name is held until it is given back. Said as `emoji.removed`. Written by name it then reads as its name. |
-| `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. A person is told in their inbox; where the channel asks first they are invited instead, and the channel is answered with the `invitation` beside it. An agent is brought in straight away. |
+| `POST /api/channels/{id}/members` | `channels:write`, members; `agents:write` for an agent | Adds a person or an agent: `actor`. A person is told in their inbox; where the channel asks first they are invited instead, and the channel is answered with the `invitation` beside it. `unopened` is a sentence where they do not open the channel's project or workspace yet: they are told of it once they do. An agent is brought in straight away. |
 | `GET /api/channels/{id}/invitations` | `channels:read`, whoever reads it | How its invitations go (`asks_first`), the `invitations` that wait, and the invitations to register that name it (`registering`, card 1349): each by an id that is not its code, its `email` only to `admin`. |
 | `DELETE /api/channels/{id}/registering/{invitation}` | `channels:write`; whoever made it while they may write there, or a manager of the channel | Takes the channel from an invitation to register (card 1349), withdrawn whole where it names nothing else: answers it and `withdrawn`. |
 | `GET /api/invitations/{id}` | `channels:read`; its invitee or whoever reads its channel | One invitation to a channel: its `status` (`waiting`, `accepted`, `declined`, `withdrawn`, `expired`). |

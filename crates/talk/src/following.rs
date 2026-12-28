@@ -240,7 +240,8 @@ fn of_thing(connection: &rusqlite::Connection, kind: &str, thing: &str) -> rusql
     statement.query_map([thing], read_follow)?.collect()
 }
 
-/// Both the project and the scopes must still be open at delivery and at reading.
+/// Both the place (its project, or the workspace a channel is the own of) and the
+/// scopes must still be open at delivery and at reading.
 pub(crate) fn reads_thing(
     connection: &rusqlite::Connection,
     access: &Access<'_>,
@@ -252,14 +253,15 @@ pub(crate) fn reads_thing(
         "page" => access.reads_record(thing),
         "project" => access.who.opens(thing) && covers(held, PROJECT_READ),
         "channel" => {
-            let found: Option<(bool, bool, Option<String>)> = optional(connection.query_row(
-                "SELECT kept, EXISTS (SELECT 1 FROM channel_members WHERE channel = id AND member = ?2), project
+            let found: Option<(bool, bool, bool)> = optional(connection.query_row(
+                "SELECT kept, EXISTS (SELECT 1 FROM channel_members WHERE channel = id AND member = ?2), conversation
                  FROM channels WHERE id = ?1",
                 params![thing, access.owner],
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             ))?;
-            found.is_some_and(|(kept, member, project)| {
-                access.opens(project.as_deref()) && access.memory.reads_as(kept, member, access.owner, held)
+            found.is_some_and(|(kept, member, conversation)| {
+                access.opens_channel(thing, conversation)
+                    && access.memory.reads_as(kept, member, access.owner, held)
             })
         }
         _ => thing
@@ -356,6 +358,7 @@ pub(crate) fn tell_at_once(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     };
     Ok(inbox.tell_in(writing, &tell, pended.at)?.is_some())
 }
@@ -647,6 +650,7 @@ impl Channels {
                 parts: None,
                 agent: None,
                 noticed: None,
+                project: None,
             };
             inbox.tell_in(writing, &tell, now)
         });

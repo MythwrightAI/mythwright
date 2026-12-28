@@ -269,6 +269,7 @@ fn told(
         parts: None,
         agent: None,
         noticed: None,
+        project: None,
     }
 }
 
@@ -315,7 +316,8 @@ fn line_read(
     ))?;
     if let Some(line) = line {
         writing.transaction().execute("UPDATE inbox SET read = ?2 WHERE id = ?1", params![line, now])?;
-        inbox.said_of(writing, "inbox.read", &invitation.invitee, &[line], Some(&invitation.channel))?;
+        let channel = Some(invitation.channel.as_str());
+        inbox.said_in(writing, "inbox.read", &invitation.invitee, &[line], channel, channel)?;
     }
     Ok(())
 }
@@ -409,6 +411,24 @@ impl Channels {
         }
     }
 
+    /// What whoever adds `name` to `channel` is told where `name` does not open it now: in it or invited, they are
+    /// shown nothing of it until they open its project or its workspace, and whoever added them would wait on an
+    /// answer that cannot come. Nothing where they open it, or where the factory keeps no account of who opens what.
+    pub fn unopened_by(&self, channel: &Channel, actor: &str, name: &str) -> Option<String> {
+        let opens = self.journal.opens_now(actor)?;
+        if self.journal.opens_channel(&opens, &channel.id).unwrap_or_default() {
+            return None;
+        }
+        let of = match &channel.project {
+            Some(project) => format!("the project `{project}`, which they do not open"),
+            None => "a workspace they are not a member of".to_string(),
+        };
+        let called = called(channel);
+        Some(format!(
+            "{name} cannot open {called} yet: it is of {of}. They are told of this once they are let in"
+        ))
+    }
+
     /// The invitations of the channel `reader` is leave to read that wait, oldest first.
     pub async fn invitations(&self, reader: &Reader, channel: &str) -> Result<Vec<Invitation>> {
         let found = self.get(reader, channel).await?;
@@ -425,8 +445,8 @@ impl Channels {
             .await
     }
 
-    /// The invitation `id`, for its invitee and whoever reads its channel;
-    /// to anybody else, not there. Whoever made it reads it as one of those:
+    /// The invitation `id`, for its invitee, once they open the channel's
+    /// place, and whoever reads its channel; to anybody else, not there. Whoever made it reads it as one of those:
     /// it is the channel's once made (card 1349).
     pub async fn invitation(&self, id: &str, by: &Principal) -> Result<Invitation> {
         by.require(READ)?;
@@ -434,7 +454,9 @@ impl Channels {
         let invitation =
             self.journal.db().call(move |connection| invitation_of(connection, &lookup, now)).await?;
         let Some(invitation) = invitation else { return Err(missing(id)) };
-        if invitation.invitee == by.actor() || self.may_read(&invitation.channel, by).await.is_ok() {
+        let theirs = invitation.invitee == by.actor()
+            && self.journal.opens_channel(&by.opens, &invitation.channel).unwrap_or_default();
+        if theirs || self.may_read(&invitation.channel, by).await.is_ok() {
             return Ok(invitation);
         }
         Err(missing(id))

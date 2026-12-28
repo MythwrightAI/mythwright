@@ -183,13 +183,16 @@ pub(crate) fn register(registry: &mut Registry, gateway: Gateway) {
                         })
                         .await?
                         .into_iter()
-                        .find(|instance| instance.key == key)
+                        .find(|instance| {
+                            instance.key == key
+                                && instance.project.as_deref().is_none_or(|p| cx.principal().opens(p))
+                        })
                         .map(|instance| instance.id),
                     (None, None) => return Err(ActionError::new("give `instance` or `key`")),
                 };
                 match id {
                     Some(id) => {
-                        engine.stop(&id).await?;
+                        engine.stop_by(&id, cx.principal()).await?;
                         Ok(json!({ "stopped": true, "instance": id }))
                     }
                     None => Ok(json!({ "stopped": false })),

@@ -246,6 +246,12 @@ impl Planned {
     pub fn add(&self, plan: Arc<Plan>) {
         self.found.lock().unwrap().insert(plan.meta.name.clone(), plan);
     }
+
+    /// One that is no list of steps, under the name its meta says: what
+    /// stands in for a behaviour of a crate above the suite's.
+    pub fn add_as(&self, one: Arc<dyn Behaviour>) {
+        self.found.lock().unwrap().insert(one.meta().name.clone(), one);
+    }
 }
 
 impl Behaviours for Planned {

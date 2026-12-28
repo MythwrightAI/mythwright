@@ -204,6 +204,8 @@ impl Channels {
                     parts: (!asked.parts.is_empty()).then(|| serde_json::Value::from(asked.parts.clone())),
                     agent: (!asked.agent.trim().is_empty()).then(|| asked.agent.trim().to_string()),
                     noticed: rung,
+                    // Told on purpose to whom it names, whatever they open.
+                    project: None,
                 };
                 channels.inbox.tell_in(writing, &tell, now)?;
                 came.told.push(owner);

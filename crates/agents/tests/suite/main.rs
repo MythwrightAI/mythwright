@@ -38,6 +38,7 @@ mod seen;
 mod signins;
 mod slots;
 mod standin;
+mod standing;
 mod tasked;
 mod together;
 mod walls;

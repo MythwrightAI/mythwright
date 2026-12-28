@@ -60,6 +60,16 @@ pub struct LogLine {
     /// `o` for standard output, `e` for standard error, `s` for the system.
     pub stream: char,
     pub text: String,
+    #[serde(skip)]
+    service_project: Option<String>,
+}
+
+impl LogLine {
+    /// Service names can be reused. Older lines without an owner are
+    /// readable only by somebody who opens every project.
+    pub fn service_shown_to(&self, who: &kernel::Principal) -> bool {
+        who.opens.every() || self.service_project.as_deref().is_some_and(|p| p.is_empty() || who.opens(p))
+    }
 }
 
 impl Logs {
@@ -154,7 +164,21 @@ impl Logs {
     /// Appends one line. Failures are swallowed: losing a log line must never
     /// fail the work that produced it.
     pub fn append(&self, kind: &str, id: &str, ts: i64, stream: char, text: &str) {
-        let path = self.path(kind, id);
+        self.append_line(self.path(kind, id), ts, stream, "", text);
+    }
+
+    /// Keep the project in the stream header, outside the program's output.
+    /// An empty project after the colon explicitly marks a factory service.
+    pub fn append_service(&self, name: &str, project: Option<&str>, ts: i64, stream: char, text: &str) {
+        let tag = match project {
+            None => ":".to_string(),
+            Some(p) if !p.is_empty() && !p.contains(char::is_whitespace) => format!(":{p}"),
+            _ => String::new(),
+        };
+        self.append_line(self.path("services", name), ts, stream, &tag, text);
+    }
+
+    fn append_line(&self, path: PathBuf, ts: i64, stream: char, tag: &str, text: &str) {
         let mut open = self.open.lock().expect("logs lock");
         if !open.contains_key(&path) {
             if open.len() >= OPEN_FILES {
@@ -175,7 +199,7 @@ impl Logs {
             text
         };
         // One write per line so concurrent appenders never interleave.
-        let line = format!("{ts} {stream} {}\n", cut.replace('\n', "\\n"));
+        let line = format!("{ts} {stream}{tag} {}\n", cut.replace('\n', "\\n"));
         if file.write_all(line.as_bytes()).is_err() {
             open.remove(&path);
             return;
@@ -382,6 +406,7 @@ fn parse_line(line: u64, raw: &str) -> Option<LogLine> {
     let (ts, rest) = raw.split_once(' ')?;
     let mut chars = rest.chars();
     let stream = chars.next()?;
-    let text = chars.as_str().strip_prefix(' ').unwrap_or("");
-    Some(LogLine { line, ts: ts.parse().ok()?, stream, text: text.to_string() })
+    let (tag, text) = chars.as_str().split_once(' ').unwrap_or_default();
+    let service_project = tag.strip_prefix(':').map(str::to_owned);
+    Some(LogLine { line, ts: ts.parse().ok()?, stream, text: text.to_string(), service_project })
 }

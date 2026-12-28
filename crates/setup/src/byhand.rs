@@ -52,9 +52,14 @@ pub async fn add(
     mut more: Fields,
     who: &Principal,
 ) -> Result<Slot> {
+    // Before anything is said of the agent there is: the right, and then whether one from outside is there for `who`.
+    who.require("agents:write")?;
     taken_in(&mut spec, &mut more)?;
     let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
+    if let Some(slot) = &existing {
+        agents::external::may_change(slot, who)?;
+    }
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
         if more.contains_key("activates") {
             return Err(Error::invalid(format!(

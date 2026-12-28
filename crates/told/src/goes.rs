@@ -10,7 +10,9 @@
 //! each time: a person holding what the run's next stage takes, one of
 //! those the environment's rule names where the ask names an
 //! environment that says who approves (`environments::project::Rules`),
-//! and whoever started the run only where that rule names them.
+//! and whoever started the run only where that rule names them. Before it,
+//! each of them opens the run's project (`crate::opened`), one the
+//! environment names included.
 //!
 //! The ask names the run, the step and which of everything done under
 //! the step's name it is (`ActionCx::doing`), so that a step done again
@@ -87,6 +89,7 @@ impl Asks {
 
     /// Whether `who` may decide `ask` as things stand: why not, in a sentence.
     async fn may_go(&self, who: &Principal, ask: &Ask, asking: &Asking) -> std::result::Result<(), String> {
+        crate::opened::there(who, &ask.project)?;
         let rule =
             self.rule_of(&ask.project, &asking.environment).await.map_err(|refused| refused.message)?;
         let (by, starter) = (who.actor(), ask.asker().actor());
@@ -129,7 +132,9 @@ impl Asks {
         let accounts = self.studio.identity.accounts().await?;
         let could: Vec<String> = accounts
             .iter()
-            .map(|account| account.principal())
+            // With what a group of theirs gives, which is what they decide with.
+            .map(|account| self.studio.identity.principal_of(account))
+            .filter(|them| crate::opened::opens(them, &project))
             .filter(|them| {
                 let by = them.actor();
                 go::may(&Deciding {
@@ -236,6 +241,7 @@ impl Asks {
                 parts: Some(json!([{ "kind": "go", "project": project, "ask": ask.id }])),
                 agent: None,
                 noticed: None,
+                project: ask.of_project(),
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -340,11 +346,14 @@ impl Asks {
     }
 
     /// The asks of `run` to be let go on, as `who` is shown each, the
-    /// newest first: for the run's page.
+    /// newest first: for the run's page. None, as of a run that never was,
+    /// where they do not open its project.
     pub async fn of_run(&self, who: &Principal, run: &str) -> Result<Vec<Value>> {
         let mut shown = Vec::new();
         for ask in self.found("record = ?1 AND kind = 'go'", run.to_string()).await?.into_iter().rev() {
-            shown.push(self.shown_go(who, &ask).await?);
+            if crate::opened::opens(who, &ask.project) {
+                shown.push(self.shown_go(who, &ask).await?);
+            }
         }
         Ok(shown)
     }

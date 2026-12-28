@@ -14,7 +14,7 @@ use kernel::Result;
 use rusqlite::params;
 
 use crate::store::{
-    Definition, INSTANCE_COLUMNS, ProcessInfo, RUN_COLUMNS, RunInfo, Store, read_process, read_run,
+    Definition, INSTANCE_COLUMNS, ProcessInfo, RUN_COLUMNS, RunInfo, Store, Version, read_process, read_run,
     record_version,
 };
 use crate::together::{Say, said};
@@ -30,6 +30,8 @@ pub struct ProcessFilter {
     /// Only those of no project: what the factory keeps for itself, in its own journal alone. With `project` too,
     /// nothing.
     pub nobodys: bool,
+    /// Restrict before the limit, including instances that have no project.
+    pub opened: Option<std::collections::BTreeSet<String>>,
     pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
@@ -39,6 +41,39 @@ pub struct ProcessFilter {
 }
 
 impl Store {
+    /// The definitions an instance has been given, the latest first.
+    pub async fn versions(&self, process: &str, limit: usize) -> Result<Vec<Version>> {
+        let process = process.to_string();
+        self.db
+            .call(move |connection| {
+                connection
+                    .prepare(&format!(
+                        "SELECT version, revision, {}, params, actor, actor_name, applied, outcome, principal, shipped_only
+                             FROM instance_versions kept WHERE instance = ?1 ORDER BY version DESC LIMIT ?2",
+                        crate::read::KEPT_TEXT
+                    ))?
+                    .query_map(params![process, limit as i64], |row| {
+                        let params: String = row.get(3)?;
+                        Ok(Version {
+                            version: row.get(0)?,
+                            revision: row.get(1)?,
+                            source: row.get(2)?,
+                            params: serde_json::from_str(&params).unwrap_or_default(),
+                            by: row.get(4)?,
+                            by_name: row.get(5)?,
+                            applied: row.get(6)?,
+                            outcome: row.get(7)?,
+                            shipped_only: row.get(9)?,
+                            principal: row
+                                .get::<_, Option<String>>(8)?
+                                .and_then(|text| serde_json::from_str(&text).ok()),
+                        })
+                    })?
+                    .collect()
+            })
+            .await
+    }
+
     /// An instance as it is written, and the last run of its steps, as
     /// of one moment: one answer of the database, which takes what is
     /// asked of it in order. Nothing, where there is no such instance.

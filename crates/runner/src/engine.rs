@@ -32,7 +32,7 @@ use tokio::task::AbortHandle;
 use crate::action::{ActionCx, ActionError, ActionResult, CxInner, Registry, RemoteCall, check_args};
 use crate::delivery::Deliveries;
 use crate::trigger;
-use crate::update::Asker;
+use crate::update::{Again, Asker};
 
 pub(crate) use crate::profile::initial_state;
 pub use runs::applying::{Applied, Apply};
@@ -81,7 +81,8 @@ pub(crate) struct Inner {
     pub(crate) live: Mutex<HashMap<String, Arc<Live>>>,
     /// The project of instances no longer in hand ([`crate::whose`]).
     pub(crate) whose: Mutex<HashMap<String, Option<String>>>,
-    /// The instances whose applier was found no longer to open their project, each said once (`instance.unopened`).
+    /// The instances whose applier was found no longer to open their project, each said once (`instance.unopened`) until
+    /// they open it again.
     pub(crate) unopened: Mutex<std::collections::HashSet<String>>,
     /// Whether a step that is passed over is kept as an event ([`crate::owed`]).
     pub owed: Arc<crate::owed::Owed>,
@@ -219,14 +220,6 @@ impl Live {
         self.work.lock().expect("live lock").clone()
     }
 
-    /// The text in force and the authority it was applied with, read
-    /// together: what starts work takes both from here, so that no text is
-    /// ever run with the authority of whoever applied another.
-    pub fn acting(&self) -> (Arc<Shape>, Principal) {
-        let meta = self.meta.lock().expect("live lock");
-        (self.shape.lock().expect("live lock").clone(), meta.principal.clone())
-    }
-
     /// Puts a definition in force together with the authority of whoever
     /// applied it; `state` when it is being applied, not gone back to.
     pub fn redefine(&self, shape: Arc<Shape>, definition: Definition, state: Option<Fields>) {
@@ -245,6 +238,9 @@ impl Live {
         meta.heard = definition.heard;
         // One written down before its authority was kept with it has the
         // instance's, which nothing but this ever changed.
+        if let Some(labels) = definition.labels {
+            meta.labels = labels;
+        }
         if let Some(principal) = definition.principal {
             meta.principal = principal;
         }
@@ -616,8 +612,13 @@ impl Engine {
 
     /// [`Engine::apply`]; `again` for an instance applied again as it
     /// is, which says when what is asked was read from it.
-    pub(crate) fn apply_read(&self, request: Apply, again: Option<u64>) -> BoxFut<'_, Result<Applied>> {
+    pub(crate) fn apply_read(
+        &self,
+        request: Apply,
+        again: Option<(u64, Again)>,
+    ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
+            self.may_apply_in(&request)?;
             self.not_while_held(&request.behaviour)?;
             // By the conductor that runs what is applied for the project.
             let conductor = self.of(request.project.as_deref()).await?;
@@ -637,6 +638,7 @@ impl Engine {
     pub fn apply_within(&self, request: Apply, instance: &str) -> BoxFut<'_, Result<Applied>> {
         let instance = instance.to_string();
         Box::pin(async move {
+            self.may_apply_in(&request)?;
             let conductor = self.of(request.project.as_deref()).await?;
             // What an instance may run is asked of the conductor that
             // keeps it, which is the one that runs its project.
@@ -661,12 +663,13 @@ impl Engine {
         request: Apply,
         caller: Option<(Source, Asker)>,
         within: Option<String>,
-        again: Option<u64>,
+        again: Option<(u64, Again)>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
             // What is applied runs with what its applier holds at rest, however they asked (`Principal::for_later`),
             // who may apply it by its name or apply any, and holds what it `requires` (`asked::required`, read first).
             let mut request = request;
+            self.may_apply_in(&request)?;
             request.principal = request.principal.for_later();
             request.principal.require_apply(&request.behaviour)?;
             let (caller, asker) = match caller {
@@ -677,8 +680,9 @@ impl Engine {
             let person = caller.is_none() && within.is_none();
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
-            let at = again.unwrap_or_else(crate::update::mark);
+            let at = again.map_or_else(crate::update::mark, |(at, _)| at);
             let read = self.read(&request, caller.clone(), within.as_deref()).await?;
+            self.may_apply_params(&request.principal, &read.params)?;
             crate::asked::required(&read.shape, &request.principal)?;
             let project = request.project.as_deref();
             let key = request.key.clone().unwrap_or_else(|| crate::asked::keyed(&read.shape, &read.source));
@@ -690,6 +694,9 @@ impl Engine {
             let making = self.inner.making.lock().await;
             let existing =
                 self.inner.store.live_process_by_key(request.parent.as_deref(), &key, project).await?;
+            if let Some(one) = &existing {
+                self.may_act_on(one, &request.principal)?;
+            }
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
             let there = existing.as_ref().map(|existing| existing.behaviour.as_str());
@@ -709,7 +716,7 @@ impl Engine {
                     )));
                 }
                 self.held_naming(&request, within.as_deref(), &existing, caller.as_ref()).await?;
-                let read = (at, again.is_some(), read);
+                let read = (at, again.map(|(_, origin)| origin), read);
                 return self.apply_over(existing, request, read, (caller, asker), within).await;
             }
             let crate::reach::Read { source, shape, params } = read;
@@ -899,7 +906,7 @@ impl Engine {
     }
 
     pub async fn recent_runs(&self, limit: usize, project: Option<String>) -> Result<Vec<RunInfo>> {
-        crate::routed::recent_runs(self, limit, project).await
+        crate::routed::recent_runs(self, limit, project, None).await
     }
 
     /// Lines from a step's log after line `after`.

@@ -408,7 +408,7 @@ impl Member {
         // Which key of the hub's own whoever asked came with means nothing
         // among this device's keys, and a key here is withdrawn by its id
         // alone: what the hub sends is done as nobody's key.
-        Principal { scopes, key: None, ..sent }
+        Principal { kind: kernel::PrincipalKind::Hub, id: sent.actor(), scopes, key: None, ..sent }
     }
 
     async fn perform(self, command: RunCommand, cancel: Cancel) -> runner::ActionResult {

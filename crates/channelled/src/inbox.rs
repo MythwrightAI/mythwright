@@ -48,10 +48,20 @@ struct Of {
     project: Option<String>,
 }
 
+/// That `project`, said in a query or a body, is there for `who`: asked
+/// before it is looked up, whose words say the new id of one renamed.
+async fn opened(app: &App, who: &Principal, project: &str) -> ApiResult<()> {
+    if !who.opens(project) {
+        return Err(Error::not_found(format!("there is no project `{project}`")).into());
+    }
+    app.studio.projects.get(project).await?;
+    Ok(())
+}
+
 /// Every kind of notice, with what stands for whoever asks, of a project where one is said.
 async fn kinds(State(app): State<App>, Auth(who): Auth, Query(of): Query<Of>) -> ApiResult<Json<Value>> {
     if let Some(project) = &of.project {
-        app.studio.projects.get(project).await?;
+        opened(&app, &who, project).await?;
     }
     Ok(Json(json!({ "kinds": app.studio.channels.notice_kinds(&who, of.project.as_deref()).await? })))
 }
@@ -98,7 +108,7 @@ async fn choose(
     Json(choice): Json<Choice>,
 ) -> ApiResult<Json<Value>> {
     if let Some(project) = &choice.project {
-        app.studio.projects.get(project).await?;
+        opened(&app, &who, project).await?;
     }
     let channels = &app.studio.channels;
     let told =

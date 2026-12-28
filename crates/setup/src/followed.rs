@@ -48,8 +48,9 @@ pub async fn take_up(engine: &Engine, agents: &Agents, journal: &Journal, studio
     // copy raw cells into a slot or replay stale child settings afterwards.
     let mut refreshed = false;
     for arrangement in instances.iter().filter(|one| is(one, behaviours::arrangement::NAME)) {
-        if needs_refresh(studio, &instances, arrangement).await {
-            let again = engine.apply_again(&arrangement.id, arrangement.principal.clone(), true, false).await;
+        let holder = engine.holder_now(arrangement);
+        if needs_refresh(studio, &instances, arrangement, &holder).await {
+            let again = engine.apply_again(&arrangement.id, holder, true, false).await;
             let _ = outcome(engine, again).await;
             refreshed = true;
         }
@@ -69,6 +70,7 @@ async fn needs_refresh(
     studio: &studio::Studio,
     instances: &[ProcessInfo],
     arrangement: &ProcessInfo,
+    holder: &kernel::Principal,
 ) -> bool {
     let Some(project) = arrangement.project.as_deref() else { return false };
     // Older working stages never look for cards whose worker went away.
@@ -85,7 +87,7 @@ async fn needs_refresh(
         .filter(|one| one.parent.as_ref() == Some(&arrangement.id) && is(one, behaviours::role::NAME))
     {
         let Some(id) = role.key.strip_prefix("role-") else { continue };
-        let Ok(row) = studio.records.get(id, &arrangement.principal).await else { continue };
+        let Ok(row) = studio.records.get(id, holder).await else { continue };
         if row.project != project || row.collection != "agents" {
             continue;
         }
@@ -160,7 +162,8 @@ async fn reconcile(
             continue;
         }
         let spec = spec_of(&name, &instance.params);
-        let Ok(Some(would)) = agents.would_be(spec, &instance.principal).await else {
+        let holder = engine.holder_now(&instance);
+        let Ok(Some(would)) = agents.would_be(spec, &holder).await else {
             taken = false;
             continue;
         };
@@ -168,7 +171,7 @@ async fn reconcile(
         if differs.is_empty() {
             continue;
         }
-        let again = engine.apply_again(&instance.id, instance.principal.clone(), true, false).await;
+        let again = engine.apply_again(&instance.id, holder, true, false).await;
         applied.push((name, instance, slot, differs, again));
     }
     for (name, instance, slot, differs, again) in applied {

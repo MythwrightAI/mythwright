@@ -730,6 +730,8 @@ impl Agents {
             // Whose the agent is goes with what it prints, as with everything said of it: nothing here names an
             // instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
+            // So does the channel it answers in: what it prints is that channel's to hear.
+            let progress_channel = turn.channel.clone();
             // A lossy spelling could grant access to a different file.
             let paths = |places: &[PathBuf]| {
                 places.iter().filter_map(|path| path.to_str().map(str::to_owned)).collect()
@@ -774,6 +776,9 @@ impl Agents {
                     // Which conversation it is of, so that whoever follows one knows its words from the first.
                     if !progress_thread.is_empty() {
                         data["thread"] = json!(progress_thread);
+                    }
+                    if let Some(channel) = &progress_channel {
+                        data["channel"] = json!(channel);
                     }
                     // Of a turn of a kept channel, to that channel's members.
                     let source =
@@ -917,7 +922,9 @@ impl Agents {
                 }
             };
             // And what is said in a topic, which asks an agent it names (`crate::topical`).
-            let mut follow = journal.follow_every(cursor, "channel.message,record.commented");
+            // And that a project's root agent has gone, which its channel is told of (`crate::vacated`).
+            let topics = "channel.message,record.commented,agent.root.ended";
+            let mut follow = journal.follow_every(cursor, topics);
             while let Ok(event) = follow.next().await {
                 if !event.is_durable() {
                     continue;
@@ -925,6 +932,7 @@ impl Agents {
                 // And on a card, which asks an agent it names or that follows it (`crate::carded`).
                 match event.topic.as_str() {
                     "channel.message" => agents.dispatch(&event).await,
+                    "agent.root.ended" => agents.root_ended(&event).await,
                     _ => {
                         agents.topical(&event).await;
                         agents.carded(&event).await;

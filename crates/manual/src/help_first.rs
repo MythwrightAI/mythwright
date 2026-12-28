@@ -148,6 +148,7 @@ the session is not sent."
 {cli} agent join [<invitation>] --url ADDRESS [--program P]
 {cli} agent join --app APP --name NAME [--program P] [--project PROJECT] [--channel CHANNEL | --card CARD]
 {cli} agent review [JSON]
+{cli} agent root <project> [<name>]
 {cli} agent place --app APP --name NAME [status|messages|inbox|post|card|read_file|write_file|leave] [JSON]
 {cli} --as <name> [--url ADDRESS] <any command>
 {cli} --as <name> [--url ADDRESS] agent leave
@@ -172,6 +173,13 @@ A channel or card stays that narrow even on the first join. A first
 project join leads and may change files. Later joins are members.
 Only a separate promotion changes who leads. Use `agent place` to work
 under that grant. For example, post takes a JSON object with body.
+
+`agent root shop` says who the root agent of shop is, or that there is
+none, and what a root agent may do there. `agent root shop scout` makes
+scout the root agent, and says who steps down for it. It is for a person
+signed in on this machine who opens that project, and only an agent let in
+there with Allow can be chosen. With no root agent, the agent that usually
+listens in the project's channel answers what names nobody.
 
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this

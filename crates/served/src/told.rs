@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use behaviour::EventSpec;
 use journal::Journal;
-use kernel::{BoxFut, Event, Principal, PrincipalKind, Source};
+use kernel::{BoxFut, Event, Principal, PrincipalKind};
 use runner::Engine;
 use serde_json::Value;
 use studio::{Store, Studio};
@@ -44,18 +44,11 @@ impl Told {
                 scopes: held.to_vec(),
                 key: None,
                 held_back: Vec::new(),
-                // This event carries no project. The follow checks its thing's project in
-                // reads_thing, and notices check the original event in sees.
+                // Asked of its scopes alone (`may_hear`). What an event is of is asked of the event itself (`sees`),
+                // and of the thing somebody follows in `reads_thing`.
                 opens: kernel::Opens::nothing(),
             };
-            let event = Event {
-                seq: 0,
-                ts: 0,
-                topic: topic.into(),
-                source: Source::default().taking(takes),
-                data: Value::Null,
-            };
-            journal.may_tell_as(actor, held, &event) && engine.may_hear(&who, topic)
+            journal.may_take(actor, held, takes) && engine.may_hear(&who, topic)
         })
     }
 
@@ -203,8 +196,16 @@ impl talk::noticing::Factory for Told {
             let text =
                 |field: &str| event.data.get(field).and_then(Value::as_str).unwrap_or_default().to_string();
             let (project, name) = (text("project"), text("environment"));
-            // Of a project the actor does not open, nothing is told them (decision 0012, D11).
-            if !project.is_empty() && !self.studio.identity.opens_of_actor(actor).project_opened(&project) {
+            // Of a project or a channel the actor does not open, nothing is told them (decision 0012, D11). What a
+            // process said of neither is its project's, which is waited for where the process is no longer in hand.
+            let opened = match journal::by_process(event) {
+                Some(_) => {
+                    let opens = self.studio.identity.opens_of_actor(actor);
+                    self.engine.whose(event).await.is_none_or(|project| opens.project_opened(&project))
+                }
+                None => self.journal.opened_by(actor, event),
+            };
+            if !opened {
                 return false;
             }
             if !event.topic.starts_with("project.environment.") || project.is_empty() || name.is_empty() {

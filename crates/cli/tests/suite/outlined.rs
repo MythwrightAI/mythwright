@@ -41,6 +41,11 @@ async fn a_projects_things_are_put_in_folders_by_their_names_from_a_terminal_and
     let removed = rig.run(&["project", "outline", "shop", "--remove", "Insights"]).await.ok();
     assert!(removed.contains("\n  Settings/  (f2)\n    repo"), "{removed}");
 
+    // The first of what is put may be said with `=`: it is put with the rest, and not left out.
+    let both =
+        rig.run(&["project", "outline", "shop", "--put=repo", "blueprints", "--in", "Settings"]).await.ok();
+    assert!(both.contains("put repo, blueprints in `Settings`"), "{both}");
+
     // What the project does not have is not put anywhere, and nothing is written.
     let refused = rig.run(&["project", "outline", "shop", "--put", "board"]).await;
     assert_ne!(refused.code, 0);

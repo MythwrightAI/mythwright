@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] [--model ID] --url ADDRESS | leave | connect     one this factory does not start
+{cli} agent root <project> [<name>]     who leads a project from outside this factory, or that agent made to (`{cli} help invite`)
 
 An agent lives in a slot: a name, a project to work in, channels to listen in,
 and an adapter that runs it. `{cli} agent adapters` lists what this device can
@@ -692,6 +693,15 @@ is done as you. Applying a team also takes `agents:write`.
                      no team yet; `--brief` is its first page, `Brief`
   project interview  its interview started: `std/guided` unless `--blueprint`
                      names another, its steps worked by `--agent`
+                     Only the shipped `std/guided` and `std/guided-step` pair
+                     borrows rights. For another blueprint or a replacement,
+                     you need `run:<name>` for each blueprint or `blueprints:run`,
+                     plus what its steps use. The bot follows the same rule.
+                     A table other than `steps` takes both `records:write` and
+                     `projects:write`. Defaults alone take `records:write`.
+                     An existing `steps` needs `projects:write` unless a
+                     shipped `std/guided` process declared it.
+                     Another channel takes `channels:write`.
   project team       `propose <file>` writes the team a file of the project
                      says as a draft, which changes nothing; `apply` applies
                      it, giving the project a fleet where it has none

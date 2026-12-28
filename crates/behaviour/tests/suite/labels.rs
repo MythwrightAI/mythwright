@@ -71,3 +71,13 @@ fn labels_given_from_outside_are_held_to_what_a_name_and_a_value_are_held_to() {
     assert!(given(json!({ "Which": "a" })).unwrap_err().contains("cannot be a label's name"));
     assert!(given(json!({ "variant": ["a"] })).unwrap_err().contains("must be text or a number"));
 }
+
+#[test]
+fn private_labels_stay_out_of_measurements() {
+    let labels = behaviour::Labels::from([
+        ("_shipped_only".into(), "loan".into()),
+        ("_internal".into(), "secret".into()),
+        ("group".into(), "public".into()),
+    ]);
+    assert_eq!(behaviour::labels::beside(&[], &labels), vec![("group", "public")]);
+}

@@ -203,3 +203,18 @@ async fn keymap_uses_the_given_context() {
     let bound = rig.run(&["keymap", "set", "ctrl+b", "format.bold", "--context", "editor"]).await.ok();
     assert!(bound.contains("runs format.bold in editor"), "{bound}");
 }
+
+#[tokio::test]
+async fn device_hub_asks_for_the_version_of_its_link_with_either_spelling() {
+    let rig = Rig::signed_in().await;
+    // The daemon answers for the version it was asked for: this one has no hub to go back to version 1 with, and
+    // version 2 is not gone to by asking.
+    for (version, answer) in
+        [("1", "this device has not joined a hub"), ("2", "let back to version 1 of the link only")]
+    {
+        let spaced = rig.run(&["device", "hub", "--link", version]).await;
+        let equals = rig.run(&["device", "hub", &format!("--link={version}")]).await;
+        assert!(spaced.code != 0 && spaced.err.contains(answer), "{}", spaced.err);
+        assert_eq!((spaced.code, &spaced.err), (equals.code, &equals.err));
+    }
+}

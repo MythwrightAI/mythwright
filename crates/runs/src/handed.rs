@@ -25,7 +25,8 @@ use crate::{RunInfo, StepInfo, StepStatus};
 pub const KEPT_FROM: &str = "kept_from";
 
 /// What `run` keeps as the event that set it off, as far as who may be
-/// told of it goes: its topic and where it came from. Nothing for a run
+/// told of it goes: its topic, where it came from and what it is of,
+/// which its data says (`journal::Journal::whose`). Nothing for a run
 /// no event set off: the run of an instance's steps, and one a handler
 /// began for what it read itself on a timer, which was said to nobody
 /// and has no place in any journal. And no answer where what it keeps
@@ -39,7 +40,8 @@ fn set_off_by(run: &RunInfo) -> Result<Option<Event>, ()> {
         None | Some(Value::Null) => Source::default(),
         Some(said) => serde_json::from_value(said.clone()).map_err(|_| ())?,
     };
-    Ok(Some(Event { seq, ts: 0, topic, source, data: Value::Null }))
+    let data = run.event.get("data").cloned().unwrap_or_default();
+    Ok(Some(Event { seq, ts: 0, topic, source, data }))
 }
 
 /// Whether `run` is handed whole to somebody, as `may_hear` says of the

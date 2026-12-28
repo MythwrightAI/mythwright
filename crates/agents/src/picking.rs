@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use kernel::{Result, Source};
+use kernel::{Principal, Result, Source};
 use rusqlite::params;
 use serde_json::json;
 
@@ -246,17 +246,19 @@ impl Agents {
     }
 
     /// Stops a slot at once, what waited for it going as its slot says
-    /// (`crate::stopping`).
+    /// (`crate::stopping`). The factory's own doing, asked of nobody.
     pub async fn deactivate(&self, name: &str) -> Result<()> {
-        self.stop_as(name, None).await.map(|_| ())
+        self.stopped(name, None, None).await.map(|_| ())
     }
 
     /// Has a slot leave when it has nothing in hand: it is given no more
     /// work from now, and is stopped when what it has is finished. One
-    /// with nothing in hand is stopped at once. Whether it is gone.
-    pub async fn leave(&self, name: &str) -> Result<bool> {
+    /// with nothing in hand is stopped at once. Whether it is gone. One from
+    /// outside is told so only by whoever opens its project.
+    pub async fn leave(&self, name: &str, by: &Principal) -> Result<bool> {
         let _held = self.inner.choosing.lock().await;
         let slot = self.slot(name).await?;
+        crate::external::may_change(&slot, by)?;
         if !slot.active {
             return Ok(true);
         }

@@ -640,7 +640,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
         let applied = client.post(&format!("/api/processes/{}/apply", encode(process)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
-    let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
+    let target = args.need(1, "the name of a blueprint, or `--process <id>`")?;
     let mut params = serde_json::Map::new();
     for pair in args.values("param") {
         let (key, value) =

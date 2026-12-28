@@ -450,6 +450,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 None => format!("{name} works in no project from its next piece of work"),
             });
         }
+        Some("root") => return crate::pairing::root(client, args).await,
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
@@ -621,9 +622,15 @@ pub async fn emit(client: &Client, args: &Args) -> Result<(), String> {
     }
     let asked = if asked.is_empty() { String::new() } else { format!("?{}", asked.join("&")) };
     let said = client.post(&format!("/api/emit/{}{asked}", encode(topic)), Value::Object(data)).await?;
-    show(client, &said, || match said["operation"].as_str() {
-        Some(operation) => format!("said {} ({}), operation {operation}", text(&said, "topic"), said["seq"]),
-        None => format!("said {} ({})", text(&said, "topic"), said["seq"]),
+    show(client, &said, || {
+        let mut line = format!("said {} ({})", text(&said, "topic"), said["seq"]);
+        if let Some(operation) = said["operation"].as_str() {
+            line += &format!(", operation {operation}");
+        }
+        if let Some(unplaced) = said["unplaced"].as_str() {
+            line += &format!("\n{unplaced}.");
+        }
+        line
     });
     Ok(())
 }

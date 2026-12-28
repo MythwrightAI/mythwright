@@ -532,16 +532,52 @@ registered by `setup::started` and done by the runner as whoever asks.
 
 | Action | What it does | Done by |
 |---|---|---|
-| `project.brief` | A project with its board, library and channel, no fleet; the brief its page | `project.begin`, `channel.ensure`, `page.make` |
+| `project.brief` | A project with its board, library and channel, no fleet; the brief its page. One of the name that whoever asks opens is given what it had not | `project.begin`, `channel.ensure`, `page.make` |
 | `interview.start` | Its interview begun once (`std/guided` unless named), keyed `interview` | `Engine::apply` |
 | `team.propose` | The team file written as a draft (`<product>/drafts/teams/`), changing nothing | the project's files |
 | `team.apply` | Its fleet given where it has none, then the draft applied as its team file | `std/project`'s `fleet`, `Settings::apply` |
 | `workspace.set_up` | Environments, a pipelines file and pages, from a list or a TOML file | `environment.ensure`, `Settings::apply`, `page.make` |
 | `build.start` | The first column's cards that wait on nothing still open moved to `ready`; of one `release` where it says | `board.list`, `board.move` |
 
+**A brief goes on only in a project whoever asks opens**
+(`setup::begun::goes_on`), and so does `project.begin`. A project of the
+name that they do not open is refused as every taken name is, in the same
+words with `anew` and without. It is asked before anything is made or
+applied, and nothing is written there.
+
+One other project is gone on in: the one this asking made before it was
+stopped. Its row says so (`made_by` is this very caller, key and all, and
+`made_through` this door or blueprint), and its maker opens it now. The
+rest of the step is then held to that project too (`usual::maker`), as it
+is where the step has just made one.
+
 Applying a team also takes `agents:write` from whoever asked, before the
-step borrows anything or gives the project a fleet. An interview may
-name a blueprint, so it too never borrows permission to write agents.
+step borrows anything or gives the project a fleet.
+
+The interview borrows rights only when both `std/guided` and
+`std/guided-step` resolve to the versions that ship. Another blueprint
+or a replacement runs with the caller's rights alone. Each blueprint
+they start needs its own `run:<name>` or the caller's `blueprints:run`.
+
+Without `projects:write`, the interview can create `steps` or reuse one
+declared by a shipped `std/guided` process in this project. Older versions
+and columns added by hand are fine. If the declaring process cannot be
+verified, ask someone with `projects:write` to start the interview.
+
+For a `params.table` other than `steps`, the caller needs both
+`records:write` and `projects:write` because the interview declares that table.
+Any `params.defaults`, even an empty list, takes `records:write`.
+A different channel takes `channels:write` and an agent turn takes `agents:write`.
+
+A brief or a team can borrow rights only for shipped setup blueprints.
+Before making anything, the factory checks `std/project` and each selected
+row. A replacement or custom row runs as the caller and requires
+`run:<name>` or `blueprints:run` plus the rights its steps use.
+
+A fleet started with borrowed rights cannot call a custom stage. Someone
+with `blueprints:run` and the fleet's required rights can take it over
+with `mw apply --process <id> --force`. The fleet and the children it
+applies then run with that person's rights, including after a restart.
 
 **Every door is one path.** A blueprint's step calls the action; the API's
 `POST /api/begin/<step>`, the command line's `project brief|interview|team|

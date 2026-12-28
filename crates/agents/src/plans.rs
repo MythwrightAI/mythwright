@@ -288,14 +288,19 @@ impl Agents {
         Ok(display(plan, self.inner.journal.now_ms(), true, after))
     }
 
+    /// What the agent `name` is at work on now, for the agent itself or whoever may read agents. The right is asked
+    /// first, and one of a project `who` does not open is answered as a name that is nobody's, by the same line, so
+    /// that nobody learns by asking that it is there.
     pub async fn working(&self, name: &str, who: &Principal) -> Result<Value> {
-        let slot = self.slot(name).await?;
-        if who.actor() != slot.principal().actor() {
+        let itself = who.actor() == format!("agent:{name}");
+        if !itself {
             who.require("agents:read")?;
-            if !slot.shown_to(who) {
-                return Err(Error::not_found("There is no such agent."));
-            }
         }
+        let slot = self
+            .find(name)
+            .await?
+            .filter(|slot| itself || slot.shown_to(who))
+            .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
         let after = self.working_after().await?;
         let mut plans = Vec::new();
         for t in self.planning(&slot).await {

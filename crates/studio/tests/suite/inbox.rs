@@ -125,7 +125,7 @@ async fn every_closing_is_effective_as_soon_as_its_event_is_heard() {
 async fn only_the_owner_of_a_previously_readable_line_is_told_it_closed() {
     let (rig, nell, id) = followed().await;
     let channels = &rig.studio.channels;
-    let private = channels.create_kept("Quiet", None, "", &ada()).await.unwrap();
+    let private = channels.create_kept("Quiet", Some("shop"), "", &ada()).await.unwrap();
     let message = channels.post(&private.id, &ada(), "secret", None).await.unwrap();
     // Keep a mention even when the normal delivery check would skip it.
     let mention = talk::inbox::Tell::named(&nell.actor(), &message.id, &private.id, &ada().actor());
@@ -151,6 +151,46 @@ async fn the_keepers_older_list_cannot_reopen_a_table() {
     assert!(rig.studio.channels.changes_of(&nell, &id).await.is_err());
     old.publish();
     assert!(rig.studio.channels.changes_of(&nell, &id).await.is_err());
+}
+
+/// Two declare one table, and both find none. The first is still asking the
+/// store that is to keep it when the second makes the table, so it passes
+/// every check but the one made as it is written: refused there, it leaves
+/// what the inbox goes by alone.
+#[tokio::test]
+async fn a_declaration_refused_as_it_is_written_leaves_who_may_read_the_table_as_it_was() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    for closed in [false, true] {
+        let (rig, nell, _) = followed().await;
+        let (tables, by) = (&rig.studio.collections, ada());
+        let store = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = format!("http://{}", store.local_addr().unwrap());
+        let spec = |kept: &str, closed: bool| {
+            Spec::read(&json!({"title":{"type":"text"}}), &json!(null), Some(kept))
+                .unwrap()
+                .read_by(closed.then_some("private:stock"))
+                .unwrap()
+                .anew(true)
+        };
+        let slower = spec("service", !closed).kept_at(Some(&at));
+        let slower = tables.ensure("shop", "notes", slower, Some("one"), &by);
+        let quicker = async {
+            let (mut asked, _) = store.accept().await.unwrap();
+            assert!(asked.read(&mut [0; 4096]).await.unwrap() > 0);
+            tables.ensure("shop", "notes", spec("local", closed), Some("two"), &by).await.unwrap();
+            let answer = "HTTP/1.1 200 OK\r\nContent-Length: 14\r\nConnection: close\r\n\r\n{\"records\":[]}";
+            asked.write_all(answer.as_bytes()).await.unwrap();
+        };
+        let (refused, ()) = tokio::join!(slower, quicker);
+        let refused = refused.unwrap_err();
+        assert!(refused.message.contains("was declared by someone else"), "{refused}");
+        let kept = tables.get("shop", "notes").await.unwrap();
+        assert_eq!((kept.owner.as_deref(), kept.reads.is_some()), (Some("two"), closed));
+        let inbox = &rig.studio.channels.inbox;
+        let line = talk::inbox::Tell::commented(&nell.actor(), "shop-notes-1", 1, &ada().actor());
+        let line = inbox.tell(line).await.unwrap().unwrap();
+        assert_eq!(inbox.one(&nell, &line.id).await.is_ok(), !closed);
+    }
 }
 
 /// The three kinds whose delivery requires read access. Use the same
@@ -318,6 +358,44 @@ async fn leaving_a_project_hides_its_lines_until_return() {
     back(&rig, &nell).await;
     assert_eq!(inbox.list(&nell, true).await.unwrap(), before);
     assert_eq!(channels.changes_of(&nell, &table).await.unwrap(), changes);
+}
+
+/// A line told on purpose, about an ask of `project` where one is said.
+fn asked(nell: &Principal, about: &str, project: Option<&str>) -> talk::inbox::Tell {
+    talk::inbox::Tell {
+        kind: talk::inbox::Kind::Told,
+        why: format!("asked {about}"),
+        says: Some(format!("{about} waits for your go-ahead")),
+        said_by: Some(about.into()),
+        project: project.map(str::to_string),
+        ..talk::inbox::Tell::named(&nell.actor(), about, about, &ada().actor())
+    }
+}
+
+#[tokio::test]
+async fn leaving_a_project_hides_the_lines_about_its_asks_and_no_other_line_that_is_told() {
+    let (rig, nell, _) = followed().await;
+    let inbox = &rig.studio.channels.inbox;
+    inbox.read_in(&nell, None).await.unwrap();
+    let of_shop = inbox.tell(asked(&nell, "run_1", Some("shop"))).await.unwrap().unwrap();
+    // A run of the factory's own, and what a blueprint or a conductor tells whom it names, say no project.
+    let of_none = inbox.tell(asked(&nell, "run_2", None)).await.unwrap().unwrap();
+    assert_eq!((of_shop.project.as_deref(), of_none.project.as_deref()), (Some("shop"), None));
+    let before = inbox.list(&nell, true).await.unwrap();
+    assert_eq!(inbox.unread(&nell).await.unwrap(), 2);
+
+    leave(&rig, &nell).await;
+    hidden(&rig, &nell, std::slice::from_ref(&of_shop.id)).await;
+    let left: Vec<String> = inbox.list(&nell, true).await.unwrap().into_iter().map(|line| line.id).collect();
+    assert_eq!((left, inbox.unread(&nell).await.unwrap()), (vec![of_none.id.clone()], 1));
+    // Said while she is away, one is not told, and raises nothing of what is hidden; one of no project is.
+    assert!(inbox.tell(asked(&nell, "run_3", Some("shop"))).await.unwrap().is_none());
+    let again = talk::inbox::Tell { said_by: Some("again".into()), ..asked(&nell, "run_1", Some("shop")) };
+    assert!(inbox.tell(again).await.unwrap().is_none());
+
+    back(&rig, &nell).await;
+    assert_eq!(inbox.list(&nell, true).await.unwrap(), before, "as they were, and nothing said meanwhile");
+    assert_eq!(inbox.unread(&nell).await.unwrap(), 2);
 }
 
 #[tokio::test]

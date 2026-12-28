@@ -530,7 +530,10 @@ async fn stopping_an_external_agent_or_taking_it_away_withdraws_its_credential_a
     assert_ne!(second.token, token);
     // One stopped while its invitation waits is not let in by it.
     let waiting = rig.agents.invite(named("walls"), &ada()).await.unwrap().invitation;
-    assert!(rig.agents.leave("walls").await.unwrap(), "with nothing in hand, ever, it is stopped at once");
+    assert!(
+        rig.agents.leave("walls", &ada()).await.unwrap(),
+        "with nothing in hand, ever, it is stopped at once"
+    );
     assert!(rig.agents.join(&waiting).await.is_err());
     assert!(rig.studio.identity.authenticate(&second.token).await.is_err());
 
@@ -602,12 +605,13 @@ async fn an_external_agent_gives_its_own_credential_up_and_nobody_else_does_that
 async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_and_a_started_one_as_it_was() {
     let mut rig = Rig::holding(crate::kept::walls()).await;
     joined(&rig).await;
+    crate::kept::in_a_workspace(&rig).await;
     let mira = crate::kept::person("mira");
     let kept = rig.studio.channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     let other = rig.studio.channels.create_kept("Hiring", None, "", &mira).await.unwrap();
     let channels = rig.studio.channels.clone();
-    let walls = rig.agents.slot("walls").await.unwrap().principal();
-    let helper = rig.agents.slot("helper").await.unwrap().principal();
+    let walls = crate::kept::acting(&rig, "walls").await;
+    let helper = crate::kept::acting(&rig, "helper").await;
 
     // Brought in by either way an agent is, with no wall and no home
     // asked of it: nothing is started that either could hold.
@@ -643,7 +647,7 @@ async fn an_external_agent_is_in_a_channel_kept_to_its_members_as_a_person_is_an
     let again = SlotSpec { name: "walls".into(), adapter: Some("fake".into()), ..SlotSpec::default() };
     rig.agents.ensure(again, &ada()).await.unwrap();
     rig.agents.bring_in(&kept.id, "walls", &mira).await.unwrap();
-    let started = rig.agents.slot("walls").await.unwrap().principal();
+    let started = crate::kept::acting(&rig, "walls").await;
     assert!(channels.may_read(&kept.id, &started).await.is_err());
 }
 
@@ -764,7 +768,7 @@ async fn stopping_a_place_ends_it_even_after_an_invitation() {
             rig.journal.kv_get(studio::membered::HELD, "fern").await.unwrap(),
             Some(json!({"project_only":true}))
         );
-        rig.agents.stop_as("fern", None).await.unwrap();
+        rig.agents.stop_as("fern", None, &ada()).await.unwrap();
         assert!(rig.agents.paired("digest").await.is_err());
         assert_eq!(rig.agents.team("shop").await.unwrap()["revision"], 2);
         let token = invited_again(&rig).await;
@@ -866,17 +870,6 @@ async fn a_card_place_keeps_the_architect_listening() {
 }
 
 #[tokio::test]
-async fn a_vacant_root_place_waits_for_a_person() {
-    let rig = Rig::new().await;
-    let place = local(&rig, true).await;
-    rig.agents
-        .change_team(place, "digest".into(), &rig.agents.slot("fern").await.unwrap().principal(), "leave")
-        .await
-        .unwrap();
-    listener(&rig, false).await;
-}
-
-#[tokio::test]
 async fn a_channel_place_returns_only_with_the_channel() {
     let rig = Rig::new().await;
     local(&rig, true).await;
@@ -939,4 +932,6 @@ async fn a_removed_place_cannot_be_inherited() {
     assert_eq!(team["revision"], 2);
 }
 
+mod doors;
 mod places;
+mod roots;
