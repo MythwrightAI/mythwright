@@ -559,7 +559,8 @@ ceilings, one test binary per crate) are at the end.
   (`folders::restarting::register`). Offered as `api::snapshot`,
   `api::folder`. Something new done to a factory's files
   that needs no route goes here, and the API suite runs it through the
-  daemon.
+  daemon. Its own suite holds only what is seen of the files alone
+  (what `kv` keeps, as a project is given another id).
 - **`setup`**: what a project and an agent are set up with when somebody
   asks, by applying behaviours that ship as that person: a new project
   (`usual`, which applies `std/project`; saved setups, `setups`), an

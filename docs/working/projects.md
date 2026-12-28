@@ -264,9 +264,8 @@ environment holds.
   before the alias (`renamed::Stop`).
 - **What is carried.** Every column called `project` of every table but
   `events` (so a new table is carried without a word here: name the
-  column `project`); `projects.id`; the project's row in the Trash; `kv`
-  keys that are the id or begin with it and `/` or a line break (not the
-  note's own namespace); the channel named after it where it is the
+  column `project`); `projects.id`; the project's row in the Trash; what
+  `kv` keeps of it (next); the channel named after it where it is the
   project's and no channel has the new name (else it keeps its name, said
   as `channel_kept` and told there with why, card 1441); `emit:` scopes of keys, people, grants and slots whose
   topic has the id as a word, and the names of the keys the factory made
@@ -284,6 +283,17 @@ environment holds.
   secrets and telemetry key, sealed again under the names that say the
   new id (`Secrets::carry_project`), its measuring key for agents, and its
   settings files (`<brand>/<kind>/<id>.toml`).
+- **What `kv` keeps of it** (`folders::renamed::kept`). A key that is the
+  id, or begins with it and `/` or a line break, is carried whatever kind
+  it is. A new kind kept by a project uses one of the three and is carried
+  without a word there.
+  - A kind whose keys are the names of something else goes in `CALLED`:
+    an agent called as the project is keeps its own.
+  - A kind that says the project in its value, or in its key another way,
+    is named there: `SAYS`, and `keys`. Such are the blueprints a project
+    runs of its own (`behaviours.own`) and the versions it loaded or ran.
+  - The crate's own suite (`crates/folders/tests/suite/renamed.rs`) holds
+    each kind to it: add yours there.
 - **What is not, and why.** Events are kept as they were said. Cards and
   rows keep their ids, which begin with the old id, with their branches
   and worktrees: every reference to them (relations, histories, instance
