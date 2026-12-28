@@ -37,6 +37,7 @@ impl Connecting {
             choices: Vec::new(),
             optional: false,
             offers: None,
+            offers_in: Vec::new(),
         };
         Connecting(Meta {
             name: BLUEPRINT.into(),
