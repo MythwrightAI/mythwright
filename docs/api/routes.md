@@ -492,8 +492,8 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/agents/{name}/remove` | person, `agents:write`, `admin` | What removing an agent would take. Changes nothing. |
 | `POST /api/agents/{name}/remove` | person, `agents:write`, `admin` | Removes an agent for good. |
 | `POST /api/agents/{name}/try` | `agents:write` | Starts the agent's program and asks it which models it offers, nothing more. |
-| `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | The last fifty turns of an agent, or of one taken away, that the caller may see: each only where they open the project it was asked for. |
-| `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). |
+| `GET /api/agents/{name}/turns` | `agents:read`, `channels:read` | The last fifty turns of an agent, or of one taken away, that the caller may see: each only where they open the project it was asked for, or read the channel where it is of no project. |
+| `POST /api/turns/{id}/stop` | `agents:read`, and `agents:write` or having asked it | Calls off one turn, its agent and its queue kept: one in hand is stopped where it is and ends saying who called it off, one waiting is ended where it waits (card 715). One the caller may not see, as the list of turns says, is answered as an id nobody has. |
 | `GET /api/agents/requests/kept` | `agents:read` | How many days the factory keeps its Agent requests (`days`, and the `most` that may be said); the rows are the table `@/agent-requests` (card 1245). |
 | `PUT /api/agents/requests/kept` | `agents:write` | Says how many days the Agent requests are kept (`{ "days": N }`, 1 to 3,650), and sends those asked before then to the Trash at once. |
 | `GET /api/agents/presence/active-for` | `agents:read` | How long after its last request an external agent with no stream open reads as working (`active_for`, in milliseconds, with the `usual` and the `most`; card 1490, decision 0045). |

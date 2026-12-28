@@ -653,6 +653,32 @@ async fn the_turns_of_an_agent_taken_away_are_read_by_a_person_and_a_key_that_op
 }
 
 #[tokio::test]
+async fn what_an_agent_of_no_project_was_asked_in_a_workspaces_channel_is_not_there_to_read_or_to_stop_from_outside_it()
+ {
+    let (rig, grace, _) = apart("yard").await;
+    rig.send("/api/workspaces", json!({"name":"Lab"})).await;
+    rig.send("/api/channels", json!({"name":"lab-talk","workspace":"lab"})).await;
+    let (status, _) = rig.call(Method::GET, "/api/channels/lab-talk/messages", Some(&grace), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "Grace does not open the lab");
+    rig.send("/api/agents", json!({"name":"roamer","channel":"lab-talk"})).await;
+    rig.send("/api/channels/lab-talk/messages", json!({"body":"@roamer What comes next?"})).await;
+    let ended = rig.event("agent.turn.finished", |event| event.data["slot"] == "roamer").await;
+    let id = ended.data["turn"].as_str().unwrap();
+    assert_eq!(turns(&rig, &rig.token, "roamer").await.len(), 1);
+    assert_eq!(turns(&rig, &grace, "roamer").await, Vec::<Value>::new());
+    // Grace may stop agents, and is told of the turn what is said of an id nobody has.
+    let stop = async |token: &str, id: &str| {
+        let (status, said) =
+            rig.call(Method::POST, &format!("/api/turns/{id}/stop"), Some(token), Some(json!({}))).await;
+        (status, said.to_string().replace(id, "<id>"))
+    };
+    let nobodys = stop(&grace, "turn_none").await;
+    assert_eq!(nobodys.0, StatusCode::NOT_FOUND, "{}", nobodys.1);
+    assert_eq!(stop(&grace, id).await, nobodys);
+    assert_eq!(stop(&rig.token, id).await.0, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
 async fn whoever_opens_its_project_is_still_told_why_an_outside_agent_is_not_so_changed() {
     let (rig, grace, key) = apart("shop").await;
     let activates = json!({"name":"fern","project":"shop","params":{"activates":["std/working"]}});

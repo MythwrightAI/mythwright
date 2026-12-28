@@ -1,13 +1,15 @@
 //! Whose an agent's turns are to read (`agents::kept`, card 1839): each is shown to whoever opens the project it was
 //! asked for, whatever has become of its agent since: taken away, moved to another project, or of none and only asked
-//! there. To anybody else it is not there, and nothing tells that there was one.
+//! there. One of no project is shown to whoever reads the channel it was asked in. To anybody else a turn is not there,
+//! to read or to stop, and nothing tells that there was one.
 
 use std::collections::BTreeSet;
 
-use agents::{Invite, SlotSpec};
-use kernel::{Opens, Principal};
+use agents::{Invite, SlotSpec, TurnRequest};
+use kernel::{Error, ErrorKind, Opens, Principal};
 use serde_json::json;
 
+use crate::kept::said;
 use crate::placed::{asked, ended, project, roamer};
 use crate::{Rig, ada};
 
@@ -15,6 +17,49 @@ use crate::{Rig, ada};
 fn opening(projects: &[&str]) -> Principal {
     let projects: BTreeSet<String> = projects.iter().map(|project| project.to_string()).collect();
     Principal { opens: Opens::Only { projects, workspaces: BTreeSet::new() }, ..crate::kept::person("robin") }
+}
+
+/// The same, who opens the workspace `lab` and no project.
+fn in_the_lab() -> Principal {
+    let workspaces = BTreeSet::from(["lab".to_string()]);
+    Principal { opens: Opens::Only { projects: BTreeSet::new(), workspaces }, ..crate::kept::person("wren") }
+}
+
+/// The open channel `lounge` of the workspace `lab`, by its id, with `roamer`, an agent of no project, in it.
+async fn lounge(rig: &Rig) -> String {
+    rig.studio.workspaces.create("Lab", &ada()).await.unwrap();
+    let made = rig.studio.channels.create("lounge", None, "", &ada()).await.unwrap();
+    let lab = studio::Belongs::Workspace("lab");
+    rig.studio.workspaces.place_channel(&made.id, lab, &ada()).await.unwrap();
+    roamer(rig, "roamer", None, Some("lounge")).await;
+    made.id
+}
+
+/// Work asked of `roamer` in `channel`.
+fn asked_in(channel: &str, prompt: &str) -> TurnRequest {
+    TurnRequest { channel: Some(channel.into()), ..asked("roamer", None, prompt) }
+}
+
+/// What `slot` has in hand and what waits for it, as `by` is shown it: the same by the reading of one agent and by that
+/// of several.
+async fn hand(rig: &Rig, slot: &str, by: &Principal) -> (Option<String>, Vec<String>) {
+    let one = rig.agents.at_hand(slot, by).await.unwrap();
+    let agent = rig.agents.slot(slot).await.unwrap();
+    let each = rig.agents.at_hand_of_each(&[&agent], by).await.unwrap().remove(slot).unwrap();
+    assert_eq!(json!(one), json!(each));
+    let waiting = one.waiting.into_iter().map(|held| held.turn).collect();
+    (one.working.map(|held| held.turn), waiting)
+}
+
+/// How many lists of what it is at `slot` shows `by`.
+async fn lists(rig: &Rig, slot: &str, by: &Principal) -> usize {
+    rig.agents.working(slot, by).await.unwrap()["working"].as_array().unwrap().len()
+}
+
+/// What `by`, who may stop agents where `may` says so, is told on calling off the turn `id`, which is refused.
+async fn refused(rig: &Rig, id: &str, by: &Principal, may: bool) -> (ErrorKind, String) {
+    let error: Error = rig.agents.call_off(id, by, "Robin", may).await.unwrap_err();
+    said(&error, id)
 }
 
 /// An agent of `project` called `helper`.
@@ -52,11 +97,25 @@ async fn shown(rig: &Rig, slot: &str, by: &Principal) -> Vec<String> {
 /// A turn of `slot` that ended, in the factory's own file, saying `project`, or nothing of whose it is as one from
 /// before does.
 async fn planted(rig: &Rig, id: &'static str, slot: &'static str, project: Option<&'static str>) {
+    planted_in(rig, id, slot, project, None, None).await;
+}
+
+/// The same, asked in `channel`, and of the channel kept to its members `kept`.
+async fn planted_in(
+    rig: &Rig,
+    id: &'static str,
+    slot: &'static str,
+    project: Option<&'static str>,
+    channel: Option<&str>,
+    kept: Option<&str>,
+) {
+    let (channel, kept) = (channel.map(str::to_string), kept.map(str::to_string));
     let wrote = rig.journal.db().call(move |connection| {
         connection.execute(
-            "INSERT INTO turns (id, slot, kind, thread, prompt, options, status, created, finished, project)
-             VALUES (?1, ?2, 'task', 'seat:1', 'the quince', '[]', 'done', 1, 2, ?3)",
-            rusqlite::params![id, slot, project],
+            "INSERT INTO turns (id, slot, kind, thread, prompt, options, status, created, finished, project,
+                                channel, kept)
+             VALUES (?1, ?2, 'task', 'seat:1', 'the quince', '[]', 'done', 1, 2, ?3, ?4, ?5)",
+            rusqlite::params![id, slot, project, channel, kept],
         )
     });
     wrote.await.unwrap();
@@ -85,6 +144,8 @@ async fn the_turns_of_an_agent_taken_away_are_shown_to_whoever_opens_its_project
     for by in [opening(&["yard"]), opening(&["shop", "yard"]), ada()] {
         assert_eq!(shown(&rig, "helper", &by).await, Vec::<String>::new());
     }
+    // To who opens the shop alone the later one is not there, and what was the shop's is as it was before it was made.
+    assert_eq!(shown(&rig, "helper", &opening(&["shop"])).await, all);
 }
 
 #[tokio::test]
@@ -99,9 +160,10 @@ async fn an_agent_moved_to_another_project_shows_who_opens_that_one_only_what_it
     for by in [opening(&["shop", "yard"]), ada()] {
         assert_eq!(shown(&rig, "helper", &by).await, [since.clone(), before.clone()]);
     }
-    // To who opens the shop alone it is not listed, and has no turns, as before. Taken away, it is nobody's to hide:
-    // what it was asked in each project is that project's.
-    assert_eq!(shown(&rig, "helper", &opening(&["shop"])).await, Vec::<String>::new());
+    // To who opens the shop alone it is not listed, and is as a name nobody has: what it was asked in the shop is there
+    // still, nothing of the yard is, and once it is taken away the same is, which tells them nothing of it.
+    assert_eq!(shown(&rig, "helper", &opening(&["shop"])).await, std::slice::from_ref(&before));
+    assert_eq!(shown(&rig, "helper", &opening(&[])).await, Vec::<String>::new());
     rig.agents.remove("helper", &ada(), &rig.engine, false).await.unwrap();
     assert_eq!(shown(&rig, "helper", &opening(&["shop"])).await, [before]);
     assert_eq!(shown(&rig, "helper", &opening(&["yard"])).await, [since]);
@@ -172,27 +234,139 @@ async fn what_an_agent_is_at_in_a_project_and_what_waits_there_is_told_to_nobody
     let yards = rig.agents.enqueue(asked("roamer", Some("yard"), "Rake.")).await.unwrap();
     let list = json!({ "action": "set", "lines": ["Count the quince"] });
     rig.agents.say_working(&slot.principal(), list).await.unwrap();
-    let lists = async |by: &Principal| {
-        rig.agents.working("roamer", by).await.unwrap()["working"].as_array().unwrap().len()
-    };
-    // The turn at work and those that wait, by the reading of one agent and by that of several.
-    let hand = async |by: &Principal| {
-        let one = rig.agents.at_hand("roamer", by).await.unwrap();
-        let each = rig.agents.at_hand_of_each(&[&slot], by).await.unwrap().remove("roamer").unwrap();
-        assert_eq!(json!(one), json!(each));
-        let waiting: Vec<String> = one.waiting.into_iter().map(|held| held.turn).collect();
-        (one.working.map(|held| held.turn), waiting)
-    };
     let yard = opening(&["yard"]);
-    assert_eq!((hand(&yard).await, lists(&yard).await), ((None, vec![yards.clone()]), 0));
+    let told = async |by: &Principal| (hand(&rig, "roamer", by).await, lists(&rig, "roamer", by).await);
+    assert_eq!(told(&yard).await, ((None, vec![yards.clone()]), 0));
     for by in [opening(&["shop", "yard"]), ada()] {
-        let all = (Some(at.clone()), vec![shops.clone(), yards.clone()]);
-        assert_eq!((hand(&by).await, lists(&by).await), (all, 1));
+        assert_eq!(told(&by).await, ((Some(at.clone()), vec![shops.clone(), yards.clone()]), 1));
     }
     // The agent itself reads its own list, whatever it opens by now.
-    assert_eq!(lists(&slot.principal()).await, 1);
+    assert_eq!(lists(&rig, "roamer", &slot.principal()).await, 1);
     rig.fake.open("roamer");
     ended(&rig, &yards).await;
+}
+
+#[tokio::test]
+async fn a_turn_is_stopped_by_nobody_it_is_not_there_for_and_they_are_told_what_is_said_of_an_id_nobody_has()
+{
+    let rig = both().await;
+    roamer(&rig, "roamer", None, None).await;
+    let over = worked(&rig, "roamer", Some("shop"), "Sweep.").await;
+    let at = rig.agents.enqueue(asked("roamer", Some("shop"), "Count. [gate:held]")).await.unwrap();
+    rig.fake.saw(2).await;
+    let waits = rig.agents.enqueue(asked("roamer", Some("shop"), "And the medlar.")).await.unwrap();
+    // Whether or not they may stop agents, and whether it waits, is in hand or has ended.
+    let yard = opening(&["yard"]);
+    for may in [true, false] {
+        let nobodys = refused(&rig, "turn_none", &yard, may).await;
+        assert_eq!(nobodys, (ErrorKind::NotFound, "there is no turn `<it>`".to_string()));
+        for (id, status) in [(&over, "done"), (&at, "running"), (&waits, "queued")] {
+            assert_eq!(refused(&rig, id, &yard, may).await, nobodys, "{status}");
+            let turn = rig.agents.turn(id).await.unwrap();
+            assert_eq!((turn.status.as_str(), turn.error), (status, None));
+        }
+    }
+    // Whoever opens the shop is told of rights and of its having ended, as before, and stops them.
+    let shop = opening(&["shop"]);
+    assert_eq!(refused(&rig, &waits, &shop, false).await.0, ErrorKind::Denied);
+    assert_eq!(refused(&rig, &over, &shop, true).await.0, ErrorKind::Conflict);
+    for id in [&waits, &at] {
+        rig.agents.call_off(id, &shop, "Robin", true).await.unwrap();
+        assert_eq!(ended(&rig, id).await.error.as_deref(), Some("Robin called it off"));
+    }
+}
+
+#[tokio::test]
+async fn what_an_agent_of_no_project_was_asked_in_a_workspaces_channel_is_there_for_whoever_reads_the_channel()
+ {
+    let rig = both().await;
+    let lounge = lounge(&rig).await;
+    let first = rig.agents.enqueue(asked_in(&lounge, "count the quince")).await.unwrap();
+    ended(&rig, &first).await;
+    let elsewhere = worked(&rig, "roamer", Some("yard"), "rake the yard").await;
+    // As one from before turns said whose they are, of an agent of no project.
+    planted_in(&rig, "turn_from_before", "roamer", None, Some(&lounge), None).await;
+    let theirs = ["turn_from_before".to_string(), first.clone()];
+    assert_eq!(shown(&rig, "roamer", &opening(&["yard"])).await, std::slice::from_ref(&elsewhere));
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, theirs);
+    let all = [theirs[0].clone(), elsewhere.clone(), first.clone()];
+    assert_eq!(shown(&rig, "roamer", &ada()).await, all);
+
+    // At work there, and waiting.
+    let at = rig.agents.enqueue(asked_in(&lounge, "Count. [gate:held]")).await.unwrap();
+    rig.fake.saw(3).await;
+    let waits = rig.agents.enqueue(asked_in(&lounge, "And the medlar.")).await.unwrap();
+    let itself = rig.agents.slot("roamer").await.unwrap().principal();
+    let list = json!({ "action": "set", "lines": ["Count the quince"] });
+    rig.agents.say_working(&itself, list).await.unwrap();
+    let yard = opening(&["yard"]);
+    assert_eq!(hand(&rig, "roamer", &yard).await, (None, Vec::new()));
+    assert_eq!(lists(&rig, "roamer", &yard).await, 0);
+    for by in [in_the_lab(), ada()] {
+        assert_eq!(hand(&rig, "roamer", &by).await, (Some(at.clone()), vec![waits.clone()]));
+        assert_eq!(lists(&rig, "roamer", &by).await, 1);
+    }
+    let nobodys = refused(&rig, "turn_none", &yard, true).await;
+    for id in [&first, &at, &waits] {
+        assert_eq!(refused(&rig, id, &yard, true).await, nobodys);
+    }
+    rig.agents.call_off(&waits, &in_the_lab(), "Wren", true).await.unwrap();
+    rig.fake.open("held");
+    assert_eq!(ended(&rig, &at).await.status, "done");
+
+    // The same once the agent is gone; and once the channel is, for whoever opens every project.
+    rig.agents.remove("roamer", &ada(), &rig.engine, false).await.unwrap();
+    let theirs = [waits.clone(), at.clone(), theirs[0].clone(), first.clone()];
+    let all = [waits, at, all[0].clone(), elsewhere.clone(), first];
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, theirs);
+    assert_eq!(shown(&rig, "roamer", &yard).await, std::slice::from_ref(&elsewhere));
+    assert_eq!(shown(&rig, "roamer", &ada()).await, all);
+    rig.studio.channels.remove(&lounge, &ada()).await.unwrap();
+    assert_eq!(shown(&rig, "roamer", &in_the_lab()).await, Vec::<String>::new());
+    assert_eq!(shown(&rig, "roamer", &ada()).await, all);
+}
+
+#[tokio::test]
+async fn the_last_fifty_leave_out_those_asked_in_a_channel_whoever_asks_does_not_read() {
+    let rig = both().await;
+    let lounge = lounge(&rig).await;
+    let first = worked(&rig, "roamer", Some("yard"), "rake the yard").await;
+    let mut newest = Vec::new();
+    for _ in 0..51 {
+        let id = rig.agents.enqueue(asked_in(&lounge, "count the quince")).await.unwrap();
+        ended(&rig, &id).await;
+        newest.push(id);
+    }
+    newest.reverse();
+    assert_eq!(shown(&rig, "roamer", &opening(&["yard"])).await, [first]);
+    for by in [in_the_lab(), ada()] {
+        assert_eq!(shown(&rig, "roamer", &by).await, newest[..50]);
+    }
+}
+
+#[tokio::test]
+async fn a_turn_of_a_channel_kept_to_its_members_is_shown_without_its_words_where_its_agent_is_there_as_before()
+ {
+    let rig = both().await;
+    lounge(&rig).await;
+    // Wren's own, in the workspace Wren opens.
+    let wren = in_the_lab();
+    let kept = rig.studio.channels.create_kept("Pay review", None, "", &wren).await.unwrap().id;
+    let lab = studio::Belongs::Workspace("lab");
+    let owner = Principal { scopes: vec!["*".into()], opens: Opens::Every, ..wren.clone() };
+    rig.studio.workspaces.place_channel(&kept, lab, &owner).await.unwrap();
+    planted_in(&rig, "turn_kept", "roamer", Some(""), Some(&kept), Some(&kept)).await;
+    let words = async |by: &Principal| {
+        let turns = rig.agents.turns_for("roamer", 50, by).await.unwrap();
+        turns.into_iter().map(|turn| turn.prompt).collect::<Vec<_>>()
+    };
+    assert_eq!(words(&wren).await, ["the quince"]);
+    assert_eq!(words(&opening(&["yard"])).await, [""]);
+    // Once it is gone, to who reads the channel, and with no words to whoever opens every project.
+    rig.agents.remove("roamer", &ada(), &rig.engine, false).await.unwrap();
+    assert_eq!(words(&wren).await, ["the quince"]);
+    assert_eq!(words(&opening(&["yard"])).await, Vec::<String>::new());
+    assert_eq!(words(&crate::kept::person("nell")).await, [""]);
 }
 
 #[tokio::test]

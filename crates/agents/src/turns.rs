@@ -13,6 +13,7 @@ use hosting::kept;
 
 use crate::adapter::Turn;
 use crate::filed::NTH;
+use crate::kept::Asked;
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
@@ -229,27 +230,31 @@ impl Agents {
         self.turns_where(slot, limit, since, |_| true).await
     }
 
-    /// The last `limit` turns of `slot` that come after `since` and whose row says a project that `is` so (or none:
-    /// `TurnInfo::project`), newest first. Asked as each file is read, so that those left out take no place among
-    /// the `limit`: which rows they are first, by the little that says it, and then those whole.
+    /// The last `limit` turns of `slot` that come after `since` and `is` says are there, by where each row says it was
+    /// asked ([`Asked`]), newest first. Asked as each file is read, so that those left out take no place among the `limit`:
+    /// which rows they are first, by the little that says it, and then those whole.
     pub(crate) async fn turns_where(
         &self,
         slot: &str,
         limit: usize,
         since: i64,
-        is: impl Fn(Option<&str>) -> bool + Clone + Send + 'static,
+        is: impl Fn(Asked<'_>) -> bool + Clone + Send + 'static,
     ) -> Result<Vec<TurnInfo>> {
         let lookup = slot.to_string();
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut which = connection.prepare_cached(&format!(
-                "SELECT rowid, project, {NTH} FROM turns WHERE slot = ?1 ORDER BY rowid DESC"
+                "SELECT rowid, {NTH}, project, channel, kept FROM turns WHERE slot = ?1 ORDER BY rowid DESC"
             ))?;
             let mut rows = which.query([&lookup])?;
             let mut chosen: Vec<i64> = Vec::new();
             while chosen.len() < limit
                 && let Some(row) = rows.next()?
             {
-                if row.get::<_, i64>(2)? > since && is(row.get::<_, Option<String>>(1)?.as_deref()) {
+                let says = |at: usize| row.get::<_, Option<String>>(at);
+                let (project, channel, kept) = (says(2)?, says(3)?, says(4)?);
+                let whose =
+                    Asked { project: project.as_deref(), channel: channel.as_deref(), kept: kept.as_deref() };
+                if row.get::<_, i64>(1)? > since && is(whose) {
                     chosen.push(row.get(0)?);
                 }
             }
