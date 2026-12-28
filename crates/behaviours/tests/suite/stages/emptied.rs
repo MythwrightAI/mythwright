@@ -218,17 +218,17 @@ fn asked_of(version: &'static str, kept: Value, cells: Value) -> Value {
 fn a_card_that_waits_for_a_person_is_asked_about_again_once_a_reviewer_is_there() {
     let marked = |under: Value| json!([{ "card": "shop-1", "review": "", "person": true, "under": under }]);
     // Nobody was there. The word may have been kept after the row was taken in: it is weighed in the card's turn.
-    assert_eq!(asked_of("23", marked(json!("0/0/0")), json!({ "agents": 1 })), json!([]));
+    assert_eq!(asked_of("24", marked(json!("0/0/0")), json!({ "agents": 1 })), json!([]));
     // One an earlier version kept says nothing of what it was judged under.
-    assert_eq!(asked_of("23", marked(Value::Null), json!({ "agents": 1 })), json!([]));
+    assert_eq!(asked_of("24", marked(Value::Null), json!({ "agents": 1 })), json!([]));
     // With nobody there yet it stands, and is not said again.
-    assert_eq!(asked_of("23", marked(json!("0/0/0")), json!({ "agents": 0 })), marked(json!("0/0/0")));
+    assert_eq!(asked_of("24", marked(json!("0/0/0")), json!({ "agents": 0 })), marked(json!("0/0/0")));
     // Where too few are there it stands under the very same row, and is asked about again under another.
     let few = json!({ "agents": 1, "seats": 3 });
-    assert_eq!(asked_of("23", marked(json!("1/3/0")), few.clone()), marked(json!("1/3/0")));
-    assert_eq!(asked_of("23", marked(json!("0/3/0")), few), json!([]));
+    assert_eq!(asked_of("24", marked(json!("1/3/0")), few.clone()), marked(json!("1/3/0")));
+    assert_eq!(asked_of("24", marked(json!("0/3/0")), few), json!([]));
     // Before, it stood whoever had come.
-    assert_eq!(asked_of("22", marked(Value::Null), json!({ "agents": 1 })), marked(Value::Null));
+    assert_eq!(asked_of("23", marked(Value::Null), json!({ "agents": 1 })), marked(Value::Null));
 }
 
 #[test]
@@ -240,7 +240,7 @@ fn a_card_a_person_was_given_for_another_reason_stays_theirs_however_often_the_s
         // Another card's word is not this one's to weigh.
         json!([{ "card": "shop-2", "review": "", "person": true, "under": "0/0/0" }]),
     ] {
-        assert_eq!(asked_of("23", kept.clone(), json!({ "agents": 1 })), kept);
+        assert_eq!(asked_of("24", kept.clone(), json!({ "agents": 1 })), kept);
     }
 }
 
@@ -254,6 +254,6 @@ fn what_a_card_was_judged_under_is_kept_as_it_was_judged_though_the_row_has_chan
         // The row says 1 by now.
         due.done(done).answer().1["do"][2]["with"]["what"].clone()
     };
-    assert_eq!(judged("23")["under"], "0/0/0");
-    assert!(judged("22").get("under").is_none());
+    assert_eq!(judged("24")["under"], "0/0/0");
+    assert!(judged("23").get("under").is_none());
 }
