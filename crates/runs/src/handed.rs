@@ -26,6 +26,10 @@
 //! nor what it heard ([`unread`], card 1855): that is never taken for
 //! nothing ([`Places::why`]). Nor is an event a step heard that cannot be
 //! read, in a run that can ([`Places::unread`]).
+//!
+//! And packing takes the data out of the event a run's row keeps, by which
+//! it is known whose that event was. So a packed run in a list is judged by
+//! the event as its archive keeps it ([`Places::event`], card 1869).
 
 use std::collections::BTreeSet;
 
@@ -41,31 +45,40 @@ pub const KEPT_FROM: &str = "kept_from";
 /// are shows what is left of it (card 1855): the sentence that says so.
 pub const ONCE_ELEVATED: &str = "once_elevated";
 
-/// What `run` keeps as the event that set it off, as far as who may be
-/// told of it goes: its topic, where it came from and what it is of,
-/// which its data says (`journal::Journal::whose`). Nothing for a run
+/// What a run keeps as the event that set it off (`kept`), as far as who
+/// may be told of it goes: its topic, where it came from and what it is
+/// of, which its data says (`journal::Journal::whose`). Nothing for a run
 /// no event set off: the run of an instance's steps, and one a handler
 /// began for what it read itself on a timer, which was said to nobody
 /// and has no place in any journal. And no answer where what it keeps
 /// cannot be read as where an event came from.
-fn set_off_by(run: &RunInfo) -> Result<Option<Event>, ()> {
-    let Some(seq) = run.event.get("seq").and_then(Value::as_u64).filter(|seq| *seq != 0) else {
+fn set_off_by(kept: &Value) -> Result<Option<Event>, ()> {
+    let Some(seq) = kept.get("seq").and_then(Value::as_u64).filter(|seq| *seq != 0) else {
         return Ok(None);
     };
-    let topic = run.event.get("topic").and_then(Value::as_str).unwrap_or_default().to_string();
-    let source = match run.event.get("source") {
+    let topic = kept.get("topic").and_then(Value::as_str).unwrap_or_default().to_string();
+    let source = match kept.get("source") {
         None | Some(Value::Null) => Source::default(),
         Some(said) => serde_json::from_value(said.clone()).map_err(|_| ())?,
     };
-    let data = run.event.get("data").cloned().unwrap_or_default();
+    let data = kept.get("data").cloned().unwrap_or_default();
     Ok(Some(Event { seq, ts: 0, topic, source, data }))
 }
 
 /// Whether `run` is handed whole to somebody, as `may_hear` says of the
 /// event that set it off, where one did. What cannot be read is not taken
 /// for nothing having been said: nobody is told it.
+///
+/// By the event as `run` has it in hand. The row of a packed run keeps it
+/// without its data, which is what says whose it is: whoever has a run from
+/// a list asks [`Places::whole_for`] (card 1869).
 pub fn whole_for(run: &RunInfo, may_hear: impl FnOnce(&Event) -> bool) -> bool {
-    match set_off_by(run) {
+    heard_by(&run.event, may_hear)
+}
+
+/// The same of the event a run keeps, by itself.
+fn heard_by(kept: &Value, may_hear: impl FnOnce(&Event) -> bool) -> bool {
+    match set_off_by(kept) {
         Ok(None) => true,
         Ok(Some(event)) => may_hear(&event),
         Err(()) => false,
@@ -99,7 +112,7 @@ pub fn handed(mut run: RunInfo, whole: bool) -> Value {
 /// be read as an event. What a behaviour itself made of an event is its own
 /// word, and is not looked at.
 pub fn retold(run: &mut RunInfo, tell: impl Fn(&Event) -> Option<Value>) {
-    if let Ok(Some(event)) = set_off_by(run)
+    if let Ok(Some(event)) = set_off_by(&run.event)
         && let Some(data) = tell(&event)
     {
         run.event["data"] = data;
@@ -145,6 +158,11 @@ pub struct Places {
     /// taken for nowhere and nothing: the run is kept from everybody but the
     /// owner, elevated.
     pub why: Option<String>,
+    /// Of a packed run, the event that set it off as its archive keeps it,
+    /// with its data: its row keeps it without, and says nothing of whose it
+    /// was ([`Places::whole_for`], card 1869). Nothing for a run that is not
+    /// packed, which has it whole itself, and for one that says `why`.
+    pub event: Option<Value>,
 }
 
 /// Where in what `step` gave each event it waited for and heard is, as a
@@ -186,6 +204,13 @@ fn escaped(key: &str) -> String {
 }
 
 impl Places {
+    /// [`whole_for`], of `run` that these are the places of, by the event as it was: of a packed run as its archive
+    /// keeps it. Where that could not be read ([`Places::why`]) there is only what the row says, which lets nobody read
+    /// what is left of the run and may only keep it from one more.
+    pub fn whole_for(&self, run: &RunInfo, may_hear: impl FnOnce(&Event) -> bool) -> bool {
+        heard_by(self.event.as_ref().unwrap_or(&run.event), may_hear)
+    }
+
     /// Adds what `step` waited for and heard, where it did ([`heard_at`]).
     fn hear(&mut self, step: &StepInfo) {
         for event in heard_at(step).iter().filter_map(|at| step.output.pointer(at)) {
@@ -202,9 +227,13 @@ impl Places {
 /// table of a row it gave (`project` and `collection` beside an `id`), and
 /// the channel of a message it said (`channel` beside an `id`). And what each waited for and heard.
 ///
-/// Of a packed run whose part cannot be read there is nothing to go by, and it says why ([`Places::why`]).
+/// `run` is one read whole, never a packed one's row from a list, which has neither its steps nor its event's data. Of
+/// a packed run it carries that event ([`Places::event`]). Of one whose part cannot be read there is nothing to go by,
+/// and it says why ([`Places::why`]).
 pub fn places(run: &RunInfo) -> Places {
-    Places { why: unread(run).map(str::to_string), ..places_of(&run.steps) }
+    let why = unread(run).map(str::to_string);
+    let event = (run.archived.is_some() && why.is_none()).then(|| run.event.clone());
+    Places { why, event, ..places_of(&run.steps) }
 }
 
 /// Why the steps of `run` could not be read back from its project's archive, where they could not.
