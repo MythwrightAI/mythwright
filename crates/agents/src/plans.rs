@@ -10,6 +10,7 @@ use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use serde_json::{Value, json};
 use slotted::external::SETTINGS;
 
+use crate::kept::{Asked, Leave, Shown, opened};
 use crate::{Agents, Slot, TurnInfo};
 
 const PLANS: &str = "agent.plans";
@@ -302,20 +303,32 @@ impl Agents {
             .filter(|slot| itself || slot.shown_to(who))
             .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
         let after = self.working_after().await?;
-        let mut plans = Vec::new();
+        let (mut plans, mut leave) = (Vec::new(), Leave::new());
         for t in self.planning(&slot).await {
-            if let Some(channel) = &t.kept
-                && self.inner.studio.channels.may_read(channel, who).await.is_err()
-            {
+            // Nothing of a turn that is not there for `who`: of an agent moved since, or of no project and asked
+            // elsewhere.
+            if !itself && !self.there_for(&t, Some(&slot), who, &mut leave).await {
                 continue;
+            }
+            if let Some(channel) = &t.kept {
+                self.ask_leave(channel, who, &mut leave).await;
+                if leave[channel].is_none() {
+                    continue;
+                }
             }
             let plan = self.turn_plan(&t, after);
             if !plan.is_null() {
                 plans.push(plan);
             }
         }
+        // What an outside agent keeps of a card is of no turn, and says its project and no channel.
+        let of_card = |plan: &Value| {
+            let asked = Asked { project: plan["project"].as_str(), channel: None, kept: None };
+            itself || opened(asked, Shown::of(Some(&slot), who), &who.opens, |_| false)
+        };
         if slot.external()
             && let Some(plan) = self.outside_live(&slot, after).await?
+            && of_card(&plan)
         {
             plans.push(plan);
         }

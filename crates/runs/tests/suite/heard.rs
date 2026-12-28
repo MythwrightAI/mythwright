@@ -111,6 +111,7 @@ fn what_a_wait_heard_is_among_a_runs_places_with_its_data_and_one_that_cannot_be
     for (at, (what, does, gave, expected)) in cases().into_iter().enumerate() {
         let found = places_of([&as_step(at, does, &gave)]);
         assert_eq!(found.unread, expected.is_none(), "{what}: {found:?}");
+        assert_eq!(found.why, None, "{what}: the run's own steps are read");
         let Some(expected) = expected else { continue };
         assert_eq!(words(&found), expected, "{what}");
         for (event, word) in found.heard.iter().zip(expected) {
@@ -203,7 +204,7 @@ async fn what_a_list_of_runs_says_was_heard_is_what_each_run_read_whole_says() {
         let whole = places(&store.run(id).await.unwrap().unwrap());
         let of_the_list = places_of(listed.iter().filter(|step| step.run == *id));
         assert_eq!(of_the_list, whole, "{what}");
-        assert_eq!(whole.unread, expected.is_none(), "{what}");
+        assert_eq!((whole.unread, &whole.why), (expected.is_none(), &None), "{what}");
         assert!(expected.is_none_or(|expected| words(&whole) == expected), "{what}: {whole:?}");
     }
 }

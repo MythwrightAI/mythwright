@@ -98,8 +98,8 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         "crates/api/src/routes/work.rs",
         "let of = match app.engine.run_for(&run, &who).await {",
         1,
-        "read to ask whether its step's log may be read (`tells_of`), and whether its log was let go of after \
-         so many days (when it ended), and handed to nobody",
+        "read to ask whether its step's log may be read (`tells_of`; one that cannot be read just now is no log \
+         to read), and whether its log was let go of after so many days (when it ended), and handed to nobody",
     ),
     (
         "crates/api/src/routes/work.rs",

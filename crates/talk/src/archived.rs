@@ -156,9 +156,16 @@ impl Channels {
     /// as the memory has it: for what is asked as an agent is given work,
     /// and never an answer to anybody. Nothing is asked of the database.
     pub fn is_archived(&self, named: &str) -> bool {
+        self.archived_name(named).is_some()
+    }
+
+    /// What the channel `named` is called, where it is archived
+    /// ([`Channels::is_archived`]): for telling whoever asked for work
+    /// there, by the name they know it by and not by its id.
+    pub fn archived_name(&self, named: &str) -> Option<String> {
         let named = named.trim_start_matches('#');
         let archived = self.memory.archived.read().expect("members lock");
-        !archived.is_empty() && (archived.contains_key(named) || archived.values().any(|name| name == named))
+        archived.get(named).or_else(|| archived.values().find(|name| *name == named)).cloned()
     }
 }
 

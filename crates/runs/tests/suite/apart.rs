@@ -183,6 +183,7 @@ async fn what_says_whose_a_row_is_is_written_once_and_the_database_refuses_anoth
     store.set_process_holds("shop-thing", vec!["service:web".into()], 5).await.unwrap();
     store.rename_process("shop-thing-child", "other", 5).await.unwrap();
     let text = runs::Definition {
+        labels: None,
         revision: "r2".into(),
         source: "name: greet\ndescription: again\n".into(),
         params: kernel::Fields::new(),

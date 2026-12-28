@@ -30,7 +30,7 @@ fn put(path: &Path, text: &str) {
 /// open until it is under way: one started in the instant such a file was
 /// being written kept it open so, and the system then refused to run it
 /// ("Text file busy").
-fn program(path: &Path, does: &str) {
+pub(crate) fn program(path: &Path, does: &str) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let made = std::process::Command::new("sh")
         .args(["-c", "printf %s \"$1\" > \"$2\" && chmod 755 \"$2\"", "sh", does])

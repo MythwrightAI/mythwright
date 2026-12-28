@@ -599,15 +599,10 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
-    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0012, D8): it has no
-    // turns, as a name that is nobody's has none.
-    let there = app.agents.find(&kernel::text::slug(&name)).await?;
-    let asked = match there.is_none_or(|slot| slot.shown_to(&who)) {
-        true => app.agents.turns_for(&name, 50, &who).await?,
-        false => Vec::new(),
-    };
-    // One asked in a channel kept to its members is shown whole to whoever
-    // reads that channel, and to anybody else without its words.
+    // Each is there only for whoever opens the project it was asked for, or reads the channel, and an agent not listed
+    // to them is as a name that is nobody's (`Agents::turns_for`; decision 0012, D8). One asked in a channel kept to
+    // its members is shown whole to whoever reads that channel, and to anybody else without its words.
+    let asked = app.agents.turns_for(&name, 50, &who).await?;
     let after = app.agents.working_after().await?;
     let mut turns = Vec::new();
     for turn in asked {

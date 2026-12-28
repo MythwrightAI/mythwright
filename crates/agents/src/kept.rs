@@ -99,19 +99,122 @@
 //! Somebody who does not read the channel is shown of the turn when it
 //! was, how long it took and what it cost, and none of its words
 //! ([`Agents::turns_for`]).
+//!
+//! **A turn of a project not opened is not there**, nor one of no project
+//! asked in a channel not read. That is asked of each turn before any of
+//! the above, by whose its row says it is and never by whose its agent is
+//! now ([`opened`]): an agent may have been taken away or moved since, or
+//! be of no project and only have been asked there. What lists turns, what
+//! says what is in hand (`crate::athand`) or worked at (`crate::plans`)
+//! and what stops one (`crate::calledoff`) all ask it.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 
 use journal::Prepared;
-use kernel::{Error, Principal, Result};
+use kernel::{Error, Opens, Principal, Result};
 use rusqlite::params;
 
 use crate::{Agents, Slot, TurnInfo};
 
 pub(crate) use slotted::kept::{Hand, PLACES, Theirs, theirs};
 
+/// Where a turn's row says it was asked (`TurnInfo`), which says whose it is.
+#[derive(Clone, Copy)]
+pub(crate) struct Asked<'a> {
+    pub project: Option<&'a str>,
+    pub channel: Option<&'a str>,
+    pub kept: Option<&'a str>,
+}
+
+impl<'a> Asked<'a> {
+    fn of(turn: &'a TurnInfo) -> Asked<'a> {
+        let (project, channel) = (turn.project.as_deref(), turn.channel.as_deref());
+        Asked { project, channel, kept: turn.kept.as_deref() }
+    }
+}
+
+/// How a turn's agent stands to somebody who asks for the turn.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Shown {
+    /// Nobody has the name, or whoever has it is not shown to them, which is the same to them.
+    NotThere,
+    /// Shown to them, and of no project.
+    OfNone,
+    /// Shown to them, and of a project.
+    OfOne,
+}
+
+impl Shown {
+    pub(crate) fn of(agent: Option<&Slot>, by: &Principal) -> Shown {
+        match agent.filter(|agent| agent.shown_to(by)) {
+            None => Shown::NotThere,
+            Some(agent) if agent.project.as_deref().is_none_or(str::is_empty) => Shown::OfNone,
+            Some(_) => Shown::OfOne,
+        }
+    }
+}
+
+/// The leave somebody has for each channel asked about so far: none, where they do not read it.
+pub(crate) type Leave = HashMap<String, Option<studio::Reader>>;
+
+/// Whether `leave` holds leave for the channel whose id is `channel`, which is what a turn may be there by. A turn from
+/// before a step's kept the id may keep the channel's name, and a name is whatever channel has it now: that opens
+/// nothing.
+fn reads_by_id(leave: &Leave, channel: &str) -> bool {
+    leave.get(channel).and_then(Option::as_ref).is_some_and(|reader| reader.channel() == Some(channel))
+}
+
+/// Whether a turn is there for somebody who opens `opens` and reads the channels `reads` says:
+///
+/// - a project's, where they open that project now;
+/// - one from before a turn said whose it is, as its agent's own project's, where that is shown to them;
+/// - any other, for whoever opens every project, and besides: one asked in a channel, where they read the channel,
+///   whatever has become of its agent; and one asked in none, where its agent is shown to them. So is one of a channel
+///   kept to its members, which is then without its words to who does not read it.
+pub(crate) fn opened(whose: Asked<'_>, agent: Shown, opens: &Opens, reads: impl Fn(&str) -> bool) -> bool {
+    match whose.project {
+        Some(project) if !project.is_empty() => return opens.project_opened(project),
+        None if agent == Shown::OfOne => return true,
+        _ => {}
+    }
+    let there = agent != Shown::NotThere;
+    opens.every()
+        || match (whose.kept, whose.channel) {
+            (Some(kept), _) => there || reads(kept),
+            (None, Some(channel)) => reads(channel),
+            (None, None) => there,
+        }
+}
+
 impl Agents {
+    /// Asks once whether `by` reads `channel`, and keeps the answer in `leave`.
+    pub(crate) async fn ask_leave(&self, channel: &str, by: &Principal, leave: &mut Leave) {
+        if !leave.contains_key(channel) {
+            let reader = self.inner.studio.channels.may_read(channel, by).await.ok();
+            leave.insert(channel.to_string(), reader);
+        }
+    }
+
+    /// Whether `turn` is there for `by` ([`opened`]), where `agent` has its slot's name now, if anybody has. A turn of
+    /// an earlier agent of the name is none of that one's.
+    pub(crate) async fn there_for(
+        &self,
+        turn: &TurnInfo,
+        agent: Option<&Slot>,
+        by: &Principal,
+        leave: &mut Leave,
+    ) -> bool {
+        let whose = Asked::of(turn);
+        // Asked only where the answer goes by it.
+        let by_channel = !by.opens.every() && whose.project.is_none_or(str::is_empty);
+        if let Some(channel) = whose.kept.or(whose.channel).filter(|_| by_channel) {
+            self.ask_leave(channel, by, leave).await;
+        }
+        let agent = Shown::of(agent.filter(|agent| turn.nth > agent.since), by);
+        opened(whose, agent, &by.opens, |channel| reads_by_id(leave, channel))
+    }
+
     /// Why `slot`'s program works with no wall, where it does: its own
     /// row says so, or this factory holds none whatever a row says.
     fn unwalled(&self, slot: &str, wall: bool) -> Option<String> {
@@ -498,7 +601,23 @@ impl Agents {
         }
     }
 
-    /// A slot's turns, newest first, as `by` may be shown them: one of a
+    /// The channels that turns of `slot` whose row says no project go by ([`opened`]), each once.
+    async fn gone_by(&self, slot: &str) -> Result<BTreeSet<String>> {
+        let lookup = slot.to_string();
+        let asked = move |connection: &mut rusqlite::Connection| {
+            let mut statement = connection.prepare_cached(
+                "SELECT DISTINCT coalesce(kept, channel) FROM turns
+                 WHERE slot = ?1 AND coalesce(project, '') = '' AND coalesce(kept, channel) IS NOT NULL",
+            )?;
+            let rows = statement.query_map([&lookup], |row| row.get(0))?;
+            rows.collect::<rusqlite::Result<Vec<String>>>()
+        };
+        Ok(self.of_each(self.may_hold(slot), asked).await?.into_iter().flatten().collect())
+    }
+
+    /// A slot's last `limit` turns that are there for `by` ([`opened`]),
+    /// newest first. An agent that is not shown to them is as a name
+    /// nobody has: were it told apart, they would know of it. One of a
     /// kept channel `by` does not read has its words left out. And with
     /// each that a message asked for, what that message said
     /// (`TurnInfo::asked`), read by `by`'s own leave for the channel
@@ -506,16 +625,30 @@ impl Agents {
     /// keeps the whole of what its agent was sent and names the message,
     /// and the words are the message's to say.
     pub async fn turns_for(&self, slot: &str, limit: usize, by: &Principal) -> Result<Vec<TurnInfo>> {
-        let channels = &self.inner.studio.channels;
+        // Read once, for whether it is there and which turns are its own.
+        let agent = self.find(slot).await?.filter(|agent| agent.shown_to(by));
+        let (standing, since) = (Shown::of(agent.as_ref(), by), agent.map_or(0, |agent| agent.since));
         // The leave `by` has for each channel a turn names, asked once
-        // for each: none, where they do not read it.
-        let mut leave: HashMap<String, Option<studio::Reader>> = HashMap::new();
+        // for each. For those that go by their channel before the turns are
+        // read, since it cannot be asked in the reading: a channel first
+        // named between the two is not read. Whoever opens every project is
+        // shown those whatever they read.
+        let mut leave = Leave::new();
+        if !by.opens.every() {
+            for channel in self.gone_by(slot).await? {
+                self.ask_leave(&channel, by, &mut leave).await;
+            }
+        }
+        let read = leave.keys().filter(|channel| reads_by_id(&leave, channel));
+        let read: HashSet<String> = read.cloned().collect();
+        let opens = by.opens.clone();
+        let is = move |whose: Asked<'_>| opened(whose, standing, &opens, |channel| read.contains(channel));
+        let turns = self.turns_where(slot, limit, since, is).await?;
+        let channels = &self.inner.studio.channels;
         let mut shown = Vec::new();
-        for turn in self.turns(slot, limit).await? {
+        for turn in turns {
             for channel in turn.kept.iter().chain(&turn.channel) {
-                if !leave.contains_key(channel) {
-                    leave.insert(channel.clone(), channels.may_read(channel, by).await.ok());
-                }
+                self.ask_leave(channel, by, &mut leave).await;
             }
             let whole = turn.kept.as_ref().is_none_or(|kept| leave[kept].is_some());
             shown.push(if whole { turn } else { turn.without_its_words() });

@@ -619,6 +619,65 @@ async fn what_a_hidden_agent_is_at_and_its_turns_are_read_as_of_one_that_is_not_
     assert!(told.is_empty(), "these tell a hidden agent from one that is not there: {told:#?}");
 }
 
+/// What `token` is answered of the turns of `name`.
+async fn turns(rig: &Rig, token: &str, name: &str) -> Vec<Value> {
+    let path = format!("/api/agents/{name}/turns");
+    let (status, said) = rig.call(Method::GET, &path, Some(token), None).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    said["turns"].as_array().unwrap().clone()
+}
+
+/// Grace, who opens `opens` alone, and a key of hers, of an agent of `shop` that was asked something and taken away:
+/// how many turns each is shown, and that the owner is shown it still.
+async fn turns_of_one_gone(opens: &str) -> [usize; 2] {
+    let (rig, grace, _) = apart(opens).await;
+    helped(&rig).await;
+    rig.event("agent.turn.finished", |event| event.data["slot"] == "helper").await;
+    assert_eq!(rig.send("/api/agents/helper/remove", json!({})).await["removed"], true);
+    let key = crate::kept::key(&rig, &grace, &["agents:read", "channels:read"]).await;
+    let whole = turns(&rig, &rig.token, "helper").await;
+    assert_eq!(whole.len(), 1);
+    assert!(whole[0]["prompt"].as_str().unwrap().contains("What comes next?"), "{whole:?}");
+    [turns(&rig, &grace, "helper").await.len(), turns(&rig, &key, "helper").await.len()]
+}
+
+#[tokio::test]
+async fn the_turns_of_an_agent_taken_away_are_not_there_for_a_person_or_a_key_that_does_not_open_its_project()
+{
+    assert_eq!(turns_of_one_gone("yard").await, [0, 0]);
+}
+
+#[tokio::test]
+async fn the_turns_of_an_agent_taken_away_are_read_by_a_person_and_a_key_that_open_its_project() {
+    assert_eq!(turns_of_one_gone("shop").await, [1, 1]);
+}
+
+#[tokio::test]
+async fn what_an_agent_of_no_project_was_asked_in_a_workspaces_channel_is_not_there_to_read_or_to_stop_from_outside_it()
+ {
+    let (rig, grace, _) = apart("yard").await;
+    rig.send("/api/workspaces", json!({"name":"Lab"})).await;
+    rig.send("/api/channels", json!({"name":"lab-talk","workspace":"lab"})).await;
+    let (status, _) = rig.call(Method::GET, "/api/channels/lab-talk/messages", Some(&grace), None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "Grace does not open the lab");
+    rig.send("/api/agents", json!({"name":"roamer","channel":"lab-talk"})).await;
+    rig.send("/api/channels/lab-talk/messages", json!({"body":"@roamer What comes next?"})).await;
+    let ended = rig.event("agent.turn.finished", |event| event.data["slot"] == "roamer").await;
+    let id = ended.data["turn"].as_str().unwrap();
+    assert_eq!(turns(&rig, &rig.token, "roamer").await.len(), 1);
+    assert_eq!(turns(&rig, &grace, "roamer").await, Vec::<Value>::new());
+    // Grace may stop agents, and is told of the turn what is said of an id nobody has.
+    let stop = async |token: &str, id: &str| {
+        let (status, said) =
+            rig.call(Method::POST, &format!("/api/turns/{id}/stop"), Some(token), Some(json!({}))).await;
+        (status, said.to_string().replace(id, "<id>"))
+    };
+    let nobodys = stop(&grace, "turn_none").await;
+    assert_eq!(nobodys.0, StatusCode::NOT_FOUND, "{}", nobodys.1);
+    assert_eq!(stop(&grace, id).await, nobodys);
+    assert_eq!(stop(&rig.token, id).await.0, StatusCode::CONFLICT);
+}
+
 #[tokio::test]
 async fn whoever_opens_its_project_is_still_told_why_an_outside_agent_is_not_so_changed() {
     let (rig, grace, key) = apart("shop").await;

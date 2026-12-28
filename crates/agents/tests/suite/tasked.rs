@@ -344,6 +344,30 @@ async fn a_resumed_interview_cannot_make_a_slot_with_borrowed_rights() {
     resumed_hire(true).await;
 }
 
+#[tokio::test]
+async fn private_labels_stay_out_of_turn_measurements() {
+    let rig = Rig::new().await;
+    rig.agent("builder", "fake").await;
+    rig.fake.will_say("Built.");
+    let task = step_of("build", "agent.task", json!({"slot":"builder","prompt":"Build."}));
+    let work = plan("work", &[], vec![task], json!({}));
+    let mut request = runner::Apply::new(work.named(), crate::ada());
+    rig.planned.add(work);
+    request.project = Some("shop".into());
+    request.labels.insert("_shipped_only".into(), "private-value".into());
+    request.labels.insert("group".into(), "ordinary".into());
+    let applied = rig.engine.apply(request).await.unwrap();
+    let run = rig.engine.wait_run(applied.run.as_ref().unwrap()).await.unwrap();
+    assert_eq!(run.status, RunStatus::Ok);
+    let query = journal::MetricQuery {
+        name: "agent.turn".into(),
+        group_by: vec!["group".into(), "_shipped_only".into()],
+        ..Default::default()
+    };
+    let seen = format!("{:?}", rig.journal.query_metrics(query).await.unwrap());
+    assert!(seen.contains("ordinary") && !seen.contains("private-value"), "{seen}");
+}
+
 async fn worker(rig: &Rig, args: serde_json::Value) {
     let source = format!(
         r#"extension: standin

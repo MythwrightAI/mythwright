@@ -12,6 +12,8 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
+use crate::filed::NTH;
+use crate::kept::Asked;
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
@@ -145,15 +147,12 @@ impl Agents {
         }
         // No turn is queued that would answer in an archived channel: nothing is said there. Asked of memory, and of
         // nothing where no channel is archived.
-        if let Some(channel) =
-            request.channel.as_deref().filter(|named| self.inner.studio.channels.is_archived(named))
-        {
+        let archived = |named: &str| self.inner.studio.channels.archived_name(named);
+        if let Some(channel) = request.channel.as_deref().and_then(archived) {
             return Err(Error::conflict(format!(
-                "#{} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
-                 gives it back first (`{} channel unarchive {}`)",
-                channel.trim_start_matches('#'),
-                brand::CLI,
-                channel.trim_start_matches('#')
+                "#{channel} is archived, and nobody is asked anything in an archived channel: whoever may write in it \
+                 gives it back first (`{} channel unarchive {channel}`)",
+                brand::CLI
             )));
         }
         // A turn of a channel kept to its members is its members' agent's to take, behind a wall: asked of nothing
@@ -223,19 +222,45 @@ impl Agents {
     /// A slot's turns, newest first: from each file that holds any of
     /// them, put together by which turn of all each is.
     pub async fn turns(&self, slot: &str, limit: usize) -> Result<Vec<TurnInfo>> {
-        let lookup = slot.to_string();
-        let asked = move |connection: &mut rusqlite::Connection| {
-            let mut statement = connection.prepare_cached(&format!(
-                "SELECT {TURN} FROM turns WHERE slot = ?1 ORDER BY rowid DESC LIMIT {limit}"
-            ))?;
-            let rows = statement.query_map([&lookup], read_turn)?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()
-        };
-        let mut turns: Vec<TurnInfo> =
-            self.of_each(self.may_hold(slot), asked).await?.into_iter().flatten().collect();
         // What an agent of the name that was taken away was asked is not this one's work (`crate::removed`).
         let since = self.since(slot).await;
-        turns.retain(|turn| turn.nth > since);
+        self.turns_where(slot, limit, since, |_| true).await
+    }
+
+    /// The last `limit` turns of `slot` that come after `since` and `is` says are there, by where each row says it was
+    /// asked ([`Asked`]), newest first. Asked as each file is read, so that those left out take no place among the `limit`:
+    /// which rows they are first, by the little that says it, and then those whole.
+    pub(crate) async fn turns_where(
+        &self,
+        slot: &str,
+        limit: usize,
+        since: i64,
+        is: impl Fn(Asked<'_>) -> bool + Clone + Send + 'static,
+    ) -> Result<Vec<TurnInfo>> {
+        let lookup = slot.to_string();
+        let asked = move |connection: &mut rusqlite::Connection| {
+            let mut which = connection.prepare_cached(&format!(
+                "SELECT rowid, {NTH}, project, channel, kept FROM turns WHERE slot = ?1 ORDER BY rowid DESC"
+            ))?;
+            let mut rows = which.query([&lookup])?;
+            let mut chosen: Vec<i64> = Vec::new();
+            while chosen.len() < limit
+                && let Some(row) = rows.next()?
+            {
+                let says = |at: usize| row.get::<_, Option<String>>(at);
+                let (project, channel, kept) = (says(2)?, says(3)?, says(4)?);
+                let whose =
+                    Asked { project: project.as_deref(), channel: channel.as_deref(), kept: kept.as_deref() };
+                if row.get::<_, i64>(1)? > since && is(whose) {
+                    chosen.push(row.get(0)?);
+                }
+            }
+            let mut whole =
+                connection.prepare_cached(&format!("SELECT {TURN} FROM turns WHERE rowid = ?1"))?;
+            chosen.into_iter().map(|row| whole.query_row([row], read_turn)).collect()
+        };
+        let found: Vec<Vec<TurnInfo>> = self.of_each(self.may_hold(slot), asked).await?;
+        let mut turns: Vec<TurnInfo> = found.into_iter().flatten().collect();
         turns.sort_by_key(|turn| std::cmp::Reverse(turn.nth));
         turns.truncate(limit);
         Ok(turns)
@@ -640,7 +665,7 @@ impl Agents {
             )
             .into());
         }
-        let (mut again, mut retried) = (0, false);
+        let (mut again, mut retried, mut begun) = (0, false, 0);
         loop {
             // And under the sign-in it was held under: what a program keeps of a conversation is the account's it was
             // signed in with. And in a home of the same kind: what a program remembers of a conversation is in the
@@ -667,13 +692,15 @@ impl Agents {
                 None => None,
             };
             let holds = self.kept_is_held(&slot).await;
-            let behind = self.behind(
+            let mut behind = self.behind(
                 &slot,
                 &workdir,
                 handed.as_deref(),
                 &env,
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
+            let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
+            let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let (walled, git) = (behind.is_some(), behind.as_ref().map(|behind| behind.git));
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();
             env.extend(handed.iter().flat_map(|handed| handed.gains.clone()));
@@ -816,6 +843,14 @@ impl Agents {
                 reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))
             };
             usage.record(reply, cost, total.is_some() && resumed.is_some());
+            // Its wall refused the start for something that went just then: nothing was run, and it is started again.
+            if let Some(lost) = crate::again::lost(marked, &outcome) {
+                if let Some(drawn) = drawn {
+                    self.give_back(drawn).await;
+                }
+                self.start_again(turn, &lost, &mut begun, &cancel).await?;
+                continue;
+            }
             let mut failure = match outcome {
                 Ok(mut reply) => {
                     reply.text = unsaid(&reply.text);
