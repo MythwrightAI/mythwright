@@ -772,27 +772,40 @@ A fleet already under one environment cannot name another.
 
 - Behind a wall a repository is shown as far as the slot's `git` says
   (`hosting::repository`: `off`, `read`, `commit`, `write`). Whatever it says,
-  what git would run or obey stays read-only (`config`, `hooks`,
-  `config.worktree`, a worktree's `commondir`, `gitdir` and `.git` file),
-  because the daemon's next `git` runs with no wall. New such files go in
-  `as_it_is` or `part_as_it_is`.
+  what git would run or obey stays read-only (`config`, `hooks`, `modules`,
+  `remotes`, `branches`, `config.worktree`, a worktree's `commondir`, `gitdir`
+  and `.git` file), because the daemon's next `git` runs with no wall. New such
+  files go in `as_it_is` or `part_as_it_is`.
+  - So does `.git/lanes`, where `places::branched` writes what a card's branch
+    is called when it has a name of its own.
+  - Where a repository's settings are is told to the daemon's git
+    (`GIT_COMMON_DIR`, `kernel::git::own`), not read from its folder.
 - That holds for a worktree made while the program runs too. A wall says what
   is so of a folder as it is planned, so the folder is held and not each file
   in it: `.git/worktrees` is only read, and each worktree's part that is there
-  is given back on top of it. For a command `.lanes` is held the same way
-  (`repository::show_lanes`), so a lane made later is there to read.
+  is given back on top of it. For a command `.lanes` and `.builds` are held the
+  same way (`repository::show_lanes`, `show_builds`), so a lane or a build made
+  later is there to read. One that works in a build changes that build alone.
   - `git worktree add`, `remove` and `prune` are refused behind a wall. The
     daemon does those (`places`), and the program's brief says so.
   - What is laid on a folder or a file goes when somebody outside takes that
     away or puts another in its place. Git takes `.git/worktrees` away with the
     last worktree, so `.git/worktrees/.kept` stays in it. It is a folder with a
     `locked` file and no `gitdir`: git does not list it and does not prune it.
-  - `.lanes` is made, with its `.gitignore`, before a wall that would let one be
-    made is planned.
-  - Not held yet: `config`, once a git outside has written it anew. Git puts a
-    new file in its place, and `branch -D` does so each time, so a program that
-    was running can change it from then on. Nor `hooks` and `modules` where the
-    repository has none as the wall is planned, nor `.builds/<env>/.git`.
+  - What is to be held is made first where it is not there: `.lanes` and
+    `.builds` with their `.gitignore`, and the folders above in `.git`, empty
+    (`repository::holds`). Where one of those in `.git` is a link, or `config`
+    is, all of the repository is only read; a link in place of `hooks` alone is
+    let be.
+  - A `.git` folder with no repository in it is hidden, as none is.
+- `config` is one file, and git puts a new one in its place whenever it writes
+  it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
+  `branch -M`, `push -u`, `config` or branch that follows another.
+  - `Place::drop_branch` and `rename_branch` stand in for the first two. The
+    agents suite's `settled.rs` holds each action of `places` to it.
+  - A person's own `git config` still puts a new file there. An agent that is
+    running with `git: write`, or a command, can change it until it ends;
+    `security.md` says what to do.
 - `std/lane-round` still commits what an agent left uncommitted. A merge an
   agent's work needs is begun for it outside the wall and ended by that commit
   (`place.merge` with `bring`, `fleet.md`).
@@ -897,12 +910,12 @@ placed. A turn's brief says its limit (`brief/memory.md`).
     of while the project's branch is brought into the item's place, and what
     is in the way looked at again when it is taken back), a revert, a branch
     brought forward;
-  - a git that writes the repository's settings or its list of worktrees
-    (`worktree add`/`remove`/`move`/`unlock`, `branch -D`/`-M`, `config`)
-    is asked through `Place::listed`, one at a time: two such gits at once
-    are refused `.git/config.lock`, or stop reading a worktree the other is
-    half way through adding or removing (`failed to read
-    .git/worktrees/<id>/commondir`). A worktree is added with nothing
+  - a git that writes the repository's list of worktrees, or looks there for
+    where a branch is checked out (`worktree add`/`remove`/`move`/`unlock`,
+    `branch -f`), is asked through `Place::listed`, one at a time: two such
+    gits at once stop reading a worktree the other is half way through adding
+    or removing (`failed to read .git/worktrees/<id>/commondir`). None writes
+    the settings (*Repositories and keys*). A worktree is added with nothing
     checked out and locked `initializing` in the list, checked out outside
     it, then unlocked (`Place::add_worktree`); a branch made for it is made
     first, apart, and taken away again where the worktree could not be;

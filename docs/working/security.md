@@ -1096,13 +1096,14 @@ session. So whoever could have a command run could be the owner.
   told the variables that said where each is; what the project's setting
   adds (below); the program `$FACTORY_CLI` names, to read, with no
   credential; the step's project folder to change (or, for a step of no
-  project, its home), its repository with `config`, `hooks` and `modules`
-  to read only (the daemon's git and the owner's terminal run what is
-  there with no wall), and each card worktree that is there as it starts to
-  change but for its `.git` file. `.lanes` and `.git/worktrees` themselves
-  are only read, so a worktree made while the command runs is too, with all
-  that git goes by in it (card 1883; `agents.md`, *Repositories and keys*,
-  says what is not held yet); a home of its own
+  project, its home), its repository with what git goes by there to read
+  only (`config`, `hooks`, `modules` and the rest that `agents.md`,
+  *Repositories and keys*, names: the daemon's git and the owner's terminal
+  run what is there with no wall), and each worktree of a card or a build
+  that is there as it starts to change but for its `.git` file. `.lanes`,
+  `.builds` and `.git/worktrees` themselves are only read, so a worktree made
+  while the command runs is too, with all that git goes by in it; a home of
+  its own
   (`<data>/run/homes/<actor>`) where the home of whoever runs the daemon
   is, which is where a build's caches go (`~/.npm`, `~/.cache`); nothing
   of the data folder, that home or the settings home, which
@@ -1132,6 +1133,20 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
+- **A repository's settings are held until somebody outside writes them.**
+  Nothing the daemon asks of git does. A person's own `git config`, `git push
+  -u` or `git branch -d` there puts a new `.git/config` in place of the one
+  the wall holds.
+  - From then on, what is already running in that project may change the
+    settings: an agent whose `git` is `write`, or `commit` in the project
+    itself, and any command or service. The next start of each holds them again.
+  - So change a repository's settings while nothing of its project runs. If
+    something did run, start it again, and read `git config --local --list`
+    before you go on.
+- **A project whose folder is no repository of its own** has nothing there to
+  hold, and its commands may make one, which the daemon then goes by. Make it
+  yourself (`git init` in the project's folder) before its commands run. An
+  agent behind a wall can make none there.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the

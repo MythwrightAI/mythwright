@@ -3,6 +3,8 @@
 mod actions;
 mod apart;
 mod archived;
+#[path = "../../../hosting/tests/suite/behind.rs"]
+pub mod behind;
 mod branches;
 mod briefed;
 mod came;
@@ -38,6 +40,7 @@ mod removed;
 mod repositories;
 mod seats;
 mod seen;
+mod settled;
 mod signins;
 mod slots;
 mod standin;

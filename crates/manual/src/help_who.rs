@@ -239,8 +239,8 @@ Makefile, a test) runs in them. Such a command is shown the system and the
 path to read, the toolchains found as the factory started (rustup's and
 cargo's homes, nvm's and where node was installed, and the like, each
 where it is), its project's folder to change (its repository but the
-settings and hooks git runs, and the worktrees of the cards that have one
-as it starts: one made after that it reads, until it is started again),
+settings and hooks git runs, and the worktrees of cards and builds that are
+there as it starts: one made after that it reads, until it is started again),
 and a home of its own, where a build keeps its caches; and nothing of the
 factory's data folder, the home of whoever runs the daemon or `~/.config`
 there: the installation's secret signs in as the owner. It reaches the

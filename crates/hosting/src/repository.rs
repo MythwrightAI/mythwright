@@ -93,13 +93,54 @@ fn own_part(lane: &Path, repository: &Path) -> Option<PathBuf> {
     whole::same(own.parent()?, &among).then_some(own)
 }
 
+/// The folder of a repository's own that says what the branches of pieces of
+/// work are called, where not as always (`places::branched`, which alone
+/// writes there). Held with the rest: the daemon merges, sends and deletes
+/// the branch it reads there.
+pub const NAMES: &str = "lanes";
+
+/// The folders git goes by in a repository's own: the settings and hooks of
+/// what is inside it from elsewhere, and remotes as they were once written
+/// down. With them, what the branches of pieces of work are called.
+const FOLDERS: [&str; 4] = ["modules", "remotes", "branches", NAMES];
+
 /// What git would run or go by, in a repository's own folder: shown as it
-/// is, whatever else there may be changed.
+/// is, whatever else there may be changed. Asked once [`holds`] said that
+/// it can be.
+///
+/// The settings are one file, and what is laid on it goes when a git
+/// outside puts another in its place, as every git that writes them does.
+/// So nothing the daemon asks of git writes them (`places`); and a person's
+/// own `git config` opens them to a program that is running until it ends.
 fn as_it_is(shown: &mut Shown, repository: &Path) {
-    for run in ["config", "hooks", "modules"] {
+    for run in ["config", "hooks"].iter().chain(&FOLDERS) {
         shown.read(&repository.join(run));
     }
     shown.shut(&repository.join("config.worktree"));
+}
+
+/// Has everything git goes by be there in a repository's own folder, since a
+/// wall holds only what is there as it is planned: an empty folder, where
+/// there was none, says nothing to git. The folder of the worktrees' parts,
+/// where all of it can be held. Nothing, where something of it is a link,
+/// which whoever may change what is around it can put another way; all of
+/// the repository is then only read. A link in place of the hooks alone is
+/// let be: some keep them so, and the daemon's git runs none.
+fn holds(repository: &Path) -> Option<PathBuf> {
+    let _ = a_folder(&repository.join("hooks"));
+    // A repository may have no settings, which is what an empty file says.
+    let config = repository.join("config");
+    let _ = std::fs::OpenOptions::new().write(true).create_new(true).open(&config);
+    let is_file = std::fs::symlink_metadata(&config).is_ok_and(|there| there.is_file());
+    let folders = FOLDERS.iter().all(|folder| a_folder(&repository.join(folder)).is_ok());
+    if is_file && folders { parts_of(repository) } else { None }
+}
+
+/// The folder [`NAMES`] of the repository whose own folder is `repository`,
+/// made where there is none; nothing, where it is no folder of its own.
+pub fn names_of(repository: &Path) -> Option<PathBuf> {
+    let names = repository.join(NAMES);
+    a_folder(&names).is_ok().then_some(names)
 }
 
 /// The same, of one worktree's part: where the rest of the repository is,
@@ -164,10 +205,20 @@ fn stays(folder: &Path, name: &str, says: &str) -> std::io::Result<()> {
 /// (`places` writes the same one): a wall can hold only what is there as
 /// it is planned. Nothing, where there is no such folder of its own.
 pub fn lanes_of(project: &Path) -> Option<PathBuf> {
-    let lanes = project.join(".lanes");
+    apart(project.join(".lanes"))
+}
+
+/// The same of the folder that what is built is checked out in
+/// (`place.checkout`), one worktree for each environment.
+pub fn builds_of(project: &Path) -> Option<PathBuf> {
+    apart(project.join(kernel::git::BUILDS))
+}
+
+/// `folder`, there with the list that has git pass over it.
+fn apart(folder: PathBuf) -> Option<PathBuf> {
     // Without its list the folder is held all the same.
-    let _ = stays(&lanes, ".gitignore", "*\n");
-    is_folder(&lanes).then_some(lanes)
+    let _ = stays(&folder, ".gitignore", "*\n");
+    is_folder(&folder).then_some(folder)
 }
 
 /// Shows the lanes of `project`, a repository, to a program that may change
@@ -175,17 +226,41 @@ pub fn lanes_of(project: &Path) -> Option<PathBuf> {
 /// file that says where its repository is. One made later is in the folder
 /// that is only read, that file with it.
 pub(crate) fn show_lanes(shown: &mut Shown, project: &Path) {
-    let held = lanes_of(project);
-    if let Some(lanes) = &held {
-        shown.read(lanes);
+    show_worktrees(shown, lanes_of(project), &project.join(".lanes"), |_| true);
+}
+
+/// Shows the checkouts of what is built in `project` the same way. One that
+/// works in such a checkout is given that one and reads the others, any of
+/// which may be made anew just as it starts.
+pub(crate) fn show_builds(shown: &mut Shown, project: &Path) {
+    let builds = builds_of(project);
+    let own = builds.as_deref().and_then(|builds| build_in(shown, builds));
+    let its = |build: &Path| own.as_deref().is_none_or(|own| whole::whole(build).is_ok_and(|at| at == own));
+    show_worktrees(shown, builds.clone(), &project.join(kernel::git::BUILDS), its);
+}
+
+/// The checkout in `builds` that the program works in, or in a folder of.
+fn build_in(shown: &Shown, builds: &Path) -> Option<PathBuf> {
+    let builds = whole::whole(builds).ok()?;
+    shown.work().ancestors().find(|dir| dir.parent() == Some(&*builds)).map(Path::to_path_buf)
+}
+
+/// Shows the worktrees in the folder `all`, which is only read where it
+/// could be `held`; each that is there and is `its` is given back on top of
+/// it, but for the file that says where its repository is.
+fn show_worktrees(shown: &mut Shown, held: Option<PathBuf>, all: &Path, its: impl Fn(&Path) -> bool) {
+    if let Some(held) = &held {
+        shown.read(held);
     }
-    for lane in std::fs::read_dir(project.join(".lanes")).into_iter().flatten().flatten() {
-        let lane = lane.path();
-        let says = lane.join(".git");
+    for worktree in std::fs::read_dir(all).into_iter().flatten().flatten().map(|entry| entry.path()) {
+        if held.is_some() && !its(&worktree) {
+            continue;
+        }
+        let says = worktree.join(".git");
         // One with no such file yet is being made: the file, once there,
         // would be the program's to change.
-        if held.is_some() && is_folder(&lane) && says.exists() {
-            shown.change(&lane);
+        if held.is_some() && is_folder(&worktree) && says.exists() {
+            shown.change(&worktree);
         }
         shown.read(&says);
     }
@@ -206,6 +281,12 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
         shown.read(&repository);
         return;
     }
+    // A folder of that name with no repository in it, as is left where a
+    // wall showed that there is none, says the same to the next: one of the
+    // program's own making is not to be made there.
+    if !kernel::git::is_one(&repository) {
+        return shown.hide(&repository);
+    }
     let own = lane.and_then(|lane| own_part(lane, &repository));
     match (git, lane.is_some(), own) {
         (Git::Off, _, _) => shown.hide(&repository),
@@ -225,8 +306,8 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
             }
         }
         (Git::Commit, false, None) => {
-            // Where the worktrees' folder cannot be held, all of it is only read.
-            if parts_of(&repository).is_none() {
+            // Where what git goes by cannot be held, all of it is only read.
+            if holds(&repository).is_none() {
                 return shown.read(&repository);
             }
             shown.change(&repository);
@@ -236,18 +317,15 @@ pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) {
             }
         }
         (Git::Write, _, _) => {
-            let Some(parts) = parts_of(&repository) else { return shown.read(&repository) };
+            let Some(parts) = holds(&repository) else { return shown.read(&repository) };
             shown.change(&repository);
             as_it_is(shown, &repository);
             // A sibling build can be removed and replaced between planning
             // the wall and starting bwrap. Even a complete pair of files
             // seen here need not exist then. Give a build its own entry
             // alone, including when it runs from a subfolder.
-            let builds = whole::whole(&project.join(kernel::git::BUILDS)).ok();
-            let build = builds
-                .as_deref()
-                .and_then(|root| shown.work().ancestors().find(|dir| dir.parent() == Some(root)));
-            if let Some(own) = build.and_then(|dir| own_part(dir, &repository)) {
+            let build = build_in(shown, &project.join(kernel::git::BUILDS));
+            if let Some(own) = build.and_then(|dir| own_part(&dir, &repository)) {
                 shown.private(&parts);
                 shown.change(&own);
                 part_as_it_is(shown, &own);

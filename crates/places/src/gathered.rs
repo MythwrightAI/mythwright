@@ -149,11 +149,8 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
                     }
                     onto = start;
                 }
-                it.add_worktree(
-                    &place,
-                    crate::turns::Onto::New { branch: &branch, from: Some(&onto), follows: false },
-                )
-                .await?
+                it.add_worktree(&place, crate::turns::Onto::New { branch: &branch, from: Some(&onto) })
+                    .await?
             }
             _ => return Err(ActionError::new(format!("{branch} could not be looked for"))),
         };

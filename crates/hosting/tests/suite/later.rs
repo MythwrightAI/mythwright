@@ -7,94 +7,21 @@
 //! one, and say so where there is none. Unix's alone, as `walls.rs` is.
 #![cfg(unix)]
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::Command;
 
 use hosting::repository::{self, Git};
 use hosting::{Shown, Walls};
 use runner::Apply;
 use serde_json::json;
 
+use crate::behind::{Program, changes};
 use crate::plan::{plan, step as decided};
 use crate::refused::{Project, held};
 use crate::{Rig, line, step};
 
-const ADA: [&str; 4] = ["-c", "user.name=Ada", "-c", "user.email=ada@example.invalid"];
-
-/// A program behind a wall that does what the test tells it, a line at a
-/// time, while the test does things outside.
-struct Program {
-    child: Child,
-    says: Option<ChildStdin>,
-    said: BufReader<ChildStdout>,
-}
-
-impl Program {
-    fn behind(walls: &Walls, shown: &Shown) -> Program {
-        let args = walls.behind(shown).unwrap();
-        let mut child = Command::new(&args[0])
-            .args(&args[1..])
-            .args(["/bin/sh", "-c", "while read -r line; do (eval \"$line\") 2>&1; echo \"<$?>\"; done"])
-            .env_clear()
-            .env("PATH", "/usr/local/bin:/usr/bin:/bin")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let (says, said) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
-        let mut program = Program { child, says, said };
-        assert_eq!(program.tells(":"), (0, String::new()), "it did not start");
-        program
-    }
-
-    /// Does `script`, one line of it: the code it ended with and what it said.
-    fn tells(&mut self, script: &str) -> (i32, String) {
-        writeln!(self.says.as_mut().unwrap(), "{script}").unwrap();
-        let mut all = String::new();
-        loop {
-            let mut line = String::new();
-            assert!(self.said.read_line(&mut line).unwrap() > 0, "it ended: {all}");
-            let code = line.trim_end().strip_prefix('<').and_then(|line| line.strip_suffix('>'));
-            if let Some(code) = code.and_then(|code| code.parse().ok()) {
-                return (code, all);
-            }
-            all.push_str(&line);
-        }
-    }
-
-    fn does(&mut self, script: &str) {
-        let (code, said) = self.tells(script);
-        assert_eq!(code, 0, "{script}: {said}");
-    }
-
-    /// Nothing of `tries` can be done, however it is tried.
-    fn cannot(&mut self, tries: &[(String, String)]) {
-        let could: Vec<_> = tries.iter().filter(|(_, script)| self.tells(script).0 == 0).collect();
-        assert!(could.is_empty(), "it could: {could:#?}");
-    }
-}
-
-impl Drop for Program {
-    fn drop(&mut self) {
-        // Told nothing more, it ends.
-        drop(self.says.take());
-        let _ = self.child.wait();
-    }
-}
-
-/// Every way to change what is at `path`: each by what it is, and its script.
-fn changes(path: &Path) -> Vec<(String, String)> {
-    let at = path.display();
-    let ways = [
-        ("written", format!("echo x > '{at}'")),
-        ("another put in its place", format!("echo x > /tmp/x && mv -f /tmp/x '{at}' && test ! -d '{at}'")),
-        ("moved away", format!("mv '{at}' '{at}-old'")),
-        // Not what is in a folder: a part that was there has more in it (`HEAD`, `index`), which is the program's.
-        ("taken away", format!("test -e '{at}' && rm -f '{at}'")),
-    ];
-    ways.map(|(how, script)| (format!("{at} {how}"), script)).to_vec()
-}
+pub(crate) const ADA: [&str; 4] = ["-c", "user.name=Ada", "-c", "user.email=ada@example.invalid"];
 
 /// What git goes by in the worktree of `lane`: what says where its
 /// repository is, its settings, and the folders those are in.
@@ -106,20 +33,20 @@ fn goes_by(project: &Project, lane: &str) -> Vec<(String, String)> {
 }
 
 /// A project with one file committed, and a worktree for each of `lanes` on a branch of its own.
-fn project(lanes: &[&str]) -> Project {
+pub(crate) fn project(lanes: &[&str]) -> Project {
     let project = Project::with(&[]);
     with_a_file(&project);
     lanes.iter().for_each(|lane| add(&project, lane));
     project
 }
 
-fn with_a_file(project: &Project) {
+pub(crate) fn with_a_file(project: &Project) {
     std::fs::write(project.0.join("README.md"), "# Shop\n").unwrap();
     project.git(&["add", "README.md"]);
     project.git(&[&ADA[..], &["commit", "--quiet", "-m", "a file"]].concat());
 }
 
-fn lane(project: &Project, lane: &str) -> PathBuf {
+pub(crate) fn lane(project: &Project, lane: &str) -> PathBuf {
     project.0.join(".lanes").join(lane)
 }
 
@@ -141,7 +68,7 @@ fn commit(project: &Project, at: &str) {
 }
 
 /// The wall of an agent that may do `git`, working in `work` of the project.
-fn wall(project: &Project, git: Git, work: &Path) -> Shown {
+pub(crate) fn wall(project: &Project, git: Git, work: &Path) -> Shown {
     let own = work != project.0;
     let mut shown = Shown::starting_in(work);
     shown.change(work);
@@ -157,7 +84,7 @@ fn wall(project: &Project, git: Git, work: &Path) -> Shown {
 
 /// A repository of the program's own, at `own` in the folder it works in,
 /// whose settings have git run something: here, make the file `ran`.
-fn makes_its_own(project: &Project, ran: &Path) -> String {
+pub(crate) fn makes_its_own(project: &Project, ran: &Path) -> String {
     format!(
         "mkdir own && for its in HEAD config objects refs; do cp -r '{git}'/$its own/; done && \
          printf '[diff]\\n\\texternal = \"touch {ran}; true\"\\n' >> own/config",
@@ -293,6 +220,16 @@ fn a_link_among_the_worktrees_shows_nothing_of_where_it_leads() {
 /// Runs a command of the project that waits until a card has been given a
 /// lane, and then does `tries`: what of them it could do.
 async fn could(rig: &Rig, project: &Project, new: &str, tries: &[(String, String)]) -> Vec<String> {
+    could_after(rig, project, || add(project, new), tries).await
+}
+
+/// The same, with whatever is done outside `meanwhile`.
+pub(crate) async fn could_after(
+    rig: &Rig,
+    project: &Project,
+    meanwhile: impl FnOnce(),
+    tries: &[(String, String)],
+) -> Vec<String> {
     let go = project.0.join("go");
     assert!(Command::new("mkfifo").arg(&go).status().unwrap().success());
     let tried = tries.iter().enumerate().map(|(n, (_, script))| {
@@ -306,7 +243,7 @@ async fn could(rig: &Rig, project: &Project, new: &str, tries: &[(String, String
     let asked = rig.request(plan, json!({}));
     let applied = rig.engine.apply(Apply { project: Some("shop".into()), ..asked }).await.unwrap();
     line(&mut lines, "it is up").await;
-    add(project, new);
+    meanwhile();
     // Opened to read too, so that this waits for nobody; and held until the command has read it.
     let mut told = std::fs::OpenOptions::new().read(true).write(true).open(&go).unwrap();
     writeln!(told, "go").unwrap();

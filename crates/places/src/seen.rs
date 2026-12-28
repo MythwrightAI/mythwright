@@ -69,6 +69,18 @@ pub fn is_repository(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
+/// The folder that the worktrees of the repository in `dir` share, where it
+/// is one: its own, or that of the repository it is a worktree of.
+pub(crate) async fn common(dir: &Path) -> Option<PathBuf> {
+    if let Some(own) = git::own(dir) {
+        return Some(own);
+    }
+    match asked(dir, &["rev-parse", "--git-common-dir"], &[]).await {
+        Ok((true, said, _)) => Some(dir.join(said.trim())),
+        _ => None,
+    }
+}
+
 /// What git said, or why it could not be asked.
 pub(crate) async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String, String), Error> {
     let mut command = tokio::process::Command::from(git::git(dir));

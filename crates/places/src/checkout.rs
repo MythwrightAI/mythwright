@@ -35,6 +35,13 @@ pub(super) async fn checkout(it: &Place, args: &Fields) -> ActionResult {
         ));
     }
     let at = format!("{BUILDS}/{}", it.item);
+    // The folder is what a wall holds, so that nobody else puts anything in the checkout before it is filled.
+    if hosting::repository::builds_of(project).is_none() {
+        return Err(ActionError::new(format!(
+            "`{BUILDS}` in the project is not a folder of its own, so nothing is checked out in it: take away what \
+             is there (a link, or a file)"
+        )));
+    }
     let _turn = it.turn().await?;
     let here = detached(it, &at, &commit).await?;
     let head = it.ask(&here, &["rev-parse", "HEAD"]).await?;

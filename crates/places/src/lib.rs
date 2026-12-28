@@ -39,12 +39,19 @@
 //! want a lock is refused. So among the daemon's own, what writes in an
 //! item's place takes the item's turn, what writes in the project's own
 //! folder takes the repository's (`turns`), and the few gits that write
-//! what every worktree shares (the list of worktrees, the settings) are
-//! asked one at a time (`Place::listed`); a lock that somebody else's git
+//! what every worktree shares (the list of worktrees) are asked one at a
+//! time (`Place::listed`); a lock that somebody else's git
 //! holds is waited for and what was refused asked again (`ask`), and a
 //! merge that fails for any reason is called off, so that the project's
 //! files and index are as they were (`merge`). What that rests on, and the
 //! trials that found it, are in [`asking`] and `kernel::git`.
+//!
+//! Nothing asked of git here writes the repository's settings
+//! (`.git/config`): no branch is made to follow another, deleted with
+//! `branch -D` or renamed with `branch -M`, and no name is kept there
+//! (`branched`). Git puts a new file in their place each time, which a
+//! program that is already running behind a wall could then change, and the
+//! next git here, which has none, goes by them (`hosting::repository`).
 //!
 //! What a project's Git page shows of its repository as it stands, and
 //! being told that it may have changed, is here too ([`seen`]): it only
@@ -626,11 +633,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
                 let from = format!("{remote}/{branch}");
                 (
                     "pulled",
-                    it.add_worktree(
-                        &place,
-                        turns::Onto::New { branch: &branch, from: Some(&from), follows: true },
-                    )
-                    .await?,
+                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from: Some(&from) }).await?,
                 )
             }
             // A worktree on a branch of its own, both new. Cut from the
@@ -638,11 +641,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
             // that was asked and has everything here and more.
             Some(1) => {
                 let from = from.as_deref().or(theirs.from.as_deref());
-                (
-                    "fresh",
-                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from, follows: false })
-                        .await?,
-                )
+                ("fresh", it.add_worktree(&place, turns::Onto::New { branch: &branch, from }).await?)
             }
             _ => ("none", known),
         };
@@ -694,7 +693,8 @@ async fn send(it: &Place, args: &Fields) -> ActionResult {
         )));
     }
     let branch = it.branch();
-    let sent = it.ask_remote(&at, key.map(|_| address), &["push", "--quiet", "-u", &remote, &branch]).await?;
+    // Not told to follow it (`-u`): that is written in the repository's settings (`branched`).
+    let sent = it.ask_remote(&at, key.map(|_| address), &["push", "--quiet", &remote, &branch]).await?;
     if !sent.ok() {
         return Err(ActionError::new(sent.why()));
     }
@@ -747,7 +747,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         return came(cleared, "");
     }
     if discard {
-        let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
+        let dropped = it.drop_branch(&branch).await?;
         if dropped.ok() {
             it.forget_name(&it.item).await?;
         }
@@ -782,7 +782,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
         }
     }
     // The branch is removed, its work being somewhere else.
-    let dropped = it.listed(&["branch", "--quiet", "-D", &branch]).await?;
+    let dropped = it.drop_branch(&branch).await?;
     if !dropped.ok() {
         return came("untidied", &dropped.why());
     }

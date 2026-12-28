@@ -40,6 +40,11 @@
 //!   start none, and whoever asked for what git would have kept up after
 //!   asks for the upkeep itself, in its turn (`places`).
 //!
+//! - Where a repository's settings, branches and objects are is told to git
+//!   and not left for it to read in the repository's folder ([`own`]): a
+//!   program behind a wall may write there, and what it wrote is not to
+//!   lead a git that is asked with none anywhere else.
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -52,7 +57,7 @@
 //! This builds a command and starts nothing: whoever asks runs it, with
 //! whatever else its environment is to hold.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -84,6 +89,22 @@ pub const WHO: &[&str] =
 /// and a new project its first commit.
 pub const TELL_WHO: &str = "tell it in the project (git config user.name, and git config user.email)";
 
+/// The folder of the repository that is `dir`'s own: `.git` in it, whole,
+/// where that is a folder and a repository. Nothing for a worktree of
+/// another, whose `.git` is a file; for a folder inside another's
+/// repository, which git finds by itself; and for an empty folder of that
+/// name, as a wall leaves one where it showed that there is none.
+pub fn own(dir: &Path) -> Option<PathBuf> {
+    let own = crate::whole::whole(&dir.join(".git")).ok().filter(|own| own.is_dir())?;
+    is_one(&own).then_some(own)
+}
+
+/// Whether the folder `repository` is one of git's, which has a `HEAD` from
+/// the moment it is made.
+pub fn is_one(repository: &Path) -> bool {
+    std::fs::symlink_metadata(repository.join("HEAD")).is_ok()
+}
+
 /// Git, asked about the repository in `dir`, with nothing said yet of
 /// what is asked: the caller adds that.
 pub fn git(dir: &Path) -> Command {
@@ -100,6 +121,10 @@ pub fn git(dir: &Path) -> Command {
     git.env("GIT_TERMINAL_PROMPT", "0");
     // Git's own word for it: no lock is taken that the asking can do without.
     git.env("GIT_OPTIONAL_LOCKS", "0");
+    // The worktrees of it are asked with the same said, by a `-C` of the caller's: it is theirs too.
+    if let Some(own) = own(dir) {
+        git.env("GIT_COMMON_DIR", own);
+    }
     for name in WHO {
         git.env_remove(name);
     }

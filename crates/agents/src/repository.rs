@@ -3,7 +3,7 @@
 //! always had), and whether its project keeps something from it that the
 //! repository holds, which is asked of the studio.
 
-pub use hosting::repository::{Git, lanes_of, show};
+pub use hosting::repository::{Git, builds_of, lanes_of, show};
 
 use crate::{Agents, Slot};
 

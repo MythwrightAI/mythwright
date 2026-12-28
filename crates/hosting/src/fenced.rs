@@ -26,8 +26,8 @@
 //!   setting adds (`kernel::fenced`: folders to read and to change), the
 //!   project's folder to change (its repository but what git would run,
 //!   which the daemon and the owner's terminal run with no wall, and the
-//!   cards' worktrees that are there as it starts; one made later it
-//!   reads), a home of
+//!   worktrees of cards and builds that are there as it starts, or its own
+//!   build's alone; one made later it reads), a home of
 //!   its own where the home of whoever runs the daemon is, and nothing of
 //!   the data folder, that home or the settings home. The network is the
 //!   device's, as today.
@@ -356,6 +356,7 @@ impl Hosting {
             let git = if fenced.hidden.is_empty() { Git::Write } else { Git::Off };
             repository::show(&mut shown, git, base, None);
             repository::show_lanes(&mut shown, base);
+            repository::show_builds(&mut shown, base);
         }
         for folder in &fenced.hidden {
             shown.hide(folder);

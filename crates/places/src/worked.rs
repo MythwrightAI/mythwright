@@ -11,7 +11,7 @@ use kernel::Error;
 use kernel::git::{self, Commit};
 use serde::Serialize;
 
-use crate::{BRANCHES, PATCH, bounded, seen};
+use crate::{PATCH, bounded, branched, seen};
 
 /// What an item's branch has.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -63,11 +63,16 @@ async fn branch_of(dir: &Path, item: &str) -> Result<Option<(String, String)>, E
         return Ok(None);
     }
     // Called as its place was made where that was not as always (`branched`).
-    let kept = [format!("{BRANCHES}.{item}.branch")];
-    let (named, kept, _) = seen::asked(dir, &["config", "--local", "--get"], &[&kept[0]]).await?;
-    let branch = match kept.trim() {
-        name if named && !name.is_empty() => name.to_string(),
-        _ => format!("{BRANCHES}/{item}"),
+    let branch = match seen::common(dir).await.and_then(|common| branched::written(&common, item)) {
+        Some(name) => name,
+        None => {
+            let key = branched::key(item);
+            let (named, kept, _) = seen::asked(dir, &["config", "--local", "--get"], &[&key]).await?;
+            match kept.trim() {
+                name if named && !name.is_empty() => name.to_string(),
+                _ => branched::usual(item),
+            }
+        }
     };
     let head = format!("refs/heads/{branch}^{{commit}}");
     let (there, tip, _) = seen::asked(dir, &["rev-parse", "--verify", "--quiet", &head], &[]).await?;
