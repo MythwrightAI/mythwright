@@ -834,7 +834,12 @@ A fleet already under one environment cannot name another.
     settings of the program's (`leads_nowhere`). Git then passes over
     `core.worktree` and `core.bare` of `.git/config`. So where the settings say
     either, or cannot be read, none is made and the repository is only read.
-  - A `.git` folder with no repository in it is hidden, as none is.
+  - A `.git` folder with no repository in it is hidden, as none is. Neither an
+    agent nor a command can make a repository there: a person does, once
+    (`security.md`, *A project whose folder is no repository of its own*).
+  - Hiding leaves an empty `.git` in the project. So whether a folder is a
+    repository is asked of `kernel::git::is_repository`, never by whether `.git`
+    is there. A worktree or a submodule has a file of that name, and is one.
 - **A link is never taken for what is to be there.** It stays in a folder the
   program may change, and whoever may change that says where it leads. So files
   and folders are asked for with `symlink_metadata`, and what is around a link

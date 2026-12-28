@@ -48,6 +48,11 @@ next release's notes when that is made.
     in again outside the factory.
   - A package of your own that names `reads` needs `signin` too.
   - Each `codex` agent has an installation id of its own, and no longer yours.
+- A project's commands, services and terminals can no longer make a git
+  repository at the top of a project that has none, as an agent already
+  could not. A person makes it once, with `git init` in the project's
+  folder, in a terminal of the machine. In a folder inside the project a
+  command still makes or clones what it likes.
 
 ## 0.5.3: toward headless, and processes a person guides
 

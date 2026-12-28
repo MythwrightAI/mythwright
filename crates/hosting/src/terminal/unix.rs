@@ -89,8 +89,8 @@ impl Hosting {
             let fenced = self.for_actor(by, shows)?;
             let held = self.held_with(&fenced, &base, &cwd, &path, &[token, program, &bin], None)?;
             held.dress(&mut command);
+            said = held.says();
             command.args(held.args);
-            said = held.said;
         } else {
             proc::clean(&mut command);
             if let Some(home) = self.inner.apart.get().and_then(|apart| apart.home.as_ref()) {

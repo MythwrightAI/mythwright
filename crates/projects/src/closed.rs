@@ -178,7 +178,7 @@ impl Projects {
     /// all, it is taken to hold them.
     pub async fn history_holds(&self, project: &str, folders: &[String]) -> bool {
         let Some(dir) = self.dir_of(project) else { return false };
-        if !dir.join(".git").exists() {
+        if !kernel::git::is_repository(&dir) {
             return false;
         }
         // The whole project kept: whatever is in the repository is of it.

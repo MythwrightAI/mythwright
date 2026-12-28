@@ -64,9 +64,9 @@ pub struct Seen {
 
 /// Whether a project's folder is a repository of its own: one inside
 /// another's is not, since git asked there would answer for the
-/// repository around it.
+/// repository around it. Nor is one whose `.git` has no repository in it.
 pub fn is_repository(dir: &Path) -> bool {
-    dir.join(".git").exists()
+    git::is_repository(dir)
 }
 
 /// The folder that the worktrees of the repository in `dir` share, where it
@@ -157,10 +157,11 @@ pub async fn seen(dir: &Path, of: Option<&str>) -> Result<Seen, Error> {
 /// The folders of a repository's own that change as it does: its folder
 /// (`HEAD`, `index`, `packed-refs`), `refs`, and each folder under that, as
 /// many as [`MOST_FOLDERS`]. Nothing where `.git` is no folder (a worktree
-/// of another, which says where its repository is in a file).
+/// of another, which says where its repository is in a file), or has no
+/// repository in it.
 pub fn folders(dir: &Path) -> Vec<PathBuf> {
     let own = dir.join(".git");
-    if !own.is_dir() {
+    if !git::is_one(&own) {
         return Vec::new();
     }
     let mut found = vec![own.clone()];
@@ -232,15 +233,16 @@ pub enum Heard {
 /// tells `heard` what it heard, each time once it follows it again, so
 /// that nothing that changes while `heard` is at work goes unheard. A
 /// folder that is no repository is followed for one to be made there (`git
-/// init`), whatever it is followed for.
+/// init`), whatever it is followed for: in a `.git` with none in it too, as
+/// a wall leaves one, which is followed for what is made in it.
 pub async fn followed<F: Future<Output = ()>>(
     watch: hosting::Watch,
     dir: PathBuf,
     wants: For,
     heard: impl Fn(Heard) -> F,
 ) {
-    let mut owed: Option<Heard> = None;
-    let mut first = true;
+    // Whether it was one when it was last looked at.
+    let mut was: Option<bool> = None;
     loop {
         let named = {
             let dir = dir.clone();
@@ -250,27 +252,49 @@ pub async fn followed<F: Future<Output = ()>>(
         };
         let made = dir.join(".git");
         let is = !named.is_empty();
-        // Made while its folders were being named: named again.
-        if !is && made.is_dir() {
-            continue;
+        // A worktree of another repository, whose `.git` is a file that says where that is.
+        let of_another = !is && made.is_file();
+        let mut changes = None;
+        let mut inside = None;
+        if is {
+            if was == Some(false) {
+                // The folders of one that was taken away and made again are others by the same names.
+                named.iter().for_each(|folder| watch.refresh(folder));
+            }
+            let named: Vec<&Path> = named.iter().map(PathBuf::as_path).collect();
+            changes = Some(watch.within(&named).or_looking_slowly());
+        } else if !of_another && dir.is_dir() {
+            changes = Some(watch.files(&[made.as_path()]).or_looking_slowly());
+            if made.is_dir() {
+                watch.refresh(&made);
+                inside = Some(watch.within(&[made.as_path()]).or_looking_slowly());
+            }
+            // Made before it was followed for that: named again.
+            if git::is_repository(&dir) {
+                continue;
+            }
         }
-        if std::mem::take(&mut first) && is {
-            owed = Some(Heard::Began);
-        }
-        let changes = match is {
-            // A worktree of another repository, whose `.git` is a file that says where that is.
-            false if made.exists() || !dir.is_dir() => None,
-            false => Some(watch.files(&[made.as_path()]).or_looking_slowly()),
-            true => Some(
-                watch.within(&named.iter().map(PathBuf::as_path).collect::<Vec<_>>()).or_looking_slowly(),
-            ),
+        // What is no repository, and was none, has nothing to say, whatever was made in it.
+        let said = match was {
+            None => is.then_some(Heard::Began),
+            Some(false) => (is || of_another).then_some(Heard::Made),
+            Some(true) => Some(Heard::Changed),
         };
-        if let Some(said) = owed.take() {
+        if let Some(said) = said {
             heard(said).await;
         }
         let Some(mut changes) = changes else { return };
-        changes.next().await;
-        owed = Some(if is { Heard::Changed } else { Heard::Made });
+        let made_inside = async {
+            match &mut inside {
+                Some(inside) => inside.next().await,
+                None => std::future::pending().await,
+            }
+        };
+        tokio::select! {
+            () = changes.next() => {}
+            () = made_inside => {}
+        }
+        was = Some(is);
     }
 }
 

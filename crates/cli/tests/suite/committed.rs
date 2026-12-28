@@ -59,3 +59,25 @@ async fn a_commit_is_shown_with_who_made_it_its_message_and_what_it_changed() {
     assert_ne!(wrong.code, 0);
     assert!(wrong.err.contains("help git"), "{}", wrong.err);
 }
+
+#[tokio::test]
+async fn a_project_with_an_empty_git_folder_is_said_to_have_no_repository_until_a_person_makes_one() {
+    let rig = Rig::signed_in().await;
+    let dir = rig.dir.join("shop");
+    // As a wall leaves it, where it showed a command that there is none.
+    std::fs::create_dir_all(dir.join(".git")).unwrap();
+    std::fs::write(dir.join("README.md"), "# Shop\n").unwrap();
+    rig.run(&["project", "create", "Shop", "--bare", "--path", dir.to_str().unwrap()]).await.ok();
+    let none = rig.run(&["project", "git", "shop"]).await.ok();
+    assert!(none.contains("is no git repository of its own"), "{none}");
+    let branches = rig.run(&["project", "branches", "shop"]).await.ok();
+    assert!(branches.contains("is no repository"), "{branches}");
+
+    git(&dir, &["init", "--quiet", "-b", "main", "."]);
+    git(&dir, &["config", "user.name", "Ada"]);
+    git(&dir, &["config", "user.email", "ada@example.com"]);
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "--quiet", "-m", "The first"]);
+    let stands = rig.run(&["project", "git", "shop"]).await.ok();
+    assert!(stands.contains("main") && stands.contains("The first"), "{stands}");
+}

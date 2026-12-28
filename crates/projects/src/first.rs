@@ -91,7 +91,7 @@ pub(crate) fn commit(dir: &Path, name: &str, files: Vec<String>) -> FirstCommit 
 
 /// Whether the repository in `dir` has a commit: the first of a project whose making was cut off after it.
 pub(crate) fn has_one(dir: &Path) -> bool {
-    dir.join(".git").exists() && said(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok()
+    kernel::git::is_repository(dir) && said(dir, &["rev-parse", "--verify", "--quiet", "HEAD"]).is_ok()
 }
 
 /// Git is told to commit as nobody it made up. Left to itself, git that

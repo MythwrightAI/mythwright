@@ -105,6 +105,17 @@ pub fn is_one(repository: &Path) -> bool {
     std::fs::symlink_metadata(repository.join("HEAD")).is_ok()
 }
 
+/// Whether `dir` is a repository of its own, a worktree or a submodule of
+/// another among them, whose `.git` is a file. One question for whoever
+/// goes by whether a project has one: a folder of that name with none in it
+/// is what a wall leaves that showed there is none, and is no repository.
+/// Nor is a folder inside another's, though git asked there would answer for
+/// the one around it.
+pub fn is_repository(dir: &Path) -> bool {
+    let at = dir.join(".git");
+    at.is_file() || is_one(&at)
+}
+
 /// Git, asked about the repository in `dir`, with nothing said yet of
 /// what is asked: the caller adds that.
 pub fn git(dir: &Path) -> Command {

@@ -150,7 +150,7 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
             };
             // What it may only read, and why; why it cannot be started is said as it is.
             if let Ok(Some(held)) = hosting.walled(spec.walled.as_ref(), &cwd, &spec.env)
-                && let Some(said) = held.said
+                && let Some(said) = held.says()
             {
                 cx.log('s', &said);
             }

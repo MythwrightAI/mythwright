@@ -786,11 +786,38 @@ fn show_those_in(shown: &mut Shown, all: &Path, its: impl Fn(&Path) -> bool) {
     }
 }
 
+/// Whether `project` has no repository of its own: nothing is in its place,
+/// or a folder with none in it, as is left where a wall showed that there is
+/// none. A link there is somebody's, and is asked about by [`show`].
+pub fn has_none(project: &Path) -> bool {
+    let at = project.join(".git");
+    std::fs::symlink_metadata(&at).map_or(true, |there| there.is_dir() && !kernel::git::is_one(&at))
+}
+
+/// Shows `project` to a program that may change it, which has no repository,
+/// so that it can make none there: one of its own design would be one the
+/// daemon then asks git about. What is hidden is there first, empty: where
+/// it cannot be made, all of the project is only there to read, and why is
+/// answered.
+pub(crate) fn show_none(shown: &mut Shown, project: &Path) -> Option<Unheld> {
+    let at = project.join(".git");
+    match a_folder(&at) {
+        Ok(()) => {
+            shown.hide(&at);
+            None
+        }
+        Err(err) => {
+            shown.read(project);
+            Some(Unheld { only: Only::Project, why: format!("`.git` could not be made there: {err}") })
+        }
+    }
+}
+
 /// Shows `project`'s repository to a program that may do `git` with it,
 /// working in the project or in `lane`, a card's worktree of it. Where
-/// there is no repository nothing is shown, and whoever asks says whether
-/// one may be made. Answers what of it is only read against that word, and
-/// why.
+/// there is no repository nothing is shown, and whoever asks sees to it that
+/// none is made ([`has_none`]). Answers what of it is only read against that
+/// word, and why.
 pub fn show(shown: &mut Shown, git: Git, project: &Path, lane: Option<&Path>) -> Option<Unheld> {
     let repository = project.join(".git");
     // Nothing is looked at, or made, behind a link in the place of all of it.

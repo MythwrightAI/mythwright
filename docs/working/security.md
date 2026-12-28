@@ -1322,10 +1322,28 @@ session. So whoever could have a command run could be the owner.
   With it git passes over `core.worktree` and `core.bare`; a repository that
   sets either, or whose settings cannot be read, is only read behind a wall
   instead.
-- **A project whose folder is no repository of its own** has nothing there to
-  hold, and its commands may make one, which the daemon then goes by. Make it
-  yourself (`git init` in the project's folder) before its commands run. An
-  agent behind a wall can make none there.
+- **A project whose folder is no repository of its own is given none by what
+  runs in it** (card 1896). Whoever writes a repository's settings can have git
+  run a command, and the daemon asks git with no wall. So the wall shows a
+  command, a service, a terminal and an agent an empty `.git`, only to read.
+  - A person makes the repository once, with `git init` in the project's folder,
+    in a terminal of the machine. It is heard with no restart, and the next
+    command commits in it. What was running still sees none until it is started
+    again.
+  - A step that failed for it says so in its log, with what to do
+    (`hosting::without`). It is known by what the command printed: the project's
+    `.git`, or that there is no repository. A service and a terminal say it as
+    they start.
+  - The empty `.git` stays in the project's folder. It is no repository to
+    anything that asks (`kernel::git::is_repository`): one has a `HEAD`, or is a
+    worktree or a submodule, whose `.git` is a file.
+  - Where that folder cannot be made, the whole project is only there to read,
+    and the log says why.
+  - A command may make or clone a repository in a folder inside the project, in
+    its scratch folder, and in the home of a step with no project.
+  - It does not hold a command with no wall: the owner's, where the project's
+    setting says `wall = "off"` or no wall can be held, and everybody's under
+    `--walls off`. What such a command makes there, the daemon goes by.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the

@@ -168,8 +168,11 @@ fn a_move_with_neither_folder_there_is_not_finished_and_says_why() {
 #[test]
 fn a_folder_that_is_no_repository_is_moved_and_nothing_is_asked_of_git() {
     let at = place("plain");
+    // Git asked here all the same finds this one, and never the checkout the tests are run from.
+    git(&at, &["init", "--quiet", "--initial-branch=main", "."]);
     let from = at.join("notes");
-    std::fs::create_dir_all(&from).unwrap();
+    // Nor is one with an empty folder of that name, as a wall leaves it.
+    std::fs::create_dir_all(from.join(".git")).unwrap();
     std::fs::write(from.join("a.md"), "a").unwrap();
     let to = at.join("kept").join("notes");
     shifted::shift(&from, &to, false, None).unwrap();
