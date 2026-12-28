@@ -679,6 +679,10 @@ impl Engine {
             };
             // Somebody asking, and no instance on its own behalf.
             let person = caller.is_none() && within.is_none();
+            // A version is asked for whoever names it; one applied again as it is was found already.
+            if person && again.is_none() {
+                self.may_name(&request)?;
+            }
             // Noted before the text is read: one that is there may be
             // given another before this has its turn ([`crate::update`]).
             let at = again.unwrap_or_else(crate::update::mark);

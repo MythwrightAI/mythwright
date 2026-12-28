@@ -118,6 +118,11 @@ impl Handles {
                 apply.project = Some(group.to_string());
                 // What keeps a table of a type is the group's, under none of its environments.
                 apply.environment = Some(String::new());
+                // The version that keeps the table there already goes on; another is asked for whoever uses the type.
+                let running = self.type_process(group, name).await?;
+                if running.is_some_and(|one| one.behaviour == *pinned) {
+                    apply.source = self.engine.source_written(pinned, Some(group)).await;
+                }
                 Some(self.engine.apply(apply).await?.instance)
             }
             None => {

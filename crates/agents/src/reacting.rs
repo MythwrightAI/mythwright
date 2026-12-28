@@ -91,9 +91,22 @@ pub fn named(said: Option<&Value>) -> Result<Vec<String>> {
 /// agent of `project`: `none` beside others, or a blueprint found by no
 /// name here. Asked before the agent is set up, so that nothing of it is
 /// changed for a list that would fail (card 1204).
-pub async fn may_activate(engine: &Engine, project: Option<&str>, said: Option<&Value>) -> Result<()> {
+///
+/// `names` is who says the list and what the agent's said until now, where
+/// somebody does: a version that is not there for them is no blueprint
+/// here either, but for one the agent activates already. A step that
+/// brings an agent up says nobody: its list is a row's, asked of whoever
+/// wrote it.
+pub async fn may_activate(
+    engine: &Engine,
+    project: Option<&str>,
+    said: Option<&Value>,
+    names: Option<(&Principal, Option<&Value>)>,
+) -> Result<()> {
+    let had = names.map(|(_, had)| named(had)).transpose()?.unwrap_or_default();
     for name in activated(said)? {
-        if engine.source_named(&name, project).await.is_none() {
+        let hidden = names.is_some_and(|(who, _)| !had.contains(&name) && engine.hides(&name, who));
+        if hidden || engine.source_named(&name, project).await.is_none() {
             return Err(Error::invalid(format!(
                 "`activates` names `{name}`, which is no blueprint here: `{cli} blueprint list` says which there are, \
                  `{USUAL}` is those that ship for every agent, and `{NONE}` alone is nothing",

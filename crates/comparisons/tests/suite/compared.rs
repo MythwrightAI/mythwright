@@ -318,6 +318,44 @@ async fn a_comparison_started_by_somebody_who_holds_less_than_an_instance_runs_w
     );
 }
 
+/// Somebody who holds everything and opens `projects` alone.
+fn opening(projects: &[&str]) -> Principal {
+    let projects = projects.iter().map(|project| project.to_string()).collect();
+    let opens = kernel::Opens::Only { projects, workspaces: Default::default() };
+    Principal { id: "grace".into(), name: "Grace".into(), opens, ..user() }
+}
+
+#[tokio::test]
+async fn a_version_kept_for_a_project_somebody_does_not_open_is_compared_as_one_nobody_has() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    rig.planned.add_for("shop", mine());
+    let refused = async |asked: Compare| {
+        let refused = rig.compared.compare(asked, &opening(&["yard"])).await.unwrap_err();
+        (refused.kind, refused.message.replace("@9", "@1"))
+    };
+    // What is compared, and what a way starts, by its whole name and by its name and its version apart.
+    let of = |named: &str| Compare { of: named.into(), ..tones(vec![way("a")]) };
+    let whole = |named: &str| tones(vec![Way { behaviour: Some(named.into()), ..handing("a", "loud") }]);
+    let apart = |version: &str| {
+        let started = Some("test/my-work".to_string());
+        tones(vec![Way { behaviour: started, version: Some(version.into()), ..way("a") }])
+    };
+    for (hidden, nobodys) in [
+        (of("test/my-work@1"), of("test/my-work@9")),
+        (whole("test/my-work@1"), whole("test/my-work@9")),
+        (apart("1"), apart("9")),
+    ] {
+        let said = refused(hidden).await;
+        assert_eq!(said.0, ErrorKind::NotFound, "{}", said.1);
+        assert_eq!(said, refused(nobodys).await);
+    }
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
+
+    // Whoever opens the shop compares it.
+    rig.compared.compare(whole("test/my-work@1"), &opening(&["shop", "yard"])).await.unwrap();
+}
+
 pub(crate) fn count(name: &str, topic: &str, by: &[&str]) -> Counted {
     Counted {
         name: name.into(),

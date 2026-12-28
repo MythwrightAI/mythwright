@@ -1401,6 +1401,32 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   taken up. Something new that has an instance start another by name
   calls as that instance (`Engine::apply_within`, or `apply_from` with the
   step), never `Engine::apply`, which is somebody asking.
+- Where a person or an agent names a version (`recipe@soup-1`) to begin
+  it, the version is asked for them (card 1865). One that is not there
+  for them is answered as one nobody has, in the same words, before
+  anything else is said of it. `Behaviours::hidden_from` says it, and
+  `Engine::hides` and `Engine::source_named_by` ask it. Every apply comes
+  to one check, `Engine::may_name`, called in `apply_once`.
+- What is begun by another way than an apply asks for itself: a
+  comparison's `of` and each way (`comparisons::compared`), an
+  environment's deploy (`deployed::deploys`), and what an agent activates
+  (`agents::reacting::may_activate`). The settings a new project's setup
+  shows leave a hidden version's out (`setup::usual::settings`).
+- A row is begun later by the factory, which asks nobody, so the version
+  is asked of whoever writes the row (`Collections::may_begin`), in the
+  cells `typed::begins` lists. Settings files ask the same
+  (`settings::named`). For somebody who does not open every project, a
+  hidden version and one nobody has are refused alike. A new cell that
+  names a blueprint to begin says `offers: blueprints`, or is added to
+  that list.
+- What names a version already goes on, whoever has it begun: an instance
+  that runs, a row or a setting written before, a row given back from the
+  Trash. Such a door hands the apply its source, found by the factory
+  (`Engine::source_written`). The factory's own programs are asked
+  nothing. Neither is a `call`: it finds every version kept, by what its
+  text names, and runs with the rights of whoever applied the caller.
+  Tests: the API suite's `ownbegun.rs`, and the small suites of `runner`
+  (`named.rs`), `comparisons`, `modules` and `studio` (`begins.rs`).
 
 ## A block's hidden tests
 

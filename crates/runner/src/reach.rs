@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use kernel::{Error, Result, Source};
+use kernel::{Error, PrincipalKind, Result, Source};
 use runs::Shape;
 
 use crate::engine::{Apply, Engine};
@@ -50,20 +50,34 @@ impl Engine {
         let (name, project) = (request.behaviour.as_str(), request.project.as_deref());
         let source = match &request.source {
             Some(source) => source.clone(),
-            None => self.source_named(name, project).await.ok_or_else(|| {
-                // Where what finds blueprints says more of the name than that it is none (one retired), that.
-                let said = self
-                    .behaviour_found(project, name, None)
-                    .err()
-                    .filter(|why| !why.contains("no blueprint"));
-                Error::not_found(said.unwrap_or_else(|| format!("there is no blueprint called `{name}`")))
-            })?,
+            None => self.source_named(name, project).await.ok_or_else(|| self.none_called(name, project))?,
         };
         let shape = self.compile_new(name, &source, project)?;
         // A behaviour that takes settings beside those it names is handed only those it names.
         let given = self.with_defaults(name, &shape.params, self.handed(&source, &request.params));
         let params = shape.resolve_params(&given).map_err(Error::invalid)?;
         Ok(Read { source, shape, params })
+    }
+
+    /// Why `name` begins nothing in `project`.
+    fn none_called(&self, name: &str, project: Option<&str>) -> Error {
+        // Where what finds blueprints says more of the name than that it is none (one retired), that.
+        let said =
+            self.behaviour_found(project, name, None).err().filter(|why| !why.contains("no blueprint"));
+        Error::not_found(said.unwrap_or_else(|| format!("there is no blueprint called `{name}`")))
+    }
+
+    /// Refuses what somebody asks to begin by a version that is not there
+    /// for them ([`Engine::hides`]), in the words [`Engine::read`] refuses
+    /// one nobody has in. Not asked of a source that is given, which was
+    /// found already; nor of the factory and its conductors, which name
+    /// what a row or a setting names and answer nobody.
+    pub(crate) fn may_name(&self, request: &Apply) -> Result<()> {
+        let theirs = matches!(request.principal.kind, PrincipalKind::System | PrincipalKind::Bot);
+        if theirs || request.source.is_some() || !self.hides(&request.behaviour, &request.principal) {
+            return Ok(());
+        }
+        Err(self.none_called(&request.behaviour, request.project.as_deref()))
     }
 
     /// What `source` is checked as: what the behaviour it names says of

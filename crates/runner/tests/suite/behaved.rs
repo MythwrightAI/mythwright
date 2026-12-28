@@ -342,7 +342,7 @@ pub(crate) fn add(shipped: &mut Shipped, meta: Meta, next: fn(&View) -> Value) {
 
 /// Hands `engine` the behaviours of this suite, as the node hands its own.
 pub fn install(engine: &Engine) {
-    let found: Arc<dyn Behaviours> = Arc::new(behaviours());
+    let found: Arc<dyn Behaviours> = Arc::new(crate::named::Kept(behaviours()));
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);

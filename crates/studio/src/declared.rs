@@ -82,6 +82,40 @@ impl crate::Collections {
         }
         Ok(())
     }
+
+    /// Refuses a row that newly names a version of a blueprint which is not
+    /// there for `by` (`typed::begins`): what begins it later is the
+    /// factory, which asks nobody, so it is asked here, once, of whoever
+    /// writes it. One kept for a project they do not open and one nobody has
+    /// are refused in the same words, since being told which is learning of
+    /// it (decision 0012). Whoever opens every project may write one that is
+    /// not loaded yet, as anybody may a name alone: nothing is kept from
+    /// them, and the work says what it did not find. A row given back from
+    /// the Trash was written before, and is not asked again.
+    pub(crate) async fn may_begin(
+        &self,
+        collection: &Collection,
+        data: &Map<String, Value>,
+        was: Option<&Map<String, Value>>,
+        by: &Principal,
+    ) -> Result<()> {
+        if by.opens.every() {
+            return Ok(());
+        }
+        let named = ::typed::begins::versions(collection, data, was);
+        let Some(engine) = self.said_by.engine().filter(|_| !named.is_empty()) else { return Ok(()) };
+        for (cell, name) in named {
+            if engine.source_named_by(&name, Some(&collection.project), by).await.is_none() {
+                return Err(Error::invalid(format!(
+                    "the `{cell}` of `{}` names the blueprint `{name}`, and there is none: `{} blueprint list` says \
+                     which there are",
+                    collection.name,
+                    brand::CLI
+                )));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl crate::Records {

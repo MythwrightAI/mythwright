@@ -131,6 +131,15 @@ pub trait Behaviours: Send + Sync {
         let _ = (name, version);
         false
     }
+
+    /// Whether `version` of `name` is one somebody loaded that is not there
+    /// for `who` (decision 0012): kept for projects they do not open, and by
+    /// the factory for nobody else. Asked where somebody names a version;
+    /// what the factory finds for itself asks nothing of it.
+    fn hidden_from(&self, name: &str, version: &str, who: &kernel::Principal) -> bool {
+        let _ = (name, version, who);
+        false
+    }
 }
 
 /// What a kept text is loaded as.

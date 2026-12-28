@@ -109,6 +109,40 @@ impl Engine {
         self.behaviour_source_in(name, project)
     }
 
+    /// Whether `name` names a version (`name@version`) that is not there for
+    /// `who`: one loaded for projects they do not open. Asked wherever
+    /// somebody names what is to begin, or writes it down to be begun, and
+    /// then answered as a name nobody has. A name alone hides nothing: it
+    /// finds what the project it is begun in has.
+    pub fn hides(&self, name: &str, who: &kernel::Principal) -> bool {
+        let name = name.strip_prefix(behaviour::SOURCE).unwrap_or(name);
+        let Some((name, version)) = behaviour::split(name) else { return false };
+        self.inner.behaviours.get().is_some_and(|behaviours| behaviours.hidden_from(name, version, who))
+    }
+
+    /// [`Engine::source_named`], for `who`, who names it: nothing, where it
+    /// is a version that is not there for them ([`Engine::hides`]).
+    pub async fn source_named_by(
+        &self,
+        name: &str,
+        project: Option<&str>,
+        who: &kernel::Principal,
+    ) -> Option<String> {
+        match self.hides(name, who) {
+            true => None,
+            false => self.source_named(name, project).await,
+        }
+    }
+
+    /// The source of a version that is written down already (in a row, an
+    /// environment, a project in the Trash), for `Apply::source`: what was
+    /// written goes on, whoever has it begun. Nothing for a name alone,
+    /// which is found as it is begun.
+    pub async fn source_written(&self, name: &str, project: Option<&str>) -> Option<String> {
+        behaviour::split(name)?;
+        self.source_named(name, project).await
+    }
+
     /// What an instance of the behaviour named `name` keeps as its source,
     /// where one is named so: `name@version`, or the name alone.
     pub(crate) fn behaviour_source(&self, name: &str) -> Option<String> {

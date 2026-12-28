@@ -43,6 +43,11 @@ impl SaidBy {
         let _ = self.engine.set(engine.downgrade());
     }
 
+    /// The engine, where one was attached and is still there.
+    pub(crate) fn engine(&self) -> Option<Engine> {
+        self.engine.get().and_then(Downgraded::upgrade)
+    }
+
     /// The behaviour whose step said `event`, where a step of a run did
     /// and the event does not say so itself: nothing for anybody else's
     /// doing, and nothing where the instance is found neither in hand nor

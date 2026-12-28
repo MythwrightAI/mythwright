@@ -433,7 +433,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/apply` | `blueprints:run`, or `run:<name>` for that blueprint alone | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. What its meta `requires` is asked too. |
+| `POST /api/apply` | `blueprints:run`, or `run:<name>` for that blueprint alone | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A version of a project you do not open is answered as one nobody has. A text (`source`, `path`) is refused. What its meta `requires` is asked too. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
 | `GET /api/processes` | `blueprints:read` | Processes (each kept as an instance: `instances`), by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `supervisor` (what a conductor looks after), `label` and `limit`; each with its `labels`, `supervisor` and `decided`; with `fields` (names and a comma between, as `project,blueprint`), only those of each. |
 | `GET /api/processes/{id}` | `blueprints:read` | One process: what it runs, recent runs, children and graph. |

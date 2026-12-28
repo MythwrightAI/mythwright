@@ -704,7 +704,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             }
             // What it would activate, refused before anything of it is set up.
             if let Some(said) = args.get("activates") {
-                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), None).await?;
             }
             agents.may_bring_now(&cx).await?;
             let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;

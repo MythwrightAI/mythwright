@@ -178,7 +178,8 @@ pub(crate) async fn given_back(app: &App, project: &str, kept: &Value, who: &Pri
         let apply = Apply {
             supervisor: None,
             behaviour: blueprint.clone(),
-            source: None,
+            // What ran there comes back at its version, whoever gives the project back.
+            source: app.engine.source_written(&blueprint, Some(project)).await,
             params: one["params"].as_object().cloned().unwrap_or_default(),
             key: one["key"].as_str().map(str::to_string),
             parent: None,

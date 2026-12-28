@@ -404,6 +404,7 @@ impl Records {
         crate::fields::may_set(&collection, &record.data, given, by)?;
         let before = record.data.get("model").cloned();
         self.collections.check_row(&collection, &mut record.data, Some(&was), by).await?;
+        self.collections.may_begin(&collection, &record.data, Some(&was), by).await?;
         if before.as_ref() != record.data.get("model") && !was.contains_key("model") {
             changed.push("model".into());
             was.insert("model".into(), before.unwrap_or(Value::Null));
