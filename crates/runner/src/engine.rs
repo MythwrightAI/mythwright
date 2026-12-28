@@ -702,6 +702,9 @@ impl Engine {
             if let Some(one) = &existing {
                 self.may_act_on(one, &request.principal)?;
             }
+            if person {
+                self.may_hand(&request, &read, existing.as_ref()).await?;
+            }
             // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
             let top = request.parent.is_none() && within.is_none();
             let there = existing.as_ref().map(|existing| existing.behaviour.as_str());

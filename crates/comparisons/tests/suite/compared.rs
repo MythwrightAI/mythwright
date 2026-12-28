@@ -11,7 +11,7 @@ use kernel::{ErrorKind, Principal, PrincipalKind, Source};
 use runner::{ProcessFilter, ProcessInfo};
 use serde_json::json;
 
-use crate::plan::{Plan, hearing, plan_taking, step};
+use crate::plan::{Plan, hearing, naming, plan_taking, step};
 use crate::{Rig, active, handled, user};
 
 /// What somebody applies: for each thing asked for it has `work` done,
@@ -354,6 +354,31 @@ async fn a_version_kept_for_a_project_somebody_does_not_open_is_compared_as_one_
 
     // Whoever opens the shop compares it.
     rig.compared.compare(whole("test/my-work@1"), &opening(&["shop", "yard"])).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_hidden_version_a_way_hands_to_a_setting_that_names_blueprints_is_one_nobody_has() {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    rig.planned.add_for("shop", mine());
+    rig.plan(naming(plan_taking("crew", &[("begins", json!([]))], Vec::new(), json!({})), "begins"));
+    let crews = |name: &str, begins: &str| Compare {
+        name: name.into(),
+        of: "test/crew".into(),
+        ..tones(vec![Way { with: json!({ "begins": [begins] }).as_object().unwrap().clone(), ..way("a") }])
+    };
+    let grace = opening(&["yard"]);
+    let hidden = rig.compared.compare(crews("crews", "test/my-work@1"), &grace).await.unwrap_err();
+    let nobodys = rig.compared.compare(crews("crews", "test/my-work@9"), &grace).await.unwrap_err();
+    assert_eq!(hidden.kind, nobodys.kind);
+    assert_eq!(hidden.message, nobodys.message.replace("@9", "@1"));
+    assert!(hidden.message.contains("names `test/my-work@1`, which is no blueprint here"), "{hidden}");
+    assert!(rig.compared.comparisons(None).await.is_empty(), "nothing was started");
+
+    // One hidden from nobody is handed, and whoever opens the shop hands the shop's.
+    rig.compared.compare(crews("open", "test/work@1"), &grace).await.unwrap();
+    rig.compared.end_comparison("open", None).await.unwrap();
+    rig.compared.compare(crews("crews", "test/my-work@1"), &opening(&["shop", "yard"])).await.unwrap();
 }
 
 pub(crate) fn count(name: &str, topic: &str, by: &[&str]) -> Counted {

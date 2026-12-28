@@ -232,10 +232,21 @@ fn setting(value: &Value) -> Result<Value, String> {
             "its setting `{name}` may be one of its choices only, and its default {default} is none"
         ));
     }
+    // What it names, where it says it names something there is (`offers: "blueprints"`, card 1865).
+    let offers = match value.get("offers") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(offers)) if behaviour::OFFERS.contains(&offers.as_str()) => Some(offers.as_str()),
+        Some(other) => {
+            return Err(format!(
+                "its setting `{name}` offers {other}, which is none; one is {}",
+                behaviour::OFFERS.join(", ")
+            ));
+        }
+    };
     let default = if default.is_null() { None } else { Some(default) };
     Ok(json!({
         "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
-        "choices": choices, "label": label,
+        "choices": choices, "label": label, "offers": offers,
     }))
 }
 

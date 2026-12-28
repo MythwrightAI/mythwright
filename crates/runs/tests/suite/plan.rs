@@ -99,6 +99,15 @@ pub fn plan_taking(name: &str, takes: &[(&str, Value)], steps: Vec<Step>, output
     Arc::new(made)
 }
 
+/// `plan` with its setting `setting` saying that it names blueprints
+/// (`Setting::offers`).
+pub fn naming(plan: Arc<Plan>, setting: &str) -> Arc<Plan> {
+    let mut made = Arc::try_unwrap(plan).ok().expect("made here");
+    let named = made.meta.takes.iter_mut().find(|one| one.name == setting).expect("a setting it takes");
+    named.offers = Some(behaviour::BLUEPRINTS.into());
+    Arc::new(made)
+}
+
 /// A behaviour that stands and, for each event on `topic` it hears (its
 /// handler called `handler`), decides `steps` one after another, their
 /// holes filled from the event too (`${event.data.id}`). Its own steps,
@@ -146,6 +155,7 @@ fn made(name: &str, takes: &[&str], env: Value, steps: Vec<Step>, outputs: Value
             label: String::new(),
             choices: Vec::new(),
             optional: false,
+            offers: None,
         })
         .collect();
     let env = env.as_object().cloned().unwrap_or_default();

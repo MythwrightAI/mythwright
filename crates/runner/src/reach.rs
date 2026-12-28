@@ -16,8 +16,8 @@
 
 use std::sync::Arc;
 
-use kernel::{Error, PrincipalKind, Result, Source};
-use runs::Shape;
+use kernel::{Error, Fields, Principal, PrincipalKind, Result, Source};
+use runs::{ProcessInfo, Shape};
 
 use crate::engine::{Apply, Engine};
 
@@ -27,6 +27,12 @@ pub(crate) struct Read {
     pub source: String,
     pub shape: Arc<Shape>,
     pub params: kernel::Fields,
+}
+
+/// Whether `who` is the factory or a bot of its own, a conductor among
+/// them, which names what a row or a setting names and answers nobody.
+fn factorys(who: &Principal) -> bool {
+    matches!(who.kind, PrincipalKind::System | PrincipalKind::Bot)
 }
 
 /// Why a source that names no behaviour is not run.
@@ -73,11 +79,69 @@ impl Engine {
     /// found already; nor of the factory and its conductors, which name
     /// what a row or a setting names and answer nobody.
     pub(crate) fn may_name(&self, request: &Apply) -> Result<()> {
-        let theirs = matches!(request.principal.kind, PrincipalKind::System | PrincipalKind::Bot);
-        if theirs || request.source.is_some() || !self.hides(&request.behaviour, &request.principal) {
+        let found = request.source.is_some() || factorys(&request.principal);
+        if found || !self.hides(&request.behaviour, &request.principal) {
             return Ok(());
         }
         Err(self.none_called(&request.behaviour, request.project.as_deref()))
+    }
+
+    /// [`Engine::may_name_in`] of what somebody applies, over what is
+    /// `there` under its key already. Where its source is given, what it is
+    /// handed was written down, or was asked by whoever gave it.
+    pub(crate) async fn may_hand(
+        &self,
+        request: &Apply,
+        read: &Read,
+        there: Option<&ProcessInfo>,
+    ) -> Result<()> {
+        if request.source.is_some() {
+            return Ok(());
+        }
+        let (project, had) = (request.project.as_deref(), there.map(|there| &there.params));
+        self.may_name_in(&read.source, project, &read.params, had, &request.principal).await
+    }
+
+    /// Refuses what somebody hands to the blueprint `source` names where a
+    /// setting of it that names blueprints (`Setting::offers`) names a
+    /// version that is not there for them in `project`: it is begun by what
+    /// takes the setting, as theirs, and that asks nobody. One hidden from
+    /// them and one nobody has are refused in the same words, before
+    /// anything is made. A name in what `had` holds in the same setting goes
+    /// on, so that somebody else can change the rest of it.
+    ///
+    /// Not asked of the factory and its conductors, nor of whoever opens
+    /// every project, who may name one that is loaded later. A name without
+    /// a version is found as it is begun, and finds nothing hidden.
+    pub async fn may_name_in(
+        &self,
+        source: &str,
+        project: Option<&str>,
+        params: &Fields,
+        had: Option<&Fields>,
+        by: &Principal,
+    ) -> Result<()> {
+        if factorys(by) || by.opens.every() {
+            return Ok(());
+        }
+        let Some(meta) = self.behaviour_meta(source) else { return Ok(()) };
+        for setting in meta.takes.iter().filter(|setting| setting.names_blueprints()) {
+            let said = |params: &Fields| params.get(&setting.name).map(behaviour::names_in).unwrap_or_default();
+            let before = had.map(said).unwrap_or_default();
+            for name in said(params) {
+                let asked = behaviour::split(&name).is_some() && !before.contains(&name);
+                if asked && self.source_named_by(&name, project, by).await.is_none() {
+                    return Err(Error::invalid(format!(
+                        "`{}` of `{}` names `{name}`, which is no blueprint here: `{} blueprint list` says which \
+                         there are",
+                        setting.name,
+                        meta.name,
+                        brand::CLI
+                    )));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// What `source` is checked as: what the behaviour it names says of

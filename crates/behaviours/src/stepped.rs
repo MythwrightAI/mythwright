@@ -353,6 +353,7 @@ pub fn setting(name: &str, kind: &str, default: Option<Value>, sentence: &str) -
         label: label(name),
         choices: Vec::new(),
         optional: false,
+        offers: None,
     }
 }
 
@@ -396,6 +397,15 @@ pub fn meta(
 pub fn one_of(mut settings: Vec<Setting>, name: &str, choices: &[&str]) -> Vec<Setting> {
     if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
         setting.choices = choices.iter().map(|one| json!(one)).collect();
+    }
+    settings
+}
+
+/// `settings` with the setting `name` saying that it names blueprints,
+/// begun by what it is handed to (`Setting::offers`).
+pub fn naming(mut settings: Vec<Setting>, name: &str) -> Vec<Setting> {
+    if let Some(setting) = settings.iter_mut().find(|one| one.name == name) {
+        setting.offers = Some(behaviour::BLUEPRINTS.into());
     }
     settings
 }

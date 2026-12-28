@@ -3,14 +3,11 @@
 //! what shapes a contract's rows. What a name with its version finds is asked of whoever writes it, as it is written
 //! (`studio`'s `Collections::may_begin`): the row is begun later by the factory, which asks nobody.
 
-use kernel::text::display;
 use serde_json::{Map, Value};
 
 use crate::Collection;
 use crate::contract;
 
-/// What a field that says it offers the project's blueprints says (`offers`).
-const OFFERS: &str = "blueprints";
 /// The area a list's words are held under where each is a blueprint applied (`takes: { each: run }`).
 const RUN: &str = "run";
 /// The cells of the tables the program ships that name one and declare neither.
@@ -52,7 +49,7 @@ fn cells(collection: &Collection) -> Vec<&str> {
         let held = field.takes_named.as_ref().is_some_and(|named| named.area == RUN);
         let fills = collection.model.as_deref() == Some(contract::MODEL) && field.name == contract::CONTRACT;
         held || fills
-            || field.described.offers.as_deref() == Some(OFFERS)
+            || field.described.offers.as_deref() == Some(behaviour::BLUEPRINTS)
             || ships.contains(&field.name.as_str())
     };
     collection.fields.iter().filter(says).map(|field| field.name.as_str()).collect()
@@ -64,10 +61,5 @@ fn named(collection: &Collection, cell: &str, value: &Value) -> Vec<String> {
         let shape = contract::read(value.as_str().unwrap_or_default()).ok().and_then(|read| read.shape);
         return shape.map(|shape| shape.blueprint).into_iter().collect();
     }
-    let words = match value {
-        Value::Null => Vec::new(),
-        Value::Array(each) => each.iter().map(display).collect(),
-        one => display(one).split(',').map(str::to_string).collect(),
-    };
-    words.into_iter().map(|word| word.trim().to_string()).filter(|word| !word.is_empty()).collect()
+    behaviour::names_in(value)
 }

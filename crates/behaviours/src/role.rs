@@ -13,7 +13,7 @@
 use behaviour::View;
 use serde_json::{Value, json};
 
-use crate::stepped::{Stands, Steps, ended, meta, number, one_of, takes};
+use crate::stepped::{Stands, Steps, ended, meta, naming, number, one_of, takes};
 
 pub const NAME: &str = "std/role";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -103,6 +103,7 @@ pub fn behaviour() -> Stands {
     ]);
     let takes = crate::agent::access_and_queue(takes);
     let takes = one_of(takes, "leave", &["finish", "now"]);
+    let takes = naming(takes, "activates");
     let mut meta =
         meta(NAME, VERSION, DESCRIPTION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);
     // Kept as it goes, as its text: how many it brought up is kept.

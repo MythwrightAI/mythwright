@@ -54,6 +54,7 @@ pub(crate) fn setting(name: &str, kind: &str, default: Value) -> Setting {
         label: String::new(),
         choices: Vec::new(),
         optional: false,
+        offers: None,
     }
 }
 
@@ -330,6 +331,7 @@ pub fn behaviours() -> Shipped {
     crate::plays::behaviours(&mut shipped);
     crate::spared::behaviours(&mut shipped);
     crate::holders::behaviours(&mut shipped);
+    crate::named::behaviours(&mut shipped);
     shipped
 }
 
