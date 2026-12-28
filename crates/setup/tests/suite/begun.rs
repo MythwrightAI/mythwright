@@ -27,7 +27,7 @@ pub struct Rig {
     pub planned: Arc<Planned>,
     pub owner: Principal,
     /// Grace, who opens `yard` alone, as she was when she asked.
-    grace: Principal,
+    pub grace: Principal,
     /// Her key, of `projects:begin` and what applies the library this suite has no text of.
     key: Principal,
 }

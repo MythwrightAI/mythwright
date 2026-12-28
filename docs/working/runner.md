@@ -40,6 +40,11 @@ happens when the daemon stops in the middle of any of this is in
   (`crates/runner/src/reach.rs`). Code that
   starts a behaviour for a person uses `apply`; nothing but a step uses
   `apply_from`.
+- A version a step names (`recipe@soup-1`) is found by whose text the step
+  is of: what ships finds every version, and a text somebody loaded only
+  what its own project finds (`Engine::may_name`; [security.md](security.md),
+  *Where a person or an agent names a version*, and what follows it). An
+  action that uses `apply` for a step asks `Engine::may_begin_for` first.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
   (`update.rs`) for every kind of asker (`Asker`): its steps run again, it
   takes the text where it is (`current.rs`), or it is carried over

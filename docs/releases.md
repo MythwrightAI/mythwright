@@ -22,6 +22,17 @@ next release's notes when that is made.
   everybody who reads the channel. The events of a channel no longer say a
   file's project and path, nor which document was added to it or taken away,
   and a run that kept such an event is shown without them.
+- **Security.** A blueprint somebody loaded begins only the versions its own
+  project has, those the factory keeps and those that ship, whoever it runs
+  as. A version of another project is answered as one that is not there, also
+  where it is handed to a blueprint that ships or named in a followed
+  settings file.
+- **This stops working, on purpose:** a blueprint loaded in one project that
+  begins another project's version by its number (`recipe@2`), also where you
+  open both. So does a project's own copy of a shipped blueprint that takes
+  such a number from a row. Load that version in the project that uses it:
+  `mw blueprint load <name> <file> --project <project>`. What is running
+  already goes on.
 
 ## 0.5.3: toward headless, and processes a person guides
 

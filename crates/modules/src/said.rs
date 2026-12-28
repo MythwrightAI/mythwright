@@ -244,10 +244,18 @@ fn setting(value: &Value) -> Result<Value, String> {
             ));
         }
     };
+    // The cells of a row it is handed that name some (`offers_in: ["does"]`, card 1892).
+    let cells = value.get("offers_in").cloned().unwrap_or(Value::Null);
+    let offers_in: Vec<String> = match cells {
+        Value::Null => Vec::new(),
+        cells => serde_json::from_value(cells.clone()).map_err(|_| {
+            format!("its setting `{name}` offers in {cells}, where that is a list of a row's cells, by name")
+        })?,
+    };
     let default = if default.is_null() { None } else { Some(default) };
     Ok(json!({
         "name": name, "kind": kind, "default": default, "sentence": sentence, "optional": optional,
-        "choices": choices, "label": label, "offers": offers,
+        "choices": choices, "label": label, "offers": offers, "offers_in": offers_in,
     }))
 }
 

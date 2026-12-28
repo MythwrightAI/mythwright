@@ -21,7 +21,7 @@
 use behaviour::{Hears, Meta, Setting};
 use serde_json::{Map, Value, json};
 
-use crate::stepped::{Did, Steps, shown, takes, truthy};
+use crate::stepped::{Did, SEGMENT_CELLS, STAGE_CELLS, Steps, naming_in, shown, takes, truthy};
 
 /// One of what a stage hears: the text's handler, by its name.
 pub struct Handler {
@@ -124,14 +124,15 @@ pub fn place_waited_of(started: &Value, asked: Value) -> Value {
 /// What a stage is handed, as each text's params say it.
 pub fn settings(row: &str) -> Vec<Setting> {
     let list = || Some(json!([]));
-    takes(&[
+    let settings = takes(&[
         ("project", "text", None, "The project it works in."),
         ("channel", "text", Some(json!("")), "Where it reports; nowhere if empty."),
         ("pool", "text", Some(json!("")), "The pool its cards take turns in (`std/pool`)."),
         ("segments", "list", list(), "The rows of the project's `segments`."),
         ("merged_by_hand", "list", list(), "Columns whose stage merges by hand."),
         ("row", "table", None, row),
-    ])
+    ]);
+    naming_in(naming_in(settings, "segments", SEGMENT_CELLS), "row", STAGE_CELLS)
 }
 
 /// What a stage says of itself: it stands, hears what `heard` says,

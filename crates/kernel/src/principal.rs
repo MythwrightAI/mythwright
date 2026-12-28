@@ -691,6 +691,13 @@ impl Principal {
         self.opens.project_opened(project)
     }
 
+    /// The same, opening `project` alone, or nothing where none is said: whom a name is asked for where nobody can say
+    /// who wrote it but that they could write in that project (a step of a text somebody loaded, a followed file).
+    pub fn opening_alone(&self, project: Option<&str>) -> Principal {
+        let project = project.filter(|project| !project.is_empty());
+        Principal { opens: project.map_or_else(Opens::nothing, Opens::project), ..self.clone() }
+    }
+
     /// This principal held to no more than `allow`: what both hold, a
     /// scope at a time, and the narrower of the two where one names a
     /// whole area and the other a part of it, as a hub's command is

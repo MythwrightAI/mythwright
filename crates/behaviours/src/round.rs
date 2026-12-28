@@ -23,7 +23,9 @@
 use behaviour::View;
 use serde_json::{Map, Value, json};
 
-use crate::stepped::{Did, Stands, Steps, ended, meta, number, one_of, shown, takes, truthy};
+use crate::stepped::{
+    Did, SEGMENT_CELLS, Stands, Steps, ended, meta, naming_in, number, one_of, shown, takes, truthy,
+};
 
 pub const NAME: &str = "std/lane-round";
 /// What it is for, in a sentence: shown where blueprints are listed.
@@ -123,6 +125,7 @@ pub fn behaviour() -> Stands {
         ("at", "list", list(), "Where in the list the card was when its agent asked."),
     ]);
     let takes = crate::turn::agent_choices(takes);
+    let takes = naming_in(takes, "segments", SEGMENT_CELLS);
     let takes = one_of(takes, "refused_means", &["note", "blocked"]);
     let takes = one_of(takes, "posts", &["turn", "card", "channel"]);
     let does = [

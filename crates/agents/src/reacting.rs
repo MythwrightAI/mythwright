@@ -227,6 +227,9 @@ impl Agents {
             // What a person told it (`apply --process`) is kept as the agent is brought up again, while it runs
             // the version its name finds now; one carried to another starts from what that one says (card 1312).
             let mut current = engine.source_named(&name, project).await;
+            // A version was asked for as it was written down for the agent, and goes on (card 1892): not asked again
+            // of the text that brings the agent up, which may be a project's own.
+            apply.source = engine.source_written(&name, project).await;
             if let (true, Some(had), Some(found)) = (limited, there.get(&name), &current)
                 && goes_on(engine, had, found)
             {

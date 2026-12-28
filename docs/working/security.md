@@ -1563,13 +1563,49 @@ An id does not say whose something in the Trash is where two projects have had i
   hidden version and one nobody has are refused alike. A new cell that
   names a blueprint to begin says `offers: blueprints`, or is added to
   that list.
+- A **step** that names a version is asked by whose text it is of (card
+  1892, `Names::Step` in `reach.rs`). A step of what ships names what a
+  row or a setting says, whose writer was asked, and is asked nothing. A
+  step of a text somebody loaded finds what both of these find, whoever it
+  runs as (`Engine::finder`): somebody who opens the project its instance
+  runs in and no other, and the one it runs as, by what they open now. The
+  owner, the factory and a conductor are held to it too: a loaded text is
+  not the factory's own.
+- So a text loaded in one project cannot begin another project's version
+  by its number, also where one person opens both, and also where a
+  project's own copy of a shipped blueprint takes the number from a row.
+  Load that version in the project that uses it. The refusal says only
+  that there is no such blueprint, never this.
+- What such a step asked for before and is under way goes on
+  (`Engine::in_hand`): a step a stop cut short is let on to that very
+  child, and begins nothing.
+- `call`, `start`, `instance.start` and what is attached all come to
+  `may_name`. An action that applies as somebody would (`Engine::apply`)
+  asks for its step first, by `Engine::may_begin_for`: `project.set_up`,
+  `project.begin`, `interview.start` and `compare.start`. A new action
+  that begins a blueprint by a name it is handed does the same, or goes
+  through `apply_within`.
 - A setting may name blueprints too, which what takes it begins and asks
-  nobody: `activates` of `std/agent` and `std/role`. Such a setting says
-  `offers: "blueprints"` (`Setting::offers`), and each version named in it
-  is asked of whoever hands it, before anything is made
-  (`Engine::may_name_in`). A comparison's way asks the same of its `with`.
-  A name the instance has in that setting already goes on. A setting that
-  names a blueprint and does not say so is not asked (card 1892).
+  nobody. Such a setting says `offers: "blueprints"` (`Setting::offers`):
+  `activates` of `std/agent` and `std/role`, `review` and `proposal` of
+  `std/fleet` and `std/arrangement`, `procedure` of `std/council`.
+- One handed a row, or a list of them, whole says which cells of a row
+  name some (`offers_in: ["does"]`, `Setting::offers_in`): a stage's `row`
+  and `segments`, a fleet's first rows, the `rows` of `std/project`,
+  `set_up` of `std/starter`, `test` of `std/contended`. What a row hands
+  the blueprint it names (`with`) is read by that one's own marks, however
+  deep (`Engine::named_in`).
+- Each version named so is asked of whoever hands it, somebody or a step,
+  before anything is made (`Engine::may_name_in`, `may_hand`). A
+  comparison's way asks the same of its `with`, and so does a row of a
+  table that has both cells, as it is written. A name that setting has
+  already goes on. A setting that names a blueprint and has no mark is
+  not asked; the shaped suite's `catalog.rs` lists those that have one.
+- An agent is brought in by a text that may be a project's own, with more
+  marked settings than the one that ships: `setup::byhand::add` asks what
+  is newly said of all of them. What the agent activates is handed on with
+  its source, since it was asked as it was written
+  (`agents::reacting::activate`).
 - A change somebody asks for and another approves is written as whoever
   asked, so what its cells name is asked of the asker twice: as it is
   asked, before anybody else's rights are (`told::Asks::ask`), and as it
@@ -1577,18 +1613,24 @@ An id does not say whose something in the Trash is where two projects have had i
   for the approver alone. Refused at the approval, the ask goes on waiting
   and can be declined.
 - A settings file heard changed is applied as whoever follows the files
-  (`settings::followed`), and so are the versions its rows name. Nobody
-  can say who saved the file: whoever turns following on answers for
-  everybody who can write in the folder.
+  (`settings::followed`), but nobody can say who saved it. So a version it
+  newly names is asked for as of somebody who opens that project alone
+  (`Principal::opening_alone`, `Records::from_the_folder`), though the
+  owner follows the files. All else of the file is still the follower's.
+  `mw settings apply` by hand asks whoever applies. A blueprint's own file
+  names no version as it is loaded; its steps are asked as they run.
 - What names a version already goes on, whoever has it begun: an instance
   that runs, a row or a setting written before, a row given back from the
   Trash. Such a door hands the apply its source, found by the factory
   (`Engine::source_written`). The factory's own programs are asked
-  nothing. Neither is a `call`: it finds every version kept, by what its
-  text names, and runs with the rights of whoever applied the caller.
-  Tests: the API suite's `ownbegun.rs`, and the small suites of `runner`
-  (`named.rs`), `comparisons`, `modules`, `studio` (`begins.rs`) and
-  `told` (`names.rs`).
+  nothing.
+- Not asked yet (mythwright-1805): a step of a loaded text that writes such
+  a name into a row or gives it to an agent (`record.set`,
+  `agent.ensure`).
+- Tests: the API suite's `ownbegun.rs` and `ownstepped.rs`, and the small
+  suites of `runner` (`named.rs`, `ownstep.rs`), `behaviour`
+  (`naming.rs`), `setup` (`ownstep.rs`), `comparisons` (`asked.rs`),
+  `modules`, `studio` (`begins.rs`) and `told` (`names.rs`).
 
 ## A block's hidden tests
 

@@ -66,7 +66,8 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let later = args.get("later").and_then(Value::as_bool).unwrap_or(false);
     may_give(cx.principal(), &rows)?;
     let project = studio.projects.get(project).await?;
-    Ok(give(
+    let (rows, unfound) = may_begin(cx, &project.id, rows).await?;
+    let given = give(
         cx.engine(),
         studio,
         &project,
@@ -75,7 +76,41 @@ async fn set_up(cx: &ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
         later,
         cx.labels().get(Engine::SHIPPED_ONLY).map(String::as_str),
     )
-    .await)
+    .await;
+    Ok(leaving(given, unfound))
+}
+
+/// `rows`, with each off that the step asking may not have begun for
+/// `project` (`Engine::may_begin_for`): each is applied as somebody would,
+/// who may open what the step's own project does not find. Beside them, a
+/// sentence for each of those, in the words a row is left out in whose
+/// blueprint nobody has.
+pub(crate) async fn may_begin(
+    cx: &ActionCx,
+    project: &str,
+    mut rows: Vec<Row>,
+) -> kernel::Result<(Vec<Row>, Vec<String>)> {
+    let mut unfound = Vec::new();
+    for row in rows.iter_mut().filter(|row| row.on) {
+        let named = (given_as(row), Some(project));
+        if let Err(why) = cx.engine().may_begin_for(cx.process(), named, &row.with, cx.principal()).await {
+            unfound.push(setups::failed(row, project, &why.message, brand::CLI));
+            row.on = false;
+        }
+    }
+    Ok((rows, unfound))
+}
+
+/// What a project was `given`, with `unfound` first among what was left out.
+pub(crate) fn leaving(mut given: Value, mut unfound: Vec<String>) -> Value {
+    if !unfound.is_empty()
+        && let Some(given) = given.as_object_mut()
+    {
+        let left = given.remove("left").and_then(|left| serde_json::from_value::<Vec<String>>(left).ok());
+        unfound.extend(left.unwrap_or_default());
+        given.insert("left".into(), json!(unfound));
+    }
+    given
 }
 
 /// Gives `project` each of `rows` that is on, as `who`, and says what it

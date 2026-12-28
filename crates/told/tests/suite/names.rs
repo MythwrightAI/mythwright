@@ -13,7 +13,7 @@ use studio::collections::Spec;
 use told::{Ask, Came};
 
 use crate::asks::{asked, asks};
-use crate::plan::{Planned, plan};
+use crate::plan::{Planned, naming, plan};
 use crate::{Rig, agent};
 
 /// The helper as it is let in: an agent that writes records, holds no `agents:write` and opens what its rows say.
@@ -34,6 +34,7 @@ async fn yard(rig: &Rig) {
     let fields = json!({
         "name": { "type": "text", "required": true },
         "pipeline": { "type": "text", "takes": "agents:write" },
+        "with": { "type": "list", "takes": "agents:write" },
     });
     let spec = Spec::read(&fields, &json!(null), None).unwrap();
     rig.studio.collections.ensure("yard", "triggers", spec, None, &rig.ada).await.unwrap();
@@ -45,13 +46,15 @@ async fn trigger(rig: &Rig, pipeline: &str) -> String {
     rig.studio.records.add("yard", "triggers", said, &rig.ada, None).await.unwrap().id
 }
 
-/// Has the studio ask an engine that keeps `test/recipe@1` for the shop alone and `test/open@1` for everybody.
+/// Has the studio ask an engine that keeps `test/recipe@1` for the shop alone and `test/open@1` for everybody, with
+/// `test/crew`, whose setting `crews` names blueprints.
 async fn attached(rig: &Rig) -> Engine {
     let logs = Logs::new(rig.dir.join("logs"));
     let engine = Engine::new(rig.journal.clone(), logs, Registry::new()).await.unwrap();
     let planned = Arc::new(Planned::default());
     planned.add_for("shop", plan("recipe", &[], Vec::new(), json!({})));
     planned.add(plan("open", &[], Vec::new(), json!({})));
+    planned.add(naming(plan("crew", &["crews"], Vec::new(), json!({})), "crews"));
     engine.set_behaviours(planned);
     rig.studio.attach(&engine);
     engine
@@ -113,6 +116,25 @@ async fn a_hidden_version_a_cell_says_already_is_no_reason_to_refuse_what_is_ask
     let approved = asks(&rig).decide(&rig.ada, &ask.id, true, "").await.unwrap();
     assert_eq!(approved.status, "approved");
     assert_eq!(pipeline(&rig, &row).await, json!("test/recipe@1, test/open@1"));
+    engine.halt();
+}
+
+#[tokio::test]
+async fn a_hidden_version_handed_to_what_the_row_begins_already_is_not_asked_for() {
+    let rig = Rig::new().await;
+    yard(&rig).await;
+    let row = trigger(&rig, "test/crew").await;
+    let engine = attached(&rig).await;
+    // Only what is handed is asked for: what the row begins is read beside it.
+    let handing = async |crews: &str| {
+        let fields = json!({ "with": [format!("crews={crews}")] }).as_object().cloned().unwrap();
+        asks(&rig).ask(&helper(&rig), &row, fields, "it is due", None, json!({})).await
+    };
+    let hidden = handing("test/recipe@1").await.unwrap_err();
+    let nobodys = handing("test/recipe@9").await.unwrap_err();
+    assert_eq!((hidden.kind, &hidden.message), (nobodys.kind, &nobodys.message.replace("@9", "@1")));
+    assert!(hidden.message.contains("names `test/recipe@1`, which is no blueprint here"), "{hidden}");
+    assert!(matches!(handing("test/open@1").await.unwrap(), Came::Asked(_)));
     engine.halt();
 }
 
