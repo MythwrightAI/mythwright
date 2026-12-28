@@ -335,6 +335,23 @@ fn git_is_told_where_a_repository_of_its_own_is_and_finds_any_other_by_itself() 
 }
 
 #[test]
+fn a_folder_is_a_repository_by_what_its_git_folder_holds_and_a_worktree_by_its_file() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("git-{}", kernel::id::secret()));
+    let (shop, lane) = (dir.join("shop"), dir.join("lane"));
+    std::fs::create_dir_all(&shop).unwrap();
+    std::fs::create_dir_all(&lane).unwrap();
+    assert!(!kernel::git::is_repository(&shop), "nothing of that name");
+    std::fs::create_dir(shop.join(".git")).unwrap();
+    assert!(!kernel::git::is_repository(&shop), "an empty folder of that name, as a wall leaves one");
+    std::fs::write(shop.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    assert!(kernel::git::is_repository(&shop));
+    assert!(!kernel::git::is_repository(&shop.join("inside")), "a folder inside another's is not one itself");
+    std::fs::write(lane.join(".git"), "gitdir: ../shop/.git/worktrees/lane\n").unwrap();
+    assert!(kernel::git::is_repository(&lane), "a worktree or a submodule says where its own is, in a file");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn git_is_not_handed_who_commits_by_the_environment_it_is_asked_from() {
     // Git goes by an author and a committer named in its environment
     // before what the repository says, and the daemon's environment is

@@ -197,7 +197,7 @@ impl Projects {
             trusted: !brownfield,
             created: self.journal.now_ms(),
             folder: Self::folder_of(&real(&self.root), &dir),
-            repository: dir.join(".git").exists(),
+            repository: kernel::git::is_repository(&dir),
             made_by: made_by(by),
             made_through: through.unwrap_or_default(),
             under: String::new(),

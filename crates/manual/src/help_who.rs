@@ -253,6 +253,14 @@ network as the device does. A toolchain is there to read: a build that
 fetches what is not there yet (a new crate) is shown where that goes to
 change by the project's setting.
 
+Where a project has no git repository, neither its commands nor its agents
+can make one at the top of its folder: whoever writes a repository's
+settings can have git run something, and the factory asks git with no wall.
+A person makes it once, with `git init` in the project's folder, in a
+terminal of the machine; nothing is started again for it but what was
+already running. The log of a step that failed for it says so. In a folder
+inside the project a command makes or clones what it likes.
+
 What a project's commands are shown besides is its setting, the row of
 its table `command-wall`, beside its board, and of its `commands` settings
 file ({cli} help settings):

@@ -51,6 +51,7 @@ mod standing;
 mod tasked;
 mod together;
 mod walls;
+mod without;
 mod worded;
 
 /// The stand-in for a program that the tests here start

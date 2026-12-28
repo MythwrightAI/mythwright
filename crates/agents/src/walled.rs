@@ -217,7 +217,7 @@ impl Agents {
                     if unheld.is_some() {
                         shown.read(&folder);
                     }
-                } else if !reading && project.join(".git").symlink_metadata().is_ok() {
+                } else if !reading && !repository::has_none(&project) {
                     // The folders other cards are worked in are theirs,
                     // and so are those that what is built is checked out in.
                     unheld = repository::show_whole(&mut shown, &project);
