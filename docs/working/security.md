@@ -421,6 +421,9 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   with `mw apply --process <id> --force` or the equivalent process API.
   The process and the children it reapplies then run with that caller's
   rights. A failed update restores the previous holder and restriction.
+  What they do not name keeps the limit: the role of a row taken away, an
+  agent no longer counted, and a card's round already under way, until it
+  ends. Each is let out when it is named again.
 
   What an agent's slot activates carries the limit too, both as the agent
   is brought up and as the daemon starts. A blueprint somebody loaded, named
