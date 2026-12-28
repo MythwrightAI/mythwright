@@ -557,7 +557,8 @@ async fn a_team_on_a_loan_that_activates_the_starter_begins_no_second_project() 
     let (status, given) = step(&rig, &starter, "team.apply", json!({"project":"shop"})).await;
     assert_eq!(status, StatusCode::OK, "{given}");
     let id = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
-    rig.event("instance.failed", |e| {
+    // The team's process is a first one or an update of one that runs already: its refusal is said by either event.
+    rig.event("instance.*", |e| {
         e.data["error"].as_str().is_some_and(|why| why.contains("activating `std/starter`"))
     })
     .await;
