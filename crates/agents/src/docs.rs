@@ -9,8 +9,12 @@
 //! files lets them, links followed. An entry is never left out: one that
 //! names nothing now is said to be gone, and one whoever looks may not
 //! read is said to be kept from them, with nothing of it shown but what
-//! the entry itself says. Whoever adds one is held to reading it, there
-//! and then ([`Agents::may_add_doc`]).
+//! the entry itself says. What an entry says names its project, so one of a
+//! project whoever looks does not open is said to be kept and no more
+//! (decision 0012): neither which, nor whether it is there, and what it is
+//! listed as in its place (`Kept::listed`). Whoever adds one is held to
+//! reading it, there and then ([`Agents::may_add_doc`]), and one is taken
+//! away only by what it is listed as to whoever asks ([`Agents::remove_doc`]).
 //!
 //! An agent asked something in a channel that keeps documents is told,
 //! in a few lines of what it is told ahead of every prompt, each one it
@@ -28,11 +32,13 @@ use crate::{Agents, prompts};
 /// An entry of a channel's documents, as somebody may see it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Seen {
-    /// What it is said as, which is how it is taken away.
+    /// What it is said as, which is how it is taken away: to somebody who
+    /// does not open its project, what it is listed as, which names nothing.
     pub doc: String,
     /// `record`, `file` or `table`.
     pub kind: &'static str,
-    /// The project whose it is: of a file always, of a record where it was found.
+    /// The project whose it is, where whoever looks opens it: of a file
+    /// always, of a record where it was found.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
     /// Its file, from the top of its project, where it may be read; of a
@@ -53,20 +59,55 @@ pub struct Seen {
 
 /// Where a document is, read as somebody may read it.
 enum Found {
-    There { project: String, path: String, title: String },
+    There {
+        project: String,
+        path: String,
+        title: String,
+    },
     Gone,
     Kept(Error),
+    /// Of a project whoever looks does not open: whether it is there is not looked at.
+    Unopened,
 }
 
 impl Agents {
+    /// Whether `id`, a record's that is not there, may be said to `by`: it begins with its project's name, so it is
+    /// said to somebody who opens every project, or each there is whose record it could have been, where a library of
+    /// one of those would hold it. The project it was of may be gone too, and one they open begin the same (`a-b` and
+    /// `a`), so where no library takes it as its own it is kept: also where it was a library of theirs that went.
+    async fn may_be_named(&self, id: &str, by: &Principal) -> bool {
+        if by.opens == kernel::Opens::Every {
+            return true;
+        }
+        let studio = &self.inner.studio;
+        let projects = studio.projects.list().await.unwrap_or_default();
+        let whose: Vec<_> =
+            projects.iter().filter(|project| id.starts_with(&format!("{}-", project.id))).collect();
+        if !whose.iter().all(|project| by.opens(&project.id)) {
+            return false;
+        }
+        for project in whose {
+            let tables = studio.collections.list(Some(&project.id)).await.unwrap_or_default();
+            let mut libraries = tables.iter().filter(|table| table.store == studio::Store::Documents);
+            if libraries.any(|library| documents::path_of(library, id).is_some()) {
+                return true;
+            }
+        }
+        false
+    }
+
     /// What `doc` names, as `by` may read it.
     async fn look_at(&self, doc: &Doc, by: &Principal) -> Found {
         let studio = &self.inner.studio;
         match doc {
+            Doc::File { project, .. } | Doc::Table { project, .. } if !by.opens(project) => Found::Unopened,
             Doc::Record(id) => {
                 let Ok((collection, record)) = studio.collections.record(id).await else {
-                    return Found::Gone;
+                    return if self.may_be_named(id, by).await { Found::Gone } else { Found::Unopened };
                 };
+                if !by.opens(&collection.project) {
+                    return Found::Unopened;
+                }
                 let Some(path) = documents::path_of(&collection, id)
                     .filter(|_| collection.store == studio::Store::Documents)
                 else {
@@ -147,6 +188,10 @@ impl Agents {
                     }
                     Found::Gone => one.state = "gone",
                     Found::Kept(_) => one.state = "kept",
+                    Found::Unopened => {
+                        (one.project, one.path, one.state) = (None, None, "kept");
+                        one.doc = entry.listed;
+                    }
                 },
             }
             seen.push(one);
@@ -154,13 +199,34 @@ impl Agents {
         seen
     }
 
+    /// Takes away the entry of a channel's documents that is listed to `by`
+    /// as `said` ([`Seen::doc`]), whether it names anything now or not.
+    /// Whether one was: anything else takes nothing away, so that a name
+    /// guessed right by somebody who is shown no name answers as one guessed
+    /// wrong.
+    pub async fn remove_doc(
+        &self,
+        reader: &studio::Reader,
+        channel: &str,
+        said: &str,
+        by: &Principal,
+    ) -> Result<bool> {
+        let channels = &self.inner.studio.channels;
+        let seen = self.docs_seen(channels.docs(reader, channel).await?, by).await;
+        let listed = seen.into_iter().map(|one| one.doc).find(|doc| doc == said.trim());
+        // Asked with no entry's name too, which takes nothing away: what refuses a change of the channel itself, as its
+        // being archived does, then refuses a wrong guess as it does a right one.
+        channels.remove_doc(reader, channel, &listed.unwrap_or_default(), by).await
+    }
+
     /// Refuses `doc` to `by` unless it is there and they may read it:
-    /// nobody adds to a channel what they could not read themselves.
+    /// nobody adds to a channel what they could not read themselves. One of
+    /// a project they do not open is refused as one that is not there.
     pub async fn may_add_doc(&self, doc: &Doc, by: &Principal) -> Result<()> {
         match self.look_at(doc, by).await {
             Found::There { .. } => Ok(()),
             Found::Kept(why) => Err(why),
-            Found::Gone => Err(Error::not_found(match doc {
+            Found::Gone | Found::Unopened => Err(Error::not_found(match doc {
                 Doc::Record(id) => format!("there is no document `{id}` in any library"),
                 Doc::File { project, path } => format!("there is no file `{path}` in `{project}`"),
                 Doc::Table { project, name } => format!("there is no table `{name}` in `{project}`"),
@@ -227,6 +293,55 @@ impl Agents {
 }
 
 impl Agents {
+    /// What is attached to a message, as `agent` is told of it: each with
+    /// the command that reads it as they may read it, since where it is on
+    /// this device means nothing behind a wall or on another. A project's
+    /// file posted as that file is read as that project's file is, and one
+    /// that is kept from them is said to be, with no command that would be
+    /// refused and nothing of where it is (`studio::posted`).
+    pub(crate) async fn files_told(&self, attached: &[studio::Attachment], agent: &Principal) -> String {
+        let cli = brand::CLI;
+        let mut told = String::new();
+        for one in attached {
+            told.push_str(&format!("\n  attached: {} ({}), ", one.name, one.media));
+            told.push_str(&match &one.file {
+                Some(file) => match studio::posted::standing(&self.inner.studio, agent, file).await {
+                    ("kept", _) => "a file of a project that is kept from you".to_string(),
+                    _ => format!(
+                        "the file `{}` of `{}` (`{cli} file read {} {}`)",
+                        file.path, file.project, file.project, file.path
+                    ),
+                },
+                // A copy is read through this program, as whoever the agent is, wherever it runs.
+                None => format!("read with `{cli} attachment {} --out <file>`", one.id),
+            });
+        }
+        told
+    }
+
+    /// Whether anybody who can read `channel`, a person or an agent, does
+    /// not open the project of a file that `attached` names, and so is not
+    /// handed that file: what whoever posts it is told, and never who.
+    pub async fn kept_from_some(&self, channel: &str, attached: &[studio::Attachment]) -> bool {
+        let projects: std::collections::BTreeSet<&str> =
+            attached.iter().filter_map(|one| one.file.as_ref()).map(|file| file.project.as_str()).collect();
+        if projects.is_empty() {
+            return false;
+        }
+        let (identity, channels) = (&self.inner.studio.identity, &self.inner.studio.channels);
+        let people = identity.accounts().await.unwrap_or_default();
+        let slots = self.slots().await.unwrap_or_default();
+        let everybody = people.iter().map(|account| identity.principal_of(account));
+        for one in everybody.chain(slots.iter().map(|slot| self.principal_of(slot))) {
+            if projects.iter().any(|project| !one.opens(project))
+                && channels.may_read(channel, &one).await.is_ok()
+            {
+                return true;
+            }
+        }
+        false
+    }
+
     /// What is attached to the card a turn's conversation is about
     /// (`lane:<card>`, `review:<card>:<seat>` and the rest of
     /// `deciding::spent::CONVERSATIONS`), as the agent may read the card:

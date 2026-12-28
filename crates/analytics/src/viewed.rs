@@ -10,8 +10,11 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use rusqlite::{Connection, params};
+use rusqlite::types::Value as Sql;
+use rusqlite::{Connection, params, params_from_iter};
 use serde::Serialize;
+
+use crate::history::Placed;
 
 /// How long one view lasts: a viewer who looks again in the same half
 /// hour is not counted again.
@@ -62,24 +65,29 @@ pub fn keep(
 /// What is read of the views of a table and its records between `since`
 /// and `until`, leaving out whoever is in `hidden`: everyone who looked,
 /// who looked last first, and every day anybody did, oldest first, each
-/// day as the asker's clock (`offset` from the factory's) has it.
+/// day as the asker's clock (`offset` from the factory's) has it. Where
+/// the table's rows are each held to their place, a view of one is counted
+/// where it is at one `placed` says; a view of the table itself always is.
 pub fn read(
     connection: &Connection,
-    project: &str,
-    collection: &str,
-    since: i64,
-    until: i64,
-    offset: i64,
+    (project, collection): (&str, &str),
+    (since, until, offset): (i64, i64, i64),
     hidden: &HashSet<String>,
+    placed: Option<&Placed>,
 ) -> rusqlite::Result<(Vec<Viewer>, Vec<Day>)> {
-    let mut statement = connection.prepare_cached(
-        "SELECT viewer, ts FROM page_views WHERE project = ?1 AND collection = ?2 AND half >= ?3 AND half <= ?4 \
-         AND ts >= ?5 AND ts <= ?6",
-    )?;
+    let mut sql = "SELECT viewer, ts FROM page_views WHERE project = ? AND collection = ? AND half >= ? \
+                   AND half <= ? AND ts >= ? AND ts <= ?"
+        .to_string();
+    let mut bound = vec![Sql::Text(project.into()), Sql::Text(collection.into())];
+    bound.extend([half_of(since), half_of(until), since, until].map(Sql::Integer));
+    if let Some(placed) = placed {
+        let (condition, places) = placed.condition("page_views.record");
+        sql.push_str(&format!(" AND (record = '' OR {condition})"));
+        bound.extend(places);
+    }
+    let mut statement = connection.prepare_cached(&sql)?;
     let rows = statement
-        .query_map(params![project, collection, half_of(since), half_of(until), since, until], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
-        })?;
+        .query_map(params_from_iter(bound), |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)))?;
     let mut viewers: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     let mut days: BTreeMap<i64, (i64, BTreeSet<String>)> = BTreeMap::new();
     for row in rows {

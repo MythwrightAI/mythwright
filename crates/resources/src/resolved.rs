@@ -154,6 +154,10 @@ async fn named(handles: &Handles, address: &Address, by: &Principal) -> Result<O
             let table = studio.collections.get(group, name).await?;
             table.may_read(by)?;
             let Some(record) = studio.collections.record_in(&table, id).await? else { return Ok(None) };
+            // A page, or an ask of an agent, by its place, as above.
+            if !by.opens.row_opened(group, name, &record.data) {
+                return Ok(None);
+            }
             let called = record.data.get("title").and_then(Value::as_str).unwrap_or(&record.id).to_string();
             // A card is shown on its board, any other row in its form over its table.
             made(Some(group), called, format!("{}#{}", table_path(group, name), part(&record.id)))

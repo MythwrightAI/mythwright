@@ -326,7 +326,7 @@ pub(crate) fn said_of(channel: &Channel, message: &Message) -> serde_json::Value
         "reply_to": message.reply_to,
         "model": message.model,
         "thread": message.thread,
-        "attachments": message.attachments,
+        "attachments": message.attachments.iter().map(|one| one.said()).collect::<Vec<_>>(),
         "mentions": mentions(&message.body),
         "said_by": message.said_by,
         "mark": message.mark,

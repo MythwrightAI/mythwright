@@ -246,7 +246,7 @@ pub struct Line {
     /// each a mapping with a `kind` (`kernel::parts`), as they were last
     /// told. Nothing, for a line of something said, or one told without.
     /// Handed out without the cards a part kept (`kernel::parts::shown`).
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "parts_shown")]
+    #[serde(skip_serializing_if = "none_shown", serialize_with = "parts_shown")]
     pub parts: Option<serde_json::Value>,
     /// Whose words it hands on, where a behaviour's telling says they are
     /// an agent's: the agent, by its name, as it was when it was told
@@ -269,6 +269,11 @@ pub struct Line {
     pub read: Option<i64>,
     /// When its owner put it away.
     pub away: Option<i64>,
+}
+
+/// Whether none of a line's parts are handed out.
+fn none_shown(parts: &Option<serde_json::Value>) -> bool {
+    parts.as_ref().map(kernel::parts::shown).unwrap_or_default().is_null()
 }
 
 fn parts_shown<S: serde::Serializer>(

@@ -2,6 +2,7 @@
 
 mod asks;
 mod decided;
+mod hiddenrows;
 mod opened;
 mod ownturn;
 mod refusals;

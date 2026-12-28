@@ -15,10 +15,10 @@ use studio::{Collection, Record};
 use crate::{Rig, ada};
 
 /// What only a row Grace does not open says.
-const WORD: &str = "Zanzibar";
+pub const WORD: &str = "Zanzibar";
 
 /// Grace, who opens `yard` and the workspace `ours`, holding `scopes`.
-fn grace_with(scopes: &[&str]) -> Principal {
+pub fn grace_with(scopes: &[&str]) -> Principal {
     Principal {
         kind: PrincipalKind::User,
         id: "grace".into(),
@@ -33,22 +33,22 @@ fn grace_with(scopes: &[&str]) -> Principal {
     }
 }
 
-fn grace() -> Principal {
+pub fn grace() -> Principal {
     grace_with(&["records:read", "records:write", "agents:read"])
 }
 
-fn cells(said: Value) -> Map<String, Value> {
+pub fn cells(said: Value) -> Map<String, Value> {
     said.as_object().unwrap().clone()
 }
 
 /// The factory's two tables whose rows are each held to their place, and an ordinary one of `yard`.
-struct Tables {
-    pages: Collection,
-    asks: Collection,
-    notes: Collection,
+pub struct Tables {
+    pub pages: Collection,
+    pub asks: Collection,
+    pub notes: Collection,
 }
 
-async fn tables(rig: &Rig) -> Tables {
+pub async fn tables(rig: &Rig) -> Tables {
     for project in ["Shop", "Yard"] {
         rig.studio.projects.create(project, None, &ada()).await.unwrap();
     }
@@ -76,13 +76,13 @@ async fn tables(rig: &Rig) -> Tables {
 }
 
 /// A row of `table`, made as its keeper makes one.
-async fn made(rig: &Rig, table: &Collection, said: Value) -> Record {
+pub async fn made(rig: &Rig, table: &Collection, said: Value) -> Record {
     rig.studio.collections.add(table, cells(said), 1.0, &ada()).await.unwrap()
 }
 
 /// Each row Grace does not open, with the table it is of and what is asked of its place: a page of `shop`, a page of
 /// the workspace `theirs`, an ask made in `shop`, and one made in `yard` of an agent of `shop`'s.
-async fn hidden(rig: &Rig, tables: &Tables) -> Vec<(Collection, Record)> {
+pub async fn hidden(rig: &Rig, tables: &Tables) -> Vec<(Collection, Record)> {
     let mut hidden = Vec::new();
     for (table, place) in [
         (&tables.pages, json!({ "project": "shop" })),
@@ -98,7 +98,7 @@ async fn hidden(rig: &Rig, tables: &Tables) -> Vec<(Collection, Record)> {
 }
 
 /// The id of a row of `table` nobody has.
-fn nobody(table: &Collection) -> String {
+pub fn nobody(table: &Collection) -> String {
     studio::collections::record_id(&table.project, &table.name, 999)
 }
 

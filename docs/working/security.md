@@ -753,8 +753,30 @@ gives nothing in a project not opened.
   row's place and what its table is kept private under; the scope to read or
   to change it is asked beside it. Several rows done to at once
   (`studio::batch`) and a window about a row or of rows named (`around` and
-  `ids`, `studio::window`) are found so; not every route is yet
-  (mythwright-1850). Tests: the studio suite's `byplace.rs`, and `leaks.rs`.
+  `ids`, `studio::window`) are found so. No gate asks it of a route added
+  later yet (mythwright-1850). Tests: the studio suite's `byplace.rs`, and
+  `leaks.rs`.
+- **What is attached, named, counted or tried** goes by the same rule. A file
+  attached to a record is there where its record is
+  (`Collections::record_opened`), and a field that names a row takes none its
+  writer does not open. The rows that name a record, how many rows a table
+  has, a table's Analytics, everything's history and what an automation is
+  tried on leave out rows not opened. So does a row's address (`resources`).
+  Tests: `hiddenrows.rs` in the suites of `studio`, `analytics`,
+  `automations`, `resources`, `served`, `told` and `api`.
+- **A project's file a message names, or a channel keeps to hand**, is read by
+  exactly those who could read it in the project. `Projects::may_read_path`
+  asks only whether a folder is kept from somebody, never whether they open
+  the project. Code that takes a project from anything but the path of a route
+  under `/api` asks `who.opens(project)` first (mythwright-1889). Somebody who
+  does not open it is told `kept` and the file's own name; a copy is how a file
+  is handed to everybody (*Attachments* in [channels.md](channels.md)). Tests:
+  `postedfiles.rs` in the suites of `talk`, `agents` and `served`, and the API
+  suite's `postedkept.rs`.
+- **A file for a record is read after the record is asked for.** `record.attach`
+  asks `Records::may_attach` before it looks at the file, so a hidden record is
+  refused as a missing one whatever file is named. Test: `attaching.rs` of the
+  `agents` suite.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
@@ -1656,6 +1678,11 @@ An id does not say whose something in the Trash is where two projects have had i
   taken up as after a stop; to such a reader it is cut to its key and
   action, as every step is once it has ended (`runs::asked::key_and_action`;
   card 906, `toldinhand.rs`).
+- A run handed whole is handed without the place of a project's file, or the
+  name of a channel's document, that an event it kept from before says: what set
+  it off and what a `wait` heard are put through
+  `studio::attachments::unnamed`, as the event routes do, for every reader
+  (`runs::handed::retold`). The rows are not written again.
 - A run of a pipeline that fills a table (`std/fill`) keeps the rows it
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such

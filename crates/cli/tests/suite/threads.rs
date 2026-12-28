@@ -13,7 +13,7 @@
 #![cfg(unix)]
 
 use api::Node;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::fleets::event_after;
 use crate::{BINARY, Rig};
@@ -231,4 +231,50 @@ async fn a_file_an_agent_writes_into_its_project_and_attaches_with_the_command_i
     let said = rig.run(&["post", "shop-talk", "--copy", "--attach", path, "A copy."]).await.ok();
     assert_eq!(said.trim(), "posted to #shop-talk");
     assert_eq!(attached(&rig, "shop-talk", "A copy.").await["file"], Value::Null);
+}
+
+#[tokio::test]
+async fn whoever_posts_a_projects_file_where_somebody_does_not_open_the_project_is_told_so_and_not_who() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
+    rig.run(&["channel", "create", "lobby"]).await.ok();
+    let invited = rig.run(&["invite", "nell@example.com"]).await.ok();
+    let code = invited.lines().next().unwrap().trim_start_matches("invitation code: ").to_string();
+    let home = crate::scratch("nell-posted");
+    let nell = async |args: &[&str]| crate::run_in(&home, &rig.url, &[], args).await;
+    let registered =
+        ["register", "--email", "nell@example.com", "--name", "Nell", "--password", "correct horse"];
+    nell(&[&registered[..], &["--invite", &code]].concat()).await.ok();
+    let folder = rig.node.as_ref().unwrap().app.studio.projects.dir_of("shop").unwrap();
+    std::fs::write(folder.join("plan.md"), "The quince ripens.").unwrap();
+    let path = folder.join("plan.md");
+    let path = path.to_str().unwrap();
+    // While everybody there opens it, nothing more is said.
+    let went = "posted to #lobby, with the project's file `plan.md` of shop as it is and no copy";
+    assert_eq!(rig.run(&["post", "lobby", "--attach", path, "One."]).await.ok().trim(), went);
+    rig.run(&["member", "close", "shop"]).await.ok();
+    let said = rig.run(&["post", "lobby", "--attach", path, "Two."]).await.ok();
+    assert_eq!(
+        said.trim(),
+        format!(
+            "{went}\n(not everybody who reads this channel opens that project: the file is there for those who do, \
+             and `--copy` hands it to everybody)"
+        )
+    );
+    let said = rig.run(&["post", "lobby", "--copy", "--attach", path, "Three."]).await.ok();
+    assert_eq!(said.trim(), "posted to #lobby");
+
+    // Nell reads that there is a file and its name, and the copy whole.
+    let read: Value = serde_json::from_str(&nell(&["read", "lobby", "--json"]).await.ok()).unwrap();
+    let files: Vec<&Value> =
+        read["messages"].as_array().unwrap().iter().map(|message| &message["attachments"][0]).collect();
+    for kept in &files[..2] {
+        assert_eq!((&kept["name"], &kept["size"]), (&json!("plan.md"), &json!(0)), "{read}");
+        assert_eq!(kept["file"], json!({ "state": "kept" }), "{read}");
+    }
+    let copy = files[2]["id"].as_str().unwrap();
+    assert_eq!(nell(&["attachment", copy]).await.ok().trim(), "The quince ripens.");
+    let refused = nell(&["attachment", files[0]["id"].as_str().unwrap()]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+    assert!(refused.err.contains("kept from you") && !refused.err.contains("shop"), "{}", refused.err);
 }

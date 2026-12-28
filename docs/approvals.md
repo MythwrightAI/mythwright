@@ -95,7 +95,8 @@ mw decline <ask> --why "count it per role instead"
 ```
 
 `mw asked` prints each cell from what it held to what it is to hold, with
-what it takes and whether you hold it.
+what it takes and whether you hold it. Where a card waits on cards of a board
+you may not read, they are left out, and the line says that they are.
 
 ### In a channel
 
