@@ -29,7 +29,7 @@ steps:
 
 /// Says a line in the channel it is given and writes a row of `b`, as a process of whatever project it is applied for.
 const TELLS: &str = r#"
-var meta = { name: "tells", takes: [{ name: "channel", kind: "text" }], ends: ["told"] };
+var meta = { name: "tells", takes: [{ name: "channel", kind: "text" }], does: ["channel.post", "record.add"], ends: ["told"] };
 function next(view) {
   var row = { project: "b", collection: "quinces", fields: { title: "one" } };
   var steps = [
