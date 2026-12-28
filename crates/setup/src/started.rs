@@ -250,7 +250,8 @@ async fn brief(cx: &ActionCx, studio: &Studio, held: &Principal, args: &Fields) 
     )
     .await?;
     let id = begun["id"].as_str().unwrap_or_default().to_string();
-    let here = cx.asking(Some(&id), held.clone());
+    // Its channel and its page are asked by somebody who opens it, as what set it up was.
+    let here = cx.asking(Some(&id), usual::maker(cx.engine(), held, &id, false));
     let channel = here.call("channel.ensure", fields(json!({ "name": id, "project": id }))).await?;
     let page = match said(args, "brief") {
         Some(body) => {

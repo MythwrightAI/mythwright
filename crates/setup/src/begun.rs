@@ -8,7 +8,9 @@
 //! project has it, where that is taken and `anew` asks for a new one (card
 //! 1462): never made into another called that with a number after it. Not
 //! `anew`, a project of the name that is there is given what it was not
-//! yet, as one that is added is.
+//! yet, as one that is added is: only one that whoever asks opens, or that
+//! this very asking made before it was stopped. Any other is refused as a
+//! taken name, with `anew` and without.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
@@ -16,6 +18,7 @@ use kernel::{BoxFut, Fields};
 use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 use studio::Studio;
+use studio::projects::Project;
 
 use crate::usual;
 
@@ -56,12 +59,14 @@ pub(crate) async fn begin(
         usual::asked(cx.engine(), &json!({ "set_up": args.get("set_up").cloned().unwrap_or(json!(true)) }))
             .await
             .map_err(|err| ActionError::new(err.message))?;
-    // Asked for a project of a name, one that is there is given what it was not yet.
+    // Asked for a project of a name, one that is there is given what it was not yet, where it is one to go on in. Any
+    // other is not found: making a new one is then refused, as `anew` refuses it, in the words of any taken name.
     let anew = args.get("anew").and_then(Value::as_bool).unwrap_or(false);
     let found = match anew {
         false => studio.projects.get(&kernel::text::slug(&name)).await.ok(),
         true => None,
-    };
+    }
+    .filter(|project| goes_on(cx, project, caller.unwrap_or(who)));
     let rows = asked.unwrap_or_default();
     if let Some(caller) = caller {
         usual::check_loan(cx.engine(), &kernel::text::slug(&name), caller, &rows)?;
@@ -81,12 +86,30 @@ pub(crate) async fn begin(
             project
         }
     };
+    // Whoever asked is held as they were before this step made the project: from here they open it too.
+    let opening = |who| usual::maker(cx.engine(), who, &project.id, false);
+    let who = &opening(who);
     let given = match caller {
-        Some(caller) => usual::first(cx.engine(), &project, who, caller, &rows, later).await?,
+        Some(caller) => usual::first(cx.engine(), &project, who, &opening(caller), &rows, later).await?,
         None if later => usual::give_later(cx.engine(), &project, who, &rows).await?,
         None => usual::give(cx.engine(), &project, who, &rows).await,
     };
     Ok(json!({ "id": project.id, "name": project.name, "set_up": given }))
+}
+
+/// Whether what `who` asks to begin goes on in `project`, which is there already: only where they open it, or where
+/// this very asking made it and was stopped before its end. They may then be held as they were before it was there, and
+/// not open it by that. What they open now is not enough alone: a key held to one project would pass by its person's
+/// others. So its row must say it was made by this very caller, a key by its id, and through this very door.
+fn goes_on(cx: &runner::ActionCx, project: &Project, who: &kernel::Principal) -> bool {
+    who.opens(&project.id)
+        || (project.made_by == projects::made_by(who)
+            && project.made_through == through(cx)
+            && cx
+                .engine()
+                .journal()
+                .opens_now(&who.actor())
+                .is_some_and(|opens| opens.project_opened(&project.id)))
 }
 
 /// Through which door a project made by this action was asked for: the blueprint whose step it was, or, done by

@@ -404,6 +404,15 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   is not looked into: only the factory's own replacements are asked about,
   so the answer does not tell which blueprints a hidden project has.
 
+  A brief, and `project.begin`, go on only in a project the caller opens.
+  A hidden project of the name counts as not found, so making a new one is
+  refused as for any taken name, with `anew` or without. What the step
+  lends is scopes, never what is opened. The one exception is the project
+  this very asking made before it was stopped: its row names this caller
+  (a key by its id) and this door, and its maker opens it now. Being a
+  member now is not enough alone, since a key held to one project would
+  then pass by its person's others.
+
   A loan carries `_shipped_only` through setup, each row and its children.
   The factory keeps this limit when it refreshes a process as its recorded
   holder, even when it forces the steps to run again at startup or after
