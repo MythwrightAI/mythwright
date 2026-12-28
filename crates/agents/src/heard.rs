@@ -8,6 +8,17 @@ use kernel::Event;
 use crate::filed::NTH;
 use crate::{Agents, Slot, TurnRequest, prompts};
 
+/// Where an agent's turn in hand in a channel is ([`Agents::asking_in`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AskingIn {
+    /// The channel, by its id, or by its name where a step said so.
+    pub channel: String,
+    /// The message it answers.
+    answers: Option<String>,
+    /// The conversation it goes on with (`thread:<message>`, `channel:<id>`).
+    conversation: String,
+}
+
 impl Agents {
     /// What an agent asked in a channel that is not its project's own is
     /// told first: that it answers for its own project there, since the
@@ -94,24 +105,37 @@ impl Agents {
         self.inner.studio.channels.message(reader, &asked).await.ok()?.thread
     }
 
-    /// The channel `slot` has a turn in hand in just now, the newest where
-    /// it has several: where what it asks for while it works is asked
+    /// Where `slot` has a turn in hand in a channel just now, the newest
+    /// where it has several: where what it asks for while it works is asked
     /// from, so that what comes of it is said there. Nothing where it has
-    /// none in a channel (a piece of work a step gave it).
-    pub async fn asking_in(&self, slot: &str) -> Option<String> {
+    /// none in a channel (a piece of work a step gave it). Read from the
+    /// turn's own row, which no agent writes: nothing it says is taken.
+    pub async fn asking_in(&self, slot: &str) -> Option<AskingIn> {
         let (lookup, held) = (slot.to_string(), self.may_hold(slot));
         let in_hand = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row(
                 &format!(
-                    "SELECT channel, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
+                    "SELECT channel, reply_to, thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' \
                      AND channel IS NOT NULL ORDER BY rowid DESC LIMIT 1"
                 ),
                 [&lookup],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                |row| {
+                    let turn = AskingIn { channel: row.get(0)?, answers: row.get(1)?, conversation: row.get(2)? };
+                    Ok((turn, row.get::<_, i64>(3)?))
+                },
             ))
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
-        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(channel, _)| channel)
+        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(turn, _)| turn)
+    }
+
+    /// The thread what `turn` answers is said under, as its answer will be
+    /// (`crate::together`): nothing for one asked in the channel itself.
+    pub async fn asked_in_thread(&self, reader: &studio::Reader, turn: &AskingIn) -> Option<String> {
+        match &turn.answers {
+            Some(asked) => self.inner.studio.channels.message(reader, asked).await.ok()?.thread,
+            None => turn.conversation.strip_prefix("thread:").map(str::to_string),
+        }
     }
 
     /// The card `slot` has a turn in hand on just now, asked there in what
@@ -350,9 +374,18 @@ impl Agents {
             matches!(kind, "bot" | "council" | "conductor")
                 && named.contains(&kernel::text::slug(&member.name))
         }) || spoken.contains(&speaker);
+        // An agent let in by Allow that what is said here reaches no more (it has left, or was moved): a person who
+        // names nobody is not talking to it, whatever it said here before.
+        let mut unreached: Vec<&str> = Vec::new();
+        for slot in outside_slots.iter().filter(|_| from_person) {
+            if self.out_of_reach(slot, &channel).await {
+                unreached.push(slot.name.as_str());
+            }
+        }
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.
-        let to_outside = mentioned.iter().chain(replied.iter()).any(|named| outside.contains(named));
+        let answered = replied.iter().filter(|name| !unreached.contains(&name.as_str()));
+        let to_outside = mentioned.iter().chain(answered).any(|named| outside.contains(named));
         // A council's thread is its session's: what a person says there naming nobody is a seat's answer.
         let held = thread.is_some() && held_by_a_council(&channel, &said);
         // A person's reply to what an agent in it said asks that agent as naming it would, credited to them; not
@@ -367,6 +400,8 @@ impl Agents {
             // With nobody named: in a thread, a person is talking to the
             // agent they were already talking to there, an external one
             // among them; in the channel, to its agent when it has only one.
+            let outside_here: Vec<&str> =
+                outside_here.iter().copied().filter(|name| !unreached.contains(name)).collect();
             let talking: Vec<&str> = members.iter().chain(&outside_here).copied().collect();
             let already = match (&thread, lead) {
                 (_, Some(lead)) => Some(lead),
@@ -385,7 +420,21 @@ impl Agents {
                 None => {
                     let outside_listening: Vec<&str> =
                         outside_here.iter().copied().filter(|name| listens(name)).collect();
-                    let listening = if listening.is_empty() { outside_listening } else { listening };
+                    let mut listening = if listening.is_empty() { outside_listening } else { listening };
+                    // A project's root agent takes the ordinary listener's place, and only while it is there to
+                    // hear: with none, or one out of reach, the ordinary listener hears as in any project.
+                    if thread.is_none()
+                        && !channel.kept
+                        && let Some(project) = channel.project.as_deref()
+                        && let Ok(team) = self.team(project).await
+                        && team["channel"] == channel.id
+                        && listening
+                            .iter()
+                            .all(|n| projects.iter().any(|(name, p)| name == n && p == project))
+                        && let Some(root) = outside_here.iter().copied().find(|n| team["root"] == *n)
+                    {
+                        listening = vec![root];
+                    }
                     let body = text("body");
                     let heard = self.listening(&listening, &projects).await;
                     let heard: Vec<kernel::shared::Listening> = heard

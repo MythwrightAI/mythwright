@@ -309,7 +309,13 @@ impl Launch {
         ] {
             let _ = fs::remove_file(stale);
         }
-        let open = |path: &Path| OpenOptions::new().create(true).append(true).open(path);
+        let open = |path: &Path| {
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .map_err(|err| Error::from(err).context(format!("could not open {}", path.display())))
+        };
 
         // A user's own script is one word, which whatever starts it has
         // their system's shell read ([`crate::script`]): one that shell

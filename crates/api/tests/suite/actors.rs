@@ -266,6 +266,7 @@ const READERS: &[(&str, usize, &str)] = &[
          scope's area",
     ),
     ("crates/people/src/handle.rs", 1, HOLDS_NOTHING),
+    ("crates/people/src/heldto.rs", 1, NO_AGENT),
     ("crates/people/src/noted.rs", 1, PERSON_OR_AGENT),
     (
         "crates/people/src/membered.rs",
@@ -334,6 +335,7 @@ const READERS: &[(&str, usize, &str)] = &[
         "only a person is invited to a channel or told they were added, in their box; a conductor, as a bot, is \
          added as one always was, and an agent brought in by its own door",
     ),
+    ("crates/talk/src/box_access.rs", 1, PERSON_OR_AGENT),
     ("crates/talk/src/actions.rs", 1, "the tail of a `bot:` or `council:` actor it has just made itself"),
     (
         "crates/talk/src/bots.rs",

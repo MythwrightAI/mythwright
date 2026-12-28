@@ -187,6 +187,50 @@ pub struct Followed {
 }
 
 impl Agents {
+    /// Put a worker's earlier answer on its card before the step fails.
+    /// Said through the step with nobody named, it neither answers a
+    /// question nor asks another agent, even when the words contain @names.
+    pub(crate) async fn before_failure(&self, cx: &runner::ActionCx, turn: &TurnInfo) -> kernel::Result<()> {
+        use deciding::chosen::{decision, without_decision};
+        use deciding::spent::{Does, card_in, does};
+        use studio::records::Saying;
+
+        let Some(card) = card_in(&turn.thread) else { return Ok(()) };
+        if turn.kind != "task" || turn.kept.is_some() || does(&turn.thread, card) != Some(Does::Works) {
+            return Ok(());
+        }
+        let studio = &self.inner.studio;
+        let project = studio.board.get(card).await?.project;
+        if cx.project() != Some(project.as_str()) {
+            return Ok(());
+        }
+        let once = format!("failed turn {}", turn.id);
+        if studio.records.once_at(card, &once).await?.is_some()
+            || studio.left(cx, (&project, None), studio::records::COMMENTED).await?.is_some()
+        {
+            return Ok(());
+        }
+        let mut body = "Answered before its turn failed:".to_string();
+        let words = without_decision(&turn.reply, &turn.options);
+        if !words.is_empty() {
+            body.push_str("\n\n");
+            body.push_str(&words);
+        }
+        if let Some(choice) = decision(&turn.reply, &turn.options) {
+            body.push_str(&format!("\n\nIt had chosen: {choice}."));
+        }
+        let through = studio::board::Through {
+            behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
+            source: cx.source(),
+            doing: Some(cx.doing().to_string()),
+            decided: Some(format!("agent:{}", turn.slot)),
+            ..Default::default()
+        };
+        let saying = Saying { once: Some(&once), ..Saying::plain(&body) };
+        studio.records.say_on(card, saying, cx.principal(), Some(&through)).await?;
+        Ok(())
+    }
+
     /// Decides which agents, if any, something said on a card is for, and
     /// queues a turn for each; says on the card why one named is not asked.
     pub(crate) async fn carded(&self, event: &Event) {

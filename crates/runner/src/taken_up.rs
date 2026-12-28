@@ -115,11 +115,11 @@ impl Engine {
     /// Takes up what this conductor keeps. It can be asked from when
     /// this is over, whichever way it went.
     pub(crate) async fn resume_own(&self) -> Result<usize> {
+        let _up = Up(self);
         self.take_up().await
     }
 
-    async fn take_up(&self) -> Result<usize> {
-        let _up = Up(self);
+    pub(crate) async fn take_up(&self) -> Result<usize> {
         let _resuming = self.inner.owed.resuming();
         // What runs under a project's environment reads it from what is held.
         self.inner.environs.load(self.inner.own.kv_list(crate::environs::NAMESPACE).await?);
@@ -155,6 +155,14 @@ impl Engine {
             if self.folded(info) {
                 self.over_at_start(info).await?;
                 over = true;
+                continue;
+            }
+            if info.labels.contains_key(Self::SHIPPED_ONLY) && self.loaded_source(&info.source) {
+                let why = self
+                    .shipped_refusal(&info.behaviour, Some(&info.id), info.project.as_deref(), true)
+                    .await;
+                self.unreadable_at_start(info, &why.message).await?;
+                unread = true;
                 continue;
             }
             let compiled = self.compile(&info.behaviour, &info.source, info.project.as_deref());

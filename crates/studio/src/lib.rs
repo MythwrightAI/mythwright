@@ -28,7 +28,7 @@ mod column;
 mod commented;
 mod counted;
 mod declared;
-pub use declared::declared;
+pub use declared::{declared, guarded_rows};
 pub mod defaults;
 mod depended;
 pub mod documents;
@@ -54,6 +54,7 @@ mod left;
 pub mod mockups;
 mod moded;
 pub mod named;
+mod opened;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is
 // offered under the name it had here.
@@ -82,6 +83,7 @@ mod together;
 pub mod trash;
 pub use ::typed::typedrule;
 mod unsaid;
+pub mod whereto;
 pub mod whole;
 pub mod window;
 pub mod withheld;
@@ -195,15 +197,12 @@ impl Studio {
         let collections = Collections::open(journal.clone(), projects.clone()).await?;
         let _ = collections.attached.set(attached);
         // From here on, what happens to a record that its collection counts as its history is written down.
-        // What is said on a record that names somebody is told in their box:
-        // what reading each record takes is of the tables as the keeper
-        // reads them, filled before anything is asked of it.
-        let tables = Arc::new(std::sync::RwLock::new(collections.list(None).await.unwrap_or_default()));
         let held = Arc::new(collections.clone());
-        let on_records = named::OnRecords { collections: Arc::downgrade(&held), declared: tables.clone() };
+        let on_records =
+            named::OnRecords { collections: Arc::downgrade(&held), declared: collections.declared.clone() };
         channels.inbox.records_with(Arc::new(on_records));
         let (progress, history_through) = tokio::sync::watch::channel(journal::Places::default());
-        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), tables, progress));
+        let keeper = Arc::new(collections.keep_history(identity.clone(), channels.clone(), progress));
         let board = Board::open(journal.clone(), collections.clone()).await?;
         let _ = board.holders.set(identity.clone());
         // Which cards a column holds, by its index, for a told line's part to keep.
@@ -214,7 +213,7 @@ impl Studio {
                 Ok(board.column(&project, &column).await?.into_iter().map(|card| card.id).collect())
             })
         }));
-        let records = Records::new(journal.clone(), collections.clone());
+        let records = Records::new(journal.clone(), collections.clone(), identity.clone());
         let indexed = Arc::new(indexed::Indexed { projects: projects.clone(), board: board.clone() });
         let search = Search::open(search_db, journal.clone(), channels.clone(), indexed).await?;
         let workspaces =
@@ -227,7 +226,11 @@ impl Studio {
         projects
             .placed()
             .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
-        // And given back from the Trash with the channels its forgetting made the workspace's own (card 1483).
+        // And given back from the Trash to whoever opened it, with the channels its forgetting made the
+        // workspace's own (card 1483).
+        projects
+            .placed()
+            .gives_back_with(Arc::new(::workspaces::members::place_back_with(identity.membered().clone())));
         projects.placed().restores_with(Arc::new(::workspaces::restore_channels));
         Ok(Studio {
             identity,

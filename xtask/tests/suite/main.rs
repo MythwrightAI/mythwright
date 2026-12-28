@@ -5,6 +5,7 @@
 //! What a part of it works out from what it is given is asked of that
 //! part directly (`xtask/src/lib.rs`).
 
+mod again;
 mod changes;
 mod clock;
 mod costs;

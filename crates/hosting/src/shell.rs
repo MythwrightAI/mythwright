@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::Hosting;
 use crate::proc::{KillOnDrop, Launch, Proc, Tail};
+use crate::wall::refused;
 
 /// Lines of each stream kept for the step's output; the step log rotates separately.
 const KEEP_LINES: usize = 40;
@@ -74,13 +75,23 @@ impl Action for Shell {
             // Behind a wall unless it is the factory's own, or its log says why not (`crate::fenced`).
             let fence = hosting.fence(cx.principal(), cx.project()).await.map_err(ActionError::new)?;
             let fenced = fence.walled(|said| cx.log('s', said));
-            let tag = format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt());
-            let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
-            let proc = launch.start()?;
-            hosting.owns(proc.pid, step_owner(&cx));
-            // From here on a restart can find the process again.
-            cx.checkpoint(proc.saved()).await?;
-            follow(cx, args, proc, &hosting).await
+            let tag = tag(&cx);
+            let mut again = 0;
+            loop {
+                let launch = launch_from(&cx, &args, &hosting, &tag, fenced.as_ref())?;
+                let proc = launch.start()?;
+                hosting.owns(proc.pid, step_owner(&cx));
+                // From here on a restart can find the process again.
+                cx.checkpoint(proc.saved()).await?;
+                let ended = follow(cx.clone(), args.clone(), proc, &hosting).await;
+                // Its wall refused the start for something that went just then: nothing was run.
+                let Some(lost) = lost(&launch, &ended) else { return ended };
+                if again == refused::AGAIN {
+                    return Err(ActionError::new(refused::why_left("This command", &lost)));
+                }
+                again += 1;
+                cx.log('s', &format!("{}. It is started again", refused::why("This command", &lost)));
+            }
         })
     }
 
@@ -100,9 +111,31 @@ impl Action for Shell {
             };
             cx.log('s', &format!("picked up process {} after a restart", proc.pid));
             hosting.owns(proc.pid, step_owner(&cx));
-            follow(cx, args, proc, &hosting).await
+            let mark = hosting.wall_mark(&tag(&cx));
+            let ended = follow(cx, args, proc, &hosting).await;
+            // What the daemon that started it would have taken away.
+            let _ = std::fs::remove_dir_all(mark);
+            ended
         })
     }
+}
+
+/// What a step's files are called, in the folder for what runs here.
+fn tag(cx: &ActionCx) -> String {
+    format!("{}.{}.{}", cx.run(), cx.step(), cx.attempt())
+}
+
+/// What was taken away as a command was being started, where that is why it ended as it did and it never began
+/// ([`refused`]): asked whatever codes count as its success, since what ended was not it.
+fn lost(launch: &Launch, ended: &ActionResult) -> Option<std::path::PathBuf> {
+    let marked = launch.walled.as_ref()?.marked.as_ref()?;
+    let said = match ended {
+        Ok(said) => said,
+        Err(err) => &err.data,
+    };
+    let code = said["code"].as_i64().and_then(|code| i32::try_from(code).ok());
+    said["stdout"].as_str().filter(|out| out.is_empty())?;
+    marked.refused(code, said["stderr"].as_str()?)
 }
 
 /// Whose a step's program is in System resources: its step's, by the
@@ -154,7 +187,7 @@ pub(crate) fn launch_from(
     hosting.hand_over(cx.secrets(), &mut env).map_err(|err| ActionError::new(err.message))?;
     let path = env.get("PATH").cloned().or_else(|| std::env::var("PATH").ok()).unwrap_or_default();
     let walled = fenced
-        .map(|fenced| hosting.held(fenced, &base, &cwd, &path))
+        .map(|fenced| hosting.held_with(fenced, &base, &cwd, &path, &[], Some(&hosting.wall_mark(tag))))
         .transpose()
         .map_err(ActionError::new)?;
     let output_bytes = match args.get("output_bytes") {

@@ -28,6 +28,7 @@ mod importmap;
 mod inked;
 mod laid;
 mod librarylinks;
+mod looked;
 mod members;
 mod memory;
 mod merged;
@@ -463,4 +464,25 @@ fn every_scope_the_system_checks_is_in_one_area_and_holding_the_area_holds_each_
         let area = scope.split(':').next().unwrap();
         assert!(names.contains(&area), "{scope}");
     }
+}
+
+#[test]
+fn an_agents_folders_start_at_the_top_or_home_and_never_climb() {
+    use kernel::walled::folders;
+    for (path, valid) in [
+        ("/a", true),
+        ("~", true),
+        ("~/x", true),
+        ("x", false),
+        ("../x", false),
+        ("/a/../b", false),
+        ("~/a/../b", false),
+        (r#"["/a""#, false),
+        ("", true),
+    ] {
+        let result = folders(&[path.to_owned()], "may read");
+        assert_eq!(result.is_ok(), valid, "{path:?} gave {result:?}");
+    }
+    let paths = ["", " ", " ~/x ", "~/x", "/a"].map(str::to_owned);
+    assert_eq!(folders(&paths, "may change").unwrap(), ["~/x", "/a"]);
 }

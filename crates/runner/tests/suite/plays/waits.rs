@@ -6,6 +6,7 @@ use behaviour::{Shipped, View};
 use serde_json::{Value, json};
 
 use super::{asked, said};
+use crate::Rig;
 use crate::anywhere::{Does, Scenario, Seen, anywhere, once};
 use crate::behaved::{add, gave, meta, staged};
 use crate::judged::rested;
@@ -99,7 +100,19 @@ fn after_it(view: &View) -> Value {
     staged(view, &stages, json!({ "end": "done", "said": { "heard": heard } }))
 }
 
+/// Hears four words in each way a wait is decided: alone, for each of a list, and among the decisions done for an
+/// item, which goes on after it to a gate.
+fn hears_each_way(view: &View) -> Value {
+    let word = |n: u64| json!({ "event": "word.said", "where": format!("event.data.n == {n}") });
+    let list =
+        json!({ "key": "list", "do": "wait", "with": { "event": "word.said" }, "each": [word(2), word(3)] });
+    let item = json!([one("said", "wait", word(4)), one("held", "test.gate", json!({ "name": "held" }))]);
+    let items = json!({ "key": "items", "do": "each", "each": [item] });
+    staged(view, &[vec![one("alone", "wait", word(1))], vec![list], vec![items]], json!({ "end": "done" }))
+}
+
 pub(super) fn behaviours(shipped: &mut Shipped) {
+    add(shipped, meta("test/hears-each-way", &["test.gate"], &["done"]), hears_each_way);
     add(shipped, meta("test/after-it", &["test.lingers"], &["done"]), after_it);
     add(shipped, meta("test/asks", &["test.echo"], &["done"]), asks);
     add(shipped, meta("test/gives-up", &["test.echo"], &["done"]), gives_up);
@@ -158,6 +171,45 @@ async fn what_was_started_side_by_side_is_waited_for_together_once_wherever_the_
     assert_eq!(run["outputs"]["gave"], json!([{}, {}, { "v": 1 }, null]), "{}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1, "{}", found.usual);
     found.held();
+}
+
+#[tokio::test]
+async fn what_each_wait_of_a_run_heard_is_known_of_it_read_whole_and_listed_while_in_hand_and_once_ended() {
+    let rig = Rig::new().await;
+    let applied = rig.apply("behaviour:test/hears-each-way@1", json!({})).await;
+    let run = applied.run.clone().expect("a run was started");
+    let mut waiting = rig.follow("step.waiting");
+    for n in 1..=4 {
+        rig.soon("a wait to listen", waiting.next()).await.unwrap();
+        let by = kernel::Source::actor("user:ada").taking(Some("private:words"));
+        rig.journal.emit("word.said", by, json!({ "n": n })).await.unwrap();
+    }
+    // The last was heard in an item still in hand: what its wait gave is in a row of its own, which says no action.
+    rig.reached("held").await;
+    let heard = async |what: &str| {
+        let whole = rig.engine.run(&run).await.unwrap();
+        let listed = rig.engine.runs(&applied.instance, 5).await.unwrap();
+        assert!(
+            listed.iter().all(|one| one.steps.is_empty()),
+            "{what}: a listed run comes without its steps"
+        );
+        let mut found = Vec::new();
+        for of in [vec![whole], listed] {
+            let places = rig.engine.places(&of).await.unwrap().remove(&run).expect("the run's places");
+            assert!(!places.unread, "{what}: {places:?}");
+            assert!(places.heard.iter().all(|event| event.source.takes.as_deref() == Some("private:words")));
+            // In the order of their numbers: a list reads a run's steps in no order.
+            let mut heard: Vec<u64> =
+                places.heard.iter().filter_map(|event| event.data["n"].as_u64()).collect();
+            heard.sort_unstable();
+            found.push(heard);
+        }
+        found
+    };
+    assert_eq!(heard("in hand").await, [[1, 2, 3, 4], [1, 2, 3, 4]]);
+    rig.open("held");
+    assert_eq!(rig.finished(&applied).await.status, runner::RunStatus::Ok);
+    assert_eq!(heard("ended").await, [[1, 2, 3, 4], [1, 2, 3, 4]]);
 }
 
 #[tokio::test]

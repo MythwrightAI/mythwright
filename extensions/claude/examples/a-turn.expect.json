@@ -7,7 +7,8 @@
     "[Bash]",
     "ready"
   ],
-  "cost_usd": 0.0528817,
+  "cost_usd": null,
+  "cost_total_usd": 0.0528817,
   "input_tokens": 36717,
   "output_tokens": 4,
   "failure": null

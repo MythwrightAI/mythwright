@@ -49,6 +49,9 @@ async fn resolve(
         "page" => Ok(("page", keeper(app).page(named, who).await?.id)),
         "channel" => Ok(("channel", app.studio.channels.found(named, who).await?.id)),
         "project" => {
+            if !who.opens(named) {
+                return Err(Error::not_found(format!("there is no project `{named}`")));
+            }
             who.require(talk::following::PROJECT_READ)?;
             Ok(("project", app.studio.projects.get(named).await?.id))
         }
@@ -63,6 +66,13 @@ async fn resolve(
                     )));
                 }
             };
+            // As of a project that is not there (`collections.get`), before a scope is asked: which one is wanting
+            // would say that the table is there.
+            if !who.opens(project) {
+                return Err(Error::not_found(format!(
+                    "the project `{project}` has no collection called `{name}`"
+                )));
+            }
             let table = app.studio.collections.get(project, name).await?;
             table.may_read(who)?;
             let kind = told(app).table_kind(&table.project, &table.name).await.unwrap_or(kind);

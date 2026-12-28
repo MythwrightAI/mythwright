@@ -99,7 +99,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/storage/settings", Factory(MANAGED)),
     ("/api/people", Factory("shows people, never membership (L13)")),
     ("/api/emoji", Factory("the factory's own emoji, kept for everybody who may see them, of no project")),
-    ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
+    (
+        "/api/blueprints",
+        Door(
+            "D1: a project named in the query or the body is one whoever asks opens, or it is not there, asked first (`routes::behaved::held`); a kept version is there where they open a project that has it, the factory's for everybody (`modules::known`)",
+        ),
+    ),
     (
         "/api/begin",
         Door(
@@ -117,10 +122,17 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
         "/api/workspaces",
         Door("D8: a workspace listed to its members and to whoever opens a project in it, with those"),
     ),
-    ("/api/workspaces/{id}/graph", Door("D5: each page, document, card and record by its place")),
+    (
+        "/api/workspaces/{id}/graph",
+        Door("D8: the workspace, asked first; D5: each page, document, card and record by its place"),
+    ),
     ("/api/workspaces/{id}/members", Factory(MANAGED)),
     ("/api/workspaces/{id}/reach", Factory(MANAGED)),
-    ("/api/workspaces/{id}/tree", Door("D9: the tree, of what is opened")),
+    // Held by `hiddenspaces.rs` here, and by `hidden.rs` of the suite of `resources`.
+    (
+        "/api/workspaces/{id}/tree",
+        Door("D8: the workspace, asked before its tree is read or changed; D9: the tree, of what is opened"),
+    ),
     ("/api/resources", Door("D9: an address resolves to nothing where what it names is not opened")),
     ("/api/types", Factory("the resource types the factory keeps, of no project")),
     ("/api/agent/templates", Factory("the templates an agent is made from, of no project")),
@@ -145,7 +157,12 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/fills", Door("D2: a table's pipelines, by its project")),
     ("/api/connect", Door("D2: what smart connect proposes, by its table's project")),
     ("/api/automations", Door("D2: a table's automations, by its project")),
-    ("/api/asked", Door("D2: an ask, by the record it changes")),
+    (
+        "/api/asked",
+        Door(
+            "D2: an ask, by the project it is of (`told::opened`), a run's and a take's too, and a change by where its record is besides",
+        ),
+    ),
     ("/api/following", Door("D2 and D4: what is followed, by its project")),
     ("/api/channels", Door("D4: a channel by its project")),
     ("/api/invitations", Door("D4: an invitation by its channel, and its invitee's (cards 278, 1349)")),

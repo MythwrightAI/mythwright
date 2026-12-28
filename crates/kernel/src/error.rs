@@ -15,6 +15,8 @@ pub enum ErrorKind {
     Invalid,
     /// The caller is not allowed to do this.
     Denied,
+    /// The subject of a line in the caller's own inbox is no longer readable.
+    InboxClosed,
     /// The caller is not signed in.
     Unauthenticated,
     /// The caller holds what this takes only while elevated, and is not
@@ -34,6 +36,7 @@ impl ErrorKind {
             ErrorKind::NotFound => "not_found",
             ErrorKind::Invalid => "invalid",
             ErrorKind::Denied => "denied",
+            ErrorKind::InboxClosed => "inbox_closed",
             ErrorKind::Unauthenticated => "unauthenticated",
             ErrorKind::Elevate => "elevate",
             ErrorKind::Conflict => "conflict",

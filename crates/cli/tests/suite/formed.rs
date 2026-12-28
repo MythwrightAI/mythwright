@@ -6,7 +6,7 @@ use crate::Rig;
 
 const LEADS: &str = "blueprint: leads\nsteps:\n  leads:\n    do: collection.ensure\n    with:\n      name: leads\n      fields:\n        name: { type: text, required: true }\n        budget: { type: number }\n";
 
-async fn api(rig: &Rig, method: &str, path: &str, body: Value) -> Value {
+pub(super) async fn api(rig: &Rig, method: &str, path: &str, body: Value) -> Value {
     let text = body.to_string();
     let mut args = vec!["api", method, path, "--json"];
     if !body.is_null() {

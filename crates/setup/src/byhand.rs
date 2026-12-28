@@ -52,9 +52,14 @@ pub async fn add(
     mut more: Fields,
     who: &Principal,
 ) -> Result<Slot> {
+    // Before anything is said of the agent there is: the right, and then whether one from outside is there for `who`.
+    who.require("agents:write")?;
     taken_in(&mut spec, &mut more)?;
     let name = kernel::text::slug(&spec.name);
     let existing = agents.find(&name).await?;
+    if let Some(slot) = &existing {
+        agents::external::may_change(slot, who)?;
+    }
     if spec.adapter.as_deref() == Some(EXTERNAL) || existing.as_ref().is_some_and(Slot::external) {
         if more.contains_key("activates") {
             return Err(Error::invalid(format!(
@@ -98,8 +103,9 @@ pub async fn add(
         })
         .unwrap_or_default();
     // What it is to activate, refused before anything is applied (card 1204).
+    // Nothing lends to one added by hand: were its own text limited, the step that sets it up asks.
     if let Some(said) = more.get("activates") {
-        agents::reacting::may_activate(engine, project.as_deref(), Some(said)).await?;
+        agents::reacting::may_activate(engine, project.as_deref(), Some(said), None).await?;
     }
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));

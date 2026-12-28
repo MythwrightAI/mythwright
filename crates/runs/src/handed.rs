@@ -13,6 +13,17 @@
 //! anybody (a channel kept to its members, a table kept private), however
 //! public what set it off was: what a step was handed and gave there is of
 //! that place.
+//!
+//! And what its steps waited for and heard ([`Places::heard`], card 1845):
+//! a `wait` gives the event whole, a message of a channel kept to its
+//! members or a row of a table kept private among them. It was heard as
+//! whoever applied the blueprint, so each is asked of the run's reader as
+//! what set the run off is.
+//!
+//! A packed run whose part cannot be read back says neither where it acted
+//! nor what it heard ([`unread`], card 1855): that is never taken for
+//! nothing ([`Places::why`]). Nor is an event a step heard that cannot be
+//! read, in a run that can ([`Places::unread`]).
 
 use std::collections::BTreeSet;
 
@@ -24,8 +35,13 @@ use crate::{RunInfo, StepInfo, StepStatus};
 /// What a run says where something of it is kept from whoever reads it.
 pub const KEPT_FROM: &str = "kept_from";
 
+/// What a run kept from somebody says to them where confirming who they
+/// are shows what is left of it (card 1855): the sentence that says so.
+pub const ONCE_ELEVATED: &str = "once_elevated";
+
 /// What `run` keeps as the event that set it off, as far as who may be
-/// told of it goes: its topic and where it came from. Nothing for a run
+/// told of it goes: its topic, where it came from and what it is of,
+/// which its data says (`journal::Journal::whose`). Nothing for a run
 /// no event set off: the run of an instance's steps, and one a handler
 /// began for what it read itself on a timer, which was said to nobody
 /// and has no place in any journal. And no answer where what it keeps
@@ -39,7 +55,8 @@ fn set_off_by(run: &RunInfo) -> Result<Option<Event>, ()> {
         None | Some(Value::Null) => Source::default(),
         Some(said) => serde_json::from_value(said.clone()).map_err(|_| ())?,
     };
-    Ok(Some(Event { seq, ts: 0, topic, source, data: Value::Null }))
+    let data = run.event.get("data").cloned().unwrap_or_default();
+    Ok(Some(Event { seq, ts: 0, topic, source, data }))
 }
 
 /// Whether `run` is handed whole to somebody, as `may_hear` says of the
@@ -74,8 +91,13 @@ pub fn handed(mut run: RunInfo, whole: bool) -> Value {
     handed
 }
 
-/// Where the steps of a run acted ([`places`]).
-#[derive(Debug, Default, PartialEq, Eq)]
+/// What a wait for an event always gives beside the event, by which what
+/// one gave is known where its row does not say its action
+/// (`Store::acted_in` looks for it too).
+pub(crate) const TIMED_OUT: &str = "timed_out";
+
+/// Where the steps of a run acted, and what they waited for and heard ([`places`]).
+#[derive(Debug, Default, PartialEq)]
 pub struct Places {
     /// Channels named by their id (or a name, which no kept channel is
     /// known by).
@@ -86,17 +108,77 @@ pub struct Places {
     /// Each table by its project (empty where a step said none: its
     /// instance's) and its name.
     pub tables: BTreeSet<(String, String)>,
+    /// Each event a step waited for and was handed, with its data, by which
+    /// it is known whose it is (`journal::Journal::whose`).
+    pub heard: Vec<Event>,
+    /// Whether a step heard what cannot be read as an event. Its words are
+    /// in the run and nothing says whose they are, so it is not taken for
+    /// nothing heard: the run is kept from everybody (`api::handed`).
+    pub unread: bool,
+    /// Why the run's own steps could not be read back, where they could not:
+    /// it is packed and its part does not read, or it has gone (card 1855).
+    /// Then nothing here says where it acted or what it heard, which is not
+    /// taken for nowhere and nothing: the run is kept from everybody but the
+    /// owner, elevated.
+    pub why: Option<String>,
+}
+
+impl Places {
+    /// Adds what `step` waited for and heard, where it did. A `wait` says
+    /// so by its action, and done for each of a list gives a list. A wait
+    /// among the decisions done for each of a list (`each`), and a row that
+    /// says no action (such a decision's own while its item is in hand, or
+    /// a step of a text), are known by what only a wait gives. The `event`
+    /// any other action gives is that action's own word.
+    fn hear(&mut self, step: &StepInfo) {
+        let does = step.decided.as_ref().and_then(|decided| decided.get("do")).and_then(Value::as_str);
+        let gave = match &step.output {
+            Value::Array(items) => items.as_slice(),
+            one => std::slice::from_ref(one),
+        };
+        match does {
+            Some("wait") => gave.iter().for_each(|one| self.take(one)),
+            None | Some("each") => gave.iter().for_each(|one| self.find(one)),
+            Some(_) => {}
+        }
+    }
+
+    /// Takes the event a wait gave: none, where it timed out or waited for something else.
+    fn take(&mut self, gave: &Value) {
+        let Some(event) = gave.get("event").filter(|event| !event.is_null()) else { return };
+        match serde_json::from_value(event.clone()) {
+            Ok(event) => self.heard.push(event),
+            Err(_) => self.unread = true,
+        }
+    }
+
+    /// The same, where nothing says whether a wait gave it: `gave` itself, or what is under a decision's key in it.
+    fn find(&mut self, gave: &Value) {
+        let waited = |gave: &Value| gave.get(TIMED_OUT).is_some() && gave.get("event").is_some();
+        if waited(gave) {
+            return self.take(gave);
+        }
+        let by_key = gave.as_object().into_iter().flat_map(|gave| gave.values());
+        by_key.filter(|one| waited(one)).for_each(|one| self.take(one));
+    }
 }
 
 /// Where the steps of `run` acted: of each that acted, what it was decided as (its `with`,
 /// or once it has ended where it acted, `received::ACTED_IN`) and the
 /// table of a row it gave (`project` and `collection` beside an `id`), and
-/// the channel of a message it said (`channel` beside an `id`).
+/// the channel of a message it said (`channel` beside an `id`). And what each waited for and heard.
+///
+/// Of a packed run whose part cannot be read there is nothing to go by, and it says why ([`Places::why`]).
 pub fn places(run: &RunInfo) -> Places {
-    places_of(&run.steps)
+    Places { why: unread(run).map(str::to_string), ..places_of(&run.steps) }
 }
 
-/// The same, of `steps`.
+/// Why the steps of `run` could not be read back from its project's archive, where they could not.
+pub fn unread(run: &RunInfo) -> Option<&str> {
+    run.archived.as_ref().and_then(|archived| archived.unread.as_deref())
+}
+
+/// What [`places`] says of a run, of `steps` alone: that they are all of the run's is for the caller to know.
 pub fn places_of<'a>(steps: impl IntoIterator<Item = &'a StepInfo>) -> Places {
     let mut places = Places::default();
     // A step acted where it ended well, is in hand, or gave something however it ended (an agent's turn that failed
@@ -106,6 +188,7 @@ pub fn places_of<'a>(steps: impl IntoIterator<Item = &'a StepInfo>) -> Places {
         matches!(step.status, StepStatus::Ok | StepStatus::Running) || !step.output.is_null()
     };
     for step in steps.into_iter().filter(acted) {
+        places.hear(step);
         let decided = step.decided.as_ref();
         let at = |within: &str, name: &str| {
             decided

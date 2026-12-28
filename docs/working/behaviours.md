@@ -761,9 +761,13 @@ tests see its merge and those before it, never one after it; a merge
 after one that broke the tests and was kept still fails them, as before.
 Version 1 is kept registered, without the hold, for instances begun
 under it (`MergeEach::unheld`), and so are the texts' versions it stood
-in for then (`std/merge@6`, `std/pass-by-hand@5`); a row from before the
-merge cells now starts `std/merge@7` and `std/pass-by-hand@6`, which
-hold. `std/merge-train@1` merges a card passed by hand as version 1
+in for then (`std/merge@6`, `std/pass-by-hand@5`). Version 2 holds, and
+stood in as `std/merge@7` and `std/pass-by-hand@6`. Version 3 also takes
+`seen`, the commit whoever passed the card looked at (`fleet.md`, *Reviews
+and councils*); a row from before the merge cells now starts it as
+`std/merge@8` and `std/pass-by-hand@7`. **Not raced**: with no `seen`,
+version 3 decides what 2 decided, and with one, 2 refuses it. The train's is
+`std/merge-train@3`, on the keeper it had. `std/merge-train@1` merges a card passed by hand as version 1
 does. Raced first: the API suite's `mergeheld.rs` races `@1` against
 `@2` per card on cards merged one after another, where version 1 was
 right, and every card comes to the same; and holds the fault itself,
@@ -3032,7 +3036,9 @@ version, by key. `GET /api/projects/{id}/blueprints` gives each behaviour
 each instance its version and `from`; the client's Behaviours page says
 "This project's own" beside the version and, where new work runs another
 than what runs now, which. `GET /api/blueprints/{name}?project=p` says
-`finds` too, and each kept version the projects that run it.
+`finds` too, and each kept version the projects that run it, of those
+whoever asks opens ([security.md](security.md) says which versions are
+there for whom).
 
 **Forking a behaviour that ships in Rust: no JavaScript copy** (core
 behaviour can be changed in JavaScript without one). A copy of

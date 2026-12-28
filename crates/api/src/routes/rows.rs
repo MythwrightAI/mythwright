@@ -127,7 +127,7 @@ async fn rows(
     };
     // Where the events had got to before the rows were read: what is said
     // after it may not be in them.
-    let at = journal::cursor::at(&app.journal.now());
+    let at = journal::cursor::for_reader(&app.journal, &app.journal.now(), &who);
     let records = &app.studio.records;
     if let Some(ids) = listed(query.ids.as_deref()) {
         let rows = records.window_ids(&project, &name, &asked, &ids, &who).await?;

@@ -3,8 +3,10 @@
 mod asked;
 mod blocks;
 mod context;
+mod graphed;
 mod kept;
 mod linked;
+mod outside;
 mod trashed;
 mod tree;
 
@@ -89,5 +91,36 @@ impl Rig {
     pub async fn events(&self, topics: &str) -> Vec<Event> {
         let query = EventQuery { topics: topics.to_string(), limit: 10_000, ..Default::default() };
         self.journal.read(query).await.unwrap()
+    }
+}
+
+#[test]
+fn lists_can_leave_out_words_of_wiki_pages_and_library_documents() {
+    let mut wiki = json!({
+        "id": "@-topics-1", "position": 2, "replies": 3,
+        "data": {"title":"Plans", "icon":"book", "extra":"keep", "status":"open",
+            "discussion":true, "followers":["ada"],
+            "visuals":[{"id":"v1","kind":"passage","status":"made"}]}
+    });
+    let mut document = wiki.clone();
+    document["id"] = json!("shop-docs:plans");
+    document["data"]["kind"] = json!("document");
+    document["data"]["file"] = json!("docs/plans.md");
+    let short = vec![wiki.clone(), document];
+    wiki["data"]["body"] = json!("x".repeat(7000));
+    let mut full = vec![wiki, short[1].clone()];
+    for page in &mut full {
+        page["data"]["summary"] = json!("The plan");
+        page["data"]["visuals"][0]["passage"] = json!("The details");
+    }
+    for (words, expected) in [("on", &full), ("off", &short)] {
+        let query = topics::Narrowed::read(&[
+            ("words".into(), words.into()),
+            ("discussion".into(), "on".into()),
+            ("status".into(), "open".into()),
+            ("followed".into(), "true".into()),
+        ])
+        .unwrap();
+        assert_eq!(&query.of(full.clone(), "ada"), expected);
     }
 }

@@ -36,9 +36,12 @@ struct Factory {
 type Said = tokio::io::Lines<BufReader<tokio::process::ChildStdout>>;
 
 impl Factory {
-    fn spawn(dir: &Path, listen: &str) -> tokio::process::Child {
+    fn spawn(dir: &Path, listen: &str, data: &Path) -> tokio::process::Child {
         tokio::process::Command::new(BINARY)
-            .args(["serve", "--data", dir.join("data").to_str().unwrap(), "--listen", listen])
+            .current_dir(dir)
+            .args(["serve", "--data", data.to_str().unwrap(), "--listen", listen])
+            .args(["--command", "local=./reply.sh"])
+            .args(["--projects", "projects"])
             .args(["--adapter", "builtin", "--walls", "off"])
             .args(["--command", &format!("writer={}", dir.join("writer.sh").display())])
             .env_clear()
@@ -90,7 +93,17 @@ impl Factory {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it_was_handed_is_in_no_file() {
+    outliving(false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn relative_data_keeps_turns_and_command_results_across_a_restart() {
+    outliving(true).await;
+}
+
+async fn outliving(relative: bool) {
     let dir = scratch("outliving");
+    let data = if relative { PathBuf::from("data") } else { dir.join("data") };
     let _ended = crate::Ended(&dir);
     // It says its key, says it has begun, waits to be let go, and answers
     // with its key again: twice more than any agent should.
@@ -108,15 +121,13 @@ async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it
             .unwrap()
             .success()
     );
-    for pipe in ["hold", "begun"] {
-        assert!(std::process::Command::new("mkfifo").arg(dir.join(pipe)).status().unwrap().success());
-    }
+    assert!(std::process::Command::new("mkfifo").arg(dir.join("hold")).status().unwrap().success());
     let mut hold = std::fs::OpenOptions::new().read(true).write(true).open(dir.join("hold")).unwrap();
 
     // The daemon is started a second time where the first was, so where
     // that is, is the test's own until it is over (`crate::ports`).
     let (_own, listen) = crate::profiles::own_address();
-    let mut child = Factory::spawn(&dir, &listen);
+    let mut child = Factory::spawn(&dir, &listen, &data);
     let (url, said) = Factory::running(&mut child).await;
     assert_eq!(url, format!("http://{listen}"));
     let mut factory = Factory { child, url, dir: dir.clone(), said: vec![said] };
@@ -151,9 +162,14 @@ async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it
 
     // Asked something, it is at work.
     factory.run(&["post", "shop", "builder: add a cart"]).await;
-    soon("the agent's program to say it has begun", tokio::fs::read_to_string(dir.join("begun")))
-        .await
-        .unwrap();
+    soon("the agent's program to say it has begun", async {
+        while !dir.join("begun").exists() {
+            let turns = factory.run(&["agent", "turns", "builder", "--json"]).await;
+            let listed: serde_json::Value = serde_json::from_str(&turns).unwrap();
+            assert_ne!(listed["turns"][0]["status"], "failed", "{turns}");
+        }
+    })
+    .await;
     // What it has printed so far comes to be in a file, with its key taken
     // out. It is put there by what stands between the program and its
     // files, a moment after the program printed it: by the time the
@@ -187,7 +203,7 @@ async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it
 
     // A daemon started on the same data finds the answer, and says it in
     // the channel as the agent, without the key.
-    factory.child = Factory::spawn(&dir, &listen);
+    factory.child = Factory::spawn(&dir, &listen, &data);
     let (_, said) = Factory::running(&mut factory.child).await;
     factory.said.push(said);
     let read = soon("the agent's answer to be in the channel", async {
@@ -208,6 +224,47 @@ async fn an_agent_that_outlives_the_daemon_finishes_while_it_is_dead_and_what_it
         std::process::Command::new("grep").args(["-rl", KEY]).arg(dir.join("data").join("run")).output();
     assert_eq!(String::from_utf8_lossy(&found.unwrap().stdout).trim(), "", "the key is written in a file");
 
+    if relative {
+        // The first turn used an absolute program, so a failure there
+        // isolates the data path. This one also names a relative program.
+        std::fs::write(dir.join("reply.sh"), "#!/bin/sh\ncat >/dev/null\necho cart-ready\n").unwrap();
+        std::fs::set_permissions(
+            dir.join("reply.sh"),
+            dir.join("writer.sh").metadata().unwrap().permissions(),
+        )
+        .unwrap();
+        factory
+            .run(&[
+                "agent",
+                "add",
+                "helper",
+                "--adapter",
+                "local",
+                "--project",
+                "shop",
+                "--channel",
+                "shop",
+                "--no-wall",
+            ])
+            .await;
+        factory.run(&["post", "shop", "@helper check the cart"]).await;
+        soon("the second agent's answer", async {
+            while !factory.run(&["read", "shop"]).await.contains("cart-ready") {
+                let turns = factory.run(&["agent", "turns", "helper", "--json"]).await;
+                let listed: serde_json::Value = serde_json::from_str(&turns).unwrap();
+                assert_ne!(listed["turns"][0]["status"], "failed", "{turns}");
+            }
+        })
+        .await;
+
+        let file = dir.join(brand::text_file("result"));
+        std::fs::write(&file, "blueprint: result\npermissions: [shell]\nsteps:\n  check: { do: shell, with: { run: 'exit 23', ok_codes: [23] } }\n").unwrap();
+        let applied = factory.run(&["apply", file.to_str().unwrap(), "--project", "shop", "--json"]).await;
+        let result: serde_json::Value = serde_json::from_str(&applied).unwrap();
+        assert_eq!(result["finished"]["steps"][0]["output"]["code"], 23, "{applied}");
+        assert!(dir.join("projects/shop").is_dir());
+        assert!(!dir.join("projects/shop/data").exists());
+    }
     factory.run(&["down"]).await;
     let _ = soon("the daemon to stop", factory.child.wait()).await;
     let _ = std::fs::remove_dir_all(&dir);

@@ -1227,6 +1227,35 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   `talk` answers it with kept-channel membership (`inbox::tells`, first in
   `kept::Memory::tells`): the box's owner, holding `inbox:read`. They are on
   `journal::HERE`, and `inbox` is in `RESERVED_TOPICS`.
+- `inbox.told` and `inbox.away` say the `channel` for lines of what was said
+  in one (`Kind::of_channel`), and are told as the channel is: somebody named
+  in a channel they do not open hears nothing of it. An invitation says its
+  channel too, and `inbox.read` the channel of one that was read.
+- Each pass over the box asks the journal once what its owner opens now
+  (`talk::box_access`). A record takes its table's project and a notice the
+  project kept on its line. A line of a channel takes what its channel is of
+  now, its project or the workspace it is the own of
+  (`Journal::opens_channel`); a conversation is its people's. The same check
+  applies to a person and an agent with a box, and to following.
+- What is said in a channel while somebody does not open it is never put in
+  their box (`Memory::delivers`). An invitation is: it is written and hidden,
+  and shown once they open the channel's place. While it is hidden there is no
+  invitation to accept, decline or read.
+- A notice of a channel's event keeps no channel, only its project. One of a
+  workspace's own channel is judged as it is told (`served::told::sees`) and
+  is not hidden from somebody who leaves the workspace later.
+- A `told` line about an ask keeps its project too (`Tell::project`), and is
+  hidden and not told by the same check. Every other `told` line says no
+  project: a blueprint, an automation or a conductor tells whom it names on
+  purpose. A line about a page's ask keeps the page's own project. A line from
+  before this was kept is held to the project its first part says, where that
+  part is a `change`, a `go` or a `take`. Three kinds stay listed until they
+  are put away: an answer from before, which has no part; a page's ask from
+  before, which says the factory's own place; and one of a workspace's page.
+- Removing access hides the lines from lists, counts, saved items and
+  changes. Marking everything read leaves them alone. Restoring access
+  brings them back as they were, without changes made while away.
+  Membership through a group or workspace still counts.
 - A line of a channel its owner cannot read now is skipped
   (`inbox::passed_over`: kept without them, left, or message gone): not
   listed, counted, found or marked read, and nothing is emitted about it, so
@@ -1235,7 +1264,7 @@ Notices and changes one follows usually go to Notifications. A followed page’s
   emitting write (`people::held`, installed as `Inbox::holds_with`), and the
   client re-reads the box on `channel.kept`, `channel.joined`, `channel.left`.
 - A removed channel takes its lines in the write that takes its rows
-  (`Inbox::forget_place`); a removed agent takes its box
+  (`Inbox::forget_place`, `talk/src/forgotten.rs`); a removed agent takes its box
   (`Inbox::forget_owner`). New things a line can open are removed the same way.
 
 ### Somebody named in a message
@@ -1463,7 +1492,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `says` its words, `said_by` the event's number, `project`, and what hearing the event took
   (`takes`, `hears`): one a person, project and thing, raised by the next (a card come to Review
   again). It is passed over, listed and counted nowhere, while its owner may no longer hear it
-  (`Journal::may_tell_as` of what it took, the topic's scope) or read the card, row or page it opens
+  (`Journal::may_tell` of what it took, the topic's scope) or read the card, row or page it opens
   (`OnRecords::takes`), as a line of a record is (`noticing::passed_over`).
 - **Stored.** The fifth step of the inbox's list (`notices::STEP`, `contract/steps.txt`
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
@@ -1959,12 +1988,16 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   a page followed by the cell alone (an earlier version) is at once and
   alone (`GET /api/following` fills it in). Each change of a row is one
   write with `inbox.follows`, heard by its owner alone. Whoever follows is
-  asked whether they read the thing in that write (`reads_thing`: a page
-  and a table by `OnRecords::takes`/`table_takes`, a channel by the one
-  question every reading of one asks, a project by `projects:read`); an
-  agent follows nothing. Routes: `GET`/`POST /api/following`, and
+  asked whether they read the thing in that write (`reads_thing`). A project
+  takes `projects:read` and membership. A table or channel also requires
+  access to its project alongside its own reading rules. An agent follows nothing.
+  Routes: `GET`/`POST /api/following`, and
   `POST /api/pages/<page>/follow`, which goes through the same
   (`channelled::follows::followed`). `mw follow|unfollow|following`.
+- Following a project the person cannot open answers as for a missing
+  project. The list hides follows they can no longer read before looking
+  up titles. A hidden follow stays in place. Delivery checks access before
+  queuing a change and again when a waiting digest comes due.
 - **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is
@@ -1997,6 +2030,22 @@ make the inbox be the primary notification center essentially"; decision 0032): 
 - `following` lines are passed over while their owner does not read the
   thing (`passed_over`, `reads_thing`); `GET /api/inbox/<line>/changes`
   lists a line's rows with what each record is called now.
+- The writer updates `studio::named`'s copy of the tables on commit
+  (`Writing::once_kept`), before anyone hears `collection.ensured` or
+  `collection.forgotten`. The history keeper takes the revision before
+  reading the journals. After replay it publishes only at that same revision.
+- `Inbox::one` checks ownership first. For a record comment, a page
+  followed or a non-channel follow, delivery required read access.
+  Only the owner asking directly can learn that access was lost.
+  `Inbox::held` checks their full permissions in the same database call.
+- A key gets `404 not_found` for a hidden line, even if it once read it.
+  A restricted session gets the same answer while the owner retains access.
+  An agent using its own credential asks as the owner of its box.
+- A loss of access answers `403 inbox_closed`, “What this line is about
+  is no longer open to you.” `mw inbox changes` prints that sentence.
+- A channel line can be hidden from the beginning. It answers
+  `404 not_found` while hidden, as do missing lines and somebody else's
+  lines. Where delivery does not establish access, keep the same refusal.
 - Checked by the API suite's `following.rs` (a wiki with a page added later,
   a table and a channel, hourly and off on a `ManualClock`, once across a
   restart, what may not be read) and the kernel's `following.rs`.

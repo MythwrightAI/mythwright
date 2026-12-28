@@ -56,6 +56,8 @@ async fn a_projects_work_stopped_with_a_card_in_hand_is_kept_and_taken_up_once_a
     );
     assert!(now.get("said").is_none(), "std/pause did it: {now}");
     let ended = rig.event("project.held", |event| event.data["project"] == "shop").await;
+    let path = rig.read(&format!("/api/board/items/{id}/path")).await;
+    assert_eq!(path["now"]["holder"]["actor"], "agent:shop-worker-1");
     assert!(ended.data["ended"].to_string().contains("shop-worker-1's turn"), "{}", ended.data);
     assert_eq!(
         (turns(&rig, "shop-worker-1", "running").await, turns(&rig, "shop-worker-1", "queued").await),
@@ -457,4 +459,69 @@ async fn a_removed_card_in_hand_is_not_begun_again_as_the_daemon_starts() {
         journal::EventQuery { topics: "agent.turn.started".into(), after: asked, ..Default::default() };
     assert!(rig.said(starts).await.iter().all(|event| event.data["slot"] != "shop-worker-1"));
     assert_eq!(held.asked("work"), 1);
+}
+
+async fn read_once_when_back_on(expected: &str) {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
+    if expected == "quiet" {
+        let (status, now) = press(&rig, &rig.token, json!({ "to": "quiet", "for": "1h" })).await;
+        assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("quiet")), "{now}");
+    }
+    let stop = json!({ "to": "stopped", "how": "terminate", "wait": true });
+    let (status, now) = press(&rig, &rig.token, stop).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopped")), "{now}");
+    let (status, now) = press(&rig, &rig.token, json!({ "to": "on" })).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    rig.event("project.back_on", |event| event.data["project"] == "shop").await;
+    let work = rig.read("/api/work?project=shop").await;
+    assert_eq!(work["state"], expected, "{work}");
+}
+
+#[tokio::test]
+async fn work_is_on_when_back_on_is_heard() {
+    read_once_when_back_on("on").await;
+}
+
+#[tokio::test]
+async fn work_still_turned_down_is_quiet_when_back_on_is_heard() {
+    read_once_when_back_on("quiet").await;
+}
+
+#[tokio::test]
+async fn a_failed_start_tells_the_person_and_work_is_stopped_until_the_next_press() {
+    if crate::kept_ways::one_journal() {
+        return;
+    }
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true, "set_up": false })).await;
+    let stop = json!({ "to": "stopped", "how": "terminate", "wait": true });
+    let start = json!({ "to": "on" });
+    let work = "/api/work?project=shop";
+    let (status, now) = press(&rig, &rig.token, stop.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{now}");
+    rig.event("project.held", |event| event.data["project"] == "shop").await;
+    let held = rig.read(work).await;
+    assert_eq!(held["state"], "stopped");
+
+    let shop = rig.node().app.journal.of_project("shop").unwrap();
+    shop.db().call(|db| db.execute_batch("CREATE TEMP TABLE instances (id TEXT)")).await.unwrap();
+    let (status, answer) = press(&rig, &rig.token, start.clone()).await;
+    assert!(status.is_server_error(), "{answer}");
+    let failed = rig.event("project.start_failed", |event| event.data["project"] == "shop").await;
+    assert_eq!(rig.read(work).await, held);
+    let why = answer["error"]["message"].as_str().unwrap();
+    assert!(why.contains("no such column") && why.contains("press Start again"), "{why}");
+    assert_eq!(failed.data["error"], why);
+    shop.db().call(|db| db.execute_batch("DROP TABLE temp.instances")).await.unwrap();
+
+    let (status, now) = press(&rig, &rig.token, stop).await;
+    assert_eq!((status, &now["state"]), (StatusCode::OK, &json!("stopped")), "{now}");
+    let (status, now) = press(&rig, &rig.token, start).await;
+    assert_eq!((status, &now["started"]), (StatusCode::OK, &json!(true)), "{now}");
+    rig.event("project.back_on", |event| event.data["project"] == "shop").await;
+    assert_eq!(rig.read(work).await["state"], "on");
 }

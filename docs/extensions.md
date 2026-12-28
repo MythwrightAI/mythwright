@@ -550,6 +550,8 @@ agents' rule ([`wall`](#wall-what-its-program-needs-behind-a-wall),
 | `turn.permission` | How much it may do without asking: `read`, `edit` or `full`. |
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
 | `turn.lane_git` | Folders the wall lets a lane change for `git=commit`. Empty for other turns. |
+| `turn.reads` | Files and folders the slot adds to read, as whole paths. Empty without a wall. |
+| `turn.changes` | Files and folders the slot adds to change, as whole paths. Empty without a wall. |
 | `turn.web` | `true` where the slot lets its program use the web unasked (`mw help web`), else `false`. |
 | `turn.steps` | `true` where the slot asks its agent to list its steps first (`mw help steps`), else `false`. |
 | `turn.commands` | The commands the slot lets its program run unasked (`mw help commands`), on `edit` only. |
@@ -577,6 +579,17 @@ More on some of these:
 - **`turn.cli`, `turn.cli_path`**: the command is first on the program's
   `PATH`, and visible behind a wall. `turn.cli_path` is `null` where there
   is no factory around the turn.
+
+The wall follows links and leaves out missing places. Neither list includes
+anything shown solely for the program, its sign-in or the factory's command.
+For a program that takes rules in one argument,
+`join(format_each(turn.reads, "Read(/{})"), ",")` puts each path in a rule.
+Each `{}` in the pattern takes the same item.
+
+Where some characters have special meaning in those rules, name them in
+`agent.wall.rule_excludes`, for example `',()'`. Under `read` and `edit`,
+`args` skips paths containing those characters or control characters and
+the turn logs why. The wall still holds the same places.
 
 An entry of `args` is a list of arguments always passed, or a mapping with
 `when` and `args`. With `each`, its arguments are passed once for every
@@ -623,6 +636,7 @@ other command stays the program's to ask about or refuse.
 
 Each line that is JSON is `event`. Every rule whose `when` holds is
 applied, in order. Lines that are not JSON are ignored.
+At least one rule must say `reply` or `answer`. Choose one for the whole package.
 
 | Field | What it does |
 |---|---|
@@ -631,9 +645,11 @@ applied, in order. Lines that are not JSON are ignored.
 | `session` | The program's handle on this conversation, carried to the next turn. |
 | `model` | The model the program says it is using, shown beside the agent's messages. Without it, the model the slot asked for is shown. |
 | `show` | Text for whoever is watching, as it happens. |
-| `reply` | The agent's answer. The last one seen is the turn's. At least one rule needs this. |
+| `reply` | Each reply replaces the previous one. The last one seen is the turn's. |
+| `answer` | Keep answers in order with a blank line between them. Skip empty answers and exact repeats of any earlier answer. |
 | `failed`, `error` | Whether the turn failed, and what to say about it. |
 | `cost_usd`, `input_tokens`, `output_tokens` | What the turn used, where the program reports it. A cost not reported is kept as not reported, never as zero. |
+| `cost_total_usd` | Dollars spent on the conversation so far. Choose either this or `cost_usd` across all output rules. |
 | `refused` | Something the program was refused as it went, as a word, added to the turn's list of refusals. |
 | `plan` | The turn's whole list of tasks, each time it changes: `tasks`, and for each element (`task`) its `words` and `state`. |
 | `task` | One task of that list, where the program says one at a time: its `id`, its `words` and its `state`. |
@@ -641,6 +657,39 @@ applied, in order. Lines that are not JSON are ignored.
 
 A field that reaches for something a line does not have is skipped, not an
 error: lines differ.
+
+In a rule with `answer`, `input_tokens` and `output_tokens` count what that
+answer took. The factory adds them up, even for empty or repeated answers.
+In every other rule the last count wins. For cost the last figure always wins.
+
+If Claude Code answers again when a background command ends, the package
+keeps both answers. Run `mw package update claude` to give an installed
+copy this rule.
+
+If a later line reports an error, the failed turn keeps earlier
+`answer` lines from its last try. A worker’s
+card shows those words before the error. Any choice in them is ignored.
+A `reply` may be a passing remark, so it contributes no answer on failure.
+
+From the first release after 0.5.3, a package can report a running total
+with `cost_total_usd`. The first turn costs the full amount. On resuming
+the conversation, the factory charges only the increase since the last
+reported total. Equal totals mean a reported cost of zero.
+
+A lower total starts the count again and the turn costs that amount.
+If the program restarts its count and spends more than the old total,
+the factory cannot tell and charges too little.
+
+Earlier records stay as written. A conversation already open
+has no saved total, so the next report counts the whole amount once.
+
+A failed turn keeps the cost and tokens its program reported, even when
+a consult ended without a choice. A program stopped before reporting a
+cost leaves it unknown.
+
+The factory adds charges across tries and sign-ins. On one resumed
+conversation it counts only the increase since the turn began. A failed
+program cannot replace the conversation with a new one.
 
 - **A cost not reported** is said so wherever a turn, a card or an A/B
   test's columns show it.
@@ -920,6 +969,10 @@ Give `files` and `says` together, or `renewal` alone, or both rules.
 The turn's error and standard error are searched for a filename and one
 of the phrases in `says` within the startup window, or a phrase in
 `renewal` at any time. A package without `retry` gets no such retry.
+
+One cause needs no package to name it. Where something the program was to be
+shown behind its wall is taken away as it is started, the program never began.
+It is started again at once, up to three times, and `agent.turn.again` says so.
 
 ### `wall`: what its program needs behind a wall
 

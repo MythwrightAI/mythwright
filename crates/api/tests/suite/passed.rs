@@ -86,7 +86,7 @@ async fn heard_leaving(rig: &Rig, id: &str, after: u64) {
     let moves = rig.said(query).await.iter().filter(here).count();
     let finished = AtomicUsize::new(0);
     rig.event("run.finished", move |event| {
-        event.data["blueprint"] == "std/reviewing@22"
+        event.data["blueprint"] == "std/reviewing@23"
             && event.data["flow"] == "on.came"
             && finished.fetch_add(1, Ordering::SeqCst) + 1 >= moves
     })
@@ -210,7 +210,7 @@ async fn a_card_a_person_passes_whose_branch_no_longer_merges_goes_back_to_its_w
 
 /// Whether the daemon is to stop at an event, with whether the person's
 /// pass has been made by then.
-type AtPlace = fn(&kernel::Event, &AtomicBool) -> bool;
+pub(crate) type AtPlace = fn(&kernel::Event, &AtomicBool) -> bool;
 
 #[tokio::test]
 async fn a_daemon_stopped_between_a_persons_pass_and_its_merge_ends_as_one_never_stopped() {
@@ -264,7 +264,7 @@ async fn a_daemon_stopped_between_a_persons_pass_and_its_merge_ends_as_one_never
 }
 
 /// The person's pass, as it is said.
-fn passing(event: &kernel::Event) -> bool {
+pub(crate) fn passing(event: &kernel::Event) -> bool {
     event.topic == "board.item.moved"
         && event.data["from"] == "review"
         && event.data["to"] == "done"
@@ -272,7 +272,7 @@ fn passing(event: &kernel::Event) -> bool {
 }
 
 /// Whether the pass was said by this event or an earlier one.
-fn passed_by_then(event: &kernel::Event, passed: &AtomicBool) -> bool {
+pub(crate) fn passed_by_then(event: &kernel::Event, passed: &AtomicBool) -> bool {
     if passing(event) {
         passed.store(true, Ordering::SeqCst);
     }
@@ -280,6 +280,6 @@ fn passed_by_then(event: &kernel::Event, passed: &AtomicBool) -> bool {
 }
 
 /// Whether the event says a step of this name finished.
-fn finished_step(event: &kernel::Event, step: &str) -> bool {
+pub(crate) fn finished_step(event: &kernel::Event, step: &str) -> bool {
     event.topic == "step.finished" && event.source.step.as_deref() == Some(step)
 }

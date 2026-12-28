@@ -3,7 +3,7 @@
 use crate::Rig;
 
 /// Sprints, and a board whose cards may each be in one.
-const PLAN: &str = r#"blueprint: plan
+pub(super) const PLAN: &str = r#"blueprint: plan
 permissions: [projects, board]
 steps:
   sprints:

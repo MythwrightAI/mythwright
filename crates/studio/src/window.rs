@@ -229,10 +229,11 @@ impl Collections {
             Ok(number) => crate::collections::record_id(&table.project, &table.name, number),
             Err(_) => said.to_string(),
         };
-        let number = id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok());
-        let record = match number {
-            Some(number) if table.owns(&id) => self.one(table, &id, number).await?,
-            _ => None,
+        // Found for whoever asks: one of a place they do not open is not there, and nothing says that it is.
+        let numbered = id.rsplit_once('-').is_some_and(|(_, number)| number.parse::<i64>().is_ok());
+        let record = match numbered {
+            true => self.row_for(table, &id, by).await?,
+            false => None,
         };
         let record = record.ok_or_else(|| {
             Error::not_found(format!(
@@ -339,7 +340,8 @@ impl Collections {
 
     /// Each of `ids` as the view `asked` of shows it: whether it shows it
     /// (`in`), where it stands in its order (`place`, as a cursor of it),
-    /// and the row; one that is not a row of the table is said not to be.
+    /// and the row; one that is not a row of the table, or is one `by` does
+    /// not open, is said not to be.
     pub async fn window_ids(
         &self,
         table: &Collection,
@@ -352,13 +354,7 @@ impl Collections {
         let mut found = Vec::new();
         let said_on = self.commented(table).await?;
         for id in ids.iter().take(windowed::window::MOST) {
-            // A document is known by where its file is, and has no number in its id (`shop-docs:notes`).
-            let number = id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok());
-            let record = match table.owns(id) {
-                true => self.one(table, id, number.unwrap_or(0)).await?,
-                false => None,
-            };
-            let Some(record) = record else {
+            let Some(record) = self.row_for(table, id, by).await? else {
                 found.push(json!({ "id": id, "in": false, "row": null }));
                 continue;
             };

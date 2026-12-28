@@ -37,6 +37,7 @@ pub fn register(registry: &mut Registry) {
     .arg("gives_back", ValueType::String, "an instance, or such a name, that gives back the place it held")
     .arg("asks_as", ValueType::String, "the name a place is asked as, where it is asked by a name: it is then the name that asks, and not the instance")
     .arg("gives_back_as", ValueType::String, "the name a place is given back as, in the same way")
+    .arg("withdraw", ValueType::Bool, "give back only the request still waiting, keeping any place held")
     .arg("ended", ValueType::String, "an instance that has ended, holding a place or waiting for one")
     .arg("about", ValueType::String, "what whoever asks says it asks about: a thing that waits with it, to be said back when it is told that it waits")
     .arg("abouts", ValueType::Object, "what each that holds a place or waits for one asked about, by who it is, as it was kept")
@@ -145,6 +146,9 @@ pub fn register(registry: &mut Registry) {
             let gives_back = who(said("gives_back"), said("gives_back_as"));
             let came = match (asks.as_deref(), gives_back.as_deref(), ended) {
                 (Some(who), None, None) => Came::Asked(who),
+                (None, Some(who), None) if args.get("withdraw") == Some(&Value::Bool(true)) => {
+                    Came::Withdrew(who)
+                }
                 (None, Some(who), None) => Came::GaveBack(who),
                 (None, None, Some(who)) => Came::Ended(who),
                 (None, None, None) => Came::Nothing,
@@ -159,11 +163,13 @@ pub fn register(registry: &mut Registry) {
             // (card 1645).
             let by = match came {
                 Came::Asked(_) => asker,
-                Came::GaveBack(_) => giver,
+                Came::GaveBack(_) | Came::Withdrew(_) => giver,
                 Came::Ended(_) | Came::Nothing => None,
             };
             let owner = match came {
-                Came::Asked(who) | Came::GaveBack(who) => owners.get(who).map(String::as_str),
+                Came::Asked(who) | Came::GaveBack(who) | Came::Withdrew(who) => {
+                    owners.get(who).map(String::as_str)
+                }
                 Came::Ended(_) | Came::Nothing => None,
             };
             let under = match (by, owner) {
@@ -240,7 +246,7 @@ pub fn register(registry: &mut Registry) {
                 |(name, by, owner)| json!({ "to": by, "as": runner::pool::name_of(name), "held_by": owner }),
             );
             let who = match came {
-                Came::Asked(who) | Came::GaveBack(who) => who,
+                Came::Asked(who) | Came::GaveBack(who) | Came::Withdrew(who) => who,
                 Came::Ended(_) | Came::Nothing => "",
             };
             Ok(json!({

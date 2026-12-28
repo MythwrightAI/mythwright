@@ -181,6 +181,8 @@ pub const HERE: &[&str] = &[
     "agent.slot.connected",
     "agent.slot.working",
     "agent.slot.away",
+    // Who is a project's root agent is kept in the factory's small durable state (`projects::local`).
+    "agent.root.",
 ];
 
 /// Whether an event on `topic` is the factory's for good ([`HERE`]).
@@ -305,6 +307,14 @@ impl Journal {
                 return Err(err);
             }
             inner.put_back(before, run, drew);
+            if crate::channels::says_where(&event.topic) {
+                let (told, topic, data) = (inner.told.clone(), event.topic.clone(), event.data.clone());
+                crate::gather::then(move |kept| {
+                    if kept {
+                        told.channels.learn(&topic, &data);
+                    }
+                });
+            }
             Ok(Some(inner.written(event, chain, true)))
         };
         let kept = match last {

@@ -71,6 +71,7 @@ pub async fn draft(client: &Client, args: &Args) -> Result<(), String> {
 pub async fn batch(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let over = over(args);
+    let literal = args.has("literal");
     let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
     let ids: Vec<&str> = args
         .need(4, "the rows, each by its id, a comma between")?
@@ -93,7 +94,7 @@ pub async fn batch(client: &Client, args: &Args) -> Result<(), String> {
             ));
         }
         (false, _) => {
-            let fields = written(&said, &fields_of(client, project, collection).await?, None)?;
+            let fields = written(&said, &fields_of(client, project, collection).await?, None, literal)?;
             json!({ "ids": ids, "fields": fields })
         }
     };

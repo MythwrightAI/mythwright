@@ -18,6 +18,11 @@
 //! owed at a start (`std/owed`) and a card's place tidied
 //! (`std/cleared`).
 
+#[path = "grant.rs"]
+mod grant;
+#[path = "released.rs"]
+mod released;
+
 use behaviour::View;
 use serde_json::{Value, json};
 
@@ -30,7 +35,7 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "24";
+pub const VERSION: &str = "26";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -96,17 +101,40 @@ pub fn behaviour() -> Stands {
         "agent.assign",
         "text.put",
     ]);
-    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
+    let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
+    meta.does.push("board.after".into());
+    meta.does.push("agent.released".into());
+    for (name, topic) in [("short", "agent.slot.stopped"), ("removed", "agent.slot.removed")] {
+        meta.hears.push(handler(name, topic, json!({"project":"${params.project}"})).hears());
+    }
+    let mut departed = handler(
+        "departed",
+        "board.item.moved",
+        json!({ "project": "${params.project}", "from": "${params.row.column}" }),
+    )
+    .hears();
+    // A round claiming its own grant has already left the queue.
+    departed.when = Some("event.data.to != 'doing' || event.data.through != 'std/lane-round'".into());
+    meta.hears.push(departed);
+    Stands { meta, next }
 }
 
 /// Until 24 removal only prompted a look at what was waiting.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21", "22", "23"]
+    ["18", "19", "20", "21", "22", "23", "24", "25"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
             was.meta.version = version.into();
-            was.next = |view| decide(view, false);
+            was.meta.hears.retain(|h| !matches!(h.name.as_deref(), Some("short" | "removed")));
+            was.meta.does.retain(|action| action != "agent.released");
+            if version == "25" {
+                was.next = |view| decide(view, 25);
+                return was;
+            }
+            was.meta.hears.retain(|h| h.name.as_deref() != Some("departed"));
+            was.meta.does.retain(|action| action != "board.after");
+            was.next = if version == "24" { |view| decide(view, 24) } else { |view| decide(view, 23) };
             was
         })
         .collect()
@@ -114,14 +142,17 @@ pub fn was() -> Vec<Stands> {
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
-    decide(view, true)
+    decide(view, 26)
 }
 
-fn decide(view: &View, stop_removed: bool) -> Value {
+fn decide(view: &View, version: u8) -> Value {
+    let stop_removed = version >= 24;
+    let recheck = version >= 25;
+    let recover = version >= 26;
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
-        "updated" => updated(&mut steps),
+        "updated" => updated(&mut steps, recover),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
@@ -132,25 +163,32 @@ fn decide(view: &View, stop_removed: bool) -> Value {
         "staffed" => staffed(&mut steps),
         "listening" => listening(&mut steps),
         "took" => took(&mut steps),
-        "begun" => begun(&mut steps),
+        "begun" => begun(&mut steps, recheck),
         "freed" => freed(&mut steps),
         "pressed" => pressed(&mut steps),
         "cleared" => cleared(&mut steps),
         "unmerged" => unmerged(&mut steps),
         "unboarded" if stop_removed => stop_round(&mut steps).and_then(|_| tidying(&mut steps)),
         "tidying" | "unboarded" => tidying(&mut steps),
-        "go" => go(&mut steps),
-        "once_more" => once_more(&mut steps),
-        "resumed" => resumed(&mut steps),
+        "go" => grant::go(&mut steps, recheck, recover),
+        "once_more" => once_more(&mut steps, recheck),
+        "resumed" => resumed(&mut steps, recover),
         "back" => back(&mut steps),
         "answered" => answered(&mut steps),
         "away" => away(&mut steps),
         "done" => done(&mut steps),
         "started" => started(&mut steps),
         "tidied" => tidied(&mut steps),
+        "departed" if recheck => withdraw(&mut steps),
+        "assigned" if recheck && changed_after(&steps) => changed(&mut steps),
         "assigned" => ruling::assigned(&mut steps),
         "regiven" => ruling::regiven(&mut steps),
         _ => Some(()),
+    };
+    let came = if recover && matches!(view.by.as_str(), "short" | "removed" | "staffed" | "started") {
+        came.and_then(|_| released::look(&mut steps))
+    } else {
+        came
     };
     match came {
         Some(()) => ended(json!({})),
@@ -180,7 +218,7 @@ fn begins(steps: &mut Steps) -> Option<()> {
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column, what is pressed here or when the next card is taken
 /// changed, the column is looked at again (`first`).
-fn updated(steps: &mut Steps) -> Option<()> {
+fn updated(steps: &mut Steps, recover: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
@@ -189,6 +227,9 @@ fn updated(steps: &mut Steps) -> Option<()> {
     // row was taken in, where the text's `on_update` had taken it in first.
     if taken(steps)? {
         catch_up(steps)?;
+        if recover {
+            released::look(steps)?;
+        }
     }
     Some(())
 }
@@ -316,9 +357,9 @@ fn took(steps: &mut Steps) -> Option<()> {
 
 /// A card here is due what the stage does with one: its turn is asked
 /// for, it waits on others or for something to be pressed, or nothing.
-fn begun(steps: &mut Steps) -> Option<()> {
+fn begun(steps: &mut Steps, recheck: bool) -> Option<()> {
     let id = card_said(steps, "/data/card");
-    due(steps, id)
+    due(steps, id, recheck)
 }
 
 /// A card's name its pool refused this stage, another having asked for it
@@ -329,13 +370,13 @@ fn freed(steps: &mut Steps) -> Option<()> {
         return Some(());
     }
     let id = card_said(steps, "/data/as");
-    due(steps, id)
+    due(steps, id, false)
 }
 
 /// What a stage does with a card due here (`id`).
-fn due(steps: &mut Steps, id: String) -> Option<()> {
+fn due(steps: &mut Steps, id: String, recheck: bool) -> Option<()> {
     // A card the stage is not for passes through, whoever is in its role.
-    let (project, column, pool) = (steps.text("project"), row_text(steps, "column"), steps.text("pool"));
+    let (project, column) = (steps.text("project"), row_text(steps, "column"));
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if card.text_or("/status", "") == column
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "hands_to"))?
@@ -344,6 +385,16 @@ fn due(steps: &mut Steps, id: String) -> Option<()> {
     }
     if !staffed_now(steps) {
         return Some(());
+    }
+    // A retry refused at its grant is still in hand. Only its own
+    // stage should ask again when the board clears its dependencies.
+    if recheck
+        && heard(steps, "/data/clear") == true
+        && card.at("/status") == "doing"
+        && card.at("/more/taken") == &row(steps, "column")
+        && grant::turn(steps, &card)?.text_or("/came", "") == "round"
+    {
+        return request(steps, &id, &card);
     }
     let asked = json!({
         "found": card.ok,
@@ -367,7 +418,7 @@ fn due(steps: &mut Steps, id: String) -> Option<()> {
         steps.must("hold", "board.hold", json!({ "id": id }))?;
     }
     if came == "waits" {
-        steps.must("held", "emit", json!({ "topic": "after.asked", "card": id, "project": project }))?;
+        ask_after(steps, &id)?;
     }
     let mut board = Did::skipped();
     if came == "turn" && row_text(steps, "next_after") == "merged" {
@@ -375,20 +426,61 @@ fn due(steps: &mut Steps, id: String) -> Option<()> {
     }
     let ahead = ahead(steps, &id, &card, &board)?;
     let behind = ahead.text_or("/came", "") == "behind";
-    if came == "turn" && !pool.is_empty() && !behind {
+    if came == "turn" && !behind {
+        request(steps, &id, &card)?;
+    }
+    Some(())
+}
+
+fn request(steps: &mut Steps, id: &str, card: &Did) -> Option<()> {
+    let pool = steps.text("pool");
+    if !pool.is_empty() {
         let asked = json!({
             "topic": "pool.asked", "pool": pool, "about": id, "as": id,
             "priority": card.or("/ranked/priority", json!(0)),
         });
         steps.must("turn", "emit", asked)?;
-    }
-    if came == "turn" && pool.is_empty() && !behind {
+    } else {
         let granted = json!({
             "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
             "for": own(steps),
         });
         steps.must("at_once", "emit", granted)?;
     }
+    Some(())
+}
+
+/// A queued name may also hold a place. Withdraw only its request.
+fn withdraw(steps: &mut Steps) -> Option<()> {
+    let pool = steps.text("pool");
+    if !pool.is_empty() {
+        let said = json!({ "topic": "pool.released", "pool": pool, "withdraw": heard(steps, "/data/id") });
+        steps.must("withdraw", "emit", said)?;
+    }
+    Some(())
+}
+
+fn changed_after(steps: &Steps) -> bool {
+    heard(steps, "/data/changed").as_array().is_some_and(|fields| fields.iter().any(|field| field == "after"))
+}
+
+fn waits(steps: &mut Steps, id: &str) -> Option<bool> {
+    let checked = steps.step("after", "board.after", json!({ "id": id, "done": "done" }))?;
+    Some(checked.failed || checked.at("/came") == "waits")
+}
+
+fn changed(steps: &mut Steps) -> Option<()> {
+    let id = card_said(steps, "/data/id");
+    if waits(steps, &id)? {
+        withdraw(steps)?;
+        return ask_after(steps, &id);
+    }
+    ruling::assigned(steps)
+}
+
+fn ask_after(steps: &mut Steps, id: &str) -> Option<()> {
+    let said = json!({ "topic": "after.asked", "card": id, "project": steps.text("project") });
+    steps.must("held", "emit", said)?;
     Some(())
 }
 
@@ -473,366 +565,32 @@ fn tidying(steps: &mut Steps) -> Option<()> {
     stage::look(steps, "look", false)
 }
 
-/// A card's turn has come: a round of it begins (`std/lane-round`), and
-/// what its ending comes to is done here.
-fn go(steps: &mut Steps) -> Option<()> {
-    let id = card_said(steps, "/data/as");
-    // A place given to another, which asked by this card's name, is not the stage's to take (card 1645): a grant
-    // that says nobody is from a pool kept from before it kept who asked, and taken as it was.
-    let given_to = heard(steps, "/data/for");
-    if id.is_empty() || (!given_to.is_null() && *given_to != own(steps)) {
-        return Some(());
-    }
-    let (project, column, pool, channel) =
-        (steps.text("project"), row_text(steps, "column"), steps.text("pool"), steps.text("channel"));
-    let card = steps.step("card", "board.get", json!({ "id": id }))?;
-    let mut board = Did::skipped();
-    if card.ok && row_text(steps, "next_after") == "merged" {
-        board = steps.must("board", "board.list", json!({ "project": project }))?;
-    }
-    let ahead = ahead(steps, &id, &card, &board)?;
-    let behind = ahead.text_or("/came", "") == "behind";
-    let mut turn = Did::skipped();
-    if !behind {
-        let asked = json!({
-            "found": card.ok,
-            "status": card.text_or("/status", ""),
-            "here": column,
-            "doing": "doing",
-            "taken": card.text_or("/more/taken", ""),
-            "again": card.or("/more/again", json!([])),
-            "moved": card.or("/moved", json!([])),
-            "most": row(steps, "rounds"),
-            "to": row(steps, "pass"),
-            "else_to": "review",
-            "at": heard(steps, "/seq"),
-            "rows": steps.about("segments"),
-        });
-        turn = steps.decided("turn", "work.turn", asked)?;
-    }
-    let mut round_due = turn.text_or("/came", "") == "round";
-    // Taken from its column only where the rule takes it now: the rule may
-    // have been paused, or the card given to a person, while it waited.
-    let held_back =
-        round_due && card.text_or("/status", "") == column && !ruling::taking(steps, &card, "waits")?;
-    if held_back {
-        round_due = false;
-    }
-    if !pool.is_empty() && !round_due {
-        steps.must("gone", "emit", json!({ "topic": "pool.released", "pool": pool, "as": id }))?;
-    }
-    let waited = truthy(&heard_or(steps, "/data/waited", json!(false)));
-    if card.ok && waited && !behind && !held_back {
-        steps.must("taken", "emit", json!({ "topic": "card.taken", "card": id, "project": project }))?;
-    }
-    let mine = turn.holds("/mine");
-    if mine && !card.text_or("/more/waiting", "").is_empty() && !waited {
-        steps.must("caught_up", "emit", json!({ "topic": "card.taken", "card": id, "project": project }))?;
-    }
-    let mut taken = Did::skipped();
-    if mine {
-        let fields = json!({ "taken": column, "again": turn.at("/again") });
-        taken = steps.step("mine", "board.update", json!({ "id": id, "fields": fields }))?;
-    }
-    if taken.failed && !channel.is_empty() {
-        let body = format!(
-            "{id} was not begun: the project's board keeps no `taken` of its cards, which is where a stage says \
-             a card is its own while it is worked. Apply `std/board` to the project again, or give a board of \
-             the project's own the fields `taken` (text) and `again` (list); then put the card in {column} again."
-        );
-        let detail = taken.error.clone().unwrap_or_default();
-        steps.must(
-            "unkept",
-            "channel.post",
-            json!({ "channel": channel, "body": body, "detail": detail }),
-        )?;
-    }
-    if round_due && !mine {
-        steps.step("told", "board.update", json!({ "id": id, "fields": { "again": turn.at("/again") } }))?;
-    }
-    // Where what its worker asks or reports for a person goes, as the
-    // row and the card say when its round is begun.
-    let asks = deciding::asks::of(
-        &steps.about("row").as_object().cloned().unwrap_or_default(),
-        &card.out.as_object().cloned().unwrap_or_default(),
-    );
-    // Given to the agent the rule says, in its history as the bot's doing,
-    // before its round asks anybody: the round's turn goes to whom the
-    // card names, as it always did.
-    let mut given = Did::skipped();
-    if round_due && !taken.failed {
-        let asked = json!({
-            "id": id, "column": column, "role": row_text(steps, "role"), "pick": row_text(steps, "picks"),
-            "gives": row_text(steps, "gives"), "gives_to": row_or(steps, "gives_to", json!([])),
-            "thread": format!("lane:{id}"),
-        });
-        given = steps.step("given", "agent.assign", asked)?;
-    }
-    let mut round = Did::skipped();
-    if round_due && !taken.failed {
-        let mut called = round_of(steps, &id, &card, &turn);
-        // Given to an agent of another role a line of the rule names, the
-        // card's work is asked of that role, whose agent the card names.
-        if given.holds("/meant")
-            && !given.text_or("/role", "").is_empty()
-            && given.text_or("/role", "") != row_text(steps, "role")
-        {
-            called["with"]["role"] = given.at("/role").clone();
-        }
-        // On the card first, the round leaves saying it to this; in the
-        // channel first, its agent's turn and the round say it there, as
-        // they always did.
-        called["with"]["posts"] = json!(if asks.first == "card" { "card" } else { "turn" });
-        round = steps.step("round", "call", called)?;
-    }
-    if !round_due {
-        return Some(());
-    }
-    steps.must("unasked", "agent.let_go", json!({ "under": format!("round-{id}") }))?;
-    let now = steps.step("now", "board.get", json!({ "id": id }))?;
-    let asked = json!({
-        "gave": round.out,
-        "failed": round.failed,
-        "untaken": taken.failed,
-        "tries": turn.at("/tries"),
-        "reason": stage::reason(&round),
-        "status": now.text_or("/status", ""),
-        "here": column,
-        "doing": "doing",
-        "moved": now.or("/moved", json!([])),
-        "heard": turn.at("/heard"),
-        // Stopped as somebody gave it to another agent (`regiven`).
-        "regiven": round.failed && now.at("/more/again/0") == "given",
-    });
-    let came = steps.decided("ended", "work.ended", asked)?;
-    // Given by the rule to one agent and worked by another, which a row of
-    // the card's list named for its work: it is given to the one that did it.
-    let worked_by = round.text_or("/by", "");
-    if given.holds("/given")
-        && !round.failed
-        && !worked_by.is_empty()
-        && worked_by != given.text_or("/agent", "")
-    {
-        let to = json!({ "id": id, "column": column, "role": row_text(steps, "role"), "to": worked_by });
-        steps.step("worked_by", "agent.assign", to)?;
-    }
-    // What its worker asks or reports for a person, where the round left
-    // that to this: who leads the card, to be named, first.
-    let on_card = round.text_or("/posts", "turn") == "card";
-    let in_channel = asks.first == "channel";
-    let mut saying = if on_card || in_channel { saying(&came, &round) } else { None };
-    // Left with nobody's words, as where there was nobody to give it to, it
-    // is said where the fleet reports, as the round said it.
-    if let Some(("left", says, by)) = &saying
-        && by.is_empty()
-    {
-        if on_card && !channel.is_empty() {
-            steps.step("told", "channel.post", json!({ "channel": channel, "body": says }))?;
-        }
-        saying = None;
-    }
-    // What other agents' turns in the round reported, each said the same
-    // way, on the card first.
-    let reported: Vec<(String, String)> = match on_card && !round.failed {
-        true => round
-            .or("/reported", json!([]))
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|one| (shown(&one["by"]), shown(&one["says"])))
-            .filter(|(_, says)| !says.trim().is_empty())
-            .collect(),
-        false => Vec::new(),
-    };
-    let mut lead = Did::skipped();
-    if asks.lead && (saying.is_some() || !reported.is_empty()) {
-        let by = saying.as_ref().map(|(_, _, by)| by.clone()).unwrap_or_default();
-        lead = steps.must("lead", "record.lead", json!({ "id": id, "not": by }))?;
-    }
-    // The agent the rule gave the card to as it took it is its worker, and
-    // never its lead, whoever did the work this round (an A/B test's
-    // contender); one a person gave it to leads it, as before.
-    let lead = match lead.text_or("/lead", "") {
-        lead if given.holds("/given") && lead == given.text_or("/agent", "") => String::new(),
-        lead => lead,
-    };
-    // Said in the channel by its agent and the round, there is only the
-    // lead to name there, where there is one.
-    if in_channel && lead.is_empty() {
-        saying = None;
-    }
-    let mut asked_at = Value::Null;
-    if came.holds("/asks") {
-        let mut said = json!({
-            "topic": "card.asked", "card": id, "project": project, "asker": came.at("/asker"),
-            "question": came.at("/question"),
-        });
-        // Said on the card first, the question names the card's lead there.
-        if saying.is_some() && asks.first == "card" && !lead.is_empty() {
-            said["naming"] = json!([lead]);
-        }
-        asked_at = steps.must("asked", "emit", said)?.at("/seq").clone();
-    }
-    let seq = shown(heard(steps, "/seq"));
-    let said = |kind: &str, says: &str, by: &str, at: &Value| {
-        // The lead is not named to itself.
-        let lead = if lead == by { String::new() } else { lead.clone() };
-        json!({
-            "project": project, "item": id, "by": by, "kind": kind, "says": says,
-            "channel": channel, "first": asks.first, "wait": asks.wait.clone().unwrap_or_default(),
-            "then": asks.then, "lead": lead, "posted": kind == "asked",
-            "after": if at.is_null() { json!(0) } else { at.clone() },
-            "moved": now.or("/moved", json!([])),
-        })
-    };
-    if let Some((kind, says, by)) = &saying {
-        let mut with = said(kind, says, by, &asked_at);
-        with["asking"] = json!(seq);
-        let started =
-            json!({ "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{seq}"), "with": with });
-        steps.must("asks", "start", started)?;
-    }
-    for (nth, (by, says)) in reported.iter().enumerate() {
-        let mut with = said("report", says, by, &Value::Null);
-        with["asking"] = json!(format!("{seq}-{}", nth + 1));
-        let started = json!({ "blueprint": crate::asks::NAME, "as": format!("asks-{id}-{seq}-{}", nth + 1), "with": with });
-        steps.must(&format!("asks-{}", nth + 1), "start", started)?;
-    }
-    if came.holds("/left") {
-        let left_as = round.or("/left_as", json!(""));
-        let mut said = json!({
-            "topic": "card.left", "card": id, "project": project, "why": came.at("/leaves"), "as": left_as,
-        });
-        // Why is in its agent's words, but where there was nobody to give it to or it is an external
-        // agent's to take up: whose they are is kept with what tells of it, whoever has the card since.
-        let agent = round.text_or("/by", "");
-        if !agent.is_empty() && !matches!(left_as.as_str(), Some("nobody" | "external")) {
-            said["agent"] = json!(agent);
-        }
-        steps.must("left", "emit", said)?;
-    }
-    let ended_as = came.text_or("/came", "");
-    let mut given = Did::skipped();
-    if ended_as == "again" {
-        given = steps.step(
-            "given_again",
-            "board.update",
-            json!({ "id": id, "fields": { "again": came.at("/again") } }),
-        )?;
-    }
-    if given.ok {
-        let said = json!({ "topic": "stage.again", "card": id, "project": project, "stage": column });
-        steps.must("once_more", "emit", said)?;
-    }
-    if !pool.is_empty() && ended_as == "freed" {
-        steps.must("freed", "emit", json!({ "topic": "pool.released", "pool": pool, "as": id }))?;
-    }
-    // Given to another agent while it was worked: its place is given back
-    // and its turn asked for again, for that agent.
-    if ended_as == "given" {
-        if !pool.is_empty() {
-            steps.must(
-                "regiven_freed",
-                "emit",
-                json!({ "topic": "pool.released", "pool": pool, "as": id }),
-            )?;
-        }
-        let said = json!({ "topic": "stage.again", "card": id, "project": project, "stage": column });
-        steps.must("regiven_again", "emit", said)?;
-    }
-    Some(())
-}
-
-/// What its worker asks or reports for a person, of what its round came
-/// to: what it is (`asked`, `left`, `report`), what is said, and whose
-/// words it is. Its question; why it is left for a person; or what it did,
-/// where it was handed on and said something. Nothing where a round from
-/// before gave none of it.
-fn saying(came: &Did, round: &Did) -> Option<(&'static str, String, String)> {
-    if round.failed {
-        return None;
-    }
-    let by = round.text_or("/by", "");
-    let (kind, said, by) = if came.holds("/asks") {
-        let asker = came.text_or("/asker", "");
-        ("asked", came.text_or("/question", ""), if by.is_empty() { asker } else { by })
-    } else if came.holds("/left") {
-        let says = round.text_or("/says", "");
-        ("left", if says.trim().is_empty() { came.text_or("/leaves", "") } else { says }, by)
-    } else if came.text_or("/came", "") == "done" && round.at("/again") != &json!(true) {
-        ("report", round.text_or("/reply", ""), by)
-    } else {
-        return None;
-    };
-    (!said.trim().is_empty()).then_some((kind, said, by))
-}
-
-/// What the round of a card is called with: the row's say of how it is
-/// worked, where its place came from, what the project lays into it, and
-/// what its turn came to (`turn.round`) beside.
-fn round_of(steps: &Steps, id: &str, card: &Did, turn: &Did) -> Value {
-    let mut with = json!({
-        "project": steps.text("project"),
-        "item": id,
-        "channel": steps.text("channel"),
-        "role": row_text(steps, "role"),
-        "picks": row_text(steps, "picks"),
-        "after_restart": row_text(steps, "after_restart"),
-        "restarts": row(steps, "restarts"),
-        "refused_means": row_or(steps, "refused_means", json!("note")),
-        "finish": row_or(steps, "finish", json!([])),
-        "later": row_or(steps, "later", json!([])),
-        "lasts": row_or(steps, "lasts", json!("")),
-        "again_most": row_or(steps, "again_most", json!(1)),
-        "branch": row_text(steps, "branch"),
-        "from": row_text(steps, "column"),
-        "push": row(steps, "push"),
-        "fetch": row(steps, "fetch"),
-        "base": row_text(steps, "base"),
-        "remote": row_text(steps, "remote"),
-        "key": row_text(steps, "key"),
-        "place": steps.text("pool"),
-        "segments": turn.or("/rows", steps.about("segments")),
-        "of": { "stage": row_text(steps, "title") },
-        "at": card.or("/more/at", json!([])),
-        "most_done": row(steps, "most"),
-        "most_of": row_text(steps, "id"),
-    });
-    if let (Some(with), Some(round)) = (with.as_object_mut(), turn.at("/round").as_object()) {
-        with.extend(round.clone());
-    }
-    json!({ "blueprint": "std/lane-round", "as": format!("round-{id}"), "with": with })
-}
-
 /// A card given to its agent again without having left where it is worked
 /// asks for its turn as it did when due.
-fn once_more(steps: &mut Steps) -> Option<()> {
-    let (id, pool) = (card_said(steps, "/data/card"), steps.text("pool"));
-    if pool.is_empty() {
-        let granted = json!({
-            "topic": "pool.granted", "pool": "", "to": format!("key:{id}"), "as": id, "waited": false,
-            "for": own(steps),
-        });
-        steps.must("at_once", "emit", granted)?;
-        return Some(());
+fn once_more(steps: &mut Steps, recheck: bool) -> Option<()> {
+    let id = card_said(steps, "/data/card");
+    let card = if steps.text("pool").is_empty() {
+        Did::skipped()
+    } else {
+        steps.step("card", "board.get", json!({ "id": id }))?
+    };
+    if recheck && truthy(card.at("/more/after")) && waits(steps, &id)? {
+        return ask_after(steps, &id);
     }
-    let card = steps.step("card", "board.get", json!({ "id": id }))?;
-    let asked = json!({
-        "topic": "pool.asked", "pool": pool, "about": id, "as": id,
-        "priority": card.or("/ranked/priority", json!(0)),
-    });
-    steps.must("turn", "emit", asked)?;
-    Some(())
+    request(steps, &id, &card)
 }
 
 /// A card a stage before this one left in hand is taken up again in its
 /// own turn, where it is still left so and nobody has moved it since it
 /// was found: looked at as it was found, a card its own first round had
 /// taken meanwhile lost what it was told.
-fn resumed(steps: &mut Steps) -> Option<()> {
+fn resumed(steps: &mut Steps, recover: bool) -> Option<()> {
     let (id, pool) = (card_said(steps, "/data/card"), steps.text("pool"));
     let card = steps.step("card", "board.get", json!({ "id": id }))?;
     if !card.ok {
+        return Some(());
+    }
+    if recover && released::recover(steps, &card, &id)? {
         return Some(());
     }
     let item = json!({

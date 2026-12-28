@@ -172,12 +172,21 @@ Every error is answered with a status and one shape:
 | 400 | `invalid` | what was sent is not what the route takes |
 | 401 | `unauthenticated` | no credential, one that is withdrawn, or a signature that does not match |
 | 403 | `denied` | the credential does not hold what this takes |
-| 404 | `not_found` | there is no such thing, or none the credential may know of |
+| 403 | `inbox_closed` | the inbox owner asks directly and has lost access to the subject |
+| 404 | `not_found` | the item is missing or hidden. A key with `inbox:read` gets `not_found` for a line it cannot read |
 | 404 | `no_such_route` | the daemon has no such route |
 | 409 | `conflict` | it clashes with what is there now |
 | 413 | (a line of text) | more was sent than the route takes |
 | 503 | `unavailable` | it cannot be done now |
 | 500 | `internal` | a fault of the daemon's |
+
+When you read a line about a table you follow or ask for its changes,
+the new permissions apply as soon as you hear `collection.ensured` or
+`collection.forgotten`. If you lost access, `inbox_closed` says
+“What this line is about is no longer open to you.”
+
+A missing line, somebody else's line and a hidden channel message all
+answer `not_found`. A line you could never read gives nothing away.
 
 The message is a sentence for a person, and says what to do next where
 there is something to do. Show it as it is; go by `kind` and the status,
@@ -285,7 +294,12 @@ card takes `board:read`, about a record `records:read`, about a channel
 `channels:read`, and so on, as `hears` says. Beyond the topic:
 
 - An event about a private table's record takes what that table asks.
-- An event of a channel kept to its members is sent to its members only.
+- An event of a channel is sent to whoever may open the channel: its
+  project's or its workspace's members, or its own where it is kept to them.
+- An event that says no project, channel or workspace is sent to everybody
+  who may hear its topic only where it is the factory's own, such as
+  `system.started`. Any other, one of your own among them, is sent only to
+  whoever opens every project: say `project` in what it carries.
 - An event about a run takes what the event that started the run took.
 - One the program does not say who hears is sent to `admin` only.
 
@@ -313,15 +327,19 @@ event's `data` is the JSON object sent, at most 256 KiB; an empty body is
 `{}`. The system's own topics (`board.*`, `run.*` and the rest) are
 never said from outside.
 
+Say the project it is of in the data, as `project`. An event that names no
+project is told only to whoever opens every project, and heard only by the
+blueprints they applied; the answer then says so, as `unplaced`.
+
 **With a key** that holds `emit:<topic>` (or `emit`, for every topic):
 `POST /api/emit/{topic}`.
 
 ```
 $ mw key payments --scope emit:shop.paid
-$ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"order": "o-18"}' $URL/api/emit/shop.paid
+$ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"project": "shop", "order": "o-18"}' $URL/api/emit/shop.paid
 {"seq":25,"topic":"shop.paid"}
 
-$ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"order": "o-20"}' $URL/api/emit/board.item.created
+$ curl -s -X POST -H "Authorization: Bearer $PAYMENTS" -d '{"project": "shop", "order": "o-20"}' $URL/api/emit/board.item.created
 {"error":{"kind":"invalid","message":"`board.item.created` is in a namespace only the system may publish under; say a topic of your own"}}
 ```
 
@@ -330,7 +348,7 @@ address: `POST /in/{key}/{topic}`. Addresses end up in logs, so a key is
 taken there only if saying events is all it holds.
 
 ```
-$ curl -s -X POST -d '{"order": "o-19"}' "$URL/in/$PAYMENTS/shop.paid"
+$ curl -s -X POST -d '{"project": "shop", "order": "o-19"}' "$URL/in/$PAYMENTS/shop.paid"
 {"seq":27,"topic":"shop.paid"}
 ```
 
@@ -351,12 +369,12 @@ $ mw secret set pay-signing < signing.txt
 $ mw caller set payments --topic shop.paid --secret pay-signing --header X-Signature --prefix sha256=
 payments is let in at http://127.0.0.1:7795/in/payments
 
-$ SIGNED='{"order": "o-21"}'
+$ SIGNED='{"project": "shop", "order": "o-21"}'
 $ SIG=$(printf '%s' "$SIGNED" | openssl dgst -sha256 -hmac "$(cat signing.txt)" -r | cut -d' ' -f1)
 $ curl -s -X POST -H "X-Signature: sha256=$SIG" -d "$SIGNED" $URL/in/payments
 {"seq":29,"topic":"shop.paid"}
 
-$ curl -s -X POST -H "X-Signature: sha256=$SIG" -d '{"order": "o-22"}' $URL/in/payments
+$ curl -s -X POST -H "X-Signature: sha256=$SIG" -d '{"project": "shop", "order": "o-22"}' $URL/in/payments
 {"error":{"kind":"unauthenticated","message":"caller `payments`: the signature does not match what was sent: it was signed with another secret, or what arrived is not what was signed"}}
 ```
 

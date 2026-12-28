@@ -223,6 +223,9 @@ impl Comparison {
     /// Refuses `by` changing it (ending it, saying its shares or its rule, writing a thing down as one of a way's)
     /// unless they may apply each blueprint it starts, as starting it asked ([`may_apply`]).
     pub fn may_apply(&self, by: &kernel::Principal) -> kernel::Result<()> {
+        if self.project.as_deref().is_some_and(|p| !by.opens(p)) {
+            return Err(kernel::Error::not_found(format!("there is no comparison called `{}`", self.name)));
+        }
         may_apply(&self.of, &self.ways, &self.also, by)
     }
 }

@@ -14,6 +14,7 @@ use std::path::{Component, Path, PathBuf};
 
 use hosting::repository::Git;
 use hosting::{Shown, Walls};
+pub use kernel::walled::folders;
 use kernel::{Error, Result};
 use serde_json::Value;
 
@@ -48,15 +49,20 @@ pub struct Needs {
     /// what it is asked is all a message carries. A package that says
     /// none has agents told all of it ahead of every prompt.
     pub instructions: Option<String>,
+    /// Characters the program cannot take literally in a path rule.
+    pub rule_excludes: String,
 }
 
-const FIELDS: &[&str] = &["beside", "keeps", "signin", "instructions"];
+const FIELDS: &[&str] = &["beside", "keeps", "signin", "instructions", "rule_excludes"];
 
 impl Needs {
     /// Reads `agent.wall`, saying what is wrong with it.
     pub fn read(check: &mut Check, wall: &Value) -> Needs {
         let Some(map) = wall.as_object() else {
-            check.problem("agent.wall", "must be a map of `beside`, `keeps`, `signin` and `instructions`");
+            check.problem(
+                "agent.wall",
+                "must be a map of `beside`, `keeps`, `signin`, `instructions` and `rule_excludes`",
+            );
             return Needs::default();
         };
         for key in map.keys().filter(|key| !FIELDS.contains(&key.as_str())) {
@@ -105,7 +111,8 @@ impl Needs {
                 }
             },
         };
-        let needs = Needs { beside, keeps, signin, instructions };
+        let rule_excludes = check.text("agent.wall.rule_excludes", map.get("rule_excludes"), false);
+        let needs = Needs { beside, keeps, signin, instructions, rule_excludes };
         // A sign-in is of what the program keeps: shown where that is.
         let kept = |path: &str| needs.keeps.iter().any(|keeps| Path::new(path).starts_with(keeps));
         for stray in needs.signin.iter().filter(|path| !kept(path)) {
@@ -136,6 +143,9 @@ impl Needs {
 #[derive(Clone)]
 pub struct Behind {
     pub walls: Walls,
+    /// What the slot itself adds, apart from the program's own needs.
+    pub reads: Vec<PathBuf>,
+    pub changes: Vec<PathBuf>,
     pub shown: Shown,
     /// Folders of the program's own, from where its file is.
     pub beside: Vec<String>,
@@ -173,25 +183,6 @@ pub fn place(written: &str, home: Option<&Path>) -> Option<PathBuf> {
         Some(rest) => Some(home?.join(rest.trim_start_matches('/'))),
         None => Some(PathBuf::from(written)),
     }
-}
-
-/// What a slot is told it may read or change, as it is kept: each written
-/// from the top or from `~`, and none that climbs.
-pub fn folders(said: &[String], what: &str) -> Result<Vec<String>> {
-    let mut kept: Vec<String> = Vec::new();
-    for written in said.iter().map(|written| written.trim()).filter(|written| !written.is_empty()) {
-        let from_home = written == "~" || written.starts_with("~/");
-        let climbs = Path::new(written).components().any(|part| matches!(part, Component::ParentDir));
-        if !(from_home || written.starts_with('/')) || climbs {
-            return Err(Error::invalid(format!(
-                "`{written}` cannot be among what an agent {what} behind its wall: a folder or a file is written from the top (`/opt/tools`) or from the home of whoever runs the daemon (`~/.cargo`), with no `..` in it"
-            )));
-        }
-        if !kept.iter().any(|known| known == written) {
-            kept.push(written.to_string());
-        }
-    }
-    Ok(kept)
 }
 
 /// Whether a wall was asked for, as it is said in a behaviour, a row or a

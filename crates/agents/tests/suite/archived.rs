@@ -42,6 +42,12 @@ async fn a_channel_is_not_archived_while_an_agent_is_asked_something_there_and_n
     };
     let refused = rig.agents.enqueue(asked).await.unwrap_err();
     assert!(refused.message.contains("#shop is archived"), "{}", refused.message);
+    // Nor by a step, which is told so by the name the channel has.
+    let task = serde_json::json!({ "slot": "builder", "channel": "shop", "prompt": "the medlar" });
+    let asks = vec![crate::plan::step("ask", "agent.task", task)];
+    let asks = crate::plan::plan("asks", &[], asks, serde_json::json!({}));
+    let failed = rig.run(asks, serde_json::json!({})).await.error.unwrap_or_default();
+    assert!(failed.contains("#shop is archived") && failed.contains("unarchive shop"), "{failed}");
     let back = channels.may_write("shop", &ada()).await.unwrap();
     channels.unarchive(&back, "shop", &ada()).await.unwrap();
 

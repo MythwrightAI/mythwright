@@ -69,9 +69,9 @@ impl Agents {
     ///
     /// Whoever asks may add agents and gives nothing they do not hold,
     /// as for any agent. One that was stopped is in again. An invitation
-    /// that waited is withdrawn for this one; a credential the agent has
-    /// goes on working until this invitation is used, and is replaced
-    /// then.
+    /// that waited is withdrawn for this one. A local place key ends
+    /// immediately. An ordinary credential works until this invitation
+    /// is used and replaces it.
     pub async fn invite(&self, asked: Invite, by: &Principal) -> Result<Invitation> {
         by.require("agents:write")?;
         let name = kernel::text::slug(&asked.name);
@@ -83,7 +83,7 @@ impl Agents {
         let existing = self.find(&name).await?;
         match &existing {
             Some(slot) if !slot.external() => return Err(Error::conflict(started(slot))),
-            Some(_) => {}
+            Some(slot) => may_change(slot, by)?,
             None => self.not_the_speakers(&name)?,
         }
         let scopes =
@@ -160,7 +160,7 @@ impl Agents {
         let identity = &self.inner.studio.identity;
         let (invitation, expires) =
             identity.invite_to_enrol(CredentialKind::Agent, &name, &actor, asked.lasts).await?;
-        self.write_slot(slot.clone(), by).await?;
+        self.write_slot_with(slot.clone(), by, studio::projects::local::end).await?;
         identity.rescope(CredentialKind::Agent, &name, &slot.scopes).await?;
         let topic = if existing.is_some() { "agent.slot.updated" } else { "agent.slot.created" };
         let mut said = json!({ "slot": name, "adapter": EXTERNAL, "project": slot.project, "wall": false });
@@ -351,6 +351,12 @@ impl Agents {
             invited_until: identity.invited_until(CredentialKind::Agent, &slot.name).await?,
             ..Standing::default()
         };
+        if !standing.joined
+            && let Some(key) = self.inner.journal.kv_get("agent.local.names", &slot.name).await?
+            && let Some(key) = key.as_str()
+        {
+            standing.joined = self.paired(key).await.is_ok();
+        }
         self.presence_of(&slot.name, &mut standing).await?;
         Ok(standing)
     }
@@ -538,13 +544,76 @@ impl Agents {
         // What it holds is what its slot says: its credential holds
         // that from when it has one.
         let channels = &self.inner.studio.channels;
-        if actor == author || told || channels.may_read(&within.id, &self.principal_of(slot)).await.is_err() {
+        let Some(reader) = self.outside_reader(slot, within).await else { return };
+        if actor == author || told || channels.may_read(&within.id, &reader).await.is_err() {
             return;
         }
         if channels.inbox.tell(tell).await.is_ok() {
             self.note_away(slot, within, heard).await;
         }
     }
+}
+
+impl Agents {
+    /// What the agent from outside `slot` reads `within` with: what its slot holds, and of one a person let in by
+    /// Allow (`crate::paired`) what its place there does. Nothing where its place is somewhere else.
+    async fn outside_reader(&self, slot: &Slot, within: &studio::Channel) -> Option<Principal> {
+        let mut reader = self.principal_of(slot);
+        if let Some(key) = self.place_key(&slot.name).await
+            && let Ok(place) = self.paired(&key).await
+        {
+            if place.channel.as_ref() != Some(&within.id) {
+                return None;
+            }
+            reader.scopes = place.scopes;
+        }
+        Some(reader)
+    }
+
+    /// The digest of the key `name` was let in with by Allow, whether or not its place has ended since.
+    async fn place_key(&self, name: &str) -> Option<String> {
+        let kept = self.inner.journal.kv_get("agent.local.names", name).await.ok()??;
+        kept.as_str().map(str::to_string)
+    }
+
+    /// Whether what is said in `within` to `slot`, an agent a person let in by Allow, reaches it no more: it was
+    /// stopped or is leaving, or its place has ended, waits in the Trash with what it was for, or is in another
+    /// channel. Nobody is talking to it there. Never so of any other agent from outside.
+    ///
+    /// One whose place has ended may have joined by an invitation since, and then reads what its slot holds. With no
+    /// credential either, nobody is there to read anything, whatever its slot holds. What cannot be read of its key's
+    /// name or its credential counts as in reach: this only picks who is asked.
+    pub(crate) async fn out_of_reach(&self, slot: &Slot, within: &studio::Channel) -> bool {
+        let Some(key) = self.place_key(&slot.name).await else { return false };
+        if !slot.active || slot.leaving {
+            return true;
+        }
+        let identity = &self.inner.studio.identity;
+        if self.paired(&key).await.is_err()
+            && matches!(identity.has_credential(CredentialKind::Agent, &slot.name).await, Ok(false))
+        {
+            return true;
+        }
+        match self.outside_reader(slot, within).await {
+            Some(reader) => self.inner.studio.channels.may_read(&within.id, &reader).await.is_err(),
+            None => true,
+        }
+    }
+}
+
+/// Refuses `by` changing or ending `slot`, an agent from outside in a project they do not open, as for a name that is
+/// nobody's: nobody learns by asking that it is there. The key a person's Allow gave (`crate::paired`) ends for good
+/// with its agent's place, and its slot holds nothing that would stop them.
+///
+/// Asked by each door that changes or ends one, holding the turn at choosing, of the slot as read there. The factory
+/// stopping one by itself, and an agent ending its own place, ask nothing. Never refused of an agent this factory
+/// starts. A route that says anything of an agent before it comes to one of those doors asks this there as well, once it
+/// has asked for the right: otherwise what it says first tells who is there.
+pub fn may_change(slot: &Slot, by: &Principal) -> Result<()> {
+    if slot.external() && !slot.shown_to(by) {
+        return Err(Error::not_found(format!("there is no agent called `{}`", slot.name)));
+    }
+    Ok(())
 }
 
 /// Why a line is in an external agent's box for a message that names nobody: it is the one talked to there (card

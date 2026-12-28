@@ -44,7 +44,6 @@ const NOT_YET: &[&str] = &[
     "pool.listening",
     "pool.open",
     "pool.paused",
-    "pool.released",
     "pool.waiting",
     "review.arranged",
     "review.came",

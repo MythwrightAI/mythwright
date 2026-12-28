@@ -297,7 +297,11 @@ pub(crate) fn outputs(
 ) -> std::io::Result<Option<(crate::retained::Output, crate::retained::Output)>> {
     limit
         .map(|limit| {
-            let open = |ext: &str| crate::retained::Output::open(exit.with_extension(ext), limit);
+            let open = |ext: &str| {
+                let path = exit.with_extension(ext);
+                crate::retained::Output::open(path.clone(), limit)
+                    .map_err(|err| std::io::Error::new(err.kind(), format!("{}: {err}", path.display())))
+            };
             Ok((open("out")?, open("err")?))
         })
         .transpose()
@@ -331,8 +335,10 @@ pub(crate) fn say(exit: &Path, code: i32) {
     let mut beside = exit.as_os_str().to_owned();
     beside.push(".saying");
     let beside = PathBuf::from(beside);
-    if std::fs::write(&beside, code.to_string()).and_then(|()| std::fs::rename(&beside, exit)).is_err() {
-        let _ = std::fs::write(exit, code.to_string());
+    if std::fs::write(&beside, code.to_string()).and_then(|()| std::fs::rename(&beside, exit)).is_err()
+        && let Err(err) = std::fs::write(exit, code.to_string())
+    {
+        eprintln!("could not write the exit code to {}: {err}", exit.display());
     }
 }
 
@@ -423,7 +429,8 @@ pub fn wraps(words: &[OsString]) -> i32 {
         // Which process this is, before anything else: with the moment it
         // began, which the daemon writes down, it is what a later daemon
         // finds the program by.
-        if std::fs::write(told, std::process::id().to_string()).is_err() {
+        if let Err(err) = std::fs::write(told, std::process::id().to_string()) {
+            eprintln!("could not write the wrapper's process number to {}: {err}", told.display());
             return 2;
         }
         // Nothing is started until the daemon has written that down and
@@ -467,14 +474,19 @@ pub fn wraps(words: &[OsString]) -> i32 {
             return 126;
         }
     };
-    let reads = asked.reads.as_ref().map(File::open).transpose();
-    let started = reads.and_then(|reads| {
-        if let Some(reads) = reads {
-            command.stdin(reads);
+    if let Some(path) = &asked.reads {
+        match File::open(path) {
+            Ok(input) => {
+                command.stdin(input);
+            }
+            Err(err) => {
+                eprintln!("could not read the program's input from {}: {err}", path.display());
+                say(&asked.exit, 126);
+                return 126;
+            }
         }
-        start(&mut command)
-    });
-    let code = match started {
+    }
+    let code = match start(&mut command) {
         Ok(mut child) => {
             let passing = match outputs {
                 Some((out, err)) => passing(&mut child, &unsaid, out, err),

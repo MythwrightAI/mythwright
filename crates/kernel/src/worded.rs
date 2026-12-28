@@ -145,12 +145,19 @@ pub const PASSED: &str = "approved";
 /// board's row, the sentence is whatever the board was declared with, by this program or one before it.
 const A_MOVE: &str = "moved it from {from} to {to}";
 
+/// What a turn begun again says where `file` was not being written but was taken away, so that its program never began.
+pub const GONE: &str = "gone";
+/// A turn begun again, as its board's sentence words it, and what is said of one that lost something as it started.
+const MET: &str = "met {file} as it was being written, and was tried again a moment later";
+const WENT: &str = "was not started, since {file} was taken away just then, and was started again at once";
+
 /// The sentence of a move with what was done said in place of the move: "Ada sent it back to doing", and "Ada approved
 /// it, and it went to done". They approved it, or sent it back; that it moved is what followed.
 fn as_done(sentence: &str, data: &Value) -> String {
     match data.get(DID).and_then(Value::as_str) {
         Some(SENT_BACK) => sentence.replace(A_MOVE, "sent it back to {to}"),
         Some(PASSED) => sentence.replace(A_MOVE, "approved it, and it went to {to}"),
+        _ if data[GONE] == true => sentence.replace(MET, WENT),
         _ if !data[STAYS].is_null() => {
             sentence.replace("approved it", "approved it, and it stays in {stays}")
         }

@@ -53,6 +53,7 @@ impl Agents {
     pub async fn try_program_in(&self, name: &str, channel: Option<&str>, by: &Principal) -> Result<Tried> {
         by.require("agents:write")?;
         let slot = self.slot(name).await?;
+        crate::external::may_change(&slot, by)?;
         let cli = brand::CLI;
         if slot.external() {
             return Err(Error::invalid(format!(

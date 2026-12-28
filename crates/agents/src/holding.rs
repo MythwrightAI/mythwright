@@ -14,6 +14,7 @@ use std::collections::HashMap;
 
 use kernel::{Principal, Result};
 use serde::Serialize;
+use serde_json::{Value, json};
 
 use crate::Agents;
 
@@ -41,6 +42,15 @@ pub fn card_in(thread: &str) -> Option<&str> {
         || deciding::spent::CONVERSATIONS.iter().any(|(said, _)| *said == word);
     let card = rest.split(':').next()?;
     (about && !card.is_empty()).then_some(card)
+}
+
+/// Names the card the conversation `thread` is about in what is said of a
+/// turn of it (`card`), by the one rule above; nothing is added for one about
+/// no card. The thread beside it names the same card to the same readers.
+pub(crate) fn names_card(data: &mut Value, thread: &str) {
+    if let Some(card) = card_in(thread) {
+        data["card"] = json!(card);
+    }
 }
 
 impl Agents {

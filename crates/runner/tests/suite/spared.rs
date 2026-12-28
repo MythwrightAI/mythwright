@@ -53,6 +53,11 @@ fn kept(view: &View) -> Value {
 }
 
 pub(crate) fn behaviours(shipped: &mut Shipped) {
+    let mut reach = meta("test/reach", &["test.reach"], &["done"]);
+    reach.hears = vec![heard("check", "memory.reach.check")];
+    add(shipped, reach, |view| {
+        staged(view, &[vec![one("read", "test.reach", json!({}))]], json!({"end":"done"}))
+    });
     let mut keeping = meta("test/sparing", &["test.gate"], &["done"]);
     keeping.hears = vec![heard("begin", "sparing.begin"), heard("away", "sparing.away")];
     add(shipped, keeping, keeper);
@@ -63,7 +68,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
 }
 
 /// The kid alive under the keeper, once it is the one begun for `count`.
-async fn kid(rig: &Rig, keeper: &str, count: i64) -> ProcessInfo {
+pub(crate) async fn kid(rig: &Rig, keeper: &str, count: i64) -> ProcessInfo {
     let filter =
         ProcessFilter { parent: Some(keeper.into()), live_only: true, limit: 10, ..Default::default() };
     rig.soon(&format!("the kid begun for {count}"), async {
@@ -89,7 +94,7 @@ async fn sparing(rig: &Rig) -> String {
     id
 }
 
-async fn say(rig: &Rig, topic: &str, data: Value) {
+pub(crate) async fn say(rig: &Rig, topic: &str, data: Value) {
     rig.journal.emit(topic, kernel::Source::actor("user:ada"), data).await.unwrap();
 }
 
@@ -192,4 +197,133 @@ async fn a_stop_told_to_leave_be_what_cannot_be_compared_fails_saying_what_it_ta
     let run = rig.engine.run(over.source.run.as_deref().unwrap()).await.unwrap();
     let why = run.error.unwrap_or_default();
     assert!(why.contains("`unless` compares `below` with a number"), "{why}");
+}
+
+#[tokio::test]
+async fn an_instance_requires_its_project_even_without_a_route() {
+    let rig = Rig::new().await;
+    let mut request = rig.request(&source("test/stands"), json!({"to":"me"}));
+    request.project = Some("b".into());
+    let mut outside = crate::user();
+    outside.opens = kernel::Opens::project("a");
+    request.principal = outside.clone();
+    let engine = &rig.engine;
+    assert!(engine.apply(request.clone()).await.is_err());
+    request.principal = crate::user();
+    let applied = engine.apply(request.clone()).await.unwrap();
+    rig.finished(&applied).await;
+    let id = &applied.instance;
+    request.principal = outside.clone();
+    assert!(engine.apply(request).await.is_err());
+    assert!(engine.apply_again(id, outside.clone(), true, true).await.is_err());
+    assert!(engine.label(id, &["mine".into()], &[], &outside).await.is_err());
+    assert!(engine.stop_by(id, &outside).await.is_err());
+    assert!(engine.process(id).await.unwrap().status.is_live());
+    engine.stop_by(id, &crate::user()).await.unwrap();
+}
+
+#[tokio::test]
+async fn hidden_project_parameter_is_missing() {
+    let rig = Rig::new().await;
+    for project in ["b", "absent"] {
+        let mut request = rig.request(&source("test/stands"), json!({"project":project}));
+        request.principal.opens = kernel::Opens::project("a");
+        let error = rig.engine.apply(request).await.err().unwrap();
+        assert_eq!(error.message, format!("there is no project `{project}`"));
+    }
+}
+
+/// One of `behaviour` applied in `a` by somebody who opens it, and what
+/// they open now, which the test may change.
+pub(crate) async fn begun(behaviour: &str) -> (Rig, String, std::sync::Arc<std::sync::Mutex<kernel::Opens>>) {
+    use std::sync::{Arc, Mutex};
+    let rig = Rig::new().await;
+    let current = Arc::new(Mutex::new(kernel::Opens::project("a")));
+    let lookup = current.clone();
+    rig.journal.opened_with(journal::Opened {
+        actor: Arc::new(move |_| lookup.lock().unwrap().clone()),
+        process: Arc::new(|_| None),
+    });
+    let mut request = rig.request(&source(behaviour), json!({}));
+    request.project = Some("a".into());
+    request.principal.opens = kernel::Opens::project("a");
+    let applied = rig.engine.apply(request).await.unwrap();
+    rig.finished(&applied).await;
+    (rig, applied.instance, current)
+}
+
+/// Records `id` and what is under it without their project, as an earlier
+/// version did, and starts the conductor again.
+pub(crate) async fn planted(rig: &mut Rig, id: &str) {
+    rig.engine.halt();
+    rig.engine.halted().await;
+    let target = id.to_string();
+    let mut by = crate::user();
+    by.opens = kernel::Opens::nothing();
+    let saved = serde_json::to_string(&by).unwrap();
+    rig.journal
+        .db()
+        .call(move |db| {
+            let sql = "UPDATE instances SET principal=?1, supervisor='parent' WHERE id=?2";
+            assert_eq!(db.execute(sql, [&saved, &target])?, 1);
+            db.execute("UPDATE instances SET principal=?1 WHERE parent=?2", [&saved, &target])
+        })
+        .await
+        .unwrap();
+    rig.restart().await;
+    assert!(!rig.instance(id).await.principal.opens("a"));
+}
+
+async fn recorded(old: bool) -> (Rig, String, std::sync::Arc<std::sync::Mutex<kernel::Opens>>) {
+    let (mut rig, id, current) = begun("test/reach").await;
+    if old {
+        planted(&mut rig, &id).await;
+    }
+    (rig, id, current)
+}
+
+/// What it can reach as it is told to look, by an event of the factory's own, which is heard whatever it opens.
+async fn reach(rig: &Rig, id: &str) -> Value {
+    let mark = rig.mark();
+    say(rig, "memory.reach.check", json!({})).await;
+    let event = rig
+        .event("run.finished", |e| {
+            e.seq > mark && e.source.instance.as_deref() == Some(id) && e.data["flow"] == "on.check"
+        })
+        .await;
+    let run = rig.engine.run(event.source.run.as_deref().unwrap()).await.unwrap();
+    crate::step(&run, "read").output.clone()
+}
+
+#[tokio::test]
+async fn recorded_holder_after_restart() {
+    let (rig, id, _) = recorded(true).await;
+    assert_eq!(reach(&rig, &id).await["a"], true);
+}
+
+#[tokio::test]
+async fn recorded_holder_restores_steps() {
+    let (rig, id, _) = recorded(true).await;
+    let row = rig.instance(&id).await;
+    assert!(rig.engine.restore_steps(&row, "parent").await.unwrap().is_some());
+}
+
+#[tokio::test]
+async fn recorded_holder_gains_a_project() {
+    let (rig, id, current) = recorded(false).await;
+    assert_eq!(reach(&rig, &id).await["b"], false);
+    if let kernel::Opens::Only { projects, .. } = &mut *current.lock().unwrap() {
+        projects.insert("b".into());
+    }
+    assert_eq!(reach(&rig, &id).await["b"], true);
+}
+
+#[tokio::test]
+async fn recorded_holder_loses_a_project() {
+    let (rig, id, current) = recorded(true).await;
+    assert_eq!(reach(&rig, &id).await["a"], true);
+    *current.lock().unwrap() = kernel::Opens::nothing();
+    assert_eq!(reach(&rig, &id).await["a"], false);
+    let row = rig.instance(&id).await;
+    assert!(rig.engine.restore_steps(&row, "parent").await.is_err());
 }

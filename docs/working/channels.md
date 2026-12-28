@@ -220,6 +220,20 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   code that keeps something of a channel is told by `onChannelRemoved`.
   Checked by the classic client's `scripts/kept.mjs`.
 
+## A local root in the project channel
+
+A local root takes the ordinary listener's place for messages naming nobody in the project's own open channel
+(`agents::heard`). When it leaves, stops, is removed, is invited again or moves away, the usual listener
+answers again. A person chooses the next root (`mw agent root <project> <name>`). The architect finishes work already in hand.
+So it is while a root's key waits on a channel or card in the Trash (`Agents::out_of_reach`), and in a
+thread whose local agent has gone: a reply there that names nobody asks the usual listener. A local agent
+that is stopped or leaving has gone, whatever its slot holds. So has one with neither a place nor a credential.
+
+The write ending the place records `agent.root.ended` in the factory journal. The agents' channel reader
+posts once per departure, even on replay (`agents::vacated`). It says who left, whether anyone listens and
+the command that chooses the next, with the button beside it for a client that has one. A project put in the Trash ends its places without that event: nobody is left to choose for.
+Moving to another project or to none ends the local key permanently. An invitation credential survives a move.
+
 ## Archived channels
 
 - `talk::archived`: read, listed and found as before, written by nobody,
@@ -229,7 +243,7 @@ asks is not shown is answered as not there. Asked of none, each route answers as
   which reads the row first (`archived::refused` says how to restore). The bot
   is checked before joining by posting (`post_speaker`). Decisions made
   without the database (`enqueue_chosen`, `dispatch`) use
-  `Channels::is_archived`, kept in memory by id and name.
+  `Channels::archived_name`, kept in memory by id and name.
 - Nothing in one waits unread: its inbox lines open it but are not counted or
   raised (`unread_of`, `tell_in`; client `count`, `channelsWait`).
 - Archiving changes no access. Whoever may write may archive; refused while
@@ -671,7 +685,7 @@ value said as `null` (`usual`) is said no more.
   page, a table, a card, an agent), as them, each wait heard from where
   the one before it heard. `std/starter` is one step, `project.begin`
   (`setup::begun`): a project added and set up as adding one with
-  `set_up` does, called anew where its name is taken.
+  `set_up` does, and refused where its name is taken.
 
 ### What blueprints post
 
@@ -1453,9 +1467,14 @@ value said as `null` (`usual`) is said no more.
   `GET /api/channels/{id}/invitations` (through the channel's door) lists
   those that wait. Events of one take `member:<channel>;<invitee>`, so an
   invitee hears of an invitation to a kept channel they are not in. A line
-  that asks is never passed over (the invitee reads no channel yet); one of
-  being added is passed over while its owner cannot read the channel, as a
-  line of something said there is (`inbox::passed_over`).
+  that asks is not passed over for want of membership (the invitee is in no
+  channel yet); one of being added is, while its owner cannot read the channel,
+  as a line of something said there is (`inbox::passed_over`).
+- **To a place its invitee does not open** (card 1816): both kinds of line are
+  written and hidden until they open the channel's project or workspace, and
+  the invitation cannot be read or answered until then. `POST
+  /api/channels/{id}/members` answers `unopened`, a sentence, to whoever added
+  them (`Channels::unopened_by`), and `mw channel add` and `invite` print it.
 - **Agents** are brought in straight away whatever the channel says: an
   agent the factory starts has no inbox, and nothing an agent does anywhere is
   accepting something; the route brings agents in by their own door

@@ -52,6 +52,8 @@ happens when the daemon stops in the middle of any of this is in
   checks and update as a change of settings. This includes children the
   new run starts or calls again and attachments it applies. Looking below
   an instance alone never hands over a child with unchanged settings.
+  A holder whose projects changed since is the same bearer, so asking again
+  for what is there runs nothing again.
 - What is applied over an instance is the text as read while the instance's
   turn is held. An asker reads first (`Engine::read` for a step or a person,
   `Engine::there` for the look below and for following) and takes the turn
@@ -491,6 +493,10 @@ happens when the daemon stops in the middle of any of this is in
   the wait fails having asked nothing.
 - A wait over a list (`each`) keeps no place of its own and is placed anew
   at a start: nothing that ships decides one.
+- A wait whose `where` cannot be tested of an event it heard fails (`holds`
+  in `crates/runner/src/waited.rs`, card 1855). Its error names the event's
+  topic and number, and holds no word of the event nor of the `where`. A
+  `where` that does not read fails before anything is heard, and is quoted.
 - A wait that names an operation (`replies_to`, beside its `event`) is handed
   only an event whose data says `replies_to: <that id>` (`crates/runner/src/waited.rs`).
   The topic says who may answer; the id says which call is answered.

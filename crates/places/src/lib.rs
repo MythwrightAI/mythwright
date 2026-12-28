@@ -68,6 +68,7 @@ pub mod branches;
 mod checkout;
 mod clashed;
 pub mod commit;
+mod exact;
 pub mod fetched;
 mod follows;
 mod forwarded;
@@ -760,15 +761,17 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !known(&merged) {
         return came("untidied", &merged.why());
     }
-    // Or is the one commit a squash of it made there (`styled`): looked
-    // for only where it is not merged, through the branch's history.
-    let squashed = match if merged.ok() { None } else { follows::merge_of(it).await? } {
-        Some(merge) if !merge.squashed.is_empty() => {
-            it.ask(project, &["rev-parse", &branch]).await?.out.trim() == merge.squashed
+    // Or is the one commit a squash of it made there (`styled`), or went in
+    // replayed beside its place: looked for only where it is not merged,
+    // through the branch's history.
+    let put_in = match if merged.ok() { None } else { follows::merge_of(it).await? } {
+        Some(merge) if !(merge.squashed.is_empty() && merge.rebased.is_empty()) => {
+            let tip = it.ask(project, &["rev-parse", &branch]).await?;
+            [&merge.squashed, &merge.rebased].into_iter().any(|put| put == tip.out.trim())
         }
         _ => false,
     };
-    if !merged.ok() && !squashed {
+    if !merged.ok() && !put_in {
         let theirs = format!("refs/remotes/{remote}/{branch}");
         let sent = it.ask(project, &["merge-base", "--is-ancestor", &branch, &theirs]).await?;
         if !known(&sent) {

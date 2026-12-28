@@ -26,7 +26,7 @@ type Sections = BTreeMap<String, BTreeMap<String, Value>>;
 
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     let what = args.word(1).unwrap_or("list");
-    let context = args.value("--context").unwrap_or("anywhere").to_string();
+    let context = args.value("context").unwrap_or("anywhere").to_string();
     if what == "vim" {
         let kept = match args.word(2) {
             None => client.get("/api/keymap").await?,

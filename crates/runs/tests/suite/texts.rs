@@ -36,6 +36,7 @@ async fn row(journal: &Journal, id: &str) -> (String, Option<i64>) {
 
 fn definition(source: &str) -> Definition {
     Definition {
+        labels: None,
         revision: kernel::text::revision(source),
         source: source.into(),
         params: Fields::new(),

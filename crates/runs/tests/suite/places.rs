@@ -93,6 +93,7 @@ async fn a_text_that_is_taken_gives_each_handler_it_brings_its_place_and_leaves_
     store.insert_process(instance("one"), None, Vec::new()).await.unwrap();
     store.set_place("one", "heard", &here, 12).await.unwrap();
     let definition = Definition {
+        labels: None,
         revision: "r2".into(),
         source: "name: greet\ndescription: again\n".into(),
         params: kernel::Fields::new(),

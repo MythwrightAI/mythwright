@@ -138,9 +138,9 @@ pub struct OnRecord {
 /// What keeps records answers for a line of something said on one: said
 /// by it, since nothing here knows a table ([`crate::Inbox::records_with`]).
 pub trait OnRecords: Send + Sync {
-    /// What reading `record` takes now, every scope of it; nothing where
+    /// The project and every scope reading `record` takes now; nothing where
     /// no table there is owns it. Asked in a write, of what is in memory.
-    fn takes(&self, record: &str) -> Option<Vec<String>>;
+    fn takes(&self, record: &str) -> Option<(String, Vec<String>)>;
 
     /// What reading the records of the table `name` of `project` takes now,
     /// every scope of it; nothing where there is no such table. Asked in a
@@ -183,6 +183,7 @@ impl Tell {
             parts: None,
             agent: None,
             noticed: None,
+            project: None,
         }
     }
 }
@@ -248,7 +249,12 @@ impl Channels {
             let (follows, mut told) = crate::followed::tell_in(writing, &inbox, &comment.change())?;
             for (actor, held, why) in named {
                 let follows = follows.contains(&actor);
-                if follows || actor == comment.by || actor == comment.from || !reads(&held, &comment.takes) {
+                if follows
+                    || actor == comment.by
+                    || actor == comment.from
+                    || !reads(&held, &comment.takes)
+                    || !inbox.memory.opens_record(&actor, &comment.record)
+                {
                     continue;
                 }
                 let tell = match why {

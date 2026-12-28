@@ -272,6 +272,11 @@ ordered and `max_parallel` held, it orders and holds by what it decides.
   by that ticket, each thing once: a daemon stopped anywhere between the row
   and what was said of it takes the run up as any run, and nobody is told
   twice (`automations.rs` of the API suite stops one after each row).
+- A project's folder is made before its row. Who it is made for is written
+  down before that (`kv` `project.making`) and taken away in the write that
+  makes the row, so a making stopped between the two is finished as the same
+  maker asks again, and by nobody else (`projects::claimed`, card 1875;
+  `begun.rs` of the `projects` suite).
 - A project added is set up in the same request, after its row: what it is
   to be given, and as whom, is written with the row (`projects::SETUP_OWED`)
   and cleared once `std/project` is begun for it. A start finds a project
@@ -843,7 +848,13 @@ rests on what a restart does: the project's conductor is halted alone and starte
   `project.held` says it is over. Terminate pressed over a safe stop rewrites the row, and the wait hears it.
 - `Engine::start_again` writes `project.going_on`. Where it was still being stopped, it waits for what may not be cut
   and halts the conductor, cutting nothing more. It starts the conductor; then each `AroundHold` goes on, and
-  behaviours do their `goes_on`. The row goes last.
+  behaviours do their `goes_on`. The last write removes the row and says `project.back_on` for whoever started it.
+  A daemon finishing an interrupted start makes that same write, without repeating `project.going_on`.
+- The press waits for the conductor. If it fails, the runner halts what started and restores the original hold
+  with `project.start_failed`. Its `error` gives the person the same reason and retry instructions as the press.
+  If that write fails too, the project stays stopped in memory. A daemon restart finds the interrupted start and resumes it.
+- Hold and quiet writes change what the conductor remembers through `Writing::once_kept`, before listeners hear
+  the event. After `project.back_on` the work reads `on`, or `quiet` if it is still turned down.
 - `Engine::hold` asked while it is going on waits until the row is gone, and then holds: a stop pressed during a start
   is no mistake. Only a daemon being stopped meanwhile refuses it, saying so.
 - A start passes a held project over. `Engine::finish_holds`, asked once the agents are started, finishes each hold or

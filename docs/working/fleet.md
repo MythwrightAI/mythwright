@@ -316,6 +316,18 @@ An agent held by both stays up when either fleet stops.
   (`std/role`, `leave: finish`), so it does not take a just-begun review
   with it.
 
+A card in Doing whose agent was removed or let go returns to the role
+that took it (`std/working` 26). The stage checks as the agent leaves,
+as the fleet is arranged and as the daemon starts. An agent finishing
+its turn keeps the card until it finishes. An agent stopped by hand keeps
+it too, and the path says it is stopped.
+
+The stage checks again in the card's turn and clears the assignment
+only if the card still says what it read. While the role is empty,
+`again` says `released` and keeps the previous worker's note. With a
+worker available the card asks for a place as usual, then resumes in
+its own worktree.
+
 ## Stages
 
 - A stage is a row of `stages` and an instance of the text for its kind.
@@ -468,7 +480,7 @@ An agent held by both stays up when either fleet stops.
 - **Shown.** `rules::said` ends the rule's sentence with what it skips
   (`passing::sentence`). `path::ahead` draws a step of kind `through`, and
   `skips` and `through` may be tried over a card's path.
-- **Versions.** `std/working` 24, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
+- **Versions.** `std/working` 26, `std/reviewing` 21, `std/planning` 9 (8 for card 1493) and
   `std/board` 26 (the two card fields); the versions before stay
   registered and run the same code. Not raced: with nothing said, what
   each decides is what it decided.
@@ -955,6 +967,21 @@ channel says what its agents are held to (`docs/working/channels.md`,
   the merge has the stage look at its column as it comes up, which may
   take the next card before the merge is made again; and a stage whose
   `pass` is not `done` is looked past as the card moves.
+- **A pass may name the commit that was looked at** (`seen`, card 1827).
+  `board.item.moved` says it, `came` of `std/reviewing` 23 hands it to
+  `std/pass-by-hand` 7, and that hands it to `place.merge`. In the
+  repository's own turn, right before it merges, `places::exact` reads
+  where the branch is. Only that commit goes in, or one that is it with
+  the project's branch merged into it (`only_brought_up`).
+- Anything else is `came: "later"`: nothing is merged, and the card goes
+  back to the column it was passed from, uncounted, with the commits that
+  came after (`looks_again`). One moved on meanwhile stays where it is.
+- What `hands` names may take no `seen`: a project's own blueprint, or a
+  version from before. The call is refused then, never made without it,
+  and the stage puts the card back with why (`not_passed`).
+- Not held: a stage whose row does not merge on a person's pass
+  (`by_hand: leave`) hands the commit on to nobody. Nor does a review by
+  agents name the commit they looked at.
 - A card left for a person having been sent back as often as allowed says
   what it was last sent back with (`words` of `card.left`, the card's
   `sent`), and may be given more rounds alone by a move (`board.md`,

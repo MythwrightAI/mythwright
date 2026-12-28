@@ -37,6 +37,17 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         .into());
     }
     let agent = required(&body, "agent")?;
+    // Before anything is said of the agent: a workspace whoever asks is not shown is not there for them. One they do
+    // not open is refused in words of this door's own, since no `project` is said here.
+    let belongs = text(&body, "workspace").map_or(studio::Belongs::Nothing, studio::Belongs::Workspace);
+    let workspace =
+        crate::opened(&app.studio, belongs, &who).await.map_err(|refused| match refused.kind {
+            kernel::ErrorKind::Denied => Error::denied(
+                "the channel to make an extension in is a workspace's own, and you do not open the workspace this one \
+                 would be in: say a `workspace` you are one of the people of, or ask one of its people to let you in",
+            ),
+            _ => refused,
+        })?;
     // Asked before anything is made: one that does not run here, or is stopping, would not hear what it is told.
     let slot = app.agents.slot(agent).await?;
     if !slot.active || slot.leaving || slot.external() {
@@ -48,8 +59,8 @@ async fn opened(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         .into());
     }
     app.agents.could_be_in(&[agent.to_string()], false, false, &who).await?;
-    let channels = match text(&body, "workspace") {
-        Some(workspace) => app.studio.channels.asked_in(&app.studio.workspaces.get(workspace).await?.id),
+    let channels = match &workspace {
+        Some(workspace) => app.studio.channels.asked_in(workspace),
         None => app.studio.channels.clone(),
     };
     let called = format!("extension-{name}");

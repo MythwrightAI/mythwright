@@ -35,6 +35,22 @@ service under that account; the application itself sends nothing anywhere.
   loop's alone, so a helper's tokens are beside the turn's; its
   `total_cost_usd` counts them, and no cost of one helper is said.
 
+## What a turn costs
+
+From the first release after 0.5.3, run `mw package update claude` to
+use this rule in an existing installation. The package reads
+`total_cost_usd` as the conversation's running total (`cost_total_usd`).
+Earlier records stay as written.
+
+The first report counts in full, including the first after updating an
+open conversation. Each later turn costs the increase since the previous
+report. Equal totals mean zero. A lower total counts in full, but a reset
+above the previous total cannot be detected and understates the cost.
+
+A failed turn keeps its share of the reported total. The next turn
+on that conversation pays only the increase. A turn stopped before
+reporting a total has an unknown cost.
+
 ## A sign-in the factory holds
 
 An agent told to draw its sign-in (`mw agent add builder --adapter claude
@@ -130,6 +146,28 @@ once the wording is known ([docs/extensions.md](../../docs/extensions.md),
   refused. Held to `full` it asks about nothing, the web included,
   whatever the slot says.
 
+## Files and folders the slot adds
+
+For each place in `reads`, the package adds two rules to `--allowedTools`,
+for example `Read(//srv/shared)` and `Read(//srv/shared/**)`. Two leading
+slashes mean an absolute path. The package adds no working directory.
+
+Places in `changes` get the same rules, plus both `Edit` rules under
+`acceptEdits`. In `plan` both lists get only `Read`. With no wall or
+in `bypassPermissions`, neither list adds rules.
+
+Spaces stay as written. A comma, bracket, parenthesis, brace, wildcard
+(`*` or `?`), backslash or control character could change a rule's meaning.
+The turn logs which path it skipped and why, and starts with the rest.
+
+On 26 December 2026, Claude Code 2.1.349 ran twice with `--print` and
+`acceptEdits`. Without rules it refused Read, `ls` and `cat` in another
+folder. With the folder rules all three worked, including Read on a path
+with a space. Write was refused and made no file.
+
+That version offered neither Grep nor Glob in the trial. The trial also
+left single-file rules, `Edit` for `changes` and `read` (`plan`) untested.
+
 ## What has not been tried
 
 The rule for the factory's own command is written from the program's
@@ -157,9 +195,9 @@ by whoever first uses it:
   after a variable of its own (`X=1 mw …`), and one whose output is sent
   to a file outside what the agent may change. An agent that writes the
   command plainly is not asked; one that wraps it is refused as before.
-- A data folder whose path has a space, a comma or a bracket in it: the
-  rule for the whole path is then not one the program will read as meant,
-  and the rule under the command's name is the one that counts.
+- The separate Bash rule for the factory's command has not been tried
+  with a space, comma or bracket in the data folder's path. The command
+  also has a rule under its name alone.
 
 - The helpers it starts (card 1324), written from the Agent SDK's pages
   on subagents and its TypeScript reference (2026-12-11), not from lines

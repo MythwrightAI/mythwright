@@ -10,6 +10,7 @@ use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use serde_json::{Value, json};
 use slotted::external::SETTINGS;
 
+use crate::kept::{Asked, Leave, Shown, opened};
 use crate::{Agents, Slot, TurnInfo};
 
 const PLANS: &str = "agent.plans";
@@ -288,29 +289,46 @@ impl Agents {
         Ok(display(plan, self.inner.journal.now_ms(), true, after))
     }
 
+    /// What the agent `name` is at work on now, for the agent itself or whoever may read agents. The right is asked
+    /// first, and one of a project `who` does not open is answered as a name that is nobody's, by the same line, so
+    /// that nobody learns by asking that it is there.
     pub async fn working(&self, name: &str, who: &Principal) -> Result<Value> {
-        let slot = self.slot(name).await?;
-        if who.actor() != slot.principal().actor() {
+        let itself = who.actor() == format!("agent:{name}");
+        if !itself {
             who.require("agents:read")?;
-            if !slot.shown_to(who) {
-                return Err(Error::not_found("There is no such agent."));
-            }
         }
+        let slot = self
+            .find(name)
+            .await?
+            .filter(|slot| itself || slot.shown_to(who))
+            .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
         let after = self.working_after().await?;
-        let mut plans = Vec::new();
+        let (mut plans, mut leave) = (Vec::new(), Leave::new());
         for t in self.planning(&slot).await {
-            if let Some(channel) = &t.kept
-                && self.inner.studio.channels.may_read(channel, who).await.is_err()
-            {
+            // Nothing of a turn that is not there for `who`: of an agent moved since, or of no project and asked
+            // elsewhere.
+            if !itself && !self.there_for(&t, Some(&slot), who, &mut leave).await {
                 continue;
+            }
+            if let Some(channel) = &t.kept {
+                self.ask_leave(channel, who, &mut leave).await;
+                if leave[channel].is_none() {
+                    continue;
+                }
             }
             let plan = self.turn_plan(&t, after);
             if !plan.is_null() {
                 plans.push(plan);
             }
         }
+        // What an outside agent keeps of a card is of no turn, and says its project and no channel.
+        let of_card = |plan: &Value| {
+            let asked = Asked { project: plan["project"].as_str(), channel: None, kept: None };
+            itself || opened(asked, Shown::of(Some(&slot), who), &who.opens, |_| false)
+        };
         if slot.external()
             && let Some(plan) = self.outside_live(&slot, after).await?
+            && of_card(&plan)
         {
             plans.push(plan);
         }
@@ -373,7 +391,8 @@ impl Agents {
             }
             data["project"] = json!(item.project);
             data["card"] = json!(id);
-            data["stay"] = json!(stay(&self.inner.studio.collections.history(&id).await?));
+            // The plan keeps the stay it was said in: read before the line of its being given, that is the one before.
+            data["stay"] = json!(stay(&self.inner.studio.record_history(&id).await?));
         }
         write(journal, key, data, None, change, "agent").await
     }

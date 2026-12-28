@@ -255,6 +255,30 @@ fn a_card_approved_or_sent_back_is_said_so_and_not_as_a_move_whatever_its_board_
 }
 
 #[test]
+fn a_turn_begun_again_says_whether_its_file_was_being_written_or_was_taken_away() {
+    let says = "{actor}'s program met {file} as it was being written, and was tried again a moment later";
+    let rule = Rule { topic: "agent.turn.again".into(), says: Some(says.into()) };
+    let cases = [
+        (
+            json!({ "file": ".flaky.json" }),
+            "Bob's program met .flaky.json as it was being written, and was tried again a moment later",
+        ),
+        (
+            json!({ "file": "/shop/.git/worktrees/shop-2", "gone": true }),
+            "Bob's program was not started, since /shop/.git/worktrees/shop-2 was taken away just then, and was \
+             started again at once",
+        ),
+    ];
+    for (data, words) in cases {
+        let event: Event = serde_json::from_value(json!({
+            "seq": 1, "ts": 0, "topic": "agent.turn.again", "source": {}, "data": data,
+        }))
+        .unwrap();
+        assert_eq!(said(&rule, &event, "Bob"), words);
+    }
+}
+
+#[test]
 fn an_approval_with_nothing_to_follow_says_where_the_card_stays() {
     let rule = Rule { topic: "card.approved".into(), says: Some("{by} approved it[: {words}]".into()) };
     let cases = [

@@ -174,3 +174,30 @@ async fn a_reader_that_read_the_row_before_two_rewrites_reads_the_part_named_now
     let unread = journal.read(EventQuery { topics: runs::archive::UNREAD.into(), ..Default::default() });
     assert!(unread.await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn a_run_whose_part_cannot_be_read_is_not_taken_for_one_that_acted_nowhere_until_it_is_mended() {
+    let (_dir, journal, store, ids) = packed("archived-cut").await;
+    pack(&journal).await;
+    let stem = stem_of(&store, &ids[0]).await;
+    let file = Archive::of(&journal).folder("").unwrap().join(format!("{stem}.gz"));
+    let bytes = std::fs::read(&file).unwrap();
+    for (what, holds) in [("cut short", Some(&bytes[..bytes.len() / 2])), ("gone", None)] {
+        match holds {
+            Some(holds) => std::fs::write(&file, holds).unwrap(),
+            None => std::fs::remove_file(&file).unwrap(),
+        }
+        // The last run's line is at the end of the part, which was cut.
+        let run = store.run(&ids[RUNS - 1]).await.unwrap().unwrap();
+        let reason = run.archived.as_ref().unwrap().unread.clone();
+        assert!(reason.is_some() && run.steps.is_empty(), "{what}: {run:?}");
+        let places = runs::handed::places(&run);
+        assert_eq!(places.why, reason, "{what}: it says why, as the run does");
+        assert!(!places.unread, "{what}: which is an event that cannot be read, and no other: {places:?}");
+        assert!(places.channels.is_empty() && places.tables.is_empty() && places.heard.is_empty());
+    }
+    std::fs::write(&file, &bytes).unwrap();
+    let run = store.run(&ids[RUNS - 1]).await.unwrap().unwrap();
+    let places = runs::handed::places(&run);
+    assert_eq!((run.steps.len(), places.unread, places.why), (2, false, None), "{run:?}");
+}

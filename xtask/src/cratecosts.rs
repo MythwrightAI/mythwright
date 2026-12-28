@@ -541,14 +541,19 @@ fn commit(repo: &Repo) -> String {
 }
 
 /// Says each row to a factory with the command line, as `crate.measured`.
-/// Where it goes is the environment's (`MW_URL`, its key): this never
-/// chooses an address.
+/// Where it goes is the environment's (`MW_URL`, its key, and `MW_PROJECT`,
+/// the project whose table it fills): this never chooses an address.
 fn emit(repo: &Repo, rows: &[Row]) -> Result<(), String> {
     let cli = repo.brand("cli").ok_or("brand.toml has no `cli`")?;
+    let prefix = repo.brand("env_prefix").ok_or("brand.toml has no `env_prefix`")?;
+    // Of which project it is: one that names none is heard only by what somebody who opens everything set up.
+    let of = std::env::var(format!("{prefix}_PROJECT")).ok().filter(|project| !project.is_empty());
     let mut failed = Vec::new();
     for row in rows {
         let done = Command::new(&cli)
-            .args(["emit", "crate.measured", "--data", &row.json(), "--from", "crate-costs"])
+            .args(["emit", "crate.measured"])
+            .args(of.iter().map(|project| format!("project={project}")))
+            .args(["--data", &row.json(), "--from", "crate-costs"])
             .stdin(Stdio::null())
             .output();
         match done {

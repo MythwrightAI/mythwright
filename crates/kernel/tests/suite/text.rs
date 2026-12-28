@@ -141,3 +141,29 @@ fn the_first_line_that_says_anything_is_what_a_long_text_is_about_cut_to_its_mos
         assert_eq!(first_line(text, *most).as_deref(), *said, "{text:?} {most}");
     }
 }
+
+#[test]
+fn field_lists_keep_words_or_read_whole_json_arrays() {
+    use kernel::text::field_list;
+    for (written, expected) in [
+        (" a, , b ", json!(["a", "b"])),
+        ("[draft],final", json!(["[draft]", "final"])),
+        ("[2026-12-26]", json!(["[2026-12-26]"])),
+        ("[draft]", json!(["[draft]"])),
+        ("[null, true]", json!([null, true])),
+        (r#"["/a","/b"]"#, json!(["/a", "/b"])),
+        ("  [\"one,two\"]\n", json!(["one,two"])),
+        ("[]", json!([])),
+        ("[1,-2.5,true,null]", json!([1, -2.5, true, null])),
+        ("[false]", json!([false])),
+    ] {
+        assert_eq!(field_list("reads", written, "list", false).unwrap(), expected, "{written}");
+    }
+    for bad in [r#"["/a","/b""#, "[[1]]", "[{}]", "[1,]", "[1 2]", "[1e999]", "[", "[true"] {
+        let error = field_list("reads", bad, "list", false).unwrap_err();
+        assert!(error.contains("reads=/a,/b") && error.contains(r#"reads=["/a","/b"]"#), "{error}");
+    }
+    assert_eq!(field_list("after", "a,b", "records", false).unwrap(), json!("a,b"));
+    assert_eq!(field_list("after", r#"["a","b"]"#, "records", false).unwrap(), json!(["a", "b"]));
+    assert_eq!(field_list("reads", "[1,2]", "list", true).unwrap(), json!(["[1,2]"]));
+}

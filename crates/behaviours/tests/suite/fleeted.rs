@@ -151,7 +151,7 @@ fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
         ("std/cards", "9", true),
         ("std/fleet", "40", false),
         ("std/arrangement", "24", false),
-        ("std/pool", "10", true),
+        ("std/pool", "11", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
         ("std/project", "6", false),
@@ -852,4 +852,19 @@ fn a_pool_hears_the_end_of_an_instance_it_only_refused() {
     let gone = event("instance.finished", json!({}));
     let kept = json!({ "held": ["key:x"], "owners": {"key:x":"other"}, "refused": {"key:x":["elsewhere"]} });
     assert_eq!(asked("std/pool", "ended", gone).kept(kept).decides(), ["turn pool.turn"]);
+}
+
+#[test]
+fn queued_withdrawals_keep_the_owner_check_and_only_cancel_the_wait() {
+    let by = event("pool.released", json!({"pool":"shop/ready","withdraw":"shop-6"}));
+    let pool = asked("std/pool", "released", by).kept(json!({"waiting":["key:shop-6","key:shop-7"]}));
+    let (_, view) = pool.view();
+    let old = behaviours::shipped().find("std/pool", Some("10")).unwrap();
+    let before = old.next(&view.to_value()).unwrap();
+    assert!(before["do"][0]["with"].get("withdraw").is_none());
+    let answer = pool.answer();
+    let turn = &answer["do"][0]["with"];
+    assert_eq!(turn["gives_back_as"], "shop-6");
+    assert_eq!(turn["gives_back"], "elsewhere");
+    assert_eq!(turn["withdraw"], true);
 }

@@ -18,6 +18,7 @@ pub fn routes() -> Router<App> {
 
 /// `?project=shop&since=<ms>&name=a&name=b`: what each pipeline that runs came to since then.
 async fn ran(State(app): State<App>, Auth(who): Auth, Query(said): Said) -> ApiResult<Json<Value>> {
+    opened(&said, &who)?;
     who.require("blueprints:read")?;
     Ok(Json(json!({ "pipelines": settings::ran::asked(&app.engine, &said).await? })))
 }
@@ -25,6 +26,7 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Query(said): Said) -> ApiR
 /// `?project=shop&asked=<name>`: `{ "run": <id> }` once the run the asking
 /// began is there and may be read by whoever asks; `{ "run": null }` until then.
 async fn begun(State(app): State<App>, Auth(who): Auth, Query(said): Said) -> ApiResult<Json<Value>> {
+    opened(&said, &who)?;
     who.require("blueprints:read")?;
     let word =
         |key: &str| said.iter().find(|(one, _)| one == key).map(|(_, value)| value.as_str()).unwrap_or("");
@@ -35,4 +37,13 @@ async fn begun(State(app): State<App>, Auth(who): Auth, Query(said): Said) -> Ap
         }
     }
     Ok(Json(json!({ "run": null })))
+}
+
+fn opened(said: &[(String, String)], who: &kernel::Principal) -> kernel::Result<()> {
+    if let Some((_, project)) = said.iter().find(|(key, _)| key == "project")
+        && !who.opens(project)
+    {
+        return Err(kernel::Error::not_found(format!("there is no project `{project}`")));
+    }
+    Ok(())
 }

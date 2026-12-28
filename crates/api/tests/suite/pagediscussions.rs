@@ -197,8 +197,9 @@ async fn the_forums_views_list_only_pages_whose_discussion_is_on() {
     );
     for (query, says) in [
         ("discussion=yes", "`discussion` is `on` or `off`, not `yes`"),
+        ("words=perhaps", "`words` is `on` or `off`, not `perhaps`"),
         ("status=asked", "`status` is one of open, answered, closed, standing, not `asked`"),
-        ("by=ada", "pages are narrowed by `discussion`, `status` and `followed`, not `by`"),
+        ("by=ada", "pages are narrowed by `discussion`, `status`, `followed` and `words`, not `by`"),
     ] {
         let (status, said) = rig.get(&format!("/api/pages?{query}")).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{query}: {said}");
@@ -253,4 +254,63 @@ async fn topics_a_program_from_before_left_with_replies_and_followers_come_throu
 
 fn ids_of(listed: Value) -> Vec<String> {
     listed["pages"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
+}
+
+#[tokio::test]
+async fn page_lists_leave_out_words_only_when_asked() {
+    let rig = Rig::new().await;
+    let question =
+        id(&rig.send("/api/pages", json!({"title":"Why", "body":"Details", "status":"open"})).await);
+    rig.send("/api/pages", json!({"title":"Other"})).await;
+    let (status, message) = asked(
+        &rig,
+        Method::PATCH,
+        &format!("/api/records/{question}"),
+        json!({"fields":{"summary":"In short"}}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message}");
+    let all = rig.read("/api/pages").await;
+    assert_eq!(all, rig.read("/api/pages?words=on").await);
+    let mut open = rig.read("/api/pages?status=open").await;
+    assert_eq!(ids_of(open.clone()), [question]);
+    let data = open["pages"][0]["data"].as_object_mut().unwrap();
+    assert_eq!(data.remove("body"), Some(json!("Details")));
+    assert_eq!(data.remove("summary"), Some(json!("In short")));
+    assert_eq!(rig.read("/api/pages?status=open&words=off").await, open);
+    assert_eq!(ids_of(rig.read("/api/pages?words=off").await), ids_of(all));
+}
+
+#[tokio::test]
+async fn a_thousand_pages_without_words_fit_in_six_hundred_and_fifty_kilobytes() {
+    let rig = Rig::new().await;
+    let first = rig.send("/api/pages", json!({"title":"Guide", "body":"x".repeat(7000)})).await;
+    // Copy the real row in one statement so only listing is exercised at scale.
+    let first = id(&first);
+    rig.node().app.journal.records_of(None).db().call(move |connection| {
+        connection.execute(
+            "WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+             INSERT INTO records (id, project, collection, number, data, position, created_by, created, updated)
+             SELECT '@-topics-' || i, project, collection, i, data, i, created_by, created, updated
+             FROM records, n WHERE id = ?1", [first])
+    }).await.unwrap();
+    for query in ["", "?words=off"] {
+        let response = rig
+            .client
+            .get(format!("{}/api/pages{query}", rig.url))
+            .bearer_auth(&rig.token)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = response.bytes().await.unwrap();
+        let listed: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(listed["pages"].as_array().unwrap().len(), 1000);
+        if query.is_empty() {
+            assert!(bytes.len() >= 7_000_000, "{} bytes with words", bytes.len());
+        } else {
+            // 608,690 bytes as it was first measured, against more than seven million with their words.
+            assert!(bytes.len() < 650_000, "{} bytes without words", bytes.len());
+        }
+    }
 }

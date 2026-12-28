@@ -202,6 +202,7 @@ pub(crate) fn register(registry: &mut Registry) {
             let compared = Comparisons::of(cx.engine())?;
             let name = args.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
             let one = compared.comparison(&name).await?;
+            one.may_apply(cx.principal())?;
             if one.asked || one.project.as_deref() != cx.project() {
                 return Err(Error::invalid(format!(
                     "`{name}` is not a comparison in this project that shares its things out, and a blueprint \

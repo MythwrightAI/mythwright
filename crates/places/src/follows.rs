@@ -59,6 +59,8 @@ pub(super) struct Merge {
     item: String,
     pub onto: String,
     pub squashed: String,
+    /// Of a rebase of a commit somebody looked at: that commit, which the item's branch is left at.
+    pub rebased: String,
     files: Vec<String>,
 }
 
@@ -71,14 +73,15 @@ impl Merge {
 }
 
 /// The format a merge is read in: where it begins, its commit, its time,
-/// its item, and what it was replayed onto and the branch it squashed.
+/// its item, what it was replayed onto, and the branch it squashed or replayed.
 fn format() -> String {
     let trailer = |key: &str| format!("%(trailers:key={key},valueonly,separator=%x2C)");
     format!(
-        "--format=%x01%H%x00%ct%x00{}%x00{}%x00{}",
+        "--format=%x01%H%x00%ct%x00{}%x00{}%x00{}%x00{}",
         trailer(ITEM),
         trailer(super::styled::ONTO),
-        trailer(super::styled::SQUASHED)
+        trailer(super::styled::SQUASHED),
+        trailer(super::styled::REBASED)
     )
 }
 
@@ -92,9 +95,9 @@ fn merges(listed: &str) -> Vec<Merge> {
         // One item: a merge that says two is taken as the first's.
         let mut first =
             || head.next().unwrap_or_default().split(',').next().unwrap_or_default().trim().to_string();
-        let (item, onto, squashed) = (first(), first(), first());
+        let (item, onto, squashed, rebased) = (first(), first(), first(), first());
         let files = lines.map(str::trim).filter(|line| !line.is_empty()).map(str::to_string).collect();
-        (!commit.is_empty()).then_some(Merge { commit, at, item, onto, squashed, files })
+        (!commit.is_empty()).then_some(Merge { commit, at, item, onto, squashed, rebased, files })
     };
     listed.split('\u{1}').filter_map(one).collect()
 }

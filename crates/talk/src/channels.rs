@@ -556,7 +556,10 @@ impl Channels {
                 )?;
                 writing.say_here("channel.joined", source(&member.actor), joined_of(&row, member))?;
             }
-            let data = json!({ "channel": row.id, "name": row.name, "project": row.project });
+            let mut data = json!({ "channel": row.id, "name": row.name, "project": row.project });
+            if row.conversation {
+                data["conversation"] = json!(true);
+            }
             writing.say_here("channel.created", source(&maker.actor), data)?;
             // One that is no project's is given its place, with what is
             // said of that: all of it or none.
@@ -670,6 +673,7 @@ impl Channels {
             "channel": channel.id,
             "name": channel.name,
             "project": channel.project,
+            "workspace": self.journal.channels_workspace(&channel.id),
             "messages": messages,
             "attachments": attachments,
         });

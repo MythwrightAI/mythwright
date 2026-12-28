@@ -4,8 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use behaviour::{Answer, Behaviour, Done, DoneStatus, View, read};
-use behaviours::merge_each::MergeEach;
+use behaviour::{Answer, Behaviour, Behaviours, Done, DoneStatus, View, read};
+use behaviours::merge_each::{Kind, MergeEach};
 use behaviours::merge_train::{Keeper, MergeTrain};
 use behaviours::routes::NextColumn;
 use serde_json::{Map, Value, json};
@@ -76,7 +76,7 @@ fn a_merge_with_tests_after_it_holds_the_projects_place_to_merge_from_before_it_
     let answer = asked(&MergeEach::default(), &view(vec![row()]));
     assert_eq!(decided(&answer), ["row record.list", "merging instance.start"], "{answer}");
     let stands = &answer["do"][1]["with"];
-    assert_eq!(stands["blueprint"], "std/pool@10");
+    assert_eq!(stands["blueprint"], "std/pool@11");
     assert_eq!(stands["key"], "merging");
     assert_eq!(stands["params"], json!({ "name": "shop:merging", "project": "shop", "limit": 1 }));
     let stood = ended("merging", "instance.start", json!({ "instance": "in_pool1" }));
@@ -123,10 +123,10 @@ fn a_merge_with_tests_after_it_holds_the_projects_place_to_merge_from_before_it_
     let answer = asked(&MergeEach::unheld(), &view(vec![row()]));
     assert_eq!(decided(&answer), ["row record.list", "merged place.merge"], "{answer}");
     assert_eq!(MergeEach::unheld().meta().version, "1");
-    for (name, version, holds) in behaviours::merge_each::STANDS_IN {
-        let each = MergeEach::standing_in(name, version, *holds);
+    for (name, version, kind) in behaviours::merge_each::STANDS_IN {
+        let each = MergeEach::standing_in(name, version, *kind);
         let answer = asked(&each, &view(vec![row()]));
-        let next = if *holds { "merging instance.start" } else { "merged place.merge" };
+        let next = if kind.holds { "merging instance.start" } else { "merged place.merge" };
         assert_eq!(decided(&answer)[1], next, "{name}@{version}");
     }
 }
@@ -337,6 +337,131 @@ fn a_card_passed_by_hand_by_somebody_who_may_not_merge_is_said_so_and_merges_not
     assert_eq!(decided(&answer)[2], "refused channel.post");
     let holds = ended("may", "actor.holds", json!({ "holds": true, "name": "Ada" }));
     assert_eq!(decided(&asked(&each, &view(vec![holds]))), ["may actor.holds", "row record.list"]);
+}
+
+const SEEN: &str = "1111111111111111111111111111111111111111";
+
+/// What a card a person passed from review to done is merged with, `seen` being the commit they looked at.
+fn passed_by_hand(seen: &str) -> Map<String, Value> {
+    let mut about = card_about();
+    about.extend(map(
+        json!({ "here": "", "from": "review", "to": "done", "channel": "shop", "actor": "user:9", "seen": seen }),
+    ));
+    about
+}
+
+fn may_merge() -> Done {
+    ended("may", "actor.holds", json!({ "holds": true, "name": "Ada" }))
+}
+
+/// The last thing an answer decides, as its key, its action and what it is handed.
+fn last(answer: &Value) -> (String, Value) {
+    let last = answer["do"].as_array().unwrap_or_else(|| panic!("{answer}")).last().unwrap().clone();
+    (format!("{} {}", last["key"].as_str().unwrap(), last["do"].as_str().unwrap()), last["with"].clone())
+}
+
+#[test]
+fn the_commit_a_person_looked_at_is_what_is_merged_for_them_whichever_way_the_row_merges() {
+    let ways: [(&dyn Behaviour, Value); 6] = [
+        (&MergeEach::default(), json!({})),
+        (&MergeEach::default(), json!({ "merge_as": "squash" })),
+        (&MergeEach::default(), json!({ "merge_as": "rebase" })),
+        (&MergeTrain::default(), json!({ "size": 4 })),
+        (&MergeEach::standing_in("std/merge", "8", Kind { holds: true, sees: true }), json!({})),
+        (&MergeEach::default(), json!({ "into": "train/c" })),
+    ];
+    for (each, row) in ways {
+        let done = vec![may_merge(), ended("row", "record.list", stages(row.clone()))];
+        let with = |seen: &str| {
+            last(&asked(each, &View { about: passed_by_hand(seen), done: done.clone(), ..View::default() }))
+        };
+        let (does, named) = with(SEEN);
+        let (_, unnamed) = with("");
+        // With none named, it is asked what it always was.
+        assert_eq!(unnamed.get("seen"), None, "{row}");
+        let expected = match row.get("into") {
+            Some(_) => ("gathered-1 place.gather", json!({ "shop-1": SEEN })),
+            None => ("merged place.merge", json!(SEEN)),
+        };
+        assert_eq!((does.as_str(), named["seen"].clone()), expected, "{row}");
+        assert_eq!(named.get("as"), row.get("merge_as"), "{row}");
+    }
+}
+
+#[test]
+fn a_card_given_more_after_the_commit_looked_at_goes_back_to_where_it_was_passed_from_and_is_not_merged() {
+    let each = MergeEach::default();
+    let why = "one commit came after it: 2222222222 Change the total";
+    let later = json!({ "came": "later", "said": "", "why": why });
+    let card =
+        |status: &str| json!({ "id": "shop-1", "status": status, "moved": ["review", "user", "", "3"] });
+    for (row, merged) in [
+        (json!({}), vec![ended("merged", "place.merge", later.clone())]),
+        (
+            json!({ "into": "train/c" }),
+            vec![
+                ended("gathered-1", "place.gather", later.clone()),
+                ended("cleared-1", "place.clear", json!({})),
+            ],
+        ),
+    ] {
+        let mut done = vec![may_merge(), ended("row", "record.list", stages(row.clone()))];
+        done.extend(merged);
+        let view = |more: Vec<Done>| {
+            let done = done.iter().cloned().chain(more).collect();
+            View { about: passed_by_hand(SEEN), done, ..View::default() }
+        };
+        assert_eq!(last(&asked(&each, &view(vec![]))).0, "there board.get", "{row}");
+        let there = ended("there", "board.get", card("done"));
+        let (does, back) = last(&asked(&each, &view(vec![there.clone()])));
+        assert_eq!(does, "back board.move", "{row}");
+        assert_eq!(
+            (&back["to"], &back["uncounted"], &back["had"]),
+            (&json!("review"), &json!(true), &json!(3))
+        );
+        let note = back["note"].as_str().unwrap();
+        assert!(note.contains("as of 1111111111") && note.contains(why), "{note}");
+        // Neither said to be merged nor tidied away: its place is whoever works it's still.
+        let answer = asked(&each, &view(vec![there.clone(), ended("back", "board.move", json!({}))]));
+        assert_eq!(
+            (&answer["end"], &answer["said"]["merged"]),
+            (&json!("back"), &json!("later")),
+            "{answer}"
+        );
+        // One somebody moved on meanwhile stays where they put it.
+        let answer = asked(&each, &view(vec![ended("there", "board.get", card("doing"))]));
+        assert_eq!(answer["end"], "back", "{answer}");
+        // One that cannot be put back is said to be where it is, unmerged.
+        let refused = Done {
+            status: DoneStatus::Failed,
+            why: Some("the board refused it".into()),
+            ..ended("back", "board.move", Value::Null)
+        };
+        let (does, told) = last(&asked(&each, &view(vec![there, refused])));
+        assert_eq!((does.as_str(), &told["channel"]), ("not-back channel.post", &json!("shop")));
+        assert!(told["body"].as_str().unwrap().starts_with("shop-1 is in done and is not merged."), "{told}");
+    }
+}
+
+#[test]
+fn a_version_from_before_a_pass_named_a_commit_takes_none_so_that_one_is_refused_and_never_dropped() {
+    let shipped = behaviours::shipped();
+    let takes = |name: &str, version: Option<&str>| {
+        let found = shipped.find(name, version).unwrap();
+        found.meta().takes.iter().any(|one| one.name == "seen")
+    };
+    for (name, before, now) in [
+        ("std/merge-each", ["1", "2"], "3"),
+        ("std/merge-train", ["1", "2"], "3"),
+        ("std/merge", ["6", "7"], "8"),
+        ("std/pass-by-hand", ["5", "6"], "7"),
+    ] {
+        for version in before {
+            assert!(!takes(name, Some(version)), "{name}@{version}");
+        }
+        assert_eq!(shipped.find(name, None).unwrap().meta().version, now, "{name}");
+        assert!(takes(name, None), "{name}");
+    }
 }
 
 #[test]
@@ -587,7 +712,7 @@ fn a_card_whose_branch_does_not_go_with_the_rest_goes_back_and_a_smaller_train_g
 /// A train begun under version 1 goes on as it was: it says no commit, and its cards' instances keep to a train of 1.
 #[test]
 fn a_train_of_the_version_before_lands_its_branch_wherever_that_is() {
-    let (train, keeper) = behaviours::merge_train::was();
+    let ([train, second], keeper) = behaviours::merge_train::was();
     let riding = json!({ "riding": [{ "card": "shop-1" }], "waiting": [] });
     let heard = map(json!({ "topic": "train.go", "data": { "train": "train-review", "card": "" } }));
     let done = vec![
@@ -604,9 +729,12 @@ fn a_train_of_the_version_before_lands_its_branch_wherever_that_is() {
     };
     assert_eq!(last(&keeper).get("commit"), None);
     assert_eq!(last(&Keeper::default())["commit"], "c0ffee");
-    for (train, of) in
-        [(&train, "std/merge-train-keeper@1"), (&MergeTrain::default(), "std/merge-train-keeper@2")]
-    {
+    // The cards of 2 and of 3 ride one train: the stage has one, whichever of them each card was begun under.
+    for (train, of) in [
+        (&train, "std/merge-train-keeper@1"),
+        (&second, "std/merge-train-keeper@2"),
+        (&MergeTrain::default(), "std/merge-train-keeper@2"),
+    ] {
         let done = vec![ended("row", "record.list", stages(json!({})))];
         let answer = asked(train, &View { about: card_about(), done, ..View::default() });
         assert_eq!(answer["do"].as_array().unwrap().last().unwrap()["with"]["blueprint"], of);
