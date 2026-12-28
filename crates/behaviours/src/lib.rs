@@ -290,13 +290,16 @@ pub fn register(into: &mut Shipped) {
     }
     into.add(Arc::new(merge_each::MergeEach::default()));
     into.add(Arc::new(merge_each::MergeEach::unheld()));
-    for (name, version, holds) in merge_each::STANDS_IN {
-        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *holds)));
+    into.add(Arc::new(merge_each::MergeEach::unseen()));
+    for (name, version, kind) in merge_each::STANDS_IN {
+        into.add(Arc::new(merge_each::MergeEach::standing_in(name, version, *kind)));
     }
     into.add(Arc::new(merge_train::MergeTrain::default()));
     into.add(Arc::new(merge_train::Keeper::default()));
-    let (train, keeper) = merge_train::was();
-    into.add(Arc::new(train));
+    let (trains, keeper) = merge_train::was();
+    for train in trains {
+        into.add(Arc::new(train));
+    }
     into.add(Arc::new(keeper));
     into.add(Arc::new(gating::Gates::default()));
     into.add(Arc::new(reroute::Reroute::default()));

@@ -32,6 +32,7 @@ mod ownchannels;
 mod pageparts;
 mod pages;
 mod parts;
+mod passed;
 mod picked;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;

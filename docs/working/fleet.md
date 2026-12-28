@@ -967,6 +967,21 @@ channel says what its agents are held to (`docs/working/channels.md`,
   the merge has the stage look at its column as it comes up, which may
   take the next card before the merge is made again; and a stage whose
   `pass` is not `done` is looked past as the card moves.
+- **A pass may name the commit that was looked at** (`seen`, card 1827).
+  `board.item.moved` says it, `came` of `std/reviewing` 23 hands it to
+  `std/pass-by-hand` 7, and that hands it to `place.merge`. In the
+  repository's own turn, right before it merges, `places::exact` reads
+  where the branch is. Only that commit goes in, or one that is it with
+  the project's branch merged into it (`only_brought_up`).
+- Anything else is `came: "later"`: nothing is merged, and the card goes
+  back to the column it was passed from, uncounted, with the commits that
+  came after (`looks_again`). One moved on meanwhile stays where it is.
+- What `hands` names may take no `seen`: a project's own blueprint, or a
+  version from before. The call is refused then, never made without it,
+  and the stage puts the card back with why (`not_passed`).
+- Not held: a stage whose row does not merge on a person's pass
+  (`by_hand: leave`) hands the commit on to nobody. Nor does a review by
+  agents name the commit they looked at.
 - A card left for a person having been sent back as often as allowed says
   what it was last sent back with (`words` of `card.left`, the card's
   `sent`), and may be given more rounds alone by a move (`board.md`,

@@ -20,6 +20,8 @@ pub struct Worked {
     pub branch: String,
     /// What the folder is on, by name (`main`), which the rest is said against; nothing where it is on no branch.
     pub onto: Option<String>,
+    /// The commit its branch was at as all of this was read, by its whole id: what somebody shown it looked at.
+    pub head: String,
     /// Its commits that the folder's branch has not, newest first, at most fifty.
     pub commits: Vec<Commit>,
     /// What git says the work changes, file by file (`diff --stat`).
@@ -32,7 +34,9 @@ pub struct Worked {
 
 /// What the item `item` changed in the repository `dir`, against what its
 /// folder is on; nothing where it has no branch there, or `dir` is no
-/// repository of its own. With `whole`, the change as well.
+/// repository of its own. With `whole`, the change as well. Where the
+/// branch is, is asked once, and the rest is asked of that commit by its
+/// id: one made meanwhile is in none of it.
 pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked>, Error> {
     let Some((branch, head)) = branch_of(dir, item).await? else { return Ok(None) };
     let since = format!("HEAD..{head}");
@@ -45,10 +49,15 @@ pub async fn worked(dir: &Path, item: &str, whole: bool) -> Result<Option<Worked
     };
     let (named, onto, _) = seen::asked(dir, &["symbolic-ref", "--short", "--quiet", "HEAD"], &[]).await?;
     let onto = Some(onto.trim().to_string()).filter(|onto| named && !onto.is_empty());
-    Ok(Some(Worked { branch, onto, commits, stat: stat.trim_end().to_string(), patch, cut }))
+    Ok(Some(Worked { branch, onto, head, commits, stat: stat.trim_end().to_string(), patch, cut }))
 }
 
-/// The item's branch, by its name and whole (`refs/heads/lane/shop-4`), where it has one in `dir`.
+/// The commit the item's branch is at now, by its whole id, where it has a branch in `dir`.
+pub async fn tip(dir: &Path, item: &str) -> Result<Option<String>, Error> {
+    Ok(branch_of(dir, item).await?.map(|(_, tip)| tip))
+}
+
+/// The item's branch, by its name, and the commit it is at, by its whole id, where it has one in `dir`.
 async fn branch_of(dir: &Path, item: &str) -> Result<Option<(String, String)>, Error> {
     if !seen::is_repository(dir) || item.is_empty() || item.starts_with('-') {
         return Ok(None);
@@ -60,9 +69,9 @@ async fn branch_of(dir: &Path, item: &str) -> Result<Option<(String, String)>, E
         name if named && !name.is_empty() => name.to_string(),
         _ => format!("{BRANCHES}/{item}"),
     };
-    let head = format!("refs/heads/{branch}");
-    let (there, _, _) = seen::asked(dir, &["rev-parse", "--verify", "--quiet", &head], &[]).await?;
-    Ok(there.then_some((branch, head)))
+    let head = format!("refs/heads/{branch}^{{commit}}");
+    let (there, tip, _) = seen::asked(dir, &["rev-parse", "--verify", "--quiet", &head], &[]).await?;
+    Ok(there.then(|| (branch, tip.trim().to_string())))
 }
 
 /// The file at `path` as it stands at the tip of the item's branch (card 983): what a card's review draws rendered,

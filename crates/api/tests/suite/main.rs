@@ -467,6 +467,7 @@ mod scripted;
 mod searched;
 mod seatedout;
 mod secrets;
+mod seen;
 mod segments;
 mod sent;
 mod sentback;

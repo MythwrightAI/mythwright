@@ -27,9 +27,10 @@
 //! card's run, so a restart takes it up the same way and a rule changed
 //! since does not move it.
 
+use kernel::looked::SEEN;
 use serde_json::{Value, json};
 
-use crate::merge_each::Came;
+use crate::merge_each::{Came, LATER};
 use crate::plan::{Plan, text_at};
 use crate::routes;
 
@@ -205,7 +206,12 @@ pub(crate) fn into_branch(
     let here = plan.columns().0;
     for nth in 1..=merging.regather_most {
         let place = place_for(item, &here, nth);
-        let gathered = json!({ "item": place, "items": [item], "onto": into, "start": "HEAD" });
+        let mut gathered = json!({ "item": place, "items": [item], "onto": into, "start": "HEAD" });
+        // The commit whoever passed it looked at, where they named one: that is gathered, and nothing after it.
+        let seen = plan.text(SEEN);
+        if !seen.is_empty() {
+            gathered[SEEN] = json!({ item: seen });
+        }
         let gathered = match plan.tried(&format!("gathered-{nth}"), "place.gather", gathered)? {
             Ok(out) => out.clone(),
             Err(why) => return Some(Err(why)),
@@ -213,12 +219,16 @@ pub(crate) fn into_branch(
         match text_at(&gathered, "/came") {
             "gathered" => {}
             "none" => return Some(Ok(json!({ "came": "nothing" }))),
-            _ => {
+            came => {
                 plan.decide(
                     &format!("cleared-{nth}"),
                     "place.clear",
                     json!({ "item": place, "discard": true }),
                 )?;
+                // Its branch was given more after the commit that was looked at: nothing was gathered.
+                if came == LATER {
+                    return Some(Ok(json!({ "came": LATER, "why": text_at(&gathered, "/why") })));
+                }
                 let said = text_at(&gathered, "/said");
                 return Some(Ok(
                     json!({ "came": "conflict", "said": said, "why": "", "begun": false, "files": [] }),

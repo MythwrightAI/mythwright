@@ -192,23 +192,38 @@ async fn row_of(
     }))
 }
 
-/// Where a card approved by hand goes: the column the stage that looks over cards where it is hands what passes to; none
-/// where no such stage has its column, or it hands them nowhere.
-pub(super) async fn passes_to(
+/// How the stages of its project take a card approved by hand (`told::Stage`): the column the stage that looks over
+/// cards where it is hands what passes to, none where no such stage has its column or it hands them nowhere; and the
+/// columns of every stage that looks cards over, for a card approved where none does.
+pub(super) async fn takes_approval(
     app: &App,
     card: &studio::Item,
     who: &kernel::Principal,
-) -> Result<Option<String>, Error> {
-    if !who.can("records:read") {
-        return Ok(None);
-    }
-    let row = row_of(app, &card.project, &card.status, who).await?;
+) -> Result<told::Stage, Error> {
     let reviews = |row: &serde_json::Map<String, Value>| {
         matches!(row.get("does").and_then(Value::as_str), None | Some("") | Some("review"))
     };
+    // Where cards are looked over is the board's own shape, and holds for whoever approves one: read as the factory,
+    // so that one who may not read the stages is refused as anybody is. Where a card goes is theirs to have read.
+    let rows = match app.studio.records.list(&card.project, "stages", &kernel::Principal::system()).await {
+        Ok(rows) => rows,
+        Err(err) if err.kind == kernel::ErrorKind::NotFound => Vec::new(),
+        Err(err) => return Err(err),
+    };
+    let column = |row: &serde_json::Map<String, Value>| {
+        let said = row.get("column").and_then(Value::as_str).filter(|column| !column.is_empty());
+        said.map(str::to_string).unwrap_or_else(|| {
+            kernel::rows::slug(row.get("title").and_then(Value::as_str).unwrap_or_default())
+        })
+    };
+    let looks = rows.iter().map(|row| &row.data).filter(|row| reviews(row)).map(column).collect();
+    if !who.can("records:read") {
+        return Ok(told::Stage { to: None, looks });
+    }
+    let row = row_of(app, &card.project, &card.status, who).await?;
     let pass =
         row.filter(reviews).and_then(|row| row.get("pass").and_then(Value::as_str).map(str::to_string));
-    Ok(pass.filter(|pass| !pass.is_empty()))
+    Ok(told::Stage { to: pass.filter(|pass| !pass.is_empty()), looks })
 }
 
 /// The first of `project`'s stages that reviews, with its column said.
