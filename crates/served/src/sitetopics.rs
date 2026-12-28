@@ -83,18 +83,38 @@ async fn published_to(studio: &Studio, project: &str, file: &str, who: &Principa
         .is_some_and(|said| said.eq_ignore_ascii_case("true"))
 }
 
-/// The pages of the wiki under `top`, each its id, the page it is under and its title, its top first and each before the pages under it.
-async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Option<String>, String)> {
+/// The topic `id` as a site draws it, where every one of `readers` may read it.
+async fn read_by_all(studio: &Studio, id: &str, readers: &[&Principal]) -> Option<Topic> {
+    let mut read = None;
+    for who in readers {
+        let topic = topic_of(studio, id, who).await?;
+        read.get_or_insert(topic);
+    }
+    read
+}
+
+/// The pages of the wiki under `top`, each its id, the page it is under and its title, its top first and each before the
+/// pages under it: of those every one of `readers` opens by its place (decision 0012, D5), and of no other its title. The
+/// tree is read of these alone, as the tree of pages is for the same reader (`topics::Topics::list`): a page under one
+/// left out is a wiki of its own there, and so none of this one's; a `top` left out is as one that is not there.
+async fn wiki_of(
+    studio: &Studio,
+    top: &str,
+    readers: &[&Principal],
+) -> Vec<(String, Option<String>, String)> {
     if !top.starts_with(&format!("{FACTORY}-")) {
-        return shelf_of(studio, top, who).await;
+        return shelf_of(studio, top, readers).await;
     }
     let Ok(table) = studio.collections.get(FACTORY, TOPICS).await else { return Vec::new() };
-    if who.require("records:read").is_err() || table.may_read(who).is_err() {
+    if readers.iter().any(|who| who.require("records:read").is_err() || table.may_read(who).is_err()) {
         return Vec::new();
     }
-    let Ok(cells) = studio.collections.cells(&table, &["title", PARENT, HOME, branch::OF]).await else {
+    // `workspace` and `project` say its place, which it is opened by.
+    let named = ["title", PARENT, HOME, branch::OF, "workspace", "project"];
+    let Ok(mut cells) = studio.collections.cells(&table, &named).await else {
         return Vec::new();
     };
+    cells.retain(|(_, _, cells)| readers.iter().all(|who| table.opens_row(cells, who)));
     let said = |cells: &serde_json::Map<String, Value>, field: &str| {
         cells.get(field).and_then(Value::as_str).filter(|said| !said.is_empty()).map(str::to_string)
     };
@@ -119,13 +139,14 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
         .collect()
 }
 
-/// What `design`'s pages draw of the topics, as `who` may read them, drawn by `drawer`.
-pub async fn topics(studio: &Studio, design: &Design, who: &Principal, drawer: &Drawer) -> Topics {
+/// What `design`'s pages draw of the topics, as every one of `readers` may read them, drawn by `drawer`: whoever reads
+/// its live site, or both whoever publishes it and whoever reads what is published.
+pub async fn topics(studio: &Studio, design: &Design, readers: &[&Principal], drawer: &Drawer) -> Topics {
     let mut topics = Topics { drawer: Some(drawer.clone()), ..Topics::default() };
     for page in &design.site.pages {
         let placed: Vec<Placed> = match (&page.topic, &page.wiki) {
             (Some(topic), _) => {
-                let read = topic_of(studio, topic, who).await;
+                let read = read_by_all(studio, topic, readers).await;
                 let title = read.as_ref().map(|one| one.title.clone()).unwrap_or_default();
                 if let Some(read) = read {
                     topics.read.insert(topic.clone(), read);
@@ -139,7 +160,7 @@ pub async fn topics(studio: &Studio, design: &Design, who: &Principal, drawer: &
                 }]
             }
             (None, Some(wiki)) => {
-                let lines = wiki_of(studio, wiki, who).await;
+                let lines = wiki_of(studio, wiki, readers).await;
                 let lines = if lines.is_empty() { vec![(wiki.clone(), None, String::new())] } else { lines };
                 topical::wiki_placed(&page.route, &lines)
             }
@@ -147,7 +168,7 @@ pub async fn topics(studio: &Studio, design: &Design, who: &Principal, drawer: &
         };
         for one in &placed {
             if !topics.read.contains_key(&one.topic)
-                && let Some(topic) = topic_of(studio, &one.topic, who).await
+                && let Some(topic) = read_by_all(studio, &one.topic, readers).await
             {
                 topics.read.insert(one.topic.clone(), topic);
             }
@@ -205,18 +226,22 @@ pub fn named_beside(page: &str, html: &str) -> Vec<String> {
 /// The pages of a project's library under `top` (the library, a folder of it or a document; card 735), as the tree of
 /// pages reads them (`topics::shelf`): a folder the page of what is in it unless a document is called what it is, each
 /// document under its folder's page, those beside one another by name; each its id, the page it is under and its
-/// title, its top first and each before the pages under it. Nothing a reader may not read, and for whoever reads a
-/// published site nothing that is not marked public ([`published_to`]).
-async fn shelf_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Option<String>, String)> {
+/// title, its top first and each before the pages under it. Nothing one of `readers` may not read, and where one is
+/// whoever reads a published site nothing that is not marked public ([`published_to`]).
+async fn shelf_of(
+    studio: &Studio,
+    top: &str,
+    readers: &[&Principal],
+) -> Vec<(String, Option<String>, String)> {
     let wiki = top.split(':').next().unwrap_or_default();
-    if who.require("records:read").is_err() {
+    if readers.iter().any(|who| who.require("records:read").is_err()) {
         return Vec::new();
     }
     let Ok(all) = studio.collections.list(None).await else { return Vec::new() };
     let Some(library) = all.into_iter().find(|one| {
         one.store == studio::Store::Documents
             && format!("{}-{}", one.project, one.name) == wiki
-            && one.may_read(who).is_ok()
+            && readers.iter().all(|who| one.may_read(who).is_ok())
     }) else {
         return Vec::new();
     };
@@ -230,9 +255,13 @@ async fn shelf_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, O
     for record in &records {
         let Some(path) = studio::documents::path_of(&library, &record.id) else { continue };
         let file = studio::documents::file_of(&library, &path);
-        if studio.projects.is_kept_from(&library.project, &file, who)
-            || !published_to(studio, &library.project, &file, who).await
-        {
+        let mut shown = true;
+        for who in readers {
+            shown = shown
+                && !studio.projects.is_kept_from(&library.project, &file, who)
+                && published_to(studio, &library.project, &file, who).await;
+        }
+        if !shown {
             continue;
         }
         let stem = path.strip_suffix(studio::documents::ENDING).unwrap_or(&path).to_string();

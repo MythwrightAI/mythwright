@@ -2098,6 +2098,13 @@ An id does not say whose something in the Trash is where two projects have had i
   runs in a frame or draws as a model is asked the same of its own project
   (`sitetopics::framed`), and a mockup is found as any row is
   (`Collections::record_for`).
+- **A site names no page whoever draws it does not open** (mythwright-1900).
+  `sitetopics::wiki_of` reads a wiki's tree of the pages its reader opens
+  by place (`Collection::opens_row`), and a published one of those both its
+  publisher and the public may read. A page left out answers at its address
+  as one that is not there, and pages under it go with it. A route that
+  names one stays, with no title. Tests: `sitetitles.rs` in the suite of
+  `served`.
 - **A way in already open may last out its hour** (`ways::LASTS_MS`). It
   holds its reader as they were when it was opened, so somebody taken out of
   the project may read through it, and send a live site's forms, until then.

@@ -6,6 +6,7 @@ use kernel::{ManualClock, Principal};
 use serde_json::json;
 use studio::{Store, Studio, collections::Spec};
 
+mod sitetitles;
 mod unopened;
 
 #[tokio::test]

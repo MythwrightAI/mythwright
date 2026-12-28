@@ -1,8 +1,8 @@
 //! Every route the daemon serves, held to what whoever asks opens (decision 0012, §2): by the layer before its handler
-//! where its path names a project (D1, `api::doors`), by a door its handler asks of what it hands out or changes, or
-//! as the factory's own, or whoever asks alone, with why. A route this does not classify fails here, so that one added
-//! later says how it is held before it lands; and so does a line that classifies no route. The leak suite asks every
-//! route classified as handing out rows (`leaks.rs`).
+//! where its path is under `/api` and names a project (D1, `api::doors`), by a door its handler asks of what it hands
+//! out or changes, or as the factory's own, or whoever asks alone, with why. A route this does not classify fails here,
+//! so that one added later says how it is held before it lands; and so does a line that classifies no route. The leak
+//! suite asks every route classified as handing out rows (`leaks.rs`).
 
 use std::collections::BTreeMap;
 
@@ -27,7 +27,7 @@ const PUBLISHED: &str = "what is published is read by whoever reads it (L16)";
 const OUTSIDE: &str = "a way in for a program outside, proved by what it holds: what it says names a project only by an emit, held as one";
 
 /// Each path, or the start of one at a `/`, with how what it begins is held; the longest that a route begins with
-/// classifies it. A route whose path names a project is `Layered` whatever is said here.
+/// classifies it. A route under `/api` whose path names a project is `Layered` whatever is said here.
 pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/about", Factory(PROGRAM)),
     ("/api/meta", Factory(PROGRAM)),
@@ -200,16 +200,31 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     ("/api/sites", Door("D1: a site by the project its body names")),
     ("/api/mockups", Door("D2: a mockup by its table's project")),
     ("/api/preview", Factory(PUBLISHED)),
+    // Addresses outside `/api` that name a project, which the layer is not around: each asks as it is opened.
+    ("/pages/{project}", Door("D1: a live page by the project its address names (`served::pages::open`)")),
+    (
+        "/sites/{project}",
+        Door(
+            "D1: a site by the project its address names (`served::sites::design_of`), and D5: its pages by place",
+        ),
+    ),
+    ("/library/{project}", Door("D2: a library's pages by its table's project")),
     ("/pages/in", Factory(PUBLISHED)),
     ("/sites/in", Factory(PUBLISHED)),
     ("/mockups", Factory(PUBLISHED)),
     ("/in", Factory(OUTSIDE)),
 ];
 
+/// Whether the layer before the routes answers for the project `path` names: it is around the routes under `/api` alone
+/// (`routes/mod.rs`), so an address outside it that names one is held by its own door.
+fn layered(path: &str) -> bool {
+    path.starts_with("/api/") && api::doors::named(path, path).is_some()
+}
+
 /// How `route` (`METHOD /path`) is held, or none where nothing classifies it.
 pub(crate) fn held(route: &str) -> Option<Held> {
     let path = route.split_once(' ').map_or(route, |(_, path)| path);
-    if api::doors::named(path, path).is_some() {
+    if layered(path) {
         return Some(Held::Layered);
     }
     CLASSIFIED
@@ -251,7 +266,7 @@ fn every_route_the_daemon_serves_is_held_to_what_whoever_asks_opens_and_says_how
     let mut used: BTreeMap<&str, usize> = BTreeMap::new();
     for route in &served {
         let path = route.split_once(' ').map_or(route.as_str(), |(_, path)| path);
-        if api::doors::named(path, path).is_some() {
+        if layered(path) {
             continue;
         }
         let start = CLASSIFIED
@@ -281,5 +296,10 @@ fn a_route_is_layered_where_its_path_names_a_project_and_by_nothing_else() {
     ];
     for (route, path, meant) in cases {
         assert_eq!(api::doors::named(route, path).as_deref(), *meant, "{route} as {path}");
+    }
+    // Outside `/api` the layer is not there to ask, so an address that names a project says which door does.
+    assert_eq!(held("GET /api/board/{project}"), Some(Held::Layered));
+    for address in ["GET /pages/{project}/{*path}", "GET /sites/{project}", "GET /library/{project}/{name}"] {
+        assert!(matches!(held(address), Some(Door(_))), "{address}: {:?}", held(address));
     }
 }

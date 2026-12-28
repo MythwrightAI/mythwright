@@ -22,12 +22,12 @@ const SITE: &str =
 
 /// `shop` and `yard`, each with a page, a site and a mockup, and `barn`, with none of them. Ada opens every project,
 /// Grace `yard` alone; both hold the same.
-struct Made {
-    studio: Studio,
+pub(crate) struct Made {
+    pub(crate) studio: Studio,
     dir: PathBuf,
-    ways: Ways,
-    ada: Principal,
-    grace: Principal,
+    pub(crate) ways: Ways,
+    pub(crate) ada: Principal,
+    pub(crate) grace: Principal,
 }
 
 impl Drop for Made {
@@ -49,7 +49,7 @@ fn person(id: &str, opens: Opens) -> Principal {
     }
 }
 
-async fn made() -> Made {
+pub(crate) async fn made() -> Made {
     let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
     let (projects, attachments) = (dir.join("projects"), dir.join("attachments"));
@@ -85,7 +85,7 @@ impl Made {
         pages::open(&self.studio, &self.ways, who, at, None, NOW).await
     }
 
-    async fn site(&self, who: &Principal, project: &str) -> kernel::Result<(String, i64)> {
+    pub(crate) async fn site(&self, who: &Principal, project: &str) -> kernel::Result<(String, i64)> {
         sites::open(&self.studio, &self.ways, who, project, NOW).await
     }
 

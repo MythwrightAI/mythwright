@@ -93,7 +93,7 @@ pub async fn design_of(studio: &Studio, project: &str, who: &Principal) -> Resul
 /// [`design_of`], with what its pages draw of the topics, as `who` may read them, drawn by `drawer`.
 pub async fn drawn_of(studio: &Studio, project: &str, who: &Principal, drawer: &Drawer) -> Result<Design> {
     let mut design = design_of(studio, project, who).await?;
-    design.topics = sitetopics::topics(studio, &design, who, drawer).await;
+    design.topics = sitetopics::topics(studio, &design, &[who], drawer).await;
     Ok(design)
 }
 
@@ -108,15 +108,16 @@ async fn published_of(
 ) -> Result<(Design, Vec<Value>)> {
     let public = Principal::public();
     let mut design = design_of(studio, project, who).await?;
-    design.topics = sitetopics::topics(studio, &design, &public, drawer).await;
-    let theirs = sitetopics::topics(studio, &design, who, drawer).await;
+    // Placed as both, and not placed as one and cut down to the other: a title left in the tree, or an address numbered
+    // after a page that is left out, would tell of it.
+    design.topics = sitetopics::topics(studio, &design, &[&public, who], drawer).await;
+    let theirs = sitetopics::topics(studio, &design, &[who], drawer).await;
     let mut left_out = Vec::new();
     for (id, topic) in &theirs.read {
         if !design.topics.read.contains_key(id) {
             left_out.push(kept("page", id, &topic.title));
         }
     }
-    design.topics.read.retain(|id, _| theirs.read.contains_key(id));
     Ok((design, left_out))
 }
 

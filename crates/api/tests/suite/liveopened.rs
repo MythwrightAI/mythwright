@@ -44,9 +44,15 @@ fn site_file(rig: &Rig, project: &str) -> String {
     std::fs::read_to_string(dir.join("design/site.json")).unwrap()
 }
 
-/// Grace's session, and the credential of the agent whose project is `a`.
+/// Grace's session, and the credential of the agent whose project is `a`, given what an agent usually holds: added by
+/// hand it holds nothing, and would be refused for that before anything asks whose the project is.
 async fn who_open_a_alone(rig: &Rig) -> [(&'static str, String); 2] {
-    [("Grace", grace(rig).await.token), ("a's agent", token_of(rig, "builder-a"))]
+    let grace = grace(rig).await.token;
+    let holds = json!({ "scopes": kernel::principal::AGENT_SCOPES });
+    let (status, said) =
+        rig.call(Method::PATCH, "/api/agents/builder-a", Some(&rig.token), Some(holds)).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    [("Grace", grace), ("a's agent", token_of(rig, "builder-a"))]
 }
 
 /// What `path` answers `token`, followed nowhere: its status, where it sends, and what it says.
