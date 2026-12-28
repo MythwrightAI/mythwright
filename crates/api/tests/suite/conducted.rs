@@ -356,7 +356,7 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
             .unwrap()
             .iter()
             .find(|one| one["key"].as_str().is_some_and(|key| key.starts_with("working-")));
-        assert_eq!(stage.unwrap()["blueprint"], "std/working@27", "{project}");
+        assert_eq!(stage.unwrap()["blueprint"], "std/working@26", "{project}");
     }
 
     // Started again, nothing more is taken up.

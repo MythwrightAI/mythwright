@@ -35,7 +35,7 @@ use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 pub const NAME: &str = "std/working";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
-pub const VERSION: &str = "27";
+pub const VERSION: &str = "26";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `role`, `agents` (how many the role has), `pass` (and \
@@ -102,7 +102,6 @@ pub fn behaviour() -> Stands {
         "text.put",
     ]);
     let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
-    meta.asked_as_carried = true;
     meta.does.push("board.after".into());
     meta.does.push("agent.released".into());
     for (name, topic) in [("short", "agent.slot.stopped"), ("removed", "agent.slot.removed")] {
@@ -120,19 +119,13 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
-/// Until 24 removal only prompted a look at what was waiting; until 27 the
-/// column was looked at only where the row had changed.
+/// Until 24 removal only prompted a look at what was waiting.
 pub fn was() -> Vec<Stands> {
-    ["18", "19", "20", "21", "22", "23", "24", "25", "26"]
+    ["18", "19", "20", "21", "22", "23", "24", "25"]
         .into_iter()
         .map(|version| {
             let mut was = behaviour();
             was.meta.version = version.into();
-            was.meta.asked_as_carried = false;
-            if version == "26" {
-                was.next = |view| decide(view, 26);
-                return was;
-            }
             was.meta.hears.retain(|h| !matches!(h.name.as_deref(), Some("short" | "removed")));
             was.meta.does.retain(|action| action != "agent.released");
             if version == "25" {
@@ -149,28 +142,24 @@ pub fn was() -> Vec<Stands> {
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
-    decide(view, 27)
+    decide(view, 26)
 }
 
 fn decide(view: &View, version: u8) -> Value {
     let stop_removed = version >= 24;
     let recheck = version >= 25;
     let recover = version >= 26;
-    let again = version >= 27;
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
-        "on_update" if again => stage::carried(&mut steps),
-        "updated" => updated(&mut steps, recover, again),
+        "updated" => updated(&mut steps, recover),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
             due_said(&mut steps, "/data/id", note, false)
         }
         "added" => due_said(&mut steps, "/data/id", json!(""), false),
-        // The row given is taken in first: `updated` looks with it.
-        "first" | "staffed" if again && stage::row_waits(&steps) => Some(()),
-        "first" => first(&mut steps, again),
+        "first" => first(&mut steps),
         "staffed" => staffed(&mut steps),
         "listening" => listening(&mut steps),
         "took" => took(&mut steps),
@@ -228,17 +217,15 @@ fn begins(steps: &mut Steps) -> Option<()> {
 
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column, what is pressed here or when the next card is taken
-/// changed, the column is looked at again (`first`). From version 27
-/// (`again`) that look is owed each time it is given its row with somebody
-/// there, noted as it is given it ([`stage::carried`]).
-fn updated(steps: &mut Steps, recover: bool, again: bool) -> Option<()> {
+/// changed, the column is looked at again (`first`).
+fn updated(steps: &mut Steps, recover: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taken(steps, again)? {
+    if taken(steps)? {
         catch_up(steps)?;
         if recover {
             released::look(steps)?;
@@ -247,11 +234,8 @@ fn updated(steps: &mut Steps, recover: bool, again: bool) -> Option<()> {
     Some(())
 }
 
-fn taken(steps: &mut Steps, again: bool) -> Option<bool> {
+fn taken(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
-        if again {
-            return Some(serde_json::Map::new());
-        }
         let again = changed.staffed()
             && (changed.came_to_have()
                 || changed.moved("column")
@@ -305,19 +289,12 @@ pub(crate) fn due_said(steps: &mut Steps, card: &str, note: Value, clear: bool) 
 }
 
 /// When the stage is first listening with somebody in its role, and each
-/// time it becomes so again: the cards in its column are looked at. Where
-/// it looks `again` with its row as it was, those in hand too, whose worker
-/// may have gone as the role emptied; as a stage begins `took` finds them.
-fn first(steps: &mut Steps, again: bool) -> Option<()> {
+/// time it becomes so again: the cards in its column are looked at.
+fn first(steps: &mut Steps) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
-    let owed = truthy(&kept(steps, "catch_up")) || steps.view.done("taken").is_some();
-    catch_up(steps)?;
-    if again && owed && !truthy(&kept(steps, "anew")) {
-        released::look(steps)?;
-    }
-    Some(())
+    catch_up(steps)
 }
 
 /// And when the fleet has been arranged again, where that is said later.

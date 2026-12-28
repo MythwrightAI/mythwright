@@ -242,7 +242,7 @@ async fn looked(rig: &Rig, after: u64) -> String {
     let finished = rig
         .event("run.finished", move |event| {
             event.seq > after
-                && event.data["blueprint"] == "std/working@27"
+                && event.data["blueprint"] == "std/working@26"
                 && event.data["flow"] == "on.begun"
         })
         .await;
