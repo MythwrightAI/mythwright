@@ -1577,7 +1577,7 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   `POST /api/inbox/conversations`, `mw to`): channel row, members, first
   message and each recipient's line with their events, or nothing. Agents are
   checked first as for any kept channel (`kept_out`), and one of a project the
-  writer does not open is not there for them (`Slot::shown_to`). A reply to a
+  writer does not open is not there for them (`agents::found`). A reply to a
   notice that names such an agent is a plain reply. The usual channel and
   message code is handed one write (`Channels::making`, `saying`).
 - Membership memory is filled before that write (and cleared if it fails), so
@@ -2218,7 +2218,9 @@ make the inbox be the primary notification center essentially"; decision 0032): 
   actor, or a handle, resolved in the telling write (`Channels::names_with`,
   `Inbox::held` over `holds_with`). A word naming nobody, or a bot, refuses
   the whole telling first; somebody without `inbox:read` is skipped and listed
-  in `passed` (agents the factory starts, for now).
+  in `passed` (agents the factory starts, for now). An agent of a project the
+  applier does not open is a name nobody has (`telling::Hides`, card 1888),
+  but in a line of the factory's own (`Telling::kind`), which hides nobody.
 - A re-run step tells nothing (`said_by` is run, step and `ActionCx::doing`);
   another telling of the same subject for the same `why` raises the line.
   A line names only the telling that raised it last, so each it named

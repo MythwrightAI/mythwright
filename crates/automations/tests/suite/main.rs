@@ -4,6 +4,7 @@
 //! cases in the studio suite (`automated.rs`); making one, acting and what
 //! it does through the daemon are played in the API suite (`automations.rs`).
 
+mod hiddenagents;
 mod hiddenrows;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;

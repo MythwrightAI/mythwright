@@ -47,15 +47,14 @@ async fn workspace(app: &App, id: &str) -> Result<String, Error> {
 }
 
 /// Whom `word` names: `user:<id>`, `agent:<name>` and `group:<id>` as they are, and a person's handle or email, or an
-/// agent's name, as a card's assignee is found.
-async fn who_is(app: &App, word: &str) -> Result<String, Error> {
+/// agent's name, as a card's assignee is found. Every agent there is can be named by whoever holds `admin`, which each
+/// route that asks this takes: they say who opens what, of projects they do not open themselves too.
+async fn who_is(app: &App, word: &str, who: &Principal) -> Result<String, Error> {
     let word = word.trim();
     if ["user:", "agent:", "group:"].iter().any(|kind| word.starts_with(kind)) {
         return Ok(word.to_string());
     }
-    let agents: Vec<String> = app.agents.slots().await?.into_iter().map(|slot| slot.name).collect();
-    let accounts = app.studio.identity.accounts().await?;
-    studio::handle::assignee(word, &agents, &accounts).map_err(Error::invalid)
+    app.agents.somebody_of_all(word, who).await
 }
 
 /// An agent named as a member is one there is.
@@ -87,7 +86,7 @@ async fn name(
     Path((id, member)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
-    let member = who_is(&app, &member).await?;
+    let member = who_is(&app, &member, &who).await?;
     let project = project(&app, &id).await?;
     there(&app, &member).await?;
     let named = |kept: &mut studio::membered::Kept| {
@@ -104,7 +103,7 @@ async fn unname(
     Path((id, member)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
-    let member = who_is(&app, &member).await?;
+    let member = who_is(&app, &member, &who).await?;
     let unnamed = |kept: &mut studio::membered::Kept| {
         if let Some(named) = kept.projects.get_mut(&id) {
             named.remove(member.trim());
@@ -144,7 +143,7 @@ async fn put_in(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
-    let member = who_is(&app, &member).await?;
+    let member = who_is(&app, &member, &who).await?;
     let reach = Reach::parse(body.get("reach").and_then(Value::as_str).unwrap_or("whole"))?;
     let workspace = workspace(&app, &id).await?;
     there(&app, &member).await?;
@@ -162,7 +161,7 @@ async fn take_out(
     Path((id, member)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     manages(&who)?;
-    let member = who_is(&app, &member).await?;
+    let member = who_is(&app, &member, &who).await?;
     let workspace = workspace(&app, &id).await.unwrap_or(id);
     let taken = |kept: &mut studio::membered::Kept| {
         if let Some(members) = kept.workspaces.get_mut(&workspace) {

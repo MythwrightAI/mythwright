@@ -59,8 +59,7 @@ async fn to(app: &App, who: &Principal, body: &Value) -> Result<(Vec<studio::Mem
                     .filter(|account| !handle.is_empty() && studio::handle::handle(&account.name) == handle)
                     .map(|account| account.principal().actor())
                     .collect();
-                let mut slots = app.agents.slots().await?.into_iter();
-                let agent = slots.find(|slot| slot.name == handle && slot.shown_to(who));
+                let agent = app.agents.find_for(&handle, who).await?;
                 called.extend(agent.map(|slot| format!("agent:{}", slot.name)));
                 match called.as_slice() {
                     [one] => one.clone(),

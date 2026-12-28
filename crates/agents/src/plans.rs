@@ -292,15 +292,10 @@ impl Agents {
     /// first, and one of a project `who` does not open is answered as a name that is nobody's, by the same line, so
     /// that nobody learns by asking that it is there.
     pub async fn working(&self, name: &str, who: &Principal) -> Result<Value> {
-        let itself = who.actor() == format!("agent:{name}");
-        if !itself {
+        if who.actor() != format!("agent:{name}") {
             who.require("agents:read")?;
         }
-        let slot = self
-            .find(name)
-            .await?
-            .filter(|slot| itself || slot.shown_to(who))
-            .ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
+        let slot = self.slot_for(name, who).await?;
         let after = self.working_after().await?;
         let mut plans = Vec::new();
         for t in self.planning(&slot).await {

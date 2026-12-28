@@ -151,7 +151,7 @@ pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
     (
         "/api/connect",
         Door(
-            "D1: the project named in the query or the body, or the one a connect is in, is one whoever asks opens, or it is not there, asked before anything of its files is said (`sources::Connects`; held by `outsideconnects::a_file_being_connected_in_a_project_somebody_does_not_open_is_not_there_for_them_at_any_door`)",
+            "D1: the project named in the query or the body, or the one a connect is in, is one whoever asks opens, or it is not there, asked before anything of its files is said (`sources::Connects`; held by `outsideconnects::a_file_being_connected_in_a_project_somebody_does_not_open_is_not_there_for_them_at_any_door`); D8: the agent it names is one shown to whoever asks, or it is not there (`Agents::may_name`; held by `outsideconnects::an_agent_somebody_is_not_shown_is_a_name_nobody_has_at_every_door_that_takes_one`)",
         ),
     ),
     ("/api/automations", Door("D2: a table's automations, by its project")),

@@ -354,14 +354,15 @@ impl Agents {
     /// Whether each of the agents called `names` could be in a channel
     /// that is about to be made, kept to its members or not and holding
     /// its agents to itself or not: asked before the channel is made, so
-    /// that none is made with somebody missing from it.
+    /// that none is made with somebody missing from it. One `by` is not
+    /// shown is one nobody has (`crate::found`), here and as it is brought in.
     pub async fn could_be_in(&self, names: &[String], kept: bool, alone: bool, by: &Principal) -> Result<()> {
         if names.is_empty() {
             return Ok(());
         }
         by.require("agents:write")?;
         for name in names {
-            let slot = self.slot(name).await?;
+            let slot = self.slot_for(name, by).await?;
             if let Some((why, rule, way)) = self.kept_out(&slot).filter(|_| kept) {
                 return Err(Error::conflict(format!("{why}, and {rule}. {way}")));
             }
@@ -404,8 +405,7 @@ impl Agents {
         let mut brought = Vec::with_capacity(agents.len());
         for name in agents {
             // One of a project they do not open is one nobody has, before anything else is said of it.
-            let shown = self.find(name).await?.filter(|slot| slot.shown_to(by));
-            let slot = shown.ok_or_else(|| Error::not_found(format!("there is no agent called `{name}`")))?;
+            let slot = self.slot_for(name, by).await?;
             if !slot.external() {
                 by.require("agents:write")?;
             }
@@ -446,7 +446,7 @@ impl Agents {
         let channels = &self.inner.studio.channels;
         let reader = channels.may_write(channel, by).await?;
         let _held = self.inner.choosing.lock().await;
-        let slot = self.slot(name).await?;
+        let slot = self.slot_for(name, by).await?;
         self.may_be_in(&reader, &slot)?;
         let id = reader.channel().unwrap_or(channel).to_string();
         channels.bring(&reader, &id, &slot.name).await

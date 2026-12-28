@@ -567,10 +567,24 @@ gives nothing in a project not opened.
   before it looks for the file, and for a connect of it as for an instance
   nobody has (`Engine::process_for`). Whoever asked for a connect decides it
   only while they open its project. `Agents::converse_on` writes to an agent
-  only where it is shown to whoever writes (`Slot::shown_to`). A handle is
-  looked for among those alone, so a name a hidden agent shares with a person
-  is the person's. Tests: `outside.rs` in `sources`, `external.rs` in `agents`,
-  and the API suite's `outsideconnects.rs`.
+  only where it is shown to whoever writes. Tests: `outside.rs` in `sources`,
+  `external.rs` in `agents`, and the API suite's `outsideconnects.rs`.
+- **An agent named by somebody** is looked for by one finder,
+  `agents::found`, handed whoever asks: `slot_for` and `find_for` one by its
+  name, `slots_for` all they are shown, `somebody` a word as a card's
+  assignee is found, `may_name` the agent of work about to begin. One they
+  are not shown (`Slot::shown_to`) answers as a name nobody has, and no
+  refusal lists it. A name it shares with a person is the person's.
+- `talk` knows no slot, so it is handed the same rule (`telling::Hides`):
+  `Channels::whom` and `tell` leave such an agent out before a word is
+  matched, for automations, buttons and a behaviour's own telling.
+  `Channels::hides_agent` answers for one asked by name.
+- **Nothing is hidden at a door that takes `admin`**, which uses
+  `somebody_of_all` (the members of a project, a workspace and a group) or
+  `whom_of_all` (whom the factory's notices go to). A new door uses
+  `Agents::slot` or `slots` only for what the factory does by itself. Tests:
+  `found.rs` in `agents`, `telling.rs` in `talk`, `hiddenagents.rs` in
+  `automations`, and `outsideconnects.rs`.
 - **Rows** (D2, D5). A table of a project not opened is answered as one
   that is not there (`Collection::open_to`). The pages are rows of the
   factory's own table at `@`, each held to its place: a window of them is

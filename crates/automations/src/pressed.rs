@@ -168,9 +168,7 @@ impl Automations {
         by: &Principal,
     ) -> Result<Value> {
         let agent = agent.trim();
-        if self.studio.identity.holder(&format!("agent:{agent}")).await?.is_none() {
-            return Err(Error::not_found(format!("there is no agent called `{agent}`")));
-        }
+        self.asks(agent, by).await?;
         let body = format!(
             "@{agent} {words}\n\nThis is about the row `{}` ({}) of the table `{}`: `{} record show {}` reads it.",
             row.id,

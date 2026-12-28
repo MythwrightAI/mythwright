@@ -22,12 +22,12 @@ use crate::plan;
 /// What only a row Grace does not open says.
 const WORD: &str = "Zanzibar";
 
-struct Rig {
-    studio: Studio,
-    journal: Journal,
-    ada: Principal,
-    grace: Principal,
-    dir: PathBuf,
+pub(crate) struct Rig {
+    pub(crate) studio: Studio,
+    pub(crate) journal: Journal,
+    pub(crate) ada: Principal,
+    pub(crate) grace: Principal,
+    pub(crate) dir: PathBuf,
 }
 
 impl Drop for Rig {
@@ -38,7 +38,7 @@ impl Drop for Rig {
 }
 
 impl Rig {
-    async fn new() -> Rig {
+    pub(crate) async fn new() -> Rig {
         let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
         let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
             .join(format!("automations-{}", &kernel::id::secret()[..12]));
@@ -80,7 +80,7 @@ impl Rig {
         done
     }
 
-    async fn table(&self, project: &str, name: &str, fields: Value) -> Collection {
+    pub(crate) async fn table(&self, project: &str, name: &str, fields: Value) -> Collection {
         let spec = Spec::read(&fields, &Value::Null, None).unwrap();
         self.studio.collections.ensure(project, name, spec, None, &self.ada).await.unwrap()
     }
@@ -90,7 +90,7 @@ impl Rig {
         self.table(FACTORY, TOPICS, json!({ "title": text, "project": text, "workspace": text })).await
     }
 
-    async fn row(&self, table: &Collection, said: Value) -> String {
+    pub(crate) async fn row(&self, table: &Collection, said: Value) -> String {
         self.studio.collections.add(table, cells(said), 1.0, &self.ada).await.unwrap().id
     }
 
@@ -108,7 +108,7 @@ impl Rig {
     }
 }
 
-fn cells(said: Value) -> Map<String, Value> {
+pub(crate) fn cells(said: Value) -> Map<String, Value> {
     said.as_object().unwrap().clone()
 }
 
@@ -190,7 +190,7 @@ async fn the_newest_rows_somebody_opens_are_found_without_reading_every_page_the
 }
 
 /// What `who` was told, each line's words, by their letters.
-async fn told(rig: &Rig, who: &Principal) -> Vec<String> {
+pub(crate) async fn told(rig: &Rig, who: &Principal) -> Vec<String> {
     let lines = rig.studio.channels.inbox.list(who, true).await.unwrap();
     let mut said: Vec<String> = lines.into_iter().map(|line| line.says.unwrap_or_default()).collect();
     said.sort_unstable();

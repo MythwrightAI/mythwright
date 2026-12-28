@@ -221,12 +221,18 @@ impl Automations {
             }
             Step::Ask { agent, .. } => {
                 maker.require("agents:write")?;
-                match self.studio.identity.holder(&format!("agent:{}", agent.trim())).await? {
-                    Some(_) => Ok(()),
-                    None => Err(Error::not_found(format!("there is no agent called `{}`", agent.trim()))),
-                }
+                self.asks(agent.trim(), maker).await
             }
         }
+    }
+
+    /// Refuses `agent` as a name nobody has, where there is none of that name or `by` is not shown it.
+    pub(crate) async fn asks(&self, agent: &str, by: &Principal) -> Result<()> {
+        let there = self.studio.identity.holder(&format!("agent:{agent}")).await?.is_some();
+        if !there || self.studio.channels.hides_agent(agent, by).await? {
+            return Err(Error::not_found(format!("there is no agent called `{agent}`")));
+        }
+        Ok(())
     }
 
     /// The automation `fields` say, as `by` is saving it, checked: the

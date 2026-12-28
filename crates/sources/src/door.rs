@@ -190,14 +190,7 @@ impl Connects {
         if sync {
             typed::when::of_file(when).map_err(Error::invalid)?;
         }
-        if by.kind != PrincipalKind::User {
-            return Err(Error::denied(
-                "a file is connected for a person, who approves what it makes: ask as one",
-            ));
-        }
-        for scope in ["blueprints:run", "records:write", "projects:write"] {
-            by.require(scope)?;
-        }
+        Connects::may_ask(by)?;
         // Before the file is looked for: which files a project has is its own to say.
         if !by.opens(project) {
             return Err(Error::not_found(format!("there is no project `{project}`")));
@@ -231,6 +224,17 @@ impl Connects {
         }
         let applied = self.engine.apply(asked).await?;
         Ok(json!({ "instance": applied.instance, "run": applied.run, "path": path, "rows": read.read.rows }))
+    }
+
+    /// Whether `by` may ask for a file to be connected at all, whatever file it is: asked first, by a door that has
+    /// something else to refuse as well (the agent named, which nothing here can see).
+    pub fn may_ask(by: &Principal) -> Result<()> {
+        if by.kind != PrincipalKind::User {
+            return Err(Error::denied(
+                "a file is connected for a person, who approves what it makes: ask as one",
+            ));
+        }
+        ["blueprints:run", "records:write", "projects:write"].iter().try_for_each(|scope| by.require(scope))
     }
 
     /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent", "sync", "when" }`
@@ -294,9 +298,13 @@ impl Connects {
     }
 
     /// Each file of `project` being connected, and each that ended in the
-    /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets.
+    /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets. Of a project they do not open
+    /// there is none, as of one nobody has, and none is looked for.
     pub async fn list(&self, project: &str, by: &Principal) -> Result<Vec<Value>> {
         by.require("projects:read")?;
+        if !by.opens(project) {
+            return Ok(Vec::new());
+        }
         let now = self.engine.journal().now_ms();
         let mut listed = Vec::new();
         let mut going = self.going(project).await?;

@@ -49,7 +49,9 @@ whoever wrote the row that set it off. It does only what everybody who
 wrote it (its table, when, if and then) may do themselves, asked as it is
 saved and again each time it acts. Nobody is told of a row they may not
 read: of a page, only those who open its place are told, and the others are
-passed over. A table kept private, or kept outside the factory's database
+passed over. An agent of a project its writer does not open is nobody to it,
+as a name nobody has is: such an automation or button is refused, and does
+nothing if it was saved before. A table kept private, or kept outside the factory's database
 (files, a library's documents, a store service), has no automations.
 
 Each acting is done once, wherever the daemon is stopped: nobody is told
