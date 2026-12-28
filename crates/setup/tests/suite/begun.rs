@@ -7,37 +7,49 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use behaviour::{ActionSpec, ValueType as T};
+use behaviour::{ActionSpec, Among, ValueType as T};
 use journal::{Db, Journal, Logs};
 use kernel::{Fields, ManualClock, Opens, Principal};
 use runner::{Engine, ProcessFilter, Registry};
 use serde_json::{Value, json};
 use studio::{CredentialKind, Studio};
 
+use crate::plan::Planned;
+
 /// What each part of a brief was asked with: which action, for which project, as whom.
 type Asked = Arc<Mutex<Vec<(&'static str, String, Principal)>>>;
 
-struct Rig {
-    engine: Engine,
-    studio: Studio,
-    asked: Asked,
-    owner: Principal,
+pub struct Rig {
+    pub engine: Engine,
+    pub studio: Studio,
+    pub asked: Asked,
+    /// Blueprints of a test's own, found before those that ship.
+    pub planned: Arc<Planned>,
+    pub owner: Principal,
     /// Grace, who opens `yard` alone, as she was when she asked.
     grace: Principal,
     /// Her key, of `projects:begin` and what applies the library this suite has no text of.
     key: Principal,
 }
 
-/// A part of a brief done here: the channel as it is, and either written down.
+/// A part of a first step done here: the channel as it is, a board of two cards, one waiting on the other, and each
+/// but the reading of that board written down.
 fn part(registry: &mut Registry, name: &'static str, studio: &Studio, asked: &Asked) {
-    let spec = ["name", "project", "title", "body"]
+    let spec = ["name", "project", "title", "body", "id", "to"]
         .into_iter()
-        .fold(ActionSpec::new(name, "A part of a brief."), |spec, arg| spec.arg(arg, T::String, "as handed"));
+        .fold(ActionSpec::new(name, "A part of a first step."), |spec, arg| {
+            spec.arg(arg, T::String, "as handed")
+        });
     let (studio, asked) = (studio.clone(), asked.clone());
     registry.add_fn(spec, move |cx, args| {
         let (studio, asked) = (studio.clone(), asked.clone());
         Box::pin(async move {
-            let project = args["project"].as_str().unwrap_or_default().to_string();
+            if name == "board.list" {
+                let items = json!([{ "id": "shop-1", "status": "todo" },
+                    { "id": "shop-2", "status": "todo", "after": ["shop-1"] }]);
+                return Ok(json!({ "first": "todo", "last": "done", "items": items }));
+            }
+            let project = args.get("project").and_then(Value::as_str).unwrap_or_default().to_string();
             asked.lock().unwrap().push((name, project.clone(), cx.principal().clone()));
             if name != "channel.ensure" {
                 return Ok(json!({ "id": "page" }));
@@ -49,7 +61,7 @@ fn part(registry: &mut Registry, name: &'static str, studio: &Studio, asked: &As
     });
 }
 
-async fn rig() -> Rig {
+pub async fn rig() -> Rig {
     let journal = Journal::memory(Arc::new(ManualClock::new())).await.unwrap();
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(kernel::id::secret());
     let studio =
@@ -63,11 +75,12 @@ async fn rig() -> Rig {
     });
     let (mut registry, asked) = (Registry::new(), Asked::default());
     setup::register(&mut registry, studio.clone());
-    for name in ["channel.ensure", "page.make"] {
+    for name in ["channel.ensure", "page.make", "board.list", "board.move"] {
         part(&mut registry, name, &studio, &asked);
     }
     let engine = Engine::new(journal, Logs::new(dir), registry).await.unwrap();
-    engine.set_behaviours(Arc::new(behaviours::shipped()));
+    let planned = Arc::new(Planned::default());
+    engine.set_behaviours(Arc::new(Among(vec![planned.clone(), Arc::new(behaviours::shipped())])));
 
     let people = &studio.identity;
     let owner = people.register("owner@example.org", "Owner", "correct horse", None, true).await.unwrap();
@@ -85,12 +98,12 @@ async fn rig() -> Rig {
     assert_eq!(key.opens, opens);
     let grace = Principal { opens, scopes: vec!["*".into()], held_back: Vec::new(), ..grace.principal() };
     let owner = Principal { scopes: vec!["*".into()], held_back: Vec::new(), ..owner };
-    Rig { engine, studio, asked, owner, grace, key }
+    Rig { engine, studio, asked, planned, owner, grace, key }
 }
 
 impl Rig {
     /// `Shop`, asked for by `action` as `who`: what it came to, or why not.
-    async fn ask(&self, action: &str, who: &Principal, body: Value) -> Result<Value, String> {
+    pub async fn ask(&self, action: &str, who: &Principal, body: Value) -> Result<Value, String> {
         let args: Fields = body.as_object().unwrap().clone().into_iter().collect();
         self.engine.act(action, None, who.clone(), args).await.map_err(|why| why.message)
     }
@@ -122,7 +135,7 @@ impl Rig {
         self.studio.projects.create_given(name, None, &held, true, None, given).await.unwrap();
     }
 
-    async fn end(self) {
+    pub async fn end(self) {
         self.engine.halt();
         self.engine.halted().await;
     }

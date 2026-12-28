@@ -53,12 +53,23 @@ pub fn register(registry: &mut Registry, studio: Studio) {
 pub(crate) const ANEW: &str = "a new project, or none: refused where the name is taken, saying which project has it \
                                only to whoever opens that one";
 
+/// Refuses `action` to a step that runs on rights lent for what ships alone. What it begins is applied as whoever the
+/// step runs as, whose lent rights are not told from their own, so it would keep them and lose the limit. Asked before
+/// anything is read or written. Somebody at a door runs under no limit.
+pub(crate) async fn not_lent(cx: &runner::ActionCx, action: &str) -> Result<(), ActionError> {
+    if !cx.labels().contains_key(runner::Engine::SHIPPED_ONLY) {
+        return Ok(());
+    }
+    Err(cx.engine().refuses_action(action, cx.process(), cx.project()).await.into())
+}
+
 pub(crate) async fn begin(
     cx: &runner::ActionCx,
     studio: &Studio,
     args: &Fields,
     caller: Option<&kernel::Principal>,
 ) -> ActionResult {
+    not_lent(cx, "project.begin").await?;
     let who = cx.principal();
     let name = args.get("name").and_then(Value::as_str).unwrap_or_default().trim().to_string();
     let asked =

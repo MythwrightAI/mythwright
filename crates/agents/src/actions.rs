@@ -707,7 +707,10 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             }
             // What it would activate, refused before anything of it is set up.
             if let Some(said) = args.get("activates") {
-                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said)).await?;
+                let slot = kernel::text::slug(&spec.name);
+                let limited = cx.labels().contains_key(runner::Engine::SHIPPED_ONLY);
+                let limited = limited.then(|| (cx.process(), slot.as_str()));
+                crate::reacting::may_activate(cx.engine(), cx.project(), Some(said), limited).await?;
             }
             agents.may_bring_now(&cx).await?;
             let slot = agents.brought(spec, cx.principal(), false, entering, Some(cx.process())).await?;
@@ -718,7 +721,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             // What it does beyond the hard rules, as its slot says (decision 0026).
             if args.contains_key("activates") {
                 let said = (slot.name.as_str(), args.get("activates"));
-                agents.activate(cx.engine(), cx.process(), cx.principal(), cx.project(), said).await?;
+                let under = (cx.process(), cx.labels());
+                agents.activate(cx.engine(), under, cx.principal(), cx.project(), said).await?;
             }
             let mut out = json!({ "name": slot.name, "adapter": slot.adapter, "project": slot.project });
             if !slot.role.is_empty() {

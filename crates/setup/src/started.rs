@@ -186,6 +186,10 @@ pub fn may_step(who: &Principal, name: &str) -> kernel::Result<()> {
 
 /// Does the step `name` as whoever asked, and says it was done.
 async fn stepped(cx: &ActionCx, studio: &Studio, name: &str, args: &Fields) -> ActionResult {
+    // Starting to build moves cards and begins nothing by itself, and a milestone that ships does it.
+    if name != "build.start" {
+        crate::begun::not_lent(cx, name).await?;
+    }
     let who = cx.principal().clone();
     may_step(&who, name)?;
     let project = said(args, "project");

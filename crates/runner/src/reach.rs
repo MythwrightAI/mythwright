@@ -37,6 +37,14 @@ pub(crate) fn retired(name: &str) -> String {
     )
 }
 
+/// How the limit is lifted from the process `root` and what it applies.
+fn taken_over(root: &str) -> String {
+    format!(
+        "Someone with `blueprints:run` can run `{} apply --process {root} --force`. The process and the children it reapplies will run with their rights.",
+        brand::CLI
+    )
+}
+
 pub(crate) type Notice = Arc<dyn Fn(String, String) -> kernel::BoxFut<'static, ()> + Send + Sync>;
 impl Engine {
     /// An inherited restriction for processes that borrow authority only for shipped code.
@@ -47,6 +55,33 @@ impl Engine {
         let _ = self.inner.set.restricted.set(notice);
     }
 
+    /// Why `name`, which somebody loaded, may not be started under
+    /// `process`, which is limited to what ships: for an action that asks
+    /// before it changes anything, in the words the apply itself is refused
+    /// in, and told to the same people.
+    pub async fn refuses_loaded(&self, name: &str, process: &str, project: Option<&str>) -> Error {
+        self.shipped_refusal(name, Some(process), project, false).await
+    }
+
+    /// Why a step of `process`, which is limited to what ships, may not do
+    /// `action`: one that begins something of its own with what the process
+    /// was lent, which the limit would not go down to. Told to the same
+    /// people. Which actions those are is for each to say, before it reads
+    /// or changes anything.
+    pub async fn refuses_action(&self, action: &str, process: &str, project: Option<&str>) -> Error {
+        let next = match self.limited_from(Some(process), false).await {
+            (Some(root), _) => taken_over(&root),
+            (None, started) => format!(
+                "Start `{}` anew as someone with `blueprints:run` and the rights its steps need.",
+                started.as_deref().unwrap_or(process)
+            ),
+        };
+        let message = format!(
+            "`{action}` was refused for process `{process}` because it runs on borrowed rights, which do not cover it. {next}"
+        );
+        self.restricted(project, message).await
+    }
+
     pub(crate) async fn shipped_refusal(
         &self,
         name: &str,
@@ -54,10 +89,27 @@ impl Engine {
         project: Option<&str>,
         ending: bool,
     ) -> Error {
+        let for_whom = process.map(|id| format!(" for process `{id}`")).unwrap_or_default();
+        let next = match self.limited_from(process, ending).await {
+            (Some(root), _) => taken_over(&root),
+            (None, started) => format!(
+                "Start `{}` anew as someone who may run `{name}` and has the rights its steps need.",
+                started.as_deref().unwrap_or(name)
+            ),
+        };
+        let message = format!(
+            "Blueprint `{name}` could not run{for_whom} because borrowed rights allow only shipped blueprints. {next}"
+        );
+        self.restricted(project, message).await
+    }
+
+    /// Where the limit `process` is under comes from: the highest limited
+    /// process that can be applied again, where there is one, and what the
+    /// highest of them all runs. One that is `ending` is not itself applied again.
+    async fn limited_from(&self, process: Option<&str>, ending: bool) -> (Option<String>, Option<String>) {
         let mut next = process.map(str::to_owned);
         let mut seen = std::collections::HashSet::new();
-        let mut root = None;
-        let mut started = name.to_owned();
+        let (mut root, mut started) = (None, None);
         while let Some(id) = next {
             if !seen.insert(id.clone()) {
                 break;
@@ -66,7 +118,7 @@ impl Engine {
             if !info.labels.contains_key(Self::SHIPPED_ONLY) {
                 break;
             }
-            started = info.behaviour;
+            started = Some(info.behaviour);
             // An unsuccessful first run cannot be applied again. A standing
             // parent, however, can take over even when the child failed.
             if info.status == runs::InstanceStatus::Active && !(ending && Some(id.as_str()) == process) {
@@ -74,19 +126,11 @@ impl Engine {
             }
             next = info.parent;
         }
-        let for_whom = process.map(|id| format!(" for process `{id}`")).unwrap_or_default();
-        let next = match root {
-            Some(id) => format!(
-                "Someone with `blueprints:run` can run `{} apply --process {id} --force`. The process and the children it reapplies will run with their rights.",
-                brand::CLI
-            ),
-            None => format!(
-                "Start `{started}` anew as someone who may run `{name}` and has the rights its steps need."
-            ),
-        };
-        let message = format!(
-            "Blueprint `{name}` could not run{for_whom} because borrowed rights allow only shipped blueprints. {next}"
-        );
+        (root, started)
+    }
+
+    /// The refusal `message`, told to the people responsible for `project`.
+    async fn restricted(&self, project: Option<&str>, message: String) -> Error {
         if let (Some(project), Some(notice)) = (project, self.inner.set.restricted.get()) {
             notice(project.to_owned(), message.clone()).await;
         }

@@ -6,6 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 mod begun;
+mod limited;
+#[path = "../../../runs/tests/suite/plan.rs"]
+pub mod plan;
 
 #[tokio::test]
 async fn an_old_fleets_running_and_fallback_definitions_lose_borrowed_write_access() {
