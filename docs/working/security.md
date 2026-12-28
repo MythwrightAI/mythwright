@@ -1769,6 +1769,23 @@ An id does not say whose something in the Trash is where two projects have had i
   - To the owner at rest the run says so in `once_elevated`, and its logs are
     refused in the elevate kind.
   - Nothing is deleted: once its part reads again, so does the run, whole.
+- **A packed run in a list** (card 1869). Packing takes the data out of the
+  event a run's row keeps, and that data says whose the event was.
+  `Journal::whose` cannot answer from the row: it goes by the process that
+  said the event, or by nothing.
+  - So a packed run is judged by the event as its archive keeps it, which
+    `Engine::places` has in hand and carries (`Places::event`). `api::handed`
+    asks `Places::whole_for`, and never `told_of` of such a row.
+  - The answer of a list still says no more of that event than that there
+    was one.
+  - A list reads its rows first and its steps after. `Store::acted_in` reads
+    each run's steps together with whether the run is there and not packed.
+    One packed since is read from the archive. One deleted since says so
+    (`Places::why`), and is kept as one whose steps cannot be read.
+  - `packedtold.rs` plays the first of these over the routes, and the
+    runner's `partgone.rs` the rest.
+  - The rounds of a pipeline (`/api/fills`) are still judged by their rows
+    (`Inner::told_of`), so a packed round is not yet held to this.
 - **Bringing an agent into a channel from a blueprint** (`channel.bring`,
   card 1076 P3) takes `agents:write` of whoever applied it, as the route
   that brings one in does (`Agents::bring_in`, `POST

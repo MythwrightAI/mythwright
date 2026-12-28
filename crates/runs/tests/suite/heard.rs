@@ -202,7 +202,7 @@ async fn what_a_list_of_runs_says_was_heard_is_what_each_run_read_whole_says() {
     let listed = store.acted_in(ids.clone()).await.unwrap();
     for (id, (what, _, _, expected)) in ids.iter().zip(cases()) {
         let whole = places(&store.run(id).await.unwrap().unwrap());
-        let of_the_list = places_of(listed.iter().filter(|step| step.run == *id));
+        let of_the_list = places_of(&listed[id]);
         assert_eq!(of_the_list, whole, "{what}");
         assert_eq!((whole.unread, &whole.why), (expected.is_none(), &None), "{what}");
         assert!(expected.is_none_or(|expected| words(&whole) == expected), "{what}: {whole:?}");
@@ -228,7 +228,7 @@ async fn a_list_of_runs_reads_no_more_of_what_any_other_step_gave_than_the_names
     }
     let read = store.acted_in(rows.iter().map(|(id, ..)| id.to_string()).collect()).await.unwrap();
     assert_eq!(read.len(), rows.len());
-    for step in read {
+    for step in read.into_values().flatten() {
         assert!(!step.output.to_string().contains("quince"), "{}: {}", step.run, step.output);
     }
 }

@@ -339,6 +339,7 @@ pub fn behaviours() -> Shipped {
     crate::plays::behaviours(&mut shipped);
     crate::spared::behaviours(&mut shipped);
     crate::holders::behaviours(&mut shipped);
+    crate::partgone::behaviours(&mut shipped);
     shipped
 }
 
