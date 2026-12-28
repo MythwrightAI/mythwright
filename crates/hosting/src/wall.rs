@@ -290,6 +290,16 @@ impl Shown {
         self.given.push(Given { at: real(at), from: Some(real(own)), access: Access::Change });
     }
 
+    /// Share one entry under a home replaced by `put`. Follow links on
+    /// the device for the source only. The replacement home need not
+    /// have those links and may have an old file at the original name.
+    pub fn share_in(&mut self, home: &Path, relative: &Path) {
+        let at = real(home).join(relative);
+        if let Ok(from) = kernel::whole::whole(&at) {
+            self.given.push(Given { at, from: Some(from), access: Access::Change });
+        }
+    }
+
     fn give(&mut self, path: &Path, access: Access) {
         if path.exists() {
             self.given.push(Given { at: real(path), from: None, access });

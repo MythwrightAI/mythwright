@@ -578,6 +578,11 @@ A fleet already under one environment cannot name another.
   whoever runs the daemon, in place, never copied. Only an agent whose sign-in
   cannot be told apart (`kept::Theirs`, also used by `unparted`) is shown what
   its program keeps whole. Never name a program's file in a crate for this.
+- `Shown::share_in` resolves a linked sign-in again for each attempt and
+  mounts it under the name the package declared. Resolving both ends would
+  leave a stale file visible in the agent's home (`homes.rs`).
+  `Agents::renewal_error` names the sign-in drawn on the last attempt or
+  tells the daemon's user which program to run to sign in again.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for

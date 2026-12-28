@@ -974,7 +974,8 @@ else ([architecture.md](architecture.md), *Identity*).
 
 In each of these homes, an agent signed in as the daemon's user is shown
 only its sign-in, writable, where it is. The folder it is in is created in
-that home.
+that home. For a symbolic link, each turn shows the current target at the
+name the package gives, even if that home has an older file there.
 
 The rest of what the program keeps (settings, history,
 conversations) belongs to that home. So a sign-in renewed in one home is

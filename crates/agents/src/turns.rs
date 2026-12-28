@@ -800,10 +800,9 @@ impl Agents {
                 }
                 if retried {
                     return match met.0 {
-                        extensions::retried::Cause::Renewal => Err(format!(
-                            "{}. A person must sign in again before this agent can continue.",
-                            failure.message
-                        )),
+                        extensions::retried::Cause::Renewal => {
+                            Err(self.renewal_error(&slot, held.as_deref(), &failure.message))
+                        }
                         extensions::retried::Cause::File(_) => Err(failure.message),
                     };
                 }
