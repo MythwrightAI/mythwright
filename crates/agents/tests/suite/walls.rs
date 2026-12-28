@@ -826,7 +826,7 @@ async fn what_a_table_keeps_private_is_hidden_behind_the_wall_of_an_agent_that_d
     assert!(!hidden(&said, &project.join(".git")), "{said:#?}");
     assert!(shows(&said, "--ro-bind", &project.join(".git")), "{said:#?}");
     // Once it does, its history would show what the wall hides: it is not there either.
-    crate::repositories::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
+    crate::gitted::git(&project, &["add", "-f", "notes/days/2026-11-14.md"]);
     walled.does("builder", "echo done", None).await;
     let said = words(&told);
     assert!(hidden(&said, &project.join(".git")), "{said:#?}");

@@ -10,18 +10,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
 
+use crate::gitted::git;
 use crate::plan::{plan, tolerated};
 use crate::{Rig, ada};
 
 const WAYS: [&str; 3] = ["merge", "squash", "rebase"];
-
-/// What git says of `asked` in `dir`, which it must do.
-fn git(dir: &Path, asked: &[&str]) -> String {
-    let said = std::process::Command::new("git").arg("-C").arg(dir).args(asked).output().unwrap();
-    let words = String::from_utf8_lossy(&said.stderr).into_owned();
-    assert!(said.status.success(), "git {asked:?}: {words}");
-    String::from_utf8_lossy(&said.stdout).trim().to_string()
-}
 
 fn write(at: &Path, file: &str, text: &str) {
     std::fs::write(at.join(file), text).unwrap();

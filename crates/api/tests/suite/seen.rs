@@ -33,10 +33,12 @@ async fn head(rig: &Rig, id: &str) -> String {
     diff["worked"]["head"].as_str().unwrap_or_else(|| panic!("{diff}")).to_string()
 }
 
-/// A commit made on the card's branch, where it was worked: its id.
+/// A commit made on the card's branch, where it was worked: its id. What it
+/// writes names the card, so that a branch cut after another's was merged
+/// has something to commit too.
 fn more(dir: &Path, id: &str) -> String {
     let place = dir.join(".lanes").join(id);
-    std::fs::write(place.join("later.md"), "not looked at\n").unwrap();
+    std::fs::write(place.join("later.md"), format!("not looked at, for {id}\n")).unwrap();
     git(&place, &["add", "-A"]);
     git(&place, &["commit", "--quiet", "-m", "What came later"]);
     git(&place, &["rev-parse", "HEAD"])
