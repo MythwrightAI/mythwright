@@ -42,7 +42,7 @@ fn mira() -> Principal {
 }
 
 /// A channel kept to its members with `builder` in it: its id.
-async fn kept(walled: &Walled, title: &str) -> String {
+pub(crate) async fn kept(walled: &Walled, title: &str) -> String {
     let made = walled.rig.studio.channels.create_kept(title, None, "", &mira()).await.unwrap();
     let into = SlotSpec { name: "builder".into(), channel: Some(made.id.clone()), ..SlotSpec::default() };
     walled.rig.agents.ensure(into, &mira()).await.unwrap();
@@ -51,7 +51,7 @@ async fn kept(walled: &Walled, title: &str) -> String {
 
 /// Asks `builder` for a turn of the kept channel `kept`, or of none,
 /// whose last line is what its program tries.
-async fn does(walled: &Walled, kept: Option<&str>, tries: &str) -> kernel::Result<TurnInfo> {
+pub(crate) async fn does(walled: &Walled, kept: Option<&str>, tries: &str) -> kernel::Result<TurnInfo> {
     let request = TurnRequest {
         slot: "builder".into(),
         kind: "task".into(),

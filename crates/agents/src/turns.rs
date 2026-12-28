@@ -18,7 +18,7 @@ use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
 use deciding::chosen::{decision, without_decision};
-use kernel::remembered::{keeping, remembered, turn_cost};
+use kernel::remembered::{Home, keeping, remembered, turn_cost};
 
 /// Where a turn waiting comes among the others in `order`, as SQL orders
 /// rows of `turns` before which of all each is: `kernel::queues::Order::rank`,
@@ -700,6 +700,7 @@ impl Agents {
                 (holds, turn.kept.as_deref(), &turn.hidden),
             );
             let taken_up = outliving.as_ref().is_some_and(|kept| kept.taken_up);
+            let _there = self.enters(&slot, turn.kept.as_deref(), &turn.id, behind.as_ref(), taken_up);
             let marked = self.mark_of(&slot, behind.as_mut(), taken_up);
             let walled = behind.is_some();
             let without = handed.as_ref().map(|handed| handed.loses.clone()).unwrap_or_default();
@@ -735,10 +736,15 @@ impl Agents {
             };
             let system = self.briefed(&slot, brief, briefing, |said| keys.unsaid(said));
             // Where its program keeps what it remembers of a conversation.
-            let own_home = match &behind {
-                Some(behind) => behind.own_home,
-                None => handed.as_ref().is_some_and(|handed| handed.moves_its_folder()),
+            let home = match &behind {
+                Some(behind) => behind.held_in,
+                None if handed.as_ref().is_some_and(|handed| handed.moves_its_folder()) => Home::Own,
+                None => Home::Theirs,
             };
+            // One taken up may have been started by a program from before, which showed it the folder it is pointed at
+            // and not one of its own in its place: what it kept is then where no turn finds it, and is not carried on.
+            let astray =
+                taken_up && held_in != Some(home) && behind.as_ref().is_some_and(|behind| behind.in_place);
             // One that goes on without the daemon writes to files, and what it was handed is taken out on the way
             // there. Handed something that is in no variable, it cannot be: it is the daemon's to hold for this turn,
             // as one that does not outlive it.
@@ -775,7 +781,7 @@ impl Agents {
                 prompt: prompt.clone(),
                 kind: turn.kind.clone(),
                 options: turn.options.clone(),
-                session: session.filter(|_| under == held && held_in == Some(own_home)),
+                session: session.filter(|_| under == held && held_in == Some(home)),
                 model: model.clone(),
                 workdir: workdir.clone(),
                 env,
@@ -837,9 +843,11 @@ impl Agents {
             let session =
                 outcome.as_ref().ok().and_then(|r| r.session.as_ref()).or(total.and(carried.as_ref()));
             let cost = if let Some(session) = session {
-                let mut next = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
+                let mut next = keeping(session, &slot.adapter, held.as_deref(), home, &workdir);
                 let cost = reply.cost_usd.or_else(|| turn_cost(&turn.id, total, resumed, &mut next));
-                let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
+                if !astray {
+                    let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &next).await;
+                }
                 cost
             } else {
                 reply.cost_usd.or_else(|| total.map(|amount| amount.max(0.0)))

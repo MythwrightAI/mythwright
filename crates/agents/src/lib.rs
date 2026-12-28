@@ -34,6 +34,7 @@ mod away;
 mod calledoff;
 pub mod carded;
 mod chosen;
+mod cleared;
 pub mod connected;
 mod passing;
 mod released;
@@ -215,6 +216,8 @@ struct Inner {
     draining: std::sync::atomic::AtomicBool,
     /// The turns in hand that are of a channel kept to its members.
     hand: Arc<kept::Hand>,
+    /// Whose program is at work in each agent's homes (`cleared`).
+    at_work: Arc<cleared::AtWork>,
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
@@ -273,7 +276,9 @@ impl Agents {
         // agent's key opens that channel for, from here: asked by the
         // channels each time an agent reads one (`kept`).
         let hand = Arc::new(kept::Hand::default());
+        let at_work = Arc::new(cleared::AtWork::default());
         for (turn, slot, kept) in &left {
+            at_work.left(slot, kept.as_deref(), turn);
             if let Some(kept) = kept {
                 hand.takes(turn, slot, kept);
             }
@@ -384,6 +389,7 @@ impl Agents {
                 left_in_hand: Mutex::new(left_in_hand),
                 draining: Default::default(),
                 hand,
+                at_work,
                 outliving,
                 queues,
                 piped: Mutex::default(),

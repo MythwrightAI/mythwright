@@ -137,6 +137,8 @@ async fn a_command_gives_its_project_no_repository_and_says_who_does_and_commits
     let (status, said) = ran(&rig, "git init --quiet made && test -f made/.git/HEAD").await;
     assert_eq!(status, "ok", "{said}");
     assert!(!said.contains("has no repository"), "{said}");
+    // It has no commit, and git adds no folder that holds such a one.
+    std::fs::remove_dir_all(dir.join("made")).unwrap();
 
     made(&dir);
     assert_eq!(is_one(&rig).await, [json!(true), json!(true), json!(true)]);

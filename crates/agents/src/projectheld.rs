@@ -168,6 +168,7 @@ impl Agents {
         });
         let _ = wrote.await;
         self.inner.hand.gives_back(&turn.id);
+        self.inner.at_work.ended(&turn.id);
     }
 
     async fn turns_go_on(&self, project: &str) {

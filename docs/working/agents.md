@@ -626,6 +626,15 @@ A fleet already under one environment cannot name another.
   is checked as the wall is made (`security.md`, *Other rules*).
   `Agents::renewal_error` names the sign-in drawn on the last attempt or
   tells the daemon's user which program to run to sign in again.
+- Settings of the program are declared apart from the sign-in
+  (`agent.wall.reads`) and shown to read (`Shown::share_in_to_read`). A folder
+  a program is pointed at (a variable, a sign-in that is a folder) is laid out
+  as the home is, from `Needs::folder`, `signin_within` and `reads_within`.
+  Why, and what holds it, is in `security.md`, *Other rules*.
+  Played behind the system's wall by the agents suite's `onlyread.rs`;
+  each shipped package lists what it names under both in its
+  `examples/shown.json`, which the extensions suite asks for and holds it to,
+  so a new package is looked at.
 - A turn holds a use of its project's folder from before it begins until
   it ends (`projects::using`, in `Agents::run`), so a move of the folder is
   refused while it works there and a turn begun during a move waits for
@@ -663,6 +672,11 @@ A fleet already under one environment cannot name another.
   on only in that kind, and with the program that held it (`program`): an
   agent put on another program begins each afresh, and its handles are
   forgotten as its slot is written so (`write_slot`).
+- The kinds are `kernel::remembered::Home`. `in place` is an agent's own folder
+  under a sign-in that is a folder: before, that folder itself held the
+  conversation and was kept as `own`, so the two are told apart and one from
+  before is begun again, once. A turn taken up that a program from before may
+  have started there keeps no conversation (`astray` in `turns.rs`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
   `sees` in `/api/agents` and the add answer, `mw agent list`, the classic client's `src/sees.ts`).
