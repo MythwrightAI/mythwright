@@ -677,7 +677,8 @@ gives nothing in a project not opened.
   and what is kept from somebody, which the workspaces and the search's
   message hits leave out). An address of something of a project not
   opened resolves to nothing, a page's by its place (`resources`). The
-  Trash lists nothing of a project not opened, and a page deleted from the
+  Trash lists nothing of a project not opened, nor what may be another
+  project's of the same id (`projects::Twice`), and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
   everything; a pin of a project not opened is not there. A told line, or
   a notice, of a project or a channel is told only to whoever opens it
@@ -1237,6 +1238,10 @@ A route that changes, stops or tries an agent asks for the right first (`agents:
 The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id}/agents`) ask the right first too, and then whether an agent of that name may be seen (`visible_if_there`, beside `visible_slot`). Only then do they ask about its project and groups, since those refusals name projects and people. A hidden agent's name is refused as not found, where a name nobody has is added. So adding still says that a name is taken, since names are the whole factory's, and says nothing else of the agent. `setup::byhand::add` asks both again, for whoever else calls it.
 
 The names of projects are the whole factory's too. Making a project, or calling one something else, says to whoever does not open the project that has the name only that it is taken (`projects::created::only_taken`). Its id, its maker and that the name is an id it had are said to whoever opens it. The `projects` crate asks it of whoever does it, so a loan of scopes changes nothing of it.
+
+What is kept for a project that was taken away is given to nobody by its name. Its id and its folder make no other project while it is in the Trash, whoever asks. That it is there is said to whoever opens everything; anybody else is told only that the name is taken. A folder left on the disk is taken up only with `admin`, by a name as by a path. A door that gives a project an id or a folder goes through `Projects::create_given`, or asks `projects::claimed` itself.
+
+An id does not say whose something in the Trash is where two projects have had it. There, who opens the id decides nothing, and only whoever opens everything is shown it (`projects::Twice::others`). Anything new that asks who may see an entry of the Trash asks that too.
 
 ## Keys
 

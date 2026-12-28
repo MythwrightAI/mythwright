@@ -90,7 +90,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         .making("a project", "name")
         .required("name", T::String, "what the project is called")
         .arg("brief", T::String, "what it is to be, in Markdown: its page, `Brief`; none where it says nothing")
-        .arg("anew", T::Bool, "a new project, or none: where the name is a project's already, refused, saying which")
+        .arg("anew", T::Bool, crate::begun::ANEW)
         .output("id", "the project's id")
         .output("name", "what it is called")
         .output("channel", "its channel, by its id")

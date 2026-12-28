@@ -6,8 +6,12 @@
 //! Anybody else is told that the name is taken and nothing more, in the one sentence ([`only_taken`]) and with the
 //! one kind of error, whatever of the project the name is: its name, its id, an id it had, or a folder held for it.
 //! It is asked here, of whoever makes the project, so that every door has it.
+//!
+//! What a name or a folder is taken by, a project in the Trash among it, and whose a folder with something in it is,
+//! is [`crate::claimed`].
 
 use super::*;
+use crate::claimed::Folder;
 
 impl Projects {
     /// Adds a project. With no `path` it is created under the projects
@@ -86,16 +90,13 @@ impl Projects {
         if let Some(why) = kernel::paths::refused(&id) {
             return Err(Error::invalid(why));
         }
-        if let Some(other) = self.former(&id) {
-            return Err(Error::conflict(match by.opens(&other) {
-                true => newid::taken_before(&id, &other),
-                false => only_taken(&name),
-            }));
-        }
+        // Two who make one at the same moment: one of them has it, and the other is told as of any taken name.
+        let taken = || Error::conflict(only_taken(&name));
+        let _making = self.hold(&id).ok_or_else(taken)?;
         // A name that is taken is refused, saying whose it is to whoever opens that one: never made into another with
         // a number after it.
         if let Some(why) = self.taken(&id, &name, by).await? {
-            return Err(Error::conflict(why));
+            return Err(why);
         }
         let dir = match path {
             Some(path) if path.is_absolute() => {
@@ -117,19 +118,29 @@ impl Projects {
             Some(_) => return Err(Error::invalid("a project's path must be absolute")),
             None => self.root.join(&id),
         };
+        // Nor in a folder that is another project's, there or in the Trash, nor in one that holds something, but for
+        // whoever may take that up (`claimed`).
+        let _there = self.hold(&dir.to_string_lossy()).ok_or_else(taken)?;
+        let stands = self.folder_for(&id, &name, &dir, by).await??;
+        // Before anything is written: a directory that is refused is left as it was.
+        if let Some(holdings) = self.holdings() {
+            let dir = dir.clone();
+            blocking(move || holdings.take(&dir)).await?;
+        }
+        // And who it is made for, so that one stopped before its row is there is theirs to go on with.
+        if stands == Folder::Empty {
+            self.note_making(&id, &dir, by).await?;
+        }
         let (scaffold_dir, scaffold_name) = (dir.clone(), name.clone());
-        let (holdings, commits) = (self.holdings(), self.commits_first());
-        let (brownfield, first_commit) = blocking(move || {
-            // Before anything is written: a directory that is refused is left as it was.
-            if let Some(holdings) = holdings {
-                holdings.take(&scaffold_dir)?;
-            }
+        let (commits, may_take_up) = (self.commits_first(), by.can("admin"));
+        let made = blocking(move || {
             std::fs::create_dir_all(&scaffold_dir)?;
             let has_files = std::fs::read_dir(&scaffold_dir)?.next().is_some();
             // A folder that has anything in it is somebody's: nothing is
             // written there, and nothing of theirs is committed for them.
-            if has_files {
-                return Ok((true, None));
+            if has_files && stands != Folder::Begun {
+                // Filled since it was looked at, it is theirs who may take one up, as any other is.
+                return Ok(may_take_up.then_some((true, None)));
             }
             let mut written = Vec::new();
             let mut files = templates::project(&scaffold_name, documents);
@@ -140,7 +151,10 @@ impl Projects {
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
-                std::fs::write(target, content)?;
+                // One written before a stop is left as it is; one that was cut off as it was written has nothing in it.
+                if !std::fs::metadata(&target).is_ok_and(|there| there.len() > 0) {
+                    std::fs::write(target, content)?;
+                }
                 written.push(path);
             }
             // A new project is a repository from the start, with what it
@@ -152,12 +166,26 @@ impl Projects {
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .status();
-            if !commits || !made.is_ok_and(|made| made.success()) {
-                return Ok((false, None));
+            // One stopped after its first commit has it.
+            let begun = stands == Folder::Begun && first::has_one(&scaffold_dir);
+            if !commits || begun || !made.is_ok_and(|made| made.success()) {
+                return Ok(Some((false, None)));
             }
-            Ok((false, Some(first::commit(&scaffold_dir, &scaffold_name, written))))
-        })
-        .await?;
+            Ok(Some((false, Some(first::commit(&scaffold_dir, &scaffold_name, written)))))
+        });
+        let (brownfield, first_commit) = match made.await {
+            Ok(Some(made)) => made,
+            // Nothing was written there.
+            Ok(None) => {
+                self.not_making(&id).await?;
+                self.give_back(&dir).await;
+                return Err(taken());
+            }
+            Err(err) => {
+                self.give_back(&dir).await;
+                return Err(err);
+            }
+        };
 
         let project = Project {
             id: id.clone(),
@@ -189,6 +217,7 @@ impl Projects {
         self.hold_dir(&id, &dir, project.trusted);
         if let Err(err) = self.snapshot(&id, false).await {
             self.unmade(&id).await;
+            self.give_back(&dir).await;
             return Err(err);
         }
         let mut data = json!({
@@ -204,6 +233,14 @@ impl Projects {
         // whatever hears projects made (a project's conductor, its repository followed, the search of its
         // files) is never left with one nobody said.
         let written = self.journal.write(move |writing| {
+            // Asked once more where nothing can come between: a project renamed, moved or put in the Trash since.
+            if let Some(claim) = claimed::claimed(writing.transaction(), &row.id, &row.name, &row.path)? {
+                if claim.has_folder(&row.path) {
+                    claimed::made(writing.transaction(), &row.id, &row.path)?;
+                }
+                return Ok(Some(claim));
+            }
+            claimed::made(writing.transaction(), &row.id, &row.path)?;
             writing.transaction().execute(
                 &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"),
                 params![
@@ -224,48 +261,17 @@ impl Projects {
                 writing.keep(SETUP_OWED, &row.id, owed)?;
             }
             writing.say_here("project.created", placer, data)?;
-            Ok(())
+            Ok(None)
         });
-        if let Err(err) = written.await {
-            self.unmade(&id).await;
-            return Err(match err.kind {
-                kernel::ErrorKind::Conflict => {
-                    Error::conflict(format!("{} is already a project", dir.display()))
-                }
-                _ => err,
-            });
-        }
-        Ok((project, first_commit))
-    }
-
-    /// Why a project may not be called `name` (its id `id`): another is called it already, by its id or by its name
-    /// whatever its capitals. The sentence names that one and who made it, where that is known, to `by` who opens it,
-    /// and says to anybody else only that the name is taken.
-    async fn taken(&self, id: &str, name: &str, by: &Principal) -> Result<Option<String>> {
-        let (key, called) = (id.to_string(), name.to_string());
-        let found = self
-            .journal
-            .db()
-            .call(move |connection| {
-                optional(connection.query_row(
-                    &format!(
-                        "SELECT {PROJECT} FROM projects WHERE id = ?1 OR lower(trim(name)) = lower(?2) \
-                         ORDER BY id = ?1 DESC LIMIT 1"
-                    ),
-                    [&key, &called],
-                    read_project,
-                ))
-            })
-            .await?;
-        let held = self.dir_of(id).is_some();
-        Ok(match found {
-            Some(other) if by.opens(&other.id) => Some(taken_by(name, &other)),
-            None if held && by.opens(id) => {
-                Some(format!("there is already a project `{id}`: call this one something else"))
-            }
-            None if !held => None,
-            _ => Some(only_taken(name)),
-        })
+        let refused = match written.await {
+            Ok((None, _)) => return Ok((project, first_commit)),
+            Ok((Some(claim), _)) => claim.refuses(&project.name, &dir, by),
+            Err(err) if err.kind == kernel::ErrorKind::Conflict => Error::conflict(only_taken(&project.name)),
+            Err(err) => err,
+        };
+        self.unmade(&id).await;
+        self.give_back(&dir).await;
+        Err(refused)
     }
 }
 
@@ -282,7 +288,7 @@ pub(crate) fn only_taken(name: &str) -> String {
 }
 
 /// What is said where `name` is refused for `other` having it, to whoever opens `other`.
-fn taken_by(name: &str, other: &Project) -> String {
+pub(crate) fn taken_by(name: &str, other: &Project) -> String {
     let who = match other.made_by.as_str() {
         "" => String::new(),
         by => format!(", made by {by}"),

@@ -38,7 +38,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         "what it starts with: `true` for the usual's rows that are on, or a list of their names (`board`, \
          `docs`, `fleet`)",
     )
-    .arg("anew", T::Bool, "a new project, or none: where the name is a project's already, refused, saying which")
+    .arg("anew", T::Bool, ANEW)
     .capability("projects:write")
     .output("id", "the project's id")
     .output("name", "what it is called")
@@ -48,6 +48,10 @@ pub fn register(registry: &mut Registry, studio: Studio) {
         Box::pin(async move { begin(&cx, &studio, &args, None).await })
     });
 }
+
+/// What `anew` says of itself, here and of a brief (`crate::started`).
+pub(crate) const ANEW: &str = "a new project, or none: refused where the name is taken, saying which project has it \
+                               only to whoever opens that one";
 
 pub(crate) async fn begin(
     cx: &runner::ActionCx,

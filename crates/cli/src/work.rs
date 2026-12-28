@@ -298,10 +298,16 @@ pub async fn project(client: &Client, args: &Args) -> Result<(), String> {
                     })
                     .collect();
                 if rows.is_empty() {
-                    format!("no projects yet; `{} project create <name>`", brand::CLI)
-                } else {
-                    table(&rows)
+                    return format!("no projects yet; `{} project create <name>`", brand::CLI);
                 }
+                let mut lines = vec![table(&rows)];
+                // One made over another of its id, which is said only to whoever opens everything.
+                for project in
+                    list(&projects["projects"]).iter().filter(|project| who && project["mixed"].is_object())
+                {
+                    lines.push(format!("{}: {}.", text(project, "id"), text(&project["mixed"], "said")));
+                }
+                lines.join("\n")
             });
         }
         Some("environment" | "environments") => return crate::environs::run(client, args).await,

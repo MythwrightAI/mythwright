@@ -517,6 +517,31 @@ environment holds.
   `opens` of whoever asks inside the `projects` crate, so a route, a step and the built-in assistant all have it.
 - Nothing is made as `name 2`: `project.begin`'s `anew` means a new project or none.
 
+## What is kept for a project that was taken away (card 1875)
+
+- **An id or a folder kept by an entry in the Trash makes no new project**, by its name or its path, whoever asks
+  (`projects::claimed`). It is asked in `Projects::taken`, and again in the write that makes the row.
+- Whoever opens everything is told it is in the Trash, with the commands that give it back or delete it for good.
+  Anybody else is told `only_taken`, and so is somebody who opens the id, which may be another project's by now.
+- **A folder with something in it, at the place a new project would get, takes `admin`**, as one named by its path
+  does. That is what stays on the disk of a project deleted for good.
+- **A making cut off is finished by its maker alone.** Who makes which id, and where, is written down before the
+  folder is made (`kv` `project.making`) and taken away in the write that makes the row.
+- While an id or a folder is being made, given back or deleted for good, nobody else begins on it
+  (`Projects::hold`). Two who make one name at once are one project and one refusal.
+- A making cut off in a factory from before has no such note. Its folder takes `admin`, or is moved away.
+- What chooses a name by itself asks `Projects::is_free` first, as the factory's own two projects do.
+
+**Two projects of one id** (`projects::Twice`) are what a factory may have from before: one made over another that is
+in the Trash. What is kept under the id is both's, and nothing tells it apart.
+
+- Nothing of either is changed. `mixed` on `GET /api/projects` and `mw project list --who` say it to whoever opens
+  everything, and to nobody else.
+- The first's entry, and what was deleted from it, is listed to and given back by whoever opens everything alone.
+  So are both entries once the second is in the Trash too.
+- One of the two deleted for good, by hand or by its days, takes its entry and nothing else
+  (`Trash::project_gone`). The last of them takes everything.
+
 ## Removing a project whole (card 1463)
 
 - `mw project remove` and the client's Remove… (`removeproject.tsx`) say first what goes

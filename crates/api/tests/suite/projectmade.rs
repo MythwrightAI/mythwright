@@ -111,6 +111,110 @@ async fn whoever_does_not_open_the_project_that_has_a_name_is_told_by_each_door_
     }
 }
 
+/// The Trash's entries that are projects set aside, or put back, by hand: a project made in between is one made over
+/// another in the Trash, as a factory from before card 1875 may have.
+async fn set_aside(rig: &Rig, aside: bool) {
+    let (from, to) = if aside { ("project", "aside") } else { ("aside", "project") };
+    let set =
+        rig.node().app.journal.db().call(move |connection| {
+            connection.execute("UPDATE trash SET kind = ?2 WHERE kind = ?1", [from, to])
+        });
+    assert_eq!(set.await.unwrap(), 1);
+}
+
+/// What was kept for a project that was taken away is given to nobody by its name (card 1875), whichever door asks:
+/// not while it is in the Trash, nor its folder once it is deleted for good. Grace is told what she is told of any
+/// name that is taken, and the whole answer is compared.
+#[tokio::test]
+async fn the_name_of_a_project_taken_away_makes_no_other_by_any_door_and_only_the_owner_is_told_of_the_trash()
+{
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let folder = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    std::fs::write(folder.join("prices.md"), "# What we pay\n").unwrap();
+    let (status, gone) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let trash = gone["trash"].as_str().unwrap().to_string();
+
+    for deleted in [false, true] {
+        if deleted {
+            let path = format!("/api/trash/{trash}");
+            let (status, gone) = rig.call(Method::DELETE, &path, Some(&rig.token), None).await;
+            assert_eq!(status, StatusCode::OK, "{gone}");
+        }
+        for name in ["Shop", "shop", "SHOP"] {
+            let message = format!("`{name}` is taken: call this one something else");
+            let body = json!({ "name": name, "set_up": false });
+            let (status, came) =
+                rig.call(Method::POST, "/api/projects", Some(&grace.token), Some(body)).await;
+            let refused = json!({ "error": { "kind": "conflict", "message": message } });
+            assert_eq!(
+                (status, came),
+                (StatusCode::CONFLICT, refused),
+                "{name}, deleted for good: {deleted}"
+            );
+            let body = json!({ "name": name, "brief": "# Mine", "anew": true });
+            let (_, came) =
+                rig.call(Method::POST, "/api/begin/project.brief", Some(&grace.token), Some(body)).await;
+            assert_eq!(came["error"]["message"], message.as_str(), "{came}");
+        }
+        assert_eq!(rig.read("/api/projects").await["projects"], json!([]));
+        assert_eq!(std::fs::read_to_string(folder.join("prices.md")).unwrap(), "# What we pay\n");
+        if !deleted {
+            let (status, came) = rig.post("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+            let said = came["error"]["message"].as_str().unwrap_or_default();
+            assert_eq!(status, StatusCode::CONFLICT, "{came}");
+            for says in [format!("trash restore {trash}"), format!("trash forget {trash}")] {
+                assert!(said.contains(&says), "{said}");
+            }
+        }
+    }
+
+    // The folder is the owner's to take up.
+    let again = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    assert_eq!(again["brownfield"], true, "{again}");
+}
+
+#[tokio::test]
+async fn a_project_made_over_one_in_the_trash_before_is_said_to_the_owner_alone_and_not_changed_at_a_start() {
+    let mut rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
+    let folder = std::path::PathBuf::from(made["path"].as_str().unwrap());
+    let (status, gone) = rig.call(Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let trash = gone["trash"].as_str().unwrap().to_string();
+
+    std::fs::remove_dir_all(&folder).unwrap();
+    set_aside(&rig, true).await;
+    let body = Some(json!({ "name": "Shop", "set_up": false }));
+    let (status, made) = rig.call(Method::POST, "/api/projects", Some(&grace.token), body).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    set_aside(&rig, false).await;
+    let before = rig.read("/api/projects/shop").await;
+    rig.restart().await;
+    assert_eq!(rig.read("/api/projects/shop").await, before, "nothing of it is changed at a start");
+
+    let listed = rig.read("/api/projects").await;
+    let mixed = &listed["projects"][0]["mixed"];
+    assert_eq!(mixed["trash"], json!([trash]), "{listed}");
+    assert!(mixed["said"].as_str().is_some_and(|said| said.contains("change the secrets")), "{listed}");
+    let (_, hers) = rig.call(Method::GET, "/api/projects", Some(&grace.token), None).await;
+    assert_eq!(hers["projects"][0]["id"], "shop", "{hers}");
+    assert!(hers["projects"][0].get("mixed").is_none(), "{hers}");
+    let (_, kept) = rig.call(Method::GET, "/api/trash", Some(&grace.token), None).await;
+    assert_eq!(kept["trash"], json!([]), "the first is not hers to see: {kept}");
+
+    // The first deleted for good, there is nothing more to say, and the second is as it was.
+    let (status, gone) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let listed = rig.read("/api/projects").await;
+    assert!(listed["projects"][0].get("mixed").is_none(), "{listed}");
+    assert_eq!(rig.read("/api/projects/shop").await, before);
+}
+
 #[tokio::test]
 async fn a_blueprint_that_begins_a_project_whose_name_is_taken_is_refused_and_one_it_makes_says_it_made_it() {
     let rig = Rig::new().await;

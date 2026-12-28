@@ -627,9 +627,15 @@ and its home folder. Its address is `project:<id>` (`{cli} help resource`).
 
 `project list --who` says who made each project, when, and through which
 door (the client, the command line, the API, the bot or a blueprint). A
-name that is a project's already is refused, saying which project has it.
+name that is a project's already is refused, saying which project has it to
+whoever opens that one. To the owner it also says which project was made over
+another of its name that is in the Trash, and what to do about it.
 
 `project forget` puts a project in the Trash and stops nothing it runs.
+Its name and its folder stay its own there, and make no other project: give
+it back (`{cli} trash restore <id>`) or delete it for good first (`{cli} trash
+forget <id>`). Its folder stays on the disk after that too, and a new project
+of the name takes it up only where whoever makes it holds `admin`.
 `project remove` takes all of it away: it stops what runs for it, takes its
 agents away, archives its channels and puts it in the Trash. `--look` says
 what would go and changes nothing. Given back from the Trash, its channels

@@ -23,6 +23,24 @@ pub fn place_new_with(
     }
 }
 
+/// [`crate::place_new`], for a project given back from the Trash: who is named on it, and whether it is open to its
+/// workspace, are as they were as it was removed (card 1875). What `studio` hands its projects.
+pub fn place_back_with(
+    membered: Membered,
+) -> impl Fn(&mut Writing<'_>, &str, Option<&str>, &Source) -> rusqlite::Result<()> + Send + Sync + 'static {
+    move |writing, project, asked, by| {
+        crate::place_new(writing, project, asked, by)?;
+        let placed: Option<String> =
+            journal::optional(
+                writing.transaction().query_row(crate::OF_PROJECT, [project], |row| row.get(0)),
+            )?;
+        if let Some(placed) = placed {
+            membered.placed(writing, project, &placed);
+        }
+        Ok(())
+    }
+}
+
 /// [`crate::forget_project`], with the project in no workspace for who opens it: what `studio` hands its projects.
 /// It answers the channels it made the workspace's own.
 pub fn forget_with(
