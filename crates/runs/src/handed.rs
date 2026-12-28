@@ -18,7 +18,9 @@
 //! a `wait` gives the event whole, a message of a channel kept to its
 //! members or a row of a table kept private among them. It was heard as
 //! whoever applied the blueprint, so each is asked of the run's reader as
-//! what set the run off is.
+//! what set the run off is. And each is told as an event is told now
+//! ([`retold`]): what a run keeps of one said by a program from before may
+//! say more than any event does since.
 
 use std::collections::BTreeSet;
 
@@ -82,6 +84,28 @@ pub fn handed(mut run: RunInfo, whole: bool) -> Value {
     handed
 }
 
+/// Has each event `run` keeps, the one that set it off and each a step
+/// waited for and heard, say what `tell` answers of it in place of its
+/// data; one it answers nothing of is left as it is, and so is what cannot
+/// be read as an event. What a behaviour itself made of an event is its own
+/// word, and is not looked at.
+pub fn retold(run: &mut RunInfo, tell: impl Fn(&Event) -> Option<Value>) {
+    if let Ok(Some(event)) = set_off_by(run)
+        && let Some(data) = tell(&event)
+    {
+        run.event["data"] = data;
+    }
+    for step in &mut run.steps {
+        for at in heard_at(step) {
+            let Some(kept) = step.output.pointer_mut(&at) else { continue };
+            let Ok(event) = serde_json::from_value::<Event>(kept.clone()) else { continue };
+            if let Some(data) = tell(&event) {
+                kept["data"] = data;
+            }
+        }
+    }
+}
+
 /// What a wait for an event always gives beside the event, by which what
 /// one gave is known where its row does not say its action
 /// (`Store::acted_in` looks for it too).
@@ -107,43 +131,53 @@ pub struct Places {
     pub unread: bool,
 }
 
+/// Where in what `step` gave each event it waited for and heard is, as a
+/// JSON pointer: none of a wait that timed out or waited for something
+/// else. A `wait` says so by its action, and done for each of a list gives
+/// a list. A wait among the decisions done for each of a list (`each`), and
+/// a row that says no action (such a decision's own while its item is in
+/// hand, or a step of a text), are known by what only a wait gives. The
+/// `event` any other action gives is that action's own word.
+fn heard_at(step: &StepInfo) -> Vec<String> {
+    let does = step.decided.as_ref().and_then(|decided| decided.get("do")).and_then(Value::as_str);
+    let gave: Vec<(String, &Value)> = match &step.output {
+        Value::Array(items) => items.iter().enumerate().map(|(nth, one)| (format!("/{nth}"), one)).collect(),
+        one => vec![(String::new(), one)],
+    };
+    let waited = |gave: &Value| gave.get(TIMED_OUT).is_some() && gave.get("event").is_some();
+    let waits: Vec<(String, &Value)> = match does {
+        Some("wait") => gave,
+        // Nothing says whether a wait gave it: it itself, or what is under a decision's key in it.
+        None | Some("each") => gave
+            .into_iter()
+            .flat_map(|(at, one)| {
+                if waited(one) {
+                    return vec![(at, one)];
+                }
+                let by_key = one.as_object().into_iter().flatten().filter(|(_, one)| waited(one));
+                by_key.map(|(key, one)| (format!("{at}/{}", escaped(key)), one)).collect()
+            })
+            .collect(),
+        Some(_) => Vec::new(),
+    };
+    let heard = waits.into_iter().filter(|(_, one)| one.get("event").is_some_and(|event| !event.is_null()));
+    heard.map(|(at, _)| format!("{at}/event")).collect()
+}
+
+/// `key` as a part of a JSON pointer.
+fn escaped(key: &str) -> String {
+    key.replace('~', "~0").replace('/', "~1")
+}
+
 impl Places {
-    /// Adds what `step` waited for and heard, where it did. A `wait` says
-    /// so by its action, and done for each of a list gives a list. A wait
-    /// among the decisions done for each of a list (`each`), and a row that
-    /// says no action (such a decision's own while its item is in hand, or
-    /// a step of a text), are known by what only a wait gives. The `event`
-    /// any other action gives is that action's own word.
+    /// Adds what `step` waited for and heard, where it did ([`heard_at`]).
     fn hear(&mut self, step: &StepInfo) {
-        let does = step.decided.as_ref().and_then(|decided| decided.get("do")).and_then(Value::as_str);
-        let gave = match &step.output {
-            Value::Array(items) => items.as_slice(),
-            one => std::slice::from_ref(one),
-        };
-        match does {
-            Some("wait") => gave.iter().for_each(|one| self.take(one)),
-            None | Some("each") => gave.iter().for_each(|one| self.find(one)),
-            Some(_) => {}
+        for event in heard_at(step).iter().filter_map(|at| step.output.pointer(at)) {
+            match serde_json::from_value(event.clone()) {
+                Ok(event) => self.heard.push(event),
+                Err(_) => self.unread = true,
+            }
         }
-    }
-
-    /// Takes the event a wait gave: none, where it timed out or waited for something else.
-    fn take(&mut self, gave: &Value) {
-        let Some(event) = gave.get("event").filter(|event| !event.is_null()) else { return };
-        match serde_json::from_value(event.clone()) {
-            Ok(event) => self.heard.push(event),
-            Err(_) => self.unread = true,
-        }
-    }
-
-    /// The same, where nothing says whether a wait gave it: `gave` itself, or what is under a decision's key in it.
-    fn find(&mut self, gave: &Value) {
-        let waited = |gave: &Value| gave.get(TIMED_OUT).is_some() && gave.get("event").is_some();
-        if waited(gave) {
-            return self.take(gave);
-        }
-        let by_key = gave.as_object().into_iter().flat_map(|gave| gave.values());
-        by_key.filter(|one| waited(one)).for_each(|one| self.take(one));
     }
 }
 

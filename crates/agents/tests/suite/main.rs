@@ -3,6 +3,7 @@
 mod actions;
 mod apart;
 mod archived;
+mod attaching;
 mod branches;
 mod briefed;
 mod came;

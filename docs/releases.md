@@ -20,7 +20,8 @@ next release's notes when that is made.
   open that project, one posted before this release too. To anybody else it is
   `kept`, with its name alone; `mw post --attach <file> --copy` hands a copy to
   everybody who reads the channel. The events of a channel no longer say a
-  file's project and path, nor which document was added to it or taken away.
+  file's project and path, nor which document was added to it or taken away,
+  and a run that kept such an event is shown without them.
 
 ## 0.5.3: toward headless, and processes a person guides
 

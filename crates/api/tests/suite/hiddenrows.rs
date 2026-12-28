@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use crate::Rig;
 use crate::following::grace;
 use crate::kept::Person;
+use crate::pageparts::{settled, table};
 
 /// What only a row Grace does not open says.
 const WORD: &str = "Zanzibar";
@@ -122,9 +123,29 @@ async fn what_is_attached_to_a_page_or_a_card_somebody_does_not_open_answers_as_
     // Of a page she opens, she is handed it as before.
     let hers = page(&rig, "Sheds", "a").await;
     let log = attached(&rig, &rig.token, &format!("/api/records/{hers}"), "run.log").await;
-    for path in ["", "/marks"] {
-        let (status, said) = asked(&rig, &grace.token, &format!("/api/attachments/{log}{path}")).await;
-        assert!(status == StatusCode::OK && said.contains(WORD), "{path}: {status} {said}");
+    let (status, said) = asked(&rig, &grace.token, &format!("/api/attachments/{log}")).await;
+    assert!(status == StatusCode::OK && said.contains(WORD), "{status} {said}");
+    // How it is folded says how long it is, and none of what is in it.
+    let (status, said) = asked(&rig, &grace.token, &format!("/api/attachments/{log}/marks")).await;
+    assert!(status == StatusCode::OK && said.contains(r#""total":2"#), "{status} {said}");
+}
+
+/// What `token` is told of how many rows the pages' table has: the answer whole, and how many.
+async fn pages_counted(rig: &Rig, token: &str) -> (String, u64) {
+    let (status, said) = asked(rig, token, "/api/collections/@/topics/rows/counted").await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let read: Value = serde_json::from_str(&said).unwrap();
+    assert_eq!(read["whole"], true, "every row was gone through: {said}");
+    (said, read["of"].as_u64().unwrap())
+}
+
+/// Grace is told the same of how many pages there are as `before`, after `what`: where she is not, both answers and
+/// the rows she is handed are said.
+async fn counted_alike(rig: &Rig, grace: &Person, before: &str, what: &str) {
+    let (now, _) = pages_counted(rig, &grace.token).await;
+    if now != before {
+        let (_, rows) = asked(rig, &grace.token, "/api/collections/@/topics/rows?limit=200").await;
+        panic!("{what} changes what she is told: {before}\nand then {now}\nof the rows {rows}");
     }
 }
 
@@ -146,24 +167,52 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
 {
     let rig = Rig::new().await;
     let grace = grace(&rig).await;
-    let counted = "/api/collections/@/topics/rows/counted";
-    let (_, before) = asked(&rig, &grace.token, counted).await;
+    // The factory's first page makes the pages' table, and then a row is made for each part of every project: hers is
+    // the first, and nothing is counted before every part there is has its row.
+    let hers = page(&rig, "Sheds", "a").await;
+    for project in ["a", "b", "c"] {
+        settled(&rig, project, |kept| {
+            typed::parts::FIXED.iter().chain(&[typed::parts::BOARD]).all(|part| kept.contains_key(*part))
+        })
+        .await;
+    }
+    let (told, she) = pages_counted(&rig, &grace.token).await;
+    let (_, owner) = pages_counted(&rig, &rig.token).await;
     let hidden = page(&rig, WORD, "b").await;
-    let (status, after) = asked(&rig, &grace.token, counted).await;
-    assert_eq!((status, after), (StatusCode::OK, before), "a page of b changes nothing she is told");
+    counted_alike(&rig, &grace, &told, "a page of b").await;
+    assert_eq!(pages_counted(&rig, &rig.token).await.1, owner + 1, "the owner counts it");
+    // Nor a part of b that comes by later, which is a row of the same table.
+    table(&rig, "b", "till", "").await;
+    settled(&rig, "b", |kept| kept.contains_key("table:till")).await;
+    counted_alike(&rig, &grace, &told, "a part of b").await;
+    assert_eq!(pages_counted(&rig, &rig.token).await.1, owner + 2, "the owner counts that too");
+    // And what she is told is no number that stands still: a page of a is counted.
+    page(&rig, "Beds", "a").await;
+    assert_eq!(pages_counted(&rig, &grace.token).await.1, she + 1);
+    assert_eq!(pages_counted(&rig, &rig.token).await.1, owner + 3);
 
     let request = agents_request(&rig).await;
-    for path in [
-        "/api/collections/@/agent-requests/activity",
-        "/api/collections/@/agent-requests/analytics",
-        "/api/history?limit=200",
-    ] {
+    for path in ["/api/collections/@/agent-requests/activity", "/api/collections/@/agent-requests/analytics"]
+    {
         let (status, said) = asked(&rig, &grace.token, path).await;
         assert_eq!(status, StatusCode::OK, "{path}: {said}");
         for word in [WORD, request.as_str(), hidden.as_str()] {
             assert!(!said.contains(word), "{path} says {word}: {said}");
         }
     }
+    // The ask was made in a comment on a card of a, which is hers to read there: any other line that says so is not.
+    rig.event(studio::history::TOPIC, |event| event.data["record"] == hidden.as_str()).await;
+    let (status, said) = asked(&rig, &grace.token, "/api/history?limit=200").await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    for word in [request.as_str(), hidden.as_str()] {
+        assert!(!said.contains(word), "the history says {word}: {said}");
+    }
+    let read: Value = serde_json::from_str(&said).unwrap();
+    for line in read["lines"].as_array().unwrap().iter().filter(|line| line["project"] != "a") {
+        assert!(!line.to_string().contains(WORD), "{line}");
+    }
+    let owners = rig.read("/api/history?limit=200").await.to_string();
+    assert!(owners.contains(&hidden), "the owner reads the page's lines: {owners}");
     let (_, owners) = asked(&rig, &rig.token, "/api/collections/@/agent-requests/activity").await;
     assert!(owners.contains(&request), "the owner reads it as before: {owners}");
 
@@ -176,7 +225,6 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
     assert_eq!(views(&hidden).await, views(&nobodys(&hidden)).await);
     let kept = rig.read("/api/collections/@/topics/analytics").await.to_string();
     assert!(!kept.contains(&grace.actor), "{kept}");
-    let hers = page(&rig, "Sheds", "a").await;
     assert_eq!(views(&hers).await.0, StatusCode::OK);
     let kept = rig.read("/api/collections/@/topics/analytics").await.to_string();
     assert!(kept.contains(&grace.actor), "{kept}");

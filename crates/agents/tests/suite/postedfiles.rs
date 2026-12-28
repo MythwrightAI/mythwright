@@ -129,6 +129,117 @@ async fn an_agent_from_outside_reads_the_files_of_the_project_it_was_invited_for
     assert_eq!(studio::posted::standing(&rig.studio, &digger, file).await, ("kept", 0));
 }
 
+/// The documents of `channel` as `who` sees them.
+async fn docs_of(rig: &Rig, channel: &str, who: &Principal) -> Vec<agents::docs::Seen> {
+    let kept = rig.studio.channels.docs(&own(), channel).await.unwrap();
+    rig.agents.docs_seen(kept, who).await
+}
+
+/// `ledger`, a library of `shop` whose records take `private:ledger` to read, with one document in it.
+async fn ledger(rig: &Rig) {
+    let fields = json!({ "title": { "type": "text", "required": true }, "path": { "type": "text" } });
+    let library = json!({
+        "name": "ledger", "store": "documents", "at": "ledger", "reads": "private:ledger", "fields": fields,
+    });
+    let steps = vec![step("ledger", "collection.ensure", library)];
+    let ran = rig.run(plan("ledger", &[], steps, json!({})), json!({})).await;
+    assert_eq!(ran.status, runner::RunStatus::Ok, "{:?}", ran.error);
+    let dir = rig.studio.projects.dir_of("shop").unwrap();
+    std::fs::create_dir_all(dir.join("ledger")).unwrap();
+    std::fs::write(dir.join("ledger/till.md"), "# The till\n").unwrap();
+    std::fs::write(dir.join("notes.md"), "# Notes\n").unwrap();
+}
+
+#[tokio::test]
+async fn a_channels_document_is_taken_away_only_by_what_it_is_listed_as_to_whoever_asks() {
+    let rig = Rig::new().await;
+    let channel = digging(&rig).await;
+    ledger(&rig).await;
+    // There, gone, and in a folder kept private from whoever opens the project without its scope.
+    let docs = ["shop/notes.md", "shop/sold.md", "table:shop/sold", "shop-ledger:till", "shop-ledger:sold"];
+    let add = async |doc: &str| {
+        let doc = Doc::parse(doc).unwrap();
+        assert!(rig.studio.channels.add_doc(&own(), &channel, &doc, &ada()).await.unwrap());
+    };
+    for doc in docs {
+        add(doc).await;
+    }
+    let grace = Principal { opens: Opens::project("yard"), ..ada() };
+    let takes =
+        async |who: &Principal, said: &str| rig.agents.remove_doc(&own(), &channel, said, who).await.unwrap();
+    for said in docs.iter().chain(&["shop/never.md", "", "kept:"]) {
+        assert!(!takes(&grace, said).await, "she learns nothing by saying `{said}`");
+    }
+    assert_eq!(docs_of(&rig, &channel, &ada()).await.len(), docs.len(), "and none is gone");
+    assert!(rig.events("channel.docs").await.iter().all(|event| event.data["did"] == "added"));
+
+    // By what each is listed as to her, with a space about it as somebody copies one.
+    for one in docs_of(&rig, &channel, &grace).await {
+        assert!(takes(&grace, &format!(" {} ", one.doc)).await, "{one:?}");
+        assert!(!takes(&grace, &one.doc).await, "once");
+    }
+    assert!(docs_of(&rig, &channel, &ada()).await.is_empty());
+
+    // Whoever opens the project says it by its name: one that is gone, and one in a folder kept from them.
+    let mira = Principal { opens: Opens::project("shop"), scopes: vec!["projects:read".into()], ..ada() };
+    for doc in docs {
+        add(doc).await;
+        assert!(takes(&mira, doc).await, "{doc}");
+    }
+    assert!(docs_of(&rig, &channel, &ada()).await.is_empty());
+}
+
+#[tokio::test]
+async fn what_an_archived_channel_refuses_says_nothing_of_whether_a_document_was_there() {
+    let rig = Rig::new().await;
+    let channel = digging(&rig).await;
+    let doc = Doc::parse("shop/notes.md").unwrap();
+    rig.studio.channels.add_doc(&own(), &channel, &doc, &ada()).await.unwrap();
+    rig.studio.channels.archive(&own(), &channel, &ada()).await.unwrap();
+    let grace = Principal { opens: Opens::project("yard"), ..ada() };
+    let mut refused = Vec::new();
+    for said in ["shop/notes.md", "shop/never.md"] {
+        refused.push(rig.agents.remove_doc(&own(), &channel, said, &grace).await.unwrap_err());
+    }
+    assert_eq!(refused[0].kind, kernel::ErrorKind::Conflict);
+    assert_eq!(refused[0].message, refused[1].message);
+}
+
+#[tokio::test]
+async fn a_document_that_is_gone_is_named_only_where_a_library_somebody_opens_would_hold_it() {
+    let rig = Rig::new().await;
+    let channel = digging(&rig).await;
+    // `yard-west` is a project that is forgotten, whose name begins as that of `yard` does.
+    rig.studio.projects.create("Yard West", None, &ada()).await.unwrap();
+    rig.studio.projects.forget("yard-west", &ada()).await.unwrap();
+    let fields = json!({ "title": { "type": "text", "required": true }, "path": { "type": "text" } });
+    let library = json!({
+        "project": "yard", "name": "guides", "store": "documents", "at": "guides", "fields": fields,
+    });
+    let steps = vec![step("guides", "collection.ensure", library)];
+    let ran = rig.run(plan("tables", &[], steps, json!({})), json!({})).await;
+    assert_eq!(ran.status, runner::RunStatus::Ok, "{:?}", ran.error);
+    let docs = ["yard-west-docs:secret", "yard-guides:sold", "yard-plans:sold"];
+    for doc in docs {
+        let doc = Doc::parse(doc).unwrap();
+        assert!(rig.studio.channels.add_doc(&own(), &channel, &doc, &ada()).await.unwrap());
+    }
+    let grace = Principal { opens: Opens::project("yard"), ..ada() };
+    let seen = docs_of(&rig, &channel, &grace).await;
+    // Of a library that is not there nobody can say whose it was, so it is kept too.
+    assert_eq!(seen.iter().map(|one| one.state).collect::<Vec<_>>(), ["kept", "gone", "kept"], "{seen:?}");
+    assert_eq!(seen[1].doc, "yard-guides:sold");
+    let whole = json!(seen[0]).to_string();
+    for word in ["yard", "west", "docs", "secret"] {
+        assert!(!whole.contains(word), "`{word}`: {whole}");
+    }
+    let hers = docs_of(&rig, &channel, &ada()).await;
+    assert_eq!(
+        hers.iter().map(|one| (one.doc.as_str(), one.state)).collect::<Vec<_>>(),
+        docs.map(|doc| (doc, "gone"))
+    );
+}
+
 #[tokio::test]
 async fn a_channels_document_of_a_project_somebody_does_not_open_is_kept_and_names_nothing() {
     let rig = Rig::new().await;

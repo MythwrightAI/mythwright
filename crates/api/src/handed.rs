@@ -39,6 +39,12 @@
 //! it is whole only to whoever may be told each, asked as what set a run
 //! off is ([`Inner::may_hear`]).
 //!
+//! And each event a run keeps, what set it off and what it waited for, is
+//! handed out as an event is read out of the journal: one kept by a
+//! program from before that names a project's file, or a channel's
+//! document, is handed without where it is (`runs::handed::retold`,
+//! `studio::attachments::unnamed`), to everybody. The row is not written.
+//!
 //! What is not held here is what any other behaviour does with what it
 //! heard: an instance's state, what it started and with which params,
 //! and what its own events say (an `emit` step, an action's) are its
@@ -52,7 +58,7 @@ use serde_json::{Value, json};
 
 use crate::state::Inner;
 
-use runs::handed::{Places, handed, whole_for};
+use runs::handed::{Places, handed, retold, whole_for};
 
 /// What has been asked of one reader's reading the places runs acted in,
 /// so that a list of runs asks of each place once.
@@ -192,8 +198,12 @@ fn logged(app: &Inner, handed: &mut Value) {
     }
 }
 
-fn hand(app: &Inner, who: &Principal, run: RunInfo, all: bool) -> Value {
+fn hand(app: &Inner, who: &Principal, mut run: RunInfo, all: bool) -> Value {
     let (whole, finished) = (all && app.told_of(who, &run), run.finished);
+    if whole {
+        // As the event routes read an event out, for every reader: what a program from before kept of it is not told.
+        retold(&mut run, |event| studio::attachments::unnamed(&event.topic, &event.data));
+    }
     let mut handed = handed(run, whole);
     // What its steps printed may have been let go after so many days.
     if let Some(said) = app.engine.let_go_said(finished) {

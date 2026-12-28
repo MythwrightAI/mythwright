@@ -1340,9 +1340,14 @@ value said as `null` (`usual`) is said no more.
   title, place and command, never contents (`Agents::docs_told`).
 - An entry of a project the viewer does not open is `kept`, with no title,
   project or path, whether or not it is there. In place of its `doc` it says
-  what it is listed as (`Kept::listed`), which `DELETE …/docs?doc=` takes too.
-  Adding one is refused as one that is not there. `channel.docs` says that the
-  list changed and not which entry.
+  what it is listed as (`Kept::listed`). Adding one is refused as one that is
+  not there. `channel.docs` says that the list changed and not which entry.
+- `DELETE …/docs?doc=` takes an entry away only by the `doc` it is listed with
+  to whoever asks (`Agents::remove_doc`). A name guessed right by somebody shown
+  none answers as a wrong one: the list as it is, and nothing said.
+- A record's entry whose record is gone is `gone`, by its name, only where a
+  library of a project the viewer opens would hold it (`Agents::may_be_named`);
+  otherwise it is `kept`, also where that library itself was removed.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (the classic client's `src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.

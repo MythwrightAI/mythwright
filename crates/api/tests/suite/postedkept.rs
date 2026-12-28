@@ -222,15 +222,144 @@ async fn a_channels_document_of_a_project_somebody_does_not_open_is_kept_and_tak
     names_nothing("the list", &read.to_string());
     let listed_as = text(&one["doc"]);
     assert_ne!(listed_as, doc);
+    // A name guessed right takes nothing away and is answered as one guessed wrong, and nobody is told of either.
+    let takes = async |token: &str, doc: &str| {
+        let path = format!("{docs}?doc={}", doc.replace('/', "%2F").replace(':', "%3A"));
+        rig.call(Method::DELETE, &path, Some(token), None).await
+    };
+    let (right, wrong) = (takes(&grace.token, &doc).await, takes(&grace.token, "b/none.md").await);
+    assert_eq!(right, wrong, "a right guess says no more than a wrong one");
+    assert_eq!(right, (StatusCode::OK, read.clone()));
+    let said = rig.read("/api/events/recent?limit=200&topics=channel.docs").await;
+    assert!(!said.to_string().contains("removed"), "{said}");
+    assert_eq!(rig.read(docs).await["docs"][0]["doc"], doc, "the owner still has it");
     // One not opened is refused as one that is not there.
     let adds = async |doc: String| {
         rig.call(Method::POST, docs, Some(&grace.token), Some(json!({ "doc": doc }))).await
     };
-    let (there, gone) = (adds(doc).await, adds(format!("b/{BEDS}/none.md")).await);
+    let (there, gone) = (adds(doc.clone()).await, adds(format!("b/{BEDS}/none.md")).await);
     assert_eq!(there.0, StatusCode::NOT_FOUND, "{}", there.1);
     assert_eq!((there.0, there.1.to_string().replace("plan.md", "none.md")), (gone.0, gone.1.to_string()));
     // Whoever may write there takes it away by what it is listed as to them, as they could before.
-    let path = format!("{docs}?doc={}", listed_as.replace(':', "%3A"));
-    let (status, left) = rig.call(Method::DELETE, &path, Some(&grace.token), None).await;
+    let (status, left) = takes(&grace.token, &listed_as).await;
     assert_eq!((status, &left["docs"]), (StatusCode::OK, &json!([])), "{left}");
+    // And whoever opens the project, by its name.
+    rig.send(docs, json!({ "doc": doc })).await;
+    let (status, left) = takes(&rig.token, &doc).await;
+    assert_eq!((status, &left["docs"]), (StatusCode::OK, &json!([])), "{left}");
+}
+
+/// A blueprint that stands and hears what is said in `channel`, and one that waits for it once. Neither says anything
+/// of what it heard: what a blueprint makes of it is its applier's to have said.
+fn hearing(channel: &str) -> [String; 2] {
+    let stands = format!(
+        r#"var meta = {{
+  name: "stands", ends: ["on"],
+  hears: [{{ name: "said", on: "channel.message", where: {{ channel: "{channel}" }} }}],
+}};
+function next(view) {{ return {{ end: "on" }}; }}
+"#
+    );
+    let waits = format!(
+        r#"var meta = {{ name: "waits", ends: ["heard"] }};
+function next(view) {{
+  var done = (view.done || [])[0];
+  if (done && done.status !== "in hand") return {{ end: "heard" }};
+  var said = {{ event: "channel.message", where: "event.data.channel == '{channel}'" }};
+  return {{ do: [{{ key: "answer", do: "wait", must: true, with: said }}] }};
+}}
+"#
+    );
+    [stands, waits]
+}
+
+#[tokio::test]
+async fn a_run_that_kept_a_message_from_before_is_handed_with_it_whole_and_without_whose_the_file_was() {
+    let rig = Rig::new().await;
+    let grace = grace(&rig).await;
+    let lobby = text(&rig.send("/api/channels", json!({ "name": "lobby" })).await["id"]);
+    for source in hearing(&lobby) {
+        rig.send("/api/blueprints", json!({ "source": source })).await;
+    }
+    // One run a message sets off, and one that waits for it: both in `a`, which Grace opens.
+    let stands = rig.send("/api/apply", json!({ "blueprint": "stands", "project": "a", "wait": true })).await;
+    assert_eq!(stands["finished"]["status"], "ok", "{stands}");
+    let waits = rig.send("/api/apply", json!({ "blueprint": "waits", "project": "a" })).await;
+    let (hearer, began) = (text(&stands["instance"]), text(&stands["run"]));
+    let (waiter, waited) = (text(&waits["instance"]), text(&waits["run"]));
+    rig.event("step.waiting", |event| event.source.run.as_deref() == Some(waited.as_str())).await;
+    let from = write(&rig, "plan.md", HOLDS).await;
+    let kept = attach(&rig, &rig.token, "lobby", "plan.md", Some(&from), HOLDS).await;
+    post(&rig, &rig.token, "lobby", &kept).await;
+    rig.event("run.finished", |event| event.source.run.as_deref() == Some(waited.as_str())).await;
+    let ended = rig
+        .event("run.finished", |event| {
+            event.source.instance.as_deref() == Some(hearer.as_str())
+                && event.source.run.as_deref() != Some(began.as_str())
+        })
+        .await;
+    let set_off = ended.source.run.clone().unwrap();
+
+    // Each run's own copy written again as a program from before kept it, naming the project and the path.
+    let path = format!("{BEDS}/plan.md");
+    let runs = rig.node().app.journal.kept_at(Some("a"), journal::keeps::RUNS);
+    let (of_event, of_step) = (set_off.clone(), waited.clone());
+    let rewrote = runs.db().call(move |connection| {
+        let event = connection.execute(
+            "UPDATE runs SET event = json_set(json_remove(event, '$.data.attachments[0].of_project'),
+                '$.data.attachments[0].file', json_object('project', 'b', 'path', ?1))
+             WHERE id = ?2 AND json_extract(event, '$.data.attachments[0].of_project')",
+            [&path, &of_event],
+        )?;
+        let output = connection.execute(
+            "UPDATE steps SET output = json_set(json_remove(output, '$.event.data.attachments[0].of_project'),
+                '$.event.data.attachments[0].file', json_object('project', 'b', 'path', ?1))
+             WHERE run = ?2 AND json_extract(output, '$.event.data.attachments[0].of_project')",
+            [&path, &of_step],
+        )?;
+        Ok((event, output))
+    });
+    assert_eq!(rewrote.await.unwrap(), (1, 1));
+
+    for when in ["as it ended", "packed away"] {
+        if when == "packed away" {
+            assert!(crate::packedread::packed(&rig, "a").await.runs >= 2);
+        }
+        // For everybody, as an event is read out: the owner too.
+        for token in [&grace.token, &rig.token] {
+            for (run, instance) in [(&set_off, &hearer), (&waited, &waiter)] {
+                for path in [
+                    format!("/api/runs/{run}"),
+                    format!("/api/runs?instance={instance}"),
+                    "/api/runs?project=a&limit=100".to_string(),
+                    format!("/api/processes/{instance}"),
+                ] {
+                    let (status, read) = rig.call(Method::GET, &path, Some(token), None).await;
+                    assert_eq!(status, StatusCode::OK, "{path}, {when}: {read}");
+                    names_nothing(&format!("{path}, {when}"), &read.to_string());
+                    let shown = match read["runs"].as_array() {
+                        Some(runs) => runs.iter().find(|one| one["id"] == run.as_str()),
+                        None => Some(&read),
+                    };
+                    let shown = shown.unwrap_or_else(|| panic!("{path}, {when}, the run is there: {read}"));
+                    assert!(shown.get("kept_from").is_none(), "{path}, {when}: {shown}");
+                    // Read alone it has all it kept: a list has no steps, and of a packed run no more of its event
+                    // than that there was one.
+                    if path.ends_with(run.as_str()) {
+                        let heard = match run == &set_off {
+                            true => &shown["event"],
+                            false => &shown["steps"][0]["output"]["event"],
+                        };
+                        assert_eq!(heard["data"]["body"], "The distribution.", "{path}, {when}: {shown}");
+                        let attached = &heard["data"]["attachments"][0];
+                        assert_eq!(
+                            (&attached["name"], &attached["of_project"], attached.get("file")),
+                            (&json!("plan.md"), &json!(true), None),
+                            "{path}, {when}: {shown}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

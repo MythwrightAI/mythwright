@@ -664,6 +664,10 @@ gives nothing in a project not opened.
   is handed to everybody (*Attachments* in [channels.md](channels.md)). Tests:
   `postedfiles.rs` in the suites of `talk`, `agents` and `served`, and the API
   suite's `postedkept.rs`.
+- **A file for a record is read after the record is asked for.** `record.attach`
+  asks `Records::may_attach` before it looks at the file, so a hidden record is
+  refused as a missing one whatever file is named. Test: `attaching.rs` of the
+  `agents` suite.
 - **Channels, addresses, the Trash, pins and what is told** (D4, D9 to
   D11). A project's channel is there for whoever opens the project, and a
   workspace's own channel for the workspace's members; a conversation is
@@ -1552,6 +1556,11 @@ The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id
   taken up as after a stop; to such a reader it is cut to its key and
   action, as every step is once it has ended (`runs::asked::key_and_action`;
   card 906, `toldinhand.rs`).
+- A run handed whole is handed without the place of a project's file, or the
+  name of a channel's document, that an event it kept from before says: what set
+  it off and what a `wait` heard are put through
+  `studio::attachments::unnamed`, as the event routes do, for every reader
+  (`runs::handed::retold`). The rows are not written again.
 - A run of a pipeline that fills a table (`std/fill`) keeps the rows it
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such

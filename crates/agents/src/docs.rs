@@ -13,7 +13,8 @@
 //! project whoever looks does not open is said to be kept and no more
 //! (decision 0012): neither which, nor whether it is there, and what it is
 //! listed as in its place (`Kept::listed`). Whoever adds one is held to
-//! reading it, there and then ([`Agents::may_add_doc`]).
+//! reading it, there and then ([`Agents::may_add_doc`]), and one is taken
+//! away only by what it is listed as to whoever asks ([`Agents::remove_doc`]).
 //!
 //! An agent asked something in a channel that keeps documents is told,
 //! in a few lines of what it is told ahead of every prompt, each one it
@@ -71,15 +72,28 @@ enum Found {
 
 impl Agents {
     /// Whether `id`, a record's that is not there, may be said to `by`: it begins with its project's name, so it is
-    /// said to somebody who opens every project, or each there is whose record it could have been.
+    /// said to somebody who opens every project, or each there is whose record it could have been, where a library of
+    /// one of those would hold it. The project it was of may be gone too, and one they open begin the same (`a-b` and
+    /// `a`), so where no library takes it as its own it is kept: also where it was a library of theirs that went.
     async fn may_be_named(&self, id: &str, by: &Principal) -> bool {
         if by.opens == kernel::Opens::Every {
             return true;
         }
-        let projects = self.inner.studio.projects.list().await.unwrap_or_default();
-        let mut whose =
-            projects.iter().filter(|project| id.starts_with(&format!("{}-", project.id))).peekable();
-        whose.peek().is_some() && whose.all(|project| by.opens(&project.id))
+        let studio = &self.inner.studio;
+        let projects = studio.projects.list().await.unwrap_or_default();
+        let whose: Vec<_> =
+            projects.iter().filter(|project| id.starts_with(&format!("{}-", project.id))).collect();
+        if !whose.iter().all(|project| by.opens(&project.id)) {
+            return false;
+        }
+        for project in whose {
+            let tables = studio.collections.list(Some(&project.id)).await.unwrap_or_default();
+            let mut libraries = tables.iter().filter(|table| table.store == studio::Store::Documents);
+            if libraries.any(|library| documents::path_of(library, id).is_some()) {
+                return true;
+            }
+        }
+        false
     }
 
     /// What `doc` names, as `by` may read it.
@@ -183,6 +197,26 @@ impl Agents {
             seen.push(one);
         }
         seen
+    }
+
+    /// Takes away the entry of a channel's documents that is listed to `by`
+    /// as `said` ([`Seen::doc`]), whether it names anything now or not.
+    /// Whether one was: anything else takes nothing away, so that a name
+    /// guessed right by somebody who is shown no name answers as one guessed
+    /// wrong.
+    pub async fn remove_doc(
+        &self,
+        reader: &studio::Reader,
+        channel: &str,
+        said: &str,
+        by: &Principal,
+    ) -> Result<bool> {
+        let channels = &self.inner.studio.channels;
+        let seen = self.docs_seen(channels.docs(reader, channel).await?, by).await;
+        let listed = seen.into_iter().map(|one| one.doc).find(|doc| doc == said.trim());
+        // Asked with no entry's name too, which takes nothing away: what refuses a change of the channel itself, as its
+        // being archived does, then refuses a wrong guess as it does a right one.
+        channels.remove_doc(reader, channel, &listed.unwrap_or_default(), by).await
     }
 
     /// Refuses `doc` to `by` unless it is there and they may read it:

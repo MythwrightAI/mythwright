@@ -665,7 +665,7 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `POST /api/channels/{id}/discussions/{root}/end` | `channels:write`, members | Ends a discussion, and stops its run. |
 | `GET /api/channels/{id}/docs` | `channels:read`, members | The documents a channel keeps to hand, each as one may read it: of a project one does not open, `kept` and a `doc` that names nothing. |
 | `POST /api/channels/{id}/docs` | `channels:read`, `channels:write`, members, reading what is added | Keeps a document to hand: `record`, `project` and `path`, or `doc`. |
-| `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`. |
+| `DELETE /api/channels/{id}/docs` | `channels:read`, `channels:write`, members | Takes one away: `doc`, as the list says it to whoever asks. Anything else takes nothing away, and is answered with the list as it is. |
 | `GET /api/channels/{id}/pins` | `channels:read`, members | The tabs and messages a channel pins to its Tools panel for everybody in it, those one may read what each shows of: `key`, `tab`, `by`, `by_name`, `added`; a pinned message (`{"kind": "message", "id": …}`) with the `message` as it reads now. |
 | `POST /api/channels/{id}/pins` | `channels:write`, managers, reading what is pinned | Pins a tab for everybody in it: `tab`, its `kind` and what names it (`{"kind": "board", "project": "shop"}`); or a message said there, `{"kind": "message", "id": "msg_…"}` (at most 100, apart from the tabs' 50). |
 | `DELETE /api/channels/{id}/pins` | `channels:write`, managers | Unpins one for everybody: `key`, as it is listed. |
