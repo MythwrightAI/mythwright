@@ -1,6 +1,7 @@
 //! Who made a project, and a name that is taken (card 1462): a project's row keeps who made it (a person, an agent,
 //! a key or a conductor) and through which door, its making says both, and a name that is a project's already is
 //! refused in a sentence that names that project, never made into another with a number after it, by any door.
+//! Whoever does not open that project is told that the name is taken and nothing more (card 1856).
 
 use axum::http::{Method, StatusCode};
 use serde_json::json;
@@ -44,6 +45,70 @@ async fn a_project_says_who_made_it_and_through_which_door_and_a_taken_name_is_r
         .await;
     assert_eq!(status, StatusCode::OK, "{garden}");
     assert!(garden["made_by"].as_str().is_some_and(|by| by.starts_with("key:")), "{garden}");
+}
+
+/// Grace opens `yard`. Hidden from her are `shop`, `front`, which is called Corner Window, and `store`, which was
+/// `depot` before. The whole answer is compared: only the name she said may differ in it.
+#[tokio::test]
+async fn whoever_does_not_open_the_project_that_has_a_name_is_told_by_each_door_only_that_it_is_taken() {
+    let rig = Rig::new().await;
+    let grace = crate::following::grace(&rig).await;
+    for name in ["Yard", "Shop", "Front", "Store"] {
+        rig.send("/api/projects", json!({ "name": name, "set_up": false })).await;
+    }
+    crate::following::membership(&rig, &grace, "yard", Method::PUT).await;
+    let renamed = json!({ "name": "Corner Window" });
+    let (status, came) =
+        rig.call(Method::PATCH, "/api/projects/front", Some(&rig.token), Some(renamed)).await;
+    assert_eq!(status, StatusCode::OK, "{came}");
+    // As a start leaves an id once its files were carried (`reidentified` plays it whole): `store` was `depot`.
+    let app = &rig.node().app;
+    let carried = json!({ "to": "store", "by": "system", "carried": {} });
+    app.journal.kv_set(projects::newid::RENAMING, "depot", &carried).await.unwrap();
+    assert_eq!(app.studio.projects.finish_new_ids().await.len(), 1);
+    let before = rig.read("/api/projects").await;
+
+    let refused = |name: &str| {
+        let message = format!("`{}` is taken: call this one something else", name.trim());
+        json!({ "error": { "kind": "conflict", "message": message } })
+    };
+    let asked = |method: Method, path: &'static str, body: serde_json::Value| {
+        let (rig, token) = (&rig, &grace.token);
+        async move { rig.call(method, path, Some(token), Some(body)).await }
+    };
+    for name in ["Shop", "shop", "  SHOP ", "Corner Window", "Front", "Depot"] {
+        let (status, came) =
+            asked(Method::POST, "/api/projects", json!({ "name": name, "set_up": false })).await;
+        assert_eq!((status, came), (StatusCode::CONFLICT, refused(name)), "made as {name}");
+    }
+    for name in ["Shop", "SHOP", "corner window", "Store"] {
+        let (status, came) = asked(Method::PATCH, "/api/projects/yard", json!({ "name": name })).await;
+        assert_eq!((status, came), (StatusCode::CONFLICT, refused(name)), "called {name}");
+    }
+    // A brief is a step, whose error is said as a step's: one answer for each of them, with and without `anew`.
+    let mut briefs = Vec::new();
+    for name in ["Shop", "Front", "Depot"] {
+        for anew in [false, true] {
+            let body = json!({ "name": name, "brief": "# Mine", "anew": anew });
+            let (status, came) = asked(Method::POST, "/api/begin/project.brief", body).await;
+            let said = came["error"]["message"].as_str().unwrap_or_default();
+            assert_eq!(said, format!("`{name}` is taken: call this one something else"), "{came}");
+            briefs.push(format!("{status} {}", came.to_string().replace(name, "It")));
+        }
+    }
+    assert!(!briefs[0].starts_with("200") && briefs.iter().all(|one| *one == briefs[0]), "{briefs:?}");
+    assert_eq!(rig.read("/api/projects").await, before, "something was made or changed");
+
+    // The owner, who opens them all, is told which project each is.
+    for (name, says) in [
+        ("Shop", "there is already a project Shop (`shop`, made by "),
+        ("Front", "there is already a project Corner Window (`front`, made by "),
+        ("Depot", "`depot` was the id of `store`"),
+    ] {
+        let (status, came) = rig.post("/api/projects", json!({ "name": name, "set_up": false })).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{came}");
+        assert!(came["error"]["message"].as_str().unwrap_or_default().contains(says), "{came}");
+    }
 }
 
 #[tokio::test]

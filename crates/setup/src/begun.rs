@@ -4,13 +4,15 @@
 //! factory's conductor offers). `project.set_up` sets up only the project
 //! its own instance is of, and a project that is not there yet is nobody's.
 //!
-//! The project is called what was asked, and is refused, saying which
-//! project has it, where that is taken and `anew` asks for a new one (card
-//! 1462): never made into another called that with a number after it. Not
-//! `anew`, a project of the name that is there is given what it was not
-//! yet, as one that is added is: only one that whoever asks opens, or that
-//! this very asking made before it was stopped. Any other is refused as a
-//! taken name, with `anew` and without.
+//! The project is called what was asked, and is refused where that is taken
+//! and `anew` asks for a new one (card 1462), saying which project has it
+//! to whoever opens that one: never made into another called that with a
+//! number after it. Not `anew`, a project of the name that is there is
+//! given what it was not yet, as one that is added is: only one that
+//! whoever asks opens, or that this very asking made before it was stopped.
+//! Any other is refused as a taken name, with `anew` and without, and
+//! nothing more is said of it (`projects::created`): what the step is done
+//! holding is scopes, and never opens more than whoever asked does.
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;

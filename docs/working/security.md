@@ -1236,6 +1236,8 @@ A route that changes, stops or tries an agent asks for the right first (`agents:
 
 The two routes that add an agent (`POST /api/agents` and `POST /api/channels/{id}/agents`) ask the right first too, and then whether an agent of that name may be seen (`visible_if_there`, beside `visible_slot`). Only then do they ask about its project and groups, since those refusals name projects and people. A hidden agent's name is refused as not found, where a name nobody has is added. So adding still says that a name is taken, since names are the whole factory's, and says nothing else of the agent. `setup::byhand::add` asks both again, for whoever else calls it.
 
+The names of projects are the whole factory's too. Making a project, or calling one something else, says to whoever does not open the project that has the name only that it is taken (`projects::created::only_taken`). Its id, its maker and that the name is an id it had are said to whoever opens it. The `projects` crate asks it of whoever does it, so a loan of scopes changes nothing of it.
+
 ## Keys
 
 - What a key is for, how a service carries it and what each route takes

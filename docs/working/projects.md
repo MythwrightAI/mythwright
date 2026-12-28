@@ -509,9 +509,13 @@ environment holds.
   (anything else), `blueprint <name>` (`project.begin` in a step) and the factory's own (`api::state::Door`).
 - The project's page says it under its name (`projectmade.ts`), and `mw project list --who` lists it. A project
   made before this keeps neither, and says so.
-- A name that is a project's already, by its id or its name whatever its capitals, is refused in a sentence
-  naming that project and who made it (`Projects::taken`), by every door. Nothing is made as `name 2`:
-  `project.begin`'s `anew` means a new project or none.
+- A name that is a project's already, by its id or its name whatever its capitals, is refused by every door.
+  Whoever opens that project is told which it is and who made it (`Projects::taken`).
+- Anybody else is told "`Shop` is taken: call this one something else", and nothing more (`created::only_taken`).
+  It is one sentence and one status for a hidden project's name, its id, an id it had and a folder held for it.
+- Calling a project something else says the same of a name another project has (`Projects::rename`). Both ask
+  `opens` of whoever asks inside the `projects` crate, so a route, a step and the built-in assistant all have it.
+- Nothing is made as `name 2`: `project.begin`'s `anew` means a new project or none.
 
 ## Removing a project whole (card 1463)
 

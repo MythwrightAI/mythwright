@@ -1,6 +1,11 @@
 //! A project made: added under the projects directory with its first files, or a folder that is already somewhere
 //! taken up as one, its row and that it was made one write. What made it, who and through which door, is kept with
-//! its row and said as it is made (card 1462), and a name that is a project's already is refused, naming it.
+//! its row and said as it is made (card 1462).
+//!
+//! A name that is a project's already is refused. Whoever opens that project is told which it is and who made it.
+//! Anybody else is told that the name is taken and nothing more, in the one sentence ([`only_taken`]) and with the
+//! one kind of error, whatever of the project the name is: its name, its id, an id it had, or a folder held for it.
+//! It is asked here, of whoever makes the project, so that every door has it.
 
 use super::*;
 
@@ -82,10 +87,14 @@ impl Projects {
             return Err(Error::invalid(why));
         }
         if let Some(other) = self.former(&id) {
-            return Err(Error::conflict(newid::taken_before(&id, &other)));
+            return Err(Error::conflict(match by.opens(&other) {
+                true => newid::taken_before(&id, &other),
+                false => only_taken(&name),
+            }));
         }
-        // A name that is taken is refused, saying whose it is: never made into another with a number after it.
-        if let Some(why) = self.taken(&id, &name).await? {
+        // A name that is taken is refused, saying whose it is to whoever opens that one: never made into another with
+        // a number after it.
+        if let Some(why) = self.taken(&id, &name, by).await? {
             return Err(Error::conflict(why));
         }
         let dir = match path {
@@ -230,8 +239,9 @@ impl Projects {
     }
 
     /// Why a project may not be called `name` (its id `id`): another is called it already, by its id or by its name
-    /// whatever its capitals, and the sentence names that one and who made it, where that is known.
-    async fn taken(&self, id: &str, name: &str) -> Result<Option<String>> {
+    /// whatever its capitals. The sentence names that one and who made it, where that is known, to `by` who opens it,
+    /// and says to anybody else only that the name is taken.
+    async fn taken(&self, id: &str, name: &str, by: &Principal) -> Result<Option<String>> {
         let (key, called) = (id.to_string(), name.to_string());
         let found = self
             .journal
@@ -249,9 +259,12 @@ impl Projects {
             .await?;
         let held = self.dir_of(id).is_some();
         Ok(match found {
-            Some(other) => Some(taken_by(name, &other)),
-            None if held => Some(format!("there is already a project `{id}`: call this one something else")),
-            None => None,
+            Some(other) if by.opens(&other.id) => Some(taken_by(name, &other)),
+            None if held && by.opens(id) => {
+                Some(format!("there is already a project `{id}`: call this one something else"))
+            }
+            None if !held => None,
+            _ => Some(only_taken(name)),
         })
     }
 }
@@ -262,7 +275,13 @@ pub fn made_by(by: &Principal) -> String {
     by.key.as_ref().map(|key| format!("key:{key}")).unwrap_or_else(|| by.actor())
 }
 
-/// What is said where `name` is refused for `other` having it.
+/// All that is said of a name refused to somebody who does not open the project that has it: `name` as they said it,
+/// and nothing of that project, nor how the name is its. Names are the whole factory's, so that it is taken is said.
+pub(crate) fn only_taken(name: &str) -> String {
+    format!("`{name}` is taken: call this one something else")
+}
+
+/// What is said where `name` is refused for `other` having it, to whoever opens `other`.
 fn taken_by(name: &str, other: &Project) -> String {
     let who = match other.made_by.as_str() {
         "" => String::new(),

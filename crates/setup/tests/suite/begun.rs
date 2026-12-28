@@ -161,6 +161,49 @@ async fn a_project_whoever_asks_does_not_open_is_refused_as_a_taken_name_and_not
     rig.end().await;
 }
 
+/// What a step is refused with holds nothing of the project that has the name: not its id, its name, who made it, or
+/// that the name is an id it had. The step is done holding more than whoever asked holds, and opens no more by it.
+#[tokio::test]
+async fn a_step_refused_for_a_hidden_projects_name_says_that_the_name_is_taken_and_nothing_more() {
+    let rig = rig().await;
+    let projects = &rig.studio.projects;
+    for name in ["Shop", "Front", "Store"] {
+        projects.create(name, None, &rig.owner).await.unwrap();
+    }
+    projects.rename("front", "Corner Window", &rig.owner).await.unwrap();
+    // `store` was `depot`, as a start leaves an id once its files were carried.
+    let carried = json!({ "to": "store", "by": rig.owner.actor(), "carried": {} });
+    projects.journal().kv_set(projects::newid::RENAMING, "depot", &carried).await.unwrap();
+    assert_eq!(projects.finish_new_ids().await.len(), 1);
+
+    let narrow = Principal { opens: Opens::project("yard"), key: Some("held".into()), ..rig.owner.clone() };
+    for who in [&rig.key, &rig.grace, &narrow] {
+        for (step, _) in setup::started::HOLDS {
+            assert_eq!(setup::started::holding(who, step).opens, who.opens, "{step} lends what is opened");
+        }
+        for action in ["project.brief", "project.begin"] {
+            if action == "project.begin" && !who.can("projects:write") {
+                continue;
+            }
+            for name in ["Shop", "shop", "Corner Window", "Front", "Depot"] {
+                for asked in [json!({ "name": name }), json!({ "name": name, "anew": true })] {
+                    let why = rig.ask(action, who, asked).await.unwrap_err();
+                    let said = format!("`{name}` is taken: call this one something else");
+                    assert_eq!(why, said, "{action} as {}", who.name);
+                }
+            }
+        }
+    }
+    // The owner, who opens them all, is told which project has the name and who made it.
+    for action in ["project.brief", "project.begin"] {
+        let asked = json!({ "name": "Shop", "anew": true });
+        let why = rig.ask(action, &rig.owner, asked).await.unwrap_err();
+        let maker = rig.owner.actor();
+        assert!(why.contains(&format!("already a project Shop (`shop`, made by {maker})")), "{why}");
+    }
+    rig.end().await;
+}
+
 #[tokio::test]
 async fn whoever_opens_a_project_goes_on_in_it_and_is_asked_again_without_harm() {
     let rig = rig().await;
