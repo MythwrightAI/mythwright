@@ -55,6 +55,7 @@ asked=$(cat)
 { env > "HERE/env"; printf '%s\n' "$*" > "HERE/args"; } 2>/dev/null
 case "$asked" in *crash*) echo "cannot find my settings" >&2; exit 3 ;; esac
 case "$asked" in *spent*) echo "You have hit your spend limit. It resets at 5pm." >&2; exit 1 ;; esac
+case "$asked" in *plainly) sh -c "$(printf '%s\n' "$asked" | tail -n 1)"; exit $? ;; esac
 said=$(sh -c "$(printf '%s\n' "$asked" | tail -n 1)" standin "$@" 2>&1 | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR>1{printf "\\n"} {printf "%s", $0}')
 printf '{"text":"%s"}\n' "$said"
 "#;
