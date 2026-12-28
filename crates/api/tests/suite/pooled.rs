@@ -372,7 +372,7 @@ async fn a_card_asked_for_again_while_it_is_in_hand_is_not_told_that_it_waits_it
     // asked for the name may ask for it again (card 1645).
     let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
-    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@26")
+    for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@27")
     {
         let one_id = one["id"].as_str().unwrap();
         if rig.read(&format!("/api/processes/{one_id}")).await["instance"]["params"]["row"]["column"]
