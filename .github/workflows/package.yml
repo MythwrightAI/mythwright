@@ -4,9 +4,8 @@
 #
 # A program starts on a system whose C library is at least as new as the
 # one it was built on. So the package for Linux is built on the oldest
-# system these machines offer that has the web view the window is built
-# against (WebKitGTK 4.1): what is made here starts there and on anything
-# newer.
+# system these machines offer: what is made here starts there and on
+# anything newer.
 #
 # Each job uploads to a draft and passes its own size and hash directly
 # to the last job. The owner signs that list offline before publishing.
@@ -67,7 +66,7 @@ jobs:
           A preview, and a pinned release: it changes only when you replace it, and the fixes made to its line are released as its patch versions. The other line is the nightly, built from main; the README of the repository, under *Which build*, says how to move between them. Check the archive before unpacking it. Read the `README.md` inside, which says how to start it there and what it needs.
 
           - The file that ends `-linux-x86_64.tar.gz` is for Linux, which is the system the product is tested on.
-          - The file that ends `-windows-x86_64.zip` is for Windows. It is earlier still: on Windows the product has been started by hand, once, on one machine, and its tests have been run there by hand and by no gate; no window of it has been seen there. Its programs are not signed, and Windows asks before it starts one (**More info**, then **Run anyway**).
+          - The file that ends `-windows-x86_64.zip` is for Windows. It is earlier still: on Windows the product has been started by hand, once, on one machine, and its tests have been run there by hand and by no gate. Its programs are not signed, and Windows asks before it starts one (**More info**, then **Run anyway**).
           - The file that ends `-macos-aarch64.tar.gz` is for a Mac with Apple silicon. Nothing of the product has been run on macOS. Its programs are not signed and not notarised, and its `README.md` says how macOS is told to let them run.
 
           Download the archive, the release list, both signatures and any numbered key lists with their signatures. Follow docs/checking-a-release.md for a first install or docs/upgrading.md for an update.
@@ -96,22 +95,11 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-
-      - name: What the window is built on
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
 
       # The toolchain is the one `rust-toolchain.toml` pins; asking what is
       # installed is what installs it.
       - name: The pinned toolchain
         run: rustup show
-
-      - name: The client's packages
-        working-directory: ui
-        run: npm ci
 
       # What was built before, kept: the crates fetched and what was
       # compiled, by system, toolchain and lock file; each run saves its own,
@@ -177,15 +165,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
 
       - name: The pinned toolchain
         run: rustup show
-
-      - name: The client's packages
-        working-directory: ui
-        run: npm ci
 
       # What was built before, kept: the crates fetched and what was
       # compiled, by system, toolchain and lock file; each run saves its own,
@@ -252,15 +234,9 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
 
       - name: The pinned toolchain
         run: rustup show
-
-      - name: The client's packages
-        working-directory: ui
-        run: npm ci
 
       # What was built before, kept: the crates fetched and what was
       # compiled, by system, toolchain and lock file; each run saves its own,
