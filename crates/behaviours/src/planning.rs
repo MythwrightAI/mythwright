@@ -12,7 +12,7 @@
 //! hands nothing on twice.
 
 use behaviour::View;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use crate::going::{Going, Gone, through};
 use crate::stage::{
@@ -91,7 +91,7 @@ fn decide(view: &View, again: bool) -> Value {
             steps.must("begun", "set", set).map(|_| ())
         }
         "on_update" if again => stage::carried(&mut steps),
-        "updated" => updated(&mut steps, again),
+        "updated" => updated(&mut steps),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
@@ -121,14 +121,14 @@ fn decide(view: &View, again: bool) -> Value {
     }
 }
 
-fn updated(steps: &mut Steps, again: bool) -> Option<()> {
+fn updated(steps: &mut Steps) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taking(steps, again)? {
+    if taking(steps)? {
         catch_up(steps)?;
     }
     Some(())
@@ -136,21 +136,16 @@ fn updated(steps: &mut Steps, again: bool) -> Option<()> {
 
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column or what is pressed here changed, the column is looked at
-/// again (`first`). A stage that looks `again` noted that it owes the look
-/// as it was given the row, and only takes the row in here.
-fn taking(steps: &mut Steps, again: bool) -> Option<bool> {
+/// again (`first`). Where nothing of that changed, it is owed the look that
+/// was noted as it was given the row, if one was ([`stage::carried`]).
+fn taking(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
-        if again {
-            return Some(Map::new());
-        }
-        let again = changed.staffed()
+        let looks = changed.staffed()
             && (changed.came_to_have() || changed.moved("column") || changed.moved("actions"))
             // Which cards it is for: a card waiting here it is no longer for passes through.
             || changed.moved("only")
             || changed.moved("skip");
-        let mut set = Map::new();
-        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
-        Some(set)
+        Some(stage::owes(steps, looks))
     })
 }
 
@@ -192,11 +187,7 @@ fn staffed(steps: &mut Steps) -> Option<()> {
 }
 
 fn catch_up(steps: &mut Steps) -> Option<()> {
-    if !truthy(&kept(steps, "catch_up")) && steps.view.done("taken").is_none() {
-        return Some(());
-    }
-    steps.must("taken", "set", json!({ "catch_up": false }))?;
-    stage::look(steps, "look", false)
+    stage::catch_up(steps, false).map(|_| ())
 }
 
 /// What is usually begun here: what the row names, which has the card.
@@ -222,7 +213,8 @@ fn begun(steps: &mut Steps) -> Option<()> {
         && !begun
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "pass"))?
     {
-        return crate::passing::on(steps, &id, &passed);
+        let tried = stage::missed(steps);
+        return crate::passing::on(steps, &id, &passed, tried);
     }
     if stage::is(&row(steps, "agents"), 0) {
         return Some(());

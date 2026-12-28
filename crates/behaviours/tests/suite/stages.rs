@@ -8,6 +8,9 @@ use serde_json::{Map, Value, json};
 /// A role emptied and filled again, faster than its stage takes it in.
 mod emptied;
 
+/// A card worked here before that is given again, with nobody to take it.
+mod given_again;
+
 /// The row a stage is handed, as the fleet hands it.
 fn row(does: &str) -> Value {
     let column = if does == "review" { "review" } else { "ready" };
@@ -397,7 +400,7 @@ fn a_row_changed_where_it_is_is_taken_in_as_the_texts_on_update_took_it() {
         ["row-taken emit", "row-arranged emit", "row-told channel.post", "row-person drop", "row set"];
     // The look it owes since it was given the row is made once that is taken in.
     assert_eq!((&keys[..5], &keys[5..]), (&taken[..], &["taken set", "look-waiting board.list"][..]));
-    assert_eq!(played[4].1, json!({ "row": now }));
+    assert_eq!(played[4].1, json!({ "catch_up": true, "row": now }));
     // A stage taken over from its text, which kept no row, keeps it.
     let kept = asked("std/working", "updated", its_own("instance.active")).decides();
     assert_eq!(kept, ["row-kept set"]);

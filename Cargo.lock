@@ -2021,6 +2021,7 @@ name = "modules"
 version = "0.5.3"
 dependencies = [
  "behaviour",
+ "behaviours",
  "design",
  "journal",
  "kernel",

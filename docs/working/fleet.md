@@ -405,11 +405,23 @@ its own worktree.
   again at once leaves the row as it was, and a card due in between found
   nobody. Whoever read the 0 read it before the 1 was given, so a look owed
   from then on finds that card.
+- **That look is for what was missed, and no more.** A stage is given its row
+  anew for much that is none of its row's, as a row added to `segments`. So
+  `catch_up` is kept as `missed`, and each card the look says is due says so
+  too. Where the row changed so that what waits may be begun now, `catch_up`
+  is `true`, and the look is the whole one (`owes` in `stage.rs`).
+- In reviewing, a missed card is kept as one that waits for a person, and only
+  such a card is begun for by that look (`due`). A card its review or its
+  merge left has no such word, and stays left until somebody moves it or the
+  stage's row changes.
 - Another look begins nothing twice. Planning keeps `had`, reviewing keeps
-  the review under way, and a pool keeps one asking by a card's name.
+  the review under way, and a pool keeps one asking by a card's name. A card
+  that could not be passed through is tried again, and not said again to be
+  refused.
 - **What a look costs.** One `board.list` of the column, and for each card
   waiting there one event and one short run. Where cards are worked, those
-  in `doing` are listed too. A card's own way costs nothing more, and a
+  in `doing` are listed too. In reviewing that run reads the card and ends,
+  unless it waits for a person. A card's own way costs nothing more, and a
   daemon started again makes no look for this.
 - This is so from `std/working` 27, `std/reviewing` 24 and `std/planning`
   10. A fleet with an older stage is arranged again as the daemon starts

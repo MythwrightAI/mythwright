@@ -7,6 +7,7 @@
 use super::*;
 
 mod held;
+mod missed;
 
 /// Each stage, the version before it looked again, and what hears that a
 /// card is due.
@@ -65,17 +66,17 @@ fn a_stage_given_its_row_with_somebody_there_owes_its_column_a_look_though_the_r
         let kept = json!({ "row": row(does(name)) });
         let (decided, answer) = given_its_row(name, json!({}), kept.clone()).answer();
         assert_eq!(decided, ["owes set"], "{name}");
-        assert_eq!(answer["do"][0]["with"], json!({ "catch_up": true }));
+        assert_eq!(answer["do"][0]["with"], json!({ "catch_up": "missed" }));
         let shipped = behaviours::shipped();
         assert!(shipped.find(name, None).unwrap().meta().asked_as_carried);
         assert!(!shipped.find(name, Some(version)).unwrap().meta().asked_as_carried, "{name}: as it did");
 
         // Told that it is active, it looks, and once: what it owed is taken off before.
-        let owes = json!({ "row": row(does(name)), "catch_up": true });
+        let owes = json!({ "row": row(does(name)), "catch_up": "missed" });
         let first = || asked(name, "first", its_own("instance.active")).kept(owes.clone());
-        assert_eq!(first().decides(), ["taken set"], "{name}");
+        assert_eq!(first().decides(), ["taken-missed set"], "{name}");
         let looked = vec![
-            ended("taken", "set", json!({})),
+            ended("taken-missed", "set", json!({})),
             ended("look-waiting", "board.list", json!({ "ids": ["shop-1", "shop-2"] })),
         ];
         let answer = first().done(looked).answer().1;
@@ -100,10 +101,12 @@ fn a_look_is_owed_with_nobody_there_only_for_which_cards_the_stage_is_for_and_st
         // Cards here it is no longer for pass through, whoever is there.
         let skips = json!({ "agents": 0, "skip": ["bug"] });
         assert_eq!(given_its_row(name, skips, kept).decides(), ["owes set"], "{name}");
-        // Owed already, it is left owed, whoever is there by now.
-        let owes = json!({ "row": row(does(name)), "catch_up": true });
-        assert_eq!(given_its_row(name, nobody, owes.clone()).decides(), ["end on"], "{name}");
-        assert_eq!(given_its_row(name, json!({}), owes).decides(), ["end on"], "{name}");
+        // Owed already, it is left owed as it is, whoever is there by now.
+        for owed in [json!(true), json!("missed")] {
+            let owes = json!({ "row": row(does(name)), "catch_up": owed });
+            assert_eq!(given_its_row(name, nobody.clone(), owes.clone()).decides(), ["end on"], "{name}");
+            assert_eq!(given_its_row(name, json!({}), owes).decides(), ["end on"], "{name}");
+        }
     }
 }
 

@@ -4,6 +4,7 @@
 //! until the test lets it go. Nothing here waits on time.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,8 +19,10 @@ use super::*;
 /// How long something is waited for before the test fails for it.
 const PATIENCE: Duration = Duration::from_secs(20);
 
-/// What a stage begins for a card here, and stands until it is stopped.
-struct Thing(Meta);
+mod left;
+
+/// What a stage begins for a card here, which ends with what it says.
+struct Thing(Meta, Value);
 
 impl Behaviour for Thing {
     fn meta(&self) -> &Meta {
@@ -27,19 +30,24 @@ impl Behaviour for Thing {
     }
 
     fn next(&self, _: &Value) -> Result<Value, Failed> {
-        Ok(json!({ "end": "done" }))
+        Ok(json!({ "end": "done", "said": self.1 }))
     }
 }
 
+/// One that stands until it is stopped.
 fn thing() -> Arc<dyn Behaviour> {
-    Arc::new(Thing(Meta {
-        name: "test/thing".into(),
-        version: "1".into(),
-        takes_more: true,
-        ends: vec!["done".into()],
-        hears: vec![Hears { on: "never.said".into(), ..Hears::default() }],
-        ..Meta::default()
-    }))
+    let hears = vec![Hears { on: "never.said".into(), ..Hears::default() }];
+    Arc::new(Thing(Meta { hears, ..named("test/thing") }, json!({})))
+}
+
+/// A merge that something is in the way of.
+fn stuck() -> Arc<dyn Behaviour> {
+    Arc::new(Thing(named("test/stuck"), json!({ "came": "left", "says": "Something is in the way." })))
+}
+
+fn named(name: &str) -> Meta {
+    let ends = vec!["done".into()];
+    Meta { name: name.into(), version: "1".into(), takes_more: true, ends, ..Meta::default() }
 }
 
 /// What the stand-ins share with the test.
@@ -49,6 +57,8 @@ struct Shared {
     column: Mutex<Vec<String>>,
     /// The steps that wait until they are let go, by name.
     held: Mutex<HashMap<String, Arc<Semaphore>>>,
+    /// Whether the stage is for none of its cards, so that each passes through it.
+    passes: AtomicBool,
 }
 
 /// One of the board's actions, stood in for.
@@ -72,6 +82,9 @@ async fn board(
             json!({ "ids": *shared.column.lock().unwrap(), "items": [] })
         }
         "board.list" => json!({ "ids": [], "items": [], "columns": [] }),
+        "item.passes" => {
+            json!({ "passes": shared.passes.load(Ordering::SeqCst), "to": "done", "why": "it is a bug" })
+        }
         _ => json!({}),
     })
 }
@@ -84,6 +97,7 @@ struct Rig {
     dir: std::path::PathBuf,
     stage: String,
     row: Value,
+    segments: Value,
 }
 
 impl Drop for Rig {
@@ -112,11 +126,14 @@ impl Rig {
 
         let mut shipped = behaviours::shipped();
         shipped.add(thing());
+        shipped.add(stuck());
         // What decides is what ships; what reads or writes the board, and
         // everything else a stage or what ships may do, is stood in for.
         let mut registry = Registry::new();
         deciding::work::register(&mut registry);
         deciding::reviews::register(&mut registry);
+        deciding::decided::register(&mut registry);
+        deciding::segments::register(&mut registry);
         let mut names: Vec<String> = shipped.all().flat_map(|one| one.meta().does.clone()).collect();
         names.sort();
         names.dedup();
@@ -132,14 +149,17 @@ impl Rig {
         }
         let engine = Engine::new(journal.clone(), Logs::new(dir.clone()), registry).await.unwrap();
         engine.set_behaviours(Arc::new(shipped));
-        Rig { engine, journal, order, shared, dir, stage: format!("{name}@{version}"), row }
+        let stage = format!("{name}@{version}");
+        Rig { engine, journal, order, shared, dir, stage, row, segments: json!([]) }
     }
 
     /// Applies the stage with `cells` of its row changed, as its fleet
     /// does: the run that takes it in, which may not have begun.
     async fn apply(&mut self, cells: Value) -> String {
         self.row.as_object_mut().unwrap().extend(cells.as_object().cloned().unwrap());
-        let params = json!({ "project": "shop", "channel": "shop", "pool": "shop/ready", "row": self.row });
+        let params = json!({
+            "project": "shop", "channel": "shop", "pool": "shop/ready", "row": self.row, "segments": self.segments,
+        });
         let request = Apply {
             params: kernel::fields(params),
             key: Some("stage".into()),

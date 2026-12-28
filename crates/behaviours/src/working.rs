@@ -161,7 +161,7 @@ fn decide(view: &View, version: u8) -> Value {
     let came = match view.by.as_str() {
         "" => begins(&mut steps),
         "on_update" if again => stage::carried(&mut steps),
-        "updated" => updated(&mut steps, recover, again),
+        "updated" => updated(&mut steps, recover),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
@@ -228,17 +228,17 @@ fn begins(steps: &mut Steps) -> Option<()> {
 
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column, what is pressed here or when the next card is taken
-/// changed, the column is looked at again (`first`). From version 27
-/// (`again`) that look is owed each time it is given its row with somebody
+/// changed, the column is looked at again (`first`). From version 27 a look
+/// for what was missed is owed each time it is given its row with somebody
 /// there, noted as it is given it ([`stage::carried`]).
-fn updated(steps: &mut Steps, recover: bool, again: bool) -> Option<()> {
+fn updated(steps: &mut Steps, recover: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taken(steps, again)? {
+    if taken(steps)? {
         catch_up(steps)?;
         if recover {
             released::look(steps)?;
@@ -247,12 +247,9 @@ fn updated(steps: &mut Steps, recover: bool, again: bool) -> Option<()> {
     Some(())
 }
 
-fn taken(steps: &mut Steps, again: bool) -> Option<bool> {
+fn taken(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
-        if again {
-            return Some(serde_json::Map::new());
-        }
-        let again = changed.staffed()
+        let looks = changed.staffed()
             && (changed.came_to_have()
                 || changed.moved("column")
                 || changed.moved("actions")
@@ -265,9 +262,7 @@ fn taken(steps: &mut Steps, again: bool) -> Option<bool> {
             // Which cards it is for: a card waiting here it is no longer for passes through.
             || changed.moved("only")
             || changed.moved("skip");
-        let mut set = serde_json::Map::new();
-        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
-        Some(set)
+        Some(stage::owes(steps, looks))
     })
 }
 
@@ -312,9 +307,8 @@ fn first(steps: &mut Steps, again: bool) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
-    let owed = truthy(&kept(steps, "catch_up")) || steps.view.done("taken").is_some();
-    catch_up(steps)?;
-    if again && owed && !truthy(&kept(steps, "anew")) {
+    let looked = stage::catch_up(steps, false)?;
+    if again && looked && !truthy(&kept(steps, "anew")) {
         released::look(steps)?;
     }
     Some(())
@@ -330,11 +324,7 @@ fn staffed(steps: &mut Steps) -> Option<()> {
 }
 
 fn catch_up(steps: &mut Steps) -> Option<()> {
-    if !truthy(&kept(steps, "catch_up")) && steps.view.done("taken").is_none() {
-        return Some(());
-    }
-    steps.must("taken", "set", json!({ "catch_up": false }))?;
-    stage::look(steps, "look", false)
+    stage::catch_up(steps, false).map(|_| ())
 }
 
 /// The pool the cards here take turns in says that it is listening: each
@@ -343,7 +333,7 @@ fn listening(steps: &mut Steps) -> Option<()> {
     if !staffed_now(steps) {
         return Some(());
     }
-    stage::look(steps, "look", false)
+    stage::look(steps, "look", false, false)
 }
 
 /// The stage is newly there: each card a stage before it was stopped with
@@ -404,7 +394,8 @@ fn due(steps: &mut Steps, id: String, recheck: bool) -> Option<()> {
     if card.text_or("/status", "") == column
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "hands_to"))?
     {
-        return crate::passing::on(steps, &id, &passed);
+        let tried = stage::missed(steps);
+        return crate::passing::on(steps, &id, &passed, tried);
     }
     if !staffed_now(steps) {
         return Some(());
@@ -567,7 +558,7 @@ fn unmerged(steps: &mut Steps) -> Option<()> {
         return Some(());
     }
     if !by_hand_to_done(steps) {
-        stage::look(steps, "look", false)?;
+        stage::look(steps, "look", false, false)?;
     }
     Some(())
 }
@@ -585,7 +576,7 @@ fn tidying(steps: &mut Steps) -> Option<()> {
     if row_text(steps, "next_after") != "merged" || !staffed_now(steps) {
         return Some(());
     }
-    stage::look(steps, "look", false)
+    stage::look(steps, "look", false, false)
 }
 
 /// A card given to its agent again without having left where it is worked
@@ -711,7 +702,7 @@ fn away(steps: &mut Steps) -> Option<()> {
         steps.must("stopped", "stop", stop)?;
     }
     if row_text(steps, "next_after") == "merged" && staffed_now(steps) {
-        stage::look(steps, "look", false)?;
+        stage::look(steps, "look", false, false)?;
     }
     Some(())
 }

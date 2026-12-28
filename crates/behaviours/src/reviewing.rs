@@ -107,7 +107,7 @@ fn decide(view: &View, again: bool) -> Value {
     let came = match view.by.as_str() {
         "" => steps.must("begun", "set", json!({ "catch_up": true, "row": steps.about("row") })).map(|_| ()),
         "on_update" if again => stage::carried(&mut steps),
-        "updated" => updated(&mut steps, again),
+        "updated" => updated(&mut steps),
         "looked" => looked(&mut steps),
         "came" => came(&mut steps),
         "pressed" => pressed(&mut steps),
@@ -173,14 +173,14 @@ fn retold(steps: &mut Steps) -> Option<()> {
     councils::retake(steps, &id, &cells, false)
 }
 
-fn updated(steps: &mut Steps, again: bool) -> Option<()> {
+fn updated(steps: &mut Steps) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taking(steps, again)? {
+    if taking(steps)? {
         catch_up(steps)?;
     }
     Some(())
@@ -189,9 +189,8 @@ fn updated(steps: &mut Steps, again: bool) -> Option<()> {
 /// What the text's `on_update` did: what its row said before of how cards
 /// are looked at is said beside what it says now (`stage.taken`); a card
 /// that waited for a person to review it, or was left under the limit it
-/// had, is due again; and the column is looked at again. A stage that looks
-/// `again` noted that it owes the look as it was given the row.
-fn taking(steps: &mut Steps, again: bool) -> Option<bool> {
+/// had, is due again; and the column is looked at again.
+fn taking(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
         let (project, staffed) = (steps.text("project"), changed.staffed());
         let now = &changed.now;
@@ -240,14 +239,8 @@ fn taking(steps: &mut Steps, again: bool) -> Option<bool> {
             let most = json!({ "from": "reviewing", "by": "most", "is": changed.cell("rounds").0 });
             steps.must("row-most", "drop", most)?;
         }
-        if again {
-            return Some(Map::new());
-        }
         // Which cards it is for: a card waiting here it is no longer for passes through.
-        let again = staffed || changed.moved("only") || changed.moved("skip");
-        let mut set = Map::new();
-        set.insert("catch_up".into(), json!(truthy(&kept(steps, "catch_up")) || again));
-        Some(set)
+        Some(stage::owes(steps, staffed || changed.moved("only") || changed.moved("skip")))
     })
 }
 
@@ -433,11 +426,14 @@ fn staffed(steps: &mut Steps) -> Option<()> {
 }
 
 fn catch_up(steps: &mut Steps) -> Option<()> {
-    if !truthy(&kept(steps, "catch_up")) && steps.view.done("taken").is_none() {
-        return Some(());
-    }
-    steps.must("taken", "set", json!({ "catch_up": false }))?;
-    stage::look(steps, "look", true)
+    stage::catch_up(steps, true).map(|_| ())
+}
+
+/// Whether the card `id` is kept as one that waits for a person because
+/// nobody, or too few, were there to look at it.
+fn waits_for_person(steps: &Steps, id: &str) -> bool {
+    let kept = list(steps, "reviewing");
+    kept.as_array().into_iter().flatten().any(|entry| shown(&entry["card"]) == id && entry["person"] == true)
 }
 
 /// What is kept of the cards here, for one that is due: without the word
@@ -468,6 +464,16 @@ fn due(steps: &mut Steps, again: bool) -> Option<()> {
         (steps.text("project"), row_text(steps, "column"), steps.text("channel"));
     let id = heard_text(steps, "/data/card");
     let card = steps.must("card", "board.get", json!({ "id": id }))?;
+    // The stage was given its row as it was, and looks for what it missed: a card that was due while nobody was there,
+    // which is kept as one that waits for a person. Any other here has its review, or was left by what that or its
+    // merge came to, of which nothing is kept: looked at again with nothing changed, it would take its reviewers' turns
+    // and be said to be left once more. It is weighed here, in the card's own turn, since the word that it waits may
+    // have been kept after the column was read; and once, as the run begins, since what it does next changes that word.
+    let waits = again && waits_for_person(steps, &id);
+    let begins = steps.view.done.iter().all(|one| one.key == "card");
+    if again && begins && stage::missed(steps) && !waits {
+        return Some(());
+    }
     // A card the stage is not for passes through, merged where the row
     // merges: not one whose review is under way, nor one due again in it.
     let under_way = list(steps, "reviewing")
@@ -480,9 +486,14 @@ fn due(steps: &mut Steps, again: bool) -> Option<()> {
         && !truthy(heard(steps, "/data/again"))
         && let Some(passed) = crate::passing::passes(steps, &id, &card, &row_text(steps, "pass"))?
     {
+        // It waits for nobody to review it from here, whatever its merge comes to: kept as waiting, one whose merge is
+        // stuck would be merged again by the next look for what was missed.
+        if waits || steps.view.done("unmarked").is_some() {
+            steps.must("unmarked", "drop", json!({ "from": "reviewing", "by": "card", "is": id }))?;
+        }
         return match truthy(&row(steps, "merge")) {
             true => crate::passing::merged(steps, &id, &passed, &card, &merges(steps)),
-            false => crate::passing::on(steps, &id, &passed),
+            false => crate::passing::on(steps, &id, &passed, false),
         };
     }
     // The row, with what the card says of its own review policy over it.
