@@ -336,6 +336,12 @@ the stand-in program (`crates/hosting/standin`).
   given what it activates as the daemon starts (`Agents::activate_owed`, after the agents are set again),
   so a blueprint added to `BASE` reaches every agent at the next start. An agent this factory does not
   start activates nothing: it reacts itself, through `mw react`.
+- **Under a loan's limit** (`_shipped_only`, security.md). What is activated is given the labels of what brings
+  the agent up, as a `spawn` gives them, so the limit goes down with it (`Agents::activate`). A blueprint somebody
+  loaded is refused by `may_activate` before the slot is touched, and an agent at work stays as it was. One that
+  runs what ships goes on with that version where somebody loads their own of its name (`reacting::goes_on`).
+  At a start, `activate_owed` applies again whatever lacks the limit its parent has. Played by the agents suite's
+  `loaned.rs` and the API suite's `firststeps::loans`.
 - **Where it is set and seen (card 1204).** By hand: `POST /api/agents` with `params`
   (`{"params": {"activates": ["none"]}}`), which `mw agent add|set <name> --activates <blueprint>...` sends (`usual`,
   `none`, each said once or with commas; `set` refuses a name that is no agent; `mw help activates`), and the agent's

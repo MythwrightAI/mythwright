@@ -422,6 +422,13 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   The process and the children it reapplies then run with that caller's
   rights. A failed update restores the previous holder and restriction.
 
+  What an agent's slot activates carries the limit too, both as the agent
+  is brought up and as the daemon starts. A blueprint somebody loaded, named
+  in `activates` under the limit, is refused before the agent is set up or
+  changed, and the refusal says how the limit is lifted. What already runs
+  goes on with the version that ships where somebody loads their own of its
+  name. Lifting the limit lifts it from what is activated as well.
+
   Before resuming work, the factory checks each journal that had live
   processes when it was upgraded. It does this once. Journals created
   after the upgrade skip this check.

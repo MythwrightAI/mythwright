@@ -47,6 +47,14 @@ impl Engine {
         let _ = self.inner.set.restricted.set(notice);
     }
 
+    /// Why `name`, which somebody loaded, may not be started under
+    /// `process`, which is limited to what ships: for an action that asks
+    /// before it changes anything, in the words the apply itself is refused
+    /// in, and told to the same people.
+    pub async fn refuses_loaded(&self, name: &str, process: &str, project: Option<&str>) -> Error {
+        self.shipped_refusal(name, Some(process), project, false).await
+    }
+
     pub(crate) async fn shipped_refusal(
         &self,
         name: &str,

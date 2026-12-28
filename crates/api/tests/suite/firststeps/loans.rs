@@ -200,11 +200,17 @@ async fn restricted_fleet(rig: &Rig) -> String {
     fleet_on_a_loan(rig, &starter).await
 }
 
+/// A team of one worker, whose row says `more` too.
+fn team(more: &str) -> String {
+    format!(
+        "kind = \"team\"\nname = \"shop\"\n[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\nholds = [\"projects\"]\n{more}"
+    )
+}
+
 /// Gives the briefed shop its fleet by `team.apply` as `starter`, who
 /// borrows for it: the fleet, once it and its agents are up.
 async fn fleet_on_a_loan(rig: &Rig, starter: &str) -> String {
-    let team = "kind = \"team\"\nname = \"shop\"\n[[agents]]\ntitle = \"worker\"\nadapter = \"writer\"\ncount = 1\nrole = \"worker\"\nholds = [\"projects\"]\n";
-    done(rig, "team.propose", json!({"project":"shop","team":team})).await;
+    done(rig, "team.propose", json!({"project":"shop","team":team("")})).await;
     let (status, given) = step(rig, starter, "team.apply", json!({"project":"shop"})).await;
     assert_eq!(status, StatusCode::OK, "{given}");
     let fleet = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
@@ -416,7 +422,10 @@ async fn upgrade_limits_an_old_fleet_and_tells_the_channel_how_to_release_it() {
         assert!(count > 1);
     }
     rig.start().await;
-    assert!(rig.node().app.engine.process(&id).await.unwrap().labels.contains_key("_shipped_only"));
+    all_limited(&rig, &id).await;
+    // Limited once, at the upgrade: a start after it finds the limit and leaves it.
+    rig.restart().await;
+    all_limited(&rig, &id).await;
     refuses_own_stage(&rig).await;
     let messages = rig.read("/api/channels/shop/messages?limit=200").await;
     let command = format!("apply --process {id} --force");
@@ -429,6 +438,7 @@ async fn upgrade_limits_an_old_fleet_and_tells_the_channel_how_to_release_it() {
     );
     let again = rig.send(&format!("/api/processes/{id}/apply"), json!({"force":true,"wait":true})).await;
     assert_eq!(again["finished"]["status"], "ok", "{again}");
+    none_limited(&rig, &id).await;
     let card = crate::fleets::detailed(&rig, "After handover").await;
     crate::lanes::move_card(&rig, &card, "ready", None).await;
     rig.event("instance.started", |e| e.data.to_string().contains(&format!("weighed-{card}"))).await;
@@ -453,8 +463,8 @@ async fn standing(rig: &Rig, id: &str) -> (runner::ProcessInfo, Value) {
     (rig.node().app.engine.process(id).await.unwrap(), versions)
 }
 
-/// The fleet and everything alive under it runs what ships alone.
-async fn all_limited(rig: &Rig, id: &str) {
+/// The fleet and everything alive under it.
+async fn tree(rig: &Rig, id: &str) -> Vec<runner::ProcessInfo> {
     let filter = runner::ProcessFilter {
         project: Some("shop".into()),
         live_only: true,
@@ -462,15 +472,70 @@ async fn all_limited(rig: &Rig, id: &str) {
         ..Default::default()
     };
     let live = rig.node().app.engine.processes(filter).await.unwrap();
-    let mut tree = vec![id.to_string()];
+    let mut tree = vec![live.iter().find(|p| p.id == id).unwrap().clone()];
     let mut at = 0;
     while at < tree.len() {
-        let one = live.iter().find(|p| p.id == tree[at]).unwrap();
-        assert!(one.labels.contains_key("_shipped_only"), "{} {}", one.behaviour, one.key);
-        tree.extend(live.iter().filter(|p| p.parent.as_ref() == Some(&one.id)).map(|p| p.id.clone()));
+        let under = live.iter().filter(|p| p.parent.as_ref() == Some(&tree[at].id)).cloned();
+        let under: Vec<_> = under.collect();
+        tree.extend(under);
         at += 1;
     }
     assert!(tree.len() > 2, "the fleet, its arrangement and a stage: {tree:?}");
+    tree
+}
+
+/// The fleet and everything alive under it runs what ships alone.
+async fn all_limited(rig: &Rig, id: &str) {
+    for one in tree(rig, id).await {
+        assert!(one.labels.contains_key("_shipped_only"), "{} {}", one.behaviour, one.key);
+    }
+}
+
+/// Nothing alive under the fleet is limited, nor the fleet, once what the
+/// takeover applies again is.
+async fn none_limited(rig: &Rig, id: &str) {
+    let mut said = rig.follow("instance.*");
+    crate::rig::soon("the limit to be off the fleet and all under it", async {
+        while tree(rig, id).await.iter().any(|one| one.labels.contains_key("_shipped_only")) {
+            said.next().await.unwrap();
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_team_on_a_loan_never_activates_ones_own_blueprint_and_the_channel_says_how_the_fleet_is_taken_over()
+ {
+    let (mut rig, _) = rig().await;
+    briefed(&rig).await;
+    crate::replaced::load_for(&rig, "shop", &own("mine")).await;
+    done(&rig, "team.propose", json!({"project":"shop","team":team("activates = [\"mine\"]\n")})).await;
+    let starter = key(&rig, &STARTER).await;
+    let (status, given) = step(&rig, &starter, "team.apply", json!({"project":"shop"})).await;
+    assert_eq!(status, StatusCode::OK, "{given}");
+    let id = given["given"]["fleet"].as_str().unwrap_or_else(|| panic!("{given}")).to_string();
+    let command = format!("apply --process {id} --force");
+    rig.event("channel.message", |e| {
+        let body = e.data["body"].as_str().unwrap_or_default();
+        body.contains("`mine`") && body.contains(&command) && body.contains("borrowed rights")
+    })
+    .await;
+    for again in [false, true] {
+        if again {
+            rig.restart().await;
+        }
+        assert!(processes(&rig, "mine").await.is_empty());
+        assert!(rig.node().app.agents.find("shop-worker-1").await.unwrap().is_none(), "set up for nothing");
+        all_limited(&rig, &id).await;
+    }
+
+    // Taken over by somebody with the right, it is activated, with what they hold.
+    let taken = rig.send(&format!("/api/processes/{id}/apply"), json!({"force":true,"wait":true})).await;
+    assert_eq!(taken["finished"]["status"], "ok", "{taken}");
+    let mine = processes(&rig, "mine").await;
+    let owner = actor(&rig).await;
+    assert!(!mine.is_empty() && mine.iter().all(|one| owner == one.principal.actor()), "{mine:?}");
+    none_limited(&rig, &id).await;
 }
 
 /// Grace, given shell by the owner, so that a key of hers may start a fleet.

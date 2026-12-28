@@ -19,6 +19,8 @@ async fn hidden() -> (Rig, Person) {
     }
     rig.send("/api/channels", json!({"name":"store","project":"store"})).await;
     crate::following::membership(&rig, &grace, "yard", Method::PUT).await;
+    // A factory's first page sets its pages up, which takes managing it: the owner's, before anything is compared.
+    rig.send("/api/pages", json!({"title":"Yard","body":"What is in it.","project":"yard"})).await;
     (rig, grace)
 }
 
