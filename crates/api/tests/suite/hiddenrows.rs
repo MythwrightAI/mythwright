@@ -213,7 +213,8 @@ async fn how_many_pages_there_are_who_asked_which_agent_and_what_happened_say_no
     }
     let owners = rig.read("/api/history?limit=200").await.to_string();
     assert!(owners.contains(&hidden), "the owner reads the page's lines: {owners}");
-    let (_, owners) = asked(&rig, &rig.token, "/api/collections/@/agent-requests/activity").await;
+    // The table says no history, so its activity is empty for everybody: its rows are what the owner reads.
+    let (_, owners) = asked(&rig, &rig.token, "/api/collections/@/agent-requests/rows?limit=50").await;
     assert!(owners.contains(&request), "the owner reads it as before: {owners}");
 
     // That she looked at one she does not open is not written down, and is answered as any other view is.

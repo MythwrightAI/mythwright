@@ -257,7 +257,11 @@ fn hearing(channel: &str) -> [String; 2] {
   name: "stands", ends: ["on"],
   hears: [{{ name: "said", on: "channel.message", where: {{ channel: "{channel}" }} }}],
 }};
-function next(view) {{ return {{ end: "on" }}; }}
+// It writes a line for what it hears: one that would end at once is passed by, and no run is begun.
+function next(view) {{
+  if (view.by !== "said" || (view.done || []).length) return {{ end: "on" }};
+  return {{ do: [{{ key: "noted", do: "log", must: true, with: {{ message: "heard" }} }}] }};
+}}
 "#
     );
     let waits = format!(
