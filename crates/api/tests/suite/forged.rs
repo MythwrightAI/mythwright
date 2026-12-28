@@ -287,7 +287,7 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     let begun = rig.event("agent.turn.started", move |event| event.data["thread"] == thread.as_str()).await;
     let round = instance_of(&rig, "std/lane-round@18", "/item", &first).await;
     let turn = begun.data["turn"].as_str().unwrap().to_string();
-    let stage = instance_of(&rig, "std/working@27", "/row/column", "ready").await;
+    let stage = instance_of(&rig, "std/working@26", "/row/column", "ready").await;
     rig.send(&format!("/api/processes/{stage}/stop"), json!({})).await;
     assert_eq!(stands(&rig, &first).await.0, "doing", "stopped in hand");
     // Its round was called off with it, and that turn with it: the worker
@@ -303,7 +303,7 @@ async fn a_working_stage_stopped_with_a_card_in_hand_and_brought_back_takes_up_b
     // in hand and the one that waited, each in its turn: neither is left
     // for ever behind a place nobody can give back.
     crate::fleets::change(&rig, "stages", "review", json!({ "rounds": 3 })).await;
-    let again = instance_of(&rig, "std/working@27", "/row/column", "ready").await;
+    let again = instance_of(&rig, "std/working@26", "/row/column", "ready").await;
     assert_ne!(again, stage);
     let next = again.clone();
     let grant = rig.event("pool.granted", move |event| event.data["for"] == next).await;
@@ -456,7 +456,7 @@ async fn asked_for_first(rig: &Rig, at: &Path) -> (String, String, String) {
     move_card(rig, &card, "ready", None).await;
     let named = card.clone();
     let refused = rig.event("pool.refused", move |event| event.data["as"] == named.as_str()).await;
-    let stage = instance_of(rig, "std/working@27", "/row/column", "ready").await;
+    let stage = instance_of(rig, "std/working@26", "/row/column", "ready").await;
     assert_eq!(
         (&refused.data["to"], &refused.data["held_by"]),
         (&json!(stage), &json!(apart)),

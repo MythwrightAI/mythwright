@@ -258,7 +258,7 @@ async fn a_card_sent_back_within_a_millisecond_of_done_is_planned_again_and_keep
     let between = started.elapsed();
     // The stage that plans has begun what it begins for the card coming back before the proposal hears anything.
     rig.event("run.finished", move |event| {
-        event.seq > mark && event.data["blueprint"] == "std/planning@10" && event.data["flow"] == "on.begun"
+        event.seq > mark && event.data["blueprint"] == "std/planning@9" && event.data["flow"] == "on.begun"
     })
     .await;
     // Whoever waits at the hold goes on now, and so does whoever comes to it next.

@@ -24,7 +24,7 @@ pub const NAME: &str = "std/planning";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str =
     "A column where something is begun for each card that comes to it, such as a proposal of how to do it.";
-pub const VERSION: &str = "10";
+pub const VERSION: &str = "9";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
                    every stage beside it: `column`, `does`, `role`, `agents` (how many the role has), `pass`, \
@@ -56,42 +56,29 @@ fn heard_by() -> Vec<Handler> {
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["work.owed", "segments.next"]);
-    let mut meta = stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does);
-    meta.asked_as_carried = true;
-    Stands { meta, next }
+    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
 /// The same under the versions before, before a card it is not for passed
-/// through (7), before a card that went stopped its proposal here (8), and
-/// before it looked at its column each time it is given its row with
-/// somebody there (9): a stage begun under one goes on, with what it keeps,
-/// under what it is now, but that it looks as it did then.
-pub fn was() -> [Stands; 3] {
-    ["7", "8", "9"].map(|version| {
+/// through (7) and before a card that went stopped its proposal here (8): a
+/// stage begun under one goes on, with what it keeps, under what it is now.
+pub fn was() -> [Stands; 2] {
+    ["7", "8"].map(|version| {
         let mut was = behaviour();
         was.meta.version = version.into();
-        was.meta.asked_as_carried = false;
-        was.next = |view| decide(view, false);
         was
     })
 }
 
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
-    decide(view, true)
-}
-
-/// The same, where `again` says that it looks at its column each time it is
-/// given its row with somebody in its role ([`stage::carried`]).
-fn decide(view: &View, again: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
         "" => {
             let set = json!({ "catch_up": over(&row(&steps, "agents"), 0), "row": steps.about("row") });
             steps.must("begun", "set", set).map(|_| ())
         }
-        "on_update" if again => stage::carried(&mut steps),
-        "updated" => updated(&mut steps, again),
+        "updated" => updated(&mut steps),
         "looked" => looked(&mut steps),
         "arrived" => {
             let note = heard_or(&steps, "/data/note", json!(""));
@@ -102,8 +89,6 @@ fn decide(view: &View, again: bool) -> Value {
             true => due_said(&mut steps, json!("")),
             false => Some(()),
         },
-        // The row given is taken in first: `updated` looks with it.
-        "first" | "staffed" if again && stage::row_waits(&steps) => Some(()),
         "first" => first(&mut steps),
         "staffed" => staffed(&mut steps),
         "begun" => begun(&mut steps),
@@ -121,14 +106,14 @@ fn decide(view: &View, again: bool) -> Value {
     }
 }
 
-fn updated(steps: &mut Steps, again: bool) -> Option<()> {
+fn updated(steps: &mut Steps) -> Option<()> {
     if !its_own(steps) {
         return Some(());
     }
     // Where the row changed, this run looks at the column itself: what
     // else hears that the stage is active (`first`) weighed it before the
     // row was taken in, where the text's `on_update` had taken it in first.
-    if taking(steps, again)? {
+    if taking(steps)? {
         catch_up(steps)?;
     }
     Some(())
@@ -136,13 +121,9 @@ fn updated(steps: &mut Steps, again: bool) -> Option<()> {
 
 /// What the text's `on_update` did: where the role came to have somebody,
 /// or the column or what is pressed here changed, the column is looked at
-/// again (`first`). A stage that looks `again` noted that it owes the look
-/// as it was given the row, and only takes the row in here.
-fn taking(steps: &mut Steps, again: bool) -> Option<bool> {
+/// again (`first`).
+fn taking(steps: &mut Steps) -> Option<bool> {
     stage::take(steps, |steps, changed| {
-        if again {
-            return Some(Map::new());
-        }
         let again = changed.staffed()
             && (changed.came_to_have() || changed.moved("column") || changed.moved("actions"))
             // Which cards it is for: a card waiting here it is no longer for passes through.
