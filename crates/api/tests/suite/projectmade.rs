@@ -4,7 +4,7 @@
 //! Whoever does not open that project is told that the name is taken and nothing more (card 1856).
 
 use axum::http::{Method, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::Rig;
 
@@ -122,6 +122,11 @@ async fn set_aside(rig: &Rig, aside: bool) {
     assert_eq!(set.await.unwrap(), 1);
 }
 
+/// The project of the id `id` in a list of them, where it is there.
+fn listed_as<'a>(listed: &'a Value, id: &str) -> Option<&'a Value> {
+    listed["projects"].as_array().unwrap().iter().find(|one| one["id"] == id)
+}
+
 /// What was kept for a project that was taken away is given to nobody by its name (card 1875), whichever door asks:
 /// not while it is in the Trash, nor its folder once it is deleted for good. Grace is told what she is told of any
 /// name that is taken, and the whole answer is compared.
@@ -159,7 +164,12 @@ async fn the_name_of_a_project_taken_away_makes_no_other_by_any_door_and_only_th
                 rig.call(Method::POST, "/api/begin/project.brief", Some(&grace.token), Some(body)).await;
             assert_eq!(came["error"]["message"], message.as_str(), "{came}");
         }
-        assert_eq!(rig.read("/api/projects").await["projects"], json!([]));
+        // The three Grace's making made, and no other by any id.
+        let listed = rig.read("/api/projects").await;
+        let mut ids: Vec<&str> =
+            listed["projects"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["a", "b", "c"], "deleted for good: {deleted}");
         assert_eq!(std::fs::read_to_string(folder.join("prices.md")).unwrap(), "# What we pay\n");
         if !deleted {
             let (status, came) = rig.post("/api/projects", json!({ "name": "Shop", "set_up": false })).await;
@@ -197,12 +207,12 @@ async fn a_project_made_over_one_in_the_trash_before_is_said_to_the_owner_alone_
     assert_eq!(rig.read("/api/projects/shop").await, before, "nothing of it is changed at a start");
 
     let listed = rig.read("/api/projects").await;
-    let mixed = &listed["projects"][0]["mixed"];
+    let mixed = &listed_as(&listed, "shop").unwrap_or_else(|| panic!("{listed}"))["mixed"];
     assert_eq!(mixed["trash"], json!([trash]), "{listed}");
     assert!(mixed["said"].as_str().is_some_and(|said| said.contains("change the secrets")), "{listed}");
     let (_, hers) = rig.call(Method::GET, "/api/projects", Some(&grace.token), None).await;
-    assert_eq!(hers["projects"][0]["id"], "shop", "{hers}");
-    assert!(hers["projects"][0].get("mixed").is_none(), "{hers}");
+    let shop = listed_as(&hers, "shop").unwrap_or_else(|| panic!("{hers}"));
+    assert!(shop.get("mixed").is_none(), "{hers}");
     let (_, kept) = rig.call(Method::GET, "/api/trash", Some(&grace.token), None).await;
     assert_eq!(kept["trash"], json!([]), "the first is not hers to see: {kept}");
 
@@ -211,7 +221,8 @@ async fn a_project_made_over_one_in_the_trash_before_is_said_to_the_owner_alone_
         rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
     assert_eq!(status, StatusCode::OK, "{gone}");
     let listed = rig.read("/api/projects").await;
-    assert!(listed["projects"][0].get("mixed").is_none(), "{listed}");
+    let shop = listed_as(&listed, "shop").unwrap_or_else(|| panic!("{listed}"));
+    assert!(shop.get("mixed").is_none(), "{listed}");
     assert_eq!(rig.read("/api/projects/shop").await, before);
 }
 
