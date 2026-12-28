@@ -377,6 +377,66 @@ factory's owner names, by key, to say who somebody is (`people::issuers`).
   ready (`setup::started`). Each step is done as whoever asks, holding for
   that step, in a project they open, what its actions take (`HOLDS`) and
   no more, so the bot's ceiling holds it without `projects:write`.
+  Only the shipped `std/guided` and `std/guided-step` pair borrows rights
+  for an interview. A project or factory replacement, or another blueprint,
+  runs with the caller's rights alone, including `run:<name>` for each
+  blueprint started or `blueprints:run` for all.
+
+  The loan covers those two names, declaring the table (`projects:write`),
+  reading rows and files, reading and posting to the channel and telling
+  an external agent in its inbox. The runner checks each resolved version
+  again under the inherited `_shipped_only` label, including after restart.
+
+  Without the caller's own `projects:write`, `steps` must be new or last
+  declared by a shipped `std/guided` process of this project. Setup checks
+  the recorded process before starting. The declaration checks the exact
+  predecessor or the current process again in the database write.
+
+  Naming a `params.table` other than `steps` requires both `records:write`
+  and `projects:write` from the caller, since declaring it can change its columns.
+  Defaults alone take `records:write`. A channel other than the project's own
+  takes `channels:write`. Agent turns still require `agents:write`.
+
+  For `project.brief` and `team.apply`, setup checks `std/project` and
+  each selected row before creating anything. A replacement or custom
+  blueprint requires the caller's `run:<name>` or `blueprints:run` and
+  receives none of the extra scopes. A project the caller does not open
+  is not looked into: only the factory's own replacements are asked about,
+  so the answer does not tell which blueprints a hidden project has.
+
+  A brief, and `project.begin`, go on only in a project the caller opens.
+  A hidden project of the name counts as not found, so making a new one is
+  refused as for any taken name, with `anew` or without. What the step
+  lends is scopes, never what is opened. The one exception is the project
+  this very asking made before it was stopped: its row names this caller
+  (a key by its id) and this door, and its maker opens it now. Being a
+  member now is not enough alone, since a key held to one project would
+  then pass by its person's others.
+
+  A loan carries `_shipped_only` through setup, each row and its children.
+  The factory keeps this limit when it refreshes a process as its recorded
+  holder, even when it forces the steps to run again at startup or after
+  a row changes. Only a person or key with its own `blueprints:run` and
+  the required rights can lift the limit by applying the process again
+  with `mw apply --process <id> --force` or the equivalent process API.
+  The process and the children it reapplies then run with that caller's
+  rights. A failed update restores the previous holder and restriction.
+
+  Before resuming work, the factory checks each journal that had live
+  processes when it was upgraded. It does this once. Journals created
+  after the upgrade skip this check.
+  If a live project setup, usual setup row or guided interview recorded
+  `blueprints:run` and its current holder lacks that right, the process
+  and its live descendants are limited to shipped blueprints. A missing
+  key or account holds nothing. When a hub started a process on a linked
+  device, the device recorded a person it does not know. That person
+  counts as holding nothing, so the same limit applies. The command
+  above lifts it there too. The check covers fallback definitions
+  and the versions unfinished handlers use. A project blueprint already
+  running on the loan stops. The project channel names the blueprint
+  and gives the command above for the highest surviving limited process.
+  If that process ended, start it anew with the required rights.
+
   Applying a team requires the caller's own `agents:write` before the
   step borrows anything. The fleet and its arrangement require it too.
   Following settings files and application blueprints never grants it,
@@ -653,7 +713,8 @@ gives nothing in a project not opened.
   and what is kept from somebody, which the workspaces and the search's
   message hits leave out). An address of something of a project not
   opened resolves to nothing, a page's by its place (`resources`). The
-  Trash lists nothing of a project not opened, and a page deleted from the
+  Trash lists nothing of a project not opened, nor what may be another
+  project's of the same id (`projects::Twice`), and a page deleted from the
   factory's own place, which says no place any more, only to whoever opens
   everything; a pin of a project not opened is not there. A told line, or
   a notice, of a project or a channel is told only to whoever opens it
@@ -1217,6 +1278,12 @@ Each of an agent's turns is shown only to whoever opens the project it was asked
 A turn of no project goes by the channel it was asked in: it is there for whoever reads that channel, and once the channel is gone, for whoever opens every project. That is asked by the channel's id, which a turn keeps: an older turn that keeps a name is there only for whoever opens every project, since another channel may have the name by now. One asked in no channel goes by its agent, and once that is gone it takes opening every project. One of a channel kept to its members also goes by its agent, and is without its words to somebody who does not read the channel.
 
 A turn that is not there for somebody is not theirs to stop. `POST /api/turns/{id}/stop` answers "there is no turn", as for an id nobody has, before it says anything of rights or of the turn having ended.
+
+The names of projects are the whole factory's too. Making a project, or calling one something else, says to whoever does not open the project that has the name only that it is taken (`projects::created::only_taken`). Its id, its maker and that the name is an id it had are said to whoever opens it. The `projects` crate asks it of whoever does it, so a loan of scopes changes nothing of it.
+
+What is kept for a project that was taken away is given to nobody by its name. Its id and its folder make no other project while it is in the Trash, whoever asks. That it is there is said to whoever opens everything; anybody else is told only that the name is taken. A folder left on the disk is taken up only with `admin`, by a name as by a path. A door that gives a project an id or a folder goes through `Projects::create_given`, or asks `projects::claimed` itself.
+
+An id does not say whose something in the Trash is where two projects have had it. There, who opens the id decides nothing, and only whoever opens everything is shown it (`projects::Twice::others`). Anything new that asks who may see an entry of the Trash asks that too.
 
 ## Keys
 

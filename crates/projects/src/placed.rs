@@ -48,6 +48,7 @@ pub type Restoring = dyn Fn(&mut Writing<'_>, &str, &[String], &Source) -> rusql
 #[derive(Clone, Default)]
 pub struct Placed {
     making: Arc<OnceLock<Arc<Placing>>>,
+    giving_back: Arc<OnceLock<Arc<Placing>>>,
     forgetting: Arc<OnceLock<Arc<Forgetting>>>,
     restoring: Arc<OnceLock<Arc<Restoring>>>,
 }
@@ -65,6 +66,12 @@ impl Placed {
         let _ = self.making.set(placing);
     }
 
+    /// What gives a project its place as it is given back from the Trash: who opens it is as it was, where one made
+    /// begins with its maker.
+    pub fn gives_back_with(&self, placing: Arc<Placing>) {
+        let _ = self.giving_back.set(placing);
+    }
+
     pub fn forgets_with(&self, forgetting: Arc<Forgetting>) {
         let _ = self.forgetting.set(forgetting);
     }
@@ -79,6 +86,11 @@ impl Placed {
 
     pub(crate) fn making(&self) -> Option<Arc<Placing>> {
         self.making.get().cloned()
+    }
+
+    /// How one given back is placed: as one made is, where nothing else was said.
+    pub(crate) fn giving_back(&self) -> Option<Arc<Placing>> {
+        self.giving_back.get().cloned().or_else(|| self.making())
     }
 
     pub(crate) fn forgetting(&self) -> Option<Arc<Forgetting>> {
@@ -109,7 +121,8 @@ impl Placed {
     {
         let forgetting = self.forgetting();
         move |writing, project, by, for_good| {
-            if for_good {
+            // But where another of its id is in the Trash, which they go back with (`crate::twice`).
+            if for_good && !crate::claimed::kept_under(writing.transaction(), project)? {
                 writing.forget(NAMESPACE, project)?;
                 writing.forget(kernel::outline::NAMESPACE, project)?;
                 writing.forget(kernel::topics::PARTS, project)?;

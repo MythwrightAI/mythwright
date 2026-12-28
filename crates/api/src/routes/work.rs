@@ -47,15 +47,24 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // The projects whoever asks opens, and no other (decision 0012, D8).
     let mut listed = app.studio.projects.list().await?;
     listed.retain(|project| who.opens(&project.id));
+    // One made over another of its id, from before that was refused: said to whoever opens everything, and nobody else.
+    let twice = match who.opens.every() {
+        true => app.studio.projects.twice().await?,
+        false => projects::Twice::default(),
+    };
     let listed: Vec<Value> = listed
         .into_iter()
         .map(|project| {
             // Its work stopped for a while is said with it, wherever it is shown (decision 0048).
             let stopped =
                 app.engine.hold_of(&project.id).filter(|hold| hold.stands != runner::Stands::GoingOn);
+            let mixed = twice.mixed(&project.id);
             let mut said = json!(project.seen_by(&who));
             if let Some(stopped) = stopped {
                 said["stopped"] = json!(stopped);
+            }
+            if let Some(mixed) = mixed {
+                said["mixed"] = mixed;
             }
             said
         })
@@ -732,7 +741,7 @@ async fn process_apply(
             setup::given::may_start(&app.studio, project, &who).await?;
         }
     }
-    let applied = app.engine.apply_again_changed(&id, who, (flag("force"), flag("take")), changed).await?;
+    let applied = app.engine.apply_again_by_caller(&id, who, (flag("force"), flag("take")), changed).await?;
     let mut answer = json!(applied);
     if flag("wait")
         && let Some(run) = &applied.run
