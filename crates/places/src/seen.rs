@@ -69,6 +69,18 @@ pub fn is_repository(dir: &Path) -> bool {
     dir.join(".git").exists()
 }
 
+/// The folder that the worktrees of the repository in `dir` share, where it
+/// is one: its own, or that of the repository it is a worktree of.
+pub(crate) async fn common(dir: &Path) -> Option<PathBuf> {
+    if let Some(own) = git::own(dir) {
+        return Some(own);
+    }
+    match asked(dir, &["rev-parse", "--git-common-dir"], &[]).await {
+        Ok((true, said, _)) => Some(dir.join(said.trim())),
+        _ => None,
+    }
+}
+
 /// What git said, or why it could not be asked.
 pub(crate) async fn asked(dir: &Path, what: &[&str], more: &[&str]) -> Result<(bool, String, String), Error> {
     let mut command = tokio::process::Command::from(git::git(dir));
@@ -110,8 +122,17 @@ pub async fn seen(dir: &Path, of: Option<&str>) -> Result<Seen, Error> {
         answered(dir, git::BRANCHES, &[]),
         answered(dir, git::REMOTES, &[]),
     )?;
-    let (status, branches, remotes) =
+    let (mut status, branches, remotes) =
         (git::status(&status), git::branches(&branches), git::remotes(&remotes));
+    // Git counts only against what a branch follows, which a card's never does.
+    if let Some(theirs) = git::held_against(&status.head, &branches, &remotes) {
+        let between = format!("{}...{}", status.head.commit.as_deref().unwrap_or("HEAD"), theirs.commit);
+        let (counted, said, _) = asked(dir, git::APART, &[&between]).await?;
+        if let Some((ahead, behind)) = git::apart(&said).filter(|_| counted) {
+            status.head.upstream = Some(theirs.name.clone());
+            (status.head.ahead, status.head.behind) = (Some(ahead), Some(behind));
+        }
+    }
     let of = match of {
         None | Some("") | Some("HEAD") => "HEAD".to_string(),
         Some(named) => match branches.iter().find(|branch| branch.refname == named) {

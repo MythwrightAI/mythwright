@@ -714,6 +714,7 @@ A fleet already under one environment cannot name another.
 | `brief/memory.md` | how much memory what it starts may use, where that is held (`hosting::memory`) | `most` |
 | `brief/wall.md` | that it works behind a wall | `git` |
 | `brief/git/{off,read,commit,write}.md` | what it may do with git, by its slot's word (`hosting::repository::Git`) | none |
+| `brief/git/unheld.md` | what it may only read against that word, and why (`hosting::repository::Unheld`) | `what` `why` |
 | `brief/git/{on,unbranched}.md` | where it works as git has it, after that word, where the repository is shown (`told::head`) | `branch` `tip`; `tip` |
 | `brief/written.md` | the head of the standing-instructions file, after the fixed beginning the factory finds its own by | none |
 | `brief/handed.md` | the one line handed where the brief was written to that file | `name` `product` |
@@ -791,12 +792,87 @@ A fleet already under one environment cannot name another.
 
 - Behind a wall a repository is shown as far as the slot's `git` says
   (`hosting::repository`: `off`, `read`, `commit`, `write`). Whatever it says,
-  what git would run or obey stays read-only (`config`, `hooks`,
-  `config.worktree`, a worktree's `commondir`, `gitdir` and `.git` file),
-  because the daemon's next `git` runs with no wall. New such files go in
-  `as_it_is` or `part_as_it_is`. `std/lane-round` still commits what an agent
-  left uncommitted. A merge an agent's work needs is begun for it outside the wall
-  and ended by that commit (`place.merge` with `bring`, `fleet.md`).
+  what git would run or obey stays read-only (`config`, `hooks`, `modules`,
+  `remotes`, `branches`, `config.worktree`, a worktree's `commondir`, `gitdir`
+  and `.git` file), because the daemon's next `git` runs with no wall. New such
+  files go in `as_it_is` or `part_as_it_is`.
+  - So does `.git/lanes`, where `places::branched` writes what a card's branch
+    is called when it has a name of its own.
+  - Where a repository's settings are is told to the daemon's git
+    (`GIT_COMMON_DIR`, `kernel::git::own`), not read from its folder.
+- That holds for a worktree made while the program runs too. A wall says what
+  is so of a folder as it is planned, so the folder is held and not each file
+  in it: `.git/worktrees` is only read, and each worktree's part that is there
+  is given back on top of it. For a command `.lanes` and `.builds` are held the
+  same way (`repository::show_worktrees`), so a lane or a build made later is
+  there to read. One that works in a build changes that build alone.
+  - `git worktree add`, `remove` and `prune` are refused behind a wall. The
+    daemon does those (`places`), and the program's brief says so.
+  - What is laid on a folder or a file goes when somebody outside takes that
+    away or puts another in its place. Git takes `.git/worktrees` away with the
+    last worktree, so `.git/worktrees/.kept` stays in it. It is a folder with a
+    `locked` file and no `gitdir`: git does not list it and does not prune it.
+  - What is to be held is made first where it is not there: `.lanes` and
+    `.builds` with their `.gitignore`, and the folders above in `.git`, empty
+    (`repository::holds`).
+  - `.git/commondir` is made too, saying `.`: the repository is where it is.
+    Without it a program could write one that leads a person's own git to
+    settings of the program's (`leads_nowhere`). Git then passes over
+    `core.worktree` and `core.bare` of `.git/config`. So where the settings say
+    either, or cannot be read, none is made and the repository is only read.
+  - A `.git` folder with no repository in it is hidden, as none is.
+- **A link is never taken for what is to be there.** It stays in a folder the
+  program may change, and whoever may change that says where it leads. So files
+  and folders are asked for with `symlink_metadata`, and what is around a link
+  is only read (`repository::Unheld`: what is only read, and why).
+  - All of the project, where `.lanes`, `.builds` or `.git` is a link, a
+    worktree's `.git`, `commondir`, `gitdir` or `config.worktree` is one, or
+    something else in `.git` leads into the project (`none_leads_within`).
+    Nothing is made behind a `.git` that is a link.
+  - The same goes for what is in those folders. In `.git/lanes` and
+    `.git/worktrees` no link is let pass. In `remotes`, `branches` and `info`,
+    and in the place of a submodule's `config`, none that leads into the project.
+  - The repository alone, where the list of worktrees cannot be held, or
+    `hooks`, `config` or another of the names above is a link out of the project.
+  - Hooks kept behind a link into the project are a person's to have there, as
+    with `core.hooksPath`: what they say is any program's to write that may
+    change the project. The daemon's git runs none.
+  - An agent is told so in its brief (`brief/git/unheld.md`). A command or a
+    service is not started, and its error says why; where the repository alone
+    is only read it is started, and its log says why.
+- **`places` asks git nothing through a link either** (`led`, from `Place::of`
+  and `Place::git_in`, the one place its git is made). An action whose lane or
+  build would be behind one fails with that sentence and takes nothing away.
+  - Nor in a lane or build whose `.git` file leads to anything but a worktree's
+    part of the project's own repository (`repository::is_a_worktree`): git
+    would go by the settings of another. That part must lead back there too.
+  - Which repository that is, is read as git finds it (`common_of`). A project
+    may itself be a worktree or a submodule of another repository, or a folder
+    in one, and its lanes' parts are then kept there.
+  - A part that is gone, and a lane with no `.git` yet, are left for git to
+    speak of. New code that asks git where a card is worked asks
+    `repository::may_be_asked` first, as `told::head` does.
+- `config` is one file, and git puts a new one in its place whenever it writes
+  it. So **nothing the daemon asks of git writes the settings**: no `branch -D`,
+  `branch -M`, `push -u`, `config` or branch that follows another.
+  - `Place::drop_branch` and `rename_branch` stand in for the first two. The
+    agents suite's `settled.rs` holds each action of `places` to it.
+  - `drop_branch` is told the commit the branch was looked at, and git deletes
+    it only there. It writes nothing before. It refuses a branch a worktree has,
+    or is rebasing or bisecting: of those two git's `worktreepath` says nothing,
+    so they are read in each worktree's part (`branched::under_way`).
+  - A card's branch follows none, so git does not count it against the remote's.
+    The Git page does, by reading (`kernel::git::held_against`).
+  - `config.worktree` is such a file too, in `.git` and in each worktree's part.
+    Nothing the daemon asks of git writes one that is there; `settled.rs` holds
+    that as well.
+  - A person's own `git config` still puts a new file there, and their `git
+    config --worktree` a new `config.worktree`, of the project or of the lane
+    they are in. An agent that is running with `git: write`, or a command, can
+    change it until it ends; `security.md` says what to do.
+- `std/lane-round` still commits what an agent left uncommitted. A merge an
+  agent's work needs is begun for it outside the wall and ended by that commit
+  (`place.merge` with `bring`, `fleet.md`).
 - A wall names each worktree's files when it is planned and is held a moment
   later. One taken away in between makes the holder refuse the start, before it
   lays or runs anything. The start is then made again with a new plan, up to
@@ -811,10 +887,11 @@ A fleet already under one environment cannot name another.
   - A service is planned anew at each start, so its own `restart` serves it. A
     service told `never`, a health check, a terminal and `mw agent try` still
     fail with the holder's line.
-- Never pass over a missing path instead (`--ro-bind-try`). Shutting
-  `config.worktree` would then make `.git/worktrees/<card>` again, with that one
-  empty file in it. For the same reason a worktree already half taken away as the
-  wall is planned is shown whole to be read.
+- Never pass over a missing path instead (`--ro-bind-try`). What was to be held
+  would then not be, and the program would start all the same. Shutting
+  `config.worktree` has the holder make the folder it is in, which it can no
+  longer do in `.git/worktrees`, and it starts nothing. A worktree already half
+  taken away as the wall is planned is shown whole to be read.
 - An agent gets another service's key by being handed a secret the factory
   keeps (`agents::keys`, the slot's `secrets`), read at turn start and
   scrubbed from output (`Keys::unsaid`). The application never says what such
@@ -897,12 +974,12 @@ placed. A turn's brief says its limit (`brief/memory.md`).
     of while the project's branch is brought into the item's place, and what
     is in the way looked at again when it is taken back), a revert, a branch
     brought forward;
-  - a git that writes the repository's settings or its list of worktrees
-    (`worktree add`/`remove`/`move`/`unlock`, `branch -D`/`-M`, `config`)
-    is asked through `Place::listed`, one at a time: two such gits at once
-    are refused `.git/config.lock`, or stop reading a worktree the other is
-    half way through adding or removing (`failed to read
-    .git/worktrees/<id>/commondir`). A worktree is added with nothing
+  - a git that writes the repository's list of worktrees, or looks there for
+    where a branch is checked out (`worktree add`/`remove`/`move`/`unlock`,
+    `branch -f`), is asked through `Place::listed`, one at a time: two such
+    gits at once stop reading a worktree the other is half way through adding
+    or removing (`failed to read .git/worktrees/<id>/commondir`). None writes
+    the settings (*Repositories and keys*). A worktree is added with nothing
     checked out and locked `initializing` in the list, checked out outside
     it, then unlocked (`Place::add_worktree`); a branch made for it is made
     first, apart, and taken away again where the worktree could not be;

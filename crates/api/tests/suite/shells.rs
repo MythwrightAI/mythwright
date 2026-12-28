@@ -39,6 +39,13 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
         "the user opens an interactive login shell, defaulting to `/bin/sh` when SHELL is unset or empty",
     ),
     (
+        "crates/hosting/src/terminal/unix.rs",
+        r#"command.args(["/bin/sh", "-c", "printf '%s\\n\\n' \"$0\"; exec \"$@\"", &said]);"#,
+        "what somebody is to know of what their terminal is not let write, said in it before their own shell is \
+         there: a line written here, inside the wall. The words and the shell are handed to it as arguments and \
+         are never read as a command, and it becomes that shell",
+    ),
+    (
         "crates/hosting/src/wall.rs",
         ".args([\"--\", \"/bin/sh\", \"-c\", \":\"])",
         "the trial of whether a wall can be held: a command that does nothing, started behind one by the \

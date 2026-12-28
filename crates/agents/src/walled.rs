@@ -52,7 +52,7 @@ use kernel::{Error, Principal, Result};
 pub use extensions::walled::{Behind, Needs, said};
 pub(crate) use extensions::walled::{folders, hint, may_be_the_walls, place};
 
-use crate::repository::Git;
+use crate::repository::{self, Git};
 use crate::signins::Handed;
 use crate::{Agents, Slot, SlotSpec};
 
@@ -202,7 +202,9 @@ impl Agents {
         let project = project.map(|project| kernel::whole::whole(&project).unwrap_or(project));
         // What it may do with the repository: as its slot says, and
         // nothing where the repository holds what is kept from it.
-        let git = Git::of(&slot.git, slot.permission_mode == "read", holds);
+        let mut git = Git::of(&slot.git, slot.permission_mode == "read", holds);
+        // What it is only shown to read against that, and why.
+        let mut unheld = None;
         match project.clone() {
             Some(project) => {
                 let folder = shown.work().to_path_buf();
@@ -211,10 +213,20 @@ impl Agents {
                     // A folder of its own within the project: a card's worktree.
                     shown.read(&project);
                     work(&mut shown, &folder);
+                    unheld = repository::behind_a_link(&project, &folder).filter(|_| !reading);
+                    if unheld.is_some() {
+                        shown.read(&folder);
+                    }
+                } else if !reading && project.join(".git").symlink_metadata().is_ok() {
+                    // The folders other cards are worked in are theirs,
+                    // and so are those that what is built is checked out in.
+                    unheld = repository::show_whole(&mut shown, &project);
                 } else {
                     work(&mut shown, &project);
-                    // The folders other cards are worked in are theirs.
-                    shown.read(&project.join(".lanes"));
+                    repository::show_apart(&mut shown, &project);
+                }
+                if unheld.is_some() {
+                    git = git.min(Git::Read);
                 }
                 // What another piece of work on the same item is done
                 // in, where several are done at once: not its to read.
@@ -222,14 +234,19 @@ impl Agents {
                     shown.hide(&project.join(folder));
                 }
                 let repository = project.join(".git");
-                match repository.exists() {
+                match repository.symlink_metadata().is_ok() {
                     true => {
-                        crate::repository::show(&mut shown, git, &project, own_folder.then_some(&*folder))
+                        let lane = own_folder.then_some(&*folder);
+                        let of_it = repository::show(&mut shown, git, &project, lane).filter(|_| !reading);
+                        if let Some(of_it) = of_it {
+                            git = git.min(Git::Read);
+                            unheld = unheld.or(Some(of_it));
+                        }
                     }
                     // And none can be made where there is none: a
                     // repository of an agent's own design would be one
                     // the daemon then asks git about.
-                    false if !reading && !own_folder => shown.hide(&repository),
+                    false if !reading && !own_folder && unheld.is_none() => shown.hide(&repository),
                     false => {}
                 }
             }
@@ -368,6 +385,7 @@ impl Agents {
             inherits,
             home,
             git,
+            unheld,
             sets,
             instructions,
             own_home,

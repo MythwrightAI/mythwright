@@ -148,6 +148,12 @@ pub(crate) fn register(registry: &mut Registry, hosting: &Hosting) {
                 Some(relative) => workdir.join(relative),
                 None => workdir,
             };
+            // What it may only read, and why; why it cannot be started is said as it is.
+            if let Ok(Some(held)) = hosting.walled(spec.walled.as_ref(), &cwd, &spec.env)
+                && let Some(said) = held.said
+            {
+                cx.log('s', &said);
+            }
             let service = hosting.start_service(&name, cx.process(), cx.project(), spec, cwd).await?;
             cx.hold(&format!("service:{name}")).await?;
             let info = service.info();

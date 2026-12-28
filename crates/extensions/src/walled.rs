@@ -12,7 +12,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use hosting::repository::Git;
+use hosting::repository::{Git, Unheld};
 use hosting::{Shown, Walls};
 pub use kernel::walled::folders;
 use kernel::{Error, Result};
@@ -158,6 +158,9 @@ pub struct Behind {
     pub home: Option<PathBuf>,
     /// What it may do with its project's repository ([`hosting::repository`]).
     pub git: Git,
+    /// What it may only read against what its slot says, and why: what git
+    /// goes by there could not be held.
+    pub unheld: Option<Unheld>,
     /// Variables it is started with besides: who its commits are by,
     /// where it may make any.
     pub sets: Vec<(String, String)>,

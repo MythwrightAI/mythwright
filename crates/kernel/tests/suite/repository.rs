@@ -2,7 +2,9 @@
 //! answers: the branch the folder is on, what is changed there, the
 //! commits of a branch and the remotes.
 
-use kernel::git::{Changed, MOST_CHANGES, commits, remotes, shown, status};
+use kernel::git::{
+    Changed, Head, MOST_CHANGES, apart, branches, commits, held_against, remotes, shown, status,
+};
 
 /// Entries as git answers `kernel::git::STATUS`, each ended by a nul.
 fn said(entries: &[&str]) -> String {
@@ -26,6 +28,44 @@ fn the_branch_a_folder_is_on_is_said_with_how_it_stands_against_the_one_it_follo
     assert_eq!(found.head.upstream.as_deref(), Some("origin/main"));
     assert_eq!((found.head.ahead, found.head.behind), (Some(2), Some(1)));
     assert!(found.changes.is_empty());
+}
+
+#[test]
+fn a_branch_that_follows_none_is_held_against_the_one_of_its_name_on_a_remote() {
+    let at = |refname: &str| format!("{refname}\0abc\x001700000000\0Work");
+    let listed = [
+        "refs/heads/lane/shop-1",
+        "refs/remotes/mirror/lane/shop-1",
+        "refs/remotes/origin/lane/shop-1",
+        "refs/remotes/mirror/lane/shop-2",
+        "refs/remotes/origin/lane/shop-1/more",
+    ];
+    let listed = branches(&listed.map(at).join("\n"));
+    let remotes = remotes(
+        "mirror\t/srv/mirror.git (fetch)\nmirror\t/srv/mirror.git (push)\norigin\t/srv/shop.git (fetch)\n\
+         origin\t/srv/shop.git (push)\n",
+    );
+    let on = |branch: Option<&str>, commit: Option<&str>, upstream: Option<&str>| {
+        let [branch, commit, upstream] = [branch, commit, upstream].map(|said| said.map(String::from));
+        let head = Head { branch, commit, upstream, ..Head::default() };
+        held_against(&head, &listed, &remotes).map(|branch| branch.name.clone())
+    };
+    let cases = [
+        // (its branch, its commit, what it follows; what it is held against)
+        (Some("lane/shop-1"), Some("abc"), None, Some("origin/lane/shop-1")),
+        (Some("lane/shop-2"), Some("abc"), None, Some("mirror/lane/shop-2")),
+        (Some("lane/shop-3"), Some("abc"), None, None),
+        // One that follows another is counted by git; on no branch, or with no commit, there is nothing to count.
+        (Some("lane/shop-1"), Some("abc"), Some("origin/main"), None),
+        (None, Some("abc"), None, None),
+        (Some("lane/shop-1"), None, None, None),
+    ];
+    for (branch, commit, upstream, expected) in cases {
+        assert_eq!(on(branch, commit, upstream).as_deref(), expected, "{branch:?} {commit:?} {upstream:?}");
+    }
+    for (said, expected) in [("1\t0\n", Some((1, 0))), ("12\t3", Some((12, 3))), ("", None), ("1", None)] {
+        assert_eq!(apart(said), expected, "{said:?}");
+    }
 }
 
 #[test]

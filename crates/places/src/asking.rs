@@ -18,18 +18,16 @@
 //!     checked out) is everybody's: what writes there (a merge into the
 //!     project's branch, a revert, a branch brought forward) takes the
 //!     repository's turn ([`Asking::turn`]), and holds it only for that.
-//!   - Two things are shared by every worktree and guarded badly enough
-//!     that the daemon's own gits must not meet there. The settings
-//!     (`.git/config`): what writes them (a branch made to follow the
-//!     remote's, one deleted or renamed, an item's branch name written
-//!     down) is refused at once by another that is. And the list of
-//!     worktrees (`.git/worktrees`): a worktree being added or removed is
-//!     a folder there that is not yet, or no longer, whole, and a git that
-//!     reads the list meanwhile to see where a branch is checked out
-//!     (`worktree add`, `worktree remove`, `branch -D`) stops with `failed
-//!     to read .git/worktrees/<id>/commondir`. So each git that writes
-//!     either takes the repository's list ([`Asking::list`]) for itself
-//!     alone, and nothing else is done while it is held. A worktree is
+//!   - One thing is shared by every worktree and guarded badly enough
+//!     that the daemon's own gits must not meet there, now that none
+//!     writes the settings ([`crate::branched`]): the list of worktrees
+//!     (`.git/worktrees`). A worktree being added or removed is a folder
+//!     there that is not yet, or no longer, whole, and a git that reads
+//!     the list meanwhile to see where a branch is checked out (`worktree
+//!     add`, `worktree remove`, `branch -f`) stops with `failed to read
+//!     .git/worktrees/<id>/commondir`. So each such git takes the
+//!     repository's list ([`Asking::list`]) for itself alone, and nothing
+//!     but what goes with it is done while it is held. A worktree is
 //!     added that way with nothing checked out (`--no-checkout`, locked in
 //!     git's own word for one being made), its files are checked out
 //!     after the list is let go of, and only then is it unlocked: the slow
@@ -69,7 +67,8 @@
 //!
 //!   Turns are taken in one order, an item's, the repository's, the list,
 //!   so that none waits for one that waits for it; and the list is held
-//!   only for one git, never while anything else is waited for. Reading
+//!   only for one git, or the three that delete a branch, never while
+//!   anything else is waited for. Reading
 //!   takes no turn, but for the list of worktrees read whole, and neither
 //!   does what speaks to a remote, which may be slow: nothing of one
 //!   repository waits on a remote for another item.
@@ -103,7 +102,7 @@ pub(crate) struct Asking {
     turns: Mutex<HashMap<PathBuf, Held>>,
     /// Each item's turn, by that folder and the item.
     items: Mutex<HashMap<(PathBuf, String), Held>>,
-    /// Each repository's list of worktrees and its settings, by that folder.
+    /// Each repository's list of worktrees, by that folder.
     lists: Mutex<HashMap<PathBuf, Held>>,
 }
 
@@ -145,8 +144,8 @@ impl Asking {
         items.entry((common.to_path_buf(), item.to_string())).or_default().clone()
     }
 
-    /// The list of worktrees and the settings of the repository whose
-    /// worktrees share `common`, for one git that writes either.
+    /// The list of worktrees of the repository whose worktrees share
+    /// `common`, for what writes it or goes by it.
     pub(crate) fn list(&self, common: &Path) -> Held {
         self.lists.lock().expect("git lock").entry(common.to_path_buf()).or_default().clone()
     }

@@ -1256,20 +1256,25 @@ session. So whoever could have a command run could be the owner.
   told the variables that said where each is; what the project's setting
   adds (below); the program `$FACTORY_CLI` names, to read, with no
   credential; the step's project folder to change (or, for a step of no
-  project, its home), its repository with `config`, `hooks` and `modules`
-  to read only (the daemon's git and the owner's terminal run what is
-  there with no wall), and each card worktree's `.git` file to read; a
-  home of its own (`<data>/run/homes/<actor>`) where the home of whoever
-  runs the daemon is, which is where a build's caches go (`~/.npm`,
-  `~/.cache`); nothing of the data folder, that home or the settings
-  home, which `Shown::never` refuses to show whole. What a table of the
-  project keeps private from them is hidden, in the project and each
-  worktree, and the repository then is not there, as for an agent. It
-  inherits nothing of the daemon's environment but `wall::INHERITED`, and
-  is told its home. The network is the device's, as before. A toolchain
-  is shown to read so that nothing a step writes reaches what the owner's
-  own builds run (a crate's source in `~/.cargo/registry`): a build that
-  fetches something new fails there until the setting shows where it goes.
+  project, its home), its repository with what git goes by there to read
+  only (`config`, `hooks`, `modules` and the rest that `agents.md`,
+  *Repositories and keys*, names: the daemon's git and the owner's terminal
+  run what is there with no wall), and each worktree of a card or a build
+  that is there as it starts to change but for its `.git` file. `.lanes`,
+  `.builds` and `.git/worktrees` themselves are only read, so a worktree made
+  while the command runs is too, with all that git goes by in it; a home of
+  its own
+  (`<data>/run/homes/<actor>`) where the home of whoever runs the daemon
+  is, which is where a build's caches go (`~/.npm`, `~/.cache`); nothing
+  of the data folder, that home or the settings home, which
+  `Shown::never` refuses to show whole. What a table of the project keeps
+  private from them is hidden, in the project and each worktree, and the
+  repository then is not there, as for an agent. It inherits nothing of
+  the daemon's environment but `wall::INHERITED`, and is told its home. The
+  network is the device's, as before. A toolchain is shown to read so that
+  nothing a step writes reaches what the owner's own builds run (a crate's
+  source in `~/.cargo/registry`): a build that fetches something new fails
+  there until the setting shows where it goes.
 - **The project's setting** (`kernel::fenced`, the one row of its table
   `command-wall`, model `command-wall` in `typed::models`, given beside
   the board by `setup::fenced::follow_boards`, mirrored in its `commands`
@@ -1288,6 +1293,39 @@ session. So whoever could have a command run could be the owner.
   says so in its log, and why (`Fence::walled`). A record changed to what
   it says already is no change and stamps nobody: the owner says `on`,
   then `off`.
+- **A repository's settings are held until somebody outside writes them.**
+  Nothing the daemon asks of git does. A person's own `git config`, `git push
+  -u` or `git branch -d` there puts a new `.git/config` in place of the one
+  the wall holds. `git config --worktree` does the same with `config.worktree`.
+  - From then on, what is already running in that project may change the
+    settings: an agent whose `git` is `write`, or `commit` in the project
+    itself, and any command or service. The next start of each holds them again.
+  - So change a repository's settings while nothing of its project runs. If
+    something did run, start it again, and read `git config --local --list`
+    before you go on.
+- **What git goes by is held only where it is a folder or a file of the
+  project's own.** Where `.lanes` or `.builds` is a link, or a link is in a
+  worktree in the place of what git goes by, no lane or build is made, no
+  command of the project is started, and agents only read the project. Whoever
+  is stopped is told what is in the way (`agents.md`, *Repositories and keys*).
+  - The same is so where a lane's `.git` file leads into the project, to a
+    repository that a program could have made there. One that leads anywhere
+    else than to the project's own repository is asked nothing by the daemon.
+    Your own git goes by it: look at that file before you use git in the lane.
+  - To have the lanes on another disk, mount a folder of that disk at `.lanes`
+    (`mount --bind`) instead of linking to it.
+  - Where `.git/hooks` is a link, agents and commands only read the repository.
+    Hooks you keep in the project itself are any program's to change that may
+    change the project, whether by a link or by `core.hooksPath`.
+- **A person's own git is not told where the repository is,** as the daemon's
+  is. `.git/commondir` says it, and is made and held as a program is started.
+  With it git passes over `core.worktree` and `core.bare`; a repository that
+  sets either, or whose settings cannot be read, is only read behind a wall
+  instead.
+- **A project whose folder is no repository of its own** has nothing there to
+  hold, and its commands may make one, which the daemon then goes by. Make it
+  yourself (`git init` in the project's folder) before its commands run. An
+  agent behind a wall can make none there.
 - **What still runs with no wall** (from a clean environment all the same,
   below): the factory's own upkeep (`system`),
   which runs what the program says and nothing a project wrote; the

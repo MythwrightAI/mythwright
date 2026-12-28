@@ -1,7 +1,7 @@
 //! The turns an action takes among the daemon's own gits in one
 //! repository, and the gits that are asked only with the repository's list
-//! of worktrees and its settings held: why each is what it is, and what was
-//! tried to find it, is in [`crate::asking`].
+//! of worktrees held: why each is what it is, and what was tried to find
+//! it, is in [`crate::asking`].
 
 use std::future::Future;
 use std::path::PathBuf;
@@ -32,6 +32,10 @@ impl Place {
     /// where there is no repository. Asked once an action, whatever asks it.
     pub(super) async fn common(&self) -> Result<Option<PathBuf>, ActionError> {
         let asked = || async {
+            // A repository of the project's own is known without asking.
+            if kernel::git::own(&self.project).is_some() {
+                return Ok(Some(self.project.join(".git")));
+            }
             let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
             Ok::<_, ActionError>(common.ok().then(|| self.project.join(common.out.trim())))
         };
@@ -76,9 +80,9 @@ impl Place {
     }
 
     /// Asks git, in the project's folder, something that writes the
-    /// repository's list of worktrees or its settings, with that held for
-    /// this one git. It is held for a few milliseconds at most and waited
-    /// for without a word.
+    /// repository's list of worktrees, or reads it to see where a branch is
+    /// checked out, with that held for this one git. It is held for a few
+    /// milliseconds at most and waited for without a word.
     pub(super) async fn listed(&self, asked: &[&str]) -> Result<Said, ActionError> {
         let _list = self.list().await?;
         self.ask(&self.project, asked).await
@@ -100,9 +104,9 @@ impl Place {
         self.read(&self.project, &["worktree", "list", "--porcelain"]).await
     }
 
-    /// The repository's list of worktrees and its settings, held for the
-    /// one git asked next and waited for without a word.
-    async fn list(&self) -> Result<OwnedMutexGuard<()>, ActionError> {
+    /// The repository's list of worktrees, held for what is asked next and
+    /// waited for without a word.
+    pub(super) async fn list(&self) -> Result<OwnedMutexGuard<()>, ActionError> {
         let list = self.git.list(&self.shared().await?);
         tokio::select! {
             list = list.lock_owned() => Ok(list),
@@ -122,12 +126,10 @@ impl Place {
     pub(super) async fn add_worktree(&self, place: &str, onto: Onto<'_>) -> Result<Said, ActionError> {
         let branch = match onto {
             Onto::Branch(branch) => branch,
-            Onto::New { branch, from, follows } => {
-                let mut made = vec!["branch", "--quiet"];
-                if !follows {
-                    made.push("--no-track");
-                }
-                made.push(branch);
+            Onto::New { branch, from } => {
+                // Following nothing, a remote's branch neither: what a branch follows is written in the settings,
+                // which nothing here writes (`branched`).
+                let mut made = vec!["branch", "--quiet", "--no-track", branch];
                 made.extend(from);
                 let made = self.listed(&made).await?;
                 if !made.ok() {
@@ -138,8 +140,10 @@ impl Place {
         };
         let added = self.added(place, branch).await?;
         if !added.ok() {
-            if matches!(onto, Onto::New { .. }) {
-                self.listed(&["branch", "--quiet", "-D", branch]).await?;
+            if matches!(onto, Onto::New { .. })
+                && let Some(tip) = self.tip_of(branch).await?
+            {
+                self.drop_branch(branch, &tip).await?;
             }
             return Ok(added);
         }
@@ -195,9 +199,8 @@ pub(super) enum Onto<'a> {
     /// A branch the repository has.
     Branch(&'a str),
     /// A branch made for it, cut from `from` (what the project's folder has
-    /// checked out, where that is not said), and following that where
-    /// `follows` and git would have it follow.
-    New { branch: &'a str, from: Option<&'a str>, follows: bool },
+    /// checked out, where that is not said).
+    New { branch: &'a str, from: Option<&'a str> },
 }
 
 /// How many times a worktree whose bookkeeping was taken away from under

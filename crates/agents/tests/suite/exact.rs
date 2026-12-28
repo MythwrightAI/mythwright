@@ -21,7 +21,7 @@ fn write(at: &Path, file: &str, text: &str) {
 }
 
 /// `file` of `at` written and committed: the commit.
-fn commit(at: &Path, file: &str, text: &str, says: &str) -> String {
+pub(crate) fn commit(at: &Path, file: &str, text: &str, says: &str) -> String {
     write(at, file, text);
     git(at, &["add", "-A"]);
     git(at, &["commit", "--quiet", "-m", says]);
@@ -29,7 +29,7 @@ fn commit(at: &Path, file: &str, text: &str, says: &str) -> String {
 }
 
 /// A shop in a repository of its own, with one commit.
-async fn shop(rig: &Rig) -> PathBuf {
+pub(crate) async fn shop(rig: &Rig) -> PathBuf {
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
     let dir = rig.studio.projects.dir_of("shop").unwrap();
     std::fs::create_dir_all(&dir).unwrap();
@@ -42,7 +42,7 @@ async fn shop(rig: &Rig) -> PathBuf {
 }
 
 /// What `action` answers for `with`.
-async fn ask(rig: &Rig, action: &'static str, with: Value) -> Value {
+pub(crate) async fn ask(rig: &Rig, action: &'static str, with: Value) -> Value {
     static ASKED: AtomicUsize = AtomicUsize::new(0);
     let name = format!("exact-{}", ASKED.fetch_add(1, Ordering::Relaxed));
     let run = rig.run(plan(&name, &[], vec![tolerated("it", action, with)], json!({})), json!({})).await;
@@ -52,7 +52,7 @@ async fn ask(rig: &Rig, action: &'static str, with: Value) -> Value {
 }
 
 /// The place of `item`, made, with one commit of its own: where it is, and that commit.
-async fn worked(rig: &Rig, dir: &Path, item: &str) -> (PathBuf, String) {
+pub(crate) async fn worked(rig: &Rig, dir: &Path, item: &str) -> (PathBuf, String) {
     let made = ask(rig, "place.make", json!({ "item": item })).await;
     let at = dir.join(made["dir"].as_str().unwrap());
     let seen = commit(&at, &format!("{item}.md"), "looked at\n", "What was looked at");
